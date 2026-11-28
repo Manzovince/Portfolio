@@ -85,6 +85,7 @@ const PATH_PAL = {
   savane: ['#b87a4a', '#9a6038'], tropic: ['#7a4a30', '#5e3826'], desert: ['#dcc08c', '#c8a874'], bambou: ['#9a8a5a', '#7e6e46'],
   automne: ['#9a6a3a', '#7a5030'], lande: ['#8a8270', '#6e6656'], taiga: ['#7a6a52', '#5e5240'], maquis: ['#cfc3a4', '#ad9f82'],
   steppe: ['#b8a67c', '#9a8862'], alpage: ['#8c7a5a', '#6e5e44'], montagne: ['#9e988c', '#7c766a'], littoral: ['#dccc9e', '#c2b082'],
+  mangrove: ['#5e5236', '#4a3e2a'], badlands: ['#c87a4a', '#a85e36'], clairiere: ['#9a7e56', '#7e6444'],
 };
 const _ppa = Object.fromEntries(Object.entries(PATH_PAL).map(([k, v]) => [k, v.map(h => { const c = new THREE.Color(h); return [c.r * 255, c.g * 255, c.b * 255]; })]));
 const pathDist = (x, z) => { const t = trailInfo(x, z); return t.d + 1.9 - t.hw; };
@@ -106,7 +107,10 @@ const BIOMES = [
   { id: 'maquis',  name: 'Maquis & garrigue', t: 0.66, h: 0.13, trees: 0.4, map: '#9c9a5e', grass: 0.45, flowers: 0.7, tint: [1.12, 1.05, 0.76] },
   { id: 'steppe',  name: 'Steppe & toundra sèche', t: 0.06, h: 0.14, trees: 0.06, map: '#b0a47a', grass: 1.7, flowers: 0.25, tint: [1.15, 1.06, 0.78] },
   { id: 'alpage',  name: 'Prairie d’altitude', t: 0.17, h: 0.33, trees: 0.16, map: '#8cb45a', grass: 1.8, flowers: 2.8, tint: [1.0, 1.08, 0.86] },
+  { id: 'clairiere', name: 'Clairière',     t: 0.6,  h: 0.6,  trees: 0.12, map: '#8cc05a', grass: 1.6, flowers: 2.6, tint: [1.05, 1.08, 0.86] },
+  { id: 'badlands', name: 'Badlands & canyons', t: 0.8, h: 0.02, trees: 0.06, map: '#c8784a', grass: 0.15, flowers: 0.05, tint: [1.35, 1.0, 0.6] },
   { id: 'montagne', name: 'Montagne',       special: true, t: 0.03, h: 0.74, trees: 0.95, map: '#8d949c', grass: 0.55, flowers: 0.3, tint: [0.92, 1.0, 0.95] },
+  { id: 'mangrove', name: 'Mangrove', special: true, t: 0.9, h: 0.9, trees: 1.1, map: '#4e6a3a', grass: 0.3, flowers: 0.1, tint: [0.85, 1.0, 0.8] },
   { id: 'littoral', name: 'Bord de mer',    special: true, t: 0.96, h: 0.14, trees: 0.4,  map: '#b9ae74', grass: 0.45, flowers: 0.35, tint: [1.15, 1.05, 0.7] },
 ];
 const TREELINE = 13, SNOWLINE = 21;   // étages de montagne (altitude absolue)
@@ -150,7 +154,8 @@ function climateWeights(x, z, out) {
   const mL = smooth(-62, -22, sd), mM = smooth(0.22, 0.55, rm);
   const keep = 1 - Math.max(mL, mM);
   for (let i = 0; i < NB; i++) out[i] *= keep;
-  out[BI.littoral] = mL * (1 - mM); out[BI.montagne] = mM;
+  const lw = mL * (1 - mM), mg = smooth(0.62, 0.8, t) * smooth(0.55, 0.78, h);   // côtes chaudes et humides : mangrove
+  out[BI.littoral] = lw * (1 - mg); out[BI.mangrove] = lw * mg; out[BI.montagne] = mM;
   _mt = rm;
 }
 let _mt = 0;
@@ -238,6 +243,13 @@ function heightRaw(x, z, raw = false) {
   }
   const wa = w[BI.alpage];
   if (wa > 0.02) h += smooth(0, 0.6, wa) * (8 + fbm(x * 0.018 + 61, z * 0.018 - 13, 3) * 4);   // prairie d'altitude : un haut plateau ondulé, près de la limite des arbres
+  const wbd = w[BI.badlands];
+  if (wbd > 0.02) {   // badlands : plateaux découpés de canyons sinueux, falaises en gradins ; le sentier suit le fond des gorges
+    const cn = Math.abs(noise(x * 0.016 + 41, z * 0.016 - 77) + noise(x * 0.05, z * 0.05 + 3) * 0.12);
+    let b = (5 + fbm(x * 0.01 + 13, z * 0.01 - 5, 3) * 4) * smooth(0.03, 0.22, cn) * smooth(2.5, 10, pathDist(x, z));
+    const tb = b / 1.6; b = (Math.floor(tb) + smooth(0.4, 1, tb - Math.floor(tb))) * 1.6;   // gradins aux parois adoucies (pas de dents de scie)
+    h = lerp(h, Math.max(h * 0.4, b + 0.3), smooth(0.05, 0.55, wbd));
+  }
   const hills = w[BI.lande] * 1.9 + w[BI.pinede] * 1.1 + w[BI.maquis] * 1.5 + w[BI.taiga] * 0.8 + w[BI.steppe] * 0.5 + wa * 1.6;                       // collines dans les biomes froids
   if (hills > 0.02) h += hills * (fbm(x * 0.035 + 5, z * 0.035, 3) * 2.4 + 0.6);
   const t = coastT(x, z);
@@ -249,6 +261,12 @@ function heightRaw(x, z, raw = false) {
     if (bch < 0 && t > -0.15 && t < 0.08) ch += smooth(0, -0.5, bch) * 0.35 * smooth(0.08, -0.02, t);      // pointes rocheuses un peu plus hautes
     ch += noise(x * 0.3, z * 0.3) * 0.06;
     h = lerp(h, ch, smooth(-0.75, -0.35, t));
+  }
+  const wmg = w[BI.mangrove];
+  if (wmg > 0.02) {   // mangrove : vasière à fleur d'eau, chenaux sinueux
+    const sdm = seaDist(x, z), chn = smooth(0.07, 0.0, Math.abs(noise(x * 0.028 + 4, z * 0.028 - 2) + noise(x * 0.09, z * 0.09) * 0.08));
+    const mud = WL + 0.12 + fbm(x * 0.06 + 9, z * 0.06, 2) * 0.28 - chn * 1.0;
+    h = lerp(h, mud, smooth(0.05, 0.6, wmg) * smooth(90, 25, sdm) * smooth(-75, -35, sdm));
   }
   const sdI = seaDist(x, z);
   if (sdI > 6) {   // au large : platiers et lagons peu profonds, îlots qui émergent
@@ -318,7 +336,7 @@ function forestDensity(x, z, h = height(x, z)) {
   d *= smooth(6, 12, Math.hypot(x - clearing.x, z - clearing.y));
   if (!ASSETS) d *= chaletClear(x, z) * markClear(x, z);
   d *= smooth(1.6, 4.5, pathDist(x, z));
-  d *= smooth(WL + 0.1, WL + 0.6, h) * Math.max(smooth(TREELINE + 1.2, TREELINE - 1.2, h), 0.14 * smooth(SNOWLINE - 1, SNOWLINE - 4, h));   // quelques arbres épars au-dessus   // limite des arbres en altitude
+  d *= Math.max(smooth(WL + 0.1, WL + 0.6, h), biomeW(x, z)[BI.mangrove] * smooth(WL - 0.7, WL - 0.25, h)) * Math.max(smooth(TREELINE + 1.2, TREELINE - 1.2, h), 0.14 * smooth(SNOWLINE - 1, SNOWLINE - 4, h));   // quelques arbres épars au-dessus   // limite des arbres en altitude
   return clamp(d);
 }
 const birchness = (x, z) => fbm(x * 0.035 - 30, z * 0.035 + 21, 2);
@@ -735,6 +753,7 @@ const PAL = {
   maquis: ['#22381c', '#46622e', '#8aa250'],
   oak: ['#2a5022', '#5a8a30', '#c8d85e'],
   birch: ['#3e6026', '#86a63e', '#e2e67c'],
+  mangrove: ['#1f4a28', '#3f7a3a', '#8ab45a'],
   bush: ['#24461f', '#4a7a2e', '#9cbc4a'],
   red: ['#4a2a16', '#9c5a24', '#e0a24a'],
 };
@@ -757,6 +776,26 @@ function limbGeo(a, b, r0, r1, look, bend = 0.25) {   // branche légèrement ar
   return barkTube([a, m, b], t => lerp(r0, r1, t), { seg: 5, n: 4, knob: 0.04, ...look, flare: 0, lichen: null, moss: null, rings: 0 });
 }
 const wobble = (a, b, k = 3, w = 0.12) => { const pts = [a]; for (let i = 1; i < k; i++) pts.push(a.clone().lerp(b, i / k).add(V(R(-w, w), 0, R(-w, w)))); pts.push(b); return pts; };
+function makeMangrove() {   // palétuvier : tronc court perché sur des racines-échasses arquées, houppier dense et bas
+  const gb = new GB(), parts = [], H = R(2.4, 3.4), top = V(R(-.2, .2), H, R(-.2, .2));
+  const look = { c0: '#463c30', c1: '#7a6a56', lichen: '#9a9a80', ridges: 4, ridgeAmp: 0.06 };
+  parts.push(trunkGeo(wobble(V(0, 0.6, 0), top, 3, 0.15), 0.17, 0.1, look, { flare: 0 }));
+  for (let i = 0; i < 10; i++) {   // racines-échasses
+    const a = i / 10 * 6.283 + R(-0.2, 0.2), y0 = R(0.55, 1.5), r = R(0.9, 1.8);
+    const p0 = V(Math.cos(a) * 0.08, y0, Math.sin(a) * 0.08), mid = V(Math.cos(a) * r * 0.55, y0 + R(0.1, 0.35), Math.sin(a) * r * 0.55), p1 = V(Math.cos(a) * r, -0.45, Math.sin(a) * r);
+    parts.push(barkTube([p0, mid, p1], t => lerp(0.065, 0.035, t), { seg: 5, n: 6, ...look, flare: 0, knob: 0.04, lichen: null }));
+  }
+  const clumps = [{ c: top.clone().add(V(0, 0.7, 0)), r: R(1.4, 1.7) }];
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * 6.283 + R(-0.3, 0.3), d = R(1.0, 1.6), c = V(top.x + Math.cos(a) * d, H + R(0.1, 0.6), top.z + Math.sin(a) * d);
+    parts.push(limbGeo(top.clone().add(V(0, -0.3, 0)), c.clone().multiplyScalar(0.85), 0.08, 0.03, look, 0.2));
+    clumps.push({ c, r: R(1.0, 1.3) });
+    if (rnd() < 0.5) parts.push(barkTube([c.clone().multiplyScalar(0.8), c.clone().multiplyScalar(0.8).setY(-0.4)], () => 0.02, { seg: 4, n: 2, ...look, flare: 0, lichen: null }));   // racine aérienne
+  }
+  const before = gb.p.length; canopy(gb, clumps, PAL.mangrove, 0.62, 22);
+  const cy = H + 0.5; for (let j = before; j < gb.p.length; j += 3) gb.p[j + 1] = cy + (gb.p[j + 1] - cy) * 0.6;   // houppier aplati
+  return { trunk: mergeNI(parts), leaves: gb.build(), birch: false, r: 0.3, ao: 2.6 };
+}
 function makeOak(red, pal) {
   const gb = new GB(), clumps = [], parts = [];
   const H = R(2.8, 3.6), bark = col('#4b3627');
@@ -1537,6 +1576,9 @@ const GROUND_PAL = {
   alpage:  { A: '#6e9a40', B: '#9cc058', M: '#4e7a36' },
   montagne: { A: '#5a7448', B: '#748a52', M: '#3a4e32' },
   littoral: { A: '#a89c62', B: '#c4b47a', M: '#8a7e52' },
+  mangrove: { A: '#4e5a32', B: '#6a6a3e', M: '#3e3a26' },
+  badlands: { A: '#c27a48', B: '#d89a62', M: '#a05a34' },
+  clairiere: { A: '#6aa040', B: '#9ac458', M: '#4a7a34' },
 };
 const _ga = new THREE.Color(), _gb = new THREE.Color();
 function grassColorAt(x, z, d = 0, only = -1) {   // la couleur des touffes prolonge celle du sol, un peu plus claire
@@ -1562,8 +1604,11 @@ const TREE_TABLE = {
   maquis:  [['maquis', 0.34], ['olive', 0.2], ['sage', 0.14], ['lavender', 0.12], ['cypress', 0.1], ['parasol', 0.1]],
   steppe:  [['sage', 0.4], ['gorse', 0.2], ['birch', 0.22], ['deadtree', 0.18]],
   littoral: [['parasol', 0.32], ['olive', 0.28], ['palm', 0.14], ['cypress', 0.16], ['maquis', 0.1]],
+  mangrove: [['mangrove', 0.88], ['palm', 0.12]],
+  badlands: [['sage', 0.4], ['deadtree', 0.25], ['cactus', 0.2], ['acacia', 0.15]],
+  clairiere: [['oak', 0.55], ['birch', 0.25], ['bush', 0.2]],
 };
-const SHRUB = { foret: 'bush', pinede: 'bush', prairie: 'bush', marais: 'bush', automne: 'bush', lande: 'heather', littoral: 'lavender', montagne: 'bush', bambou: 'bush', desert: 'sage', savane: 'bush', tropic: 'bush', taiga: 'heather', maquis: 'maquis', steppe: 'sage', alpage: 'bush' };
+const SHRUB = { foret: 'bush', pinede: 'bush', prairie: 'bush', marais: 'bush', automne: 'bush', lande: 'heather', littoral: 'lavender', montagne: 'bush', bambou: 'bush', desert: 'sage', savane: 'bush', tropic: 'bush', taiga: 'heather', maquis: 'maquis', steppe: 'sage', alpage: 'bush', mangrove: 'bush', badlands: 'sage', clairiere: 'bush' };
 const SOFT = new Set(['bush', 'heather', 'gorse', 'lavender', 'maquis', 'sage']); // pas de collision
 function rollKind(table) { let r = rnd(); for (const [k, p] of table) { r -= p; if (r <= 0) return k; } return table[0][0]; }
 
@@ -1580,7 +1625,7 @@ const AKc = CHK * CHK / (260 * 260) * 0.85;   // ×0,85 : un peu moins d’élé
 
 function buildPrototypes() {
   rnd = mulberry32(worldSeed + 99);
-  const protos = { larch: [], acacia: [], baobab: [], jungle: [], treefern: [], poplar: [], cactus: [], sage: [], deadtree: [], palm: [], bamboo: [], fir: [], firSnow: [], oak: [], red: [], gold: [], birch: [], bush: [], pine: [], willow: [], heather: [], gorse: [], parasol: [], olive: [], cypress: [], lavender: [], maquis: [] };
+  const protos = { mangrove: [], larch: [], acacia: [], baobab: [], jungle: [], treefern: [], poplar: [], cactus: [], sage: [], deadtree: [], palm: [], bamboo: [], fir: [], firSnow: [], oak: [], red: [], gold: [], birch: [], bush: [], pine: [], willow: [], heather: [], gorse: [], parasol: [], olive: [], cypress: [], lavender: [], maquis: [] };
   const mk = (k, n, f) => { for (let i = 0; i < n; i++) protos[k].push(f(i)); };
   mk('oak', 4, () => makeOak(false)); mk('red', 3, () => makeOak(true)); mk('gold', 3, () => makeOak(false, PAL.gold));
   mk('birch', 3, makeBirch); mk('bush', 3, () => makeBush()); mk('pine', 4, makePine); mk('willow', 2, makeWillow);
@@ -1589,7 +1634,7 @@ function buildPrototypes() {
   mk('lavender', 2, () => makeBush(PAL.lavender, 0.32, 0.5)); mk('maquis', 2, () => makeBush(PAL.maquis, 0.4, 0.8));
   mk('fir', 4, () => makeFir(false)); mk('larch', 3, () => makeFir(false, true)); mk('firSnow', 3, () => makeFir(true)); mk('bamboo', 5, makeBamboo);
   mk('cactus', 6, i => makeCactus(i)); mk('sage', 3, () => makeBush(PAL.sage, 0.34, 0.55)); mk('deadtree', 3, makeDeadTree); mk('palm', 3, makePalm);
-  mk('acacia', 4, makeAcacia); mk('baobab', 2, makeBaobab); mk('jungle', 4, makeJungleTree); mk('treefern', 3, makeTreeFern); mk('poplar', 3, makePoplar);
+  mk('acacia', 4, makeAcacia); mk('baobab', 2, makeBaobab); mk('jungle', 4, makeJungleTree); mk('treefern', 3, makeTreeFern); mk('poplar', 3, makePoplar); mk('mangrove', 4, makeMangrove);
   const RSH = ['boulder', 'slab', 'spire', 'round'];
   const rocks = [];
   for (let i = 0; i < 12; i++) rocks.push(makeRock(RSH[i % 4], i < 6));
@@ -1703,7 +1748,7 @@ function chaletSites(cx, cz) {
     for (let t = 0; t < 6 && !out.length; t++) {
       const z = z0 + 6 + r() * (CHK - 12), side = r() < 0.5 ? -1 : 1, x = pathX(z) + side * (7 + r() * 3);
       if (x < x0 + 5 || x > x0 + CHK - 5) continue;
-      const w = biomeW(x, z); if (nearRiver(x, z, 12) || w[BI.marais] > 0.25 || w[BI.desert] > 0.2 || w[BI.littoral] > 0.25 || w[BI.bambou] > 0.4 || w[BI.tropic] > 0.4) continue;
+      const w = biomeW(x, z); if (nearRiver(x, z, 12) || w[BI.marais] > 0.25 || w[BI.desert] > 0.2 || w[BI.littoral] > 0.25 || w[BI.mangrove] > 0.15 || w[BI.bambou] > 0.4 || w[BI.tropic] > 0.4) continue;
       const hs = [[0, 0], [3, 3], [-3, 3], [3, -3], [-3, -3]].map(([a, b]) => height(x + a, z + b));
       if (Math.min(...hs) < WL + 1 || Math.max(...hs) - Math.min(...hs) > 0.9 || Math.max(...hs) > TREELINE) continue;
       if (Math.hypot(x - clearing.x, z - clearing.y) < 14) continue;
@@ -1832,7 +1877,7 @@ function* populateChunk(ch) {
     for (let k = 0, n = 2 + (rnd() * 3 | 0); k < n; k++) { const a = R(0, 6.28), d = sc * R(0.8, 1.3); addRockTo(rockSets, P.rocks, x + Math.cos(a) * d, z + Math.sin(a) * d, sc * R(0.4, 0.75), pickRock(false, rnd() < 0.6 ? 'slab' : 'boulder'), 0.06); }
   }
   for (let i = 0; i < Nn(4000); i++) {   // grès rouge du désert
-    const x = RX(), z = RZ(); if (biomeW(x, z)[BI.desert] < 0.3 || rnd() > 0.25 || pathDist(x, z) < 2) continue;
+    const x = RX(), z = RZ(), wr = biomeW(x, z)[BI.desert] + biomeW(x, z)[BI.badlands]; if (wr < 0.3 || rnd() > 0.25 || pathDist(x, z) < 2) continue;
     const bt = butte(x, z); addRockTo(redSets, P.red, x, z, R(0.3, 1.0) * (rnd() < 0.1 + (bt > 0.05 && bt < 0.95 ? 0.4 : 0) ? R(1.6, 3) : 1), rnd() * 4 | 0, 0.12);
   }
   for (let i = 0; i < Nn(5000); i++) {   // garrigue : calcaire blanc affleurant, dalles et blocs
@@ -2010,6 +2055,11 @@ function* populateDetail(ch) {
   }
   instanced(P.reeds, M.flora, reeds, { cast: false }); instanced(P.lily, M.flora, lilies, { cast: false });
   instanced(P.deadLeaf, M.flora, deadLeaves, { cast: false }); instanced(P.pebble, M.rock, pebbles, { cast: false });
+  if (biomeW(x0 + CHK / 2, z0 + CHK / 2)[BI.clairiere] > 0.35 && rnd() < 0.7) for (let k = 0, nk = 1 + (rnd() * 2 | 0); k < nk; k++) {   // ronds de sorcière
+    const cx2 = RX(), cz2 = RZ(), rr = R(1.4, 2.6), n = 14 + (rnd() * 10 | 0), sp = rnd() < 0.6 ? 0 : 2;
+    if (pathDist(cx2, cz2) < rr + 2) continue;
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R(-0.08, 0.08), x = cx2 + Math.cos(a) * rr, z = cz2 + Math.sin(a) * rr; mush[sp].push({ x, z, y: height(x, z) - 0.02, s: R(0.8, 1.2), ry: R(0, 6.28), c: new THREE.Color(1, 1, 1) }); }
+  }
   mush.forEach((m, i) => instanced(P.mush[i], M.mush, m, { cast: false }));
   for (const bl of [0, 1]) {
     const set = puffs.filter(p => +p.bloom === bl);
@@ -2046,6 +2096,7 @@ function* populateDetail(ch) {
     im.frustumCulled = false; im.castShadow = false; g.add(im);
     fishSchools.push({ im, n, x, z, y: WL - Math.min(d, 1.8) * 0.55, r: R(1.2, 2.6), sp: R(0.35, 0.7) * (rnd() < 0.5 ? -1 : 1) });
   }
+  spawnFauna(ch, g);
   ch.detail = g; ch.group.add(g);
 }
 function disposeGroup(g) { g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.isMesh && !o.isInstancedMesh && o.geometry && !o.userData.shared) o.geometry.dispose(); if (o.material && o.material.map && o.userData.ownTex) { o.material.map.dispose(); } }); }
@@ -2191,9 +2242,11 @@ function* buildGroundChunk(cx, cz) {
       }
   }
   const C = (h) => { const v = parseInt(h.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
+  const STRATA = ['#c8643a', '#e2a46c', '#b84e30', '#f0d0a0', '#9a4a36'].map(C);
   const GP = GROUND_PAL;
   const PA = BIOMES.map(b => C(GP[b.id].A)), PB = BIOMES.map(b => C(GP[b.id].B)), PM = BIOMES.map(b => C(GP[b.id].M));
   const N = MR * MR, cA = new Uint8ClampedArray(N * 3), cB = new Uint8ClampedArray(N * 3), cM = new Uint8ClampedArray(N * 3);
+  const wbadA = new Float32Array(N), wmgA = new Float32Array(N);
   const pPA = new Float32Array(N * 3), pPB = new Float32Array(N * 3), pVis = new Float32Array(N);
   const dens = new Float32Array(N), dry = new Float32Array(N), hgt = new Float32Array(N), lit = new Float32Array(N), rock = new Float32Array(N), n1a = new Float32Array(N), wpin = new Float32Array(N), wbam = new Float32Array(N), wdes = new Float32Array(N), wsea = new Float32Array(N), wmt = new Float32Array(N), slope = new Float32Array(N), cT = new Float32Array(N), bchA = new Float32Array(N), posi = new Float32Array(N);
   const w = new Float32Array(NB);
@@ -2203,6 +2256,7 @@ function* buildGroundChunk(cx, cz) {
     let a0 = 0, a1 = 0, a2 = 0, b0 = 0, b1 = 0, b2 = 0, m0 = 0, m1 = 0, m2 = 0;
     for (let k = 0; k < NB; k++) { a0 += w[k] * PA[k][0]; a1 += w[k] * PA[k][1]; a2 += w[k] * PA[k][2]; b0 += w[k] * PB[k][0]; b1 += w[k] * PB[k][1]; b2 += w[k] * PB[k][2]; m0 += w[k] * PM[k][0]; m1 += w[k] * PM[k][1]; m2 += w[k] * PM[k][2]; }
     cA[q * 3] = a0; cA[q * 3 + 1] = a1; cA[q * 3 + 2] = a2; cB[q * 3] = b0; cB[q * 3 + 1] = b1; cB[q * 3 + 2] = b2; cM[q * 3] = m0; cM[q * 3 + 1] = m1; cM[q * 3 + 2] = m2;
+    wbadA[q] = w[BI.badlands]; wmgA[q] = w[BI.mangrove];
     const wl = w[BI.lande]; wpin[q] = w[BI.pinede]; wbam[q] = w[BI.bambou]; wdes[q] = w[BI.desert] > 0.03 ? w[BI.desert] : 0;
     { let a0 = 0, a1 = 0, a2 = 0, b0 = 0, b1 = 0, b2 = 0; for (let k = 0; k < NB; k++) { const wk = w[k]; if (wk < 0.01) continue; const [pa_, pb_] = _ppa[BIOMES[k].id]; a0 += wk * pa_[0]; a1 += wk * pa_[1]; a2 += wk * pa_[2]; b0 += wk * pb_[0]; b1 += wk * pb_[1]; b2 += wk * pb_[2]; }
       pPA[q * 3] = a0; pPA[q * 3 + 1] = a1; pPA[q * 3 + 2] = a2; pPB[q * 3] = b0; pPB[q * 3 + 1] = b1; pPB[q * 3 + 2] = b2; pVis[q] = pathVis(x, z); }
@@ -2242,6 +2296,11 @@ function* buildGroundChunk(cx, cz) {
       col3 = mix3(col3, mix3(sandD1, sandD2, clamp(0.4 + n1 * 0.6 + rip * 0.25)), k * (1 - bt));
       if (bt > 0.02) { const st = 0.5 + 0.5 * Math.sin(h * 3.4 + n2 * 0.8); col3 = mix3(col3, mix3(grA, grB, st), k * smooth(0, 0.3, bt)); }
     }
+    if (wbadA[q] > 0.05) {   // badlands : strates colorées selon l'altitude (ocre, rouille, crème, lie-de-vin)
+      const band = Math.floor(h * 1.3 + n1 * 0.5), S5 = STRATA[((band % 5) + 5) % 5];
+      col3 = mix3(col3, mix3(S5, [255, 240, 220], clamp(0.1 + (fine - 0.5) * 0.3)), smooth(0.05, 0.5, wbadA[q]) * 0.82 * (1 - smooth(WL + 0.6, WL + 0.1, h)));
+    }
+    if (wmgA[q] > 0.05) col3 = mix3(col3, mix3(C('#4a4030'), C('#5e5a3a'), clamp(0.5 + n2)), smooth(0.1, 0.6, wmgA[q]) * smooth(WL + 0.6, WL + 0.15, h) * 0.8);   // vase luisante
     const wmq = wmt[q];
     if (wmq > 0.05) {
       const scree = smooth(TREELINE - 0.8, TREELINE + 1.6, h + n2 * 0.8) * smooth(0.05, 0.3, wmq);
@@ -2347,7 +2406,7 @@ function* buildWaterDepth(ox, oz) {
   for (let j = 0; j < WWIN; j++) {
     for (let i = 0; i < WWIN; i++) {
       const x = ox + i + 0.5, z = oz + j + 0.5, d = WL - height(x, z), k = (j * WWIN + i) * 4;
-      const lit = biomeW(x, z)[BI.littoral], sd = lit > 0.02 || d > 0 ? seaDist(x, z) : -999;
+      const lit = biomeW(x, z)[BI.littoral] + biomeW(x, z)[BI.mangrove] * 0.5, sd = lit > 0.02 || d > 0 ? seaDist(x, z) : -999;
       data[k] = clamp((d + 0.5) / 3) * 255; data[k + 1] = smooth(0.15, 0.4, lit) * 255; data[k + 2] = sd > 6 ? reefK(x, z, sd) * 255 : 0; data[k + 3] = 255;
     }
     if (j % 12 === 11) yield;
@@ -2505,7 +2564,7 @@ function goToBiome(bi) {
   }
   teleport(bx, bz);
 }
-window.canopee = { startActivity: k => { const w = waterAround(player.position.x, player.position.z); startActivity(k, { water: w }); }, get act() { return act; }, blocked: (x, z) => blocked(x, z), goToFeature: k => goToFeature(k), isletK: (x, z) => isletK(x, z), reefK: (x, z) => reefK(x, z), get fish() { return fishSchools; }, teleport: (x, z) => teleport(x, z), get marks() { return [...markCache.values()].filter(Boolean); }, get markSeen() { return markSeen; }, marksAround: (x, z) => marksAround(x, z), get camera() { return camera; }, get sail() { return sail; }, get boatMakers() { return BOAT_MAKERS; }, addBoat: b => { scene.add(b); boats.push(b); }, goToBiome, height: (x, z) => height(x, z), heightRaw: (x, z) => heightRaw(x, z, true), riverAt: (x, z) => riverAt(x, z), get bridges() { return bridges; }, renderer, scene, U, sun, get player() { return player; }, pathX: z => pathX(z), get PRESETS() { return PRESETS; }, setPlanche: on => setPlanche(on), get cur() { return cur; }, get chunks() { return chunks; },
+window.canopee = { get cells() { return cells; }, redraw: i => { if (!dirty.includes(i)) dirty.unshift(i); }, simFauna: (n = 100, dt = 0.05) => { let t = performance.now() / 1000; for (let i = 0; i < n; i++) { t += dt; updateFauna(dt, t); } return animals.length; }, spawnHere: (id) => { const g = new THREE.Group(); worldRoot.add(g); const p = player.position; for (let k = 0; k < 40; k++) { const x = p.x + R(-12, 12), z = p.z + R(-12, 12); if (habitatOk(FAUNA[id], x, z)) return spawnAnimal(id, x, z, g, 0).id; } return null; }, get animals() { return animals; }, get FAUNA() { return FAUNA; }, biomeAt: (x, z) => Object.fromEntries(BIOMES.map((b, i) => [b.id, +biomeW(x, z)[i].toFixed(2)])), get snd() { return SND; }, get mus() { return M2; }, musDiscover: () => musDiscover(), musTest: (id, pad) => { const P = { ...MUS[id], id }; const t = SND.ctx.currentTime + 0.05; if (pad && P.pad) padChord([0, 2, 4].map(k => degToMidi(P, k, -12)), t, 8, 0.12 * P.pad); if (P.drone) droneOn(P.root - 24, t, 8, 0.5); return musPhrase(P, t) - t; }, startActivity: k => { const w = waterAround(player.position.x, player.position.z); startActivity(k, { water: w }); }, get act() { return act; }, blocked: (x, z) => blocked(x, z), goToFeature: k => goToFeature(k), isletK: (x, z) => isletK(x, z), reefK: (x, z) => reefK(x, z), get fish() { return fishSchools; }, teleport: (x, z) => teleport(x, z), get marks() { return [...markCache.values()].filter(Boolean); }, get markSeen() { return markSeen; }, marksAround: (x, z) => marksAround(x, z), get camera() { return camera; }, get sail() { return sail; }, get boatMakers() { return BOAT_MAKERS; }, addBoat: b => { scene.add(b); boats.push(b); }, goToBiome, height: (x, z) => height(x, z), heightRaw: (x, z) => heightRaw(x, z, true), riverAt: (x, z) => riverAt(x, z), get bridges() { return bridges; }, renderer, scene, U, sun, get player() { return player; }, pathX: z => pathX(z), get PRESETS() { return PRESETS; }, setPlanche: on => setPlanche(on), get cur() { return cur; }, get chunks() { return chunks; },
   stats() { let n = 0, inst = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.isInstancedMesh) { inst += o.count; } } }); return { meshes: n, instances: inst, chunks: chunks.size }; } };
 // grande carte : un clic sur la mini-carte l'ouvre ; double-clic sur un endroit pour s'y rendre ; Échap ou clic à côté pour fermer
 const BIG = { S: 640, span: 720, G: 181, img: null, cx: 0, cz: 0, job: null, open: false };
@@ -2763,9 +2822,14 @@ function buildBridgeIn(ch) {
     const r = riverAt(px, z); if (r && r.fade > 0.7 && r.d < best) { best = r.d; bz = z; }
   }
   if (best > 1) return;
-  const w = riverAt(pathX(bz), bz).w, half = w + 4.5;
-  const dir = V(pathX(bz + 0.5) - pathX(bz - 0.5), 0, 1).normalize(), side = V(dir.z, 0, -dir.x);
-  const c = V(pathX(bz), 0, bz), a = c.clone().addScaledVector(dir, -half), b = c.clone().addScaledVector(dir, half);
+  const w = riverAt(pathX(bz), bz).w;
+  const dir = V(pathX(bz + 0.5) - pathX(bz - 0.5), 0, 1).normalize(), side = V(dir.z, 0, -dir.x), c = V(pathX(bz), 0, bz);
+  // les deux culées doivent reposer sur la terre ferme ; sinon (rivière qui se jette dans un lac ou la mer) pas de pont : le passeur s'en charge
+  const landAt = sg => { for (let d = w; d <= w + 14; d += 0.5) { const q = c.clone().addScaledVector(dir, sg * d); if (height(q.x, q.z) > WL + 0.3) return d; } return null; };
+  const la = landAt(-1), lb = landAt(1); if (la === null || lb === null) return;
+  const half = Math.max(la, lb, w + 1) + 1.5;
+  const a = c.clone().addScaledVector(dir, -half), b = c.clone().addScaledVector(dir, half);
+  if (height(a.x, a.z) < WL + 0.2 || height(b.x, b.z) < WL + 0.2) return;
   const ya = height(a.x, a.z), yb = height(b.x, b.z), top = Math.max(ya, yb, WL + 1.1) + 0.35;
   const deckY = t => lerp(ya, yb, t) * (1 - Math.sin(Math.PI * t)) + top * Math.sin(Math.PI * t) + 0.08;
   const g = new THREE.Group(), plank = cMat('plank', '#9a7048', { proc: 'plank' }), beam = cMat('beam', '#6a4a30');
@@ -3402,7 +3466,7 @@ function updateMarks(t, dt) {
   for (const b of beacons) { b.o.rotation.y += dt * 0.7; b.o.visible = night > 0.02; }
   for (const f of fires) { const k = 1 + Math.sin(t * 13 + f.ph) * 0.12 + Math.sin(t * 7.3 + f.ph * 2) * 0.1; f.o.scale.set(1 + Math.sin(t * 9 + f.ph) * 0.08, k, 1 + Math.cos(t * 11 + f.ph) * 0.08); f.o.rotation.y = t * 0.8; }
   // découverte : un élément vu (à moins de 70 m) apparaît sur les cartes
-  for (const m of marksAround(player.position.x, player.position.z)) if (!markSeen.has(m.id) && Math.hypot(m.x - player.position.x, m.z - player.position.z) < 70) markSeen.set(m.id, m);
+  for (const m of marksAround(player.position.x, player.position.z)) if (!markSeen.has(m.id) && Math.hypot(m.x - player.position.x, m.z - player.position.z) < 70) { markSeen.set(m.id, m); if (worldReady && Math.hypot(m.x - player.position.x, m.z - player.position.z) < 45) musDiscover(); }
 }
 function nearMark(x, z) { let best = null, bd = 1e9; for (const m of marksAround(x, z)) { const d = Math.hypot(m.ox - x, m.oz - z); if (d < m.cr + 7 && d < bd) { bd = d; best = m; } } return best; }
 function drawMarkIcon(g, kind, x, y, s = 1) {   // pictogrammes à l'encre sur la carte
@@ -3947,7 +4011,7 @@ function applyPreset(p) {
 // ════════════════════════════════════════════════════════════════════
 //  Caméra (snapping pixel-perfect) & ombres stables
 // ════════════════════════════════════════════════════════════════════
-let camYaw = 0.35, camYawT = 0.35, camDist = 34, camDistT = 34, camPitch = 0.98, camPitchT = 0.98;
+let camYaw = 0.35, camYawT = 0.35, camDist = 34, camDistT = 34, camPitch = 0.78, camPitchT = 0.78;   // plus rasante, au ras du sol
 let camFree = false;
 const camTarget = new THREE.Vector3(), camFocus = new THREE.Vector3();
 const _r = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -4376,7 +4440,7 @@ function ferry() {
 //  Balade : de temps en temps le personnage s'arrête pour une activité (selon l'endroit et l'heure)
 // ════════════════════════════════════════════════════════════════════
 const ACTS = {
-  peche: '🎣 Pêche', ricochets: '🪨 Ricochets', peinture: '🎨 Peint le paysage', lecture: '📖 Lecture', contemple: '🌄 Contemple',
+  ricochets: '🪨 Ricochets', peinture: '🎨 Peint le paysage', lecture: '📖 Lecture', contemple: '🌄 Contemple',
   sieste: '💤 Sieste', photo: '📷 Photo', musique: '🎶 Joue de la musique', abri: '🌳 À l’abri sous un arbre', piquenique: '🧺 Pique-nique',
 };
 let act = null, actCool = 18; const bridgeFished = new WeakSet();   // secondes de marche avant la prochaine pause
@@ -4409,7 +4473,7 @@ function pickActivity() {
   const night = winMat.emissiveIntensity > 0.6, w = biomeW(px, pz), water = waterAround(px, pz), opts = [];
   if (water) {
     const sea = w[BI.littoral] > 0.4;
-    opts.push(['peche', sea ? 1 : 2.5], ['contemple', 0.6]);
+    opts.push(['contemple', sea ? 0.8 : 1.6]);
     if (sea && !night) opts.push(['ricochets', 2.5]);
   }
   let tree = null;
@@ -4511,11 +4575,6 @@ function endActivity() {
 // appelé à chaque image par updatePlayer quand la balade est active (renvoie la direction de marche, ou null pour rester sur place)
 function updateActivity(dt) {
   if (!act) {
-    const bi = bridgeInfo(player.position.x, player.position.z);   // sur un pont au-dessus de l'eau : une chance de s'arrêter pêcher
-    if (bi && actCool < 30 && !bridgeFished.has(bi.br) && height(player.position.x, player.position.z) < WL - 0.3) {
-      bridgeFished.add(bi.br);
-      if (rnd() < 0.6) { startActivity('peche', { bridge: { ...bi, sg: bi.across >= 0 ? 1 : -1 } }); return true; }
-    }
     if ((actCool -= dt) > 0) return false;
     const ctx = pickActivity(); if (!ctx) { actCool = 4; return false; }
     startActivity(ctx.kind, ctx); return true;
@@ -4551,7 +4610,7 @@ function animateActivity(dt, a = act, owner = player, wy = WL - player.position.
       if (hop >= s.hops.length) { a.props.remove(o); a.fx.splice(i, 1); continue; }
       const fr = rem / len, hgt = hop === 0 ? 0.7 : len * 0.12;
       o.position.set(s.dx * (x0 + rem), (hop === 0 ? lerp(0.75, s.wy, fr) : s.wy) + Math.sin(Math.PI * fr) * hgt, -(x0 + rem));
-      if (hop > f.lastHop) { f.lastHop = hop; ripple(a, a.props, s.dx * x0, s.wy + 0.01, -x0); }
+      if (hop > f.lastHop) { f.lastHop = hop; waterRing(a, a.props, s.dx * x0, s.wy + 0.01, -x0); }
     }
   }
   const spawnGlyph = (ch2, color, x, y, z) => { const s = glyphSprite(ch2, color); s.position.set(x, y, z); s.material.opacity = 0; s.userData.t = 0; a.props.add(s); a.fx.push({ o: s, kind: 'glyph', ph: R(0, 6) }); };
@@ -4559,12 +4618,12 @@ function animateActivity(dt, a = act, owner = player, wy = WL - player.position.
     const dip = (L.biteT || 0) > 0 ? Math.exp(-((L.biteT - 0.25) ** 2) * 30) * 0.09 : 0;
     L.bob.position.set(0.24, wy + 0.02 + Math.sin(t * 2.2) * 0.012 - dip, -L.dist);
     const p = L.line.geometry.attributes.position; p.setXYZ(0, L.tip.x, L.tip.y, L.tip.z); p.setXYZ(1, L.bob.position.x, L.bob.position.y + 0.03, L.bob.position.z); p.needsUpdate = true;
-    if ((L.bite -= dt) < 0) { L.bite = R(4, 8); L.biteT = 0.01; ripple(a, a.props, 0.24, wy + 0.01, -L.dist); if (rnd() < 0.4) { L.fish = new THREE.Mesh(P.reef.fish, pm('#c8d4dc')); L.fish.scale.setScalar(2.2); L.fish.userData.t = 0; a.props.add(L.fish); } }
+    if ((L.bite -= dt) < 0) { L.bite = R(4, 8); L.biteT = 0.01; waterRing(a, a.props, 0.24, wy + 0.01, -L.dist); if (rnd() < 0.4) { L.fish = new THREE.Mesh(P.reef.fish, pm('#c8d4dc')); L.fish.scale.setScalar(2.2); L.fish.userData.t = 0; a.props.add(L.fish); } }
     if (L.biteT) { L.biteT += dt; if (L.biteT > 1.2) L.biteT = 0; }
     if (L.fish) {   // une prise : le poisson saute hors de l'eau puis replonge
       const u = (L.fish.userData.t += dt) / 1.3, z = -L.dist + u * 0.8;
       L.fish.position.set(0.24, wy + Math.sin(Math.PI * u) * 0.7, z); L.fish.rotation.set(-Math.cos(Math.PI * u) * 1.2, 0, 0);
-      if (u >= 1) { ripple(a, a.props, 0.24, wy + 0.01, z); a.props.remove(L.fish); L.fish = null; }
+      if (u >= 1) { waterRing(a, a.props, 0.24, wy + 0.01, z); a.props.remove(L.fish); L.fish = null; }
     }
   } else if (a.kind === 'ricochets' && (L.next -= dt) < 0) {
     L.next = R(2.2, 3.4);
@@ -4589,7 +4648,7 @@ function animateActivity(dt, a = act, owner = player, wy = WL - player.position.
   } else if (a.kind === 'sieste' && (a.nextFx -= dt) < 0) { a.nextFx = 1.3; spawnGlyph('z', '#f4f0e2', 0.18, 1.0, -0.1); }
   else if (a.kind === 'musique') {
     L.lute.rotation.z = 0.9 + Math.sin(t * 6) * 0.05;
-    if ((a.nextFx -= dt) < 0) { a.nextFx = R(0.5, 0.9); spawnGlyph(rnd() < 0.5 ? '♪' : '♫', ['#ffd36a', '#ff9fb2', '#9ad8ff', '#c8f08a'][rnd() * 4 | 0], R(-0.2, 0.3), 0.9, R(-0.3, 0)); }
+    if ((a.nextFx -= dt) < 0) { a.nextFx = R(0.5, 0.9); (owner === player && sndPluck(), 0); spawnGlyph(rnd() < 0.5 ? '♪' : '♫', ['#ffd36a', '#ff9fb2', '#9ad8ff', '#c8f08a'][rnd() * 4 | 0], R(-0.2, 0.3), 0.9, R(-0.3, 0)); }
   } else if (a.kind === 'contemple') {   // regarde le paysage : lents balayages à gauche et à droite, avec des arrêts
     const sw = Math.sin(t * 0.42 + (L.ph ??= R(0, 6)));
     ch.look?.(Math.sign(sw) * Math.pow(Math.abs(sw), 0.45) * 1.05);
@@ -4599,12 +4658,1399 @@ function animateActivity(dt, a = act, owner = player, wy = WL - player.position.
   }
 }
 
+// ════════════════════════════════════════════════════════════════════
+//  Paysage sonore génératif (Web Audio, tout est synthétisé) : vent selon l'altitude, feuillage selon
+//  la forêt, ressac et ruisseau selon l'eau proche, sillage selon la vitesse du bateau, oiseaux le jour,
+//  cigales dans les pays chauds, grillons / grenouilles / chouette le soir, crépitement près d'un feu.
+// ════════════════════════════════════════════════════════════════════
+const SND = { ctx: null, master: null, on: true, vAmb: 0.15, vMus: 0.6, L: {}, gust: 0.5, gustT: 0, wave: 0, env: null, envT: 0, crk: 0, birdT: 1, ev: {} };
+try { SND.on = localStorage.getItem('lisiere.sound') !== '0'; const va = localStorage.getItem('lisiere.vAmb'), vm = localStorage.getItem('lisiere.vMus'); if (va !== null) SND.vAmb = +va; if (vm !== null) SND.vMus = +vm; } catch (e) {}
+function sndInit() {
+  if (SND.ctx || ASSETS) return;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const ctx = SND.ctx = new AC(), L = SND.L;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; comp.connect(ctx.destination);
+  SND.master = ctx.createGain(); SND.master.gain.value = 0; SND.master.connect(comp);
+  SND.amb = ctx.createGain(); SND.amb.gain.value = SND.vAmb; SND.amb.connect(SND.master);   // bus ambiance (la musique a le sien)
+  // bruit blanc et bruit rose (en boucle)
+  const mkNoise = (pink) => {
+    const n = ctx.sampleRate * 4, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (pink) { b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.95 * b2 + w * 0.048; d[i] = (b0 + b1 + b2 + w * 0.02) * 2.2; } else d[i] = w; }
+    return b;
+  };
+  SND.white = mkNoise(false); SND.pink = mkNoise(true);
+  // une nappe = bruit → filtre(s) → gain → bus
+  const bed = (buf, type, f, q, type2, f2) => {
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = Math.random(); src.start(0, Math.random() * 3);
+    const flt = ctx.createBiquadFilter(); flt.type = type; flt.frequency.value = f; flt.Q.value = q;
+    let last = flt; src.connect(flt);
+    if (type2) { const f2n = ctx.createBiquadFilter(); f2n.type = type2; f2n.frequency.value = f2; flt.connect(f2n); last = f2n; }
+    const g = ctx.createGain(); g.gain.value = 0; last.connect(g); g.connect(SND.amb);
+    return { src, flt, g };
+  };
+  L.wind = bed(SND.pink, 'lowpass', 400, 0.7);
+  L.windHi = bed(SND.white, 'bandpass', 900, 0.6);                 // sifflement du vent en altitude
+  L.leaves = bed(SND.white, 'highpass', 2600, 0.5, 'peaking', 5200);
+  L.surf = bed(SND.pink, 'lowpass', 700, 0.4);
+  L.brook = bed(SND.white, 'bandpass', 1500, 1.4, 'lowpass', 4000);
+  L.hull = bed(SND.pink, 'bandpass', 600, 0.9);
+  // cigales : bruit étroit vers 5 kHz, modulé en amplitude (stridulation)
+  L.cicada = bed(SND.white, 'bandpass', 5200, 6);
+  const am = ctx.createGain(); am.gain.value = 0.5; const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 34; const lg = ctx.createGain(); lg.gain.value = 0.5;
+  lfo.connect(lg); lg.connect(am.gain); lfo.start(); L.cicada.g.disconnect(); L.cicada.g.connect(am); am.connect(SND.amb);
+  // bus des petits sons ponctuels
+  SND.fx = ctx.createGain(); SND.fx.gain.value = 0.9; SND.fx.connect(SND.amb);
+  musInit(ctx);
+  SND.master.gain.setTargetAtTime(SND.on ? 0.85 : 0, ctx.currentTime, 1.5);
+}
+function sndResume() { if (!SND.on || ASSETS) return; sndInit(); if (SND.ctx && SND.ctx.state === 'suspended') SND.ctx.resume(); }
+function setSound(on) {
+  SND.on = on; try { localStorage.setItem('lisiere.sound', on ? '1' : '0'); } catch (e) {}
+  const b = document.getElementById('mute'); if (b) { b.textContent = on ? '🔊' : '🔇'; b.classList.toggle('on', on); }
+  if (on) sndResume();
+  if (SND.ctx) SND.master.gain.setTargetAtTime(on ? 0.85 : 0, SND.ctx.currentTime, 0.4);
+}
+// ── petits sons ponctuels
+const panNode = (ctx, p) => { const pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (pn) { pn.pan.value = p; pn.connect(SND.fx); return pn; } return SND.fx; };
+function tone(type, f0, f1, t0, dur, vol, pan, filt) {
+  const ctx = SND.ctx, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.02, dur * 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  let last = o; if (filt) { const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = filt; f.Q.value = 3; o.connect(f); last = f; }
+  last.connect(g); g.connect(panNode(ctx, pan)); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function sndBird(kind) {
+  const t = SND.ctx.currentTime + 0.02, pan = R(-0.85, 0.85), v = R(0.02, 0.06);
+  if (kind === 'tropic') { const f = R(900, 1800); for (let i = 0; i < 3; i++) tone('sine', f * (1 + i * 0.25), f * (0.7 + i * 0.3), t + i * 0.22, 0.18, v, pan); return; }
+  if (kind === 'gull') { for (let i = 0; i < 2 + (rnd() * 3 | 0); i++) tone('sawtooth', R(1300, 1500), R(700, 850), t + i * 0.32, 0.26, v * 0.45, pan, 1400); return; }
+  const n = 2 + (rnd() * 5 | 0), f = R(2600, 5200), up = rnd() < 0.5, dt = R(0.07, 0.14);   // passereau : petites notes glissées
+  for (let i = 0; i < n; i++) { const fi = f * (1 + (rnd() - 0.5) * 0.25); tone('sine', up ? fi * 0.8 : fi * 1.15, up ? fi * 1.2 : fi * 0.75, t + i * dt, dt * 0.8, v, pan); }
+}
+function sndCricket(v) { const t = SND.ctx.currentTime + 0.02, pan = R(-0.9, 0.9), f = R(4100, 4700); for (let i = 0; i < 3 + (rnd() * 2 | 0); i++) tone('sine', f, f * 0.99, t + i * 0.045, 0.03, 0.012 * v, pan); }
+function sndFrog(v) { const t = SND.ctx.currentTime + 0.02, pan = R(-0.8, 0.8), f = R(110, 180); for (let i = 0; i < 2 + (rnd() * 3 | 0); i++) tone('square', f * 1.3, f, t + i * 0.16, 0.12, 0.018 * v, pan, 420); }
+function sndOwl() { const t = SND.ctx.currentTime + 0.02, pan = R(-0.7, 0.7); tone('sine', 390, 360, t, 0.45, 0.05, pan); tone('sine', 400, 350, t + 0.7, 0.3, 0.035, pan); tone('sine', 400, 340, t + 1.05, 0.6, 0.045, pan); }
+function sndCrackle(v) {   // éclat de bois : un grain de bruit très court
+  const ctx = SND.ctx, s = ctx.createBufferSource(); s.buffer = SND.white; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = R(1500, 4000);
+  const g = ctx.createGain(), t = ctx.currentTime + 0.01, d = R(0.01, 0.05); g.gain.setValueAtTime(R(0.05, 0.16) * v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(f); f.connect(g); g.connect(panNode(ctx, R(-0.3, 0.3))); s.start(t, R(0, 3), d + 0.02);
+}
+const LUTE = [0, 2, 4, 7, 9, 12, 14, 16];   // pentatonique
+function sndPluck() {
+  if (!SND.ctx || !SND.on) return;
+  const t = SND.ctx.currentTime + 0.01, f = 220 * Math.pow(2, LUTE[rnd() * LUTE.length | 0] / 12);
+  tone('triangle', f, f * 0.998, t, 1.4, 0.06, R(-0.2, 0.2)); tone('sine', f * 2, f * 1.996, t, 0.8, 0.025, R(-0.2, 0.2));
+}
+// ── environnement autour du joueur (recalculé quelques fois par seconde)
+function sndEnv() {
+  const px = player.position.x, pz = player.position.z, h = height(px, pz), w = biomeW(px, pz);
+  let dW = 99, dSea = 99;
+  for (const r of [2, 5, 9, 15, 24]) { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r; if (height(x, z) < WL - 0.1) { dW = Math.min(dW, r); if (biomeW(x, z)[BI.littoral] > 0.4) dSea = Math.min(dSea, r); } } if (dW < 99) break; }
+  let fire = 99; for (const m of marksAround(px, pz)) if (m.kind === 'feu' || m.kind === 'tente') fire = Math.min(fire, Math.hypot(m.x - px, m.z - pz));
+  return { h, w: Float32Array.from(w), tree: forestDensity(px, pz, h), dW, dSea, river: nearRiver(px, pz, 14), fire };
+}
+function updateSound(dt) {
+  if (!SND.ctx || !SND.on || SND.ctx.state !== 'running') return;
+  const ctx = SND.ctx, now = ctx.currentTime, L = SND.L;
+  if ((SND.envT -= dt) <= 0 || !SND.env) { SND.envT = 0.35; SND.env = sndEnv(); }
+  const E = SND.env, w = E.w;
+  // rafales : marche aléatoire lente
+  if ((SND.gustT -= dt) <= 0) { SND.gustT = R(1.5, 4); SND.gustTo = clamp(SND.gust + R(-0.45, 0.45), 0.1, 1); }
+  SND.gust += ((SND.gustTo ?? 0.5) - SND.gust) * Math.min(1, dt * 0.6);
+  const g = SND.gust, alt = smooth(2, SNOWLINE + 2, E.h), night = clamp((winMat.emissiveIntensity - 0.3) / 1.2);
+  const hour = cycle.on ? cycle.hour : 12, dusk = cycle.on ? Math.max(smooth(17, 20.5, hour) * smooth(23, 21, hour), smooth(4, 6, hour) * smooth(7.5, 6, hour)) : 0;
+  const day = 1 - night, hot = w[BI.savane] + w[BI.maquis] + w[BI.desert] * 0.4 + w[BI.littoral] * 0.5 + w[BI.tropic] * 0.6 + w[BI.prairie] * 0.3;
+  const open = 1 - clamp(E.tree * 1.2), boat = sail.boat ? Math.abs(sail.speed) / (sail.boat.userData.vmax || 5) : 0;
+  const set = (p, v, tc = 0.5) => p.setTargetAtTime(v, now, tc);
+  // vent : plus fort en altitude et dans les étendues ouvertes (steppe, lande, mer) ; sifflement aigu en montagne
+  set(L.wind.g.gain, (0.05 + alt * 0.22 + open * 0.05 + (w[BI.steppe] + w[BI.lande]) * 0.08 + w[BI.littoral] * 0.04 + boat * 0.06) * (0.45 + g * 0.8), 0.8);
+  set(L.wind.flt.frequency, 260 + alt * 700 + g * 380, 0.8);
+  set(L.windHi.g.gain, alt * alt * 0.05 * g, 1);
+  set(L.windHi.flt.frequency, 700 + g * 900, 1);
+  // feuillage : bruissement selon la densité des arbres et les rafales
+  set(L.leaves.g.gain, clamp(E.tree * 1.3) * (1 - w[BI.desert]) * (0.015 + g * g * 0.07) * (1 - alt * 0.5), 0.4);
+  // mer : ressac en houles lentes ; ruisseau / lac : clapotis continu
+  const sea = smooth(28, 3, E.dSea), fresh = Math.max(E.river ? smooth(16, 3, E.dW) : 0, (1 - sea) * smooth(10, 2, E.dW) * 0.6);
+  SND.wave += dt / R(6.5, 7.5); const sw = 0.35 + 0.65 * Math.pow(Math.max(0, Math.sin(SND.wave * Math.PI * 2)), 3);
+  set(L.surf.g.gain, sea * (0.07 + 0.2 * sw) + boat * 0.04, 0.35);
+  set(L.surf.flt.frequency, 380 + sw * 900 * sea, 0.35);
+  set(L.brook.g.gain, fresh * (0.03 + 0.025 * Math.random()), 0.05);
+  set(L.brook.flt.frequency, 1100 + Math.random() * 900, 0.04);
+  // bateau : sillage qui siffle avec la vitesse
+  set(L.hull.g.gain, boat * 0.22 * (0.8 + Math.random() * 0.2), 0.15);
+  set(L.hull.flt.frequency, 350 + boat * 900, 0.3);
+  // cigales : chaleur, plein jour
+  set(L.cicada.g.gain, clamp(hot) * day * (cycle.on ? smooth(10, 13, hour) * smooth(19.5, 17, hour) : 1) * open * 0.018 * (1 - alt), 1.5);
+  // évènements : oiseaux le jour, mouettes près de la mer, grillons et grenouilles le soir, chouette la nuit, feu de camp
+  const r = rnd;
+  const birds = day * (1 - alt * 0.8) * (0.25 + E.tree * 0.9 + w[BI.prairie] * 0.5 + w[BI.tropic] * 0.6) * (1 - w[BI.desert] * 0.9) * (1 + dusk * 0.8);
+  if (r() < dt * birds * 0.9) sndBird(w[BI.tropic] > 0.4 ? 'tropic' : 'song');
+  if (r() < dt * day * sea * 0.25) sndBird('gull');
+  const crick = Math.max(night, dusk) * (1 - alt) * (0.4 + w[BI.prairie] + w[BI.savane] + w[BI.maquis] + w[BI.steppe] * 0.5) * (1 - w[BI.desert] * 0.5);
+  if (r() < dt * crick * 5) sndCricket(Math.min(1, crick));
+  if (r() < dt * night * (w[BI.marais] * 3 + fresh * 1.2)) sndFrog(1);
+  if (r() < dt * night * E.tree * 0.06) sndOwl();
+  if (E.fire < 12 && r() < dt * smooth(12, 2, E.fire) * 9) sndCrackle(smooth(12, 2, E.fire));
+  musTick(dt);
+}
+// ── Musique générative : de rares « moments » de quelques phrases, entre de longs silences.
+// Chaque biome a son mode, sa tonique et son instrument ; l'heure, l'altitude, le bateau et les activités la colorent.
+const SC = {
+  dorian: [0, 2, 3, 5, 7, 9, 10], aeolian: [0, 2, 3, 5, 7, 8, 10], majPent: [0, 2, 4, 7, 9], minPent: [0, 3, 5, 7, 10], lydian: [0, 2, 4, 6, 7, 9, 11],
+  mixo: [0, 2, 4, 5, 7, 9, 10], phryg: [0, 1, 3, 5, 7, 8, 10], hijaz: [0, 1, 4, 5, 7, 8, 10], miyako: [0, 1, 5, 7, 8], fifths: [0, 7, 12, 19],
+};
+const MUS = {   // root : note MIDI de la tonique (mélodie), beat : durée d'un temps (s)
+  foret:   { sc: 'dorian', root: 62, inst: 'piano', pad: 0.8, beat: 0.62 },
+  pinede:  { sc: 'aeolian', root: 64, inst: 'flute', drone: 1, beat: 0.8 },
+  taiga:   { sc: 'aeolian', root: 64, inst: 'flute', drone: 1, beat: 0.85 },
+  prairie: { sc: 'majPent', root: 67, inst: 'kalimba', pad: 0.4, beat: 0.42 },
+  alpage:  { sc: 'majPent', root: 67, inst: 'kalimba', pad: 0.5, beat: 0.46 },
+  automne: { sc: 'aeolian', root: 69, inst: 'piano', pad: 0.7, beat: 0.7, low: 1 },
+  marais:  { sc: 'phryg', root: 57, inst: 'marimba', pad: 0.9, beat: 0.6, dark: 1 },
+  littoral: { sc: 'lydian', root: 60, inst: 'harp', pad: 0.5, beat: 0.36, arp: 1 },
+  mangrove: { sc: 'dorian', root: 60, inst: 'marimba', pad: 0.7, beat: 0.55, dark: 1 },
+  badlands: { sc: 'minPent', root: 57, inst: 'harp', drone: 1, beat: 0.7 },
+  clairiere: { sc: 'lydian', root: 65, inst: 'piano', pad: 0.6, beat: 0.5 },
+  savane:  { sc: 'mixo', root: 62, inst: 'kalimba', pad: 0.4, beat: 0.4 },
+  maquis:  { sc: 'mixo', root: 62, inst: 'kalimba', pad: 0.4, beat: 0.45 },
+  desert:  { sc: 'hijaz', root: 62, inst: 'flute', drone: 1, beat: 0.75 },
+  steppe:  { sc: 'minPent', root: 62, inst: 'flute', drone: 1, beat: 0.8 },
+  tropic:  { sc: 'majPent', root: 65, inst: 'marimba', pad: 0.3, beat: 0.3, poly: 1 },
+  bambou:  { sc: 'miyako', root: 62, inst: 'koto', beat: 0.55 },
+  montagne: { sc: 'fifths', root: 62, inst: 'bell', drone: 1, beat: 1.1 },
+  lande:   { sc: 'dorian', root: 62, inst: 'harp', drone: 1, beat: 0.6 },
+};
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const M2 = { rest: 14, t: 0, phrases: 0, phraseEnd: 0, chord: 0, prof: null, padNodes: [], drone: null, discoverT: 0, lastKey: '' };
+function musInit(ctx) {
+  SND.mus = ctx.createGain(); SND.mus.gain.value = SND.vMus * 0.9; SND.mus.connect(SND.master);
+  // réverbération : réponse impulsionnelle synthétique (bruit stéréo qui s'éteint en 3,5 s)
+  const len = ctx.sampleRate * 3.5, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  SND.rev = ctx.createConvolver(); SND.rev.buffer = ir; SND.revSend = ctx.createGain(); SND.revSend.gain.value = 0.4;
+  SND.revSend.connect(SND.rev); SND.rev.connect(SND.mus);
+  SND.dry = ctx.createGain(); SND.dry.gain.value = 0.8; SND.dry.connect(SND.mus);
+}
+// sortie d'une voix : sec + réverbération, avec un léger panoramique
+function voiceOut(node, pan = 0) {
+  const ctx = SND.ctx, p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (p) { p.pan.value = pan; node.connect(p); p.connect(SND.dry); p.connect(SND.revSend); } else { node.connect(SND.dry); node.connect(SND.revSend); }
+}
+function env(g, t, a, peak, dec, tail = 0.0001) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(tail, t + a + dec); }
+function osc(type, f, t, stop) { const o = SND.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(stop); return o; }
+// ── instruments
+function playNote(inst, midi, t, dur, vel = 1, pan = R(-0.35, 0.35)) {
+  const ctx = SND.ctx, f = mtof(midi), out = ctx.createGain(); out.gain.value = 1; voiceOut(out, pan);
+  const part = (type, mul, gain, a, dec, filt) => {
+    const o = osc(type, f * mul, t, t + a + dec + 0.1), g = ctx.createGain(); env(g, t, a, gain * vel, dec);
+    if (filt) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = filt; o.connect(lp); lp.connect(g); } else o.connect(g);
+    g.connect(out); return o;
+  };
+  if (inst === 'piano') { part('triangle', 1, 0.11, 0.006, 2.6, 2600); part('sine', 2, 0.035, 0.004, 1.2); part('sine', 1.003, 0.05, 0.01, 3.2); }
+  else if (inst === 'kalimba') { part('sine', 1, 0.12, 0.004, 1.3); part('sine', 5.4, 0.025, 0.002, 0.18); }
+  else if (inst === 'harp') { part('triangle', 1, 0.1, 0.004, 2.0, 3200); part('sine', 2, 0.03, 0.004, 0.9); }
+  else if (inst === 'marimba') { part('sine', 1, 0.13, 0.003, 0.7, 1800); part('sine', 4, 0.03, 0.002, 0.12); }
+  else if (inst === 'koto') { const o = part('sawtooth', 1, 0.05, 0.003, 1.1, 1700); o.frequency.setValueAtTime(f * 0.985, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06); part('sine', 1, 0.05, 0.004, 1.4); }
+  else if (inst === 'bell') { part('sine', 1, 0.07, 0.003, 4.0); part('sine', 2.76, 0.025, 0.002, 2.2); part('sine', 5.4, 0.012, 0.002, 1.2); }
+  else if (inst === 'flute') {   // souffle + vibrato qui arrive doucement
+    const d = Math.max(0.5, dur), o = osc('sine', f, t, t + d + 0.6), g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.075 * vel, t + 0.14); g.gain.setValueAtTime(0.075 * vel, t + d); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.5);
+    const lfo = osc('sine', 5.2, t, t + d + 0.6), ld = ctx.createGain(); ld.gain.setValueAtTime(0, t); ld.gain.linearRampToValueAtTime(f * 0.006, t + 0.5); lfo.connect(ld); ld.connect(o.frequency);
+    o.connect(g); g.connect(out);
+    const n = ctx.createBufferSource(); n.buffer = SND.white; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 2; bp.Q.value = 2; const ng = ctx.createGain(); env(ng, t, 0.05, 0.012 * vel, d);
+    n.connect(bp); bp.connect(ng); ng.connect(out); n.start(t, R(0, 3), d + 0.6);
+  }
+}
+function padChord(midis, t, dur, level) {   // nappe : scies désaccordées très filtrées, attaque et chute lentes
+  const ctx = SND.ctx, out = ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(level, t + 3); out.gain.setValueAtTime(level, t + Math.max(3.2, dur - 3)); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 3);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 650; lp.Q.value = 0.3; lp.connect(out); voiceOut(out, 0);
+  for (const m of midis) for (const det of [-7, 6]) { const o = osc('sawtooth', mtof(m), t, t + dur + 3.2); o.detune.value = det; const g = ctx.createGain(); g.gain.value = 0.02; o.connect(g); g.connect(lp); }
+}
+function droneOn(midi, t, dur, level) {
+  const ctx = SND.ctx, out = ctx.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(level, t + 4); out.gain.setValueAtTime(level, t + Math.max(4.2, dur - 4)); out.gain.exponentialRampToValueAtTime(0.0001, t + dur + 4);
+  voiceOut(out, 0);
+  for (const [m, g0] of [[midi, 1], [midi + 7, 0.5], [midi - 12, 0.6]]) { const o = osc('sine', mtof(m), t, t + dur + 4.2), g = ctx.createGain(); g.gain.value = 0.05 * g0; o.connect(g); g.connect(out); }
+}
+// ── écriture d'une phrase : petits pas, quelques sauts, cadence sur la tonique ou la quinte
+const RHY = [[1, 1, 2], [1, 0.5, 0.5, 2], [2, 1, 1, 3], [1.5, 0.5, 1, 1, 2], [0.5, 0.5, 1, 0.5, 0.5, 2], [3, 1, 2], [1, 1, 1, 1, 3]];
+function degToMidi(P, deg, reg) { const s = SC[P.sc], n = s.length, o = Math.floor(deg / n), i = ((deg % n) + n) % n; return P.root + s[i] + 12 * o + reg; }
+function musProfile() {
+  const px = player.position.x, pz = player.position.z, h = height(px, pz);
+  const bid = isletK(px, pz) > 0.5 ? 'littoral' : BIOMES[biomeArgmax(px, pz)].id;
+  const P = { ...(MUS[bid] || MUS.foret), id: bid };
+  const night = clamp((winMat.emissiveIntensity - 0.3) / 1.2), hour = cycle.on ? cycle.hour : 12;
+  const dusk = cycle.on ? smooth(17, 20, hour) * smooth(23, 21, hour) : 0, alt = smooth(6, SNOWLINE, h);
+  if (night > 0.6) { P.inst = rnd() < 0.5 ? 'bell' : 'piano'; P.beat *= 1.6; P.night = 1; P.pad = (P.pad || 0.3) * 0.6; }
+  else if (dusk > 0.4) { P.beat *= 1.3; P.reg = -12; P.pad = Math.max(P.pad || 0, 0.7); }
+  if (alt > 0.5 && P.id !== 'montagne') { P.inst = 'bell'; P.reg = 12; P.air = 1; }
+  if (sail.boat) { P.inst = 'harp'; P.arp = 1; P.beat /= 1 + Math.min(1, Math.abs(sail.speed) / 4) * 0.8; }
+  if (act && (act.kind === 'peinture' || act.kind === 'lecture' || act.kind === 'sieste')) { P.beat *= 1.25; P.calm = 1; }
+  return P;
+}
+function musPhrase(P, t0) {
+  const reg = P.reg || 0, s = SC[P.sc], n = s.length, rh = RHY[rnd() * RHY.length | 0];
+  let deg = [0, 2, 4, n][rnd() * 4 | 0], t = t0;
+  const count = P.night ? Math.min(rh.length, 3) : rh.length;
+  for (let i = 0; i < count; i++) {
+    if (i > 0) { const r = rnd(); deg += r < 0.62 ? (rnd() < 0.5 ? 1 : -1) : r < 0.82 ? (rnd() < 0.5 ? 2 : -2) : r < 0.9 ? 0 : (rnd() < 0.5 ? 4 : -3); }
+    if (i === count - 1) { const tgt = [0, 4 % n, n].reduce((a, b) => Math.abs(b - deg) < Math.abs(a - deg) ? b : a); deg = tgt; }   // cadence
+    deg = clamp(deg, -2, n + 4);
+    const dur = rh[i] * P.beat, m = degToMidi(P, deg, reg);
+    if (P.arp) { for (let k = 0; k < 3; k++) playNote(P.inst, degToMidi(P, deg + k * 2, reg - 12), t + k * P.beat * 0.33, P.beat, 0.55); }   // harpe : arpège qui ondule
+    else playNote(P.inst, m, t, dur, P.calm ? 0.75 : 1);
+    if (P.poly && rnd() < 0.5) playNote(P.inst, degToMidi(P, deg + 2, reg + 12), t + P.beat * 0.5, P.beat, 0.5);   // petite réponse décalée
+    t += dur;
+  }
+  return t;
+}
+const CHORDS = [0, 3, 5, 4];   // I, IV, VI, V (en degrés du mode)
+function musTick(dt) {
+  const ctx = SND.ctx; if (!SND.mus || !ctx) return;
+  const now = ctx.currentTime, playingLute = act && act.kind === 'musique';
+  M2.discoverT -= dt;
+  if (M2.mode !== 'play') {
+    if (playingLute) return;
+    if ((M2.rest -= dt) > 0) return;
+    M2.mode = 'play'; M2.until = now + R(30, 60); M2.phraseEnd = now + 0.5; M2.phrases = 0; M2.chord = 0;
+  }
+  if (playingLute) { M2.mode = 'rest'; M2.rest = R(40, 90); return; }   // le personnage joue : la musique se tait
+  if (now < M2.phraseEnd - 0.3) return;
+  if (now > M2.until) { M2.mode = 'rest'; M2.rest = R(60, 180); return; }
+  // nouvelle phrase (le profil peut avoir changé : changement de biome à la fin d'une phrase, avec un fondu de la nappe)
+  const P = musProfile(), key = P.id + P.inst + (P.night ? 'n' : '');
+  if (key !== M2.lastKey) { M2.lastKey = key; M2.chord = 0; }
+  SND.revSend.gain.setTargetAtTime(P.air ? 0.65 : P.night ? 0.55 : 0.4, now, 2);
+  const t0 = Math.max(now + 0.05, M2.phraseEnd);
+  if (M2.phrases % 2 === 0) {
+    const s = SC[P.sc], n = s.length, c = CHORDS[M2.chord++ % CHORDS.length] % n, base = (P.low ? -24 : -12) + (P.reg || 0);
+    const len = P.beat * 16;
+    if (P.pad) padChord([0, 2, 4].map(k => degToMidi(P, c + k, base)), t0, len, 0.12 * P.pad * (P.dark ? 1.2 : 1));
+    if (P.drone && M2.phrases === 0) droneOn(P.root - 24, t0, M2.until - now, 0.5);
+  }
+  const end = musPhrase(P, t0);
+  M2.phrases++;
+  M2.phraseEnd = end + R(2, 5) * (P.night ? 1.6 : 1);   // respiration entre les phrases
+}
+// motif de découverte (phare, ruine, moulin… vus pour la première fois) : 3–4 notes de cloche montantes
+function musDiscover() {
+  if (!SND.ctx || !SND.on || SND.ctx.state !== 'running' || M2.discoverT > 0) return;
+  M2.discoverT = 25;
+  const P = musProfile(), t = SND.ctx.currentTime + 0.1, n = SC[P.sc].length;
+  [0, 2, 4, n].slice(0, 3 + (rnd() < 0.5 ? 1 : 0)).forEach((d, i) => playNote('bell', degToMidi(P, d, 12), t + i * 0.32, 1, 0.9, (i - 1.5) * 0.25));
+}
+
+
+// ════════════════════════════════════════════════════════════════════
+//  Faune : animaux typiques de chaque biome, chacun avec son comportement (sans interaction, sinon garder
+//  ses distances). Modèles low-poly animés par parties (pattes, cou, tête, queue, ailes), géométries partagées.
+// ════════════════════════════════════════════════════════════════════
+const FMAT = new Map();
+const fMat = (hex, opt = {}) => { const k = hex + (opt.map ? opt.map.uuid : '') + (opt.side || '') + (opt.vertexColors ? 'v' : ''); let m = FMAT.get(k); if (!m) { m = patch(new THREE.MeshLambertMaterial({ color: hex, flatShading: true, ...opt }), { reveal: false }); FMAT.set(k, m); } return m; };   // facettes (low poly)
+const FGEO = new Map();
+const fg = (key, make) => { let g = FGEO.get(key); if (!g) { g = make(); FGEO.set(key, g); } return g; };
+const ell = (x, y, z, seg = 10) => fg(`e${x},${y},${z},${seg}`, () => new THREE.IcosahedronGeometry(1, seg >= 10 ? 1 : 0).scale(x, y, z));   // volume à facettes
+const VC = (opt = {}) => fMat('#ffffff', { vertexColors: true, ...opt });
+// Lissage par sections : une suite d'anneaux polygonaux (z croissant, de l'avant vers l'arrière) → volume à facettes.
+// anneau : { z, w, h (ou ht dessus / hb dessous), y, x, ct, cb } ; couleur : dessus → dessous (ventre)
+function loft(rings, sides = 7, { c = '#ffffff', cb = null } = {}) {
+  const pos = [], col = [], uv = [], C0 = new THREE.Color(c), C1 = new THREE.Color(cb || c), n = rings.length;
+  const pts = rings.map(r => { const out = []; for (let k = 0; k < sides; k++) { const a = k / sides * Math.PI * 2 + Math.PI / 2, sn = Math.sin(a); out.push([(r.x || 0) + Math.cos(a) * r.w, r.y + sn * (sn > 0 ? (r.ht ?? r.h) : (r.hb ?? r.h)), r.z, a]); } return out; });
+  const colAt = (r, a) => { const t = (1 - Math.sin(a)) / 2; return (r.ct ? new THREE.Color(r.ct) : C0).clone().lerp(r.cb ? new THREE.Color(r.cb) : C1, smooth(0.42, 0.78, t)); };
+  const P = (q, r, u, v) => { pos.push(q[0], q[1], q[2]); const cc = colAt(r, q[3]); col.push(cc.r, cc.g, cc.b); uv.push(u, v); };
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < sides; k++) {
+    const k2 = (k + 1) % sides, A = pts[i][k], B = pts[i][k2], Cq = pts[i + 1][k], D = pts[i + 1][k2], u0 = i / (n - 1), u1 = (i + 1) / (n - 1), v0 = k / sides, v1 = (k + 1) / sides;
+    P(A, rings[i], u0, v0); P(B, rings[i], u0, v1); P(Cq, rings[i + 1], u1, v0);
+    P(B, rings[i], u0, v1); P(D, rings[i + 1], u1, v1); P(Cq, rings[i + 1], u1, v0);
+  }
+  for (const [ri, front] of [[0, true], [n - 1, false]]) {   // bouchons
+    const r = rings[ri], ctr = [r.x || 0, r.y, r.z, Math.PI / 2];
+    for (let k = 0; k < sides; k++) { const A = pts[ri][k], B = pts[ri][(k + 1) % sides]; if (front) { P(ctr, r, 0, 0.5); P(B, r, 0, 0); P(A, r, 0, 1); } else { P(ctr, r, 1, 0.5); P(A, r, 1, 1); P(B, r, 1, 0); } }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
+}
+const lofted = (key, rings, sides, opt) => fg('lo' + key, () => loft(rings, sides, opt));
+const limb = (r0, r1, h, seg = 6) => fg(`l${r0},${r1},${h},${seg}`, () => new THREE.CylinderGeometry(r0, r1, h, seg).translate(0, -h / 2, 0));   // pend sous son pivot (r0 en haut)
+const upc = (r0, r1, h, seg = 6) => fg(`u${r0},${r1},${h},${seg}`, () => new THREE.CylinderGeometry(r1, r0, h, seg).translate(0, h / 2, 0));                    // monte au-dessus de son pivot
+const cone = (r, h, seg = 6) => fg(`c${r},${h},${seg}`, () => new THREE.ConeGeometry(r, h, seg).translate(0, h / 2, 0));
+function fm(geo, mat, parent, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, cast = true) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = cast; m.receiveShadow = true; m.userData.shared = true; parent.add(m); return m;
+}
+const piv = (parent, x = 0, y = 0, z = 0) => { const p = new THREE.Group(); p.position.set(x, y, z); parent.add(p); return p; };
+// pelages : rayures, taches, plaques
+const FTEX = {};
+function furTex(kind) {
+  if (FTEX[kind]) return FTEX[kind];
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d');
+  if (kind === 'zebra') { g.fillStyle = '#f2efe6'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#1e1c1a'; for (let i = 0; i < 18; i++) { const x = i * 7.2 + 2; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + 5, 32, x - 1, 64); g.lineTo(x + 3.2, 64); g.quadraticCurveTo(x + 8, 32, x + 3.6, 0); g.fill(); } }
+  else if (kind === 'giraffe') { g.fillStyle = '#efdcae'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#b8682e'; for (let j = 0; j < 4; j++) for (let i = 0; i < 9; i++) { const x = i * 14.5 + (j % 2) * 7 + 3, y = j * 16 + 3; g.beginPath(); g.roundRect ? g.roundRect(x, y, 11, 11, 3) : g.rect(x, y, 11, 11); g.fill(); } }
+  else if (kind === 'cow') { g.fillStyle = '#f4f0e6'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#2a2420'; for (let i = 0; i < 7; i++) { g.beginPath(); g.ellipse(R(0, 128), R(0, 64), R(8, 18), R(6, 12), R(0, 3), 0, 7); g.fill(); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; FTEX[kind] = t; return t;
+}
+// toison : un nuage de petites boucles à facettes posées sur un ellipsoïde (comme les touffes des feuillages), ombrée vers le ventre
+function fleeceGeo(W, Rr, L, c) {
+  const parts = [], C0 = new THREE.Color(c), C1 = C0.clone().multiplyScalar(0.72).lerp(new THREE.Color('#b8a888'), 0.25), N = 110, rr = mulberry32(77);
+  const ax = W * 0.98, ay = Rr * 0.92, az = L * 0.5, base = Math.min(W, Rr) * 0.34;
+  parts.push(colorize(new THREE.IcosahedronGeometry(1, 1).scale(ax * 0.9, ay * 0.88, az * 0.9), C1.clone()));   // cœur (bouche les trous)
+  for (let i = 0; i < N; i++) {
+    const yy = 1 - 2 * (i + 0.5) / N, rad = Math.sqrt(1 - yy * yy), th = i * 2.39996;   // spirale de Fibonacci
+    const nx = Math.cos(th) * rad, ny = yy, nz = Math.sin(th) * rad;
+    if (ny < -0.75) continue;   // pas de laine sous le ventre
+    const k = base * (0.75 + rr() * 0.5), g = new THREE.IcosahedronGeometry(k, 0);
+    const pa = g.attributes.position; for (let j = 0; j < pa.count; j++) { const f = 0.85 + rr() * 0.3; pa.setXYZ(j, pa.getX(j) * f, pa.getY(j) * f, pa.getZ(j) * f); }   // boucles irrégulières
+    g.rotateX(rr() * 3).rotateY(rr() * 3).translate(nx * ax, ny * ay + Rr * 0.04, nz * az);
+    const sh = clamp(0.55 + ny * 0.5) * (0.92 + rr() * 0.08);
+    parts.push(colorize(g, C1.clone().lerp(C0, sh)));
+  }
+  const geo = mergeNI(parts); geo.computeVertexNormals(); return geo;
+}
+// ── Quadrupède générique, low poly : torse taillé par sections (poitrail, taille, croupe, bosse), tête taillée
+//    (crâne → chanfrein → museau), cou à facettes, pattes à genou, sabots, oreilles en pointe, queue
+const PROF = [[-0.5, 0.42, 0.48, 0.12], [-0.36, 0.95, 1, 0.06], [-0.12, 0.9, 0.94, 0], [0.12, 0.84, 0.88, 0], [0.34, 0.95, 0.96, 0.04], [0.5, 0.42, 0.5, 0.14]];
+function quadruped(o) {
+  const g = new THREE.Group(), body = piv(g, 0, o.leg + o.R * 0.55, 0), id = JSON.stringify([o.L, o.W, o.R, o.c, o.cB, o.tex, o.prof]);
+  const M2 = fMat(o.c2 || o.c), M3 = fMat(o.c3 || '#2a2420'), MS = fMat(o.sock || o.c2 || o.c), hc = o.headC || (o.tex ? '#f2efe6' : o.c);
+  const bodyMat = o.tex ? VC({ map: furTex(o.tex) }) : VC(), texMat = o.tex ? fMat('#ffffff', { map: furTex(o.tex) }) : null;   // texMat : pièces sans couleurs de sommets (cou, cuisses)
+  if (o.fluffy) {   // laine : grosses touffes à facettes
+    fm(fg('fleece' + id, () => fleeceGeo(o.W, o.R, o.L, o.c)), VC(), body);
+  } else {
+    const rings = (o.prof || PROF).map(([z, w, h, y, ht, hb]) => ({ z: z * o.L, w: w * o.W, h: h * o.R, y: y * o.R, ht: ht !== undefined ? ht * o.R : undefined, hb: hb !== undefined ? hb * o.R : undefined }));
+    fm(lofted('t' + id, rings, o.sides || 7, { c: o.tex ? '#ffffff' : o.c, cb: o.tex ? '#f6f2ea' : (o.cB || o.c) }), bodyMat, body);
+    if (o.rump) fm(ell(o.W * 0.55, o.R * 0.5, o.L * 0.06, 6), fMat(o.rump), body, 0, o.R * 0.18, o.L * 0.47);
+  }
+  if (o.stripe) fm(fg('stripe' + id, () => new THREE.BoxGeometry(0.035, 0.02, o.L * 0.78).translate(0, o.R * 0.99, o.L * 0.02)), fMat(o.stripe), body, 0, 0, 0, 0, 0, 0, false);   // raie de mulet
+  if (o.crest) fm(fg('crest' + id, () => new THREE.BoxGeometry(0.03, o.R * 0.35, o.L * 0.55).translate(0, o.R * 1.02, -o.L * 0.1)), fMat(o.maneC || o.c3), body);   // soies dressées sur l'échine
+  const neck = piv(body, 0, o.R * 0.4, -o.L * 0.38); neck.rotation.x = o.neckA;
+  fm(upc(o.nR * 1.35, o.nR * 0.85, o.neckL + o.nR * 0.5, 6), o.tex ? texMat : fMat(o.neckC || o.c), neck, 0, -o.nR * 0.5, 0);
+  if (o.mane === 'throat') fm(fg('manet' + o.neckL + o.nR, () => new THREE.BoxGeometry(o.nR * 1.1, o.neckL * 0.8, o.nR * 0.9).translate(0, o.neckL * 0.35, -o.nR * 0.8)), fMat(o.maneC || '#e8e2d6'), neck);   // fanon de poils (renne)
+  else if (o.mane === 'long') { fm(fg('manel' + o.neckL + o.nR, () => new THREE.BoxGeometry(o.nR * 1.5, o.neckL * 1.0, o.nR * 0.7).translate(0, o.neckL * 0.5, o.nR * 0.8)), fMat(o.maneC || '#2a2420'), neck); }   // crinière tombante (poney)
+  else if (o.mane) fm(fg('mane' + o.neckL + o.nR, () => new THREE.BoxGeometry(0.04, o.neckL * 0.95, o.nR * 0.9).translate(0, o.neckL / 2, o.nR * 0.75)), fMat(o.maneC || o.c3 || '#2a2420'), neck);
+  if (o.beard) fm(cone(0.04, 0.14, 4), fMat(o.c3 || '#3a3028'), neck, 0, o.neckL * 0.95, -o.nR * 0.6, Math.PI, 0, 0);
+  const head = piv(neck, 0, o.neckL, 0); head.rotation.x = -o.neckA;
+  const mL = o.snout || o.hL * 0.5, mW = o.hW * (o.muzzle || 0.62), mc = o.muzzleC || hc;
+  fm(lofted('h' + JSON.stringify([o.hW, o.hH, o.hL, mL, mW, hc, mc]), [
+    { z: -o.hL * 0.42 - mL, w: mW * 0.72, h: o.hH * 0.4, y: -o.hH * 0.3, ct: mc, cb: mc },
+    { z: -o.hL * 0.42 - mL * 0.4, w: mW, h: o.hH * 0.55, y: -o.hH * 0.22, ct: mc, cb: mc },
+    { z: -o.hL * 0.25, w: o.hW * 0.92, h: o.hH * 0.86, y: -o.hH * 0.04 },
+    { z: o.hL * 0.05, w: o.hW, h: o.hH, y: o.hH * 0.06 },
+    { z: o.hL * 0.3, w: o.hW * 0.62, h: o.hH * 0.7, y: 0 },
+  ], 6, { c: hc, cb: hc }), VC(), head);
+  fm(ell(mW * 0.6, o.hH * 0.3, 0.015, 6), fMat(o.noseC || '#1e1a18'), head, 0, -o.hH * 0.28, -o.hL * 0.42 - mL - 0.005);   // truffe
+  if (o.forelock) fm(fg('flk' + o.hW + o.hH, () => new THREE.ConeGeometry(o.hW * 0.55, o.hH * 0.9, 4).rotateX(-1.2).scale(1, 1, 0.5)), fMat(o.maneC || '#2a2420'), head, 0, o.hH * 0.75, -o.hL * 0.12);   // toupet
+  for (const sx of [-1, 1]) {
+    const er = Math.max(0.012, o.hW * 0.15), ex = sx * o.hW * 0.86, ey = o.hH * 0.3, ez = -o.hL * 0.18;
+    fm(ell(er, er, er, 6), fMat('#141210'), head, ex, ey, ez, 0, 0, 0, false);
+    fm(ell(er * 0.35, er * 0.35, er * 0.35, 6), fMat('#f4f4f0'), head, ex + sx * er * 0.4, ey + er * 0.4, ez - er * 0.5, 0, 0, 0, false);
+    if (o.ear) {
+      const ea = piv(head, sx * o.hW * 0.6, o.hH * 0.72, o.hL * 0.12); ea.rotation.set(-0.2, 0, -sx * (o.earOut ?? 0.7));
+      fm(fg(`ear${o.ear}`, () => new THREE.ConeGeometry(o.ear[0], o.ear[1], 4).translate(0, o.ear[1] / 2, 0).scale(1, 1, 0.45)), fMat(o.earC || hc), ea);
+      fm(fg(`eari${o.ear}`, () => new THREE.ConeGeometry(o.ear[0] * 0.6, o.ear[1] * 0.8, 3).translate(0, o.ear[1] * 0.42, 0).scale(1, 1, 0.3)), fMat(o.earIn || '#e8c8b0'), ea, 0, 0, -o.ear[0] * 0.12, 0, 0, 0, false);
+    }
+  }
+  const legs = [], knees = [];
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const hind = sz > 0, p = piv(g, sx * o.W * 0.55, o.leg, sz * o.L * 0.31), up = o.leg * 0.5, lo = o.leg * 0.5, ls = o.legSides || 5;
+    fm(limb(o.legR * (hind ? 1.7 : 1.4), o.legR * 0.85, up + o.R * 0.3, ls), o.tex ? texMat : fMat(o.legC || o.c), p, 0, o.R * 0.3, 0);   // cuisse / épaule (dans le corps)
+    const k = piv(p, 0, -up, 0);
+    fm(limb(o.legR * 0.85, o.legR * 0.62, lo, ls), MS, k);
+    fm(limb(o.legR * 0.8, o.legR * 0.95, o.legR * 0.7, ls), M3, k, 0, -lo + o.legR * 0.7, 0, 0, 0, 0, false);   // sabot
+    legs.push(p); knees.push(k);
+  }
+  const tail = piv(body, 0, o.R * 0.35, o.L * 0.47); tail.rotation.x = -(o.tailA ?? 0.45); tail.userData.base = tail.rotation.x;
+  if (o.tailLoft) {   // queue touffue taillée par sections : renflée au milieu, retombante, bout sombre
+    const [Lt, rt] = o.tailLoft, rings = [];
+    for (let i = 0; i <= 7; i++) { const u = i / 7, w = rt * (u < 0.98 ? 0.45 + 0.75 * Math.sin(Math.PI * Math.min(1, u * 0.95 + 0.08)) : 0.15), tip = u > 0.78;
+      rings.push({ z: u * Lt, y: -0.32 * Lt * u * u, w, h: w * 1.05, ct: tip ? o.tailTip : undefined, cb: tip ? o.tailTip : undefined }); }
+    fm(lofted('tl' + id + Lt + rt, rings, 6, { c: o.tailC || o.c, cb: o.tailCB || o.tailC || o.c }), VC(), tail);
+    tail.rotation.x = tail.userData.base = o.tailDroop ?? 0.55;
+  } else if (o.tail) {
+    if (o.tailBush) { fm(fg(`tb${o.tail}`, () => new THREE.ConeGeometry(o.tail[1] * 1.6, o.tail[0], 5).translate(0, -o.tail[0] / 2, 0).rotateX(Math.PI)), fMat(o.tailC || o.c), tail, 0, -o.tail[0], 0); if (o.tailTip) fm(cone(o.tail[1] * 1.1, o.tail[0] * 0.22, 5), fMat(o.tailTip), tail, 0, -o.tail[0] * 1.02, 0, Math.PI, 0, 0); }
+    else { fm(limb(o.tail[1], o.tail[1] * 0.5, o.tail[0], 4), fMat(o.tailC || o.c), tail); if (o.tailTuft) fm(cone(o.tail[1] * 2, o.tail[0] * 0.25, 4), fMat(o.tailTuft), tail, 0, -o.tail[0] * 1.1, 0, Math.PI, 0, 0); }
+  }
+  return { g, body, neck, head, legs, knees, tail, o };
+}
+// bois de cerf : merrain qui part vers l'arrière, andouillers qui montent
+function antlers(head, sx, size = 1) {
+  const M = fMat('#d8c8a8'), a = piv(head, sx * 0.05, 0.09, -0.02);
+  let p = V(0, 0, 0), d = V(sx * 0.45, 1, 0.35).normalize(), r = 0.016 * size;
+  for (let i = 0; i < 4; i++) {
+    const L = (0.16 - i * 0.015) * size, q = p.clone().addScaledVector(d, L);
+    a.add(Object.assign(new THREE.Mesh(cylBetween(p, q, r, r * 0.85, col('#ffffff'), 5), M), { castShadow: true }));
+    const tip = q.clone().add(V(sx * 0.02, 0.12 * size, -0.05 - i * 0.01));   // andouiller
+    if (i < 3) a.add(Object.assign(new THREE.Mesh(cylBetween(q, tip, r * 0.75, r * 0.3, col('#ffffff'), 4), M), { castShadow: true }));
+    p = q; d.add(V(sx * 0.08, 0.05, 0.12)).normalize(); r *= 0.85;
+  }
+  a.traverse(o => { if (o.isMesh) o.userData.shared = false; });
+  return a;
+}
+// ── Oiseau générique : corps en goutte, tête, bec, ailes en deux parties (rémiges sombres), queue en éventail
+function birdModel(o) {
+  const g = new THREE.Group(), body = piv(g, 0, o.legs ? o.legs : 0, 0), M1 = fMat(o.c), M2 = fMat(o.c2 || o.c);
+  fm(fg('bbody' + o.s, () => new THREE.SphereGeometry(1, 12, 9).scale(o.s * 0.5, o.s * 0.46, o.s).translate(0, 0, 0.05 * o.s)), M1, body);
+  if (o.chestC) fm(ell(o.s * 0.42, o.s * 0.36, o.s * 0.55), fMat(o.chestC), body, 0, -o.s * 0.1, -o.s * 0.4);
+  const head = piv(body, 0, o.s * 0.42, -o.s * 0.85); fm(ell(o.s * 0.4, o.s * 0.4, o.s * 0.44, 10), fMat(o.headC || o.c), head);
+  if (o.collar) fm(fg('collar' + o.s, () => new THREE.TorusGeometry(o.s * 0.3, o.s * 0.05, 5, 12)), fMat(o.collar), head, 0, -o.s * 0.3, o.s * 0.1, Math.PI / 2 - 0.4, 0, 0, false);
+  fm(fg('beak' + o.s + (o.beak || 1), () => new THREE.ConeGeometry(o.s * 0.13, o.s * 0.6 * (o.beak || 1), 6).rotateX(-Math.PI / 2).translate(0, 0, -o.s * 0.3 * (o.beak || 1))), fMat(o.beakC || '#e8a23a'), head, 0, -o.s * 0.06, -o.s * 0.36);
+  for (const sx of [-1, 1]) { fm(ell(o.s * 0.07, o.s * 0.07, o.s * 0.07, 6), fMat('#141210'), head, sx * o.s * 0.3, o.s * 0.1, -o.s * 0.2, 0, 0, 0, false); }
+  const wings = [];
+  for (const sx of [-1, 1]) {
+    const w = piv(body, sx * o.s * 0.38, o.s * 0.18, -o.s * 0.1); w.userData.drop = o.s * 0.3;
+    const sh = new THREE.Shape(); sh.moveTo(0, 0.35); sh.lineTo(sx * 1.5, 0.3); sh.lineTo(sx * 1.4, -0.5); sh.lineTo(0, -0.75); sh.closePath();
+    fm(fg('wingA' + sx + o.s, () => new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2).scale(o.s, o.s, o.s)), fMat(o.c2 || o.c, { side: THREE.DoubleSide }), w);
+    const tip = new THREE.Shape(); tip.moveTo(sx * 1.45, 0.3); tip.lineTo(sx * 2.6, 0.05); tip.lineTo(sx * 2.3, -0.3); tip.lineTo(sx * 1.4, -0.5); tip.closePath();   // rémiges
+    fm(fg('wingB' + sx + o.s, () => new THREE.ShapeGeometry(tip).rotateX(-Math.PI / 2).scale(o.s, o.s, o.s)), fMat(o.tipC || o.c2 || o.c, { side: THREE.DoubleSide }), w);
+    wings.push(w);
+  }
+  const fan = new THREE.Shape(); fan.moveTo(0, 0); fan.lineTo(-0.35, 0.9); fan.quadraticCurveTo(0, 1.05, 0.35, 0.9); fan.closePath();
+  fm(fg('btail' + o.s, () => new THREE.ShapeGeometry(fan).rotateX(Math.PI / 2).scale(o.s, o.s, o.s).translate(0, 0.02, o.s * 0.75)), fMat(o.tailC || o.c2 || o.c, { side: THREE.DoubleSide }), body);
+  const legs = [];
+  if (o.legs) for (const sx of [-1, 1]) { const p = piv(g, sx * o.s * 0.15, o.legs, 0.05); fm(limb(0.012, 0.01, o.legs, 4), fMat(o.legC || '#c8a060'), p); legs.push(p); }
+  return { g, body, head, wings, legs, o };
+}
+// ── Petits modèles spécifiques
+function rabbitModel(c = '#b8a088') {   // lapin : corps en œuf taillé, grandes oreilles, pattes arrière en coin, queue pompon
+  const g = new THREE.Group(), body = piv(g, 0, 0.11, 0), cB = '#f0e8dc', kk = c + 'r';
+  fm(lofted('rab' + kk, [{ z: -0.13, w: 0.05, h: 0.05, y: 0.02 }, { z: -0.08, w: 0.085, h: 0.085, y: 0.02 }, { z: 0.02, w: 0.1, h: 0.1, y: 0.01 }, { z: 0.11, w: 0.085, h: 0.09, y: 0 }, { z: 0.15, w: 0.04, h: 0.045, y: 0.01 }], 7, { c, cb: cB }), VC(), body);
+  fm(ell(0.035, 0.035, 0.03, 6), fMat('#f6f2ea'), body, 0, 0.05, 0.15);
+  const head = piv(body, 0, 0.08, -0.12);
+  fm(lofted('rabh' + kk, [{ z: -0.08, w: 0.03, h: 0.03, y: -0.015, ct: '#d8c0b0' }, { z: -0.05, w: 0.055, h: 0.05, y: -0.005 }, { z: 0.0, w: 0.065, h: 0.065, y: 0.005 }, { z: 0.05, w: 0.04, h: 0.045, y: 0 }], 6, { c, cb: cB }), VC(), head);
+  fm(ell(0.012, 0.008, 0.006, 6), fMat('#c87a7a'), head, 0, -0.012, -0.082);
+  for (const sx of [-1, 1]) {
+    const ea = piv(head, sx * 0.025, 0.045, 0.02); ea.rotation.set(0.25, 0, -sx * 0.18);
+    fm(fg('rear2', () => new THREE.ConeGeometry(0.03, 0.16, 4).translate(0, 0.08, 0).scale(1, 1, 0.35)), fMat(c), ea);
+    fm(fg('reari', () => new THREE.ConeGeometry(0.018, 0.12, 3).translate(0, 0.065, 0).scale(1, 1, 0.25)), fMat('#e8b8b0'), ea, 0, 0, -0.006, 0, 0, 0, false);
+    fm(ell(0.011, 0.011, 0.011, 6), fMat('#141210'), head, sx * 0.05, 0.012, -0.03, 0, 0, 0, false);
+  }
+  const legs = [piv(g, -0.07, 0.07, 0.07), piv(g, 0.07, 0.07, 0.07)];
+  for (const l of legs) { fm(fg('rhind', () => new THREE.BoxGeometry(0.05, 0.06, 0.1).translate(0, -0.01, 0)), fMat(c), l, 0, 0, 0, 0.3, 0, 0); fm(fg('rfoot', () => new THREE.BoxGeometry(0.035, 0.02, 0.1)), fMat(cB), l, 0, -0.06, -0.03); }
+  for (const sx of [-1, 1]) fm(fg('rfront', () => new THREE.BoxGeometry(0.025, 0.07, 0.03)), fMat(c), body, sx * 0.045, -0.07, -0.08);
+  return { g, body, head, legs };
+}
+function squirrelModel() {   // écureuil roux : corps taillé, oreilles à pinceaux, grande queue en panache qui s'enroule
+  const g = new THREE.Group(), body = piv(g, 0, 0.07, 0), c = '#b4582c', cB = '#f2e2cc';
+  fm(lofted('sqb', [{ z: -0.1, w: 0.035, h: 0.035, y: 0.02 }, { z: -0.06, w: 0.05, h: 0.055, y: 0.015 }, { z: 0.03, w: 0.055, h: 0.06, y: 0 }, { z: 0.09, w: 0.035, h: 0.04, y: 0.005 }], 6, { c, cb: cB }), VC(), body);
+  const head = piv(body, 0, 0.04, -0.09);
+  fm(lofted('sqh', [{ z: -0.06, w: 0.018, h: 0.018, y: -0.01 }, { z: -0.035, w: 0.036, h: 0.032, y: -0.003 }, { z: 0.0, w: 0.042, h: 0.042, y: 0.004 }, { z: 0.03, w: 0.025, h: 0.03, y: 0 }], 6, { c, cb: cB }), VC(), head);
+  for (const sx of [-1, 1]) { fm(cone(0.014, 0.045, 4), fMat(c), head, sx * 0.022, 0.03, 0.005, 0, 0, -sx * 0.2); fm(cone(0.006, 0.02, 3), fMat('#5a2a14'), head, sx * 0.024, 0.07, 0.005); fm(ell(0.008, 0.008, 0.008, 6), fMat('#141210'), head, sx * 0.032, 0.012, -0.015, 0, 0, 0, false); }
+  const tail = piv(body, 0, 0.02, 0.09); tail.rotation.x = -0.2;
+  const curve = [[0, 0.03, 0.02, 0.035], [0, 0.09, 0.05, 0.045], [0, 0.16, 0.05, 0.05], [0, 0.21, 0.0, 0.045], [0, 0.22, -0.05, 0.035]];   // panache en S, touffes à facettes
+  curve.forEach(([x, y, z, r], i) => fm(ell(r, r * 1.1, r, 6), fMat(i % 2 ? '#c4683a' : '#b85e30'), tail, x, y, z, i, i * 0.7, 0));
+  for (const sx of [-1, 1]) fm(fg('sqleg', () => new THREE.BoxGeometry(0.02, 0.05, 0.06)), fMat(c), body, sx * 0.04, -0.045, 0.04, 0.4, 0, 0);
+  return { g, body, head, tail };
+}
+function frogModel() {   // grenouille : corps plat taillé, gros yeux, pattes arrière repliées
+  const g = new THREE.Group(), body = piv(g, 0, 0.025, 0);
+  fm(lofted('frb', [{ z: -0.055, w: 0.025, h: 0.012, y: 0.0 }, { z: -0.03, w: 0.045, h: 0.022, y: 0.004 }, { z: 0.02, w: 0.05, h: 0.026, y: 0.006 }, { z: 0.055, w: 0.03, h: 0.018, y: 0.004 }], 6, { c: '#5a8a3a', cb: '#e8d890' }), VC(), body);
+  for (const sx of [-1, 1]) {
+    fm(ell(0.014, 0.013, 0.014, 6), fMat('#6a9a44'), body, sx * 0.025, 0.026, -0.025); fm(ell(0.009, 0.009, 0.006, 6), fMat('#141210'), body, sx * 0.03, 0.03, -0.034, 0, 0, 0, false);
+    fm(fg('frth', () => new THREE.BoxGeometry(0.02, 0.016, 0.05)), fMat('#4e7a32'), body, sx * 0.05, -0.006, 0.035, 0, sx * 0.5, 0);
+    fm(fg('frsh', () => new THREE.BoxGeometry(0.014, 0.012, 0.045)), fMat('#4e7a32'), body, sx * 0.065, -0.016, 0.01, 0, -sx * 0.4, 0);
+    fm(fg('frft', () => new THREE.BoxGeometry(0.03, 0.005, 0.03)), fMat('#6a9a44'), body, sx * 0.06, -0.022, -0.012, 0, sx * 0.3, 0);
+    fm(fg('frfr', () => new THREE.BoxGeometry(0.01, 0.025, 0.01)), fMat('#4e7a32'), body, sx * 0.03, -0.012, -0.035);
+  }
+  return { g, body };
+}
+function crabModel() {
+  const g = new THREE.Group(), body = piv(g, 0, 0.04, 0), M = fMat('#d8643a');
+  fm(ell(0.08, 0.03, 0.06), M, body);
+  const legs = [];
+  for (const sx of [-1, 1]) {
+    for (let i = 0; i < 3; i++) { const p = piv(body, sx * 0.07, 0, -0.03 + i * 0.03); fm(fg('crl', () => new THREE.CylinderGeometry(0.006, 0.006, 0.08, 4).rotateZ(Math.PI / 2).translate(0.04, -0.015, 0)), M, p, 0, 0, 0, 0, sx > 0 ? 0 : Math.PI, 0.5, false); legs.push(p); }
+    const cl = piv(body, sx * 0.05, 0.01, -0.06); fm(ell(0.025, 0.018, 0.03), fMat('#e8784a'), cl); legs.push(cl);
+    fm(ell(0.008, 0.02, 0.008, 5), fMat('#1a1614'), body, sx * 0.025, 0.035, -0.04, 0, 0, 0, false);
+  }
+  return { g, body, legs };
+}
+function butterflyModel(c) {
+  const g = new THREE.Group(), body = piv(g, 0, 0, 0); fm(ell(0.008, 0.008, 0.035, 5), fMat('#2a2420'), body, 0, 0, 0, 0, 0, 0, false);
+  const wings = [];
+  for (const sx of [-1, 1]) { const w = piv(body, 0, 0, 0); const sh = new THREE.Shape(); sh.moveTo(0, 0.02); sh.bezierCurveTo(sx * 0.06, 0.07, sx * 0.09, 0.0, sx * 0.05, -0.02); sh.bezierCurveTo(sx * 0.07, -0.06, sx * 0.02, -0.06, 0, -0.02); fm(fg('bfw' + sx, () => new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2)), fMat(c, { side: THREE.DoubleSide }), w, 0, 0, 0, 0, 0, 0, false); wings.push(w); }
+  return { g, body, wings };
+}
+function marmotModel() {   // marmotte : poire dressée taillée à facettes, museau clair, petites pattes
+  const g = new THREE.Group(), body = piv(g, 0, 0.0, 0), c = '#8a6a48', cB = '#c8a880';
+  fm(fg('mrb2', () => loft([{ z: 0.0, w: 0.07, h: 0.06, y: 0 }, { z: 0.08, w: 0.1, h: 0.085, y: 0 }, { z: 0.18, w: 0.09, h: 0.08, y: 0 }, { z: 0.26, w: 0.06, h: 0.055, y: 0 }], 7, { c, cb: cB }).rotateX(-Math.PI / 2)), VC(), body);
+  const head = piv(body, 0, 0.29, -0.01);
+  fm(lofted('mrh', [{ z: -0.07, w: 0.03, h: 0.022, y: -0.012, ct: '#c8b090', cb: '#c8b090' }, { z: -0.04, w: 0.05, h: 0.04, y: -0.004 }, { z: 0.01, w: 0.06, h: 0.055, y: 0.004 }, { z: 0.045, w: 0.04, h: 0.04, y: 0 }], 6, { c: '#6a5038', cb: c }), VC(), head);
+  for (const sx of [-1, 1]) { fm(ell(0.009, 0.009, 0.009, 6), fMat('#141210'), head, sx * 0.04, 0.015, -0.03, 0, 0, 0, false); fm(ell(0.016, 0.014, 0.008, 6), fMat('#6a5038'), head, sx * 0.045, 0.045, 0.02); fm(fg('mrpaw', () => new THREE.BoxGeometry(0.022, 0.05, 0.025)), fMat('#5a4430'), body, sx * 0.05, 0.2, -0.07, 0.6, 0, 0); }
+  fm(cone(0.03, 0.1, 4), fMat('#4a3a2a'), body, 0, 0.03, 0.08, -2.2, 0, 0);
+  return { g, body, head };
+}
+function heronModel() {
+  const g = new THREE.Group(), body = piv(g, 0, 0.75, 0), M = fMat('#9aa0a6'), W = fMat('#e8e8e2');
+  fm(ell(0.11, 0.12, 0.24), M, body, 0, 0, 0, -0.35);
+  const neck = piv(body, 0, 0.08, -0.16); neck.rotation.x = -0.25; fm(upc(0.028, 0.022, 0.36), W, neck);
+  const head = piv(neck, 0, 0.36, 0); fm(ell(0.04, 0.04, 0.06), W, head); fm(fg('hbeak', () => new THREE.ConeGeometry(0.018, 0.2, 5).rotateX(-Math.PI / 2).translate(0, 0, -0.13)), fMat('#d8a83a'), head);
+  fm(fg('hcrest', () => new THREE.BoxGeometry(0.008, 0.008, 0.12).translate(0, 0.03, 0.08)), fMat('#2a2a30'), head);
+  const legs = []; for (const sx of [-1, 1]) { const p = piv(g, sx * 0.04, 0.72, 0.04); fm(limb(0.01, 0.008, 0.72, 4), fMat('#7a6a40'), p); legs.push(p); }
+  return { g, body, neck, head, legs };
+}
+function dolphinModel() {   // dauphin : fuseau taillé, dos gris, ventre clair, rostre, aileron, nageoires, caudale
+  const g = new THREE.Group(), body = piv(g, 0, 0, 0), top = '#5a6a7a', bel = '#dfe3e6';
+  fm(lofted('dlb2', [{ z: -1.0, w: 0.05, h: 0.045, y: -0.04 }, { z: -0.82, w: 0.07, h: 0.06, y: -0.03 }, { z: -0.7, w: 0.14, h: 0.15, y: 0.02 }, { z: -0.35, w: 0.22, h: 0.21, y: 0.02 }, { z: 0.1, w: 0.2, h: 0.19, y: 0.02 }, { z: 0.5, w: 0.11, h: 0.11, y: 0.03 }, { z: 0.82, w: 0.045, h: 0.05, y: 0.03 }], 8, { c: top, cb: bel }), VC(), body);
+  const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(0.28, 0); fin.quadraticCurveTo(0.1, 0.12, -0.02, 0.3); fin.closePath();
+  fm(fg('dlfin', () => new THREE.ExtrudeGeometry(fin, { depth: 0.03, bevelEnabled: false }).rotateY(Math.PI / 2).translate(-0.015, 0.17, 0.1)), fMat(top), body);
+  for (const sx of [-1, 1]) fm(fg('dlfl' + sx, () => { const f = new THREE.Shape(); f.moveTo(0, 0); f.lineTo(sx * 0.25, -0.1); f.lineTo(sx * 0.18, 0.05); f.closePath(); return new THREE.ExtrudeGeometry(f, { depth: 0.02, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(sx * 0.12, -0.1, -0.35); }), fMat(top), body);
+  const tail = piv(body, 0, 0.03, 0.8);
+  fm(fg('dlfluke', () => { const f = new THREE.Shape(); f.moveTo(0, 0); f.lineTo(0.3, 0.18); f.lineTo(0.18, 0.02); f.lineTo(0, 0.1); f.lineTo(-0.18, 0.02); f.lineTo(-0.3, 0.18); f.closePath(); return new THREE.ExtrudeGeometry(f, { depth: 0.02, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, 0.01, 0); }), fMat(top), tail);
+  for (const sx of [-1, 1]) fm(ell(0.014, 0.014, 0.014, 6), fMat('#141210'), body, sx * 0.1, 0.03, -0.68, 0, 0, 0, false);
+  return { g, body, tail };
+}
+function duckModel(male) {   // colvert : coque de bateau taillée, tête à facettes, bec plat, ailes repliées, queue relevée
+  const g = new THREE.Group(), body = piv(g, 0, 0.02, 0), top = male ? '#a8a4a0' : '#8a6a4a', chest = male ? '#7a4a34' : '#9a7a58', head = male ? '#2f6a3a' : '#8a6a4a';
+  fm(lofted('dkb' + male, [{ z: -0.13, w: 0.05, h: 0.045, y: 0.03, ct: chest, cb: chest }, { z: -0.09, w: 0.085, h: 0.07, y: 0.025, ct: chest, cb: chest }, { z: 0.0, w: 0.095, h: 0.065, y: 0.02 }, { z: 0.09, w: 0.075, h: 0.055, y: 0.03 }, { z: 0.15, w: 0.03, h: 0.03, y: 0.06, ct: male ? '#2a2a2e' : top, cb: male ? '#2a2a2e' : top }], 7, { c: top, cb: male ? '#e8e4dc' : '#b89a78' }), VC(), body);
+  const hd = piv(body, 0, 0.1, -0.11);
+  fm(fg('dkneck' + male, () => new THREE.CylinderGeometry(0.025, 0.035, 0.07, 6).translate(0, -0.03, 0)), fMat(head), hd);
+  fm(ell(0.04, 0.038, 0.048, 6), fMat(head), hd, 0, 0.01, 0);
+  if (male) fm(fg('dkcol', () => new THREE.CylinderGeometry(0.03, 0.03, 0.008, 6)), fMat('#f4f0e8'), hd, 0, -0.035, 0.005);
+  fm(fg('dkbill', () => new THREE.BoxGeometry(0.03, 0.012, 0.06).translate(0, 0, -0.03)), fMat(male ? '#e8c23a' : '#c88a3a'), hd, 0, -0.005, -0.04, 0.12, 0, 0);
+  for (const sx of [-1, 1]) {
+    fm(ell(0.007, 0.007, 0.007, 6), fMat('#141210'), hd, sx * 0.032, 0.015, -0.015, 0, 0, 0, false);
+    fm(fg('dkwing' + sx, () => new THREE.BoxGeometry(0.02, 0.05, 0.16).translate(0, 0, 0.02)), fMat(male ? '#8a8682' : '#7a5c40'), body, sx * 0.085, 0.04, 0.02, 0.1, sx * -0.12, 0);
+    fm(fg('dkspec', () => new THREE.BoxGeometry(0.004, 0.018, 0.05)), fMat('#3a4a9a'), body, sx * 0.097, 0.03, 0.04, 0.1, sx * -0.12, 0);
+  }
+  return { g, body, head: hd, wings: [], legs: [] };
+}
+// ══ Faune, deuxième vague : modèles ══════════════════════════════════════════════════════════════════════════
+// tube à facettes le long d'une polyligne (cornes, bois, cous), fusionné et mis en cache
+const tubeGeo = (key, pts, r0, r1, seg = 5) => fg('tube' + key, () => {
+  const parts = [], n = pts.length - 1;
+  for (let i = 0; i < n; i++) parts.push(cylBetween(pts[i], pts[i + 1], lerp(r0, r1, i / n), lerp(r0, r1, (i + 1) / n), col('#ffffff'), seg));
+  for (let i = 1; i < n; i++) parts.push(colorize(new THREE.IcosahedronGeometry(lerp(r0, r1, i / n), 0).translate(pts[i].x, pts[i].y, pts[i].z), col('#ffffff')));   // rotules : pas de jour aux coudes
+  parts.push(colorize(new THREE.IcosahedronGeometry(r1 * 1.05, 0).translate(pts[n].x, pts[n].y, pts[n].z), col('#ffffff')));
+  return mergeNI(parts);
+});
+const flatShape = (key, pts, opt = {}) => fg('fs' + key, () => { const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]); sh.closePath(); const g = opt.depth ? new THREE.ExtrudeGeometry(sh, { depth: opt.depth, bevelEnabled: false }).translate(0, 0, -opt.depth / 2) : new THREE.ShapeGeometry(sh); return g.rotateX(-Math.PI / 2); });   // plaque horizontale (y du tracé → avant)
+// replie les ailes d'un oiseau le long du dos (k = 1) ou les déploie (k = 0)
+function foldWings(m, k) {   // ordre YXZ : battement (z), puis roulis autour de l'envergure (x) qui rabat l'aile le long du flanc, puis repli vers l'arrière (y)
+  m.wings.forEach((w, i) => { const sx = i ? 1 : -1, u = w.userData; if (u.y0 === undefined) u.y0 = w.position.y; w.position.y = u.y0 - k * (u.drop || 0); w.rotation.order = 'YXZ'; w.rotation.x = 1.3 * k; w.rotation.y = -sx * 1.45 * k; w.scale.x = lerp(1, 0.4, k); if (k > 0.5) w.rotation.z = -sx * 0.08; });
+}
+// bois palmés de l'élan : merrain court, puis une large palette dentelée, relevée en coupe
+function palmAntler(head, sx, s = 1) {
+  const M = fMat('#d6c6a2'), a = piv(head, sx * 0.07 * s, 0.11 * s, 0.05 * s);
+  fm(tubeGeo('mbeam' + sx + s, [V(0, 0, 0), V(sx * 0.1 * s, 0.035 * s, 0.01 * s), V(sx * 0.19 * s, 0.07 * s, 0)], 0.03 * s, 0.026 * s, 6), M, a);
+  fm(fg('mpalm' + sx + s, () => {
+    const P = [[0, -0.05]], N = 15;
+    for (let i = 0; i <= N; i++) { const u = i / N, ang = lerp(-1.35, 1.25, u), base = 0.12 + 0.2 * Math.sin(Math.PI * Math.min(1, u * 1.25)), r = i % 2 ? base * 0.8 : base + 0.07; P.push([Math.cos(ang) * r, Math.sin(ang) * r]); }
+    P.push([0, 0.045]);
+    const sh = new THREE.Shape(); sh.moveTo(sx * P[0][0], P[0][1]); P.slice(1).forEach(([x, y]) => sh.lineTo(sx * x, y)); sh.closePath();
+    return new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: false }).translate(0, 0, -0.011).rotateX(-Math.PI / 2).rotateZ(sx * 0.55).scale(s, s, s).translate(sx * 0.18 * s, 0.07 * s, 0);
+  }), M, a);
+  return a;
+}
+// cornes : lyre (gazelle), recourbées (chèvre), enroulées (mouflon)
+function hornPts(kind, sx) {
+  const pts = [];
+  if (kind === 'lyre') for (let i = 0; i <= 7; i++) { const u = i / 7; pts.push(V(sx * (0.012 + 0.04 * Math.sin(u * 2.4)), 0.25 * u, 0.1 * Math.sin(u * 2.3) - 0.035 * u * u)); }
+  else if (kind === 'goat') for (let i = 0; i <= 6; i++) { const u = i / 6; pts.push(V(sx * 0.03 * u, 0.11 * Math.sin(u * 1.5), 0.13 * (1 - Math.cos(u * 1.7)))); }
+  else for (let i = 0; i <= 16; i++) { const u = i / 16, a = u * Math.PI * 1.7, r = 0.12 * (1 - 0.32 * u); pts.push(V(sx * 0.1 * u, r * Math.sin(a) * 0.95, r * (1 - Math.cos(a)))); }   // spirale autour de l'oreille
+  return pts;
+}
+function addHorns(m, kind, c, r0, r1, at) { for (const sx of [-1, 1]) fm(tubeGeo('h' + kind + sx, hornPts(kind, sx), r0, r1, 6), fMat(c), m.head, sx * at[0], at[1], at[2]); }
+// ── Singe : assis sur une branche, longs bras, face claire, queue qui s'enroule
+function monkeyModel(c = '#5a3e2a', face = '#d8b89a') {
+  const g = new THREE.Group(), body = piv(g, 0, 0.02, 0), cB = '#8a6a4e', k = c + face;
+  fm(fg('mkb' + k, () => loft([{ z: 0, w: 0.075, h: 0.065, y: 0 }, { z: 0.08, w: 0.09, h: 0.075, y: 0.006 }, { z: 0.17, w: 0.085, h: 0.068, y: 0.01 }, { z: 0.25, w: 0.055, h: 0.05, y: 0.004 }], 7, { c: cB, cb: c }).rotateX(-Math.PI / 2)), VC(), body);
+  const head = piv(body, 0, 0.3, -0.01), Mf = fMat(face), Mc = fMat(c);
+  fm(ell(0.068, 0.066, 0.062, 10), Mc, head);
+  fm(ell(0.052, 0.056, 0.026, 6), Mf, head, 0, -0.006, -0.046);   // masque
+  fm(ell(0.034, 0.024, 0.024, 6), Mf, head, 0, -0.03, -0.066);    // museau
+  fm(ell(0.012, 0.006, 0.004, 6), fMat('#3a2a22'), head, 0, -0.026, -0.09, 0, 0, 0, false);
+  for (const sx of [-1, 1]) {
+    fm(ell(0.01, 0.01, 0.008, 6), fMat('#141210'), head, sx * 0.022, 0.012, -0.068, 0, 0, 0, false);
+    fm(ell(0.004, 0.004, 0.003, 6), fMat('#f4f4f0'), head, sx * 0.025, 0.016, -0.075, 0, 0, 0, false);
+    fm(ell(0.02, 0.024, 0.008, 6), Mf, head, sx * 0.066, 0.008, 0.0, 0, sx * 0.4, 0);   // oreilles
+  }
+  fm(ell(0.05, 0.022, 0.05, 6), Mc, head, 0, 0.055, 0.008);   // calotte
+  const arms = [], fore = [], legs = [];
+  for (const sx of [-1, 1]) {
+    const sh = piv(body, sx * 0.08, 0.22, -0.005); sh.rotation.set(0.55, 0, sx * 0.12);
+    fm(limb(0.022, 0.018, 0.15, 5), Mc, sh);
+    const el = piv(sh, 0, -0.15, 0); el.rotation.x = 0.6; fm(limb(0.018, 0.015, 0.14, 5), Mc, el); fm(ell(0.018, 0.022, 0.014, 6), Mf, el, 0, -0.15, 0);
+    arms.push(sh); fore.push(el);
+    const hp = piv(body, sx * 0.055, 0.03, -0.02); hp.rotation.x = 1.45;
+    fm(limb(0.028, 0.022, 0.14, 5), Mc, hp);
+    const kn = piv(hp, 0, -0.14, 0); kn.rotation.x = -1.45; fm(limb(0.02, 0.017, 0.13, 5), Mc, kn); fm(ell(0.02, 0.012, 0.03, 6), Mf, kn, 0, -0.135, -0.012);
+    legs.push(hp);
+  }
+  const tail = []; let p = piv(body, 0, 0.03, 0.055); p.rotation.x = -0.35;
+  for (let i = 0; i < 9; i++) { fm(limb(0.014 - i * 0.001, 0.013 - i * 0.001, 0.075, 5), Mc, p); tail.push(p); p = piv(p, 0, -0.07, 0); }
+  return { g, body, head, arms, fore, legs, tail };
+}
+// ── Grand échassier : corps en goutte, cou en deux segments (S), ailes repliées qui s'ouvrent, longues pattes fines
+function waderModel(o) {
+  const s = o.s, g = new THREE.Group(), body = piv(g, 0, o.leg * s, 0), k = JSON.stringify(o);
+  body.rotation.x = o.tilt || 0;
+  fm(lofted('wd' + k, [{ z: -0.2 * s, w: 0.06 * s, h: 0.06 * s, y: 0.03 * s }, { z: -0.1 * s, w: 0.12 * s, h: 0.115 * s, y: 0.012 * s }, { z: 0.08 * s, w: 0.12 * s, h: 0.11 * s, y: 0 }, { z: 0.24 * s, w: 0.06 * s, h: 0.05 * s, y: -0.015 * s, ct: o.tailC || o.c, cb: o.tailC || o.c }], 7, { c: o.c, cb: o.cB || o.c }), VC(), body);
+  if (o.bustle) fm(fg('wdb' + s, () => new THREE.ConeGeometry(0.075 * s, 0.24 * s, 6).translate(0, 0.12 * s, 0).scale(1.3, 1, 0.7)), fMat(o.bustle), body, 0, 0.02 * s, 0.16 * s, 2.05, 0, 0);   // « tournure » de plumes noires (grue)
+  const wings = [];
+  for (const sx of [-1, 1]) {
+    const w = piv(body, sx * 0.1 * s, 0.07 * s, -0.08 * s), ws = 0.4 * s; w.userData.drop = 0.3 * ws;
+    fm(flatShape('wdwA' + sx + ws, [[0, 0.35], [sx * 1.5, 0.3], [sx * 1.4, -0.5], [0, -0.75]].map(([x, y]) => [x * ws, y * ws])), fMat(o.wingC || o.c, { side: THREE.DoubleSide }), w);
+    fm(flatShape('wdwB' + sx + ws, [[sx * 1.45, 0.3], [sx * 2.6, 0.05], [sx * 2.35, -0.35], [sx * 1.4, -0.5]].map(([x, y]) => [x * ws, y * ws])), fMat(o.tipC || o.wingC || o.c, { side: THREE.DoubleSide }), w);
+    if (o.second) fm(flatShape('wdwC' + sx + ws, [[sx * 0.2, -0.55], [sx * 1.4, -0.45], [sx * 1.3, -0.85], [sx * 0.2, -0.9]].map(([x, y]) => [x * ws, y * ws])), fMat(o.second, { side: THREE.DoubleSide }), w, 0, -0.003, 0);   // rémiges secondaires
+    wings.push(w);
+  }
+  const neck = piv(body, 0, 0.07 * s, -0.17 * s); neck.rotation.x = o.neckA;
+  fm(upc(0.04 * s, 0.03 * s, o.n1 * s, 6), fMat(o.neckC || o.c), neck);
+  const neck2 = piv(neck, 0, o.n1 * s, 0); neck2.rotation.x = o.neck2A;
+  fm(upc(0.03 * s, 0.024 * s, o.n2 * s, 6), fMat(o.neck2C || o.neckC || o.c), neck2);
+  const head = piv(neck2, 0, o.n2 * s, 0); head.rotation.x = -(o.neckA + o.neck2A) + (o.headA || 0);
+  fm(ell(0.035 * s, 0.038 * s, 0.05 * s, 10), fMat(o.headC || o.neck2C || o.c), head);
+  if (o.crown) fm(ell(0.024 * s, 0.012 * s, 0.026 * s, 6), fMat(o.crown), head, 0, 0.034 * s, 0.004 * s, 0, 0, 0, false);
+  if (o.cheek) for (const sx of [-1, 1]) fm(ell(0.008 * s, 0.024 * s, 0.03 * s, 6), fMat(o.cheek), head, sx * 0.03 * s, -0.004 * s, 0.012 * s, 0, 0, 0, false);
+  fm(fg('wdbk' + s + o.beak, () => new THREE.ConeGeometry(0.016 * s, o.beak * s, 5).rotateX(-Math.PI / 2).translate(0, 0, -o.beak * s / 2)), fMat(o.beakC), head, 0, -0.008 * s, -0.035 * s);
+  for (const sx of [-1, 1]) fm(ell(0.008 * s, 0.008 * s, 0.008 * s, 6), fMat(o.eyeC || '#141210'), head, sx * 0.029 * s, 0.01 * s, -0.018 * s, 0, 0, 0, false);
+  if (o.plume) fm(fg('wdpl' + s, () => new THREE.BoxGeometry(0.004 * s, 0.004 * s, 0.14 * s).translate(0, 0, 0.07 * s)), fMat(o.plume), head, 0, 0.02 * s, 0.03 * s, 0.35, 0, 0);
+  const legs = [], Ml = fMat(o.legC), L = o.leg * s;
+  for (const sx of [-1, 1]) {
+    const p = piv(g, sx * 0.045 * s, L, 0.03 * s);
+    fm(limb(0.012 * s, 0.009 * s, L * 0.5, 4), Ml, p);
+    const kn = piv(p, 0, -L * 0.5, 0); fm(ell(0.012 * s, 0.012 * s, 0.012 * s, 6), Ml, kn, 0, 0, 0, 0, 0, 0, false);
+    fm(limb(0.009 * s, 0.008 * s, L * 0.5, 4), Ml, kn);
+    for (const a of [-0.5, 0, 0.5]) fm(fg('wdtoe' + s, () => new THREE.BoxGeometry(0.008 * s, 0.006 * s, 0.07 * s).translate(0, 0, -0.03 * s)), fMat(o.footC || o.legC), kn, 0, -L * 0.5 + 0.003, 0, 0, a, 0, false);
+    legs.push(p);
+  }
+  return { g, body, neck, neck2, head, wings, legs, o };
+}
+// ── Cygne : coque de bateau, ailes relevées, cou en S d'une pièce, bec orange à tubercule noir
+function swanModel() {
+  const g = new THREE.Group(), body = piv(g, 0, 0.03, 0), W = '#f6f4ee', MW = fMat(W);
+  fm(lofted('swb', [{ z: -0.3, w: 0.09, h: 0.07, y: 0.06 }, { z: -0.2, w: 0.19, h: 0.13, y: 0.05 }, { z: 0.04, w: 0.23, h: 0.14, ht: 0.2, y: 0.05 }, { z: 0.27, w: 0.17, h: 0.11, ht: 0.17, y: 0.08 }, { z: 0.42, w: 0.05, h: 0.05, y: 0.17 }], 8, { c: W, cb: '#e2ded4' }), VC(), body);
+  for (const sx of [-1, 1]) fm(ell(0.07, 0.055, 0.26, 6), MW, body, sx * 0.13, 0.17, 0.1, -0.22, 0, sx * 0.28);   // ailes arquées
+  fm(tubeGeo('swneck', [V(0, 0.12, -0.2), V(0, 0.27, -0.31), V(0, 0.42, -0.31), V(0, 0.54, -0.25), V(0, 0.6, -0.19)], 0.055, 0.034, 7), MW, body);
+  const head = piv(body, 0, 0.6, -0.19);
+  fm(ell(0.04, 0.042, 0.06, 10), MW, head, 0, 0, -0.03);
+  fm(fg('swbill', () => new THREE.ConeGeometry(0.022, 0.1, 6).rotateX(-Math.PI / 2 - 0.35).translate(0, -0.02, -0.1)), fMat('#e8782e'), head);
+  fm(ell(0.016, 0.014, 0.014, 6), fMat('#1a1816'), head, 0, 0.002, -0.07, 0, 0, 0, false);   // tubercule
+  for (const sx of [-1, 1]) fm(ell(0.012, 0.018, 0.022, 6), fMat('#1a1816'), head, sx * 0.03, -0.004, -0.06, 0, 0, 0, false);   // masque noir + œil
+  return { g, body, head, wings: [], legs: [] };
+}
+// ── Truite : fuseau argenté et vert, bande rosée, nageoires, queue fourchue
+function troutModel() {
+  const g = new THREE.Group(), body = piv(g, 0, 0, 0);
+  fm(lofted('trout', [{ z: -0.17, w: 0.012, h: 0.014, y: -0.004 }, { z: -0.12, w: 0.027, h: 0.032, y: 0 }, { z: -0.02, w: 0.034, h: 0.044, y: 0.004 }, { z: 0.08, w: 0.025, h: 0.032, y: 0.002 }, { z: 0.15, w: 0.009, h: 0.014, y: 0 }], 7, { c: '#4e6a52', cb: '#ece8dc' }), VC(), body);
+  for (const sx of [-1, 1]) { fm(ell(0.004, 0.011, 0.1, 6), fMat('#d88a8e'), body, sx * 0.03, -0.002, -0.01, 0, 0, 0, false); fm(ell(0.008, 0.008, 0.005, 6), fMat('#141210'), body, sx * 0.018, 0.006, -0.135, 0, 0, 0, false); }
+  fm(flatShape('trdor', [[0, 0], [0, 0.06], [0.04, 0.03]], { depth: 0.004 }), fMat('#3e5a42'), body, 0, 0.04, -0.02, 0, 0, Math.PI / 2);
+  const tail = piv(body, 0, 0, 0.145);
+  fm(flatShape('trtail', [[0, 0.01], [0.05, -0.05], [0.015, -0.03], [0, -0.04], [-0.015, -0.03], [-0.05, -0.05]], { depth: 0.004 }), fMat('#4e6a52'), tail, 0, 0, 0, 0, 0, Math.PI / 2);
+  return { g, body, tail };
+}
+// ── Libellule : thorax, gros yeux, abdomen fin coloré, deux paires d'ailes translucides
+function dragonflyModel(c = '#2a8ad8') {
+  const g = new THREE.Group(), body = piv(g, 0, 0, 0), s = 1.5, MW = fMat('#dcecf1', { transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
+  fm(ell(0.009 * s, 0.009 * s, 0.013 * s, 6), fMat('#2e4a5e'), body, 0, 0, -0.012 * s, 0, 0, 0, false);
+  for (const sx of [-1, 1]) fm(ell(0.0075 * s, 0.0075 * s, 0.0075 * s, 6), fMat('#2a5a7a'), body, sx * 0.0055 * s, 0.002 * s, -0.026 * s, 0, 0, 0, false);
+  fm(fg('dfab' + c, () => new THREE.CylinderGeometry(0.0028 * s, 0.0045 * s, 0.062 * s, 5).rotateX(Math.PI / 2).translate(0, 0, 0.03 * s)), fMat(c), body, 0, 0, 0, 0, 0, 0, false);
+  const wings = [];
+  for (const [z, L] of [[-0.016, 0.048], [-0.006, 0.044]]) for (const sx of [-1, 1]) {
+    const w = piv(body, 0, 0.006 * s, z * s), pts = [];
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; pts.push([sx * (L / 2 + Math.cos(a) * L / 2) * s, Math.sin(a) * 0.0065 * s]); }
+    fm(flatShape('dfw' + sx + L, pts), MW, w, 0, 0, 0, 0, 0, 0, false); wings.push(w);
+  }
+  return { g, body, wings };
+}
+// ── Chauve-souris : petit corps velu, oreilles, ailes membraneuses festonnées
+function batModel() {
+  const g = new THREE.Group(), body = piv(g, 0, 0, 0), M = fMat('#4a3a32');
+  fm(ell(0.026, 0.024, 0.048, 6), M, body);
+  fm(ell(0.02, 0.019, 0.02, 6), fMat('#3a2e28'), body, 0, 0.008, -0.05);
+  for (const sx of [-1, 1]) fm(cone(0.009, 0.026, 4), fMat('#3a2e28'), body, sx * 0.011, 0.02, -0.05, -0.2, 0, -sx * 0.3, false);
+  const wings = [];
+  for (const sx of [-1, 1]) { const w = piv(body, sx * 0.018, 0.006, -0.012); fm(flatShape('batw' + sx, [[0, 0.03], [sx * 0.09, 0.05], [sx * 0.18, 0.025], [sx * 0.155, -0.02], [sx * 0.125, -0.005], [sx * 0.1, -0.05], [sx * 0.07, -0.03], [sx * 0.045, -0.06], [0, -0.045]]), fMat('#2e2420', { side: THREE.DoubleSide }), w, 0, 0, 0, 0, 0, 0, false); wings.push(w); }
+  return { g, body, wings };
+}
+// ── Morpho : grandes ailes bleu électrique bordées de noir
+function morphoModel() {
+  const g = new THREE.Group(), body = piv(g, 0, 0, 0), s = 1.7; fm(ell(0.008 * s, 0.008 * s, 0.035 * s, 5), fMat('#1e1a16'), body, 0, 0, 0, 0, 0, 0, false);
+  const wings = [];
+  for (const sx of [-1, 1]) {
+    const w = piv(body, 0, 0, 0), path = k => { const sh = new THREE.Shape(), X = v => sx * v * s * k, Y = v => v * s * k; sh.moveTo(X(0), Y(0.02)); sh.bezierCurveTo(X(0.06), Y(0.075), X(0.095), Y(0.0), X(0.05), Y(-0.02)); sh.bezierCurveTo(X(0.07), Y(-0.06), X(0.02), Y(-0.06), X(0), Y(-0.02)); return sh; };
+    fm(fg('mpw' + sx, () => new THREE.ShapeGeometry(path(1)).rotateX(-Math.PI / 2)), fMat('#16141a', { side: THREE.DoubleSide }), w, 0, 0, 0, 0, 0, 0, false);
+    fm(fg('mpwi' + sx, () => new THREE.ShapeGeometry(path(0.8)).rotateX(-Math.PI / 2).translate(sx * 0.009 * s, 0.0015, 0.0)), fMat('#2a86ff', { side: THREE.DoubleSide, emissive: '#0a2a80' }), w, 0, 0, 0, 0, 0, 0, false);
+    wings.push(w);
+  }
+  return { g, body, wings };
+}
+// ── Phoque veau-marin : fuseau gris tacheté, tête ronde, grands yeux, nageoires
+function sealModel(c = '#8e8c86') {
+  const g = new THREE.Group(), body = piv(g, 0, 0.17, 0), cB = '#cfc8b8', Mc = fMat(c);
+  fm(lofted('seal' + c, [{ z: -0.4, w: 0.08, h: 0.08, y: 0.02 }, { z: -0.3, w: 0.15, h: 0.14, y: 0.01 }, { z: -0.05, w: 0.21, h: 0.18, y: 0 }, { z: 0.2, w: 0.17, h: 0.14, y: -0.02 }, { z: 0.38, w: 0.08, h: 0.07, y: -0.04 }, { z: 0.48, w: 0.04, h: 0.04, y: -0.05 }], 8, { c, cb: cB }), VC(), body);
+  for (const [x, y, z] of [[0.08, 0.15, -0.1], [-0.1, 0.13, 0.05], [0.05, 0.14, 0.12], [-0.04, 0.17, -0.2], [0.11, 0.1, 0.22], [-0.12, 0.07, -0.25]]) fm(ell(0.025, 0.006, 0.02, 6), fMat('#5a5650'), body, x, y, z, 0, R(0, 3), 0, false);
+  const head = piv(body, 0, 0.03, -0.38); head.rotation.x = 0.15;
+  fm(ell(0.1, 0.095, 0.11, 10), Mc, head, 0, 0.03, -0.04);
+  fm(ell(0.06, 0.05, 0.06, 6), fMat('#a8a296'), head, 0, 0.0, -0.13);
+  fm(ell(0.022, 0.016, 0.01, 6), fMat('#1e1a18'), head, 0, 0.012, -0.19, 0, 0, 0, false);
+  for (const sx of [-1, 1]) { fm(ell(0.022, 0.022, 0.016, 6), fMat('#141210'), head, sx * 0.055, 0.055, -0.11, 0, 0, 0, false); fm(ell(0.007, 0.007, 0.004, 6), fMat('#f4f4f0'), head, sx * 0.06, 0.064, -0.124, 0, 0, 0, false); }
+  const fl = [];
+  for (const sx of [-1, 1]) { const f = piv(body, sx * 0.17, -0.11, -0.2); f.rotation.set(0.3, 0, sx * 0.5); fm(fg('sealfl', () => new THREE.BoxGeometry(0.035, 0.12, 0.07).translate(0, -0.05, 0)), Mc, f); fl.push(f); }
+  const tail = piv(body, 0, -0.04, 0.46);
+  for (const sx of [-1, 1]) fm(flatShape('sealt' + sx, [[0, 0], [sx * 0.08, -0.14], [sx * 0.02, -0.16]], { depth: 0.015 }), fMat('#6e6a64'), tail, 0, 0, 0, 0, 0, 0);
+  return { g, body, head, tail, fl };
+}
+// ── Tortue marine : carapace en dôme à écailles hexagonales, plastron clair, longues nageoires avant
+function turtleModel() {
+  const g = new THREE.Group(), body = piv(g, 0, 0, 0), Ms = fMat('#7a6440'), Mk = fMat('#8a7c54');
+  fm(fg('tshell', () => new THREE.IcosahedronGeometry(1, 1).scale(0.26, 0.11, 0.34)), Ms, body, 0, 0.03, 0);
+  fm(ell(0.24, 0.045, 0.31, 6), fMat('#e4d4a4'), body, 0, -0.01, 0);
+  for (const [x, z] of [[0, -0.15], [0, 0], [0, 0.15], [-0.13, -0.07], [0.13, -0.07], [-0.13, 0.08], [0.13, 0.08]]) {
+    const e = 1 - (x / 0.27) ** 2 - (z / 0.35) ** 2, y = 0.03 + 0.11 * Math.sqrt(Math.max(0.02, e));
+    fm(fg('tscute', () => new THREE.CylinderGeometry(0.068, 0.072, 0.018, 6)), fMat('#5a4a2e'), body, x, y - 0.004, z, (z / 0.34) * 0.75, 0, -(x / 0.26) * 0.75);
+  }
+  const head = piv(body, 0, 0.0, -0.32);
+  fm(ell(0.055, 0.048, 0.075, 6), Mk, head, 0, 0.01, -0.05);
+  for (const sx of [-1, 1]) fm(ell(0.012, 0.012, 0.012, 6), fMat('#141210'), head, sx * 0.04, 0.025, -0.08, 0, 0, 0, false);
+  const fl = [], rl = [];
+  for (const sx of [-1, 1]) {
+    const f = piv(body, sx * 0.19, -0.005, -0.17); fm(flatShape('tfl' + sx, [[0, 0.04], [sx * 0.34, -0.1], [sx * 0.32, -0.16], [0, -0.05]], { depth: 0.014 }), Mk, f); fl.push(f);
+    const r = piv(body, sx * 0.13, -0.005, 0.27); fm(flatShape('trl' + sx, [[0, 0.02], [sx * 0.12, -0.08], [sx * 0.05, -0.12], [0, -0.04]], { depth: 0.012 }), Mk, r); rl.push(r);
+  }
+  return { g, body, head, fl, rl };
+}
+// ── Raie léopard : losange aplati, ailes en deux segments qui ondulent, longue queue fouet, dos tacheté
+function rayModel() {
+  const g = new THREE.Group(), body = piv(g, 0, 0, 0), top = '#262c34', Mt = fMat(top, { side: THREE.DoubleSide }), Mdot = fMat('#f4f6f2');
+  fm(lofted('raybody', [{ z: -0.34, w: 0.05, h: 0.03, y: 0 }, { z: -0.24, w: 0.11, h: 0.06, y: 0.01 }, { z: -0.04, w: 0.15, h: 0.065, y: 0.012 }, { z: 0.16, w: 0.1, h: 0.04, y: 0.005 }, { z: 0.26, w: 0.03, h: 0.02, y: 0 }], 7, { c: top, cb: '#e8ecee' }), VC(), body);
+  const wings = [];
+  for (const sx of [-1, 1]) {
+    const inn = piv(body, sx * 0.13, 0, -0.04), out = piv(inn, sx * 0.3, 0, 0.02);
+    fm(flatShape('rayi' + sx, [[0, 0.24], [sx * 0.31, 0.03], [sx * 0.3, -0.1], [0, -0.18]], { depth: 0.012 }), Mt, inn);
+    fm(flatShape('rayo' + sx, [[0, 0.01], [sx * 0.27, -0.14], [0, -0.12]], { depth: 0.008 }), Mt, out);
+    for (const [x, z] of [[0.08, -0.05], [0.18, 0.02], [0.12, 0.1], [0.22, -0.06]]) fm(ell(0.014, 0.004, 0.014, 6), Mdot, inn, sx * x, 0.007, z, 0, 0, 0, false);
+    fm(ell(0.012, 0.004, 0.012, 6), Mdot, out, sx * 0.07, 0.005, -0.03, 0, 0, 0, false);
+    wings.push([inn, out]);
+  }
+  for (const [x, z] of [[0, -0.1], [0.05, 0.06], [-0.05, 0.06]]) fm(ell(0.014, 0.004, 0.014, 6), Mdot, body, x, 0.07, z, 0, 0, 0, false);
+  for (const sx of [-1, 1]) fm(ell(0.014, 0.014, 0.014, 6), fMat('#141210'), body, sx * 0.05, 0.035, -0.26, 0, 0, 0, false);
+  const tail = piv(body, 0, 0, 0.25); fm(fg('raytail', () => new THREE.CylinderGeometry(0.006, 0.0015, 0.75, 4).rotateX(Math.PI / 2).translate(0, 0, 0.375)), fMat('#2a3440'), tail, 0, 0, 0, 0, 0, 0, false);
+  return { g, body, wings, tail };
+}
+// ── Lézard : corps plat taillé, tête en coin, pattes écartées, longue queue articulée
+function lizardModel(c, cB, spot) {
+  const g = new THREE.Group(), body = piv(g, 0, 0.024, 0), k = c + spot, Mc = fMat(c), s = 1.4;
+  fm(lofted('lzb' + k, [{ z: -0.06 * s, w: 0.015 * s, h: 0.011 * s, y: 0 }, { z: -0.035 * s, w: 0.026 * s, h: 0.017 * s, y: 0.002 * s }, { z: 0.02 * s, w: 0.029 * s, h: 0.018 * s, y: 0.002 * s }, { z: 0.06 * s, w: 0.016 * s, h: 0.012 * s, y: 0 }], 6, { c, cb: cB }), VC(), body);
+  const head = piv(body, 0, 0.003 * s, -0.058 * s);
+  fm(lofted('lzh' + k, [{ z: -0.042 * s, w: 0.006 * s, h: 0.005 * s, y: -0.002 * s }, { z: -0.022 * s, w: 0.015 * s, h: 0.01 * s, y: 0 }, { z: 0.0, w: 0.017 * s, h: 0.012 * s, y: 0.001 * s }], 6, { c, cb: cB }), VC(), head);
+  for (const sx of [-1, 1]) fm(ell(0.0045 * s, 0.0045 * s, 0.0045 * s, 6), fMat('#141210'), head, sx * 0.012 * s, 0.005 * s, -0.016 * s, 0, 0, 0, false);
+  if (spot) for (const [x, z] of [[0.012, -0.03], [-0.014, -0.01], [0.01, 0.015], [-0.008, 0.035], [0.016, 0.042], [-0.018, 0.022]]) fm(ell(0.005 * s, 0.002 * s, 0.005 * s, 6), fMat(spot), body, x * s, 0.017 * s, z * s, 0, 0, 0, false);
+  const tail = []; let p = piv(body, 0, 0, 0.058 * s);
+  [[0.012, 0.007, 0.06], [0.007, 0.004, 0.065], [0.004, 0.0012, 0.075]].forEach(([r0, r1, L], i) => { fm(fg('lzt' + i + s, () => new THREE.CylinderGeometry(r1 * s, r0 * s, L * s, 5).rotateX(Math.PI / 2).translate(0, 0, L * s / 2)), Mc, p); tail.push(p); p = piv(p, 0, 0, L * s); });
+  const legs = [];
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const l = piv(body, sx * 0.022 * s, -0.004 * s, sz * 0.034 * s);
+    fm(fg('lzl' + sx + s, () => new THREE.BoxGeometry(0.03 * s, 0.006 * s, 0.008 * s).translate(sx * 0.015 * s, 0, 0)), Mc, l, 0, 0, 0, 0, sz * sx * 0.5, 0, false);
+    fm(fg('lzf' + s, () => new THREE.BoxGeometry(0.006 * s, 0.018 * s, 0.006 * s)), Mc, l, sx * 0.026 * s * Math.cos(0.5), -0.008 * s, -sz * 0.026 * s * Math.sin(0.5), 0, 0, 0, false);
+    legs.push(l);
+  }
+  return { g, body, head, tail, legs };
+}
+// ── Catalogue : biomes (poids), rareté par tronçon, taille des groupes, habitat, comportement, cris
+const FAUNA = {
+  deer:     { name: 'Cerf & biches', biomes: { foret: 1, automne: 1, clairiere: 1.2, taiga: 0.5 }, p: 0.22, n: [2, 5], hab: 'land', time: 'day', flee: 10, walk: 1.1, run: 6.5, call: 'deer',
+              make: i => { const m = quadruped({ L: 1.08, R: 0.29, W: 0.23, leg: 0.74, legR: 0.042, neckL: 0.5, nR: 0.075, neckA: -0.5, hW: 0.095, hH: 0.1, hL: 0.3, snout: 0.15, muzzle: 0.55, c: '#9a6640', cB: '#e2cfb0', c2: '#8a5c3a', c3: '#2a2420', sock: '#7a5236', rump: '#f2ece0', noseC: '#2a2420', ear: [0.055, 0.15], earIn: '#e8d0b8', tail: [0.1, 0.035], tailC: '#f4f0e6', tailA: 0.9 });
+                if (i === 0) for (const sx of [-1, 1]) antlers(m.head, sx, 1.1); return m; } },
+  rabbit:   { name: 'Lapin', biomes: { prairie: 1, clairiere: 1.2, foret: 0.4, lande: 0.6, alpage: 0.5 }, p: 0.35, n: [1, 3], hab: 'land', time: 'day', flee: 6, walk: 0.8, run: 5, kind: 'hop', make: () => rabbitModel(rnd() < 0.3 ? '#8a7a6a' : '#b8a088') },
+  squirrel: { name: 'Écureuil', biomes: { foret: 1, automne: 1.2, pinede: 0.8, taiga: 0.6, clairiere: 0.5 }, p: 0.3, n: [1, 2], hab: 'tree', time: 'day', flee: 4, kind: 'climb', make: squirrelModel },
+  fox:      { name: 'Renard', biomes: { foret: 0.8, clairiere: 1, prairie: 0.6, pinede: 0.6, taiga: 0.6, steppe: 0.5 }, p: 0.1, n: [1, 1], hab: 'land', time: 'dusk', flee: 7, walk: 1.4, run: 5.5,
+              make: () => quadruped({ L: 0.66, R: 0.12, W: 0.1, leg: 0.22, legR: 0.022, neckL: 0.14, nR: 0.055, neckA: -1.0, hW: 0.085, hH: 0.075, hL: 0.17, snout: 0.12, muzzle: 0.5, c: '#d4702a', cB: '#f2ece2', muzzleC: '#dc7a3a', c2: '#c8662a', sock: '#1e1a18', c3: '#141210', ear: [0.04, 0.1], earC: '#2a2420', earIn: '#f2e2d0', earOut: 0.35, tail: [0.38, 0.05], tailBush: 1, tailC: '#d8782e', tailTip: '#f4f0e8', tailA: 1.15 }) },
+  boar:     { name: 'Sanglier', biomes: { automne: 1, foret: 0.6, maquis: 1, clairiere: 0.4 }, p: 0.12, n: [2, 4], hab: 'land', time: 'any', flee: 5, walk: 0.8, run: 4.5,
+              make: () => { const m = quadruped({ prof: [[-0.5, 0.5, 0.6, 0.15], [-0.32, 1.0, 1.1, 0.12, 1.32, 0.95], [-0.08, 0.95, 1.0, 0.06, 1.15, 0.9], [0.18, 0.85, 0.85, 0, 0.9, 0.85], [0.38, 0.85, 0.8, 0], [0.5, 0.42, 0.45, 0.05]], sides: 6, L: 0.9, R: 0.3, W: 0.2, leg: 0.3, legR: 0.04, neckL: 0.12, nR: 0.15, neckA: -1.3, hW: 0.12, hH: 0.14, hL: 0.3, snout: 0.22, muzzle: 0.55, c: '#4a3a2e', cB: '#5a4838', c2: '#3a2e24', c3: '#1a1614', muzzleC: '#5a4a3e', noseC: '#8a6a60', ear: [0.04, 0.09], earIn: '#6a5040', earOut: 0.4, mane: 1, maneC: '#2a2018', crest: 1, tail: [0.15, 0.014], tailTuft: '#1a1614' });
+                for (const sx of [-1, 1]) fm(fg('tusk2', () => new THREE.ConeGeometry(0.012, 0.07, 5).translate(0, 0.035, 0)), fMat('#f0e8d8'), m.head, sx * 0.06, -0.08, -0.38, -0.3, 0, sx * 0.4, false); return m; } },
+  sheep:    { name: 'Mouton', biomes: { lande: 1.2, prairie: 0.6, alpage: 0.6, steppe: 0.5 }, p: 0.18, n: [3, 7], hab: 'land', time: 'day', flee: 4, walk: 0.6, run: 3, call: 'sheep',
+              make: () => { const m = quadruped({ L: 0.78, R: 0.28, W: 0.25, leg: 0.32, legR: 0.028, neckL: 0.1, nR: 0.08, neckA: -1.0, hW: 0.075, hH: 0.085, hL: 0.2, snout: 0.09, c: '#eeeae0', c2: '#2a2622', c3: '#141210', headC: '#2a2622', ear: [0.035, 0.09], earC: '#2a2622', earIn: '#4a3e38', earOut: 1.3, fluffy: 1, tail: [0.1, 0.035], tailC: '#eeeae0' });
+                fm(fg('woolcap', () => new THREE.IcosahedronGeometry(1, 1).scale(0.075, 0.05, 0.08)), fMat('#eeeae0'), m.head, 0, 0.07, -0.02); return m; } },
+  cow:      { name: 'Vache à cloche', biomes: {}, near: 'chalet', p: 0.6, n: [2, 4], hab: 'land', time: 'any', flee: 2.5, walk: 0.5, run: 1.2, call: 'cow',
+              make: () => { const m = quadruped({ L: 1.4, R: 0.42, W: 0.35, leg: 0.58, legR: 0.065, neckL: 0.28, nR: 0.16, neckA: -1.1, hW: 0.15, hH: 0.15, hL: 0.36, snout: 0.16, muzzle: 0.85, muzzleC: '#e0b4a8', noseC: '#b87a70', c: '#ffffff', tex: 'cow', cB: '#f4f0e6', c2: '#f0ece2', c3: '#2a2420', headC: '#f0ece2', ear: [0.07, 0.1], earOut: 1.5, earIn: '#e0b4a8', tail: [0.6, 0.022], tailC: '#f0ece2', tailTuft: '#2a2420', tailA: 0.15 });
+                for (const sx of [-1, 1]) fm(fg('cowhorn', () => new THREE.ConeGeometry(0.022, 0.13, 6).translate(0, 0.065, 0)), fMat('#e8dcc0'), m.head, sx * 0.11, 0.11, 0, 0, 0, -sx * 1.1, false);
+                fm(ell(0.11, 0.07, 0.12), fMat('#e8b4a8'), m.body, 0, -0.42, 0.25);   // pis
+                const bell = piv(m.neck, 0, 0.12, -0.15); fm(fg('bell', () => new THREE.CylinderGeometry(0.035, 0.065, 0.11, 10)), fMat('#c8a040'), bell, 0, -0.07, 0); fm(fg('strap', () => new THREE.TorusGeometry(0.16, 0.018, 4, 14)), fMat('#6a3a2a'), m.neck, 0, 0.12, 0, Math.PI / 2, 0, 0, false); m.bell = bell; return m; } },
+  marmot:   { name: 'Marmotte', biomes: { alpage: 1.2, montagne: 1 }, p: 0.35, n: [1, 3], hab: 'land', time: 'day', flee: 8, kind: 'marmot', call: 'marmot', make: marmotModel },
+  ibex:     { name: 'Bouquetin', biomes: { montagne: 1.2, alpage: 0.3 }, p: 0.2, n: [1, 4], hab: 'rock', time: 'day', flee: 8, walk: 0.7, run: 3.5,
+              make: () => { const m = quadruped({ L: 0.88, R: 0.28, W: 0.21, leg: 0.5, legR: 0.04, neckL: 0.26, nR: 0.1, neckA: -0.75, hW: 0.085, hH: 0.1, hL: 0.24, snout: 0.1, c: '#8a7a66', cB: '#d8ccb8', c2: '#6a5a48', sock: '#4a3e32', c3: '#2a2420', ear: [0.03, 0.08], earOut: 1.0, beard: 1, tail: [0.08, 0.025], tailC: '#3a3028' });
+                const H = fMat('#5a4e40'); for (const sx of [-1, 1]) { const h = piv(m.head, sx * 0.04, 0.09, 0.02); let prev = V(0, 0, 0); for (let i = 1; i <= 8; i++) { const an = i / 8 * 2.4, q = V(sx * i * 0.008, Math.sin(an) * 0.3, (1 - Math.cos(an)) * 0.3), r0 = 0.03 - (i - 1) * 0.003; h.add(Object.assign(new THREE.Mesh(cylBetween(prev, q, r0, r0 - 0.003, col('#ffffff'), 5), H), { castShadow: true })); if (i % 2 === 0) h.add(Object.assign(new THREE.Mesh(cylBetween(prev.clone().lerp(q, 0.5), prev.clone().lerp(q, 0.55), r0 * 1.25, r0 * 1.25, col('#ffffff'), 5), fMat('#4a3e32')), {})); prev = q; } } return m; } },   // cornes annelées continues
+  heron:    { name: 'Héron cendré', biomes: { marais: 1.3, mangrove: 0.9 }, water: 'shallow', p: 0.3, n: [1, 1], hab: 'shallow', time: 'day', flee: 5, kind: 'wader', make: heronModel },
+  duck:     { name: 'Canard', biomes: { marais: 1.2 }, water: 'fresh', p: 0.35, n: [2, 5], hab: 'water', time: 'day', flee: 4, kind: 'duck', call: 'duck',
+              make: () => duckModel(rnd() < 0.5) },
+  frog:     { name: 'Grenouille', biomes: { marais: 1.5, mangrove: 0.6 }, water: 'fresh', p: 0.45, n: [2, 5], hab: 'shore', time: 'any', flee: 2.5, kind: 'hop', make: frogModel },
+  gull:     { name: 'Mouette', biomes: { littoral: 1.3, mangrove: 0.4 }, p: 0.4, n: [2, 5], hab: 'shore', time: 'day', flee: 4, kind: 'bird', call: 'gull', make: () => birdModel({ s: 0.14, c: '#f4f4f0', c2: '#a8b0b8', tipC: '#1e1e22', tailC: '#f4f4f0', beakC: '#e8c23a', legs: 0.1, legC: '#e8a23a' }) },
+  crab:     { name: 'Crabe', biomes: { littoral: 1.2, mangrove: 1.4 }, p: 0.4, n: [2, 5], hab: 'shore', time: 'any', flee: 2.5, kind: 'crab', make: crabModel },
+  dolphin:  { name: 'Dauphin', biomes: { littoral: 1 }, p: 0.22, n: [2, 5], hab: 'sea', time: 'day', kind: 'dolphin', make: dolphinModel },
+  giraffe:  { name: 'Girafe', biomes: { savane: 1.2 }, p: 0.14, n: [1, 3], hab: 'land', time: 'any', flee: 9, walk: 0.9, run: 4,
+              make: () => { const m = quadruped({ L: 1.3, R: 0.37, W: 0.27, leg: 1.5, legR: 0.05, neckL: 1.75, nR: 0.1, neckA: -0.32, hW: 0.1, hH: 0.11, hL: 0.34, snout: 0.16, muzzle: 0.7, c: '#ffffff', tex: 'giraffe', cB: '#efdcae', c2: '#e8d6a8', sock: '#efdcae', c3: '#3a2a20', headC: '#d8a050', muzzleC: '#d8a050', noseC: '#3a2a20', ear: [0.035, 0.1], earOut: 1.2, mane: 1, maneC: '#8a5230', tail: [0.65, 0.018], tailC: '#d8a050', tailTuft: '#2a1e18', tailA: 0.2 });
+                for (const sx of [-1, 1]) { fm(upc(0.016, 0.014, 0.12, 6), fMat('#8a5a34'), m.head, sx * 0.045, 0.09, 0.02); fm(ell(0.022, 0.022, 0.022, 6), fMat('#2a1e18'), m.head, sx * 0.045, 0.21, 0.02, 0, 0, 0, false); } return m; } },
+  zebra:    { name: 'Zèbre', biomes: { savane: 1.2 }, p: 0.18, n: [3, 6], hab: 'land', time: 'any', flee: 9, walk: 1, run: 6,
+              make: () => quadruped({ sides: 7, L: 1.12, R: 0.34, W: 0.26, leg: 0.66, legR: 0.045, neckL: 0.46, nR: 0.11, neckA: -0.65, hW: 0.1, hH: 0.12, hL: 0.36, snout: 0.2, muzzle: 0.75, c: '#ffffff', tex: 'zebra', cB: '#f2efe6', c2: '#e8e4da', sock: '#f2efe6', c3: '#1a1816', headC: '#f2efe6', muzzleC: '#2a2622', ear: [0.04, 0.12], earC: '#f2efe6', earIn: '#2a2622', earOut: 0.5, mane: 1, maneC: '#1a1816', tail: [0.42, 0.02], tailC: '#f2efe6', tailTuft: '#1a1816', tailA: 0.2 }) },
+  elephant: { name: 'Éléphant', biomes: { savane: 1 }, p: 0.07, n: [2, 4], hab: 'land', time: 'any', flee: 6, walk: 0.7, run: 2, call: 'elephant',
+              make: () => { const m = quadruped({ prof: [[-0.5, 0.6, 0.6, 0.1], [-0.34, 0.98, 1, 0.08, 1.05, 1], [-0.05, 1.0, 1.02, 0.08, 1.1, 0.95], [0.25, 0.97, 0.98, 0.05], [0.42, 0.85, 0.85, 0.02], [0.5, 0.5, 0.5, 0.02]], sides: 8, legSides: 7, L: 2.1, R: 0.85, W: 0.72, leg: 1.0, legR: 0.2, neckL: 0.22, nR: 0.42, neckA: -1.3, hW: 0.45, hH: 0.5, hL: 0.8, snout: 0.25, muzzle: 0.6, c: '#8a8680', cB: '#7e7a74', c2: '#7a7670', c3: '#cfc8b8', ear: null, tail: [0.6, 0.03], tailTuft: '#3a3630', tailA: 0.15 });
+                const M = fMat('#8a8680'); for (const sx of [-1, 1]) { const e = piv(m.head, sx * 0.42, 0.12, 0.02); e.rotation.y = sx * 0.5; fm(fg('elear4', () => { const f = new THREE.Shape(); f.moveTo(0, 0.25); f.lineTo(0.32, 0.3); f.lineTo(0.55, 0.05); f.lineTo(0.5, -0.4); f.lineTo(0.2, -0.62); f.lineTo(0.02, -0.4); f.closePath(); return new THREE.ExtrudeGeometry(f, { depth: 0.05, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.025, -0.05, 0); }), M, e); fm(fg('elear5', () => { const f = new THREE.Shape(); f.moveTo(0.06, 0.15); f.lineTo(0.3, 0.2); f.lineTo(0.45, 0.02); f.lineTo(0.4, -0.3); f.lineTo(0.18, -0.48); f.lineTo(0.06, -0.3); f.closePath(); return new THREE.ExtrudeGeometry(f, { depth: 0.01, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(-0.035, -0.05, 0); }), fMat('#a08e88'), e, 0, 0, 0, 0, sx > 0 ? Math.PI : 0, 0); m.ears = (m.ears || []).concat(e); }
+                fm(tubeGeo('eltrunkbase', [V(0, -0.02, -0.38), V(0, -0.1, -0.56), V(0, -0.18, -0.68)], 0.2, 0.115, 7), M, m.head);   // la trompe sort du front, sans jointure
+                let p = piv(m.head, 0, -0.18, -0.68); m.trunk = []; for (let i = 0; i < 5; i++) { fm(limb(0.11 - i * 0.017, 0.095 - i * 0.017, 0.26), M, p); m.trunk.push(p); p = piv(p, 0, -0.25, 0); p.rotation.x = -0.12; }
+                for (const sx of [-1, 1]) fm(fg('tusk', () => new THREE.ConeGeometry(0.035, 0.55, 6).rotateX(-1.9).translate(0, -0.15, -0.2)), fMat('#f2eadc'), m.head, sx * 0.2, -0.25, -0.5, 0, 0, 0, false); return m; } },
+  camel:    { name: 'Dromadaire', biomes: { desert: 1.3, badlands: 0.4 }, p: 0.12, n: [3, 5], hab: 'land', time: 'any', flee: 3, walk: 0.9, run: 2.5, caravan: 1,
+              make: () => quadruped({ prof: [[-0.5, 0.45, 0.5, 0.05], [-0.35, 0.9, 0.95, 0.05], [-0.12, 0.85, 0.9, 0.05, 1.75, 0.9], [0.1, 0.85, 0.9, 0.05, 1.9, 0.85], [0.3, 0.9, 0.95, 0.04], [0.5, 0.42, 0.5, 0.1]], sides: 7, L: 1.4, R: 0.38, W: 0.29, leg: 1.12, legR: 0.055, neckL: 0.72, nR: 0.1, neckA: -0.9, hW: 0.11, hH: 0.12, hL: 0.36, snout: 0.2, muzzle: 0.75, c: '#c8a06a', cB: '#d8b884', c2: '#b88e5a', c3: '#6a5a4a', noseC: '#5a4a3a', ear: [0.03, 0.06], earOut: 1.0, hump: 1, tail: [0.38, 0.022], tailTuft: '#6a5038', tailA: 0.2 }) },
+  parrot:   { name: 'Perroquets', biomes: { tropic: 1.4, mangrove: 0.5 }, p: 0.35, n: [3, 6], hab: 'air', time: 'day', kind: 'bird', call: 'parrot',
+              make: i => { const cs = [['#d8302a', '#2a5ad8', '#e8c23a'], ['#2a9a3a', '#e8c23a', '#2a5ad8'], ['#2a6ad8', '#e8c23a', '#d8302a']][i % 3]; return birdModel({ s: 0.1, c: cs[0], c2: cs[1], tipC: cs[2], tailC: cs[0], beakC: '#e8e0c8', beak: 0.8 }); } },
+  butterfly: { name: 'Papillons', biomes: { prairie: 1.2, clairiere: 1.4, alpage: 1, tropic: 0.8, foret: 0.3, maquis: 0.6 }, p: 0.55, n: [2, 5], hab: 'land', time: 'day', kind: 'flutter',
+              make: () => butterflyModel(['#f0c84a', '#f4f0e6', '#e8782e', '#5a8ae8', '#c85ad8', '#2a6ad8'][rnd() * 6 | 0]) },
+  // ── deuxième vague ──
+  moose:    { name: 'Élan', grp: 'Mammifères', biomes: { taiga: 1.3, marais: 0.15 }, p: 0.14, n: [1, 2], hab: 'land', time: 'any', flee: 9, walk: 0.9, run: 4.5, call: 'moose',
+              make: i => { const m = quadruped({ prof: [[-0.5, 0.5, 0.6, 0.15], [-0.34, 0.95, 1.05, 0.12, 1.4, 0.95], [-0.1, 0.92, 1.0, 0.06, 1.18, 0.95], [0.15, 0.85, 0.9, 0], [0.36, 0.88, 0.9, 0], [0.5, 0.45, 0.5, 0.08]], sides: 7, L: 1.5, R: 0.42, W: 0.3, leg: 1.0, legR: 0.055, neckL: 0.3, nR: 0.14, neckA: -0.45, hW: 0.12, hH: 0.14, hL: 0.48, snout: 0.3, muzzle: 0.95, c: '#4a3628', cB: '#3a2a20', c2: '#3e2e22', sock: '#b8a88e', c3: '#1e1a16', muzzleC: '#3e2e22', noseC: '#2a221c', ear: [0.06, 0.17], earIn: '#6a5444', earOut: 1.1, tail: [0.08, 0.03] });
+                fm(fg('mdewl', () => new THREE.ConeGeometry(0.035, 0.16, 4).scale(0.5, 1, 1).translate(0, -0.08, 0)), fMat('#3a2a20'), m.head, 0, -0.1, 0.06, 0.1, 0, 0);   // fanon
+                if (i === 0) for (const sx of [-1, 1]) palmAntler(m.head, sx, 1); return m; } },
+  panda:    { name: 'Panda géant', grp: 'Mammifères', biomes: { bambou: 1.4 }, p: 0.28, n: [1, 2], hab: 'land', time: 'day', flee: 3, walk: 0.4, run: 1.3, sitter: 1,
+              make: () => { const m = quadruped({ prof: [[-0.5, 0.55, 0.6, 0.12], [-0.34, 0.98, 1.0, 0.08], [-0.08, 1.0, 1.0, 0.04], [0.18, 0.98, 0.96, 0.02], [0.38, 0.88, 0.85, 0.02], [0.5, 0.5, 0.5, 0.06]], sides: 8, legSides: 6, L: 0.95, R: 0.36, W: 0.31, leg: 0.3, legR: 0.07, neckL: 0.08, nR: 0.17, neckA: -1.0, hW: 0.17, hH: 0.16, hL: 0.26, snout: 0.09, muzzle: 0.5, c: '#f2efe6', cB: '#e6e2d8', legC: '#1e1c1c', sock: '#1e1c1c', c3: '#141212', headC: '#f4f2ea', muzzleC: '#f4f2ea', noseC: '#141212', ear: [0.06, 0.08], earC: '#1e1c1c', earIn: '#1e1c1c', earOut: 0.9, tail: [0.07, 0.04], tailC: '#f2efe6' });
+                fm(ell(0.31 * 1.16, 0.36 * 1.14, 0.95 * 0.15, 8), fMat('#1e1c1c'), m.body, 0, 0.03, -0.95 * 0.27);   // ceinture noire des épaules
+                for (const sx of [-1, 1]) { fm(ell(0.032, 0.045, 0.042, 6), fMat('#1e1c1c'), m.head, sx * 0.14, 0.04, -0.06, 0, 0, sx * 0.5, false); fm(ell(0.012, 0.012, 0.012, 6), fMat('#f4f4f0'), m.head, sx * 0.168, 0.05, -0.07, 0, 0, 0, false); }   // « lunettes » et reflet
+                const b = piv(m.head, 0.05, -0.12, -0.16); b.rotation.set(0.25, 0, 0.5); fm(limb(0.012, 0.011, 0.5, 5), fMat('#8ab04a'), b, 0, 0.32, 0); for (let k = 0; k < 3; k++) fm(cone(0.025, 0.12, 3), fMat('#6a9a3a'), b, (k - 1) * 0.02, 0.3 - k * 0.06, 0, 0.3, k, (k - 1) * 0.9, false);
+                m.bamboo = b; b.visible = false; return m; } },
+  crane:    { name: 'Grues du Japon', grp: 'Oiseaux', biomes: { bambou: 1, marais: 0.4 }, p: 0.26, n: [2, 4], hab: 'land', time: 'day', flee: 7, kind: 'stalk', walk: 0.35, run: 1.6, dance: 1, call: 'crane',
+              make: () => waderModel({ s: 1.15, leg: 0.62, c: '#f4f2ec', wingC: '#f4f2ec', second: '#1e1e22', bustle: '#1e1e22', neckC: '#1e1e22', neck2C: '#1e1e22', headC: '#1e1e22', crown: '#d8302a', cheek: '#f4f2ec', beakC: '#c8b88a', beak: 0.13, legC: '#2a2a2e', n1: 0.2, n2: 0.22, neckA: -0.25, neck2A: 0.25 }) },
+  monkey:   { name: 'Singes', grp: 'Mammifères', biomes: { tropic: 1.3 }, p: 0.4, n: [2, 5], hab: 'canopy', time: 'day', kind: 'canopy', call: 'monkey',
+              make: i => i % 3 === 2 ? monkeyModel('#2a2420', '#e8d8c0') : monkeyModel('#6a4a30', '#d8b89a') },
+  morpho:   { name: 'Morphos bleus', grp: 'Petites bêtes', biomes: { tropic: 1.4 }, p: 0.45, n: [2, 4], hab: 'land', time: 'day', kind: 'flutter', hi: 0.6, make: morphoModel },
+  eagle:    { name: 'Aigle royal', grp: 'Oiseaux', biomes: { montagne: 1.2, alpage: 0.4 }, p: 0.16, n: [1, 1], hab: 'air', time: 'day', kind: 'soar', alt: [16, 26], rad: [18, 30], speed: 6.5, call: 'eagle',
+              make: () => birdModel({ s: 0.3, c: '#5a4030', c2: '#4a3426', tipC: '#1e1814', headC: '#b8884a', tailC: '#3a2c22', beakC: '#3a3430', chestC: '#4a3426' }) },
+  reindeer: { name: 'Rennes', grp: 'Mammifères', biomes: { steppe: 1.2, taiga: 0.5 }, p: 0.18, n: [3, 7], hab: 'land', time: 'any', flee: 9, walk: 0.9, run: 6, call: 'deer',
+              make: i => { const m = quadruped({ L: 1.0, R: 0.3, W: 0.23, leg: 0.6, legR: 0.045, neckL: 0.38, nR: 0.095, neckA: -0.62, hW: 0.09, hH: 0.1, hL: 0.3, snout: 0.14, muzzle: 0.72, c: '#7a6a5a', cB: '#e6ded0', c2: '#6a5a4a', sock: '#5a4a3a', neckC: '#d8d0c0', c3: '#2a2420', muzzleC: '#8a7a6a', noseC: '#2a2420', mane: 'throat', rump: '#f2ece0', ear: [0.04, 0.09], earIn: '#c8b8a8', earOut: 1.0, tail: [0.08, 0.035], tailC: '#f2ece0', tailA: 0.9 });
+                for (const sx of [-1, 1]) antlers(m.head, sx, i === 0 ? 1.25 : 0.9); return m; } },
+  horse:    { name: 'Chevaux sauvages', grp: 'Mammifères', biomes: { steppe: 1.2 }, p: 0.16, n: [3, 6], hab: 'land', time: 'any', flee: 12, walk: 1.1, run: 7.5, call: 'horse',
+              make: () => quadruped({ L: 1.15, R: 0.33, W: 0.25, leg: 0.68, legR: 0.045, neckL: 0.5, nR: 0.12, neckA: -0.72, hW: 0.1, hH: 0.12, hL: 0.4, snout: 0.22, muzzle: 0.8, c: '#c8a06a', cB: '#e8d4ae', c2: '#b88e5a', sock: '#3a2c22', c3: '#1e1814', muzzleC: '#ece0c8', noseC: '#4a3a30', ear: [0.035, 0.1], earOut: 0.3, mane: 1, maneC: '#2a2018', stripe: '#4a3628', tail: [0.5, 0.05], tailC: '#2a2018', tailA: 0.25 }) },
+  kestrel:  { name: 'Crécerelle', grp: 'Oiseaux', biomes: { steppe: 1, prairie: 0.4, lande: 0.4 }, p: 0.25, n: [1, 1], hab: 'air', time: 'day', kind: 'soar', hover: 1, alt: [7, 11], rad: [8, 14], speed: 5, call: 'kestrel',
+              make: () => birdModel({ s: 0.1, c: '#b8683a', c2: '#a85a30', tipC: '#2a2018', headC: '#8a8a94', tailC: '#8a8a94', chestC: '#ead2a8', beakC: '#3a3430' }) },
+  pony:     { name: 'Poneys sauvages', grp: 'Mammifères', biomes: { lande: 1.2 }, p: 0.18, n: [2, 5], hab: 'land', time: 'any', flee: 8, walk: 0.8, run: 5, call: 'horse',
+              make: i => { const [c, cB, mc] = [['#5a3a26', '#7a5a42', '#2a1e16'], ['#2a2420', '#3a322c', '#141210'], ['#8a6a4a', '#a88a6a', '#4a3424'], ['#9a948c', '#b8b2a8', '#3a3632']][i % 4];
+                return quadruped({ L: 0.9, R: 0.3, W: 0.24, leg: 0.44, legR: 0.045, neckL: 0.34, nR: 0.12, neckA: -0.78, hW: 0.1, hH: 0.12, hL: 0.34, snout: 0.17, muzzle: 0.8, c, cB, c2: c, sock: mc, c3: '#141210', muzzleC: '#3a302a', noseC: '#1e1a18', ear: [0.035, 0.08], earOut: 0.35, mane: 'long', maneC: mc, forelock: 1, tail: [0.45, 0.065], tailC: mc, tailA: 0.12 }); } },
+  crow:     { name: 'Corneilles', grp: 'Oiseaux', biomes: { lande: 1.2, steppe: 0.3, prairie: 0.3 }, p: 0.35, n: [2, 5], hab: 'land', time: 'day', flee: 5, kind: 'bird', perch: 1, call: 'crow',
+              make: () => birdModel({ s: 0.12, c: '#1e1e24', c2: '#16161a', tipC: '#101014', tailC: '#16161a', beakC: '#2a2a2e', legs: 0.075, legC: '#1e1e22' }) },
+  stork:    { name: 'Cigognes', grp: 'Oiseaux', biomes: { prairie: 1, marais: 0.3, clairiere: 0.3 }, p: 0.22, n: [1, 3], hab: 'land', time: 'day', flee: 8, kind: 'stalk', walk: 0.3, run: 1.4,
+              make: () => waderModel({ s: 0.95, leg: 0.6, c: '#f4f2ec', wingC: '#f4f2ec', tipC: '#1e1e22', second: '#1e1e22', beakC: '#d8402a', beak: 0.2, legC: '#d8503a', n1: 0.13, n2: 0.14, neckA: -0.15, neck2A: 0.1, headA: 0.25 }) },
+  goat:     { name: 'Chèvres', grp: 'Mammifères', biomes: { maquis: 1.2, montagne: 0.25 }, p: 0.2, n: [2, 5], hab: 'land', steep: 1, time: 'day', flee: 5, walk: 0.6, run: 3.5, call: 'goat',
+              make: i => { const [c, cB] = [['#f0ece2', '#f8f4ec'], ['#2a2420', '#3a322c'], ['#8a5a3a', '#c8a07a'], ['#c8a878', '#e8d4b4']][i % 4];
+                const m = quadruped({ L: 0.72, R: 0.22, W: 0.17, leg: 0.4, legR: 0.03, neckL: 0.22, nR: 0.08, neckA: -0.8, hW: 0.07, hH: 0.085, hL: 0.22, snout: 0.1, c, cB, c2: c, sock: c, c3: '#2a2420', noseC: '#2a2420', ear: [0.03, 0.1], earOut: 1.6, beard: 1, tail: [0.08, 0.025], tailC: c, tailA: -0.7 });
+                addHorns(m, 'goat', '#8a7a68', 0.017, 0.004, [0.03, 0.08, 0.01]); return m; } },
+  lizard:   { name: 'Lézards', grp: 'Petites bêtes', biomes: { maquis: 1.2, desert: 1, badlands: 0.6 }, p: 0.5, n: [1, 3], hab: 'land', time: 'day', flee: 3, kind: 'lizard',
+              make: i => i % 2 ? lizardModel('#c8a46a', '#ece0c0', '#8a6a3a') : lizardModel('#5a8a3a', '#d8d890', '#3a7ad0') },
+  vulture:  { name: 'Vautours', grp: 'Oiseaux', biomes: { savane: 1, badlands: 1 }, p: 0.2, n: [3, 6], hab: 'air', time: 'day', kind: 'soar', alt: [18, 30], rad: [10, 20], speed: 5,
+              make: () => birdModel({ s: 0.32, c: '#4a3a30', c2: '#3e3028', tipC: '#1e1814', headC: '#d0aaa0', collar: '#ece4d4', tailC: '#2e241e', beakC: '#d8c8a0' }) },
+  gazelle:  { name: 'Gazelles', grp: 'Mammifères', biomes: { savane: 1.3 }, p: 0.2, n: [4, 8], hab: 'land', time: 'any', flee: 12, walk: 0.9, run: 8.5, pronk: 1,
+              make: () => { const m = quadruped({ L: 0.8, R: 0.21, W: 0.15, leg: 0.6, legR: 0.026, neckL: 0.36, nR: 0.062, neckA: -0.68, hW: 0.062, hH: 0.075, hL: 0.24, snout: 0.1, muzzle: 0.55, c: '#c8884a', cB: '#f4efe4', c2: '#b87a40', sock: '#d8a870', c3: '#1e1a16', muzzleC: '#c8884a', noseC: '#1e1a16', rump: '#f4efe4', ear: [0.035, 0.11], earIn: '#f0e0d0', earOut: 0.7, tail: [0.12, 0.02], tailC: '#1e1a16', tailA: 0.5 });
+                for (const sx of [-1, 1]) fm(fg('gzstripe', () => new THREE.BoxGeometry(0.006, 0.026, 0.8 * 0.5).translate(0, 0, 0)), fMat('#3a2a1e'), m.body, sx * 0.15 * 0.965, -0.21 * 0.28, 0.0, 0, 0, sx * 0.25, false);   // bande noire du flanc
+                for (const sx of [-1, 1]) fm(ell(0.008, 0.035, 0.008, 6), fMat('#f4efe4'), m.head, sx * 0.04, -0.005, -0.1, 0.3, 0, 0, false);
+                addHorns(m, 'lyre', '#2a2420', 0.015, 0.004, [0.028, 0.075, 0.02]); return m; } },
+  fennec:   { name: 'Fennec', grp: 'Mammifères', biomes: { desert: 1.3 }, p: 0.22, n: [1, 2], hab: 'land', time: 'night', flee: 6, walk: 1, run: 5,
+              make: () => quadruped({ L: 0.4, R: 0.08, W: 0.07, leg: 0.14, legR: 0.015, neckL: 0.08, nR: 0.04, neckA: -1.0, hW: 0.06, hH: 0.055, hL: 0.11, snout: 0.07, muzzle: 0.5, c: '#e8cc9a', cB: '#f8f2e6', c2: '#e0c090', sock: '#e8cc9a', c3: '#5a4a3a', muzzleC: '#f2e2c4', noseC: '#1e1a18', ear: [0.05, 0.17], earIn: '#f0d2c0', earOut: 0.5, tail: [0.22, 0.035], tailBush: 1, tailC: '#e0c08a', tailTip: '#2a2420', tailA: 1.2 }) },
+  mouflon:  { name: 'Mouflons', grp: 'Mammifères', biomes: { badlands: 1.3, montagne: 0.3 }, p: 0.22, n: [2, 5], hab: 'ledge', steep: 1, time: 'day', flee: 9, walk: 0.6, run: 4,
+              make: i => { const m = quadruped({ L: 0.85, R: 0.26, W: 0.2, leg: 0.44, legR: 0.035, neckL: 0.22, nR: 0.1, neckA: -0.75, hW: 0.08, hH: 0.1, hL: 0.24, snout: 0.1, c: '#8a5a36', cB: '#ece4d4', c2: '#7a4e30', sock: '#e8e0d0', c3: '#2a2420', muzzleC: '#e8e0d0', noseC: '#2a2420', rump: '#f2ece0', ear: [0.03, 0.07], earOut: 1.0, tail: [0.08, 0.025], tailC: '#3a2a20' });
+                for (const sx of [-1, 1]) fm(ell(0.012, 0.07, 0.1, 6), fMat('#efe8da'), m.body, sx * 0.19, 0.06, -0.05, 0, 0, 0, false);   // « selle » claire
+                if (i < 2) addHorns(m, 'curl', '#a89878', 0.034, 0.01, [0.05, 0.08, 0.0]); else addHorns(m, 'goat', '#a89878', 0.014, 0.004, [0.03, 0.08, 0.01]); return m; } },
+  coyote:   { name: 'Coyote', grp: 'Mammifères', biomes: { badlands: 1.2, desert: 0.3, steppe: 0.3 }, p: 0.14, n: [1, 2], hab: 'land', time: 'dusk', flee: 9, walk: 1.2, run: 6, howl: 1,
+              make: () => quadruped({ L: 0.78, R: 0.14, W: 0.11, leg: 0.3, legR: 0.024, neckL: 0.16, nR: 0.065, neckA: -0.9, hW: 0.09, hH: 0.08, hL: 0.2, snout: 0.14, muzzle: 0.5, c: '#9a8a72', cB: '#e2d8c4', c2: '#8a7a62', sock: '#b0986e', c3: '#2a2420', muzzleC: '#c8a070', ear: [0.045, 0.11], earIn: '#e8d8c0', earOut: 0.35, tailLoft: [0.36, 0.055], tailC: '#8a7a66', tailCB: '#cbbb9c', tailTip: '#2a2420', tailDroop: 0.75 }) },
+  swan:     { name: 'Cygnes', grp: 'Oiseaux', biomes: {}, water: 'fresh', p: 0.3, n: [2, 3], hab: 'water', time: 'day', flee: 4, kind: 'duck', make: swanModel },
+  fish:     { name: 'Poissons sauteurs', grp: 'Animaux aquatiques', biomes: {}, water: 'fresh', p: 0.55, n: [2, 4], hab: 'water', time: 'any', kind: 'leap', make: troutModel },
+  dragonfly: { name: 'Libellules', grp: 'Petites bêtes', biomes: { marais: 1.3 }, water: 'fresh', p: 0.5, n: [2, 4], hab: 'shore', time: 'day', kind: 'dart',
+              make: i => dragonflyModel(['#2a8ad8', '#d8402a', '#3aa85a'][i % 3]) },
+  egret:    { name: 'Aigrettes', grp: 'Oiseaux', biomes: { mangrove: 1.4, marais: 0.3 }, water: 'shallow', p: 0.35, n: [1, 3], hab: 'shallow', time: 'day', flee: 5, kind: 'stalk', walk: 0.3, run: 0.9,
+              make: () => waderModel({ s: 0.62, leg: 0.62, c: '#f8f8f4', beakC: '#1e1e22', beak: 0.16, legC: '#1e1e22', footC: '#e8c83a', plume: '#f8f8f4', n1: 0.2, n2: 0.2, neckA: -0.1, neck2A: 0.5, headA: 0.1 }) },
+  kingfisher: { name: 'Martin-pêcheur', grp: 'Oiseaux', biomes: { mangrove: 1.2, marais: 0.4 }, water: 'shallow', p: 0.3, n: [1, 1], hab: 'shallow', time: 'day', kind: 'kingfisher',
+              make: () => birdModel({ s: 0.055, c: '#1e7ab8', c2: '#2a9ad8', tipC: '#1a5a8a', headC: '#2a8ac8', chestC: '#e07a2e', tailC: '#1a6aa8', beakC: '#1e1e20', beak: 1.6, legs: 0.03, legC: '#e06a3a' }),
+              onSpawn: (a, g) => { const y0 = height(a.x, a.z) - 0.1, py = a.py ?? (a.py = WL + 0.92), st = new THREE.Group(), M = fMat('#5a4632'); st.position.set(a.x, 0, a.z); g.add(st);
+                st.add(Object.assign(new THREE.Mesh(cylBetween(V(0, y0, 0), V(0.03, py, 0.02), 0.03, 0.017, col('#ffffff'), 5), M), { castShadow: true }));
+                st.add(Object.assign(new THREE.Mesh(cylBetween(V(0.02, py - 0.12, 0.01), V(0.22, py + 0.06, -0.06), 0.012, 0.005, col('#ffffff'), 4), M), { castShadow: true })); a.stick = st; } },
+  seal:     { name: 'Phoques', grp: 'Animaux aquatiques', biomes: { littoral: 1.2 }, p: 0.25, n: [2, 4], hab: 'rockshore', time: 'any', flee: 6, kind: 'seal',
+              make: i => sealModel(['#8e8c86', '#6e6a64', '#a8a49a'][i % 3]) },
+  turtle:   { name: 'Tortues marines', grp: 'Animaux aquatiques', biomes: { littoral: 1.2 }, p: 0.35, n: [1, 2], hab: 'reef', time: 'any', kind: 'swim', speed: 0.45, depth: 0.75, breathe: 1, make: turtleModel },
+  ray:      { name: 'Raies léopards', grp: 'Animaux aquatiques', biomes: { littoral: 1.2 }, p: 0.3, n: [1, 2], hab: 'reef', time: 'any', kind: 'swim', speed: 0.7, bottom: 1, make: rayModel },
+  bat:      { name: 'Chauves-souris', grp: 'Petites bêtes', biomes: { foret: 1, clairiere: 1, automne: 1, prairie: 0.6, marais: 0.8, maquis: 0.6, pinede: 0.6 }, p: 0.35, n: [3, 6], hab: 'air', time: 'dusk', kind: 'bat', make: batModel },
+};
+const animals = [];
+// ── Habitat : position valide pour l'espèce
+function habitatOk(sp, x, z) {
+  const h = height(x, z), d = WL - h;
+  if (sp.hab === 'land' || sp.hab === 'tree') return h > WL + 0.3 && pathDist(x, z) > 2 && !blocked(x, z) && h < SNOWLINE + 2;
+  if (sp.hab === 'rock') return h > TREELINE - 1 && h < SNOWLINE + 3 && !blocked(x, z);
+  if (sp.hab === 'shallow') return d > 0.05 && d < 0.45;
+  if (sp.hab === 'water') return d > 0.4 && (sp.water !== 'fresh' || seaDist(x, z) < 0);   // espèces d'eau douce : pas en mer
+  if (sp.hab === 'ledge') return h > WL + 0.6 && !blocked(x, z) && Math.max(Math.abs(height(x + 1.2, z) - height(x - 1.2, z)), Math.abs(height(x, z + 1.2) - height(x, z - 1.2))) > 0.7;   // corniches, pentes raides
+  if (sp.hab === 'rockshore') return h > WL - 0.05 && h < WL + 0.9 && !blocked(x, z) && beachiness(x, z) < 0.12 && biomeW(x, z)[BI.littoral] > 0.3;   // pointes rocheuses
+  if (sp.hab === 'reef') return d > 0.9 && reefK(x, z) > 0.2;
+  if (sp.hab === 'canopy') return h > WL + 0.3;
+  if (sp.hab === 'shore') return h > WL - 0.05 && h < WL + 0.9 && !blocked(x, z);
+  if (sp.hab === 'sea') return d > 1.6 && biomeW(x, z)[BI.littoral] > 0.5;
+  if (sp.hab === 'air') return h > WL + 0.2;
+  return true;
+}
+function spawnAnimal(id, x, z, g, i = 0, extra = {}) {
+  const sp = FAUNA[id], m = sp.make(i), a = { id, sp, m, x, z, y: height(x, z), dir: R(0, 6.28), st: 'idle', t: R(0.5, 3), ph: R(0, 6.28), walkT: 0, spd: 0, hx: x, hz: z, ...extra };
+  m.g.position.set(x, a.y, z); m.g.rotation.y = a.dir; g.add(m.g); animals.push(a); if (sp.onSpawn) sp.onSpawn(a, g); return a;
+}
+// population d'un tronçon (appelée avec la petite végétation : seulement autour du joueur)
+function spawnFauna(ch, g) {
+  const { cx, cz } = ch, x0 = cx * CHK, z0 = cz * CHK, r = crng(cx, cz, 31), save = rnd; rnd = r;
+  const wc = biomeW(x0 + CHK / 2, z0 + CHK / 2), wid = Object.fromEntries(BIOMES.map((b, k) => [b.id, wc[k]]));
+  for (const id in FAUNA) {
+    const sp = FAUNA[id]; if (sp.near) continue;
+    let w = 0; for (const b in sp.biomes) w += (wid[b] || 0) * sp.biomes[b];
+    if (sp.water === 'fresh' || sp.water === 'shallow') w = Math.max(w, sp.hab === 'shore' || sp.hab === 'shallow' ? 0.6 : 0.5) * (w > 0 || chunkHasFreshWater(x0, z0) ? 1 : 0);
+    if (w < 0.25 || r() > sp.p * Math.min(1.2, w)) continue;
+    for (let t = 0; t < 25; t++) {
+      const x = x0 + 4 + r() * (CHK - 8), z = z0 + 4 + r() * (CHK - 8);
+      if (!habitatOk(sp, x, z)) continue;
+      if (sp.hab === 'canopy') {   // singes : un groupe se partage les houppiers voisins, et saute de l'un à l'autre
+        const tr = (ch.trees || []).filter(q => CANOPY_H[q.kind]); if (tr.length < 2) break;
+        const T0 = tr[r() * tr.length | 0], near = tr.filter(q => Math.hypot(q.x - T0.x, q.z - T0.z) < 16).slice(0, 8); if (near.length < 2) break;
+        const perches = near.map(q => { const a0 = r() * 6.28, rr = (1.6 + r() * 0.8) * q.s; return { x: q.x + Math.cos(a0) * rr, z: q.z + Math.sin(a0) * rr, y: q.y + CANOPY_H[q.kind] * q.s * 0.86 + 0.8 * q.s, tx: q.x, tz: q.z }; });
+        const n = sp.n[0] + (r() * (sp.n[1] - sp.n[0] + 1) | 0);
+        for (let i = 0; i < n; i++) { const P0 = perches[i % perches.length]; spawnAnimal(id, P0.x, P0.z, g, i, { perches, cur: P0, slot: i }); }
+        break;
+      }
+      if (sp.hab === 'tree') { const tr = (ch.trees || []).filter(q => !SOFT.has(q.kind) && q.kind !== 'bamboo' && Math.hypot(q.x - x, q.z - z) < 15); if (!tr.length) break; const T = tr[r() * tr.length | 0]; spawnAnimal(id, T.x, T.z, g, 0, { tree: T, climbY: 0 }); break; }
+      const n = sp.n[0] + (r() * (sp.n[1] - sp.n[0] + 1) | 0); let lead = null;
+      for (let i = 0; i < n; i++) {
+        let ax = x, az = z;
+        for (let k = 0; k < 8 && i; k++) { const bx = x + R(-3, 3) * (1 + n * 0.2), bz = z + R(-3, 3) * (1 + n * 0.2); if (habitatOk(sp, bx, bz)) { ax = bx; az = bz; break; } }
+        const a = spawnAnimal(id, ax, az, g, i, { lead, slot: i }); if (!lead) lead = a;
+      }
+      break;
+    }
+  }
+  // vaches à cloche autour des chalets (prés)
+  for (const c of chaletSites(cx, cz)) {
+    const w = biomeW(c.x, c.z); if (w[BI.prairie] + w[BI.alpage] + w[BI.foret] + w[BI.clairiere] + w[BI.lande] < 0.4 || r() > FAUNA.cow.p) continue;
+    const n = 2 + (r() * 3 | 0);
+    for (let i = 0; i < n; i++) for (let t = 0; t < 10; t++) { const a0 = r() * 6.28, d = R(7, 15), x = c.x + Math.cos(a0) * d, z = c.z + Math.sin(a0) * d; if (habitatOk(FAUNA.cow, x, z)) { spawnAnimal('cow', x, z, g, i, { hx: c.x, hz: c.z, leash: 17 }); break; } }
+  }
+  rnd = save;
+}
+const CANOPY_H = { jungle: 9.5, palm: 6.5, baobab: 5.5, acacia: 4.2, mangrove: 3.2 };   // hauteur approximative des branches porteuses
+const chunkHasFreshWater = (x0, z0) => { for (let i = 0; i < 9; i++) { const x = x0 + 6 + (i % 3) * 18, z = z0 + 6 + ((i / 3) | 0) * 18; if (height(x, z) < WL - 0.2 && biomeW(x, z)[BI.littoral] < 0.3) return true; } return false; };
+// ── Vols d'oiseaux en V qui traversent le ciel de temps en temps
+const flock = { t: 25, g: null, birds: [], dir: new THREE.Vector3(), life: 0 };
+function updateFlock(dt, t, day) {
+  if (!flock.g) {
+    if ((flock.t -= dt) > 0 || day < 0.6) return;
+    flock.t = R(70, 150); flock.g = new THREE.Group(); scene.add(flock.g); flock.birds = []; flock.life = 0;
+    const a = R(0, 6.28); flock.dir.set(Math.cos(a), 0, Math.sin(a));
+    const p = player.position; flock.g.position.set(p.x - flock.dir.x * 90, p.y + R(18, 26), p.z - flock.dir.z * 90); flock.g.rotation.y = Math.atan2(-flock.dir.x, -flock.dir.z);
+    const n = 7 + (rnd() * 6 | 0);
+    for (let i = 0; i < n; i++) { const b = birdModel({ s: 0.16, c: '#3a3a40', c2: '#2a2a30', beakC: '#c89a3a' }); const k = Math.ceil(i / 2), sd = i % 2 ? 1 : -1; b.g.position.set(sd * k * 0.9, R(-0.15, 0.15), k * 1.1); b.ph = R(0, 6); flock.g.add(b.g); flock.birds.push(b); }
+  }
+  flock.life += dt; flock.g.position.addScaledVector(flock.dir, dt * 7);
+  for (const b of flock.birds) { const f = Math.sin(t * 6 + b.ph); b.wings[0].rotation.z = f * 0.6; b.wings[1].rotation.z = -f * 0.6; }
+  if (flock.life > 30) { scene.remove(flock.g); flock.g = null; }
+}
+// ── Comportements
+const _v = new THREE.Vector3();
+function landOk(a, x, z) {
+  const sp = a.sp, h = height(x, z);
+  if (sp.hab === 'water') return WL - h > 0.35;
+  if (sp.hab === 'shallow') return WL - h > 0.03 && WL - h < 0.5;
+  if (sp.hab === 'shore' || sp.hab === 'rockshore') return h > WL - 0.08 && h < WL + 1.2 && !blocked(x, z);
+  if (h < WL + 0.15 || blocked(x, z)) return false;
+  if (sp.hab !== 'rock' && !sp.steep && Math.abs(h - height(a.x, a.z)) > 0.5) return false;   // trop raide (sauf bouquetins, chèvres, mouflons)
+  if (Math.hypot(x - a.hx, z - a.hz) > (a.leash || 26)) return false;            // reste dans son coin
+  return true;
+}
+function stepTo(a, dt, speed) {   // avance selon a.dir en contournant l'eau et les obstacles
+  for (const da of [0, 0.5, -0.5, 1.1, -1.1, 2.2, -2.2, Math.PI]) {
+    const d = a.dir + da, nx = a.x - Math.sin(d) * speed * dt, nz = a.z - Math.cos(d) * speed * dt;
+    if (landOk(a, nx, nz)) { a.dir = d; a.x = nx; a.z = nz; return true; }
+  }
+  return false;
+}
+// ronds dans l'eau (saut de poisson, plongeon du martin-pêcheur)
+const RING_GEO = new THREE.RingGeometry(0.9, 1, 28).rotateX(-Math.PI / 2);
+function waterRing(a, x, z, big = 1) {
+  const par = a.m.g.parent; if (!par) return;
+  const r = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: '#f4fbff', transparent: true, opacity: 0.7, depthWrite: false }));
+  r.position.set(x, WL + 0.025, z); r.renderOrder = 6; r.userData.shared = true; par.add(r); (a.rings ||= []).push({ o: r, u: 0, big });
+}
+function updRipples(a, dt) {
+  if (!a.rings) return;
+  for (let i = a.rings.length - 1; i >= 0; i--) { const q = a.rings[i]; q.u += dt / 1.6; q.o.scale.setScalar((0.06 + q.u * 0.6) * q.big); q.o.material.opacity = 0.5 * (1 - q.u) ** 1.5; if (q.u >= 1) { q.o.parent?.remove(q.o); q.o.material.dispose(); a.rings.splice(i, 1); } }
+}
+function updateAnimal(a, dt, t, night, dusk, P) {
+  const sp = a.sp, m = a.m, kind = sp.kind || 'quad';
+  updRipples(a, dt);
+  const active = ASSETS ? true : sp.time === 'day' ? night < 0.6 : sp.time === 'night' ? night > 0.4 : sp.time === 'dusk' ? (night > 0.25 || dusk > 0.3) : true;
+  m.g.visible = sp.time === 'dusk' || sp.time === 'night' ? active : true;
+  if (!m.g.visible) return;
+  const dx = a.x - P.x, dz = a.z - P.z, dP = Math.hypot(dx, dz);
+  a.t -= dt;
+  const fleeing = sp.flee && dP < sp.flee && active;
+  if (kind === 'quad') {
+    if (!active) { a.st = 'sleep'; }
+    else if (fleeing) { a.st = 'run'; a.dir = Math.atan2(-dx, -dz) + Math.sin(t + a.ph) * 0.3; a.t = 1.5; }
+    else if (a.t <= 0) {
+      const lead = a.lead && animals.includes(a.lead) ? a.lead : null;
+      if (lead && Math.hypot(lead.x - a.x, lead.z - a.z) > 4 + a.slot * 0.4) { a.st = 'walk'; a.dir = Math.atan2(a.x - lead.x, a.z - lead.z); a.t = R(1, 2.5); }
+      else { const q = rnd(); a.st = q < 0.45 ? 'graze' : q < 0.75 ? 'walk' : q < 0.92 ? 'idle' : 'look'; a.t = a.st === 'walk' ? R(2, 6) : R(3, 9); if (a.st === 'walk') a.dir += R(-1.2, 1.2); }
+      if (sp.sitter && a.st === 'graze') { a.st = 'sit'; a.t = R(8, 16); }   // panda : s'assoit pour mâchonner une tige de bambou
+      if (sp.howl && (a.st === 'look' || a.st === 'idle') && rnd() < 0.5) { a.st = 'howl'; a.t = 3.2; sndAnimal('howl', a, dP); }   // coyote : hurle, museau au ciel
+      if (sp.caravan && a.lead) { a.st = a.lead.st === 'walk' ? 'walk' : a.lead.st; }
+    }
+    if (sp.caravan && a.lead && a.st === 'walk') { const L = a.lead; const tx = L.x + Math.sin(L.dir) * 2.4 * a.slot, tz = L.z + Math.cos(L.dir) * 2.4 * a.slot; a.dir = Math.atan2(a.x - tx, a.z - tz); }   // en file indienne
+    const target = a.st === 'run' ? sp.run : a.st === 'walk' ? sp.walk : 0;
+    a.spd += (target - a.spd) * Math.min(1, dt * 3);
+    if (a.spd > 0.05 && !stepTo(a, dt, a.spd)) { a.st = 'idle'; a.spd = 0; }
+    a.walkT += dt * a.spd * (3.2 / (m.o.leg + 0.2));
+    // animation : pattes en diagonale, cou qui broute, queue qui fouette, sommeil couché
+    const sw = Math.min(1, a.spd / Math.max(0.5, sp.walk)) * (a.st === 'run' ? 1.25 : 0.7);
+    m.legs.forEach((l, i) => { const ph = a.walkT + (i === 0 || i === 3 ? 0 : Math.PI); l.rotation.x = Math.sin(ph) * 0.5 * sw; if (m.knees) m.knees[i].rotation.x = -Math.max(0, Math.cos(ph)) * 0.9 * sw; });   // le genou plie quand la patte revient vers l'avant
+    const gz = a.st === 'graze' ? 1 : 0, sl = a.st === 'sleep' ? 1 : 0, lk = a.st === 'look' ? 1 : 0;
+    a.gz = (a.gz || 0) + (gz - (a.gz || 0)) * Math.min(1, dt * 2); a.sl = (a.sl || 0) + (sl - (a.sl || 0)) * Math.min(1, dt * 1.5);
+    const reach = (m.o.leg + m.o.R * 0.55) / (m.o.neckL + 0.2);
+    m.neck.rotation.x = m.o.neckA - a.gz * Math.min(1.9, 0.9 + reach * 0.5) + Math.sin(t * 1.3 + a.ph) * 0.03 + a.sl * 0.6;
+    m.head.rotation.x = -m.neck.rotation.x * 0.75 + a.gz * 0.3; m.head.rotation.y = lk * Math.sin(t * 0.8 + a.ph) * 0.8;
+    m.tail.rotation.z = Math.sin(t * (a.st === 'run' ? 9 : 2.5) + a.ph) * 0.35;
+    m.body.position.y = m.o.leg + m.o.R * 0.55 + Math.abs(Math.sin(a.walkT)) * 0.03 * sw - a.sl * m.o.leg * 0.85;
+    m.legs.forEach(l => { l.position.y = m.o.leg - a.sl * m.o.leg * 0.85; l.rotation.z = a.sl * (l.position.x > 0 ? 1.3 : -1.3); });
+    if (m.trunk) m.trunk.forEach((s, i) => { s.rotation.x = Math.sin(t * 0.9 + a.ph + i * 0.6) * 0.18 + (a.gz ? 0.15 : 0); });
+    if (sp.sitter || sp.howl) {   // assis : le panda se redresse sur son séant et porte une tige à la bouche ; le coyote s'assoit pour hurler
+      const goal = a.st === 'sit' || a.st === 'howl' ? 1 : 0; a.si = (a.si || 0) + (goal - (a.si || 0)) * Math.min(1, dt * 2.2); const k = a.si, o = m.o;
+      m.legs.forEach(l => { l.userData.p0 ||= l.position.clone(); });
+      if (k > 0.01) {
+        const th = (sp.sitter ? 1.2 : 0.55) * k, c = Math.cos(th), s2 = Math.sin(th), by = o.leg + o.R * 0.55;
+        const toW = (y, z) => [by + y * c - z * s2, y * s2 + z * c];   // point du corps → monde (pivot du corps)
+        m.body.rotation.x = th; m.body.position.y = by - (sp.sitter ? 0.03 : o.leg * 0.15) * k;
+        m.legs.forEach((l, i) => {
+          const sx = l.userData.p0.x > 0 ? 1 : -1, hind = i >= 2, [wy, wz] = toW(hind ? -o.R * 0.15 : 0, (hind ? 1 : -1) * o.L * 0.31);
+          l.position.set(lerp(l.userData.p0.x, sx * o.W * (hind ? 0.62 : 0.6), k), lerp(l.userData.p0.y, hind ? Math.max(o.legR, wy) : wy - 0.02, k), lerp(l.userData.p0.z, wz, k));
+          if (hind) { l.rotation.set(-1.5 * k, 0, sx * 0.3 * k); m.knees[i].rotation.x = 0; }   // pattes arrière allongées devant, plantes de pied visibles
+          else if (sp.sitter) { const chew = Math.sin(t * 6 + a.ph + i) * 0.06; l.rotation.set((2.35 + chew) * k, 0, -sx * 0.55 * k); m.knees[i].rotation.x = -1.0 * k; }   // les pattes avant portent le bambou à la bouche
+          else { l.rotation.set(-th * 0.95, 0, 0); m.knees[i].rotation.x = 0; }   // coyote : pattes avant droites
+        });
+        if (sp.howl) { const hw = a.st === 'howl' ? Math.min(1, (3.2 - a.t) * 2) * Math.min(1, a.t * 2) : 0; m.neck.rotation.x = o.neckA - th * 0.3 + hw * 0.5; m.head.rotation.x = -(m.neck.rotation.x + th) * 0.8 + hw * 1.0; }
+        else { m.neck.rotation.x = o.neckA - th * 0.55; m.head.rotation.x = -(m.neck.rotation.x + th) * 0.9 + 0.15 + Math.sin(t * 7 + a.ph) * 0.05 * k; }   // tête droite, mâchoire qui bouge
+        m.tail.rotation.x = (m.tail.userData.base ?? m.tail.rotation.x) - th * 0.8;
+      } else m.legs.forEach(l => { l.position.x = l.userData.p0.x; l.position.z = l.userData.p0.z; });
+      if (m.bamboo) m.bamboo.visible = k > 0.6;
+    }
+    a.yOff = sp.pronk && a.st === 'run' ? Math.abs(Math.sin(a.walkT * 0.5)) * 0.4 : 0;   // gazelle : bonds raides (« stotting »)
+    if (m.bell) m.bell.rotation.x = Math.sin(a.walkT * 0.5 + t * 2) * 0.3 * (0.2 + sw);
+  } else if (kind === 'hop') {   // lapin, grenouille : petits bonds
+    if (fleeing) { a.dir = Math.atan2(-dx, -dz); if (a.hop === undefined || a.hop <= 0) a.hop = 1; a.boost = 2.2; }
+    else if (a.t <= 0) { a.t = R(1.5, 6); if (rnd() < 0.55) { a.hop = 1; a.dir += R(-1.5, 1.5); } a.boost = 1; }
+    if (a.hop > 0) { a.hop -= dt * 2.6 * (a.boost || 1); stepTo(a, dt, (sp.run || 1.5) * 0.5 * (a.boost || 1)); if (a.hop <= 0 && fleeing) a.hop = 1; }
+    const air = a.hop > 0 ? Math.sin(Math.PI * (1 - a.hop)) : 0;
+    m.body.position.y = (sp === FAUNA.rabbit ? 0.12 : 0.03) + air * (sp === FAUNA.rabbit ? 0.22 : 0.12);
+    m.body.rotation.x = a.hop > 0 ? -Math.cos(Math.PI * (1 - a.hop)) * 0.35 : 0;
+    if (m.head) m.head.rotation.y = a.hop > 0 ? 0 : Math.sin(t * 0.7 + a.ph) * 0.4;
+    if (m.legs) m.legs.forEach(l => { l.rotation.x = air * 0.9; });
+  } else if (kind === 'climb') {   // écureuil : monte et descend un tronc, fait un tour, redescend chercher des graines
+    const T = a.tree; a.climbY = a.climbY || 0;
+    const top = a.maxClimb ?? 3.5;
+    if (fleeing) a.goal = Math.min(top, 2 + T.s * 2);
+    else if (a.t <= 0) { a.t = R(2, 6); a.goal = rnd() < 0.5 ? 0 : R(Math.min(0.8, top * 0.6), top); a.ang = (a.ang || 0) + R(-2, 2); }
+    a.climbY += clamp((a.goal || 0) - a.climbY, -dt * 2.2, dt * 2.2);
+    // rayon du tronc à cette hauteur (il s'affine en montant) ; au sol, l'écureuil se tient un peu à l'écart
+    const ang = (a.ang || 0) + t * 0.15, up = a.climbY > 0.12, bark = (T.r || 0.3) * (0.85 - 0.2 * Math.min(1, a.climbY / 4)), rr = up ? bark : bark + 0.12;
+    const cx = Math.cos(ang), cz = Math.sin(ang);
+    a.x = T.x + cx * rr; a.z = T.z + cz * rr; a.y = height(T.x, T.z) + a.climbY;
+    if (up) {   // le dos (+y local) vers l'extérieur, la tête (-z local) vers le haut ou le bas : le ventre plaqué contre l'écorce
+      const Y = _v.set(cx, 0, cz), Z = new THREE.Vector3(0, (a.goal ?? 0) >= a.climbY ? -1 : 1, 0), X = new THREE.Vector3().crossVectors(Y, Z);
+      m.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+    } else m.g.rotation.set(0, Math.atan2(cz, -cx), 0);   // au sol : de profil, le long du tronc
+    m.tail.rotation.x = -0.2 + Math.sin(t * 5 + a.ph) * 0.2;
+    m.g.position.set(a.x, a.y + (up ? 0 : 0.02), a.z); return;
+  } else if (kind === 'marmot') {   // marmotte : assise en sentinelle, se met à quatre pattes, siffle et plonge au terrier si l'on approche
+    a.hide = (a.hide || 0) + ((fleeing ? 1 : 0) - (a.hide || 0)) * Math.min(1, dt * (fleeing ? 4 : 0.4));
+    if (fleeing && !a.whistled) { a.whistled = true; sndAnimal('marmot', a, dP); }
+    if (!fleeing && dP > 14) a.whistled = false;
+    if (a.t <= 0) { a.t = R(3, 8); a.up = rnd() < 0.6; }
+    a.upK = (a.upK || 0) + ((a.up ? 1 : 0) - (a.upK || 0)) * Math.min(1, dt * 3);
+    m.body.rotation.x = -(1 - a.upK) * 1.1; m.head.rotation.x = (1 - a.upK) * 0.9; m.head.rotation.y = a.upK * Math.sin(t * 0.9 + a.ph) * 0.7;
+    m.body.position.y = -a.hide * 0.4; m.g.position.set(a.x, a.y, a.z); return;
+  } else if (kind === 'wader') {   // héron : immobile, avance au ralenti dans l'eau, coup de bec soudain
+    if (fleeing) { a.dir = Math.atan2(-dx, -dz); stepTo(a, dt, 0.6); a.walkT += dt * 4; }
+    else if (a.t <= 0) { const q = rnd(); a.t = R(3, 9); a.st = q < 0.4 ? 'still' : q < 0.75 ? 'walk' : 'strike'; a.strike = a.st === 'strike' ? 1 : 0; if (a.st === 'walk') a.dir += R(-1, 1); }
+    if (a.st === 'walk' && !fleeing) { stepTo(a, dt, 0.25); a.walkT += dt * 2.5; }
+    if (a.strike > 0) a.strike = Math.max(0, a.strike - dt * 1.5);
+    const s = a.strike > 0 ? Math.sin(Math.PI * Math.min(1, (1 - a.strike) * 2)) : 0;
+    m.neck.rotation.x = -0.25 - s * 1.6; m.head.rotation.x = s * 0.9;
+    m.legs.forEach((l, i) => { l.rotation.x = Math.sin(a.walkT + i * Math.PI) * 0.25; });
+    a.y = height(a.x, a.z);
+  } else if (kind === 'duck') {   // canard : flotte, pagaie lentement, plonge la tête
+    if (fleeing) { a.dir = Math.atan2(-dx, -dz); stepTo(a, dt, 0.9); }
+    else { if (a.t <= 0) { a.t = R(2, 7); a.dir += R(-1.5, 1.5); a.dip = rnd() < 0.3 ? 1 : 0; } stepTo(a, dt, 0.25); }
+    if (a.dip > 0) a.dip = Math.max(0, a.dip - dt * 0.7);
+    m.body.rotation.x = Math.sin(Math.PI * (a.dip || 0)) * 1.2; m.head.rotation.y = Math.sin(t * 0.7 + a.ph) * 0.4;
+    a.y = WL - 0.03 + Math.sin(t * 1.4 + a.ph) * 0.012;
+  } else if (kind === 'crab') {   // crabe : de côté, par à-coups
+    if (fleeing) { a.dir = Math.atan2(-dx, -dz) - Math.PI / 2; a.t = 0.6; a.go = 1; }
+    else if (a.t <= 0) { a.t = R(0.6, 3); a.go = rnd() < 0.5 ? (rnd() < 0.5 ? 1 : -1) : 0; }
+    if (a.go) { const d0 = a.dir; a.dir = d0 + Math.PI / 2 * a.go; stepTo(a, dt, fleeing ? 1.6 : 0.5); a.dir = d0; a.walkT += dt * 18; }   // marche latérale, le corps reste orienté
+    m.legs.forEach((l, i) => { l.rotation.y = Math.sin(a.walkT + i) * 0.4 * (a.go ? 1 : 0); });
+  } else if (kind === 'bird') {   // mouette, perroquet : vols en boucles autour du nid, se pose (mouettes) sur la grève
+    const perch = sp.perch || sp === FAUNA.gull;
+    if (a.fly === undefined) { a.fly = perch ? (rnd() < 0.5 ? 1 : 0) : 1; a.alt = R(5, 10); a.rad = R(6, 14); }
+    if (perch && fleeing && !a.fly) { a.fly = 1; a.t = R(8, 15); }
+    if (a.t <= 0) { a.t = R(6, 18); if (perch) a.fly = a.fly ? (dP > 8 && rnd() < 0.5 ? 0 : 1) : (rnd() < 0.35 ? 1 : 0); a.alt = R(4, 11); a.rad = R(6, 16); if (rnd() < 0.3) sndAnimal(sp.call, a, dP); }
+    a.lift = (a.lift || 0) + ((a.fly ? 1 : 0) - (a.lift || 0)) * Math.min(1, dt * 0.8);
+    if (a.lift > 0.02) {
+      a.ang = (a.ang || R(0, 6)) + dt * (7 / a.rad) * (a.slot % 2 ? -1 : 1);
+      const tx = a.hx + Math.cos(a.ang) * a.rad, tz = a.hz + Math.sin(a.ang) * a.rad;
+      const vx = tx - a.x, vz = tz - a.z; a.x += vx * Math.min(1, dt * 1.2 * a.lift); a.z += vz * Math.min(1, dt * 1.2 * a.lift);
+      if (Math.hypot(vx, vz) > 0.05) a.dir = Math.atan2(-vx, -vz);
+      a.y = Math.max(height(a.x, a.z), WL) + 0.05 + a.lift * (a.alt + Math.sin(t * 0.4 + a.ph) * 1.2);
+      const flap = Math.sin(t * (perch ? 7 : 11) + a.ph) * (Math.sin(t * 0.7 + a.ph) > 0.2 ? 0.7 : 0.12);   // battements puis planés
+      m.wings[0].rotation.z = flap; m.wings[1].rotation.z = -flap; m.body.rotation.z = Math.sin(t * 0.5 + a.ph) * 0.25 * a.lift; m.body.rotation.x = 0;
+      if (m.legs) m.legs.forEach(l => { l.visible = a.lift < 0.5; });
+    } else {
+      a.y = height(a.x, a.z); m.wings[0].rotation.z = m.wings[1].rotation.z = 0; m.body.rotation.z = 0;
+      if (a.t > 0 && rnd() < dt * 0.3) a.dir += R(-1, 1);
+      if (m.legs) m.legs.forEach(l => { l.visible = true; });
+      // au sol : petits sauts et coups de bec
+      if ((a.hp || 0) <= 0 && rnd() < dt * 0.5) { a.hp = 1; if (rnd() < 0.5) a.dir += R(-0.8, 0.8); }
+      if (a.hp > 0) { a.hp -= dt * 3.5; const nx = a.x - Math.sin(a.dir) * dt * 0.6, nz = a.z - Math.cos(a.dir) * dt * 0.6; if (ASSETS || habitatOk(sp, nx, nz)) { a.x = nx; a.z = nz; } a.y += Math.sin(Math.PI * Math.max(0, a.hp)) * 0.05; }
+      if ((a.pk || 0) <= 0 && rnd() < dt * 0.4) a.pk = 1; a.pk = Math.max(0, (a.pk || 0) - dt * 2.5);
+      m.body.rotation.x = -Math.sin(Math.PI * a.pk) * 0.55;
+    }
+    foldWings(m, clamp(1 - a.lift * 2));
+  } else if (kind === 'flutter') {   // papillon : vol erratique au-dessus des fleurs
+    a.ang = (a.ang || 0) + dt * (0.6 + Math.sin(t * 0.7 + a.ph) * 0.8);
+    a.x += Math.cos(a.ang) * dt * 0.7 + Math.sin(t * 2.3 + a.ph) * dt * 0.3; a.z += Math.sin(a.ang) * dt * 0.7;
+    if (Math.hypot(a.x - a.hx, a.z - a.hz) > 5) a.ang = Math.atan2(a.hz - a.z, a.hx - a.x);
+    a.y = height(a.x, a.z) + 0.45 + (sp.hi || 0) + Math.sin(t * 1.7 + a.ph) * 0.3 + Math.abs(Math.sin(t * 9 + a.ph)) * 0.06;
+    a.dir = Math.atan2(-Math.cos(a.ang), -Math.sin(a.ang));
+    const f = Math.sin(t * 22 + a.ph); m.wings[0].rotation.z = 0.2 + f * 1.1; m.wings[1].rotation.z = -0.2 - f * 1.1;
+  } else if (kind === 'dolphin') {   // dauphin : nage sous la surface, saute en arc de temps en temps
+    a.ang = (a.ang || 0) + dt * 0.12;
+    const rad = (a.drad ?? 14) + a.slot * 1.5, tx = a.hx + Math.cos(a.ang) * rad, tz = a.hz + Math.sin(a.ang) * rad;
+    const vx = tx - a.x, vz = tz - a.z, nx = a.x + vx * Math.min(1, dt * 0.8), nz = a.z + vz * Math.min(1, dt * 0.8);
+    if (ASSETS || height(nx, nz) < WL - 1.2) { a.x = nx; a.z = nz; } else a.ang += dt * 0.6;   // reste en eau profonde
+    if (Math.hypot(vx, vz) > 0.02) a.dir = Math.atan2(-vx, -vz);
+    if (a.t <= 0) { a.t = R(2.5, 6); a.leap = 1; }
+    if (a.leap > 0) a.leap = Math.max(0, a.leap - dt * 0.8);
+    const L = a.leap > 0 ? Math.sin(Math.PI * (1 - a.leap)) : 0;
+    a.y = (a.surf ? WL - 0.1 : WL - 0.22) + L * 1.6 + Math.sin(t * 1.2 + a.ph) * 0.08;   // a.surf : nage en surface (aperçu des assets)
+    m.body.rotation.x = a.leap > 0 ? Math.cos(Math.PI * (1 - a.leap)) * 0.8 : Math.sin(t * 2 + a.ph) * 0.08;
+    m.tail.rotation.x = Math.sin(t * 5 + a.ph) * 0.3;
+    m.g.visible = true;   // l'aileron dorsal fend la surface entre deux sauts
+  } else if (kind === 'stalk') {   // grue, cigogne, aigrette : marche lente, chasse au bec ; les grues dansent ailes ouvertes
+    const o = m.o;
+    if (fleeing) { a.dir = Math.atan2(-dx, -dz); stepTo(a, dt, sp.run || 1.2); a.walkT += dt * 8; a.st = 'walk'; a.t = 1; }
+    else if (a.t <= 0) {
+      const q = rnd(); a.t = R(2.5, 7); a.st = q < 0.3 ? 'still' : q < 0.68 ? 'walk' : q < 0.9 || !sp.dance ? 'peck' : 'dance'; a.act = 1;
+      if (a.st === 'walk') a.dir += R(-1, 1); if (a.st === 'dance') { a.t = R(3, 5); if (sp.call) sndAnimal(sp.call, a, dP); }
+    }
+    if (a.st === 'walk' && !fleeing) { if (!stepTo(a, dt, sp.walk || 0.35)) a.st = 'still'; a.walkT += dt * 3.4; }
+    a.act = Math.max(0, (a.act || 0) - dt * 1.1);
+    const pk = a.st === 'peck' ? Math.max(0, Math.sin(Math.PI * Math.min(1, (1 - a.act) * 2.4))) : 0;
+    a.dn = (a.dn || 0) + ((a.st === 'dance' ? 1 : 0) - (a.dn || 0)) * Math.min(1, dt * 3);
+    const mv = a.st === 'walk' || fleeing ? 1 : 0;
+    m.neck.rotation.x = o.neckA - pk * 1.35 + Math.sin(a.walkT) * 0.05 * mv + a.dn * 0.25;
+    m.neck2.rotation.x = o.neck2A + pk * 0.45 - a.dn * 0.35;
+    m.head.rotation.x = -(m.neck.rotation.x + m.neck2.rotation.x) + (o.headA || 0) + pk * 0.5;
+    m.head.rotation.y = a.st === 'still' ? Math.sin(t * 0.6 + a.ph) * 0.6 : 0;
+    const open = a.dn * (0.75 + 0.25 * Math.sin(t * 5 + a.ph)) + (fleeing ? 0.15 : 0);
+    foldWings(m, 1 - open); m.wings.forEach((w, i) => { const sx = i ? 1 : -1; w.rotation.z = sx * (open * (0.35 + Math.sin(t * 6 + a.ph) * 0.45) + (1 - open) * 0.1); });
+    m.legs.forEach((l, i) => { l.rotation.x = Math.sin(a.walkT + i * Math.PI) * 0.45 * mv; });
+    m.body.position.y = o.leg * o.s + a.dn * Math.abs(Math.sin(t * 5 + a.ph)) * 0.16 * o.s;
+    a.y = height(a.x, a.z);
+  } else if (kind === 'soar') {   // aigle, vautours : grands cercles en vol plané ; crécerelle : alterne cercles, surplace et piqué
+    if (a.alt === undefined) { a.alt = R(sp.alt[0], sp.alt[1]); a.rad = R(sp.rad[0], sp.rad[1]); }
+    if (a.base === undefined) a.base = Math.max(height(a.hx, a.hz), WL);
+    if (a.ang === undefined) { a.ang = R(0, 6.28); a.sgn = rnd() < 0.5 ? -1 : 1; a.st = 'glide'; a.y = Math.max(a.base + a.alt, Math.max(height(a.x, a.z), WL) + a.alt * 0.5); }   // naît déjà en vol
+    const L = a.lead && animals.includes(a.lead) ? a.lead : null, cx = L ? L.hx : a.hx, cz = L ? L.hz : a.hz;
+    if (sp.hover && a.t <= 0) { a.st = a.st === 'hover' ? (rnd() < 0.45 ? 'dive' : 'glide') : (rnd() < 0.65 ? 'hover' : 'glide'); a.t = a.t0 = a.st === 'hover' ? R(3, 6) : a.st === 'dive' ? 2.6 : R(5, 10); }
+    else if (!sp.hover && a.t <= 0) { a.t = R(8, 20); if (sp.call && rnd() < 0.4) sndAnimal(sp.call, a, dP); }
+    const ground = Math.max(height(a.x, a.z), WL);
+    if (a.st !== 'hover' && a.st !== 'dive') a.ang += dt * (sp.speed || 6) / a.rad * a.sgn;
+    const tx = cx + Math.cos(a.ang) * a.rad, tz = cz + Math.sin(a.ang) * a.rad, vx = tx - a.x, vz = tz - a.z;
+    if (a.st !== 'hover' && a.st !== 'dive') { a.x += vx * Math.min(1, dt * 1.5); a.z += vz * Math.min(1, dt * 1.5); if (Math.hypot(vx, vz) > 0.02) a.dir = Math.atan2(-vx, -vz); }
+    let y = Math.max(a.base + a.alt, ground + a.alt * 0.5) + Math.sin(t * 0.3 + a.ph) * 1.5, pitch = 0, wingZ = 0.12, flap = 0;
+    if (a.st === 'hover') { pitch = 0.55; flap = Math.sin(t * 16 + a.ph) * 0.55; wingZ = 0.1; a.dir += Math.sin(t * 0.7) * dt * 0.2; }
+    else if (a.st === 'dive') {   // piqué : ailes repliées en V, rase le sol, remonte
+      const u = 1 - a.t / a.t0, k = Math.sin(Math.PI * clamp(u)); y = lerp(y, ground + 0.35, k); pitch = u < 0.5 ? -0.9 : 0.6; wingZ = u < 0.5 ? 1.1 : 0.4; flap = u > 0.5 ? Math.sin(t * 12) * 0.5 : 0;
+      a.x -= Math.sin(a.dir) * dt * 2; a.z -= Math.cos(a.dir) * dt * 2;
+    } else if (Math.sin(t * 0.21 + a.ph * 3) > 0.85) flap = Math.sin(t * 5 + a.ph) * 0.45;   // quelques battements lents de temps en temps
+    a.y += (y - a.y) * Math.min(1, dt * (a.st === 'dive' ? 4 : 1.2));
+    m.wings[0].rotation.z = -wingZ + flap; m.wings[1].rotation.z = wingZ - flap;
+    m.body.rotation.x = pitch; m.body.rotation.z = a.st === 'glide' ? -a.sgn * 0.32 : 0;   // s'incline dans le virage
+  } else if (kind === 'canopy') {   // singes : assis dans les houppiers, regardent, se grattent, sautent d'arbre en arbre
+    if (a.jump) {
+      const J = a.jump; J.u = Math.min(1, J.u + dt / J.dur); const u = J.u, e = u * u * (3 - 2 * u);
+      a.x = lerp(J.from.x, J.to.x, e); a.z = lerp(J.from.z, J.to.z, e); a.y = lerp(J.from.y, J.to.y, e) + Math.sin(Math.PI * u) * J.h;
+      a.dir = Math.atan2(J.from.x - J.to.x, J.from.z - J.to.z);
+      const fly = Math.sin(Math.PI * u);
+      m.body.rotation.x = -fly * 1.25; m.arms.forEach(ar => { ar.rotation.x = 0.55 + fly * 2.3; }); m.fore.forEach(f => { f.rotation.x = 0.6 * (1 - fly); });   // bras tendus vers l'avant, jambes qui traînent
+      m.legs.forEach(l => { l.rotation.x = 1.45 - fly * 1.6; });
+      if (u >= 1) { a.cur = J.to; a.jump = null; a.t = R(3, 8); }
+    } else {
+      const C = a.cur || { x: a.x, z: a.z, y: a.y, tx: a.x, tz: a.z + 1 };
+      a.x = C.x; a.z = C.z; a.y = C.y;
+      if (a.t <= 0) {
+        a.t = R(3, 9);
+        const others = (a.perches || []).filter(p => p !== C && Math.hypot(p.x - C.x, p.z - C.z) < 11);
+        if (others.length && rnd() < 0.5) { const to = others[rnd() * others.length | 0], d = Math.hypot(to.x - C.x, to.z - C.z, to.y - C.y); a.jump = { from: C, to, u: 0, dur: 0.45 + d * 0.11, h: 0.6 + d * 0.12 }; if (rnd() < 0.4) sndAnimal('monkey', a, dP); }
+        else a.scr = rnd() < 0.4 ? 1 : 0;
+      }
+      a.dir = Math.atan2(C.tx - C.x, C.tz - C.z) + Math.sin(t * 0.2 + a.ph) * 0.6;   // dos au tronc
+      m.body.rotation.x = 0; m.legs.forEach(l => { l.rotation.x = 1.45; });
+      a.scr = Math.max(0, (a.scr || 0) - dt * 0.4);
+      m.arms.forEach((ar, i) => { ar.rotation.x = i === 1 && a.scr > 0 ? 2.2 + Math.sin(t * 14) * 0.15 : 0.55; ar.rotation.z = (i ? 1 : -1) * 0.12; });   // se gratte la tête
+      m.fore.forEach((f, i) => { f.rotation.x = i === 1 && a.scr > 0 ? 1.8 : 0.6; });
+      m.head.rotation.y = Math.sin(t * 0.7 + a.ph) * 0.8; m.head.rotation.x = Math.sin(t * 0.5 + a.ph * 2) * 0.2;
+    }
+    const fl2 = a.jump ? Math.sin(Math.PI * a.jump.u) : 0;   // queue pendante, crochet au bout ; à l'horizontale pendant le saut
+    m.tail.forEach((s2, i) => { s2.rotation.x = (i ? (i > 5 ? 0.45 : 0.05) * (1 - fl2) : -0.35 - fl2 * 1.1) + Math.sin(t * 1.3 + a.ph + i * 0.5) * 0.08; s2.rotation.z = Math.sin(t * 0.9 + a.ph + i * 0.4) * 0.1; });
+    let dd = a.dir - m.g.rotation.y; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); m.g.rotation.y += dd * Math.min(1, dt * 6);
+    m.g.position.set(a.x, a.y, a.z); return;
+  } else if (kind === 'kingfisher') {   // martin-pêcheur : guette sur son perchoir, plonge à pic, revient
+    const py = a.py ?? WL + 0.92;
+    if (!a.dv) a.dv = 0;
+    if (a.dv <= 0 && a.t <= 0) {
+      a.t = R(4, 10);
+      if (rnd() < 0.55) { for (let k = 0; k < 6; k++) { const d0 = a.fixDir ?? a.dir + R(-1.4, 1.4), dist = a.ddist ?? R(1.3, 2.4), tx = a.hx - Math.sin(d0) * dist, tz = a.hz - Math.cos(d0) * dist; if (ASSETS || WL - height(tx, tz) > 0.12) { a.dir = d0; a.tx = tx; a.tz = tz; a.dv = 1; a.splashed = false; break; } } }
+      else a.dir = a.fixDir ?? a.dir + R(-1.2, 1.2);
+    }
+    if (a.dv > 0) {
+      a.dv -= dt / 1.7; const u = 1 - Math.max(0, a.dv), k = Math.sin(Math.PI * u);
+      a.x = lerp(a.hx, a.tx, k); a.z = lerp(a.hz, a.tz, k); a.y = lerp(py, WL - 0.06, Math.pow(k, 0.7));
+      if (u > 0.5 && !a.splashed) { a.splashed = true; waterRing(a, a.tx, a.tz, 0.5); }
+      m.body.rotation.x = u < 0.5 ? -1.2 * Math.min(1, u * 4) : 0.6 * (1 - u); foldWings(m, u < 0.45 ? 0.6 : 0);
+      const f = Math.sin(t * 26) * (u > 0.5 ? 0.8 : 0.2); m.wings[0].rotation.z = f; m.wings[1].rotation.z = -f;
+      if (m.legs) m.legs.forEach(l => { l.visible = false; });
+    } else {
+      a.x = a.hx; a.z = a.hz; a.y = py; m.body.rotation.x = Math.sin(t * 2.2 + a.ph) * 0.06; foldWings(m, 1); m.head.rotation.y = Math.sin(t * 0.8 + a.ph) * 0.7;
+      if (m.legs) m.legs.forEach(l => { l.visible = true; });
+    }
+  } else if (kind === 'leap') {   // poissons : invisibles sous l'eau, jaillissent de temps en temps en arc, avec des ronds
+    if (!a.lp) a.lp = 0;
+    if (a.lp <= 0) {
+      if (a.t <= 0) {
+        a.t = ASSETS ? R(0.6, 1.8) : R(3, 11);
+        const lr = a.lr ?? 4;
+        for (let k = 0; k < 8; k++) { const nx = a.hx + R(-lr, lr), nz = a.hz + R(-lr, lr); if (ASSETS || (WL - height(nx, nz) > 0.45 && seaDist(nx, nz) < 0)) { a.x = nx; a.z = nz; a.dir = R(0, 6.28); a.lp = 1; a.hgt = R(0.35, 0.7); waterRing(a, a.x, a.z, 0.45); break; } }
+      }
+      a.y = WL - 0.25;
+    }
+    if (a.lp > 0) {
+      a.lp -= dt / 0.8; const u = 1 - Math.max(0, a.lp);
+      a.x -= Math.sin(a.dir) * dt * 1.3; a.z -= Math.cos(a.dir) * dt * 1.3; a.y = WL - 0.12 + Math.sin(Math.PI * u) * a.hgt;
+      m.body.rotation.x = Math.cos(Math.PI * u) * 1.0; m.body.rotation.z = Math.sin(u * 9) * 0.25; m.tail.rotation.y = Math.sin(t * 30) * 0.5;
+      if (a.lp <= 0) waterRing(a, a.x, a.z, 0.65);
+    }
+    m.g.visible = a.lp > 0;
+  } else if (kind === 'dart') {   // libellules : surplace en vibrant, puis brusques élans, se posent parfois
+    if (a.tx === undefined) { a.tx = a.x; a.tz = a.z; a.ty = 0.7; a.cy = 0.7; }
+    if (a.t <= 0 || (fleeing && rnd() < dt * 4)) {
+      a.t = R(0.5, 2.8);
+      for (let k = 0; k < 8; k++) { const nx = a.hx + R(-3.2, 3.2), nz = a.hz + R(-3.2, 3.2); if (ASSETS || height(nx, nz) < WL + 1.4) { a.tx = nx; a.tz = nz; break; } }
+      a.ty = rnd() < 0.15 ? 0.25 : R(0.45, 1.2);
+    }
+    const vx = a.tx - a.x, vz = a.tz - a.z, sp2 = Math.hypot(vx, vz);
+    a.x += vx * Math.min(1, dt * 5); a.z += vz * Math.min(1, dt * 5); a.cy += (a.ty - a.cy) * Math.min(1, dt * 4);
+    if (sp2 > 0.05) a.dir = Math.atan2(-vx, -vz);
+    a.y = Math.max(height(a.x, a.z), WL) + a.cy + Math.sin(t * 3 + a.ph) * 0.02;
+    m.wings.forEach((w, i) => { w.rotation.z = Math.sin(t * 70 + i * 1.7) * 0.4 * (i % 2 ? -1 : 1); });
+    m.body.rotation.x = -clamp(sp2 * 0.5) * 0.4;
+  } else if (kind === 'seal') {   // phoques : prélassés sur les rochers, en « banane », se traînent vers l'eau si l'on approche
+    if (fleeing) { a.st = 'flop'; a.dir = Math.atan2(-dx, -dz); a.t = 1.2; }
+    else if (a.t <= 0) { const q = rnd(); a.st = q < 0.45 ? 'rest' : q < 0.75 ? 'banana' : q < 0.9 ? 'look' : 'flop'; a.t = R(3, 9); if (a.st === 'flop') { a.dir += R(-1, 1); a.t = R(1.5, 3); } }
+    if (a.st === 'flop') { if (!stepTo(a, dt, fleeing ? 0.9 : 0.35)) a.st = 'rest'; a.walkT += dt * 6; }
+    const fl = a.st === 'flop' ? 1 : 0; a.bn = (a.bn || 0) + ((a.st === 'banana' ? 1 : 0) - (a.bn || 0)) * Math.min(1, dt * 1.5);
+    m.body.position.y = 0.17 + Math.abs(Math.sin(a.walkT)) * 0.05 * fl; m.body.rotation.x = Math.sin(a.walkT) * 0.1 * fl;
+    m.head.rotation.x = 0.15 + a.bn * 0.55 + (a.st === 'look' ? 0.3 : 0); m.head.rotation.y = a.st === 'look' ? Math.sin(t * 0.8 + a.ph) * 0.7 : 0;
+    m.tail.rotation.x = -a.bn * 0.6 + Math.sin(t * 1.2 + a.ph) * 0.05;
+    m.fl.forEach((f, i) => { f.rotation.x = 0.3 + Math.sin(a.walkT + i * Math.PI) * 0.5 * fl; });
+  } else if (kind === 'swim') {   // tortues marines, raies : nagent en larges boucles ; la tortue remonte respirer
+    if (!a.sw) { a.sw = { r: a.drad ?? R(4, 9), ang: R(0, 6.28), sgn: rnd() < 0.5 ? -1 : 1 }; a.breath = R(6, 18); }
+    const S = a.sw; S.ang += dt * (sp.speed || 0.5) / S.r * S.sgn;
+    const tx = a.hx + Math.cos(S.ang) * S.r, tz = a.hz + Math.sin(S.ang) * S.r;
+    if (!ASSETS && WL - height(tx, tz) < 0.7) { S.sgn *= -1; S.ang += dt * 2 * S.sgn; }
+    else { const vx = tx - a.x, vz = tz - a.z; a.x += vx * Math.min(1, dt * 1.2); a.z += vz * Math.min(1, dt * 1.2); if (Math.hypot(vx, vz) > 0.01) a.dir = Math.atan2(-vx, -vz); }
+    let ty;
+    if (sp.bottom) ty = a.surf ? WL - 0.16 : Math.max(height(a.x, a.z) + 0.25, WL - 2.4);
+    else { a.breath -= dt; const up = a.breath < 0; if (a.breath < -4) a.breath = R(10, 22); ty = a.surf ? WL - 0.2 : up ? WL - 0.08 : Math.max(height(a.x, a.z) + 0.3, WL - sp.depth); }
+    a.y = (a.y ?? ty) + (ty - a.y) * Math.min(1, dt * 0.8) + Math.sin(t * 0.9 + a.ph) * 0.003;
+    if (sp.bottom) {
+      m.wings.forEach(([inn, out], i) => { const sx = i ? 1 : -1, w = Math.sin(t * 2.1 + a.ph); inn.rotation.z = sx * w * 0.28; out.rotation.z = sx * Math.sin(t * 2.1 + a.ph - 0.9) * 0.45; });
+      m.tail.rotation.y = Math.sin(t * 1.3 + a.ph) * 0.15; m.body.rotation.x = Math.sin(t * 2.1 + a.ph) * 0.05;
+    } else {
+      const f = Math.sin(t * 1.6 + a.ph); m.fl.forEach((fl, i) => { const sx = i ? 1 : -1; fl.rotation.z = sx * f * 0.55; fl.rotation.y = sx * (0.2 + f * 0.25); }); m.rl.forEach((r2, i) => { r2.rotation.y = (i ? 1 : -1) * Math.sin(t * 1.6 + a.ph + 1) * 0.3; });
+      m.head.rotation.x = a.breath < 0 ? 0.35 : Math.sin(t * 0.5 + a.ph) * 0.1; m.body.rotation.x = clamp((ty - a.y) * 2, -0.4, 0.4);
+    }
+  } else if (kind === 'lizard') {   // lézards : se chauffent immobiles, font des « pompes », filent par à-coups
+    if (fleeing && !(a.run > 0)) { a.dir = Math.atan2(-dx, -dz) + R(-0.6, 0.6); a.run = 0.7; }
+    else if (a.t <= 0) { a.t = R(1.5, 6); const q = rnd(); if (q < 0.35) { a.run = R(0.25, 0.6); a.dir += R(-2, 2); } else if (q < 0.65) a.bob = 1; }
+    const running = a.run > 0;
+    if (running) { a.run -= dt; if (!stepTo(a, dt, 2.4)) a.run = 0; a.walkT += dt * 32; }
+    if (a.bob > 0) a.bob = Math.max(0, a.bob - dt * 1.1);
+    const pu = a.bob > 0 ? Math.abs(Math.sin(a.bob * Math.PI * 3)) : 0;
+    m.body.position.y = 0.024 + pu * 0.02; m.body.rotation.x = pu * 0.25;
+    m.legs.forEach((l, i) => { l.rotation.y = (running ? Math.sin(a.walkT + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.6 : 0); l.rotation.z = (i % 2 ? 1 : -1) * pu * -0.4; });
+    m.tail.forEach((s2, i) => { s2.rotation.y = (running ? Math.sin(a.walkT * 0.5 - i) * 0.35 : Math.sin(t * 0.4 + a.ph + i) * 0.12); });
+    m.head.rotation.y = running ? 0 : Math.sin(t * 0.5 + a.ph) * 0.35;
+  } else if (kind === 'bat') {   // chauves-souris : vol erratique et rapide au crépuscule
+    a.ang = (a.ang ?? R(0, 6)) + dt * (2.4 + Math.sin(t * 1.3 + a.ph) * 1.6) * (a.slot % 2 ? -1 : 1);
+    const rr = a.drad ?? 4 + Math.sin(t * 0.37 + a.ph) * 1.8;
+    const tx = a.hx + Math.cos(a.ang) * rr + Math.sin(t * 2.7 + a.ph) * 0.6, tz = a.hz + Math.sin(a.ang) * rr + Math.cos(t * 2.3 + a.ph) * 0.6, vx = tx - a.x, vz = tz - a.z;
+    a.x += vx * Math.min(1, dt * 3); a.z += vz * Math.min(1, dt * 3); if (Math.hypot(vx, vz) > 0.02) a.dir = Math.atan2(-vx, -vz);
+    a.y = Math.max(height(a.x, a.z), WL) + (a.balt ?? 3.4) + Math.sin(t * 1.9 + a.ph) * (a.balt ? 0.3 : 1.2) + Math.sin(t * 5.3 + a.ph) * 0.15;
+    const f = Math.sin(t * 17 + a.ph); m.wings[0].rotation.z = f * 0.95; m.wings[1].rotation.z = -f * 0.95; m.body.rotation.z = Math.sin(t * 3 + a.ph) * 0.45;
+  }
+  if (kind === 'quad' || kind === 'hop' || kind === 'crab' || kind === 'lizard' || kind === 'seal') a.y = height(a.x, a.z) + (a.yOff || 0);
+  // cris occasionnels (selon l'espèce)
+  if (sp.call && kind === 'quad' && active && rnd() < dt * (sp.call === 'cow' ? 0.02 : 0.004)) sndAnimal(sp.call, a, dP);
+  if (a.id === 'cow' && a.spd > 0.1 && rnd() < dt * 0.8) sndAnimal('bell', a, dP);
+  if (a.id === 'duck' && rnd() < dt * 0.02) sndAnimal('duck', a, dP);
+  if (a.id === 'crane' && rnd() < dt * 0.006) sndAnimal('crane', a, dP);
+  if (a.id === 'kestrel' && a.st === 'hover' && rnd() < dt * 0.05) sndAnimal('kestrel', a, dP);
+  let dd = a.dir - m.g.rotation.y; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+  m.g.rotation.y += dd * Math.min(1, dt * 5);
+  m.g.position.set(a.x, a.y, a.z);
+}
+function updateFauna(dt, t) {
+  const night = clamp((winMat.emissiveIntensity - 0.3) / 1.2), hour = cycle.on ? cycle.hour : 12, dusk = cycle.on ? Math.max(smooth(17.5, 20, hour) * smooth(22, 20.5, hour), smooth(5, 6, hour) * smooth(7.5, 6.5, hour)) : 0;
+  const P = player.position;
+  for (let i = animals.length - 1; i >= 0; i--) {
+    const a = animals[i]; let o = a.m.g; while (o.parent) o = o.parent; if (o !== scene) { animals.splice(i, 1); continue; }
+    if (Math.abs(a.x - P.x) > 110 || Math.abs(a.z - P.z) > 110) continue;
+    updateAnimal(a, dt, t, night, dusk, P);
+  }
+  updateFlock(dt, t, 1 - night);
+}
+// cris : spatialisés (distance, gauche/droite par rapport à la caméra)
+function sndAnimal(kind, a, dP) {
+  if (!SND.ctx || !SND.on || SND.ctx.state !== 'running' || dP > 45) return;
+  const ctx = SND.ctx, tt = ctx.currentTime + 0.02, v = smooth(45, 4, dP), ang = Math.atan2(a.x - player.position.x, a.z - player.position.z) - camYaw, pan = clamp(-Math.sin(ang) * 0.9, -0.9, 0.9);
+  if (kind === 'bell') { const f = R(820, 880) * (a.ph % 1 + 1); tone('sine', f, f, tt, 0.9, 0.035 * v, pan); tone('sine', f * 2.76, f * 2.76, tt, 0.4, 0.012 * v, pan); }
+  else if (kind === 'cow') tone('sawtooth', 160, 120, tt, 1.3, 0.03 * v, pan, 420);
+  else if (kind === 'sheep') { for (let i = 0; i < 4; i++) tone('sawtooth', 420 + (i % 2) * 25, 400, tt + i * 0.09, 0.1, 0.02 * v, pan, 900); }
+  else if (kind === 'deer') tone('sawtooth', 300, 140, tt, 1.6, 0.02 * v, pan, 500);
+  else if (kind === 'marmot') tone('sine', 2900, 2500, tt, 0.35, 0.05 * v, pan);
+  else if (kind === 'duck') { for (let i = 0; i < 3; i++) tone('sawtooth', 380, 330, tt + i * 0.16, 0.11, 0.025 * v, pan, 1100); }
+  else if (kind === 'gull') sndBird('gull');
+  else if (kind === 'parrot') { tone('square', 1500, 900, tt, 0.18, 0.02 * v, pan, 1600); tone('square', 1300, 1700, tt + 0.22, 0.12, 0.015 * v, pan, 1600); }
+  else if (kind === 'elephant') tone('sawtooth', 500, 760, tt, 1.1, 0.03 * v, pan, 1200);
+  else if (kind === 'moose') tone('sawtooth', 180, 110, tt, 1.4, 0.03 * v, pan, 380);
+  else if (kind === 'horse') { for (let i = 0; i < 5; i++) tone('sawtooth', 900 - i * 70, 820 - i * 80, tt + i * 0.11, 0.13, 0.016 * v, pan, 1800); tone('sawtooth', 260, 180, tt + 0.6, 0.3, 0.015 * v, pan, 600); }
+  else if (kind === 'goat') { for (let i = 0; i < 5; i++) tone('sawtooth', 560 + (i % 2) * 40, 520, tt + i * 0.07, 0.08, 0.018 * v, pan, 1200); }
+  else if (kind === 'crane') { tone('sawtooth', 640, 560, tt, 0.35, 0.02 * v, pan, 1500); tone('sawtooth', 700, 600, tt + 0.42, 0.3, 0.016 * v, pan, 1500); }
+  else if (kind === 'crow') { for (let i = 0; i < 2 + (rnd() * 2 | 0); i++) tone('sawtooth', 720, 480, tt + i * 0.32, 0.2, 0.02 * v, pan, 1300); }
+  else if (kind === 'eagle') tone('sine', 2300, 1500, tt, 0.6, 0.03 * v, pan);
+  else if (kind === 'kestrel') { for (let i = 0; i < 5; i++) tone('triangle', 2400, 2200, tt + i * 0.09, 0.06, 0.02 * v, pan); }
+  else if (kind === 'monkey') { for (let i = 0; i < 4; i++) tone('sine', 480 + i * 140, 900 + i * 120, tt + i * 0.18, 0.15, 0.03 * v, pan); }
+  else if (kind === 'howl') { tone('sine', 480, 820, tt, 0.9, 0.035 * v, pan); tone('sine', 820, 560, tt + 0.9, 1.4, 0.03 * v, pan); }
+}
+
 let strollStuck = null, strollPitch = null;
 function setStroll(on) {
   stroll = on; $('stroll').classList.toggle('on', on); if (!on) endActivity();
   if (on) { moveTo = null; strollDir = Math.cos(camYaw) > 0 ? -1 : 1; }   // part dans la direction où regarde la caméra
 }
 $('stroll').onclick = () => setStroll(!stroll);
+if (!ASSETS) {   // son : démarre au premier geste (règle des navigateurs) ; bouton 🔊 / touche M
+  const kick = () => sndResume();
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, kick, { passive: true }));
+  $('mute').onclick = () => setSound(!SND.on);
+  addEventListener('keydown', e => { if (e.code === 'KeyM' && e.target.tagName !== 'INPUT') setSound(!SND.on); });
+  setSound(SND.on);
+  const vol = (id, key, apply) => { const el = $(id); if (!el) return; el.value = SND[key]; $(id + 'v').textContent = Math.round(SND[key] * 100) + ' %';
+    el.oninput = () => { SND[key] = +el.value; $(id + 'v').textContent = Math.round(SND[key] * 100) + ' %'; try { localStorage.setItem('lisiere.' + key, el.value); } catch (e) {} apply(); }; };
+  vol('volAmb', 'vAmb', () => { if (SND.amb) SND.amb.gain.setTargetAtTime(SND.vAmb, SND.ctx.currentTime, 0.1); });
+  vol('volMus', 'vMus', () => { if (SND.mus) SND.mus.gain.setTargetAtTime(SND.vMus * 0.9, SND.ctx.currentTime, 0.1); });
+}
 if (!ASSETS) setStroll(true);   // balade automatique par défaut
 addEventListener('keydown', e => { if (e.code === 'KeyB' && e.target.tagName !== 'INPUT') setStroll(!stroll); });
 BIOMES.forEach((b, i) => { const o = document.createElement('option'); o.value = i; o.textContent = b.name; $('goBiome').appendChild(o); });
@@ -4679,7 +6125,7 @@ function buildAssets(sd) {
   if (world) { world.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); scene.remove(world); }
   world = new THREE.Group(); scene.add(world);
   rnd = mulberry32(sd); seedNoise(sd); pathPh = [0, 0]; pathNodes.clear(); pathOff.clear(); climOff = [0, 0, 0, 0]; bCaches.clear(); hCaches.clear();
-  chalets = []; smokes.length = 0; fires.length = 0; mills.length = 0; fishSchools.length = 0;
+  chalets = []; smokes.length = 0; fires.length = 0; mills.length = 0; fishSchools.length = 0; animals.length = 0;
   if (!P) { const s0 = rnd; buildPrototypes(); rnd = s0; }   // fonds marins, mélèze… partagés avec le monde
   trees = [];
   const W1 = () => new THREE.Color(1, 1, 1);
@@ -4779,6 +6225,38 @@ function buildAssets(sd) {
       if (kind === 'abri') one(makeOak(false), ax + Math.sin(a.face) * 0.42, z + Math.cos(a.face) * 0.42);   // le tronc dans le dos
       Object.assign(cell, { act: a, actor, actChar: ch, wy: WL - ay }); if (water) Object.assign(cell, { tx: ax + 2.2, ty: ay, tz: z });
     }, ['peche', 'ricochets'].includes(kind)]),
+    ...Object.keys(FAUNA).map(id => {
+      const sp = FAUNA[id], k = sp.kind || 'quad';
+      const big = { giraffe: 12, elephant: 12, camel: 10, cow: 8, deer: 8, zebra: 8, dolphin: 12, moose: 10, horse: 9, reindeer: 8, pony: 7, eagle: 7, vulture: 7, ray: 6, seal: 6, swan: 6, crane: 6, monkey: 6.5 }[id]
+        || ({ butterfly: 3, crab: 2.5, frog: 2.5, squirrel: 3, rabbit: 3, marmot: 3, morpho: 3, lizard: 2.2, dragonfly: 2.4, fennec: 3, crow: 3, kingfisher: 3.2, kestrel: 4, fish: 4.5, bat: 4, egret: 4.5, turtle: 5 }[id] || 6);
+      const wet = ['duck', 'heron', 'dolphin', 'swan', 'fish', 'egret', 'kingfisher', 'turtle', 'ray', 'dragonfly'].includes(id);
+      const air = k === 'soar' || k === 'bat';
+      const grp = sp.grp || ({ gull: 'Oiseaux', parrot: 'Oiseaux', heron: 'Oiseaux', duck: 'Oiseaux', dolphin: 'Animaux aquatiques', crab: 'Animaux aquatiques', frog: 'Animaux aquatiques', butterfly: 'Petites bêtes' }[id] || 'Mammifères');
+      const lookY = id === 'giraffe' ? 2 : id === 'dolphin' ? -3 : air ? 1.7 : id === 'monkey' ? 1.4 : id === 'moose' ? 1.1 : id === 'crane' || id === 'stork' ? 0.75 : id === 'morpho' ? 0.9 : wet ? -3.4 : big > 6 ? 0.8 : 0.2;
+      return [grp, sp.name, big, lookY, (x, z, cell) => {
+        const n = { butterfly: 3, morpho: 3, bat: 3, fish: 2, vulture: 2 }[id] || 1; cell.animals = [];
+        const shore = ['heron', 'egret', 'kingfisher', 'dragonfly'].includes(id);   // au bord de la mare
+        for (let i = 0; i < n; i++) {
+          const ax = x + (n > 1 && !air ? R(-0.6, 0.6) : 0) + (shore ? (id === 'dragonfly' ? 5.6 : id === 'kingfisher' ? 5.2 : 4.8) : 0), az = z + (n > 1 && !air ? R(-0.6, 0.6) : 0);
+          if (shore) Object.assign(cell, { tx: ax - (id === 'kingfisher' ? 0.8 : 0), ty: WL + (id === 'kingfisher' ? 0.6 : 0.4), tz: az });
+          const extra = { leash: id === 'giraffe' || id === 'elephant' || id === 'moose' ? 5 : 3, drad: 2.5, slot: i };
+          if (id === 'kingfisher') Object.assign(extra, { py: WL + 0.92, fixDir: Math.PI / 2, ddist: 1.6 });
+          const a = spawnAnimal(id, ax, az, world, i, extra);
+          if (id === 'squirrel') { a.tree = { x, z, r: 0.27, s: 0.5 }; a.maxClimb = 1.05; const st = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 1.3, 7).translate(0, 0.65, 0), fMat('#5e4632')); st.position.set(x, 0, z); st.castShadow = true; world.add(st); }   // souche
+          if (id === 'monkey') {   // deux troncs coupés avec une branche : il saute de l'un à l'autre
+            const perches = [-1, 1].map(sx => { const px = x + sx * 1.5, h = sx < 0 ? 1.3 : 1.7, st = new THREE.Group(), M = fMat('#5e4632'); st.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, h + 0.2, 7).translate(0, (h + 0.2) / 2, 0), M), { castShadow: true })); st.add(Object.assign(new THREE.Mesh(cylBetween(V(0, h - 0.2, 0), V(-sx * 0.55, h + 0.02, 0.15), 0.07, 0.05, col('#ffffff'), 5), M), { castShadow: true })); st.position.set(px, 0, z); world.add(st); return { x: px - sx * 0.45, z: z + 0.12, y: h + 0.02, tx: px, tz: z }; });
+            Object.assign(a, { perches, cur: perches[0] });
+          }
+          if (sp.kind === 'bird') { a.fly = sp.perch || id === 'gull' ? 0 : 1; a.alt = 1.6; a.rad = 1.8; }
+          if (air) { a.alt = 1.4; a.rad = id === 'vulture' ? 1.8 + i * 0.8 : 2; a.base = 0; a.balt = 1.4; a.drad = 1.3; }
+          if (wet && !shore) a.y = WL;
+          if (id === 'dolphin') { a.surf = true; a.t = 1; }
+          if (k === 'swim') a.surf = true;
+          if (id === 'fish') a.lr = 2.2;
+          cell.animals.push(a);
+        }
+      }, wet];
+    }),
     ...CHARS.map(ch => ['Personnages', ch.name, 4.2, 0.62, (x, z, cell) => { const c = makeCharacter(ch.id); c.group.position.set(x, 0, z); c.group.rotation.y = Math.PI + 0.35; world.add(c.group); cell.char = c; }]),
   ];
   // grille de cases dans le monde (espacées pour que les ombres ne se mélangent pas)
@@ -4812,21 +6290,58 @@ function buildAssets(sd) {
   motes.visible = false;
   // cartes HTML
   const gal = document.getElementById('gallery'); gal.innerHTML = '';
+  // barre de navigation entre catégories
+  const nav = document.createElement('nav'); nav.id = 'catnav'; gal.appendChild(nav);
+  const counts = {}; cells.forEach(c => { counts[c.cat] = (counts[c.cat] || 0) + 1; });
+  const heads = [];
   let lastCat = '';
-  cells.forEach((c, i) => {
-    if (c.cat !== lastCat) { lastCat = c.cat; const h = document.createElement('h2'); h.textContent = c.cat; gal.appendChild(h); }
+  const catOrder = [...new Set(cells.map(c => c.cat))];
+  const order = cells.map((c, i) => i).sort((a, b) => catOrder.indexOf(cells[a].cat) - catOrder.indexOf(cells[b].cat) || a - b);
+  order.forEach(i => { const c = cells[i];
+    if (c.cat !== lastCat) {
+      lastCat = c.cat; const h = document.createElement('h2'); h.textContent = c.cat;
+      const n = document.createElement('small'); n.textContent = counts[c.cat]; h.appendChild(n); gal.appendChild(h);
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = c.cat;
+      const bi = document.createElement('i'); bi.textContent = counts[c.cat]; b.appendChild(bi);
+      b.onclick = () => { releaseCard(); h.scrollIntoView({ behavior: 'smooth', block: 'start' }); setNav(heads.findIndex(x => x.h === h)); };
+      nav.appendChild(b); heads.push({ h, b });
+    }
     const card = document.createElement('figure'); card.className = 'card';
     const cv = document.createElement('canvas'); cv.width = CW; cv.height = CHh; c.ctx = cv.getContext('2d');
     const cap = document.createElement('figcaption'); cap.textContent = c.name;
     card.append(cv, cap); gal.appendChild(card);
-    card.onmouseenter = () => { hovered = i; }; card.onmouseleave = () => { if (hovered === i) hovered = -1; };
+    card.onpointerenter = e => { if (e.pointerType === 'mouse') hovered = i; };
+    card.onpointerleave = e => { if (e.pointerType === 'mouse' && hovered === i) hovered = -1; };
     orbitCard(cv, card, c, i);
   });
-  dirty = cells.map((c, i) => i);
+  let navOn = -1;
+  const setNav = k => {
+    if (k === navOn || k < 0) return; navOn = k;
+    heads.forEach((x, j) => x.b.classList.toggle('on', j === k));
+    const b = heads[k].b;
+    if (nav.scrollWidth > nav.clientWidth + 1) nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+    else if (nav.scrollHeight > nav.clientHeight + 1) nav.scrollTo({ top: b.offsetTop - (nav.clientHeight - b.offsetHeight) / 2, behavior: 'smooth' });
+  };
+  // grand écran : la liste se place juste sous le panneau des paramètres (qui change de taille quand on le déplie)
+  const ui = $('ui'), place = () => { document.body.style.setProperty('--navtop', (ui.getBoundingClientRect().bottom + 8) + 'px'); };
+  place(); if (window.ResizeObserver && !buildAssets.ro) { buildAssets.ro = new ResizeObserver(place); buildAssets.ro.observe(ui); }
+  const spy = () => {
+    const mobile = innerWidth <= 700, lim = mobile ? innerHeight * 0.35 : 120;
+    let k = 0; heads.forEach((x, j) => { if (x.h.getBoundingClientRect().top <= lim) k = j; });
+    const sc = document.scrollingElement, bd = document.body;
+    const atEnd = [sc, bd].some(el => el.scrollHeight > el.clientHeight + 4 && el.scrollTop + el.clientHeight >= el.scrollHeight - 4);
+    setNav(atEnd ? heads.length - 1 : k);
+  };
+  if (!buildAssets.spy) { buildAssets.spy = true; document.addEventListener('scroll', () => buildAssets.onScroll?.(), { capture: true, passive: true }); addEventListener('resize', () => buildAssets.onScroll?.()); }
+  buildAssets.onScroll = spy; spy();
+  dirty = order.slice();
 }
 // aperçu : cliquer active la vignette, glisser tourne la caméra (gauche/droite) et l'incline (haut/bas),
 // molette ou pincement = zoom, double-clic = vue d'origine. Une vignette manipulée ne tourne plus toute seule.
 let activeCard = null;
+const releaseCard = () => { if (activeCard) { activeCard.classList.remove('active'); activeCard = null; } };
+// toucher ailleurs que sur la vignette active la relâche (sinon le contour restait affiché sur mobile)
+document.addEventListener('pointerdown', e => { if (activeCard && !activeCard.contains(e.target) && !e.target.closest?.('#ui')) releaseCard(); }, true);
 function orbitCard(cv, card, c, i) {
   const ptrs = new Map(); let pinch = 0;
   const redraw = () => { if (!dirty.includes(i)) dirty.unshift(i); };
@@ -4859,6 +6374,7 @@ function renderCell(i, t) {
   camTarget.set(c.tx ?? c.x, c.ty ?? c.lookY, c.tz ?? c.z); camDist = c.dist * (c.zoom || 1); camYaw = c.yaw; camPitch = c.pitch ?? defPitch(c);
   player.visible = false;
   if (c.char) { c.char.anim(t, t * 3); if (c.char.gait) c.char.gait(t * 9, hovered === i ? 1 : 0); }
+  if (c.animals) { const dt = Math.min(0.1, t - (c.lta ?? t)); c.lta = t; const far = { x: 1e6, z: 1e6 }; for (const a of c.animals) { updateAnimal(a, dt, t, 0, 0, far); a.m.g.visible = true; } }
   if (c.act) { const dt = Math.min(0.1, t - (c.lt ?? t)); c.lt = t; c.act.t += dt; c.actChar.anim(t, 0); if (c.actChar.gait) c.actChar.gait(0, 0); animateActivity(dt, c.act, c.actor, c.wy); }
   const p = withDay(cur);
   forceShadow = true;
@@ -4901,6 +6417,8 @@ function frame(now) {
   updateSmoke(t, winMat.emissiveIntensity > 0.6); updateBoats(t); updateMarks(t, dt); updateFish(t);
   if (ASSETS) { assetsFrame(dt, t); requestAnimationFrame(frame); return; }
   updatePlayer(dt);
+  updateSound(dt);
+  updateFauna(dt, t);
   drawMinimap(now);
   const W = innerWidth, H = innerHeight;
   if (planche) {

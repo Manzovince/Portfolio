@@ -61,16 +61,41 @@
   #fps { position:fixed; right:10px; bottom:8px; font-size:11px; opacity:.5; font-variant-numeric:tabular-nums; }
   #loading { position:fixed; inset:0; display:grid; place-items:center; background:#1c2616; font-size:14px; letter-spacing:.1em; }
   body[data-mode=assets] { overflow:auto; }
-  body[data-mode=assets] #minimap, body[data-mode=assets] #bigmap, body[data-mode=assets] #biome, body[data-mode=assets] #follow, body[data-mode=assets] #fps, body[data-mode=assets] .field, body[data-mode=assets] details[data-k=aide], body[data-mode=assets] #stroll, body[data-mode=assets] #planche { display:none !important; }
+  body[data-mode=assets] #minimap, body[data-mode=assets] #bigmap, body[data-mode=assets] #biome, body[data-mode=assets] #follow, body[data-mode=assets] #fps, body[data-mode=assets] .field, body[data-mode=assets] details[data-k=aide], body[data-mode=assets] #stroll, body[data-mode=assets] #planche, body[data-mode=assets] #jumpBtn, body[data-mode=assets] #boatBtn { display:none !important; }
   #gallery { margin-left:280px; padding:18px 18px 40px; display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px; }
   #gallery h2 { grid-column:1 / -1; margin:14px 0 0; font-size:13px; letter-spacing:.14em; text-transform:uppercase; opacity:.7; }
   .card { margin:0; background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
   .card canvas { display:block; width:100%; height:auto; aspect-ratio:4/3; image-rendering:pixelated; }
   .card figcaption { padding:7px 10px; font-size:12px; font-weight:600; }
-  .card:hover { outline:2px solid var(--acc); }
+  .card { -webkit-tap-highlight-color:transparent; }
+  @media (hover:hover) { .card:hover { outline:2px solid var(--acc); } }
   .card canvas { cursor:grab; } .card canvas:active { cursor:grabbing; }
   .card.active { outline:2px solid var(--acc); } .card.active canvas { touch-action:none; }
-  @media (max-width:700px) { #gallery { margin-left:0; padding-top:70px; } }
+  @media (hover:none) { .card.active figcaption::after { content:' · glisser pour tourner'; font-weight:400; opacity:.6; } }
+  #gallery h2 { scroll-margin-top:14px; display:flex; align-items:baseline; gap:8px; }
+  #gallery h2 small { font-size:11px; letter-spacing:0; text-transform:none; font-weight:400; opacity:.7; }
+  /* grand écran : colonne à gauche, sous le panneau des paramètres */
+  #catnav { position:fixed; z-index:5; left:12px; top:var(--navtop, 200px); width:236px; max-height:calc(100vh - var(--navtop, 200px) - 12px); overflow-y:auto; scrollbar-width:thin;
+            display:flex; flex-direction:column; gap:1px; padding:6px; background:var(--bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+            border:1px solid var(--line); border-radius:14px; -webkit-tap-highlight-color:transparent; }
+  #catnav::before { content:'Catégories'; padding:3px 6px 5px; font-size:10.5px; letter-spacing:.13em; text-transform:uppercase; font-weight:650; color:rgba(243,239,226,.82); }
+  #catnav button { flex:none; display:flex; justify-content:space-between; align-items:baseline; padding:4px 8px; font-size:12px; white-space:nowrap; text-align:left; border-radius:8px; background:transparent; border-color:transparent; }
+  #catnav button:hover { background:rgba(255,255,255,.1); }
+  #catnav button.on { background:var(--acc); border-color:var(--acc); }
+  #catnav button i { font-style:normal; opacity:.55; margin-left:6px; font-size:11px; }
+  #catnav button.on i { opacity:.7; }
+  @media (hover:none) { #catnav button:hover { background:transparent; } #catnav button.on:hover { background:var(--acc); } }
+  /* mobile : barre horizontale en bas */
+  @media (max-width:700px) {
+    #gallery { margin-left:0; padding-top:70px; padding-bottom:84px; }
+    #gallery h2 { scroll-margin-top:62px; }
+    #catnav { top:auto; bottom:0; left:0; right:0; width:auto; max-height:none; flex-direction:row; gap:5px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+              padding:10px 12px calc(10px + env(safe-area-inset-bottom)); border-radius:0; border-width:1px 0 0; background:rgba(28,38,22,.86); }
+    #catnav::-webkit-scrollbar { display:none; }
+    #catnav::before { display:none; }
+    #catnav button { padding:7px 13px; font-size:13px; border-radius:999px; background:rgba(255,255,255,.07); border-color:var(--line); }
+    #catnav button.on { background:var(--acc); border-color:var(--acc); }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -123,6 +148,6 @@
 <button id="jumpBtn" style="display:none;position:fixed;right:16px;bottom:28px;width:62px;height:62px;border-radius:50%;font-size:13px;background:rgba(18,24,16,.75)">Saut</button>
 <div id="fps"></div>
 <div id="loading">GÉNÉRATION…</div>
-<script type="module" src="main.js?v=38"></script>
+<script type="module" src="main.js?v=39"></script>
 </body>
 </html>
