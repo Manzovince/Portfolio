@@ -2967,7 +2967,7 @@ function makeCharacter(id) {
     // menthe : vert d'eau, chapeau de paille effrangé, foulard rouge rayé blanc noué devant.
     // rando : vert mousse, bob kaki, écharpe orange à chevrons jaunes et franges, sac à dos brun à rabat rouge + tapis roulé.
     const RD = id === 'rando';
-    group.scale.setScalar(1.18);
+    group.scale.setScalar(1.35);
     const skin = lpMat(RD ? '#5d8a3c' : '#a9d6c6'), dark = lpMat('#1f2224');
     const scarfM = lpMat('#ffffff'); scarfM.vertexColors = true;
     const [cA, cB] = RD ? ['#d8602a', '#e9a93c'] : ['#c93a2e', '#f1e6dc'];
@@ -5924,7 +5924,7 @@ const DAY = [
   { h: 20.6, sunCol: '#8fa8ff', sunInt: 0.5, sky: '#34447e', gnd: '#1c1f28', hemiInt: 0.8,  fog: '#1b2240', fogD: 0.006, exposure: 1.3,  shadowTint: [0, 0.01, 0.07],  highTint: [0.05, 0.03, -0.02], lantern: 9, bloom: 1.0, rays: 0.6, moteAmt: 0.5 },
   { h: 24,   sunCol: '#8fa8ff', sunInt: 1.0, sky: '#33468a', gnd: '#1a1e26', hemiInt: 0.85, fog: '#17203a', fogD: 0.006, exposure: 1.3,  shadowTint: [0, 0.01, 0.07],  highTint: [0.05, 0.03, -0.02], lantern: 9, bloom: 1.0, rays: 0.8, moteAmt: 0.6 },
 ];
-const cycle = { on: false, run: true, hour: 9, minutes: 4, real: false };
+const cycle = { on: false, run: true, hour: 9, minutes: 20, real: false };
 const realHour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; };
 const _ca = new THREE.Color(), _cb = new THREE.Color();
 function dayLight(h) {
@@ -7081,7 +7081,7 @@ function animateActivity(dt, a = act, owner = player, wy = WL - player.position.
 // ════════════════════════════════════════════════════════════════════
 const WIND_K = 0.3;   // curseur Vent à 100 % = deux fois l'ancien niveau ; 25 % par défaut = moitié de l'ancien
 const SND = { ctx: null, master: null, on: true, vAmb: 0.15, vMus: 0.6, vWind: 0.25, L: {}, gust: 0.5, gustT: 0, wave: 0, env: null, envT: 0, crk: 0, birdT: 1, ev: {} };
-try { SND.on = localStorage.getItem('lisiere.sound') !== '0'; const va = localStorage.getItem('lisiere.vAmb'), vm = localStorage.getItem('lisiere.vMus'); if (va !== null) SND.vAmb = +va; if (vm !== null) SND.vMus = +vm; const vw = localStorage.getItem('lisiere.vWind'); if (vw !== null) SND.vWind = +vw; } catch (e) {}
+try { SND.on = localStorage.getItem('lisiere.sound') === '1'; const va = localStorage.getItem('lisiere.vAmb'), vm = localStorage.getItem('lisiere.vMus'); if (va !== null) SND.vAmb = +va; if (vm !== null) SND.vMus = +vm; const vw = localStorage.getItem('lisiere.vWind'); if (vw !== null) SND.vWind = +vw; } catch (e) {}
 function sndInit(force) {
   if (SND.ctx || (ASSETS && !force)) return;
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
