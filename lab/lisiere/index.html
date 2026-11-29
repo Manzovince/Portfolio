@@ -14,11 +14,12 @@
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; overflow:hidden; background:#1c2616; font:13px/1.35 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color:var(--ink); }
   canvas { display:block; width:100vw; height:100vh; touch-action:none; }
-  #ui { position:fixed; left:12px; top:12px; width:268px; max-height:calc(100vh - 24px); overflow:hidden auto; scrollbar-width:thin; background:var(--bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  #ui { position:fixed; left:12px; top:12px; width:300px; max-height:calc(100vh - 24px); overflow:hidden auto; scrollbar-width:thin; background:var(--bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
         border:1px solid var(--line); border-radius:14px; padding:8px 10px 4px; user-select:none; }
   #ui.closed { padding-bottom:8px; }
   #ui.closed .body { display:none; }
-  #ui.closed #fold { transform:rotate(-90deg); }
+  #fold { display:none; }
+  #title { cursor:pointer; } #title::before { content:'▾'; display:inline-block; width:1em; font-size:.6em; vertical-align:middle; opacity:.8; } #ui.closed #title::before { content:'▸'; }
   .head { display:flex; align-items:center; justify-content:space-between; gap:6px; }
   h1 { margin:0; font-size:14px; letter-spacing:.04em; cursor:pointer; white-space:nowrap; }
   .quick { display:flex; gap:4px; }
@@ -37,8 +38,8 @@
   button { font:inherit; color:var(--ink); background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:999px; padding:4px 10px; cursor:pointer; }
   button:hover { background:rgba(255,255,255,.14); }
   button.on { background:var(--acc); color:#1b2210; border-color:var(--acc); }
-  .row { display:grid; grid-template-columns:68px 1fr 34px; align-items:center; gap:6px; margin:1px 0; font-size:11.5px; }
-  .row span:last-child { text-align:right; opacity:.7; font-variant-numeric:tabular-nums; }
+  .row { display:grid; grid-template-columns:72px 1fr 42px; align-items:center; gap:6px; margin:1px 0; font-size:11.5px; }
+  .row span:last-child { text-align:right; white-space:nowrap; opacity:.7; font-variant-numeric:tabular-nums; }
   .field { display:grid; grid-template-columns:68px 1fr; align-items:center; gap:6px; margin:4px 0; font-size:11.5px; }
   .field select { width:100%; }
   select { font:inherit; color:var(--ink); background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:999px; padding:3px 8px; }
@@ -63,8 +64,9 @@
   #minimap { cursor:zoom-in !important; }
   #biome { position:fixed; right:12px; top:142px; width:124px; font-size:12px; text-align:center; font-weight:600; letter-spacing:.04em; text-shadow:0 1px 4px rgba(0,0,0,.6); }
   #biome.flash { animation:flash 2.4s ease; }
+  #wxLabel { position:fixed; right:12px; top:160px; width:124px; font-size:10.5px; text-align:center; opacity:.85; text-shadow:0 1px 4px rgba(0,0,0,.6); pointer-events:none; }
   @keyframes flash { 0% { transform:scale(1.35); color:var(--acc); } 100% { transform:scale(1); } }
-  @media (max-width:700px) { #minimap { width:80px; height:80px; right:8px; top:8px; border-radius:9px; } #biome { top:92px; right:8px; width:80px; font-size:10.5px; } }
+  @media (max-width:700px) { #minimap { width:80px; height:80px; right:8px; top:8px; border-radius:9px; } #biome { top:92px; right:8px; width:80px; font-size:10.5px; } #wxLabel { top:122px; right:8px; width:80px; font-size:9.5px; } }
   #fps { position:fixed; right:10px; bottom:8px; font-size:11px; opacity:.5; font-variant-numeric:tabular-nums; }
   #loading { position:fixed; inset:0; display:grid; place-items:center; background:#1c2616; font-size:14px; letter-spacing:.1em; }
   #sleepUI { display:none; position:fixed; inset:0; z-index:30; place-items:center; background:rgba(10,14,10,.35); }
@@ -74,6 +76,11 @@
   #sleepUI .tools { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
   #sleepFade { display:none; position:fixed; inset:0; z-index:25; place-items:center; background:#070a10; opacity:0; pointer-events:none; color:#e8e4d6; font-size:28px; }
   #sleepFade div { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  #zenExit { display:none; position:fixed; right:14px; top:14px; z-index:40; width:34px; height:34px; border-radius:50%; padding:0; font-size:14px; background:rgba(18,24,16,.55); transition:opacity .6s; }
+  body.zen #ui, body.zen #minimap, body.zen #biome, body.zen #wxLabel, body.zen #fps, body.zen #follow, body.zen #boatBtn, body.zen #homeBtn, body.zen #jumpBtn, body.zen #labels { display:none !important; }
+  body.zen #zenExit { display:block; }
+  body.zen.zen-idle #zenExit { opacity:0; pointer-events:none; }
+  body.zen.zen-idle, body.zen.zen-idle canvas { cursor:none !important; }
   #sleepFade b { font-size:22px; font-weight:500; letter-spacing:.08em; font-variant-numeric:tabular-nums; }
 </style>
 <script type="importmap">
@@ -94,6 +101,7 @@
       <button id="pov" class="ico" title="Vue subjective (V)">👁</button>
       <button id="mute" class="ico" title="Son (M)">🔊</button>
       <button id="dayOn" class="ico" title="Cycle jour / nuit">☀</button>
+      <button id="zenBtn" class="ico" title="Mode zen : sans interface (H)">🍃</button>
       <button id="planche" class="ico" title="Planche des styles">▦</button>
       <button id="fold" class="ico" title="Replier / déplier le panneau">▾</button>
     </div>
@@ -103,24 +111,28 @@
       <div class="chips" id="presets"></div>
       <div class="tools"><button id="reset">Réinitialiser le style</button></div>
     </details>
-    <details data-k="temps"><summary>Temps <em id="sumTime"></em></summary>
+    <details data-k="temps"><summary>Temps <em id="sumTime"></em> <em id="sumWx"></em></summary>
       <label class="row"><span>Heure</span><input id="dayH" type="range" min="0" max="23.99" step="0.05" value="9"><span id="dayHv">09:00</span></label>
       <label class="row"><span>Un jour =</span><input id="dayM" type="range" min="1" max="20" step="1" value="4"><span id="dayMv">4 min</span></label>
       <div class="tools"><button id="dayRun">⏸</button><button id="dayReal" title="Suivre l’heure de l’appareil">🕰 Heure réelle</button></div>
+      <label class="field"><span>Saison</span><select id="seasSel"><option value="auto">Selon la date</option><option value="defile">Au fil des jours</option><option value="0">🌸 Printemps</option><option value="1">🌿 Été</option><option value="2">🍂 Automne</option><option value="3">❄️ Hiver</option></select></label>
+      <label class="field"><span>Météo</span><select id="wxSel"><option value="auto">Changeante</option><option value="clair">☀️ Clair</option><option value="voile">🌤 Voilé</option><option value="nuageux">☁️ Nuageux</option><option value="pluie">🌧 Pluie</option><option value="orage">⛈ Orage</option><option value="neige">🌨 Neige</option><option value="brouillard">🌫 Brouillard</option></select></label>
     </details>
     <details data-k="son"><summary>Son</summary>
       <label class="row"><span>Ambiance</span><input id="volAmb" type="range" min="0" max="1" step="0.05" value="0.15"><span id="volAmbv">15 %</span></label>
+      <label class="row"><span>Vent</span><input id="volWind" type="range" min="0" max="1" step="0.05" value="0.25"><span id="volWindv">25 %</span></label>
       <label class="row"><span>Musique</span><input id="volMus" type="range" min="0" max="1" step="0.05" value="0.6"><span id="volMusv">60 %</span></label>
     </details>
     <details data-k="lumiere"><summary>Lumière</summary><div class="sliders" id="sl-light"></div></details>
-    <details data-k="rendu"><summary>Rendu</summary><div class="sliders" id="sl-render"></div></details>
+    <details data-k="rendu"><summary>Rendu</summary><div class="sliders" id="sl-render"></div>
+      <label class="field"><span>Qualité</span><select id="qualSel"><option value="auto">Automatique</option><option value="haute">Haute</option><option value="moyenne">Moyenne</option><option value="basse">Basse</option></select></label></details>
     <details data-k="monde"><summary>Monde</summary>
       <label class="field"><span>Personnage</span><select id="charSel"></select></label>
       <label class="field"><span>Aller à</span><select id="goBiome"><option value="">un biome…</option></select></label>
-      <div class="tools"><button id="world">Nouveau monde</button><a class="link" href="assets.html">Assets →</a></div>
+      <div class="tools"><button id="world">Nouveau monde</button><button id="share" title="L’adresse garde l’endroit, l’heure, le style, la saison et la météo">🔗 Copier le lien</button><a class="link" href="assets.html">Assets →</a></div>
     </details>
     <details data-k="aide"><summary>Commandes</summary>
-      <div class="hint">ZQSD / flèches : marcher · Maj : courir · Espace : sauter · clic : aller · glisser : tourner / incliner la caméra · A/E tourner · R/F incliner · molette ou pincer : zoom · V : vue subjective (glisser pour regarder, molette : champ de vision) · Entrée devant un chalet : entrer (lit : dormir) · B : balade · M : son · Entrée : monter dans un voilier / débarquer (ou fonce vers le rivage) · clic sur la carte : s’y rendre</div>
+      <div class="hint">Flèches : marcher · Maj : courir · Espace : sauter · clic : aller · glisser : tourner / incliner la caméra · Q/D : tourner la caméra · Z/S : l’incliner · H : mode zen · molette ou pincer : zoom · V : vue subjective (glisser pour regarder, molette : champ de vision) · Entrée devant un chalet : entrer (lit : dormir) · B : balade · M : son · Entrée : monter dans un voilier / débarquer (ou fonce vers le rivage) · clic sur la carte : s’y rendre</div>
     </details>
   </div>
 </div>
@@ -128,6 +140,7 @@
 <canvas id="minimap" width="170" height="170" title="Ouvrir la carte"></canvas>
 <div id="bigmap"><div class="bigwrap"><canvas id="bigcv" width="640" height="640"></canvas><p>Double-clic sur un endroit pour s’y rendre · Échap pour fermer</p></div></div>
 <div id="biome"></div>
+<div id="wxLabel"></div>
 <button id="boatBtn" style="display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font-size:14px;padding:8px 16px;background:rgba(18,24,16,.8)">⛵ Monter à bord (Entrée)</button>
 <button id="homeBtn" style="display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font-size:14px;padding:8px 16px;background:rgba(18,24,16,.8)">🚪 Entrer</button>
 <div id="sleepUI"><div class="card">
@@ -139,7 +152,8 @@
 <div id="sleepFade"><div>💤<b>--:--</b></div></div>
 <button id="jumpBtn" style="display:none;position:fixed;right:16px;bottom:28px;width:62px;height:62px;border-radius:50%;font-size:13px;background:rgba(18,24,16,.75)">Saut</button>
 <div id="fps"></div>
+<button id="zenExit" title="Quitter le mode zen (Échap)">✕</button>
 <div id="loading">GÉNÉRATION…</div>
-<script type="module" src="main.js?v=42"></script>
+<script type="module" src="main.js?v=43"></script>
 </body>
 </html>
