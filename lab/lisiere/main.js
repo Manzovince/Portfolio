@@ -6621,8 +6621,10 @@ function strollCamera(dt, dir) {
 }
 function updatePlayer(dt) {
   // caméra : Q / D (ou A / E) tournent autour du personnage, Z / S (ou R / F) l'inclinent — touches physiques, donc ZQSD en AZERTY, WASD en QWERTY
-  if (keys.has('KeyQ') || keys.has('KeyA')) camYawT += dt * 1.6;
-  if (keys.has('KeyE') || keys.has('KeyD')) camYawT -= dt * 1.6;
+  if (keys.has('KeyA')) camYawT += dt * 1.6;
+  if (keys.has('KeyD')) camYawT -= dt * 1.6;
+  const zk = (keys.has('KeyQ') ? 1 : 0) - (keys.has('KeyE') ? 1 : 0);   // A / E (AZERTY) : dézoomer / zoomer
+  if (zk) { if (pov) povFov = clamp(povFov * (1 + zk * dt * 0.8), 38, 85); else camDistT = clamp(camDistT * (1 + zk * dt * 0.9), 18, 75); }
   const up = keys.has('KeyR') || keys.has('KeyS'), down = keys.has('KeyF') || keys.has('KeyW');
   if (pov && (keys.has('KeyW') || keys.has('KeyS'))) povPitchT = clamp(povPitchT + (keys.has('KeyW') ? 1 : -1) * dt * 0.9, -1.2, 1.2);   // vue subjective : Z lève le regard
   else if (up || down) { const sg = up ? 1 : -1; if (pov) povPitchT = clamp(povPitchT + sg * dt * 0.9, -1.2, 1.2); else camPitchT = clamp(camPitchT + sg * dt * 0.8, 0.18, 1.45); }
