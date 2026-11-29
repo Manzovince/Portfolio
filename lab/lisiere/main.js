@@ -2760,6 +2760,7 @@ const CHARS = [
   { id: 'voyageur', name: 'Voyageur à l’écharpe' },
   { id: 'renard', name: 'Renard à l’écharpe' },
   { id: 'menthe', name: 'Menthe au chapeau de paille' },
+  { id: 'rando', name: 'Randonneur au sac à dos' },
 ];
 // ── Low poly à facettes : sommets décalés selon leur position (les sommets partagés bougent ensemble, pas de trous)
 const lpMat = (hex) => patch(new THREE.MeshLambertMaterial({ color: hex, flatShading: true }), { reveal: false, weather: false });
@@ -2961,59 +2962,103 @@ function makeCharacter(id) {
       head.rotation.y = ctl.look !== null ? head.rotation.y + (ctl.look - head.rotation.y) * 0.08 : ctl.sleep > 0 ? head.rotation.y * 0.95 : Math.sin(t * 0.45) * 0.28 * (Math.sin(t * 0.17) > 0.3 ? 1 : 0.15);
       head.rotation.x = ctl.sleep * (0.4 + Math.sin(t * 1.1) * 0.05);
     });
-  } else if (id === 'menthe') {
-    // petit bonhomme low poly vert d'eau : grosse tête ronde à facettes, yeux noirs, bouche-trait,
-    // chapeau de paille à bord effrangé, foulard rouge à rayures blanches noué devant, bras courts, jambes droites
-    const skin = lpMat('#a9d6c6'), dark = lpMat('#1f2224'), straw = lpMat('#d9b366'), strawD = lpMat('#c69a4e'), ribbon = lpMat('#c98d72');
+  } else if (id === 'menthe' || id === 'rando') {
+    // petits bonshommes low poly : grosse tête ronde à facettes, yeux noirs, bouche-trait, bras courts, jambes droites.
+    // menthe : vert d'eau, chapeau de paille effrangé, foulard rouge rayé blanc noué devant.
+    // rando : vert mousse, bob kaki, écharpe orange à chevrons jaunes et franges, sac à dos brun à rabat rouge + tapis roulé.
+    const RD = id === 'rando';
+    group.scale.setScalar(1.18);
+    const skin = lpMat(RD ? '#5d8a3c' : '#a9d6c6'), dark = lpMat('#1f2224');
     const scarfM = lpMat('#ffffff'); scarfM.vertexColors = true;
-    const stripes = (geo, f) => {   // rayures rouges / blanches en couleurs de sommets, par triangle (géométrie non indexée)
+    const [cA, cB] = RD ? ['#d8602a', '#e9a93c'] : ['#c93a2e', '#f1e6dc'];
+    const stripes = (geo, f) => {   // motif bicolore en couleurs de sommets, par triangle (géométrie non indexée)
       geo = geo.index ? geo.toNonIndexed() : geo; const p = geo.attributes.position, c = new Float32Array(p.count * 3);
-      const R = new THREE.Color('#c93a2e'), W = new THREE.Color('#f1e6dc');
+      const A = new THREE.Color(cA), B = new THREE.Color(cB);
       for (let i = 0; i < p.count; i += 3) {
         const cx = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, cy = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, cz = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
-        const col = f(cx, cy, cz) ? W : R; for (let k = 0; k < 3; k++) col.toArray(c, (i + k) * 3);
+        const col = f(cx, cy, cz) ? B : A; for (let k = 0; k < 3; k++) col.toArray(c, (i + k) * 3);
       }
       geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo;
     };
     const body = new THREE.Group(); body.position.y = 0.2; group.add(body);
     rigAt = [body, 0.06, 0.2, -0.22, 0.85];
     // torse : capsule tronquée à 7 côtés, un peu plus large en bas
-    add(lpJitter(lathe([[0, -0.02], [0.105, -0.01], [0.12, 0.06], [0.11, 0.16], [0.085, 0.24], [0, 0.26]], 7), 0.006, 3), skin, 0, 0, 0, body);
-    // foulard : col torique rayé, triangle pointant vers le bas devant, nœud et deux petits pans
+    add(lpJitter(lathe([[0, -0.02], [0.105, -0.01], [0.12, 0.06], [0.11, 0.16], [0.085, 0.24], [0, 0.26]], 7), 0.006, RD ? 4 : 3), skin, 0, 0, 0, body);
     const scarf = new THREE.Group(); scarf.position.set(0, 0.235, 0); body.add(scarf);
-    add(stripes(new THREE.TorusGeometry(0.085, 0.032, 5, 12).rotateX(Math.PI / 2).scale(1, 0.8, 1), (x, y, z) => Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI * 2) * 12) % 3 === 0), scarfM, 0, 0, 0, scarf);
-    add(stripes(new THREE.ConeGeometry(0.07, 0.11, 3, 1).rotateZ(Math.PI).scale(1.2, 1, 0.35), (x, y) => Math.floor((y + 0.06) / 0.035) % 2 === 1), scarfM, 0, -0.06, -0.075, scarf);
-    add(new THREE.IcosahedronGeometry(0.03, 0).scale(1.2, 0.9, 0.8), lpMat('#c93a2e'), 0, -0.005, -0.095, scarf);
-    const knotTails = [];
-    for (const sx of [-1, 1]) {
-      const tl = new THREE.Group(); tl.position.set(sx * 0.02, -0.01, -0.1); tl.rotation.z = sx * 0.7; scarf.add(tl);
-      add(stripes(new THREE.BoxGeometry(0.035, 0.08, 0.012, 1, 3, 1).translate(0, -0.04, 0), (x, y) => Math.floor(-y / 0.027) % 2 === 1), scarfM, 0, 0, 0, tl);
-      knotTails.push([tl, sx]);
+    const knotTails = [];   // [groupe, sens, inclinaison de repos]
+    if (RD) {
+      // écharpe épaisse : col orange à chevrons, un long pan qui pend devant à gauche, franges au bout
+      add(stripes(new THREE.TorusGeometry(0.088, 0.04, 5, 14).rotateX(Math.PI / 2).scale(1, 0.85, 1), (x, y, z) => { const a = (Math.atan2(z, x) + Math.PI) / (Math.PI * 2) * 14; return Math.floor(a + (y > 0 ? 0.5 : 0)) % 2 === 0 && Math.abs(y) < 0.03; }), scarfM, 0, 0, 0, scarf);
+      const tl = new THREE.Group(); tl.position.set(-0.055, -0.01, -0.1); tl.rotation.set(-0.12, 0, 0.12); scarf.add(tl);
+      add(stripes(new THREE.BoxGeometry(0.05, 0.16, 0.016, 2, 6, 1).translate(0, -0.08, 0), (x, y) => { const k = Math.floor(-y / 0.027); return k >= 1 && k <= 4 && Math.abs(((-y / 0.027) % 1) - 0.5 - x * 6) < 0.3; }), scarfM, 0, 0, 0, tl);
+      for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.009, 0.026, 0.01), lpMat(cA), -0.018 + k * 0.012, -0.172, 0, tl);
+      knotTails.push([tl, -1, 0.12]);
+    } else {
+      // foulard : col torique rayé, triangle pointant vers le bas devant, nœud et deux petits pans
+      add(stripes(new THREE.TorusGeometry(0.085, 0.032, 5, 12).rotateX(Math.PI / 2).scale(1, 0.8, 1), (x, y, z) => Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI * 2) * 12) % 3 === 0), scarfM, 0, 0, 0, scarf);
+      add(stripes(new THREE.ConeGeometry(0.07, 0.11, 3, 1).rotateZ(Math.PI).scale(1.2, 1, 0.35), (x, y) => Math.floor((y + 0.06) / 0.035) % 2 === 1), scarfM, 0, -0.06, -0.075, scarf);
+      add(new THREE.IcosahedronGeometry(0.03, 0).scale(1.2, 0.9, 0.8), lpMat(cA), 0, -0.005, -0.095, scarf);
+      for (const sx of [-1, 1]) {
+        const tl = new THREE.Group(); tl.position.set(sx * 0.02, -0.01, -0.1); tl.rotation.z = sx * 0.7; scarf.add(tl);
+        add(stripes(new THREE.BoxGeometry(0.035, 0.08, 0.012, 1, 3, 1).translate(0, -0.04, 0), (x, y) => Math.floor(-y / 0.027) % 2 === 1), scarfM, 0, 0, 0, tl);
+        knotTails.push([tl, sx, sx * 0.7]);
+      }
+    }
+    if (RD) {
+      // sac à dos : corps brun, rabat et poche rouges, boucles, bretelles, tapis de sol roulé dessus
+      const pack = new THREE.Group(); pack.position.set(0, 0.13, 0.13); pack.rotation.x = -0.08; body.add(pack);
+      const brown = lpMat('#7b4b2e'), red = lpMat('#b5432e'), tan = lpMat('#cdb071'), buckle = lpMat('#d8b45a');
+      add(lpJitter(new THREE.BoxGeometry(0.2, 0.22, 0.1, 2, 2, 1), 0.006, 21), brown, 0, 0, 0.02, pack);
+      add(lpJitter(new THREE.BoxGeometry(0.205, 0.08, 0.108, 2, 1, 1), 0.004, 22), red, 0, 0.085, 0.022, pack);   // rabat
+      add(new THREE.BoxGeometry(0.11, 0.07, 0.035), red, 0, -0.04, 0.085, pack);                                     // poche avant
+      add(new THREE.BoxGeometry(0.03, 0.015, 0.01), buckle, 0, -0.01, 0.105, pack);
+      for (const sx of [-1, 1]) {
+        add(new THREE.BoxGeometry(0.018, 0.11, 0.008), red, sx * 0.05, 0.05, 0.078, pack);                            // sangles du rabat
+        add(new THREE.BoxGeometry(0.04, 0.09, 0.05), brown, sx * 0.115, -0.03, 0.02, pack);                           // poches latérales
+        const st = add(new THREE.BoxGeometry(0.022, 0.2, 0.012), lpMat('#8a5a36'), sx * 0.07, 0.11, -0.115, body);    // bretelles devant
+        st.rotation.x = 0.12;
+        add(new THREE.BoxGeometry(0.022, 0.012, 0.24), lpMat('#8a5a36'), sx * 0.07, 0.215, 0.0, body);               // sur l'épaule
+      }
+      add(lpJitter(new THREE.CylinderGeometry(0.04, 0.04, 0.27, 7).rotateZ(Math.PI / 2), 0.004, 23), tan, 0, 0.145, 0.03, pack);   // tapis roulé
+      for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.043, 0.043, 0.014, 7).rotateZ(Math.PI / 2), red, sx * 0.075, 0.145, 0.03, pack);
+      knotTails.pack = pack;
     }
     // grosse tête à facettes
     const head = new THREE.Group(); head.position.set(0, 0.42, 0); body.add(head);
-    add(lpJitter(new THREE.IcosahedronGeometry(0.19, 1), 0.012, 5).scale(1.02, 0.97, 1), skin, 0, 0, 0, head);
+    add(lpJitter(new THREE.IcosahedronGeometry(0.19, 1), 0.012, RD ? 6 : 5).scale(1.02, 0.97, 1), skin, 0, 0, 0, head);
     for (const sx of [-1, 1]) {
       const ey = add(new THREE.IcosahedronGeometry(0.024, 0).scale(0.85, 1.15, 0.45), dark, sx * 0.075, 0.0, -0.172, head);
       ey.rotation.y = sx * 0.4; eyes.push(closed => { ey.scale.y = closed ? 0.18 : 1; });
     }
     add(new THREE.BoxGeometry(0.05, 0.007, 0.01), dark, 0, -0.055, -0.183, head);   // bouche-trait
-    // chapeau de paille : calotte basse à 8 pans, ruban rosé, large bord effrangé un peu tombant
-    const hat = new THREE.Group(); hat.position.set(0, 0.125, 0.01); hat.rotation.set(0.1, 0, -0.08); head.add(hat);
-    add(lpJitter(lathe([[0.135, 0], [0.13, 0.06], [0.105, 0.11], [0.05, 0.135], [0, 0.135]], 8), 0.006, 7), straw, 0, 0, 0, hat);
-    const brimG = (() => {   // anneau à bord dentelé, pente vers l'extérieur
-      const N = 40, pos = [], idx = [];
-      for (let i = 0; i < N; i++) {
-        const a = i / N * Math.PI * 2, ro = 0.29 + (i % 2 ? 0.02 : -0.012) + Math.sin(i * 2.3) * 0.008;
-        pos.push(Math.cos(a) * 0.13, 0.005, Math.sin(a) * 0.13, Math.cos(a) * 0.21, -0.012, Math.sin(a) * 0.21, Math.cos(a) * ro, -0.04 - (i % 2) * 0.006, Math.sin(a) * ro);
-      }
-      for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = i * 3, b = j * 3; idx.push(a, b, a + 1, b, b + 1, a + 1, a + 1, b + 1, a + 2, b + 1, b + 2, a + 2); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
-    })();
-    const strawB = lpMat('#d9b366'); strawB.side = THREE.DoubleSide;
-    add(brimG, strawB, 0, 0, 0, hat);
-    add(new THREE.CylinderGeometry(0.138, 0.138, 0.03, 8, 1, true), ribbon, 0, 0.018, 0, hat);
-    add(new THREE.TorusGeometry(0.215, 0.006, 3, 24).rotateX(Math.PI / 2), strawD, 0, -0.014, 0, hat);   // tressage du bord
+    const hat = new THREE.Group(); head.add(hat);
+    if (RD) {
+      // bob kaki : calotte haute à 8 pans aplatie dessus, bande plus sombre, bord tombant tout autour
+      const khaki = lpMat('#c3ad6c'), khakiD = lpMat('#93804a'), khakiB = lpMat('#c3ad6c'); khakiB.side = THREE.DoubleSide;
+      hat.position.set(0, 0.095, 0.0); hat.rotation.set(0.06, 0, -0.04);
+      add(lpJitter(lathe([[0.165, 0], [0.16, 0.08], [0.14, 0.15], [0.08, 0.18], [0, 0.185]], 8), 0.007, 31), khaki, 0, 0, 0, hat);
+      add(new THREE.CylinderGeometry(0.163, 0.166, 0.035, 8, 1, true), khakiD, 0, 0.025, 0, hat);
+      add(lpJitter(lathe([[0.16, 0.01], [0.215, -0.025], [0.27, -0.065]], 10), 0.005, 32), khakiB, 0, 0, 0, hat);
+    } else {
+      // chapeau de paille : calotte basse à 8 pans, ruban rosé, large bord effrangé un peu tombant
+      const straw = lpMat('#d9b366'), strawD = lpMat('#c69a4e'), ribbon = lpMat('#c98d72');
+      hat.position.set(0, 0.125, 0.01); hat.rotation.set(0.1, 0, -0.08);
+      add(lpJitter(lathe([[0.135, 0], [0.13, 0.06], [0.105, 0.11], [0.05, 0.135], [0, 0.135]], 8), 0.006, 7), straw, 0, 0, 0, hat);
+      const brimG = (() => {   // anneau à bord dentelé, pente vers l'extérieur
+        const N = 40, pos = [], idx = [];
+        for (let i = 0; i < N; i++) {
+          const a = i / N * Math.PI * 2, ro = 0.29 + (i % 2 ? 0.02 : -0.012) + Math.sin(i * 2.3) * 0.008;
+          pos.push(Math.cos(a) * 0.13, 0.005, Math.sin(a) * 0.13, Math.cos(a) * 0.21, -0.012, Math.sin(a) * 0.21, Math.cos(a) * ro, -0.04 - (i % 2) * 0.006, Math.sin(a) * ro);
+        }
+        for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = i * 3, b = j * 3; idx.push(a, b, a + 1, b, b + 1, a + 1, a + 1, b + 1, a + 2, b + 1, b + 2, a + 2); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+      })();
+      const strawB = lpMat('#d9b366'); strawB.side = THREE.DoubleSide;
+      add(brimG, strawB, 0, 0, 0, hat);
+      add(new THREE.CylinderGeometry(0.138, 0.138, 0.03, 8, 1, true), ribbon, 0, 0.018, 0, hat);
+      add(new THREE.TorusGeometry(0.215, 0.006, 3, 24).rotateX(Math.PI / 2), strawD, 0, -0.014, 0, hat);   // tressage du bord
+    }
+    const hatZ = hat.rotation.z;
     // bras courts qui pendent, légèrement écartés
     const arms = [];
     for (const sx of [-1, 1]) {
@@ -3040,8 +3085,9 @@ function makeCharacter(id) {
     };
     anims.push((t) => {
       const wind = U.uWind ? U.uWind.value : 0.5;
-      knotTails.forEach(([tl, sx], i) => { tl.rotation.x = -mvS * 0.5 + Math.sin(t * 3 + i * 1.4) * (0.08 + 0.1 * wind); tl.rotation.z = sx * 0.7 + Math.sin(t * 2.2 + i) * 0.06; });
-      hat.rotation.z = -0.08 + Math.sin(t * 1.3) * 0.02 * wind;
+      knotTails.forEach(([tl, sx, z0], i) => { tl.rotation.x = -mvS * 0.5 + Math.sin(t * 3 + i * 1.4) * (0.08 + 0.1 * wind); tl.rotation.z = z0 + Math.sin(t * 2.2 + i) * 0.06; });
+      if (knotTails.pack) knotTails.pack.rotation.x = -0.08 - mvS * 0.05 + Math.sin(t * 6) * 0.015 * mvS;   // le sac ballotte un peu
+      hat.rotation.z = hatZ + Math.sin(t * 1.3) * 0.02 * wind;
       head.rotation.z = Math.sin(t * 0.8) * 0.04;
       head.rotation.y = ctl.look !== null ? head.rotation.y + (ctl.look - head.rotation.y) * 0.08 : ctl.sleep > 0 ? head.rotation.y * 0.95 : Math.sin(t * 0.4) * 0.3 * (Math.sin(t * 0.21) > 0.3 ? 1 : 0.15);
       head.rotation.x = ctl.sleep * (0.35 + Math.sin(t * 1.1) * 0.05);
