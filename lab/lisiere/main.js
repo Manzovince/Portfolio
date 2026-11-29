@@ -2580,7 +2580,7 @@ function goToBiome(bi) {
   }
   teleport(bx, bz);
 }
-window.canopee = { markFind: (id, x, z) => MARKS[MI[id]].find(x, z), cw: (x, z) => Array.from(cwR(x, z)), get cells() { return cells; }, get homes() { return homes; }, get sleepS() { return sleepS; }, homeAt: (x, z) => homeAt(x, z), startSleep: (h, to) => startSleep(h, to), redraw: i => { if (!dirty.includes(i)) dirty.unshift(i); }, simFauna: (n = 100, dt = 0.05) => { let t = performance.now() / 1000; for (let i = 0; i < n; i++) { t += dt; updateFauna(dt, t); } return animals.length; }, spawnHere: (id) => { const g = new THREE.Group(); worldRoot.add(g); const p = player.position; for (let k = 0; k < 40; k++) { const x = p.x + R(-12, 12), z = p.z + R(-12, 12); if (habitatOk(FAUNA[id], x, z)) return spawnAnimal(id, x, z, g, 0).id; } return null; }, get animals() { return animals; }, get FAUNA() { return FAUNA; }, biomeAt: (x, z) => Object.fromEntries(BIOMES.map((b, i) => [b.id, +biomeW(x, z)[i].toFixed(2)])), get snd() { return SND; }, get mus() { return M2; }, musDiscover: () => musDiscover(), musTest: (id, pad) => { const P = { ...MUS[id], id }; const t = SND.ctx.currentTime + 0.05; if (pad && P.pad) padChord([0, 2, 4].map(k => degToMidi(P, k, -12)), t, 8, 0.12 * P.pad); if (P.drone) droneOn(P.root - 24, t, 8, 0.5); return musPhrase(P, t) - t; }, startActivity: k => { const w = waterAround(player.position.x, player.position.z); startActivity(k, { water: w }); }, get act() { return act; }, blocked: (x, z) => blocked(x, z), goToFeature: k => goToFeature(k), isletK: (x, z) => isletK(x, z), reefK: (x, z) => reefK(x, z), get fish() { return fishSchools; }, teleport: (x, z) => teleport(x, z), get marks() { return [...markCache.values()].filter(Boolean); }, get markSeen() { return markSeen; }, marksAround: (x, z) => marksAround(x, z), get camera() { return camera; }, get sail() { return sail; }, get boatMakers() { return BOAT_MAKERS; }, addBoat: b => { scene.add(b); boats.push(b); }, goToBiome, height: (x, z) => height(x, z), heightRaw: (x, z) => heightRaw(x, z, true), riverAt: (x, z) => riverAt(x, z), get bridges() { return bridges; }, renderer, scene, U, sun, get player() { return player; }, pathX: z => pathX(z), get PRESETS() { return PRESETS; }, setPlanche: on => setPlanche(on), get cur() { return cur; }, get chunks() { return chunks; },
+window.canopee = { renderCell: i => renderCell(i, performance.now() / 1000), markFind: (id, x, z) => MARKS[MI[id]].find(x, z), cw: (x, z) => Array.from(cwR(x, z)), get cells() { return cells; }, get homes() { return homes; }, get sleepS() { return sleepS; }, homeAt: (x, z) => homeAt(x, z), startSleep: (h, to) => startSleep(h, to), redraw: i => { if (!dirty.includes(i)) dirty.unshift(i); }, simFauna: (n = 100, dt = 0.05) => { let t = performance.now() / 1000; for (let i = 0; i < n; i++) { t += dt; updateFauna(dt, t); } return animals.length; }, spawnHere: (id) => { const g = new THREE.Group(); worldRoot.add(g); const p = player.position; for (let k = 0; k < 40; k++) { const x = p.x + R(-12, 12), z = p.z + R(-12, 12); if (habitatOk(FAUNA[id], x, z)) return spawnAnimal(id, x, z, g, 0).id; } return null; }, get animals() { return animals; }, get FAUNA() { return FAUNA; }, biomeAt: (x, z) => Object.fromEntries(BIOMES.map((b, i) => [b.id, +biomeW(x, z)[i].toFixed(2)])), get snd() { return SND; }, get mus() { return M2; }, musDiscover: () => musDiscover(), musTest: (id, pad) => { const P = { ...MUS[id], id }; const t = SND.ctx.currentTime + 0.05; if (pad && P.pad) padChord([0, 2, 4].map(k => degToMidi(P, k, -12)), t, 8, 0.12 * P.pad); if (P.drone) droneOn(P.root - 24, t, 8, 0.5); return musPhrase(P, t) - t; }, startActivity: k => { const w = waterAround(player.position.x, player.position.z); startActivity(k, { water: w }); }, get act() { return act; }, blocked: (x, z) => blocked(x, z), goToFeature: k => goToFeature(k), isletK: (x, z) => isletK(x, z), reefK: (x, z) => reefK(x, z), get fish() { return fishSchools; }, teleport: (x, z) => teleport(x, z), get marks() { return [...markCache.values()].filter(Boolean); }, get markSeen() { return markSeen; }, marksAround: (x, z) => marksAround(x, z), get camera() { return camera; }, get sail() { return sail; }, get boatMakers() { return BOAT_MAKERS; }, addBoat: b => { scene.add(b); boats.push(b); }, goToBiome, height: (x, z) => height(x, z), heightRaw: (x, z) => heightRaw(x, z, true), riverAt: (x, z) => riverAt(x, z), get bridges() { return bridges; }, renderer, scene, U, sun, get player() { return player; }, pathX: z => pathX(z), get PRESETS() { return PRESETS; }, setPlanche: on => setPlanche(on), get cur() { return cur; }, get chunks() { return chunks; },
   stats() { let n = 0, inst = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.isInstancedMesh) { inst += o.count; } } }); return { meshes: n, instances: inst, chunks: chunks.size }; } };
 // grande carte : un clic sur la mini-carte l'ouvre ; double-clic sur un endroit pour s'y rendre ; Échap ou clic à côté pour fermer
 const BIG = { S: 640, span: 720, G: 181, img: null, cx: 0, cz: 0, job: null, open: false };
@@ -2854,6 +2854,7 @@ function makeChalet(vi) {
 //  Intérieur des chalets : lit, table, coin lecture, petite cuisine (cuisinière à bois, évier, vaisselier)
 // ════════════════════════════════════════════════════════════════════
 function homeLayout(u) {   // positions (repère du chalet) et emprises au sol des meubles
+  if (u.layout) return u.layout(u);   // constructions de la 2e série : chacune fournit son plan
   const ix = u.W / 2 - u.t, iz = u.D / 2 - u.t, F = u.B;
   if (u.kind === 'cabin') {   // cabane : lit sous la fenêtre de droite, âtre et plan de travail à gauche, table sous la fenêtre de façade
     const bed = { x: ix - 0.47, z: iz - 0.96, w: 0.94, d: 1.92 }, hearth = { x: -u.W * 0.28, z: u.D * 0.25 };
@@ -2970,7 +2971,7 @@ function* interiorGen(h) {
   if (h.built) return; h.built = true;
   const u = h.g.userData, L = h.L, F = L.F, ix = L.ix, iz = L.iz, ig = new THREE.Group(); h.g.add(ig); h.ig = ig;
   let k = Kit(); const R0 = { get k() { return k; }, flush: () => { k.build(ig); k = Kit(); } };
-  if (u.kind === 'cabin') { yield* cabinInteriorGen(h, R0, ig); R0.flush(); ig.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); return; }
+  if (u.kind === 'cabin' || u.interior) { yield* (u.interior ? u.interior(h, R0, ig) : cabinInteriorGen(h, R0, ig)); R0.flush(); ig.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); return; }
   const wood = cMat('furn', '#9a6a40'), woodD = cMat('furnD', '#6a4528'), woodL = cMat('furnL', '#c79a68'), linen = cMat('linen', '#f1e9d8');
   const iron = cMat('iron', '#2e2c2a'), cer = cMat('ceramic', '#e9e3d6'), copper = cMat('copper', '#c0703e'), stoneM = cMat('stone', '#a49c8c', { proc: 'stone' });
   const red = cMat('quiltR', '#b3423a'), mus = cMat('quiltY', '#dcae4c'), blue = cMat('blueF', '#4f6f92'), green = cMat('greenF', '#5d8a4c');
@@ -3096,16 +3097,26 @@ function setHouseView(h, on, camX, camZ) {
   if (on !== h.ghost) { h.ghost = on; h.u.roof.traverse(o => { if (o.isMesh) { if (on) { o.userData.mat0 = o.material; o.material = ghostMat; } else if (o.userData.mat0) { o.material = o.userData.mat0; o.userData.mat0 = null; } } }); }
   let cut = '';
   if (on) { const [cx, cz] = homeLocal(h, camX, camZ), l = Math.hypot(cx, cz) || 1; if (-cz / l > 0.3) cut += 'f'; if (cz / l > 0.3) cut += 'b'; if (-cx / l > 0.3) cut += 'l'; if (cx / l > 0.3) cut += 'r'; }
-  if (cut !== (h.cut || '')) { h.cut = cut; for (const o of h.g.children) { const sd = o.userData.side; if (!sd) continue; const off = cut.includes(sd); o.traverse(m => { if (!m.isMesh) return; if (off && !m.userData.mat0) { m.userData.mat0 = m.material; m.material = ghostMat; } else if (!off && m.userData.mat0) { m.material = m.userData.mat0; m.userData.mat0 = null; } }); } }
+  if (cut !== (h.cut || '')) { h.cut = cut; for (const o of h.g.children) { const sd = o.userData.side; if (!sd) continue; const off = sd === 'all' ? !!cut : cut.includes(sd); o.traverse(m => { if (!m.isMesh) return; if (off && !m.userData.mat0) { m.userData.mat0 = m.material; m.material = ghostMat; } else if (!off && m.userData.mat0) { m.material = m.userData.mat0; m.userData.mat0 = null; } }); } }   // 'all' : paroi ronde (yourte), effacée d'un bloc
 }
 function makeHomeRec(c, g, ck) { const u = g.userData; return { x: c.x, z: c.z, y: c.y, ry: c.ry, cs: Math.cos(c.ry), sn: Math.sin(c.ry), g, ck, L: homeLayout(u), u, built: false, doorK: 0, ghost: false }; }
 function registerHome(c, g, ck) {
   const h = makeHomeRec(c, g, ck); homes.push(h); return h;
 }
+// pour un élément remarquable : la maison peut être un sous-groupe décalé (cabane sur pilotis au bout de sa passerelle)
+function homeFromMark(m, g, ck, rec = makeHomeRec) {
+  const hg = g.userData.homeG || g, o = hg === g ? [0, 0] : [hg.position.x, hg.position.z], cs = Math.cos(m.ry), sn = Math.sin(m.ry);
+  return rec({ x: m.x + o[0] * cs + o[1] * sn, z: m.z - o[0] * sn + o[1] * cs, y: m.y + (hg === g ? 0 : hg.position.y), ry: m.ry }, hg, ck);
+}
 const homeLocal = (h, x, z) => { const dx = x - h.x, dz = z - h.z; return [dx * h.cs - dz * h.sn, dx * h.sn + dz * h.cs]; };
 const homeWorld = (h, lx, lz) => [h.x + lx * h.cs + lz * h.sn, h.z - lx * h.sn + lz * h.cs];
 function homeBlocked(h, lx, lz) {
   const u = h.u, hw = u.W / 2, hd = u.D / 2, pr = 0.22;
+  if (u.round) {   // paroi circulaire (yourte)
+    const r = Math.hypot(lx, lz); if (r > u.R + 0.42) return false;
+    if (r < u.R - u.t - pr) { for (const f of h.L.furn) if (lx > f[0] - pr && lx < f[2] + pr && lz > f[1] - pr && lz < f[3] + pr) return true; return false; }
+    return !(Math.abs(lx - u.dX) < u.DW / 2 - pr && lz < 0);
+  }
   if (Math.abs(lx) > hw + 0.42 || Math.abs(lz) > hd + 0.42) return false;
   if (Math.abs(lx) < hw - u.t - pr && Math.abs(lz) < hd - u.t - pr) { for (const f of h.L.furn) if (lx > f[0] - pr && lx < f[2] + pr && lz > f[1] - pr && lz < f[3] + pr) return true; return false; }
   return !(Math.abs(lx - u.dX) < u.DW / 2 - pr && lz < 0);   // l'embrasure de la porte
@@ -3114,7 +3125,7 @@ function homeAt(x, z) {   // chalet dont on occupe la pièce (ou le seuil), et h
   for (const h of homes) {
     if (Math.abs(x - h.x) > 6 || Math.abs(z - h.z) > 6) continue;
     const [lx, lz] = homeLocal(h, x, z), u = h.u, hw = u.W / 2, hd = u.D / 2, fy = h.y + u.B + 0.045;
-    if (Math.abs(lx) < hw - u.t && Math.abs(lz) < hd - u.t) return { h, y: fy, inside: true, lx, lz };
+    if (u.round ? Math.hypot(lx, lz) < u.R - u.t : Math.abs(lx) < hw - u.t && Math.abs(lz) < hd - u.t) return { h, y: fy, inside: true, lx, lz };
     if (u.porch && lx > u.porch[0] && lx < u.porch[2] && lz > u.porch[1] && lz < u.porch[3] + 0.02) return { h, y: fy, inside: false, lx, lz };   // plancher de l'auvent
     if (Math.abs(lx - u.dX) < 0.75 && lz < hd && lz > -hd - 1.15) return { h, y: lz > -hd - 0.1 ? fy : null, ramp: smooth(-hd - 1.15, -hd - 0.1, lz), fy, inside: false, lx, lz };
   }
@@ -3125,13 +3136,13 @@ function homeAction() {   // ce que propose le bouton : entrer, dormir, sortir
   if (sail.boat || sleepS) return null;
   const p = player.position, at = homeAt(p.x, p.z);
   if (at && at.inside) {
-    const s = at.h.L.sleepAt; if (Math.hypot(at.lx - s.x, at.lz - s.z) < 1.0) return { kind: 'sleep', h: at.h, label: '🛏 Dormir (Entrée)' };
+    const s = at.h.L.sleepAt; if (s && Math.hypot(at.lx - s.x, at.lz - s.z) < 1.0) return { kind: 'sleep', h: at.h, label: at.h.L.bed.hammock ? '🛏 Dormir dans le hamac (Entrée)' : '🛏 Dormir (Entrée)' };
     return { kind: 'out', h: at.h, label: '🚪 Sortir (Entrée)' };
   }
   for (const h of homes) {
     if (Math.abs(p.x - h.x) > 7 || Math.abs(p.z - h.z) > 7) continue;
     const [fx, fz] = homeWorld(h, h.u.dX, -h.u.D / 2 - 0.9);
-    if (Math.hypot(p.x - fx, p.z - fz) < 2.4) return { kind: 'in', h, label: h.u.kind === 'cabin' ? '🚪 Entrer dans la cabane (Entrée)' : '🚪 Entrer dans le chalet (Entrée)' };
+    if (Math.hypot(p.x - fx, p.z - fz) < 2.4) return { kind: 'in', h, label: `🚪 Entrer dans ${h.u.label || (h.u.kind === 'cabin' ? 'la cabane' : 'le chalet')} (Entrée)` };
   }
   return null;
 }
@@ -3160,7 +3171,7 @@ function updateHomes(dt) {
     if (d < bd) { bd = d; best = h; }
     // porte : s'ouvre quand on approche (dedans ou dehors)
     const [dx, dz] = homeWorld(h, h.u.dX, -h.u.D / 2), dd = Math.hypot(p.x - dx, p.z - dz), tk = dd < 2.3 ? 1 : 0;
-    const op = h.u.doorOpen ?? -1.45; if (h.doorK !== tk || h.u.door.rotation.y !== op * h.doorK) { h.doorK += (tk - h.doorK) * Math.min(1, dt * 5); if (Math.abs(tk - h.doorK) < 0.002) h.doorK = tk; h.u.door.rotation.y = op * h.doorK; }
+    if (h.doorK !== tk) { h.doorK += (tk - h.doorK) * Math.min(1, dt * 5); if (Math.abs(tk - h.doorK) < 0.002) h.doorK = tk; const d = h.u.door; if (h.u.doorSlide) d.position.x = d.userData.x0 + h.u.doorSlide * h.doorK; else d.rotation.y = (h.u.doorOpen ?? -1.45) * h.doorK; }   // battant ou porte coulissante (grange)
     setHouseView(h, h === homeIn && povK < 0.5, camera.position.x, camera.position.z);   // sauf en vue subjective
     if (h.clock && d < 12) { const hr = cycle.on ? cycle.hour : 9 + ((performance.now() / 60000) % 1); h.clock.hr.rotation.z = -(hr % 12) / 12 * Math.PI * 2; h.clock.mn.rotation.z = -(hr % 1) * Math.PI * 2; }
   }
@@ -3193,7 +3204,7 @@ function startSleep(h, to) {
   sleepS = { h, t: 0, phase: 'lie', from, dh, to };
   const L = h.L, [x, z] = homeWorld(h, L.bed.x, L.bed.z - L.bed.d / 2 + 0.28);
   sleepS.back = player.position.clone();
-  player.position.set(x, h.y + h.u.B + 0.6, z); player.rotation.y = h.ry; player.userData.gy = player.position.y;
+  player.position.set(x, h.y + h.u.B + (L.bed.top ?? 0.6), z); player.rotation.y = h.ry; player.userData.gy = player.position.y;
   const ch = player.userData.char; ch.group.rotation.set(Math.PI / 2, 0, 0); ch.group.position.set(0, 0.16, 0); ch.setEyes?.(true); ch.sleep?.(1);
   if (cycle.real) { cycle.real = false; try { localStorage.setItem('lisiere.realtime', '0'); } catch (e) {} }
   cycle.on = true; syncDay(true);
@@ -3802,7 +3813,7 @@ const MARKS = [
       const r = ring(x, z, 2.6, 10); if (r.mx - r.mn > 0.7) return null;
       return { score: wood + treesAt(x, z, w) - (r.mx - r.mn), y: r.mn };
     } },
-  { id: 'refuge', name: 'Refuge de montagne', G: 6, p: 0.7, tries: 140, nv: 2, sep: 50, cr: 6, fr: 3, find(x, z) {
+  { id: 'refuge', name: 'Refuge de montagne', G: 6, p: 0.7, tries: 140, nv: 2, sep: 50, cr: 6, fr: 3.4, find(x, z) {
       const h = hR(x, z); if (h < TREELINE - 1.5 || h > SNOWLINE - 0.5) return null;
       if (nearRiver(x, z, 8)) return null;
       const r = ring(x, z, 3.2, 10); if (r.mx - r.mn > 0.9) return null;
@@ -3815,7 +3826,7 @@ const MARKS = [
       let best = null; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, q = riverAt(x + Math.cos(a) * 6, z + Math.sin(a) * 6); const d = q ? q.d - q.w : 99; if (!best || d < best.d) best = { d, a }; }
       return { score: -Math.abs(rv.d - rv.w - 3.6) - (r.mx - r.mn), y: r.avg, ry: Math.atan2(-Math.sin(best.a), Math.cos(best.a)) };   // la roue (+x) du côté de la rivière
     } },
-  { id: 'ferme', name: 'Ferme', G: 6, p: 0.75, tries: 140, nv: 2, sep: 55, cr: 9, fr: 0, find(x, z) {
+  { id: 'ferme', name: 'Ferme', G: 6, p: 0.75, tries: 140, nv: 2, sep: 55, cr: 9, fr: 5.0, find(x, z) {
       if (pathDist(x, z) < 11 || nearRiver(x, z, 10)) return null;
       const w = cwR(x, z), open = w[BI.prairie] + w[BI.alpage] * 0.8 + w[BI.clairiere] * 0.7 + w[BI.lande] * 0.3; if (open < 0.45) return null;
       const h = hR(x, z); if (h < WL + 1.2 || h > TREELINE) return null;
@@ -3856,14 +3867,14 @@ const MARKS = [
       const r = ring(x, z, 3.4, 10); if (r.mx - r.mn > 0.5) return null;
       return { score: dry - (r.mx - r.mn) * 2, y: r.avg };
     } },
-  { id: 'pagode', name: 'Pagode', G: 5, p: 0.8, tries: 140, nv: 2, sep: 45, cr: 7, fr: 0, find(x, z) {
+  { id: 'pagode', name: 'Pagode', G: 5, p: 0.8, tries: 140, nv: 2, sep: 45, cr: 7, fr: 3.7, find(x, z) {
       if (pathDist(x, z) < 7 || nearRiver(x, z, 8)) return null;
       const w = cwR(x, z); if (w[BI.bambou] < 0.4) return null;
       const h = hR(x, z); if (h < WL + 1 || h > TREELINE) return null;
       const r = ring(x, z, 4.5, 12); if (r.mx - r.mn > 0.7) return null;
       return { score: w[BI.bambou] - (r.mx - r.mn) * 2, y: r.avg };
     } },
-  { id: 'yourte', name: 'Yourte', G: 5, p: 0.75, tries: 140, nv: 2, sep: 40, cr: 5.5, fr: 3.4, find(x, z) {
+  { id: 'yourte', name: 'Yourte', G: 5, p: 0.75, tries: 140, nv: 2, sep: 40, cr: 5.5, fr: 3.0, find(x, z) {
       if (pathDist(x, z) < 6 || nearRiver(x, z, 6)) return null;
       const w = cwR(x, z), st = w[BI.steppe] + w[BI.alpage] * 0.4; if (st < 0.4) return null;
       const h = hR(x, z); if (h < WL + 1 || h > SNOWLINE - 2) return null;
@@ -3955,7 +3966,11 @@ function placeMarks(ch) {   // appelé par populateChunk
     const g = buildMark(m); ch.group.add(g);
     const c = Math.cos(m.ry), s = Math.sin(m.ry);
     for (const [a, b, r] of g.userData.cols || []) addCollider(ch, m.x + a * c + b * s, m.z - a * s + b * c, r);
-    if (g.userData.kind === 'cabin') registerHome({ x: m.x, z: m.z, y: m.y, ry: m.ry }, g, ch.key);
+    if (g.userData.kind === 'cabin' || g.userData.home) homeFromMark(m, g, ch.key, registerHome);
+    if (g.userData.deck) for (const [z0, z1, hw] of g.userData.deck) {   // passerelle et plate-forme praticables
+      const dir = V(s, 0, c), a = V(m.x, 0, m.z).addScaledVector(dir, z0), L = z1 - z0, dy = g.userData.deckY;
+      bridges.push({ a, b: a.clone().addScaledVector(dir, L), dir, side: V(dir.z, 0, -dir.x), half: L / 2, deckY: () => m.y + dy, ck: ch.key, norail: true, hw });
+    }
     if (g.userData.chimney) { addSmoke(g); ch.smoke = (ch.smoke || []).concat([smokes[smokes.length - 1]]); }
     if (g.userData.beam) beacons.push({ o: g.userData.beam, ck: ch.key });
     if (g.userData.sails) mills.push({ o: g.userData.sails, ck: ch.key });
@@ -4340,36 +4355,6 @@ function makeTreehouse(vi = 0) {
   return g;
 }
 
-// ── 2. Refuge de montagne : murs de moellons, toit de lauzes bas, grosse cheminée, volets, bois rangé, abreuvoir
-function makeRefuge(vi = 0) {
-  const g = new THREE.Group(), k = Kit(), M = CM();
-  const W = 4.8, D = 4.0, WH = 2.3, B = 0.25, T = B + WH, RISE = 1.0;
-  const lauze = cMat('lauze', '#6e6c68', { proc: 'shingles' }), shut = cMat('plank', ['#b3423a', '#3f6a4a'][vi % 2], { proc: 'plank' }), white = cMat('white', '#efe8da');
-  k.box(M.stone, W + 0.3, 1.2, D + 0.3, 0, B - 0.6, 0);
-  k.box(M.stone, W, WH, D, 0, B + WH / 2, 0);
-  gableWall(k, M.stone, W, D, T, RISE);   // pignons dans la longueur : faîtage le long de z
-  gableRoof(k, lauze, M.stone, W, D, T, RISE, 0.45, 0.2);
-  for (let i = 0; i < 10; i++) stoneAt(k, 'round', false, R(-1.8, 1.8), T + 0.5, R(-1.6, 1.6), R(0.15, 0.25), 0.1, R(0.15, 0.25));   // pierres de lestage
-  // cheminée massive sur le pignon arrière
-  const ch = T + RISE + 0.9; k.box(M.stone, 0.8, ch, 0.7, 0, ch / 2, D / 2 - 0.2); k.box(lauze, 0.95, 0.08, 0.85, 0, ch + 0.06, D / 2 - 0.2);
-  // porte et fenêtres à volets
-  k.box(M.dark, 0.9, 1.75, 0.08, -0.9, B + 0.88, -D / 2 - 0.02); k.box(white, 1.05, 0.1, 0.12, -0.9, B + 1.8, -D / 2 - 0.03);
-  const win = (x, z, ry) => { const s = Math.sin(ry), c = Math.cos(ry); k.box(winMat, 0.55, 0.6, 0.06, x, B + 1.3, z, ry); for (const sg of [-1, 1]) k.box(shut, 0.3, 0.66, 0.05, x + c * sg * 0.45 - s * 0.03, B + 1.3, z - s * sg * 0.45 - c * 0.03, ry); };
-  win(0.9, -D / 2 - 0.03, 0); win(W / 2 + 0.03, 0.4, -Math.PI / 2); win(-W / 2 - 0.03, 0.4, Math.PI / 2);
-  // panneau « Refuge », banc, bois sous l'avant-toit, abreuvoir de bois, piolets
-  k.box(M.plank, 1.0, 0.3, 0.05, 0.9, B + 2.05, -D / 2 - 0.05); k.box(white, 0.8, 0.06, 0.06, 0.9, B + 2.05, -D / 2 - 0.08);
-  k.box(M.dark, 1.3, 0.08, 0.35, 0.9, B + 0.42, -D / 2 - 0.45); for (const x of [0.4, 1.4]) k.box(M.dark, 0.08, 0.42, 0.3, x, B + 0.2, -D / 2 - 0.45);
-  const logG = new THREE.CylinderGeometry(0.1, 0.1, 0.9, 7).rotateX(Math.PI / 2), wp = cMat('woodpile', '#8a6240');
-  for (let r = 0; r < 4; r++) for (let q = 0; q < 6 - r; q++) k.put(wp, logG, W / 2 + 0.28, 0.12 + r * 0.19, -1.2 + (q - (5 - r) / 2) * 0.21);
-  k.box(M.dark, 1.4, 0.4, 0.5, -W / 2 - 0.8, 0.2, -0.9); k.box(cMat('waterB', '#5a8aa0'), 1.25, 0.02, 0.36, -W / 2 - 0.8, 0.39, -0.9);
-  k.rod(M.dark, V(-W / 2 - 0.8, 0.4, -1.1), V(-W / 2 - 0.8, 1.2, -1.1), 0.03); k.rod(M.iron, V(-W / 2 - 0.8, 1.2, -1.1), V(-W / 2 - 0.8, 1.15, -0.85), 0.02);   // fontaine
-  for (const [x, a] of [[-1.7, 0.25], [-1.5, 0.35]]) { k.rod(M.dark, V(x, 0.02, -D / 2 - 0.25), V(x - 0.1, 1.0, -D / 2 - 0.04), 0.022); k.box(M.iron, 0.04, 0.05, 0.3, x - 0.1, 1.02, -D / 2 - 0.08, 0, 0, a); }
-  k.build(g);
-  g.userData.chimney = new THREE.Vector3(0, ch + 0.2, D / 2 - 0.2);
-  g.userData.cols = [[0, 0, 2.3], [-1.4, 0, 1.7], [1.4, 0, 1.7], [-W / 2 - 0.8, -0.9, 0.6]];
-  return g;
-}
-
 // ── 3. Moulin à eau : rez de pierre, étage à colombages, roue à aubes côté +x (face à la rivière), bief en bois
 function makeWaterMill(vi = 0) {
   const g = new THREE.Group(), k = Kit(), M = CM();
@@ -4405,45 +4390,6 @@ function makeWaterMill(vi = 0) {
   return g;
 }
 
-// ── 4. Ferme : grange rouge à toit à la Mansart, meule de foin, balles rondes, enclos, charrette, abreuvoir
-function makeFarm(vi = 0) {
-  const g = new THREE.Group(), k = Kit(), M = CM();
-  const red = cMat('plank', ['#9e3b2e', '#8a5a3a'][vi % 2], { proc: 'plank' }), white = cMat('white', '#efe8da'), roofM = cMat('shingles', '#5a5450', { proc: 'shingles' });
-  const W = 5.2, D = 7.0, WH = 3.0, B = 0.2, T = B + WH;
-  k.box(M.stone, W + 0.2, 0.6, D + 0.2, 0, B - 0.3, 0);
-  k.box(red, W, WH, D, 0, B + WH / 2, 0);
-  // toit à la Mansart : brisis raide, terrasson doux ; pignons assortis
-  const bx = W / 2, by = 1.5, tx = 1.1, ty = 1.0;   // demi-largeurs/hauteurs
-  const sh = new THREE.Shape(); sh.moveTo(-bx, 0); sh.lineTo(bx, 0); sh.lineTo(tx, by); sh.lineTo(0, by + ty); sh.lineTo(-tx, by); sh.closePath();
-  k.put(red, new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false }), 0, T, -D / 2);
-  for (const sx of [-1, 1]) {
-    const a1 = Math.atan2(by, bx - tx), L1 = Math.hypot(by, bx - tx) + 0.35, a2 = Math.atan2(ty, tx), L2 = Math.hypot(ty, tx) + 0.15;
-    k.box(roofM, L1, 0.14, D + 0.7, sx * (bx + tx) / 2 + sx * 0.08, T + by / 2, 0, 0, 0, -sx * a1);
-    k.box(roofM, L2, 0.14, D + 0.7, sx * tx / 2, T + by + ty / 2 + 0.05, 0, 0, 0, -sx * a2);
-  }
-  k.box(M.dark, 0.18, 0.16, D + 0.75, 0, T + by + ty + 0.08, 0);
-  // grandes portes en X, porte du fenil, girouette
-  const dz = -D / 2 - 0.03;
-  for (const sx of [-1, 1]) { const x = sx * 0.75; k.box(red, 1.5, 2.4, 0.08, x, B + 1.2, dz); k.box(white, 1.5, 0.12, 0.1, x, B + 0.06, dz - 0.02); k.box(white, 1.5, 0.12, 0.1, x, B + 2.34, dz - 0.02); for (const ex of [-0.69, 0.69]) k.box(white, 0.12, 2.4, 0.1, x + ex, B + 1.2, dz - 0.02); k.rod(white, V(x - 0.65, B + 0.12, dz - 0.05), V(x + 0.65, B + 2.28, dz - 0.05), 0.045); k.rod(white, V(x + 0.65, B + 0.12, dz - 0.05), V(x - 0.65, B + 2.28, dz - 0.05), 0.045); }
-  k.box(M.dark, 1.0, 1.0, 0.08, 0, T + 0.9, dz - 0.06); k.box(white, 1.15, 0.1, 0.12, 0, T + 1.45, dz - 0.07); k.box(M.beam, 0.12, 0.12, 0.8, 0, T + 1.55, dz - 0.4);
-  k.rod(M.iron, V(0, T + by + ty + 0.1, 0), V(0, T + by + ty + 0.9, 0), 0.02); k.box(M.iron, 0.5, 0.15, 0.02, 0.12, T + by + ty + 0.85, 0);   // girouette
-  // meule de foin et balles rondes
-  k.put(M.straw, new THREE.SphereGeometry(1.4, 10, 7, 0, 6.283, 0, Math.PI / 2), 4.4, 0, 1.5, 0, 0, 0, 1, 1.6, 1); k.cyl(M.beam, 0.05, 0.05, 2.8, 4.4, 2.0, 1.5, 5);
-  for (const [x, z, a] of [[3.6, -2.6, 0.3], [4.8, -2.0, 1.2], [4.1, -1.2, 2.0]]) k.put(M.straw, new THREE.CylinderGeometry(0.55, 0.55, 1.0, 12).rotateZ(Math.PI / 2), x, 0.55, z, 0, a, 0);
-  // enclos (côté −x), abreuvoir, charrette
-  const fx0 = -W / 2 - 0.6, fx1 = -W / 2 - 6.0, fz0 = -3.0, fz1 = 3.0, post = (x, z) => k.box(M.beam, 0.12, 1.1, 0.12, x, 0.55, z), rail = (a, b) => { for (const y of [0.45, 0.9]) k.rod(M.beam, V(a[0], y, a[1]), V(b[0], y, b[1]), 0.04, 5); };
-  const corners = [[fx0, fz0], [fx1, fz0], [fx1, fz1], [fx0, fz1]];
-  for (let i = 0; i < 3; i++) { const a = corners[i], b = corners[i + 1], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.8); for (let j = 0; j < n; j++) { const p = [lerp(a[0], b[0], j / n), lerp(a[1], b[1], j / n)], q = [lerp(a[0], b[0], (j + 1) / n), lerp(a[1], b[1], (j + 1) / n)]; post(...p); if (!(i === 1 && j === Math.floor(n / 2))) rail(p, q); } }
-  post(fx0, fz1);
-  k.box(M.dark, 1.3, 0.4, 0.5, fx1 + 1.2, 0.2, 1.8); k.box(cMat('waterB', '#5a8aa0'), 1.15, 0.02, 0.36, fx1 + 1.2, 0.39, 1.8);
-  { const cx = 2.6, cz = -D / 2 - 2.2; k.box(M.plank, 1.2, 0.08, 2.0, cx, 0.75, cz); for (const sx of [-1, 1]) { k.box(M.plank, 0.06, 0.35, 2.0, cx + sx * 0.6, 0.95, cz); k.put(M.beam, new THREE.TorusGeometry(0.42, 0.05, 5, 14).rotateY(Math.PI / 2), cx + sx * 0.68, 0.45, cz + 0.2); }
-    k.rod(M.beam, V(cx - 0.3, 0.7, cz - 1.0), V(cx - 0.3, 0.15, cz - 2.2), 0.04); k.rod(M.beam, V(cx + 0.3, 0.7, cz - 1.0), V(cx + 0.3, 0.15, cz - 2.2), 0.04);
-    k.put(M.straw, new THREE.BoxGeometry(1.0, 0.35, 1.6), cx, 1.0, cz); }
-  k.build(g);
-  g.userData.cols = [[0, -2.2, 2.6], [0, 0, 2.6], [0, 2.2, 2.6], [4.4, 1.5, 1.4], [4.1, -1.9, 1.0], [2.6, -D / 2 - 2.2, 0.9]];
-  return g;
-}
-
 // ── 5. Rucher : ruches de paille (skeps) sous un abri de bois, lavandes, abeilles qui butinent, enfumoir
 function makeApiary(vi = 0) {
   const g = new THREE.Group(), k = Kit(), M = CM();
@@ -4470,37 +4416,6 @@ function makeApiary(vi = 0) {
   return g;
 }
 
-// ── 6. Cabane de pêcheur sur pilotis : passerelle depuis la rive (+z vers l'eau), cabane de roseaux, filets qui sèchent, pirogue
-function makeStiltHut(vi = 0, bed = () => -1.6) {
-  const g = new THREE.Group(), k = Kit(), M = CM();
-  const reed = cMat('reedW', '#b49a62', { proc: 'plank' }), thatch = cMat('thatch', '#c8a860', { proc: 'shingles' }), net = netMat();
-  const DY = 0.85;   // plancher au-dessus de l'eau (y = 0 : niveau de l'eau)
-  // passerelle : de la rive (z = 0) à la cabane (z = 4)
-  for (let z = -0.6; z < 4.2; z += 0.3) k.box(M.plank, 1.0, 0.06, 0.26, 0, DY, z);
-  for (const z of [0.6, 2.2, 3.6]) for (const sx of [-0.45, 0.45]) { const b = bed(z); k.box(M.beam, 0.1, DY - b + 0.1, 0.1, sx, (DY + b) / 2, z); }
-  // plate-forme et cabane
-  const HZ = 6.0, PW = 3.4, PD = 3.2;
-  k.box(M.plank, PW, 0.1, PD, 0, DY, HZ);
-  for (const [x, z] of [[-1.55, HZ - 1.45], [1.55, HZ - 1.45], [-1.55, HZ + 1.45], [1.55, HZ + 1.45], [0, HZ + 1.45], [0, HZ - 1.45]]) { const b = bed(z); k.cyl(M.beam, 0.09, 0.11, DY - b + 0.2, x, (DY + b) / 2, z, 6); }
-  const CW = 2.4, CD = 2.2, CH = 1.7;
-  { const kc = Kit(); kc.box(reed, CW, CH, CD, 0, DY + CH / 2, 0);
-    gableWall(kc, reed, CW, CD, DY + CH, 0.9); gableRoof(kc, thatch, M.beam, CW, CD, DY + CH, 0.9, 0.45, 0.22);
-    kc.box(M.dark, 0.7, 1.3, 0.06, -0.5, DY + 0.7, -CD / 2 - 0.02); kc.box(winMat, 0.45, 0.4, 0.06, 0.6, DY + 1.1, -CD / 2 - 0.02);
-    const hut = new THREE.Group(); hut.position.z = HZ + 0.25; kc.build(hut); g.add(hut); }
-  // filets tendus sur des perches, nasses, poissons qui sèchent
-  for (const x of [-1.5, 1.5]) k.cyl(M.beam, 0.04, 0.05, 2.3, x, DY + 1.1, HZ - 1.45, 5);
-  const nt = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.5, 6, 3), net); nt.position.set(0, DY + 1.45, HZ - 1.45); g.add(nt);
-  for (let i = 0; i < 5; i++) k.put(cMat('fishDry', '#b8b0a0'), new THREE.ConeGeometry(0.06, 0.28, 5).rotateX(Math.PI), -0.8 + i * 0.4, DY + 1.95, HZ - 1.45);
-  k.rod(M.beam, V(-1.2, DY + 2.1, HZ - 1.45), V(1.2, DY + 2.1, HZ - 1.45), 0.025);
-  for (const [x, z] of [[1.3, HZ + 0.9], [1.0, HZ - 0.9]]) k.put(M.straw, new THREE.CylinderGeometry(0.16, 0.22, 0.5, 8, 1, true).rotateZ(Math.PI / 2), x, DY + 0.25, z);
-  k.build(g);
-  // pirogue amarrée
-  const pg = new THREE.Group(); pg.position.set(2.3, 0, HZ - 0.5); pg.rotation.y = 0.2; g.add(pg);
-  { const kp = Kit(); kp.put(cMat('canoe', '#7a5434'), new THREE.CapsuleGeometry(0.28, 2.4, 4, 8).rotateX(Math.PI / 2), 0, 0.05, 0, 0, 0, 0, 1, 0.55, 1); kp.box(M.plank, 0.4, 0.04, 0.2, 0, 0.18, 0.3); kp.rod(M.beam, V(0.1, 0.2, -0.6), V(0.5, 0.3, 1.4), 0.025); kp.build(pg); }
-  g.userData.anim = (t) => { nt.rotation.x = Math.sin(t * 1.3) * 0.08 * U.uWind.value; pg.position.y = Math.sin(t * 1.1) * 0.025; pg.rotation.z = Math.sin(t * 0.9) * 0.03; };
-  g.userData.cols = [];
-  return g;
-}
 function netMat() {
   if (netMat.m) return netMat.m;
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.strokeStyle = 'rgba(230,220,190,.9)'; x.lineWidth = 2;
@@ -4537,100 +4452,422 @@ function makeWreck(vi = 0) {
   return g;
 }
 
-// ── 8. Maison en pisé : volumes ocre arrondis, toit-terrasse à acrotère, poutres saillantes, escalier, jarres, piments
-function makeAdobe(vi = 0) {
-  const g = new THREE.Group(), k = Kit(), M = CM();
-  const adobe = cMat('adobe', ['#c9925a', '#d8a878'][vi % 2], { stone: false }, { flatShading: false }), adobeD = cMat('adobeD', '#b07a48'), terra = cMat('terra', '#b8643a'), blueD = cMat('blueDoor', '#3f6f8e');
-  const W = 4.4, D = 4.0, H = 2.6;
-  const rbox = (w, h, d, x, y, z) => { k.box(adobe, w, h, d, x, y, z); k.box(adobe, w + 0.12, 0.25, d + 0.12, x, y + h / 2 - 0.05, z); };   // acrotère
-  rbox(W, H, D, 0, H / 2, 0); rbox(2.4, 2.0, 2.2, -0.8, H + 1.0, 0.6);
-  k.box(adobeD, W + 0.4, 0.2, D + 0.4, 0, 0.08, 0);
-  for (let i = 0; i < 6; i++) k.cyl(M.beam, 0.08, 0.08, 0.6, -W / 2 + 0.4 + i * 0.72, H - 0.35, -D / 2 - 0.15, 6, Math.PI / 2);   // vigas
-  for (let i = 0; i < 3; i++) k.cyl(M.beam, 0.07, 0.07, 0.5, -1.7 + i * 0.6, H + 1.65, 0.6 - 1.1 - 0.15, 6, Math.PI / 2);
-  // porte en arc, fenêtres profondes
-  k.box(blueD, 0.9, 1.6, 0.08, 1.0, 0.82, -D / 2 - 0.02); k.put(blueD, new THREE.CylinderGeometry(0.45, 0.45, 0.08, 12, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), 1.0, 1.62, -D / 2 - 0.02);
-  for (const [x, y, z, ry] of [[-1.0, 1.5, -D / 2 - 0.02, 0], [W / 2 + 0.02, 1.5, 0.5, -Math.PI / 2], [-0.8, H + 1.2, 0.6 - 1.1 - 0.02, 0]]) { k.box(winMat, 0.5, 0.55, 0.06, x, y, z, ry); k.box(M.beam, 0.6, 0.06, 0.12, x, y - 0.32, z, ry); }
-  // escalier extérieur vers la terrasse (côté +x)
-  for (let i = 0; i < 8; i++) k.box(adobe, 0.8, 0.33 * (i + 1), 0.4, W / 2 + 0.4, 0.165 * (i + 1), 1.4 - i * 0.4);
-  // terrasse : tapis, coussins ; jarres, piments, cactus en pot, banc maçonné
-  if (!homeTex.rug) homeTex.rug = stripeTex(['#8e3a2e', '#d9b56c', '#5d7a8e', '#d9b56c', '#8e3a2e', '#efe6d0'], 12);
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: homeTex.rug })); rug.position.set(1.2, H + 0.01, -0.9); rug.receiveShadow = true; g.add(rug);
-  for (const [x, z, s] of [[-1.9, -D / 2 - 0.5, 1], [-1.45, -D / 2 - 0.4, 0.75], [2.0, -D / 2 - 0.45, 0.9]]) { const lat = new THREE.LatheGeometry([[0, 0], [0.18, 0.02], [0.28, 0.25], [0.24, 0.5], [0.12, 0.6], [0.13, 0.66], [0, 0.66]].map(([a, b]) => new THREE.Vector2(a * s, b * s)), 12); k.put(terra, lat, x, 0, z); }
-  for (const x of [0.45, 1.55]) for (let i = 0; i < 7; i++) k.put(cMat('chili', '#b3261e', {}, { flatShading: true }), new THREE.ConeGeometry(0.045, 0.14, 5).rotateX(Math.PI), x + R(-0.03, 0.03), 1.85 - i * 0.11, -D / 2 - 0.1);
-  k.cyl(terra, 0.16, 0.2, 0.3, -0.2, 0.15, -D / 2 - 0.4, 10); k.cyl(cMat('cactusP', '#4f7a44', {}, { flatShading: true }), 0.09, 0.11, 0.5, -0.2, 0.55, -D / 2 - 0.4, 7);
-  k.box(adobe, 1.6, 0.4, 0.45, -1.0, 0.2, -D / 2 - 0.3);
-  k.build(g);
-  g.userData.cols = [[0, 0, 2.3], [-1.5, -0.6, 1.6], [1.5, -0.6, 1.6], [W / 2 + 0.4, 0.2, 0.6]];
-  return g;
-}
-
-// ── 9. Pagode : trois étages à toits relevés, flèche à anneaux, lanternes de pierre, petit pont rouge sur un lit de galets
-function makePagoda(vi = 0) {
-  const g = new THREE.Group(), k = Kit(), M = CM();
-  const red = cMat('pagRed', ['#a8322a', '#3a3a40'][vi % 2]), wall = cMat('pagWall', '#efe6d2'), roofM = cMat('pagRoof', ['#3f4a44', '#5a3a2a'][vi % 2], { proc: 'shingles' }), gold = cMat('gold', '#d8aa48'), stoneL = cMat('stoneL', '#9a958a', {}, { flatShading: true });
-  k.box(M.stone, 5.0, 0.6, 5.0, 0, 0.3, 0); k.box(M.stone, 1.6, 0.3, 1.2, 0, 0.15, -3.0);
-  let y = 0.6, w = 3.2;
-  for (let lv = 0; lv < 3; lv++) {
-    const h = lv ? 1.3 : 1.7;
-    k.box(wall, w, h, w, 0, y + h / 2, 0);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.cyl(red, 0.1, 0.1, h, sx * w / 2, y + h / 2, sz * w / 2, 8);
-    for (const [sx, sz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) k.box(red, sz ? w * 0.4 : 0.06, h * 0.75, sz ? 0.06 : w * 0.4, sx * (w / 2 + 0.03), y + h * 0.42, sz * (w / 2 + 0.03));   // portes à claire-voie
-    y += h;
-    // toit : pyramide tronquée à 4 pans, coins relevés
-    const rw = w * 0.72 + 1.0;
-    k.put(roofM, new THREE.CylinderGeometry(w * 0.32, rw, 0.55, 4, 1).rotateY(Math.PI / 4), 0, y + 0.27, 0);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.put(roofM, new THREE.ConeGeometry(0.12, 0.6, 4), sx * rw * 0.7, y + 0.15, sz * rw * 0.7, sz * 0.7, 0, -sx * 0.7);
-    k.box(red, w * 0.75, 0.15, w * 0.75, 0, y + 0.62, 0);
-    y += 0.7; w *= 0.78;
-  }
-  for (let i = 0; i < 6; i++) k.cyl(gold, 0.18 - i * 0.015, 0.18 - i * 0.015, 0.06, 0, y + 0.15 + i * 0.2, 0, 10);
-  k.cyl(gold, 0.04, 0.04, 1.4, 0, y + 0.7, 0, 6); k.put(gold, new THREE.SphereGeometry(0.12, 8, 6), 0, y + 1.45, 0);
-  // lanternes de pierre (tōrō)
-  for (const sx of [-1, 1]) { const x = sx * 2.2, z = -3.4; k.cyl(stoneL, 0.3, 0.35, 0.2, x, 0.1, z, 6); k.cyl(stoneL, 0.08, 0.1, 0.8, x, 0.6, z, 6); k.box(stoneL, 0.45, 0.35, 0.45, x, 1.17, z); k.box(lampMat, 0.3, 0.2, 0.47, x, 1.17, z); k.put(stoneL, new THREE.ConeGeometry(0.45, 0.35, 4).rotateY(Math.PI / 4), x, 1.5, z); }
-  // lit de galets ratissé et pont arqué rouge
-  const gravel = cMat('gravel', '#d8d2c4', {}, { flatShading: true });
-  for (let i = 0; i < 26; i++) { const t = i / 25, x = lerp(-4.6, 4.6, t), z = -5.2 + Math.sin(t * 3.2) * 0.6; k.put(gravel, new THREE.CylinderGeometry(0.7, 0.75, 0.04, 8), x, 0.02, z); }
-  for (let i = 0; i < 8; i++) stoneAt(k, 'round', false, R(-4, 4), -0.05, -5.2 + R(-0.6, 0.6), R(0.12, 0.22));
-  for (let i = 0; i <= 10; i++) { const t = i / 10, z = lerp(-6.4, -4.0, t), yy = 0.1 + Math.sin(Math.PI * t) * 0.55; k.box(red, 1.0, 0.06, 0.26, 0.4, yy, z, 0, -Math.cos(Math.PI * t) * 0.45, 0); }
-  for (const sx of [-1, 1]) for (let i = 0; i <= 4; i++) { const t = i / 4, z = lerp(-6.4, -4.0, t), yy = 0.1 + Math.sin(Math.PI * t) * 0.55; k.box(red, 0.06, 0.55, 0.06, 0.4 + sx * 0.48, yy + 0.3, z); }
-  for (const sx of [-1, 1]) for (let i = 0; i < 10; i++) { const t0 = i / 10, t1 = (i + 1) / 10, f = t => 0.1 + Math.sin(Math.PI * t) * 0.55 + 0.55; k.rod(red, V(0.4 + sx * 0.48, f(t0), lerp(-6.4, -4.0, t0)), V(0.4 + sx * 0.48, f(t1), lerp(-6.4, -4.0, t1)), 0.03, 5); }
-  k.build(g);
-  g.userData.cols = [[0, 0, 2.6], [-2.2, -3.4, 0.35], [2.2, -3.4, 0.35]];
-  return g;
-}
-
-// ── 10. Yourte : paroi de feutre ceinte de cordes, toit conique, couronne et tuyau qui fume, porte peinte, poteau d'attache, selle
-function makeYurt(vi = 0) {
-  const g = new THREE.Group(), k = Kit(), M = CM();
-  const felt = cMat('felt', '#eee6d4'), band = new THREE.MeshLambertMaterial({ map: yurtBandTex(vi) }), door = cMat('yurtDoor', ['#d0682e', '#3f6f9e'][vi % 2]), roofF = cMat('feltR', '#e4dac4');
-  const Rr = 2.6, H = 1.7;
-  k.cyl(cMat('planchY', '#8a6a48'), Rr + 0.15, Rr + 0.2, 0.15, 0, 0.07, 0, 20);
-  k.cyl(felt, Rr, Rr, H, 0, 0.15 + H / 2, 0, 20);
-  const bm = new THREE.Mesh(new THREE.CylinderGeometry(Rr + 0.02, Rr + 0.02, 0.32, 20, 1, true), band); bm.position.y = 0.15 + H - 0.35; g.add(bm);
-  for (const y of [0.5, 1.15]) k.cyl(M.rope, Rr + 0.03, Rr + 0.03, 0.04, 0, y, 0, 20);
-  k.put(roofF, new THREE.ConeGeometry(Rr + 0.25, 1.3, 20, 1, true), 0, 0.15 + H + 0.62, 0);
-  k.cyl(door, 0.4, 0.45, 0.15, 0, 0.15 + H + 1.25, 0, 12);   // couronne (toono)
-  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; k.rod(M.rope, V(Math.cos(a) * 0.45, 0.15 + H + 1.2, Math.sin(a) * 0.45), V(Math.cos(a) * (Rr + 0.15), 0.15 + H - 0.05, Math.sin(a) * (Rr + 0.15)), 0.015, 3); }
-  const sp = V(0.25, 0.15 + H + 1.9, 0.2); k.cyl(M.iron, 0.07, 0.07, 1.2, sp.x, sp.y - 0.6, sp.z, 8);
-  // porte peinte, encadrement, tapis devant
-  k.box(door, 0.9, 1.4, 0.12, 0, 0.15 + 0.72, -Rr - 0.02); k.box(cMat('gold', '#d8aa48'), 0.5, 0.5, 0.02, 0, 1.0, -Rr - 0.09); k.box(M.beam, 1.1, 0.12, 0.16, 0, 1.6, -Rr - 0.02);
-  for (const sx of [-1, 1]) k.box(M.beam, 0.1, 1.5, 0.16, sx * 0.5, 0.85, -Rr - 0.02);
-  if (!homeTex.rug) homeTex.rug = stripeTex(['#8e3a2e', '#d9b56c', '#5d7a8e', '#d9b56c', '#8e3a2e', '#efe6d0'], 12);
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.1).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: homeTex.rug })); rug.position.set(0, 0.02, -Rr - 0.8); rug.receiveShadow = true; g.add(rug);
-  // poteau d'attache avec selle, bidons de lait, bouse séchée en tas
-  k.box(M.beam, 0.12, 1.3, 0.12, 2.8, 0.65, -2.6); k.box(M.beam, 0.12, 1.3, 0.12, 4.4, 0.65, -2.6); k.rod(M.beam, V(2.75, 1.25, -2.6), V(4.45, 1.25, -2.6), 0.05);
-  k.put(cMat('saddle', '#7a4a2a'), new THREE.CapsuleGeometry(0.18, 0.35, 3, 8).rotateZ(Math.PI / 2), 3.4, 1.38, -2.6, 0, 0, 0, 1, 0.7, 1.3); k.box(cMat('saddleB', '#b8442e'), 0.55, 0.4, 0.04, 3.4, 1.15, -2.45);
-  for (const [x, z] of [[-2.9, -1.8], [-3.2, -1.4]]) { k.cyl(cMat('tin', '#a8acb0'), 0.15, 0.17, 0.5, x, 0.25, z, 10); k.cyl(cMat('tin', '#a8acb0'), 0.08, 0.12, 0.1, x, 0.55, z, 10); }
-  k.build(g);
-  g.userData.chimney = sp.clone().setY(sp.y + 0.05);
-  g.userData.cols = [[0, 0, Rr + 0.2], [3.6, -2.6, 0.35]];
-  return g;
-}
 function yurtBandTex(vi) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d');
   x.fillStyle = vi % 2 ? '#3f6f9e' : '#b3423a'; x.fillRect(0, 0, 128, 16); x.strokeStyle = '#e8c86a'; x.lineWidth = 2;
   for (let i = 0; i < 128; i += 16) { x.beginPath(); x.moveTo(i, 13); x.lineTo(i, 4); x.lineTo(i + 8, 4); x.lineTo(i + 8, 10); x.lineTo(i + 4, 10); x.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(6, 1); return t;
+}
+// ════════════════════════════════════════════════════════════════════
+//  Constructions habitables (2e série) : refuge, ferme, cabane de pêcheur, maison en pisé, pagode, yourte.
+//  Chacune : murs creux par pan (vue en coupe), plancher, porte qui s'ouvre, toit à part (masqué dedans),
+//  un plan (layout : meubles, lit, lampe) et un intérieur construit par étapes (interior : générateur).
+// ════════════════════════════════════════════════════════════════════
+function hollowWalls(W, D, B, WH, t, m, dX, DW, DH) {
+  const side = { f: Kit(), b: Kit(), l: Kit(), r: Kit() };
+  side.b.box(m, W, WH, t, 0, B + WH / 2, D / 2 - t / 2);
+  for (const sx of [-1, 1]) side[sx > 0 ? 'r' : 'l'].box(m, t, WH, D - 2 * t, sx * (W / 2 - t / 2), B + WH / 2, 0);
+  const l0 = -W / 2, l1 = dX - DW / 2, r0 = dX + DW / 2, r1 = W / 2, fz = -D / 2 + t / 2;
+  if (l1 - l0 > 0.01) side.f.box(m, l1 - l0, WH, t, (l0 + l1) / 2, B + WH / 2, fz);
+  if (r1 - r0 > 0.01) side.f.box(m, r1 - r0, WH, t, (r0 + r1) / 2, B + WH / 2, fz);
+  side.f.box(m, DW, WH - DH, t, dX, B + DH + (WH - DH) / 2, fz);
+  return side;
+}
+function buildSides(g, side) { for (const sd in side) { const sg = new THREE.Group(); sg.userData.side = sd; side[sd].build(sg); g.add(sg); } }
+function hingedDoor(g, m, dX, B, z, DW, DH, right = false, knobM = null) {   // gonds à gauche (s'ouvre de −1,45) ou à droite (+1,45)
+  const door = new THREE.Group(), w = DW - 0.05; door.position.set(dX + (right ? 1 : -1) * (DW / 2 - 0.02), B, z); door.userData.side = 'f'; g.add(door);
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(w, DH - 0.04, 0.06), m); leaf.position.set((right ? -1 : 1) * w / 2, (DH - 0.04) / 2, 0); leaf.castShadow = leaf.receiveShadow = true; door.add(leaf);
+  if (knobM) { const kn = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), knobM); kn.position.set((right ? -1 : 1) * (w - 0.12), DH * 0.52, -0.05); door.add(kn); }
+  return door;
+}
+const IM = () => ({ wood: cMat('furn', '#9a6a40'), woodD: cMat('furnD', '#6a4528'), woodL: cMat('furnL', '#c79a68'), linen: cMat('linen', '#f1e9d8'), iron: cMat('iron', '#2e2c2a'),
+  cer: cMat('ceramic', '#e9e3d6'), copper: cMat('copper', '#c0703e'), red: cMat('quiltR', '#b3423a'), mus: cMat('quiltY', '#dcae4c'), blue: cMat('blueF', '#4f6f92'),
+  green: cMat('greenF', '#5d8a4c'), terra: cMat('terra', '#b8643a'), straw: cMat('straw', '#d4b25e', {}, { flatShading: true }), wool: cMat('wool', '#8a8478') });
+const quiltBox = (ig, x, y, z, w, d, map = quiltTex()) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, d), new THREE.MeshLambertMaterial({ map })); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; ig.add(q); return q; };
+const lampAt = (k, I, x, y, z) => { k.cyl(I.copper, 0.06, 0.07, 0.02, x, y + 0.01, z, 10); k.cyl(I.copper, 0.04, 0.03, 0.08, x, y + 0.06, z, 8); k.put(lampMat, new THREE.SphereGeometry(0.05, 10, 8), x, y + 0.15, z, 0, 0, 0, 1, 1.3, 1); };
+const bedLayout = (bed, side = -1) => ({ x: bed.x + side * (bed.w / 2 + 0.36), z: bed.z - 0.1 });   // où se tenir pour se coucher
+
+// ── Refuge de montagne
+function makeRefuge(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), kr = Kit(), M = CM();
+  const W = 4.8, D = 4.0, WH = 2.3, B = 0.25, T = B + WH, RISE = 1.0, t = 0.3, dX = -0.9, DW = 0.95, DH = 1.8;
+  const lauze = cMat('lauze', '#6e6c68', { proc: 'shingles' }), shut = cMat('plank', ['#b3423a', '#3f6a4a'][vi % 2], { proc: 'plank' }), white = cMat('white', '#efe8da');
+  k.box(M.stone, W + 0.3, 1.2, D + 0.3, 0, B - 0.6, 0); k.box(cMat('plank', '#8a6240', { proc: 'plank' }), W - 0.05, 0.04, D - 0.05, 0, B, 0);
+  const side = hollowWalls(W, D, B, WH, t, M.stone, dX, DW, DH);
+  side.f.box(white, DW + 0.15, 0.1, 0.12, dX, B + DH + 0.04, -D / 2 - 0.03);
+  gableWall(kr, M.stone, W, D, T, RISE); gableRoof(kr, lauze, M.stone, W, D, T, RISE, 0.45, 0.2);
+  for (let i = 0; i < 10; i++) stoneAt(kr, 'round', false, R(-1.8, 1.8), T + 0.5, R(-1.6, 1.6), R(0.15, 0.25), 0.1, R(0.15, 0.25));
+  const ch = T + RISE + 0.9; k.box(M.stone, 0.8, T, 0.7, 0, T / 2, D / 2 - 0.2); kr.box(M.stone, 0.8, ch - T, 0.7, 0, T + (ch - T) / 2, D / 2 - 0.2); kr.box(lauze, 0.95, 0.08, 0.85, 0, ch + 0.06, D / 2 - 0.2);
+  const win = (kk, x, z, ry) => { const sn = Math.sin(ry), c = Math.cos(ry); kk.box(winMat, 0.55, 0.6, 0.06, x, B + 1.3, z, ry); for (const sg of [-1, 1]) kk.box(shut, 0.3, 0.66, 0.05, x + c * sg * 0.45 - sn * 0.03, B + 1.3, z - sn * sg * 0.45 - c * 0.03, ry); };
+  win(side.f, 0.9, -D / 2 - 0.03, 0); win(side.r, W / 2 + 0.03, 0.4, -Math.PI / 2); win(side.l, -W / 2 - 0.03, 0.4, Math.PI / 2);
+  side.f.box(M.plank, 1.0, 0.3, 0.05, 0.9, B + 2.05, -D / 2 - 0.05); side.f.box(white, 0.8, 0.06, 0.06, 0.9, B + 2.05, -D / 2 - 0.08);
+  k.box(M.dark, 1.3, 0.08, 0.35, 0.9, B + 0.42, -D / 2 - 0.45); for (const x of [0.4, 1.4]) k.box(M.dark, 0.08, 0.42, 0.3, x, B + 0.2, -D / 2 - 0.45);
+  const logG = new THREE.CylinderGeometry(0.1, 0.1, 0.9, 7).rotateX(Math.PI / 2), wp = cMat('woodpile', '#8a6240');
+  for (let r = 0; r < 4; r++) for (let q = 0; q < 6 - r; q++) k.put(wp, logG, W / 2 + 0.28, 0.12 + r * 0.19, -1.2 + (q - (5 - r) / 2) * 0.21);
+  k.box(M.dark, 1.4, 0.4, 0.5, -W / 2 - 0.8, 0.2, -0.9); k.box(cMat('waterB', '#5a8aa0'), 1.25, 0.02, 0.36, -W / 2 - 0.8, 0.39, -0.9);
+  k.rod(M.dark, V(-W / 2 - 0.8, 0.4, -1.1), V(-W / 2 - 0.8, 1.2, -1.1), 0.03); k.rod(M.iron, V(-W / 2 - 0.8, 1.2, -1.1), V(-W / 2 - 0.8, 1.15, -0.85), 0.02);
+  for (const [x, a] of [[-1.7, 0.25], [-1.5, 0.35]]) { k.rod(M.dark, V(x, 0.02, -D / 2 - 0.25), V(x - 0.1, 1.0, -D / 2 - 0.04), 0.022); k.box(M.iron, 0.04, 0.05, 0.3, x - 0.1, 1.02, -D / 2 - 0.08, 0, 0, a); }
+  k.build(g); buildSides(g, side);
+  const roof = new THREE.Group(); kr.build(roof); g.add(roof);
+  const door = hingedDoor(g, M.dark, dX, B, -D / 2 + 0.06, DW, DH, false, M.iron);
+  g.userData.chimney = new THREE.Vector3(0, ch + 0.2, D / 2 - 0.2);
+  g.userData.cols = [[-W / 2 - 0.8, -0.9, 0.6]];
+  Object.assign(g.userData, { W, D, B, T, WH, t, dX, DW, door, roof, vi, home: true, label: 'le refuge', layout: refugeLayout, interior: refugeInterior });
+  return g;
+}
+function refugeLayout(u) {
+  const ix = u.W / 2 - u.t, iz = u.D / 2 - u.t, bed = { x: ix - 0.47, z: iz - 1.0, w: 0.9, d: 2.0, top: 0.55 };
+  return { ix, iz, F: u.B, bed, table: { x: -1.2, z: 0.3 }, stove: { x: 0, z: iz - 0.55 }, sleepAt: bedLayout(bed),
+    furn: [[ix - 0.95, iz - 2.05, ix, iz], [-0.4, iz - 0.85, 0.4, iz], [-1.55, -0.45, -0.85, 1.05], [-1.95, -0.45, -1.65, 1.05], [-0.75, -0.45, -0.45, 1.05], [-ix, -1.45, -ix + 0.35, -0.55]] };
+}
+function* refugeInterior(h, R0, ig) {
+  const u = h.u, L = h.L, F = L.F, ix = L.ix, iz = L.iz, I = IM();
+  addPane(h, 0.9, F + 1.3, -iz - 0.01, 0, 'f', 1, 0.45, 0.5); addPane(h, ix + 0.01, F + 1.3, 0.4, Math.PI / 2, 'r', -1, 0.45, 0.5); addPane(h, -ix - 0.01, F + 1.3, 0.4, Math.PI / 2, 'l', 1, 0.45, 0.5);
+  // lits superposés : montants, deux couchettes, échelle
+  const b = L.bed, k = () => R0.k;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k().box(I.woodD, 0.08, 1.9, 0.08, b.x + sx * (b.w / 2 - 0.04), F + 0.95, b.z + sz * (b.d / 2 - 0.04));
+  for (const y of [0.3, 1.38]) { k().box(I.wood, b.w, 0.1, b.d, b.x, F + y, b.z); k().box(I.linen, b.w - 0.08, 0.13, b.d - 0.1, b.x, F + y + 0.11, b.z); k().put(I.linen, new THREE.CapsuleGeometry(0.09, 0.4, 3, 8).rotateZ(Math.PI / 2), b.x, F + y + 0.24, iz - 0.25); }
+  quiltBox(ig, b.x, F + 0.5, b.z - 0.3, b.w + 0.02, b.d * 0.65); if (!homeTex.wool) homeTex.wool = stripeTex(['#7a2e2a', '#c8bca8', '#7a2e2a', '#3a3a40'], 10, true);
+  quiltBox(ig, b.x, F + 1.58, b.z - 0.3, b.w + 0.02, b.d * 0.65, homeTex.wool);
+  for (let i = 0; i < 4; i++) k().box(I.woodL, 0.04, 0.04, 0.4, b.x - b.w / 2 - 0.02, F + 0.5 + i * 0.3, b.z - b.d / 2 + 0.3);
+  R0.flush(); yield;
+  // poêle en fonte devant la cheminée, bouilloire, bois
+  const st = L.stove; k().box(I.iron, 0.6, 0.62, 0.48, st.x, F + 0.36, st.z); k().box(cMat('ironTop', '#45423e'), 0.64, 0.04, 0.52, st.x, F + 0.68, st.z);
+  k().box(fireMat, 0.3, 0.14, 0.02, st.x, F + 0.32, st.z - 0.25); k().cyl(I.iron, 0.07, 0.07, u.WH - 0.75, st.x, F + 0.7 + (u.WH - 0.75) / 2, st.z + 0.12, 8);
+  k().cyl(I.copper, 0.1, 0.12, 0.16, st.x - 0.12, F + 0.78, st.z, 12); k().rod(I.iron, V(st.x - 0.24, F + 0.84, st.z), V(st.x - 0.34, F + 0.9, st.z), 0.012);
+  for (let i = 0; i < 5; i++) k().put(cMat('woodpile', '#8a6240'), new THREE.CylinderGeometry(0.06, 0.06, 0.4, 6).rotateX(Math.PI / 2), st.x + 0.55 + (i % 2) * 0.13, F + 0.07 + (i >> 1) * 0.11, st.z);
+  // table de bois brut, deux bancs, lanterne, tasses, carte
+  const tb = L.table; k().box(I.woodL, 0.7, 0.06, 1.4, tb.x, F + 0.75, tb.z); for (const sz of [-0.6, 0.6]) k().box(I.wood, 0.08, 0.72, 0.5, tb.x, F + 0.38, tb.z + sz);
+  for (const sx of [-0.6, 0.6]) { k().box(I.wood, 0.28, 0.05, 1.4, tb.x + sx, F + 0.45, tb.z); for (const sz of [-0.55, 0.55]) k().box(I.woodD, 0.06, 0.43, 0.2, tb.x + sx, F + 0.22, tb.z + sz); }
+  lampAt(R0.k, I, tb.x, F + 0.78, tb.z - 0.2); for (const z of [0.15, 0.45]) k().cyl(I.blue, 0.04, 0.035, 0.08, tb.x + 0.15 * (z > 0.3 ? 1 : -1), F + 0.82, tb.z + z, 10);
+  k().box(cMat('mapP', '#e8dcb8'), 0.3, 0.01, 0.22, tb.x, F + 0.785, tb.z + 0.15, 0.3);
+  R0.flush(); yield;
+  // étagère de provisions, trousse de secours, corde ; skis et carte au mur
+  const shz = -1.0; k().box(I.woodD, 0.32, 1.5, 0.9, -ix + 0.16, F + 0.75, shz);
+  for (let r = 0; r < 3; r++) { k().box(I.wood, 0.32, 0.03, 0.88, -ix + 0.17, F + 0.35 + r * 0.42, shz); for (let i = 0; i < 4; i++) k().cyl([I.terra, I.cer, I.mus, I.blue][(i + r) % 4], 0.06, 0.06, 0.16, -ix + 0.18, F + 0.45 + r * 0.42, shz - 0.3 + i * 0.2, 8); }
+  k().box(cMat('aidR', '#c83a32'), 0.2, 0.16, 0.24, -ix + 0.18, F + 1.6, shz - 0.2); k().box(I.linen, 0.21, 0.04, 0.12, -ix + 0.18, F + 1.6, shz - 0.2); k().box(I.linen, 0.21, 0.12, 0.04, -ix + 0.18, F + 1.6, shz - 0.2);
+  k().put(cMat('rope', '#d8cfb4'), new THREE.TorusGeometry(0.15, 0.04, 5, 12).rotateY(Math.PI / 2), -ix + 0.05, F + 1.75, shz + 0.25);
+  for (const [x, c] of [[-1.5, '#c83a32'], [-1.35, '#3f6f9e']]) k().box(cMat('ski', c), 0.07, 1.6, 0.03, x, F + 0.8, iz - 0.04, 0, 0, 0.06);
+  k().box(cMat('mapP', '#e8dcb8'), 0.7, 0.5, 0.02, 1.0, F + 1.55, iz - 0.02);
+}
+
+// ── Ferme : grange rouge habitée (stalles, fenil, lit de paille, établi) ; grande porte coulissante
+function makeFarm(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), kr = Kit(), M = CM();
+  const red = cMat('plank', ['#9e3b2e', '#8a5a3a'][vi % 2], { proc: 'plank' }), white = cMat('white', '#efe8da'), roofM = cMat('shingles', '#5a5450', { proc: 'shingles' });
+  const W = 5.2, D = 7.0, WH = 3.0, B = 0.2, T = B + WH, t = 0.15, dX = 0, DW = 2.4, DH = 2.5;
+  k.box(M.stone, W + 0.2, 0.6, D + 0.2, 0, B - 0.3, 0); k.box(cMat('plank', '#8a6a48', { proc: 'plank' }), W - 0.05, 0.04, D - 0.05, 0, B, 0);
+  const side = hollowWalls(W, D, B, WH, t, red, dX, DW, DH);
+  const bx = W / 2, by = 1.5, tx = 1.1, ty = 1.0;
+  const sh = new THREE.Shape(); sh.moveTo(-bx, 0); sh.lineTo(bx, 0); sh.lineTo(tx, by); sh.lineTo(0, by + ty); sh.lineTo(-tx, by); sh.closePath();
+  kr.put(red, new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false }), 0, T, -D / 2);
+  for (const sx of [-1, 1]) {
+    const a1 = Math.atan2(by, bx - tx), L1 = Math.hypot(by, bx - tx) + 0.35, a2 = Math.atan2(ty, tx), L2 = Math.hypot(ty, tx) + 0.15;
+    kr.box(roofM, L1, 0.14, D + 0.7, sx * (bx + tx) / 2 + sx * 0.08, T + by / 2, 0, 0, 0, -sx * a1);
+    kr.box(roofM, L2, 0.14, D + 0.7, sx * tx / 2, T + by + ty / 2 + 0.05, 0, 0, 0, -sx * a2);
+  }
+  kr.box(M.dark, 0.18, 0.16, D + 0.75, 0, T + by + ty + 0.08, 0);
+  const dz = -D / 2 - 0.03;
+  kr.box(M.dark, 1.0, 1.0, 0.08, 0, T + 0.9, dz - 0.06); kr.box(white, 1.15, 0.1, 0.12, 0, T + 1.45, dz - 0.07); kr.box(M.beam, 0.12, 0.12, 0.8, 0, T + 1.55, dz - 0.4);
+  kr.rod(M.iron, V(0, T + by + ty + 0.1, 0), V(0, T + by + ty + 0.9, 0), 0.02); kr.box(M.iron, 0.5, 0.15, 0.02, 0.12, T + by + ty + 0.85, 0);
+  side.f.box(M.iron, DW * 2 + 0.4, 0.08, 0.08, DW / 2, B + DH + 0.12, dz - 0.12);   // rail de la porte coulissante
+  for (const x of [-1.9, 1.9]) side.f.box(white, 0.5, 0.5, 0.06, x, B + 2.0, dz - 0.01);   // petites fenêtres blanches
+  for (const sx of [-1, 1]) for (const z of [-1.5, 1.5]) side[sx > 0 ? 'r' : 'l'].box(winMat, 0.06, 0.5, 0.6, sx * (W / 2 + 0.02), B + 2.0, z);
+  // meule de foin, balles rondes, enclos, abreuvoir, charrette
+  k.put(M.straw, new THREE.SphereGeometry(1.4, 10, 7, 0, 6.283, 0, Math.PI / 2), 4.4, 0, 1.5, 0, 0, 0, 1, 1.6, 1); k.cyl(M.beam, 0.05, 0.05, 2.8, 4.4, 2.0, 1.5, 5);
+  for (const [x, z, a] of [[3.6, -2.6, 0.3], [4.8, -2.0, 1.2], [4.1, -1.2, 2.0]]) k.put(M.straw, new THREE.CylinderGeometry(0.55, 0.55, 1.0, 12).rotateZ(Math.PI / 2), x, 0.55, z, 0, a, 0);
+  const fx0 = -W / 2 - 0.6, fx1 = -W / 2 - 6.0, fz0 = -3.0, fz1 = 3.0, post = (x, z) => k.box(M.beam, 0.12, 1.1, 0.12, x, 0.55, z), rail = (a, b) => { for (const y of [0.45, 0.9]) k.rod(M.beam, V(a[0], y, a[1]), V(b[0], y, b[1]), 0.04, 5); };
+  const corners = [[fx0, fz0], [fx1, fz0], [fx1, fz1], [fx0, fz1]];
+  for (let i = 0; i < 3; i++) { const a = corners[i], b = corners[i + 1], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.8); for (let j = 0; j < n; j++) { const p = [lerp(a[0], b[0], j / n), lerp(a[1], b[1], j / n)], q = [lerp(a[0], b[0], (j + 1) / n), lerp(a[1], b[1], (j + 1) / n)]; post(...p); if (!(i === 1 && j === Math.floor(n / 2))) rail(p, q); } }
+  post(fx0, fz1);
+  k.box(M.dark, 1.3, 0.4, 0.5, fx1 + 1.2, 0.2, 1.8); k.box(cMat('waterB', '#5a8aa0'), 1.15, 0.02, 0.36, fx1 + 1.2, 0.39, 1.8);
+  { const cx = 2.6, cz = -D / 2 - 2.6; k.box(M.plank, 1.2, 0.08, 2.0, cx, 0.75, cz); for (const sx of [-1, 1]) { k.box(M.plank, 0.06, 0.35, 2.0, cx + sx * 0.6, 0.95, cz); k.put(M.beam, new THREE.TorusGeometry(0.42, 0.05, 5, 14).rotateY(Math.PI / 2), cx + sx * 0.68, 0.45, cz + 0.2); }
+    k.rod(M.beam, V(cx - 0.3, 0.7, cz - 1.0), V(cx - 0.3, 0.15, cz - 2.2), 0.04); k.rod(M.beam, V(cx + 0.3, 0.7, cz - 1.0), V(cx + 0.3, 0.15, cz - 2.2), 0.04); k.put(M.straw, new THREE.BoxGeometry(1.0, 0.35, 1.6), cx, 1.0, cz); }
+  k.build(g); buildSides(g, side);
+  const roof = new THREE.Group(); kr.build(roof); g.add(roof);
+  // porte coulissante : glisse le long du rail, devant la façade
+  const door = new THREE.Group(); door.position.set(0, B, dz - 0.06); door.userData.side = 'f'; door.userData.x0 = 0; g.add(door);
+  { const kd = Kit(); kd.box(red, DW + 0.1, DH, 0.08, 0, DH / 2, 0); for (const y of [0.08, DH - 0.08]) kd.box(white, DW + 0.1, 0.12, 0.1, 0, y, -0.02); for (const ex of [-DW / 2, 0, DW / 2]) kd.box(white, 0.12, DH, 0.1, ex, DH / 2, -0.02);
+    for (const sx of [-1, 1]) { kd.rod(white, V(sx * 0.05, 0.1, -0.06), V(sx * (DW / 2 - 0.05), DH - 0.1, -0.06), 0.045); kd.rod(white, V(sx * (DW / 2 - 0.05), 0.1, -0.06), V(sx * 0.05, DH - 0.1, -0.06), 0.045); }
+    kd.cyl(M.iron, 0.06, 0.06, 0.06, -DW / 2 + 0.2, DH + 0.1, 0, 8, Math.PI / 2); kd.cyl(M.iron, 0.06, 0.06, 0.06, DW / 2 - 0.2, DH + 0.1, 0, 8, Math.PI / 2); kd.build(door); }
+  g.userData.cols = [[4.4, 1.5, 1.4], [4.1, -1.9, 1.0], [2.6, -D / 2 - 2.6, 0.9]];
+  Object.assign(g.userData, { W, D, B, T, WH, t, dX, DW, door, roof, vi, home: true, label: 'la ferme', doorSlide: DW + 0.1, layout: farmLayout, interior: farmInterior });
+  return g;
+}
+function farmLayout(u) {
+  const ix = u.W / 2 - u.t, iz = u.D / 2 - u.t, bed = { x: ix - 0.55, z: iz - 1.05, w: 1.0, d: 1.9, top: 0.45 };
+  return { ix, iz, F: u.B, bed, table: { x: ix - 0.3, z: -0.9 }, sleepAt: bedLayout(bed),
+    furn: [[ix - 1.05, iz - 2.0, ix, iz], [-ix, -0.9, -ix + 1.6, iz], [ix - 0.6, -1.6, ix, -0.2], [-ix, -iz, -ix + 1.1, -iz + 1.3], [-0.95, iz - 2.15, -0.75, iz - 1.95], [0.75, iz - 2.15, 0.95, iz - 1.95], [-0.3, iz - 2.4, 0.3, iz - 2.0]] };
+}
+function* farmInterior(h, R0, ig) {
+  const u = h.u, L = h.L, F = L.F, ix = L.ix, iz = L.iz, I = IM(), k = () => R0.k;
+  // stalles le long du mur gauche : cloisons, mangeoires, râteliers de foin
+  for (const z of [-0.9, 0.55, 2.0]) k().box(I.wood, 1.6, 1.2, 0.08, -ix + 0.8, F + 0.6, z);
+  for (const z of [-0.18, 1.28, 2.68]) { k().box(I.woodD, 0.4, 0.4, 1.1, -ix + 0.25, F + 0.5, z); k().put(I.straw, new THREE.BoxGeometry(0.34, 0.14, 1.0), -ix + 0.25, F + 0.72, z); k().box(I.woodD, 0.05, 0.6, 1.1, -ix + 0.1, F + 1.4, z); }
+  k().put(I.straw, new THREE.BoxGeometry(1.5, 0.06, iz + 0.85), -ix + 0.85, F + 0.05, (iz - 0.9) / 2);   // paille au sol des stalles
+  R0.flush(); yield;
+  // fenil au fond : plancher sur poutres, balles de foin, échelle
+  const lz0 = iz - 2.0, LY = 2.05;
+  k().box(I.wood, ix * 2, 0.1, 2.0, 0, F + LY, lz0 + 1.0); for (const x of [-0.85, 0.85]) k().box(I.woodD, 0.14, LY, 0.14, x, F + LY / 2, lz0 - 0.05);
+  k().box(I.woodD, ix * 2, 0.14, 0.14, 0, F + LY - 0.12, lz0 - 0.05);
+  for (let i = 0; i < 6; i++) k().put(I.straw, new THREE.BoxGeometry(0.9, 0.45, 0.5), -1.8 + i * 0.72, F + LY + 0.28 + (i % 2) * 0.05, lz0 + 1.0 + ((i * 7) % 3 - 1) * 0.35, 0, R(-0.2, 0.2), 0);
+  for (const sx of [-0.22, 0.22]) k().rod(I.woodD, V(sx, F, lz0 - 0.35), V(sx, F + LY + 0.6, lz0 - 0.02), 0.03);
+  for (let i = 1; i < 8; i++) { const tt = i / 8; k().box(I.woodL, 0.46, 0.04, 0.05, 0, F + (LY + 0.6) * tt, lerp(lz0 - 0.35, lz0 - 0.02, tt)); }
+  R0.flush(); yield;
+  // lit de paille sous le fenil, couverture, malle ; établi, outils, bidons, lanterne
+  const b = L.bed; k().put(I.straw, new THREE.BoxGeometry(b.w, 0.4, b.d), b.x, F + 0.2, b.z); k().put(I.linen, new THREE.CapsuleGeometry(0.09, 0.4, 3, 8).rotateZ(Math.PI / 2), b.x, F + 0.47, iz - 0.25);
+  quiltBox(ig, b.x, F + 0.43, b.z - 0.25, b.w - 0.05, b.d * 0.65);
+  const wb = { x: ix - 0.3, z: -0.9 }; k().box(I.woodL, 0.6, 0.07, 1.4, wb.x, F + 0.85, wb.z); for (const sz of [-0.6, 0.6]) for (const sx of [-0.22, 0.22]) k().box(I.woodD, 0.07, 0.82, 0.07, wb.x + sx, F + 0.42, wb.z + sz);
+  k().box(I.woodD, 0.05, 0.6, 1.3, ix - 0.03, F + 1.4, wb.z); for (let i = 0; i < 5; i++) k().rod(I.iron, V(ix - 0.06, F + 1.55, wb.z - 0.5 + i * 0.25), V(ix - 0.08, F + 1.15, wb.z - 0.5 + i * 0.25), 0.015);
+  lampAt(R0.k, I, wb.x, F + 0.88, wb.z + 0.4); k().box(I.iron, 0.25, 0.08, 0.1, wb.x, F + 0.93, wb.z - 0.3);
+  for (const [x, z] of [[ix - 0.25, 0.1], [ix - 0.55, 0.15]]) { k().cyl(cMat('tin', '#a8acb0'), 0.15, 0.17, 0.5, x, F + 0.25, z, 10); k().cyl(cMat('tin', '#a8acb0'), 0.08, 0.12, 0.1, x, F + 0.55, z, 10); }
+  k().rod(I.woodL, V(0.6, F, -iz + 0.15), V(0.75, F + 1.6, -iz + 0.05), 0.02); for (let i = -1; i <= 1; i++) k().rod(I.iron, V(0.75 + i * 0.05, F + 1.6, -iz + 0.05), V(0.78 + i * 0.07, F + 1.95, -iz + 0.03), 0.01);   // fourche
+  // balles de foin rectangulaires près de l'entrée
+  for (let i = 0; i < 5; i++) k().put(I.straw, new THREE.BoxGeometry(0.95, 0.42, 0.55), -ix + 0.55, F + 0.21 + (i > 2 ? 0.42 : 0), -iz + 0.32 + (i % 3) * 0.42 * (i > 2 ? 0 : 1) + (i > 2 ? 0.25 + (i - 3) * 0.5 : 0));
+  k().put(I.woodD, new THREE.TorusGeometry(0.4, 0.04, 5, 14).rotateY(Math.PI / 2), -ix + 0.03, F + 1.6, -0.2 + 0.0);   // roue de charrette au mur
+}
+
+// ── Cabane de pêcheur sur pilotis : la passerelle et la plate-forme sont praticables, on entre dans la cabane
+function makeStiltHut(vi = 0, bed = () => -1.6) {
+  const g = new THREE.Group(), k = Kit(), M = CM();
+  const reed = cMat('reedW', '#b49a62', { proc: 'plank' }), thatch = cMat('thatch', '#c8a860', { proc: 'shingles' }), net = netMat();
+  const DY = 0.55;   // plancher au-dessus de l'eau (y = 0 : niveau de l'eau) : on y monte de plain-pied depuis la rive
+  for (let z = -0.6; z < 4.45; z += 0.3) k.box(M.plank, 1.0, 0.06, 0.26, 0, DY, z);
+  for (const z of [0.6, 2.2, 3.6]) for (const sx of [-0.45, 0.45]) { const b = bed(z); k.box(M.beam, 0.1, DY - b + 0.1, 0.1, sx, (DY + b) / 2, z); }
+  const HZ = 6.0, PW = 3.4, PD = 3.2;
+  k.box(M.plank, PW, 0.1, PD, 0, DY, HZ);
+  for (const [x, z] of [[-1.55, HZ - 1.45], [1.55, HZ - 1.45], [-1.55, HZ + 1.45], [1.55, HZ + 1.45], [0, HZ + 1.45], [0, HZ - 1.45]]) { const b = bed(z); k.cyl(M.beam, 0.09, 0.11, DY - b + 0.2, x, (DY + b) / 2, z, 6); }
+  for (const x of [-1.5, 1.5]) k.cyl(M.beam, 0.04, 0.05, 2.3, x, DY + 1.1, HZ - 1.45, 5);
+  const nt = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.5, 6, 3), net); nt.position.set(0, DY + 1.45, HZ - 1.45); g.add(nt);
+  for (let i = 0; i < 5; i++) k.put(cMat('fishDry', '#b8b0a0'), new THREE.ConeGeometry(0.06, 0.28, 5).rotateX(Math.PI), -0.8 + i * 0.4, DY + 1.95, HZ - 1.45);
+  k.rod(M.beam, V(-1.2, DY + 2.1, HZ - 1.45), V(1.2, DY + 2.1, HZ - 1.45), 0.025);
+  k.build(g);
+  // la cabane : un sous-groupe (sa propre maison), porte vers la passerelle
+  const CW = 2.4, CD = 2.2, CH = 1.7, B = DY + 0.05, t = 0.1, dX = -0.5, DW = 0.78, DH = 1.32;
+  const hut = new THREE.Group(); hut.position.z = HZ + 0.15; g.add(hut);
+  const side = hollowWalls(CW, CD, B, CH - 0.05, t, reed, dX, DW, DH);
+  side.f.box(winMat, 0.45, 0.4, 0.06, 0.6, DY + 1.1, -CD / 2 - 0.02); side.r.box(winMat, 0.06, 0.4, 0.45, CW / 2 + 0.02, DY + 1.1, 0.2);
+  buildSides(hut, side);
+  const kr = Kit(); gableWall(kr, reed, CW, CD, DY + CH, 0.9); gableRoof(kr, thatch, M.beam, CW, CD, DY + CH, 0.9, 0.45, 0.22);
+  const roof = new THREE.Group(); kr.build(roof); hut.add(roof);
+  const door = hingedDoor(hut, M.dark, dX, B, -CD / 2 + 0.04, DW, DH, false);
+  // pirogue amarrée
+  const pg = new THREE.Group(); pg.position.set(2.3, 0, HZ - 0.5); pg.rotation.y = 0.2; g.add(pg);
+  { const kp = Kit(); kp.put(cMat('canoe', '#7a5434'), new THREE.CapsuleGeometry(0.28, 2.4, 4, 8).rotateX(Math.PI / 2), 0, 0.05, 0, 0, 0, 0, 1, 0.55, 1); kp.box(M.plank, 0.4, 0.04, 0.2, 0, 0.18, 0.3); kp.rod(M.beam, V(0.1, 0.2, -0.6), V(0.5, 0.3, 1.4), 0.025); kp.build(pg); }
+  g.userData.anim = (t) => { nt.rotation.x = Math.sin(t * 1.3) * 0.08 * U.uWind.value; pg.position.y = Math.sin(t * 1.1) * 0.025; pg.rotation.z = Math.sin(t * 0.9) * 0.03; };
+  g.userData.cols = [];
+  Object.assign(hut.userData, { W: CW, D: CD, B, T: DY + CH, WH: CH - 0.05, t, dX, DW, door, roof, vi, home: true, label: 'la cabane de pêcheur', layout: stiltLayout, interior: stiltInterior });
+  Object.assign(g.userData, { home: true, homeG: hut, deck: [[-0.7, HZ - 1.55, 0.55], [HZ - 1.6, HZ + 1.6, 1.7]], deckY: DY + 0.05 });
+  return g;
+}
+function stiltLayout(u) {
+  const ix = u.W / 2 - u.t, iz = u.D / 2 - u.t, bed = { x: 0.55, z: 0.05, w: 0.55, d: 1.7, top: 0.62, hammock: true };
+  return { ix, iz, F: u.B, bed, table: { x: -0.75, z: 0.6 }, sleepAt: { x: -0.05, z: 0.0 },
+    furn: [[0.28, -0.8, 0.83, 0.9], [-1.05, 0.3, -0.45, 0.9], [-1.05, -0.4, -0.55, 0.1]] };
+}
+function* stiltInterior(h, R0, ig) {
+  const L = h.L, F = L.F, ix = L.ix, iz = L.iz, I = IM(), k = () => R0.k, rope = cMat('rope', '#d8cfb4');
+  addPane(h, 0.6, F + 0.55, -iz - 0.01, 0, 'f', 1, 0.36, 0.32); addPane(h, ix + 0.01, F + 0.55, 0.2, Math.PI / 2, 'r', -1, 0.36, 0.32);
+  // hamac : toile en chaînette entre deux poteaux, cordes
+  const b = L.bed;
+  for (const sz of [-1, 1]) k().box(I.woodD, 0.08, 1.4, 0.08, b.x, F + 0.7, b.z + sz * 0.9);
+  for (let i = 0; i < 9; i++) { const tt = i / 8, z = b.z - 0.65 + tt * 1.3, y = F + 0.95 - Math.sin(Math.PI * tt) * 0.35; k().box(cMat('hamac', ['#c8603a', '#e8c86a', '#4f8a9a'][i % 3]), 0.5, 0.03, 0.17, b.x, y, z, 0, -Math.cos(Math.PI * tt) * 0.5, 0); }
+  for (const sz of [-1, 1]) k().rod(rope, V(b.x, F + 1.2, b.z + sz * 0.88), V(b.x, F + 0.95, b.z + sz * 0.65), 0.012);
+  R0.flush(); yield;
+  // brasero et marmite, caisse avec lampe, cannes, nasses, poissons pendus, filet au mur
+  const br = L.table; k().cyl(I.iron, 0.25, 0.16, 0.18, br.x, F + 0.3, br.z, 10); for (let i = 0; i < 3; i++) k().rod(I.iron, V(br.x, F + 0.22, br.z), V(br.x + Math.cos(i * 2.1) * 0.25, F, br.z + Math.sin(i * 2.1) * 0.25), 0.015);
+  for (let i = 0; i < 5; i++) k().box(fireMat, 0.06, 0.04, 0.06, br.x + Math.cos(i) * 0.1, F + 0.4, br.z + Math.sin(i) * 0.1);
+  k().cyl(I.iron, 0.12, 0.13, 0.14, br.x, F + 0.5, br.z, 10);
+  const cr = { x: -0.8, z: -0.15 }; k().box(I.wood, 0.45, 0.42, 0.45, cr.x, F + 0.21, cr.z); lampAt(R0.k, I, cr.x, F + 0.42, cr.z);
+  for (let i = 0; i < 3; i++) k().rod(I.woodL, V(-ix + 0.08 + i * 0.12, F, iz - 0.1), V(-ix + 0.2 + i * 0.12, F + 1.5, iz - 0.05), 0.012);
+  k().put(I.straw, new THREE.CylinderGeometry(0.16, 0.22, 0.45, 8, 1, true).rotateZ(Math.PI / 2), 0.2, F + 0.22, iz - 0.25);
+  for (let i = 0; i < 4; i++) k().put(cMat('fishDry', '#b8b0a0'), new THREE.ConeGeometry(0.05, 0.22, 5).rotateX(Math.PI), -0.3 + i * 0.18, F + 1.25, iz - 0.15);
+  const nm = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), netMat()); nm.position.set(-ix + 0.02, F + 1.0, -0.35); nm.rotation.y = Math.PI / 2; ig.add(nm);
+}
+
+// ── Maison en pisé : rez habitable (lit, cheminée kiva, table, niches), étage et terrasse au-dessus
+function makeAdobe(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), kr = Kit(), M = CM();
+  const adobe = cMat('adobe', ['#c9925a', '#d8a878'][vi % 2]), adobeD = cMat('adobeD', '#b07a48'), terra = cMat('terra', '#b8643a'), blueD = cMat('blueDoor', '#3f6f8e');
+  const W = 4.4, D = 4.0, H = 2.6, B = 0.18, WH = H - B, t = 0.25, dX = 1.0, DW = 0.9, DH = 1.6;
+  k.box(adobeD, W + 0.4, 0.2, D + 0.4, 0, 0.08, 0); k.box(cMat('adobeF', '#c49064'), W - 0.1, 0.02, D - 0.1, 0, B, 0);
+  const side = hollowWalls(W, D, B, WH, t, adobe, dX, DW, DH);
+  side.f.put(blueD, new THREE.CylinderGeometry(0.45, 0.45, 0.08, 12, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), dX, B + DH, -D / 2 - 0.02);
+  for (const [kk, x, y, z, ry] of [[side.f, -1.0, 1.5, -D / 2 - 0.02, 0], [side.r, W / 2 + 0.02, 1.5, 0.5, -Math.PI / 2]]) { kk.box(winMat, 0.5, 0.55, 0.06, x, y, z, ry); kk.box(M.beam, 0.6, 0.06, 0.12, x, y - 0.32, z, ry); }
+  // toit-terrasse, acrotère, étage, vigas : masqués quand on est dedans
+  const rbox = (w, h, d, x, y, z) => { kr.box(adobe, w, h, d, x, y, z); kr.box(adobe, w + 0.12, 0.25, d + 0.12, x, y + h / 2 - 0.05, z); };
+  kr.box(adobe, W, 0.16, D, 0, H - 0.08, 0); for (const [w, d, x, z] of [[W + 0.12, 0.14, 0, -D / 2], [W + 0.12, 0.14, 0, D / 2], [0.14, D, -W / 2, 0], [0.14, D, W / 2, 0]]) kr.box(adobe, w, 0.35, d, x, H + 0.12, z);
+  rbox(2.4, 2.0, 2.2, -0.8, H + 1.0, 0.6);
+  for (let i = 0; i < 6; i++) kr.cyl(M.beam, 0.08, 0.08, 0.6, -W / 2 + 0.4 + i * 0.72, H - 0.35, -D / 2 - 0.15, 6, Math.PI / 2);
+  for (let i = 0; i < 3; i++) kr.cyl(M.beam, 0.07, 0.07, 0.5, -1.7 + i * 0.6, H + 1.65, 0.6 - 1.1 - 0.15, 6, Math.PI / 2);
+  kr.box(winMat, 0.5, 0.55, 0.06, -0.8, H + 1.2, 0.6 - 1.1 - 0.02); kr.box(M.beam, 0.6, 0.06, 0.12, -0.8, H + 0.88, 0.6 - 1.1 - 0.02);
+  for (let i = 0; i < 8; i++) k.box(adobe, 0.8, 0.33 * (i + 1), 0.4, W / 2 + 0.4, 0.165 * (i + 1), 1.4 - i * 0.4);
+  for (const [x, z, s] of [[-1.9, -D / 2 - 0.5, 1], [-1.45, -D / 2 - 0.4, 0.75], [2.0, -D / 2 - 0.45, 0.9]]) { const lat = new THREE.LatheGeometry([[0, 0], [0.18, 0.02], [0.28, 0.25], [0.24, 0.5], [0.12, 0.6], [0.13, 0.66], [0, 0.66]].map(([a, b]) => new THREE.Vector2(a * s, b * s)), 12); k.put(terra, lat, x, 0, z); }
+  for (const x of [0.45, 1.55]) for (let i = 0; i < 7; i++) k.put(cMat('chili', '#b3261e', {}, { flatShading: true }), new THREE.ConeGeometry(0.045, 0.14, 5).rotateX(Math.PI), x + R(-0.03, 0.03), 1.85 - i * 0.11, -D / 2 - 0.1);
+  k.cyl(terra, 0.16, 0.2, 0.3, -0.2, 0.15, -D / 2 - 0.4, 10); k.cyl(cMat('cactusP', '#4f7a44', {}, { flatShading: true }), 0.09, 0.11, 0.5, -0.2, 0.55, -D / 2 - 0.4, 7);
+  k.box(adobe, 1.6, 0.4, 0.45, -1.0, 0.2, -D / 2 - 0.3);
+  k.build(g); buildSides(g, side);
+  const roof = new THREE.Group(); kr.build(roof); g.add(roof);
+  if (!homeTex.rug) homeTex.rug = stripeTex(['#8e3a2e', '#d9b56c', '#5d7a8e', '#d9b56c', '#8e3a2e', '#efe6d0'], 12);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: homeTex.rug })); rug.position.set(1.2, H + 0.01, -0.9); rug.receiveShadow = true; roof.add(rug);
+  const door = hingedDoor(g, blueD, dX, B, -D / 2 + 0.06, DW, DH, false, M.iron);
+  g.userData.cols = [[W / 2 + 0.4, 0.2, 0.6]];
+  Object.assign(g.userData, { W, D, B, T: H, WH, t, dX, DW, door, roof, vi, home: true, label: 'la maison en pisé', layout: adobeLayout, interior: adobeInterior });
+  return g;
+}
+function adobeLayout(u) {
+  const ix = u.W / 2 - u.t, iz = u.D / 2 - u.t, bed = { x: ix - 0.47, z: iz - 0.97, w: 0.9, d: 1.9, top: 0.5 };
+  return { ix, iz, F: u.B, bed, table: { x: -0.6, z: -0.5 }, sleepAt: bedLayout(bed),
+    furn: [[ix - 0.95, iz - 1.95, ix, iz], [-ix, iz - 0.9, -ix + 0.9, iz], [-1.0, -0.85, -0.2, -0.15], [-ix, -0.3, -ix + 0.3, 0.6], [0.0, -iz, 0.45, -iz + 0.5]] };
+}
+function* adobeInterior(h, R0, ig) {
+  const u = h.u, L = h.L, F = L.F, ix = L.ix, iz = L.iz, I = IM(), k = () => R0.k, adobe = cMat('adobe', ['#c9925a', '#d8a878'][u.vi % 2]);
+  addPane(h, -1.0, F + 1.32, -iz - 0.01, 0, 'f', 1, 0.4, 0.45); addPane(h, ix + 0.01, F + 1.32, 0.5, Math.PI / 2, 'r', -1, 0.4, 0.45);
+  // lit bas, couverture rayée, coussins
+  const b = L.bed; if (!homeTex.serape) homeTex.serape = stripeTex(['#b3261e', '#e8c86a', '#2f6a8e', '#efe6d0', '#b3261e', '#3a2a20'], 14, true);
+  k().box(adobe, b.w + 0.1, 0.3, b.d + 0.05, b.x, F + 0.15, b.z); k().box(I.linen, b.w - 0.05, 0.14, b.d - 0.08, b.x, F + 0.37, b.z);
+  quiltBox(ig, b.x, F + 0.47, b.z - 0.2, b.w, b.d * 0.7, homeTex.serape);
+  for (const dx of [-0.2, 0.2]) k().put(I.red, new THREE.CapsuleGeometry(0.08, 0.2, 3, 8).rotateZ(Math.PI / 2), b.x + dx, F + 0.53, iz - 0.22);
+  R0.flush(); yield;
+  // cheminée kiva dans l'angle : ventre arrondi, foyer, bûches dressées
+  const kx = -ix + 0.42, kz = iz - 0.42; k().put(adobe, new THREE.SphereGeometry(0.55, 12, 8, 0, 6.283, 0, Math.PI / 2), kx, F, kz, 0, 0, 0, 1, 1.9, 1); k().cyl(adobe, 0.18, 0.28, 1.2, kx, F + 1.6, kz, 10);
+  k().put(cMat('soot', '#1c1a18'), new THREE.CircleGeometry(0.24, 12), kx + 0.32, F + 0.32, kz - 0.32, 0, Math.PI * 0.75 + Math.PI, 0);
+  for (let i = 0; i < 3; i++) k().rod(cMat('woodpile', '#8a6240'), V(kx + 0.3 + i * 0.04, F + 0.05, kz - 0.38 + i * 0.05), V(kx + 0.22, F + 0.4, kz - 0.25), 0.03);
+  for (let i = 0; i < 4; i++) k().box(fireMat, 0.05, 0.05, 0.05, kx + 0.3 + (i % 2) * 0.06, F + 0.1, kz - 0.3 + (i >> 1) * 0.06);
+  // table, bols, tabourets
+  const tb = L.table; k().box(I.wood, 0.8, 0.06, 0.7, tb.x, F + 0.7, tb.z); for (const sx of [-0.34, 0.34]) for (const sz of [-0.28, 0.28]) k().box(I.woodD, 0.06, 0.68, 0.06, tb.x + sx, F + 0.35, tb.z + sz);
+  for (const [dx, c] of [[-0.2, I.terra], [0.15, I.blue]]) k().cyl(c, 0.1, 0.06, 0.07, tb.x + dx, F + 0.77, tb.z, 12);
+  lampAt(R0.k, I, tb.x + 0.05, F + 0.73, tb.z + 0.2);
+  for (const sz of [-0.65, 0.65]) k().cyl(I.wood, 0.16, 0.16, 0.42, tb.x, F + 0.21, tb.z + sz, 8);
+  R0.flush(); yield;
+  // niches dans le mur gauche avec poteries ; jarres d'eau près de la porte ; piments ; tapis
+  k().box(adobe, 0.3, 1.5, 0.9, -ix + 0.15, F + 0.75, 0.15); for (const y of [0.45, 1.05]) { k().box(cMat('soot', '#5a3a28'), 0.04, 0.35, 0.7, -ix + 0.31, F + y, 0.15); for (let i = 0; i < 3; i++) k().cyl([I.terra, I.cer, I.blue][(i + (y > 1 ? 1 : 0)) % 3], 0.07, 0.05, 0.18, -ix + 0.24, F + y - 0.08, -0.08 + i * 0.22, 10); }
+  for (const [x, z, s] of [[0.15, -iz + 0.25, 1], [0.35, -iz + 0.3, 0.8]]) { const lat = new THREE.LatheGeometry([[0, 0], [0.16, 0.02], [0.24, 0.22], [0.2, 0.45], [0.1, 0.55], [0, 0.55]].map(([a, bb]) => new THREE.Vector2(a * s, bb * s)), 12); R0.k.put(I.terra, lat, x, F, z); }
+  for (let i = 0; i < 7; i++) k().put(cMat('chili', '#b3261e', {}, { flatShading: true }), new THREE.ConeGeometry(0.045, 0.14, 5).rotateX(Math.PI), -0.2, F + 2.0 - i * 0.11, iz - 0.05);
+  if (!homeTex.rug) homeTex.rug = stripeTex(['#8e3a2e', '#d9b56c', '#5d7a8e', '#d9b56c', '#8e3a2e', '#efe6d0'], 12);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.1).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: homeTex.rug })); rug.position.set(0.2, F + 0.03, 0.4); rug.receiveShadow = true; ig.add(rug);
+}
+
+// ── Pagode : salle du rez sur la plate-forme de pierre (futon, table basse, alcôve) ; étages et toits au-dessus
+function makePagoda(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), kr = Kit(), M = CM();
+  const red = cMat('pagRed', ['#a8322a', '#3a3a40'][vi % 2]), wall = cMat('pagWall', '#efe6d2'), roofM = cMat('pagRoof', ['#3f4a44', '#5a3a2a'][vi % 2], { proc: 'shingles' }), gold = cMat('gold', '#d8aa48'), stoneL = cMat('stoneL', '#9a958a', {}, { flatShading: true });
+  const B = 0.6, W0 = 3.2, H0 = 1.7, t = 0.12, dX = 0, DW = 1.0, DH = 1.45;
+  k.box(M.stone, 5.0, 0.6, 5.0, 0, 0.3, 0); k.box(M.stone, 1.6, 0.3, 1.2, 0, 0.15, -3.0); k.box(cMat('tatamiF', '#c8b888'), W0 - 0.1, 0.02, W0 - 0.1, 0, B + 0.005, 0);
+  const side = hollowWalls(W0, W0, B, H0, t, wall, dX, DW, DH);
+  for (const [sd, sx, sz] of [['b', 0, 1], ['l', -1, 0], ['r', 1, 0]]) side[sd].box(red, sz ? W0 * 0.4 : 0.06, H0 * 0.75, sz ? 0.06 : W0 * 0.4, sx * (W0 / 2 + 0.03), B + H0 * 0.42, sz * (W0 / 2 + 0.03));   // portes à claire-voie
+  side.f.box(red, DW + 0.2, 0.1, 0.08, dX, B + DH + 0.05, -W0 / 2 - 0.03);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.cyl(red, 0.1, 0.1, H0, sx * W0 / 2, B + H0 / 2, sz * W0 / 2, 8);
+  let y = B, w = W0;
+  for (let lv = 0; lv < 3; lv++) {
+    const h = lv ? 1.3 : H0;
+    if (lv) { kr.box(wall, w, h, w, 0, y + h / 2, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) kr.cyl(red, 0.1, 0.1, h, sx * w / 2, y + h / 2, sz * w / 2, 8); for (const [sx, sz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) kr.box(red, sz ? w * 0.4 : 0.06, h * 0.75, sz ? 0.06 : w * 0.4, sx * (w / 2 + 0.03), y + h * 0.42, sz * (w / 2 + 0.03)); }
+    y += h;
+    const rw = w * 0.72 + 1.0;
+    kr.put(roofM, new THREE.CylinderGeometry(w * 0.32, rw, 0.55, 4, 1).rotateY(Math.PI / 4), 0, y + 0.27, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) kr.put(roofM, new THREE.ConeGeometry(0.12, 0.6, 4), sx * rw * 0.7, y + 0.15, sz * rw * 0.7, sz * 0.7, 0, -sx * 0.7);
+    kr.box(red, w * 0.75, 0.15, w * 0.75, 0, y + 0.62, 0);
+    y += 0.7; w *= 0.78;
+  }
+  for (let i = 0; i < 6; i++) kr.cyl(gold, 0.18 - i * 0.015, 0.18 - i * 0.015, 0.06, 0, y + 0.15 + i * 0.2, 0, 10);
+  kr.cyl(gold, 0.04, 0.04, 1.4, 0, y + 0.7, 0, 6); kr.put(gold, new THREE.SphereGeometry(0.12, 8, 6), 0, y + 1.45, 0);
+  for (const sx of [-1, 1]) { const x = sx * 2.2, z = -3.4; k.cyl(stoneL, 0.3, 0.35, 0.2, x, 0.1, z, 6); k.cyl(stoneL, 0.08, 0.1, 0.8, x, 0.6, z, 6); k.box(stoneL, 0.45, 0.35, 0.45, x, 1.17, z); k.box(lampMat, 0.3, 0.2, 0.47, x, 1.17, z); k.put(stoneL, new THREE.ConeGeometry(0.45, 0.35, 4).rotateY(Math.PI / 4), x, 1.5, z); }
+  const gravel = cMat('gravel', '#d8d2c4', {}, { flatShading: true });
+  for (let i = 0; i < 26; i++) { const tt = i / 25, x = lerp(-4.6, 4.6, tt), z = -5.2 + Math.sin(tt * 3.2) * 0.6; k.put(gravel, new THREE.CylinderGeometry(0.7, 0.75, 0.04, 8), x, 0.02, z); }
+  for (let i = 0; i < 8; i++) stoneAt(k, 'round', false, R(-4, 4), -0.05, -5.2 + R(-0.6, 0.6), R(0.12, 0.22));
+  for (let i = 0; i <= 10; i++) { const tt = i / 10, z = lerp(-6.4, -4.0, tt), yy = 0.1 + Math.sin(Math.PI * tt) * 0.55; k.box(red, 1.0, 0.06, 0.26, 0.4, yy, z, 0, -Math.cos(Math.PI * tt) * 0.45, 0); }
+  for (const sx of [-1, 1]) for (let i = 0; i <= 4; i++) { const tt = i / 4, z = lerp(-6.4, -4.0, tt), yy = 0.1 + Math.sin(Math.PI * tt) * 0.55; k.box(red, 0.06, 0.55, 0.06, 0.4 + sx * 0.48, yy + 0.3, z); }
+  for (const sx of [-1, 1]) for (let i = 0; i < 10; i++) { const t0 = i / 10, t1 = (i + 1) / 10, f = tt => 0.1 + Math.sin(Math.PI * tt) * 0.55 + 0.55; k.rod(red, V(0.4 + sx * 0.48, f(t0), lerp(-6.4, -4.0, t0)), V(0.4 + sx * 0.48, f(t1), lerp(-6.4, -4.0, t1)), 0.03, 5); }
+  k.build(g); buildSides(g, side);
+  const roof = new THREE.Group(); kr.build(roof); g.add(roof);
+  const door = hingedDoor(g, red, dX, B, -W0 / 2 + 0.04, DW, DH, false, gold);
+  g.userData.cols = [[-2.2, -3.4, 0.35], [2.2, -3.4, 0.35]];
+  Object.assign(g.userData, { W: W0, D: W0, B, T: B + H0, WH: H0, t, dX, DW, door, roof, vi, home: true, label: 'la pagode', porch: [-2.5, -2.5, 2.5, 2.5], layout: pagodaLayout, interior: pagodaInterior });
+  return g;
+}
+function pagodaLayout(u) {
+  const ix = u.W / 2 - u.t, iz = u.D / 2 - u.t, bed = { x: ix - 0.45, z: 0.25, w: 0.8, d: 1.8, top: 0.16 };
+  return { ix, iz, F: u.B, bed, table: { x: -0.55, z: -0.15 }, sleepAt: bedLayout(bed),
+    furn: [[ix - 0.9, -0.7, ix, 1.2], [-0.9, -0.45, -0.2, 0.15], [-ix, iz - 0.45, -0.3, iz]] };
+}
+function* pagodaInterior(h, R0, ig) {
+  const L = h.L, F = L.F, ix = L.ix, iz = L.iz, I = IM(), k = () => R0.k, dark = cMat('tatamiB', '#3a3028');
+  // tatamis : nattes claires bordées de sombre
+  for (const [x, z, w, d] of [[-0.74, -0.74, 1.4, 1.4], [0.74, -0.74, 1.4, 1.4], [-0.74, 0.74, 1.4, 1.4], [0.74, 0.74, 1.4, 1.4]]) { k().box(cMat('tatami', '#d8c894'), w - 0.06, 0.03, d - 0.06, x, F + 0.02, z); k().box(dark, w, 0.025, 0.04, x, F + 0.025, z - d / 2 + 0.02); k().box(dark, w, 0.025, 0.04, x, F + 0.025, z + d / 2 - 0.02); }
+  // futon, oreiller, couverture
+  const b = L.bed; k().box(I.linen, b.w, 0.12, b.d, b.x, F + 0.08, b.z); k().put(I.linen, new THREE.CapsuleGeometry(0.07, 0.3, 3, 8).rotateZ(Math.PI / 2), b.x, F + 0.18, b.z + b.d / 2 - 0.2);
+  if (!homeTex.futon) homeTex.futon = stripeTex(['#2f4a6e', '#e8e0cc', '#2f4a6e', '#a8322a'], 16, true);
+  quiltBox(ig, b.x, F + 0.17, b.z - 0.2, b.w + 0.02, b.d * 0.65, homeTex.futon);
+  R0.flush(); yield;
+  // table basse, service à thé, coussins ; lanterne de papier
+  const tb = L.table; k().box(I.woodD, 0.7, 0.05, 0.6, tb.x, F + 0.32, tb.z); for (const sx of [-0.3, 0.3]) for (const sz of [-0.25, 0.25]) k().box(I.woodD, 0.05, 0.3, 0.05, tb.x + sx, F + 0.15, tb.z + sz);
+  k().put(I.cer, new THREE.SphereGeometry(0.08, 10, 8), tb.x, F + 0.42, tb.z, 0, 0, 0, 1, 0.8, 1); k().cyl(I.cer, 0.02, 0.02, 0.06, tb.x + 0.09, F + 0.44, tb.z, 6, 0, 0, 1.0);
+  for (const [dx, dz] of [[-0.2, 0.15], [0.2, -0.12]]) k().cyl(I.cer, 0.035, 0.03, 0.05, tb.x + dx, F + 0.37, tb.z + dz, 8);
+  for (const [dx, dz] of [[0, -0.55], [0, 0.55]]) k().box(cMat('zabuton', '#8a3a3a'), 0.42, 0.08, 0.42, tb.x + dx, F + 0.06, tb.z + dz);
+  k().cyl(cMat('paperL', '#f4ead0'), 0.16, 0.16, 0.36, 0.4, F + 1.4, -0.4, 12); k().put(lampMat, new THREE.SphereGeometry(0.1, 8, 6), 0.4, F + 1.4, -0.4); k().cyl(dark, 0.17, 0.17, 0.03, 0.4, F + 1.59, -0.4, 12);
+  // alcôve (tokonoma) : estrade, rouleau peint, vase et branche, bonsaï
+  k().box(I.woodL, 1.15, 0.1, 0.42, -ix + 0.6, F + 0.05, iz - 0.21);
+  const sc = document.createElement('canvas'); sc.width = 32; sc.height = 96; const sg = sc.getContext('2d'); sg.fillStyle = '#f0e8d4'; sg.fillRect(0, 0, 32, 96); sg.strokeStyle = '#2a2a2a'; sg.lineWidth = 2; sg.beginPath(); sg.moveTo(6, 70); sg.quadraticCurveTo(16, 40, 26, 30); sg.stroke(); sg.fillStyle = '#b3261e'; sg.beginPath(); sg.arc(22, 16, 5, 0, 7); sg.fill();
+  const scT = new THREE.CanvasTexture(sc); scT.colorSpace = THREE.SRGBColorSpace; const scroll = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 1.0), new THREE.MeshLambertMaterial({ map: scT })); scroll.position.set(-ix + 0.6, F + 1.0, iz - 0.01); scroll.rotation.y = Math.PI; ig.add(scroll);
+  k().cyl(I.blue, 0.06, 0.09, 0.22, -ix + 0.95, F + 0.21, iz - 0.2, 10); for (let i = 0; i < 3; i++) k().rod(I.woodD, V(-ix + 0.95, F + 0.3, iz - 0.2), V(-ix + 0.95 + (i - 1) * 0.18, F + 0.75 + i * 0.08, iz - 0.2 - i * 0.04), 0.01);
+  k().cyl(I.terra, 0.12, 0.1, 0.08, -ix + 0.3, F + 0.14, iz - 0.2, 10); k().rod(I.woodD, V(-ix + 0.3, F + 0.18, iz - 0.2), V(-ix + 0.38, F + 0.42, iz - 0.18), 0.02); k().put(I.green, new THREE.IcosahedronGeometry(0.14, 0), -ix + 0.4, F + 0.46, iz - 0.18, 0, 0, 0, 1.4, 0.6, 1);
+}
+
+// ── Yourte : paroi ronde de feutre (ouverte d'un bloc en vue en coupe), poêle central, lits contre la paroi, coffre peint
+function makeYurt(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), kr = Kit(), M = CM();
+  const felt = cMat('feltD', '#eee6d4', {}, { side: THREE.DoubleSide }), door = cMat('yurtDoor', ['#d0682e', '#3f6f9e'][vi % 2]), roofF = cMat('feltR', '#e4dac4');
+  const Rr = 2.6, B = 0.15, WH = 1.7, t = 0.08, dX = 0, DW = 0.9, DH = 1.35, half = Math.asin((DW / 2 + 0.06) / Rr), th0 = Math.PI + half, thL = Math.PI * 2 - 2 * half;
+  k.cyl(cMat('planchY', '#8a6a48'), Rr + 0.15, Rr + 0.2, 0.15, 0, 0.07, 0, 20);
+  const wallG = new THREE.Group(); wallG.userData.side = 'all'; g.add(wallG);
+  { const kw = Kit(); kw.put(felt, new THREE.CylinderGeometry(Rr, Rr, WH, 24, 1, true, th0, thL), 0, B + WH / 2, 0);
+    for (const y of [0.5, 1.15]) kw.put(cMat('rope', '#d8cfb4'), new THREE.CylinderGeometry(Rr + 0.03, Rr + 0.03, 0.04, 24, 1, true, th0, thL), 0, y, 0);
+    kw.box(felt, DW + 0.14, WH - DH, 0.06, 0, B + DH + (WH - DH) / 2, -Rr * Math.cos(half));
+    kw.box(M.beam, DW + 0.2, 0.12, 0.16, 0, B + DH + 0.06, -Rr * Math.cos(half) - 0.02); for (const sx of [-1, 1]) kw.box(M.beam, 0.1, DH + 0.1, 0.16, sx * (DW / 2 + 0.05), B + DH / 2, -Rr * Math.cos(half) - 0.02);
+    kw.build(wallG);
+    const bm = new THREE.Mesh(new THREE.CylinderGeometry(Rr + 0.02, Rr + 0.02, 0.32, 24, 1, true, th0, thL), new THREE.MeshLambertMaterial({ map: yurtBandTex(vi), side: THREE.DoubleSide })); bm.position.y = B + WH - 0.35; wallG.add(bm); }
+  kr.put(roofF, new THREE.ConeGeometry(Rr + 0.25, 1.3, 24, 1, true), 0, B + WH + 0.62, 0);
+  kr.cyl(door, 0.4, 0.45, 0.15, 0, B + WH + 1.25, 0, 12);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; kr.rod(cMat('rope', '#d8cfb4'), V(Math.cos(a) * 0.45, B + WH + 1.2, Math.sin(a) * 0.45), V(Math.cos(a) * (Rr + 0.15), B + WH - 0.05, Math.sin(a) * (Rr + 0.15)), 0.015, 3); }
+  const sp = V(0, B + WH + 1.9, 0); kr.cyl(M.iron, 0.07, 0.07, 1.0, 0, sp.y - 0.5, 0, 8);
+  if (!homeTex.rug) homeTex.rug = stripeTex(['#8e3a2e', '#d9b56c', '#5d7a8e', '#d9b56c', '#8e3a2e', '#efe6d0'], 12);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.1).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: homeTex.rug })); rug.position.set(0, 0.02, -Rr - 0.8); rug.receiveShadow = true; g.add(rug);
+  k.box(M.beam, 0.12, 1.3, 0.12, 2.8, 0.65, -2.6); k.box(M.beam, 0.12, 1.3, 0.12, 4.4, 0.65, -2.6); k.rod(M.beam, V(2.75, 1.25, -2.6), V(4.45, 1.25, -2.6), 0.05);
+  k.put(cMat('saddle', '#7a4a2a'), new THREE.CapsuleGeometry(0.18, 0.35, 3, 8).rotateZ(Math.PI / 2), 3.4, 1.38, -2.6, 0, 0, 0, 1, 0.7, 1.3); k.box(cMat('saddleB', '#b8442e'), 0.55, 0.4, 0.04, 3.4, 1.15, -2.45);
+  for (const [x, z] of [[-2.9, -1.8], [-3.2, -1.4]]) { k.cyl(cMat('tin', '#a8acb0'), 0.15, 0.17, 0.5, x, 0.25, z, 10); k.cyl(cMat('tin', '#a8acb0'), 0.08, 0.12, 0.1, x, 0.55, z, 10); }
+  k.build(g);
+  const roof = new THREE.Group(); kr.build(roof); g.add(roof);
+  const dr = hingedDoor(g, door, dX, B, -Rr * Math.cos(half) + 0.04, DW, DH, false, cMat('gold', '#d8aa48')); dr.userData.side = 'all';
+  g.userData.chimney = sp.clone().setY(sp.y + 0.05);
+  g.userData.cols = [[3.6, -2.6, 0.35]];
+  Object.assign(g.userData, { W: Rr * 2, D: Rr * 2, R: Rr, round: true, B, T: B + WH, WH, t, dX, DW, door: dr, roof, vi, home: true, label: 'la yourte', layout: yurtLayout, interior: yurtInterior });
+  return g;
+}
+function yurtLayout(u) {
+  const bed = { x: 1.5, z: 0.45, w: 0.85, d: 1.8, top: 0.4 };
+  return { ix: u.R - 0.2, iz: u.R - 0.2, F: u.B, bed, bed2: { x: -1.5, z: 0.45, w: 0.85, d: 1.8 }, table: { x: -0.8, z: -1.0 }, sleepAt: bedLayout(bed),
+    furn: [[1.07, -0.45, 1.93, 1.35], [-1.93, -0.45, -1.07, 1.35], [-0.33, -0.33, 0.33, 0.33], [-0.5, 1.78, 0.5, 2.22], [-1.2, -1.3, -0.4, -0.7], [1.3, -1.6, 1.9, -0.95]] };
+}
+function* yurtInterior(h, R0, ig) {
+  const u = h.u, L = h.L, F = L.F, I = IM(), k = () => R0.k, painted = cMat('yurtDoor', ['#d0682e', '#3f6f9e'][u.vi % 2]), gold = cMat('gold', '#d8aa48');
+  // perches du toit vues de l'intérieur (treillis) et lattis de la paroi
+  { const kp = Kit(), pg = new THREE.Group(); pg.userData.side = 'all';   // effacées avec la paroi en vue en coupe
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; kp.rod(painted, V(Math.cos(a) * 0.4, F + u.WH + 1.05, Math.sin(a) * 0.4), V(Math.cos(a) * (u.R - 0.05), F + u.WH - 0.02, Math.sin(a) * (u.R - 0.05)), 0.02, 4); }
+    kp.build(pg, false); h.g.add(pg); }
+  // deux lits bas peints contre la paroi, couvertures
+  if (!homeTex.felt) homeTex.felt = stripeTex(['#b3261e', '#e8c86a', '#1e5a8e', '#e8c86a'], 12);
+  for (const b of [L.bed, L.bed2]) { k().box(painted, b.w, 0.3, b.d, b.x, F + 0.15, b.z); k().box(gold, b.w + 0.02, 0.05, 0.04, b.x, F + 0.2, b.z - b.d / 2 - 0.01); k().box(I.linen, b.w - 0.06, 0.12, b.d - 0.06, b.x, F + 0.36, b.z); quiltBox(ig, b.x, F + 0.45, b.z - 0.2, b.w, b.d * 0.68, homeTex.felt); k().put(I.red, new THREE.CapsuleGeometry(0.08, 0.3, 3, 8).rotateZ(Math.PI / 2), b.x, F + 0.5, b.z + b.d / 2 - 0.2); }
+  R0.flush(); yield;
+  // poêle central, tuyau vers la couronne, théière
+  k().box(I.iron, 0.55, 0.45, 0.55, 0, F + 0.25, 0); k().box(cMat('ironTop', '#45423e'), 0.6, 0.04, 0.6, 0, F + 0.49, 0); k().box(fireMat, 0.25, 0.12, 0.02, 0, F + 0.22, -0.28);
+  k().cyl(I.iron, 0.07, 0.07, u.WH + 0.6, 0, F + 0.5 + (u.WH + 0.6) / 2, 0, 8); k().cyl(I.copper, 0.1, 0.12, 0.14, 0.15, F + 0.58, 0.1, 12);
+  // coffre peint au fond, table basse, buffet ; tapis ronds
+  k().box(painted, 1.0, 0.5, 0.44, 0, F + 0.25, 2.0); k().box(gold, 0.6, 0.25, 0.02, 0, F + 0.28, 1.77); k().box(cMat('chestTop', '#8a3a2a'), 1.04, 0.05, 0.48, 0, F + 0.52, 2.0);
+  const tb = L.table; k().box(painted, 0.8, 0.05, 0.6, tb.x, F + 0.3, tb.z); for (const sx of [-0.35, 0.35]) for (const sz of [-0.25, 0.25]) k().box(I.woodD, 0.05, 0.28, 0.05, tb.x + sx, F + 0.14, tb.z + sz);
+  lampAt(R0.k, I, tb.x + 0.2, F + 0.33, tb.z); for (const dx of [-0.2, 0.0]) k().cyl(I.cer, 0.07, 0.05, 0.05, tb.x + dx, F + 0.35, tb.z + 0.1, 10);
+  k().box(painted, 0.6, 1.1, 0.65, 1.6, F + 0.55, -1.27); for (let i = 0; i < 3; i++) k().cyl(I.cer, 0.08, 0.06, 0.06, 1.5, F + 1.14, -1.45 + i * 0.18, 10);
+  const rugM = new THREE.MeshLambertMaterial({ map: homeTex.felt });
+  for (const [x, z, r] of [[0, -0.9, 0.7], [0, 1.1, 0.6]]) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20).rotateX(-Math.PI / 2), rugM); m.position.set(x, F + 0.02, z); m.receiveShadow = true; ig.add(m); }
 }
 // ════════════════════════════════════════════════════════════════════
 //  Post-traitement : étalonnage → dithering/palette → tilt-shift → upscale
@@ -5115,7 +5352,7 @@ const sail = { boat: null, speed: 0, turn: 0, wakeT: 0 };
 const wakeRings = [];
 const wakeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, fog: false });
 const boatBtn = document.getElementById('boatBtn'), homeBtn = document.getElementById('homeBtn');
-if (homeBtn) homeBtn.onclick = () => doHomeAction(homeBtn._a);
+if (homeBtn) homeBtn.onclick = () => doHomeAction(homeAction());
 function nearestBoat(r = 3.2) { let best = null, bd = r; for (const b of boats) { const d = Math.hypot(b.position.x - player.position.x, b.position.z - player.position.z); if (d < bd) { bd = d; best = b; } } return best; }
 function landNear(x, z, rMax = 9) {
   for (let r = 1.5; r <= rMax; r += 0.75) for (let a = 0; a < 6.28; a += 0.4) { const tx = x + Math.cos(a) * r, tz = z + Math.sin(a) * r; if (height(tx, tz) > WL + 0.12 && !blocked(tx, tz)) return [tx, tz]; }
@@ -5141,7 +5378,7 @@ function boardBoat(b, keepStroll = false) {
 }
 boatBtn.onclick = toggleBoat;
 addEventListener('keydown', e => {
-  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && e.target.tagName !== 'INPUT') { if ($('sleepUI')?.style.display === 'grid') return; if (!(homeBtn && homeBtn.style.display !== 'none' && doHomeAction(homeBtn._a))) toggleBoat(); }
+  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && e.target.tagName !== 'INPUT') { if ($('sleepUI')?.style.display === 'grid') return; if (!(homeBtn && homeBtn.style.display !== 'none' && doHomeAction(homeAction()))) toggleBoat(); }
   if (e.code === 'Escape' && $('sleepUI')) closeSleepUI();
 });
 function restBoat(ud) { if (ud.oars) setOars(ud, 0, 0); if (ud.paddle) setPaddle(ud, 0, 0); }
@@ -7235,8 +7472,8 @@ function buildAssets(sd) {
     ...[
       ['Cabane dans les arbres', makeTreehouse, 24, 4.6], ['Refuge de montagne', makeRefuge, 17, 1.6], ['Moulin à eau', makeWaterMill, 22, 2.2], ['Ferme', makeFarm, 28, 2.0],
       ['Rucher', makeApiary, 12, 0.7], ['Épave', makeWreck, 19, 0.8], ['Maison en pisé', makeAdobe, 18, 1.8], ['Pagode', makePagoda, 26, 3.0], ['Yourte', makeYurt, 15, 1.4],
-    ].map(([name, mk, dist, lookY]) => ['Constructions', name, dist, lookY, (x, z) => { const g = mk(0); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75 + (mk === makeWaterMill ? 1.3 : 0); world.add(g); if (g.userData.chimney) addSmoke(g); if (g.userData.anim) markAnims.push({ f: g.userData.anim, ck: 'assets' }); }]),   // la roue du moulin face à la caméra
-    ['Constructions', 'Cabane de pêcheur', 24, -0.4, (x, z) => { const x0 = x - 7.2, g = makeStiltHut(0, zl => hAssets(x0 + zl, z) - WL); g.position.set(x0, WL, z); g.rotation.y = Math.PI / 2; world.add(g); markAnims.push({ f: g.userData.anim, ck: 'assets' }); }, true],
+    ].map(([name, mk, dist, lookY]) => ['Constructions', name, dist, lookY, (x, z, cell) => { const g = mk(0); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75 + (mk === makeWaterMill ? 1.3 : 0); world.add(g); if (g.userData.home) cell.house = homeFromMark({ x, z, y: 0, ry: g.rotation.y }, g, 'assets'); if (g.userData.chimney) addSmoke(g); if (g.userData.anim) markAnims.push({ f: g.userData.anim, ck: 'assets' }); }]),   // la roue du moulin face à la caméra
+    ['Constructions', 'Cabane de pêcheur', 24, -0.4, (x, z, cell) => { const x0 = x - 7.2, g = makeStiltHut(0, zl => hAssets(x0 + zl, z) - WL); g.position.set(x0, WL, z); g.rotation.y = Math.PI / 2; world.add(g); cell.house = homeFromMark({ x: x0, z, y: WL, ry: Math.PI / 2 }, g, 'assets'); markAnims.push({ f: g.userData.anim, ck: 'assets' }); }, true],
     ['Arbres', 'Mélèze', 14, 3.5, (x, z) => one(makeFir(false, true), x, z)],
     ...[['Coraux branchus', z0 => [P.reef.branch[0], P.reef.branch[1]]], ['Coraux cerveaux', () => [P.reef.brain]], ['Gorgones', () => [P.reef.fan[0], P.reef.fan[1]]], ['Éponges tubulaires', () => [P.reef.tube]]].map(([nm, geos]) =>
       ['Fonds marins', nm, 5.5, 0.3, (x, z) => geos().forEach((geo, gi) => instanced(geo, M.coral, scatter(5, 1.3, (a, b) => ({ x: x + a + gi * 0.6 - 0.3, z: z + b, y: 0, s: R(0.8, 1.4), ry: R(0, 6.28), rx: nm === 'Gorgones' ? R(-0.1, 0.1) : 0, c: CORAL_C[rnd() * CORAL_C.length | 0].clone() })), { cast: true }))]),
