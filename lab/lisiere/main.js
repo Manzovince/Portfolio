@@ -271,6 +271,9 @@ function heightRaw(x, z, raw = false) {
   const sdI = seaDist(x, z);
   if (sdI > 6) {   // au large : platiers et lagons peu profonds, îlots qui émergent
     const ik = isletK(x, z, sdI), rf = reefK(x, z, sdI, ik);
+    // fosses et bassins profonds au large (jusqu'à ~8 m), à l'écart des îlots et des récifs
+    const dk = smooth(-0.1, 0.36, fbm(x * 0.011 + 71, z * 0.011 - 33, 3) + noise(x * 0.04, z * 0.04) * 0.08) * smooth(14, 55, sdI) * (1 - smooth(0.05, 0.35, Math.max(ik, rf)));
+    if (dk > 0) h = Math.min(h, lerp(h, WL - 2.4 - dk * dk * (3 - 2 * dk) * 5.6 + noise(x * 0.15, z * 0.15) * 0.25, smooth(0, 0.3, dk)));   // pentes douces vers le fond
     if (rf > 0) h = lerp(h, Math.max(h, WL - 1.0 + noise(x * 0.35, z * 0.35) * 0.3 + fbm(x * 0.1, z * 0.1, 2) * 0.2), rf);
     if (ik > 0) { const ih = WL - 2.3 + ik * 3.1 + smooth(0.6, 1, ik) * (1.0 + fbm(x * 0.07 + 3, z * 0.07, 2) * 1.6); if (ih > h) h = ih; }
   }
@@ -479,12 +482,12 @@ function patch(mat, { wind = 0, flutter = false, fakeNormal = false, reveal = fa
           return h;
         }
         void main() {
-          wDepth = texture2D(tWDepth, (vWP.xz - uWO.xy) / uWO.z).r * 3. - 0.5;`)
+          wDepth = texture2D(tWDepth, (vWP.xz - uWO.xy) / uWO.z).r * 9. - 0.5;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         { // couleur et transparence selon la profondeur, écume le long des rives
           float dd = smoothstep(0., 1.3, wDepth);
           float seaK = texture2D(tWDepth, (vWP.xz - uWO.xy) / uWO.z).g;
-          diffuseColor.rgb = mix(mix(vec3(0.11, 0.25, 0.19), vec3(0.025, 0.08, 0.1), dd), mix(vec3(0.05, 0.56, 0.58), vec3(0.02, 0.17, 0.36), smoothstep(0.3, 2.4, wDepth)), seaK);
+          diffuseColor.rgb = mix(mix(vec3(0.11, 0.25, 0.19), vec3(0.025, 0.08, 0.1), dd), mix(mix(vec3(0.05, 0.56, 0.58), vec3(0.02, 0.17, 0.36), smoothstep(0.3, 2.4, wDepth)), vec3(0.008, 0.06, 0.2), smoothstep(2.8, 6.5, wDepth)), seaK);   // bleu nuit au-dessus des fosses
           diffuseColor.a = mix(0.22 + seaK * 0.2, 0.9 - seaK * 0.05, smoothstep(0., 0.9 + seaK * 1.6, wDepth));
           float reefC = texture2D(tWDepth, (vWP.xz - uWO.xy) / uWO.z).b;   // eau claire et turquoise au-dessus des récifs
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.5, 0.52), reefC * 0.35);
@@ -516,6 +519,8 @@ function patch(mat, { wind = 0, flutter = false, fakeNormal = false, reveal = fa
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec3 wp = vWP; float al = wp.x + wp.z;
+          { vec3 fn = cross(dFdx(vWP), dFdy(vWP)); vec2 nh = fn.xz; float ln = length(nh);   // coordonnée horizontale le long de la face (sinon étirée quand la face suit x + z = cte)
+            if (ln > 0.25 * length(fn)) al = dot(wp.xz, vec2(-nh.y, nh.x) / ln); }
           ${proc === 'logs' ? `// rondins empilés : bandes arrondies, fentes sombres, fil du bois
             float r = fract(wp.y / 0.23), row = floor(wp.y / 0.23);
             float shade = 0.6 + 0.4 * sin(r * 3.1416);
@@ -1533,7 +1538,8 @@ const DM = {
 // ════════════════════════════════════════════════════════════════════
 let world = null, trees = [], treeGrid = new Map(), ground = null;
 const CH = 32; // taille des chunks (culling)
-const key = (x, z) => `${Math.floor(x / 4)},${Math.floor(z / 4)}`;
+const gk = (i, j) => (i + 1048576) * 2097152 + (j + 1048576);   // clé numérique de la grille des collisions (pas de chaîne à chaque test)
+const key = (x, z) => gk(Math.floor(x / 4), Math.floor(z / 4));
 
 function instanced(geo, mat, items, { cast = true, receive = true, depth = null, chunk = CH } = {}) {
   if (!items.length) return;
@@ -1725,16 +1731,21 @@ function makeFish() {   // poisson : corps fuselé (vers +z) et queue
 }
 const CORAL_C = ['#ff7f6a', '#ff9fb2', '#c58aff', '#ffd36a', '#6ad6d0', '#ff6f91', '#f2a65a'].map(col);
 const fishSchools = [];
+const FISH_PALS = [['#ffd34a'], ['#4ad0ff'], ['#ff7a3a'], ['#f4f0e8'], ['#8ad04a'], ['#c8d4dc'], ['#3a5a8e'], ['#e85a8a'], ['#9a6ae0'],
+  ['#ffd34a', '#2a3a6e'], ['#ff7a3a', '#f4f0e8'], ['#4ad0ff', '#ffd34a'], ['#e8443a', '#f4f0e8', '#1e2a3a'],
+  Object.assign(['#4ad0ff', '#9a6ae0'], { mode: 'grad' }), Object.assign(['#ffd34a', '#ff5a3a'], { mode: 'grad' }), Object.assign(['#c8d4dc', '#3a5a8e'], { mode: 'grad' })];
 function updateFish(t) {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler();
   for (let k = fishSchools.length - 1; k >= 0; k--) {
-    const f = fishSchools[k]; let o = f.im; while (o.parent) o = o.parent; if (o !== scene) { fishSchools.splice(k, 1); continue; }
+    const f = fishSchools[k]; let o = f.im; while (o.parent) o = o.parent;
+    if (o !== scene) { if (f.on || (f.w = (f.w || 0) + 1) > 900) fishSchools.splice(k, 1); continue; }   // pas encore accroché (tronçon en construction) : on attend ; détaché après coup : on l'oublie
+    f.on = true;
     for (let i = 0; i < f.n; i++) {
       const a = t * f.sp + i * 0.42 + Math.sin(t * 0.7 + i) * 0.15, rr = f.r * (0.75 + 0.25 * Math.sin(i * 1.7 + t * 0.4));
       _p.set(f.x + Math.cos(a) * rr, f.y + Math.sin(t * 1.3 + i * 2.1) * 0.08 + (i % 3) * 0.07, f.z + Math.sin(a) * rr * 0.7);
       const vx = -Math.sin(a) * Math.sign(f.sp), vz = Math.cos(a) * 0.7 * Math.sign(f.sp);
       _q.setFromEuler(_e.set(0, Math.atan2(vx, vz), Math.sin(t * 9 + i) * 0.15));
-      f.im.setMatrixAt(i, _m.compose(_p, _q, _s));
+      f.im.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(f.s || 1)));
     }
     f.im.instanceMatrix.needsUpdate = true;
   }
@@ -1920,7 +1931,7 @@ function* populateChunk(ch) {
   ch.chalets = chaletSites(cx, cz);
   for (const c of ch.chalets) {
     const g = makeChalet(c.vi); g.position.set(c.x, c.y, c.z); g.rotation.y = c.ry; ch.group.add(g); addSmoke(g); ch.smoke = (ch.smoke || []).concat([smokes[smokes.length - 1]]);
-    for (const [a, b] of [[0, 0], [1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]]) addCollider(ch, c.x + a, c.z + b, 1.7);
+    registerHome(c, g, ch.key);   // murs, porte et meubles : voir homeBlocked
     yield; world = ch.group;
   }
   buildBridgeIn(ch); yield;
@@ -2084,18 +2095,21 @@ function* populateDetail(ch) {
       else if (q < 0.88) sea.star.push({ ...it, y: h + 0.005, s: R(0.8, 1.3), c: col(['#e8643a', '#d8443a', '#f0a040', '#9a5ac8'][rnd() * 4 | 0]) });
       else if (q < 0.94) sea.urchin.push({ ...it, c: col('#3a2440') });
       else sea.kelp.push({ ...it, s: R(0.6, 1.0), c: col('#ffffff') });
-      if (d > 0.8 && rnd() < 0.02 && fishSpots.length < 3) fishSpots.push([x, z, d]);
+      if (d > 0.8 && rnd() < 0.04 && fishSpots.length < 4) fishSpots.push([x, z, d]);
     } else if (fbm(x * 0.06 + 40, z * 0.06, 2) > 0 && rnd() < 0.7) sea.grass.push({ ...it, s: R(0.8, 1.3), sy: R(0.7, 1.4), c: col('#ffffff').multiplyScalar(R(0.8, 1.1)) });   // herbier
     else if (d > 1.1 && rnd() < 0.12) sea.kelp.push({ ...it, s: R(0.8, 1.3), sy: R(0.9, 1.4), c: col('#ffffff') });
   }
   const RP = P.reef;
   [['b0', RP.branch[0]], ['b1', RP.branch[1]], ['brain', RP.brain], ['f0', RP.fan[0]], ['f1', RP.fan[1]], ['tube', RP.tube], ['star', RP.star], ['urchin', RP.urchin]].forEach(([k, geo]) => instanced(geo, M.coral, sea[k], { cast: false }));
   instanced(RP.kelp, M.algae, sea.kelp, { cast: false }); instanced(RP.grass, M.algae, sea.grass, { cast: false });
+  // bancs en pleine eau aussi (pas seulement sur les récifs), jusque dans les fosses du large
+  for (let i = 0, open = 0; i < 40 && open < 3; i++) { const x = RX(), z = RZ(), d = WL - height(x, z); if (d > 1.0 && biomeW(x, z)[BI.littoral] > 0.5 && rnd() < 0.5) { fishSpots.push([x, z, d]); open++; } }
   for (const [x, z, d] of fishSpots) {
-    const n = 7 + (rnd() * 6 | 0), im = new THREE.InstancedMesh(RP.fish, M.coral, n), c = col(['#ffd34a', '#4ad0ff', '#ff7a3a', '#f4f0e8', '#8ad04a'][rnd() * 5 | 0]);
-    for (let i = 0; i < n; i++) im.setColorAt(i, c.clone().multiplyScalar(R(0.85, 1.1)));
+    // palettes : unies, bicolores (alternées) ou en dégradé ; tailles et effectifs variés
+    const pal = FISH_PALS[rnd() * FISH_PALS.length | 0], big = d > 3 && rnd() < 0.4, n = big ? 4 + (rnd() * 4 | 0) : 7 + (rnd() * 9 | 0), im = new THREE.InstancedMesh(RP.fish, M.coral, n);
+    for (let i = 0; i < n; i++) { const c = pal.length === 1 ? col(pal[0]) : pal.mode === 'grad' ? col(pal[0]).lerp(col(pal[1]), i / Math.max(1, n - 1)) : col(pal[i % pal.length]); im.setColorAt(i, c.multiplyScalar(R(0.85, 1.1))); }
     im.frustumCulled = false; im.castShadow = false; g.add(im);
-    fishSchools.push({ im, n, x, z, y: WL - Math.min(d, 1.8) * 0.55, r: R(1.2, 2.6), sp: R(0.35, 0.7) * (rnd() < 0.5 ? -1 : 1) });
+    fishSchools.push({ im, n, x, z, y: WL - Math.min(d, 3.2) * (big ? 0.7 : 0.55), r: R(1.2, 2.6) * (big ? 1.5 : 1), sp: R(0.35, 0.7) * (rnd() < 0.5 ? -1 : 1) * (big ? 0.6 : 1), s: big ? R(1.8, 2.4) : R(0.8, 1.2) });
   }
   spawnFauna(ch, g);
   ch.detail = g; ch.group.add(g);
@@ -2109,8 +2123,9 @@ function unloadChunk(ch) {
   for (const b of ch.boats || []) { const i = boats.indexOf(b); if (i >= 0) boats.splice(i, 1); }
   for (const s of ch.smoke || []) { const i = smokes.indexOf(s); if (i >= 0) smokes.splice(i, 1); }
   for (let i = bridges.length - 1; i >= 0; i--) if (bridges[i].ck === ch.key) bridges.splice(i, 1);
-  for (const L of [beacons, fires, mills]) for (let i = L.length - 1; i >= 0; i--) if (L[i].ck === ch.key) L.splice(i, 1);
+  for (const L of [beacons, fires, mills, markAnims]) for (let i = L.length - 1; i >= 0; i--) if (L[i].ck === ch.key) L.splice(i, 1);
   chunks.delete(ch.key);
+  for (let i = homes.length - 1; i >= 0; i--) if (homes[i].ck === ch.key) homes.splice(i, 1);
 }
 // file de travail : un générateur à la fois, avec un budget de temps par image
 let job = null, jobCh = null, playerChunk = '';
@@ -2408,7 +2423,7 @@ function* buildWaterDepth(ox, oz) {
     for (let i = 0; i < WWIN; i++) {
       const x = ox + i + 0.5, z = oz + j + 0.5, d = WL - height(x, z), k = (j * WWIN + i) * 4;
       const lit = biomeW(x, z)[BI.littoral] + biomeW(x, z)[BI.mangrove] * 0.5, sd = lit > 0.02 || d > 0 ? seaDist(x, z) : -999;
-      data[k] = clamp((d + 0.5) / 3) * 255; data[k + 1] = smooth(0.15, 0.4, lit) * 255; data[k + 2] = sd > 6 ? reefK(x, z, sd) * 255 : 0; data[k + 3] = 255;
+      data[k] = clamp((d + 0.5) / 9) * 255;   // profondeur codée sur 9 m (fosses du large) data[k + 1] = smooth(0.15, 0.4, lit) * 255; data[k + 2] = sd > 6 ? reefK(x, z, sd) * 255 : 0; data[k + 3] = 255;
     }
     if (j % 12 === 11) yield;
   }
@@ -2475,7 +2490,7 @@ function* buildTopo(cx, cz, out = TOPO) {
       // estompage : lumière venant du nord-ouest
       const hx = HS[q + (i < S - 1 ? 1 : 0)] - HS[q - (i > 0 ? 1 : 0)], hz = HS[q + (j < S - 1 ? S : 0)] - HS[q - (j > 0 ? S : 0)];
       const shade = clamp(1 + (hx + hz) * 0.18, 0.72, 1.1); r *= shade; gg *= shade; b *= shade;
-      if (h < WL) { const dpt = clamp((WL - h) / 3); r = lerp(176, 120, dpt); gg = lerp(212, 172, dpt); b = lerp(226, 206, dpt); }
+      if (h < WL) { const dpt = clamp((WL - h) / 3), dp2 = clamp((WL - h - 2.8) / 4); r = lerp(lerp(176, 120, dpt), 84, dp2); gg = lerp(lerp(212, 172, dpt), 128, dp2); b = lerp(lerp(226, 206, dpt), 184, dp2); }   // fosses : plus sombres
       else if (sample(rv, fx, fz) > 0.45) { r = 126; gg = 178; b = 210; }
       // courbes de niveau : changement d'intervalle entre ce pixel et ses voisins droite / bas
       if (h >= WL) {
@@ -2565,7 +2580,7 @@ function goToBiome(bi) {
   }
   teleport(bx, bz);
 }
-window.canopee = { get cells() { return cells; }, redraw: i => { if (!dirty.includes(i)) dirty.unshift(i); }, simFauna: (n = 100, dt = 0.05) => { let t = performance.now() / 1000; for (let i = 0; i < n; i++) { t += dt; updateFauna(dt, t); } return animals.length; }, spawnHere: (id) => { const g = new THREE.Group(); worldRoot.add(g); const p = player.position; for (let k = 0; k < 40; k++) { const x = p.x + R(-12, 12), z = p.z + R(-12, 12); if (habitatOk(FAUNA[id], x, z)) return spawnAnimal(id, x, z, g, 0).id; } return null; }, get animals() { return animals; }, get FAUNA() { return FAUNA; }, biomeAt: (x, z) => Object.fromEntries(BIOMES.map((b, i) => [b.id, +biomeW(x, z)[i].toFixed(2)])), get snd() { return SND; }, get mus() { return M2; }, musDiscover: () => musDiscover(), musTest: (id, pad) => { const P = { ...MUS[id], id }; const t = SND.ctx.currentTime + 0.05; if (pad && P.pad) padChord([0, 2, 4].map(k => degToMidi(P, k, -12)), t, 8, 0.12 * P.pad); if (P.drone) droneOn(P.root - 24, t, 8, 0.5); return musPhrase(P, t) - t; }, startActivity: k => { const w = waterAround(player.position.x, player.position.z); startActivity(k, { water: w }); }, get act() { return act; }, blocked: (x, z) => blocked(x, z), goToFeature: k => goToFeature(k), isletK: (x, z) => isletK(x, z), reefK: (x, z) => reefK(x, z), get fish() { return fishSchools; }, teleport: (x, z) => teleport(x, z), get marks() { return [...markCache.values()].filter(Boolean); }, get markSeen() { return markSeen; }, marksAround: (x, z) => marksAround(x, z), get camera() { return camera; }, get sail() { return sail; }, get boatMakers() { return BOAT_MAKERS; }, addBoat: b => { scene.add(b); boats.push(b); }, goToBiome, height: (x, z) => height(x, z), heightRaw: (x, z) => heightRaw(x, z, true), riverAt: (x, z) => riverAt(x, z), get bridges() { return bridges; }, renderer, scene, U, sun, get player() { return player; }, pathX: z => pathX(z), get PRESETS() { return PRESETS; }, setPlanche: on => setPlanche(on), get cur() { return cur; }, get chunks() { return chunks; },
+window.canopee = { markFind: (id, x, z) => MARKS[MI[id]].find(x, z), cw: (x, z) => Array.from(cwR(x, z)), get cells() { return cells; }, get homes() { return homes; }, get sleepS() { return sleepS; }, homeAt: (x, z) => homeAt(x, z), startSleep: (h, to) => startSleep(h, to), redraw: i => { if (!dirty.includes(i)) dirty.unshift(i); }, simFauna: (n = 100, dt = 0.05) => { let t = performance.now() / 1000; for (let i = 0; i < n; i++) { t += dt; updateFauna(dt, t); } return animals.length; }, spawnHere: (id) => { const g = new THREE.Group(); worldRoot.add(g); const p = player.position; for (let k = 0; k < 40; k++) { const x = p.x + R(-12, 12), z = p.z + R(-12, 12); if (habitatOk(FAUNA[id], x, z)) return spawnAnimal(id, x, z, g, 0).id; } return null; }, get animals() { return animals; }, get FAUNA() { return FAUNA; }, biomeAt: (x, z) => Object.fromEntries(BIOMES.map((b, i) => [b.id, +biomeW(x, z)[i].toFixed(2)])), get snd() { return SND; }, get mus() { return M2; }, musDiscover: () => musDiscover(), musTest: (id, pad) => { const P = { ...MUS[id], id }; const t = SND.ctx.currentTime + 0.05; if (pad && P.pad) padChord([0, 2, 4].map(k => degToMidi(P, k, -12)), t, 8, 0.12 * P.pad); if (P.drone) droneOn(P.root - 24, t, 8, 0.5); return musPhrase(P, t) - t; }, startActivity: k => { const w = waterAround(player.position.x, player.position.z); startActivity(k, { water: w }); }, get act() { return act; }, blocked: (x, z) => blocked(x, z), goToFeature: k => goToFeature(k), isletK: (x, z) => isletK(x, z), reefK: (x, z) => reefK(x, z), get fish() { return fishSchools; }, teleport: (x, z) => teleport(x, z), get marks() { return [...markCache.values()].filter(Boolean); }, get markSeen() { return markSeen; }, marksAround: (x, z) => marksAround(x, z), get camera() { return camera; }, get sail() { return sail; }, get boatMakers() { return BOAT_MAKERS; }, addBoat: b => { scene.add(b); boats.push(b); }, goToBiome, height: (x, z) => height(x, z), heightRaw: (x, z) => heightRaw(x, z, true), riverAt: (x, z) => riverAt(x, z), get bridges() { return bridges; }, renderer, scene, U, sun, get player() { return player; }, pathX: z => pathX(z), get PRESETS() { return PRESETS; }, setPlanche: on => setPlanche(on), get cur() { return cur; }, get chunks() { return chunks; },
   stats() { let n = 0, inst = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.isInstancedMesh) { inst += o.count; } } }); return { meshes: n, instances: inst, chunks: chunks.size }; } };
 // grande carte : un clic sur la mini-carte l'ouvre ; double-clic sur un endroit pour s'y rendre ; Échap ou clic à côté pour fermer
 const BIG = { S: 640, span: 720, G: 181, img: null, cx: 0, cz: 0, job: null, open: false };
@@ -2629,7 +2644,7 @@ function drawMinimap(now) {
 // ── Personnages : silhouettes géométriques douces, couleurs pastel (inspiration « Monument Valley »)
 const CHARS = [
   { id: 'lapin', name: 'Petit lapin' },
-  { id: 'voyageur', name: 'Voyageur à la cape' },
+  { id: 'voyageur', name: 'Voyageur à l’écharpe' },
 ];
 const charMat = (hex, glow = 0) => patch(new THREE.MeshLambertMaterial({ color: hex, emissive: hex, emissiveIntensity: glow }), { reveal: false });
 const lathe = (pts, seg = 24) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
@@ -2671,25 +2686,26 @@ function makeCharacter(id) {
     };
     anims.push((t, w) => { head.rotation.z = Math.sin(t * 0.9) * 0.06; head.rotation.y += ((ctl.look ?? 0) - head.rotation.y) * 0.08; head.rotation.x = ctl.sleep * 0.35; ears[0][0].rotation.y = Math.sin(t * 3.1) * 0.08; });
   } else if (id === 'voyageur') {
-    // voyageur : le corbeau, avec une simple cape rouge posée sur les épaules (ouverte devant, ourlet doré)
+    // voyageur : le corbeau, avec une petite écharpe rouge nouée au cou (rayures dorées, deux pans qui flottent)
     const ink = charMat('#2e333b'), rim = charMat('#eef0ea'), pupil = charMat('#1e3a36'), red = charMat('#a3352c'), gold = charMat('#e0aa48', 0.12);
-    red.side = gold.side = THREE.DoubleSide;
     const body = new THREE.Group(); body.position.y = 0.3; group.add(body);
     add(lathe([[0, 0], [0.19, 0], [0.21, 0.05], [0.18, 0.16], [0.11, 0.4], [0.07, 0.6], [0, 0.61]]), ink, 0, 0, 0, body);   // corps du corbeau
     add(new THREE.ConeGeometry(0.05, 0.16, 4).rotateX(Math.PI / 2 + 0.5), ink, 0, 0.06, 0.2, body);
-    const cape = new THREE.Group(); cape.position.y = 0.56; body.add(cape);                                   // pivot aux épaules
-    const V2 = pts => pts.map(([r, y]) => new THREE.Vector2(r, y));
-    const train = g => {   // la cape descend jusqu'au sol ; derrière, elle s'étale en traîne
-      const P = g.attributes.position;
-      for (let i = 0; i < P.count; i++) {
-        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), r = Math.hypot(x, z) || 1, back = Math.max(0, z / r), t = clamp(-y / 0.86);
-        P.setZ(i, z + back * back * t * t * t * 0.3); P.setY(i, Math.max(-0.855, y - back * t * t * 0.03));
+    const scarf = new THREE.Group(); scarf.position.y = 0.545; body.add(scarf);
+    add(new THREE.TorusGeometry(0.085, 0.042, 8, 18).rotateX(Math.PI / 2).scale(1, 0.85, 1), red, 0, 0, 0, scarf);   // tour de cou
+    add(new THREE.SphereGeometry(0.036, 8, 6).scale(1.1, 0.9, 0.8), red, -0.03, -0.01, 0.088, scarf);             // nœud, dans la nuque
+    const tails = [];   // deux pans inégaux qui pendent dans le dos, en 4 segments articulés pour onduler
+    for (const [ox, len, ry] of [[-0.05, 0.34, 0.14], [0.0, 0.27, -0.08]]) {
+      let par = new THREE.Group(); par.position.set(ox, -0.015, 0.1); par.rotation.y = ry; scarf.add(par);
+      const segs = [par], n = 4, sl = len / n;
+      for (let k = 0; k < n; k++) {
+        add(new THREE.BoxGeometry(0.09 - k * 0.003, sl + 0.006, 0.018).translate(0, -sl / 2, 0), red, 0, 0, 0, par);
+        if (k < n - 1) { const nx = new THREE.Group(); nx.position.y = -sl; par.add(nx); segs.push(nx); par = nx; }
       }
-      g.computeVertexNormals(); return g;
-    };
-    add(train(new THREE.LatheGeometry(V2([[0.085, 0.02], [0.1, -0.04], [0.15, -0.16], [0.21, -0.4], [0.28, -0.68], [0.33, -0.87]]), 28, -2.3, 4.6)), red, 0, 0, 0, cape);
-    add(train(new THREE.LatheGeometry(V2([[0.317, -0.8], [0.331, -0.865]]), 28, -2.3, 4.6)), gold, 0, 0, 0, cape);   // ourlet doré
-    add(new THREE.TorusGeometry(0.088, 0.018, 6, 16).rotateX(Math.PI / 2), red, 0, 0.015, 0, cape);            // col
+      for (let k = 0; k < 5; k++) add(new THREE.BoxGeometry(0.009, 0.028, 0.009), red, -0.034 + k * 0.017, -sl - 0.012, 0, par);   // franges
+      tails.push(segs);
+    }
+    let scT = 0, wS0 = null;
     // tête : celle du corbeau (dôme, yeux cerclés, plume en crête), avec un bec nettement plus court
     const head = new THREE.Group(); head.position.set(0, 0.72, 0.02); body.add(head);
     add(new THREE.SphereGeometry(0.16, 20, 14), ink, 0, 0.01, 0.02, head).scale.set(0.86, 1.05, 1.15);
@@ -2714,8 +2730,13 @@ function makeCharacter(id) {
       mvS += (mv - mvS) * 0.05; wS = w;
       legs.forEach(([h, sx]) => { h.rotation.x = Math.sin(w + (sx > 0 ? Math.PI : 0)) * 0.5 * mv; });
       body.position.y = 0.3 + Math.abs(Math.cos(w)) * 0.025 * mv;
-      cape.rotation.x = -0.07 * mv + Math.sin(w * 2) * 0.025 * mv;   // elle traîne : à peine soulevée                              // la cape s'incline en marchant
-      cape.scale.set(1 + Math.abs(Math.sin(w)) * 0.06 * mv, 1, 1 + Math.abs(Math.sin(w)) * 0.06 * mv);
+      // l'écharpe flotte derrière : plus on va vite (pas plus rapides), plus elle se soulève et ondule
+      scT += 0.016 * (1 + mvS * 1.5); const sp = Math.min(1.6, mvS * (0.4 + Math.min(0.4, Math.abs(w - (wS0 ?? w))) * 4)); wS0 = w;
+      tails.forEach((segs, i) => segs.forEach((p, k) => {
+        const wave = Math.sin(scT * 3.2 - k * 0.9 + i * 1.7) * (0.03 + 0.07 * sp) * (0.5 + k * 0.25);   // ondulation lente et discrète
+        p.rotation.x = k === 0 ? -(0.22 + sp * 0.4) + wave * 0.4 : wave - sp * 0.06;
+        p.rotation.z = Math.sin(scT * 2.1 + k * 0.7 + i * 2.1) * (0.015 + 0.035 * sp) * (k + 1) * 0.5;
+      }));
     };
     anims.push((t) => {
       head.rotation.y = ctl.look !== null ? head.rotation.y + (ctl.look - head.rotation.y) * 0.08 : ctl.sleep > 0 ? head.rotation.y * 0.95 : Math.sin(t * 0.5) * 0.3 * (Math.sin(t * 0.19) > 0.3 ? 1 : 0.15);
@@ -2759,7 +2780,16 @@ function makeChalet(vi) {
   const add = (geo, m, x, y, z, ry = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.rotation.y = ry; me.castShadow = me.receiveShadow = true; g.add(me); return me; };
   const W = R(4.0, 4.8), D = R(4.8, 5.6), B = 0.55, WH = R(2.1, 2.5), RISE = W * 0.26, T = B + WH;
   add(new THREE.BoxGeometry(W + 0.3, 1.6, D + 0.3), stoneM, 0, B - 0.8, 0);                       // soubassement en pierre
-  add(new THREE.BoxGeometry(W, WH, D), logs, 0, B + WH / 2, 0);                                   // murs en rondins
+  // murs en rondins, creux (on peut entrer) : 4 pans, la façade percée d'une porte
+  const t = 0.16, dX = W * 0.22, DW = 1.1, DH = 1.85;
+  const sideOf = (o, sd) => { o.userData.side = sd; return o; };   // pans de mur : masqués côté caméra quand on est dedans
+  sideOf(add(new THREE.BoxGeometry(W, WH, t), logs, 0, B + WH / 2, D / 2 - t / 2), 'b');
+  for (const sx of [-1, 1]) sideOf(add(new THREE.BoxGeometry(t, WH, D - 2 * t), logs, sx * (W / 2 - t / 2), B + WH / 2, 0), sx > 0 ? 'r' : 'l');
+  { const l0 = -W / 2, l1 = dX - DW / 2, r0 = dX + DW / 2, r1 = W / 2, fz = -D / 2 + t / 2;
+    sideOf(add(new THREE.BoxGeometry(l1 - l0, WH, t), logs, (l0 + l1) / 2, B + WH / 2, fz), 'f');
+    sideOf(add(new THREE.BoxGeometry(r1 - r0, WH, t), logs, (r0 + r1) / 2, B + WH / 2, fz), 'f');
+    sideOf(add(new THREE.BoxGeometry(DW, WH - DH, t), logs, dX, B + DH + (WH - DH) / 2, fz), 'f'); }
+  add(new THREE.BoxGeometry(W - 0.02, 0.04, D - 0.02), cMat('plank', '#8a6240', { proc: 'plank' }), 0, B + 0.0, 0);   // plancher
   const tri = new THREE.Shape(); tri.moveTo(-W / 2, 0); tri.lineTo(W / 2, 0); tri.lineTo(0, RISE); tri.closePath();
   const gable = new THREE.ExtrudeGeometry(tri, { depth: D, bevelEnabled: false }); gable.translate(0, 0, -D / 2);
   add(gable, logs, 0, T, 0);                                                                       // pignons
@@ -2783,14 +2813,18 @@ function makeChalet(vi) {
   add(new THREE.BoxGeometry(bw, 0.1, 0.9), dark, 0, T + 0.05, bz);
   add(new THREE.BoxGeometry(bw, 0.07, 0.07), dark, 0, T + 0.78, bz - 0.42);
   for (let k = 0; k <= 10; k++) add(new THREE.BoxGeometry(0.06, 0.7, 0.04), dark, -bw / 2 + k * bw / 10, T + 0.45, bz - 0.42);
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.12, T - B, 0.12), dark, sx * (bw / 2 - 0.05), B + (T - B) / 2, bz - 0.38);
-  // porte
-  add(new THREE.BoxGeometry(0.95, 1.75, 0.1), dark, W * 0.22, B + 0.88, -D / 2 - 0.02);
-  add(new THREE.BoxGeometry(1.1, 0.1, 0.14), white, W * 0.22, B + 1.8, -D / 2 - 0.03);
-  add(new THREE.BoxGeometry(1.2, 0.18, 0.6), stoneM, W * 0.22, B - 0.06, -D / 2 - 0.35);             // marche
+  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.12, T - B, 0.12), dark, sx * (bw / 2 - 0.05), B + (T - B) / 2, bz - 0.38).userData.roofy = true;
+  // porte : un battant sur gonds qui s'ouvre vers l'intérieur quand on approche
+  const door = new THREE.Group(); door.position.set(dX - DW / 2 + 0.02, B, -D / 2 + 0.05); g.add(door);
+  { const leaf = new THREE.Mesh(new THREE.BoxGeometry(DW - 0.05, DH - 0.04, 0.06), dark); leaf.position.set((DW - 0.05) / 2, (DH - 0.04) / 2, 0); leaf.castShadow = leaf.receiveShadow = true; door.add(leaf);
+    for (const yy of [0.35, DH - 0.4]) { const bar = new THREE.Mesh(new THREE.BoxGeometry(DW - 0.15, 0.08, 0.03), cMat('plankD', '#4a3220')); bar.position.set((DW - 0.05) / 2, yy, -0.045); door.add(bar); }
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), cMat('iron', '#2e2c2a')); knob.position.set(DW - 0.17, 0.95, -0.06); door.add(knob); }
+  door.userData.side = 'f'; add(new THREE.BoxGeometry(DW + 0.15, 0.1, 0.14), white, dX, B + DH + 0.02, -D / 2 - 0.03).userData.side = 'f';
+  add(new THREE.BoxGeometry(1.25, 0.18, 0.6), stoneM, dX, B - 0.06, -D / 2 - 0.35);                    // marches
+  add(new THREE.BoxGeometry(1.35, 0.2, 0.55), stoneM, dX, B * 0.5 - 0.1, -D / 2 - 0.85);
   // fenêtres : vitre (s'allume la nuit), cadre blanc, volets, jardinière fleurie
   const win = (x, y, z, ry, w = 0.7, h = 0.8, box = true) => {
-    const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = ry; g.add(grp);
+    const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = ry; g.add(grp); grp.userData.side = Math.abs(ry) < 0.1 ? 'f' : x > 0 ? 'r' : 'l';
     const part = (geo, m, px, py, pz) => { const me = new THREE.Mesh(geo, m); me.position.set(px, py, pz); me.castShadow = me.receiveShadow = true; grp.add(me); };
     part(new THREE.BoxGeometry(w + 0.14, h + 0.14, 0.06), white, 0, 0, -0.02);
     part(new THREE.BoxGeometry(w, h, 0.06), winMat, 0, 0, -0.05);
@@ -2802,7 +2836,7 @@ function makeChalet(vi) {
   win(0, T + 0.55, -D / 2, 0, 0.6, 0.95, false);
   for (const sx of [-1, 1]) for (const zz of [-D * 0.22, D * 0.22]) win(sx * W / 2, B + 1.25, zz, -sx * Math.PI / 2);
   // cheminée
-  const cx = W * 0.22, cz = D * 0.2, ch = T + RISE + 0.7;
+  const cx = W / 2 - t - 0.36, cz = 0.2, ch = T + RISE + 0.7;   // au-dessus de la cuisinière
   add(new THREE.BoxGeometry(0.55, ch - T, 0.55), stoneM, cx, T + (ch - T) / 2, cz);
   add(new THREE.BoxGeometry(0.7, 0.1, 0.7), dark, cx, ch + 0.05, cz);
   // tas de bois le long du mur
@@ -2810,7 +2844,374 @@ function makeChalet(vi) {
   for (let r = 0; r < 3; r++) for (let k = 0; k < 5 - r; k++) add(logG, logC, W / 2 + 0.25, B - 0.3 + 0.13 + r * 0.2, D * 0.05 + (k - (4 - r) / 2) * 0.23);
   g.userData.chimney = new THREE.Vector3(cx, ch + 0.15, cz);
   g.userData.size = [W, D];
+  // tout ce qui est au-dessus des murs (toit, pignons, balcon, cheminée) : masqué quand on est dedans
+  const roof = new THREE.Group(); g.add(roof);
+  for (const o of [...g.children]) if (o !== roof && o !== door && (o.position.y >= T - 0.05 || o.userData.roofy)) roof.add(o);
+  Object.assign(g.userData, { W, D, B, T, WH, t, dX, DW, door, roof, vi });
   return g;
+}
+// ════════════════════════════════════════════════════════════════════
+//  Intérieur des chalets : lit, table, coin lecture, petite cuisine (cuisinière à bois, évier, vaisselier)
+// ════════════════════════════════════════════════════════════════════
+function homeLayout(u) {   // positions (repère du chalet) et emprises au sol des meubles
+  const ix = u.W / 2 - u.t, iz = u.D / 2 - u.t, F = u.B;
+  if (u.kind === 'cabin') {   // cabane : lit sous la fenêtre de droite, âtre et plan de travail à gauche, table sous la fenêtre de façade
+    const bed = { x: ix - 0.47, z: iz - 0.96, w: 0.94, d: 1.92 }, hearth = { x: -u.W * 0.28, z: u.D * 0.25 };
+    const L = { ix, iz, F, bed, hearth, counter: { x: -ix + 0.27, z0: -0.5, z1: hearth.z - 0.3 }, table: { x: 0.75, z: -iz + 0.42 }, stool: { x: 0.75, z: -iz + 0.98 },
+      sleepAt: { x: bed.x - bed.w / 2 - 0.36, z: bed.z - 0.1 } };
+    L.furn = [
+      [bed.x - bed.w / 2, bed.z - bed.d / 2, ix, iz],
+      [hearth.x - 0.25, hearth.z - 0.25, hearth.x + 0.4, hearth.z + 0.25],
+      [-ix, L.counter.z0, -ix + 0.54, L.counter.z1],
+      [L.table.x - 0.32, -iz, L.table.x + 0.32, L.table.z + 0.28],
+      [L.stool.x - 0.17, L.stool.z - 0.17, L.stool.x + 0.17, L.stool.z + 0.17],
+    ];
+    return L;
+  }
+  const bed = { x: -ix + 0.62, z: iz - 1.04, w: 1.18, d: 2.06 };
+  const L = {
+    ix, iz, F, bed,
+    night: { x: bed.x + 0.88, z: iz - 0.24 },
+    trunk: { x: bed.x, z: bed.z - 1.3 },
+    // les fenêtres latérales sont en z = ±0,22·D : évier sous la fenêtre avant droite, cuisinière entre les deux, vaisselier dans le coin
+    counter: { x: ix - 0.31, z0: -iz + 0.95, z1: -0.22 },
+    stove: { x: ix - 0.36, z: 0.2 },
+    cup: { x: ix - 0.26, z: iz - 0.41 },
+    wood: { x: ix - 0.2, z: u.D * 0.22 },
+    table: { x: -0.3, z: -0.55 },
+    arm: { x: -ix + 0.75, z: -iz + 0.45 },
+    shelf: { x: -ix + 0.16, z: -u.D * 0.22 },   // bibliothèque basse, sous la fenêtre
+    sleepAt: { x: bed.x + bed.w / 2 + 0.38, z: bed.z - 0.1 },
+  };
+  L.furn = [
+    [bed.x - bed.w / 2, bed.z - bed.d / 2, bed.x + bed.w / 2, iz],
+    [L.night.x - 0.2, L.night.z - 0.2, L.night.x + 0.2, iz],
+    [L.trunk.x - 0.45, L.trunk.z - 0.22, L.trunk.x + 0.45, L.trunk.z + 0.22],
+    [ix - 0.62, L.counter.z0, ix, L.counter.z1],
+    [ix - 0.7, L.stove.z - 0.36, ix, L.stove.z + 0.36],
+    [ix - 0.52, L.cup.z - 0.36, ix, L.cup.z + 0.36],
+    [ix - 0.36, L.wood.z - 0.24, ix, L.wood.z + 0.24],
+    [L.table.x - 0.47, L.table.z - 0.37, L.table.x + 0.47, L.table.z + 0.37],
+    [L.table.x - 0.86, L.table.z - 0.2, L.table.x - 0.48, L.table.z + 0.2],
+    [L.table.x + 0.48, L.table.z - 0.2, L.table.x + 0.86, L.table.z + 0.2],
+    [L.arm.x - 0.36, L.arm.z - 0.36, L.arm.x + 0.36, L.arm.z + 0.36],
+    [-ix, L.shelf.z - 0.46, -ix + 0.34, L.shelf.z + 0.46],
+  ];
+  return L;
+}
+function stripeTex(cols, n = 8, vertical = false) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; if (vertical) g.fillRect(i * 64 / n, 0, 64 / n + 1, 64); else g.fillRect(0, i * 64 / n, 64, 64 / n + 1); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; return t;
+}
+const homeTex = {};
+function addPane(h, x, y, z, ry, sd, inward, w = 0.7, hh = 0.8) {   // vitre vue de l'intérieur ; suit son mur (vue en coupe)
+  const kp = Kit(), pg = new THREE.Group(), cer = cMat('ceramic', '#e9e3d6'); pg.position.set(x, y, z); pg.rotation.y = ry; pg.userData.side = sd;
+  kp.box(cer, w + 0.14, hh + 0.14, 0.03, 0, 0, 0); kp.box(winInMat, w, hh, 0.04, 0, 0, 0); kp.box(cer, w + 0.14, 0.06, 0.2, 0, -hh / 2 - 0.06, inward * 0.08); kp.build(pg, false); h.g.add(pg);
+}
+function* cabinInteriorGen(h, R0, ig) {   // R0.k : kit courant ; R0.flush() le construit (une étape par image)
+  const u = h.u, L = h.L, F = L.F, ix = L.ix, iz = L.iz;
+  const wood = cMat('furn', '#9a6a40'), woodD = cMat('furnD', '#6a4528'), woodL = cMat('furnL', '#c79a68'), linen = cMat('linen', '#f1e9d8');
+  const iron = cMat('iron', '#2e2c2a'), cer = cMat('ceramic', '#e9e3d6'), copper = cMat('copper', '#c0703e'), stoneM = cMat('stone', '#a49c8c', { proc: 'stone' });
+  const red = cMat('quiltR', '#b3423a'), mus = cMat('quiltY', '#dcae4c'), green = cMat('greenF', '#5d8a4c'), fur = cMat('fur', '#c9b48e');
+  addPane(h, 0.75, F + 1.15, -iz - 0.01, 0, 'f', 1, 0.5, 0.45);
+  addPane(h, ix + 0.01, F + 1.15, 0.4, Math.PI / 2, 'r', -1, 0.4, 0.4);
+  // lit étroit en rondins, édredon, peau de bête au pied
+  const b = L.bed;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) R0.k.cyl(woodD, 0.06, 0.06, 0.5, b.x + sx * (b.w / 2 - 0.06), F + 0.25, b.z + sz * (b.d / 2 - 0.06), 7);
+  R0.k.box(wood, b.w, 0.12, b.d, b.x, F + 0.3, b.z); R0.k.box(linen, b.w - 0.08, 0.15, b.d - 0.1, b.x, F + 0.43, b.z);
+  R0.k.put(linen, new THREE.CapsuleGeometry(0.1, 0.4, 3, 8).rotateZ(Math.PI / 2), b.x, F + 0.57, iz - 0.28, 0, 0, 0, 1, 0.8, 1.2);
+  const quilt = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.03, 0.07, b.d * 0.66), new THREE.MeshLambertMaterial({ map: quiltTex() })); quilt.position.set(b.x, F + 0.53, b.z - b.d * 0.16); quilt.castShadow = quilt.receiveShadow = true; ig.add(quilt);
+  const flap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.28, b.d * 0.66), quilt.material); flap.position.set(b.x - b.w / 2 - 0.03, F + 0.42, b.z - b.d * 0.16); ig.add(flap);
+  R0.k.cyl(woodD, 0.07, 0.07, 0.8, b.x, F + 0.4, iz - 0.05, 7, 0, 0, Math.PI / 2); R0.k.box(wood, b.w, 0.6, 0.07, b.x, F + 0.5, iz - 0.04);
+  R0.k.put(fur, new THREE.CircleGeometry(0.5, 9).rotateX(-Math.PI / 2), L.sleepAt.x + 0.05, F + 0.05, b.z, 0, 0, 0, 1, 1, 1.4);
+  R0.flush(); yield;
+  // âtre : foyer ouvert côté pièce, braises, crémaillère et marmite
+  const hx = L.hearth.x + 0.25, hz = L.hearth.z;
+  R0.k.box(stoneM, 0.3, 0.12, 0.7, hx + 0.1, F + 0.06, hz); R0.k.box(cMat('soot', '#1c1a18'), 0.04, 0.55, 0.36, hx + 0.005, F + 0.42, hz);
+  for (let i = 0; i < 3; i++) R0.k.put(cMat('woodpile', '#8a6240'), new THREE.CylinderGeometry(0.04, 0.04, 0.3, 6).rotateX(Math.PI / 2), hx + 0.05, F + 0.17 + i * 0.03, hz + (i - 1) * 0.07, 0, i * 0.4, 0);
+  for (let i = 0; i < 4; i++) R0.k.box(fireMat, 0.03, 0.04, 0.05, hx + 0.06, F + 0.16, hz - 0.1 + i * 0.07);
+  R0.k.rod(iron, V(hx - 0.02, F + 0.78, hz), V(hx + 0.22, F + 0.7, hz), 0.012); R0.k.rod(iron, V(hx + 0.22, F + 0.7, hz), V(hx + 0.22, F + 0.55, hz), 0.008);
+  R0.k.cyl(iron, 0.1, 0.12, 0.15, hx + 0.22, F + 0.46, hz, 12); R0.k.box(woodD, 0.08, 0.06, 0.6, hx + 0.02, F + 0.98, hz);   // manteau
+  R0.k.cyl(copper, 0.035, 0.035, 0.1, hx + 0.02, F + 1.06, hz - 0.18, 8); R0.k.cyl(cer, 0.04, 0.04, 0.08, hx + 0.02, F + 1.05, hz + 0.15, 8);
+  R0.flush(); yield;
+  // plan de travail : bassine, pain, couteau ; étagère au-dessus ; seau d'eau et balai
+  const co = L.counter, cl = co.z1 - co.z0, cz = (co.z0 + co.z1) / 2, cx = co.x;
+  R0.k.box(wood, 0.54, 0.84, cl, cx, F + 0.42, cz); R0.k.box(woodL, 0.58, 0.05, cl + 0.02, cx + 0.01, F + 0.865, cz);
+  R0.k.box(woodD, 0.02, 0.6, cl - 0.12, cx + 0.28, F + 0.44, cz);
+  R0.k.cyl(cer, 0.17, 0.13, 0.1, cx + 0.02, F + 0.94, co.z0 + 0.25, 14); R0.k.cyl(cMat('sinkIn', '#7f8a90'), 0.15, 0.15, 0.01, cx + 0.02, F + 0.985, co.z0 + 0.25, 14);
+  R0.k.put(mus, new THREE.CapsuleGeometry(0.05, 0.1, 3, 8).rotateZ(Math.PI / 2), cx + 0.03, F + 0.93, co.z1 - 0.2, 0, 0.5, 0);
+  R0.k.box(woodL, 0.2, 0.02, 0.3, cx + 0.05, F + 0.9, cz + 0.05, 0.3);
+  R0.k.box(woodD, 0.24, 0.03, cl, -ix + 0.12, F + 1.42, cz);
+  for (let z = co.z0 + 0.1; z < co.z1 - 0.06; z += 0.15) R0.k.cyl([red, mus, cer, copper, green][((z * 10 + 50) | 0) % 5], 0.045, 0.045, 0.13, -ix + 0.12, F + 1.5, z, 8);
+  R0.k.put(copper, new THREE.CylinderGeometry(0.09, 0.08, 0.06, 12).rotateZ(Math.PI / 2), -ix + 0.03, F + 1.15, cz - 0.15, 0, 0, 0); R0.k.put(copper, new THREE.CylinderGeometry(0.075, 0.07, 0.06, 12).rotateZ(Math.PI / 2), -ix + 0.03, F + 1.15, cz + 0.12, 0, 0, 0);
+  R0.k.cyl(woodD, 0.12, 0.14, 0.26, -ix + 0.25, F + 0.13, co.z0 - 0.3, 10); R0.k.cyl(cMat('waterB', '#5a8aa0'), 0.11, 0.11, 0.01, -ix + 0.25, F + 0.25, co.z0 - 0.3, 10);
+  R0.k.rod(woodL, V(-ix + 0.06, F + 0.25, co.z0 - 0.65), V(-ix + 0.1, F + 1.3, co.z0 - 0.6), 0.014); R0.k.cyl(mus, 0.04, 0.11, 0.25, -ix + 0.06, F + 0.12, co.z0 - 0.65, 8);
+  R0.flush(); yield;
+  // table sous la fenêtre, tabouret, bougie, tasse, livre ; tapis tressé
+  const tb = L.table;
+  R0.k.box(woodL, 0.64, 0.05, 0.56, tb.x, F + 0.74, tb.z); for (const sx of [-1, 1]) for (const sz of [-1, 1]) R0.k.box(wood, 0.06, 0.72, 0.06, tb.x + sx * 0.26, F + 0.37, tb.z + sz * 0.22);
+  R0.k.cyl(wood, 0.17, 0.17, 0.05, L.stool.x, F + 0.46, L.stool.z, 10); for (let i = 0; i < 3; i++) { const a = i * 2.09; R0.k.rod(woodD, V(L.stool.x + Math.cos(a) * 0.12, F, L.stool.z + Math.sin(a) * 0.12), V(L.stool.x + Math.cos(a) * 0.08, F + 0.44, L.stool.z + Math.sin(a) * 0.08), 0.022); }
+  R0.k.cyl(cer, 0.05, 0.05, 0.02, tb.x - 0.15, F + 0.775, tb.z, 8); R0.k.cyl(linen, 0.022, 0.022, 0.1, tb.x - 0.15, F + 0.83, tb.z, 8); R0.k.put(lampMat, new THREE.SphereGeometry(0.02, 6, 5), tb.x - 0.15, F + 0.9, tb.z, 0, 0, 0, 1, 1.6, 1);
+  R0.k.cyl(red, 0.04, 0.035, 0.08, tb.x + 0.12, F + 0.8, tb.z + 0.05, 10); R0.k.box(green, 0.16, 0.035, 0.22, tb.x + 0.05, F + 0.78, tb.z - 0.12, 0.25);
+  if (!homeTex.rug) homeTex.rug = stripeTex(['#8e3a2e', '#d9b56c', '#5d7a8e', '#d9b56c', '#8e3a2e', '#efe6d0'], 12);
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(0.55, 16).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: homeTex.rug })); rug.scale.set(1.3, 1, 1); rug.position.set(-0.15, F + 0.045, -0.35); rug.receiveShadow = true; ig.add(rug);
+  R0.flush(); yield;
+  // une lanterne et un chapeau pendus près de la porte
+  R0.k.box(woodD, 0.4, 0.06, 0.04, u.dX - 0.12, F + 1.55, -iz + 0.02); R0.k.cyl(woodD, 0.15, 0.15, 0.02, u.dX - 0.22, F + 1.47, -iz + 0.13, 12, Math.PI / 2 - 0.2);
+}
+function quiltTex() {
+  if (!homeTex.quilt) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const P = ['#b3423a', '#e0b050', '#f1e9d8', '#4f6f92', '#c8603a', '#7a9a5a']; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = P[(i * 3 + j * 5 + (i * j) % 4) % P.length]; g.fillRect(i * 8, j * 8, 8, 8); } g.strokeStyle = 'rgba(60,30,20,.35)'; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 8, 0); g.lineTo(i * 8, 64); g.moveTo(0, i * 8); g.lineTo(64, i * 8); g.stroke(); } homeTex.quilt = new THREE.CanvasTexture(c); homeTex.quilt.colorSpace = THREE.SRGBColorSpace; homeTex.quilt.magFilter = THREE.NearestFilter; }
+  return homeTex.quilt;
+}
+// l'intérieur se construit par étapes (une par image) pour ne pas provoquer d'à-coup quand on approche
+function buildInterior(h) { if (h.built) return; const g = interiorGen(h); while (!g.next().done); }
+function* interiorGen(h) {
+  if (h.built) return; h.built = true;
+  const u = h.g.userData, L = h.L, F = L.F, ix = L.ix, iz = L.iz, ig = new THREE.Group(); h.g.add(ig); h.ig = ig;
+  let k = Kit(); const R0 = { get k() { return k; }, flush: () => { k.build(ig); k = Kit(); } };
+  if (u.kind === 'cabin') { yield* cabinInteriorGen(h, R0, ig); R0.flush(); ig.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); return; }
+  const wood = cMat('furn', '#9a6a40'), woodD = cMat('furnD', '#6a4528'), woodL = cMat('furnL', '#c79a68'), linen = cMat('linen', '#f1e9d8');
+  const iron = cMat('iron', '#2e2c2a'), cer = cMat('ceramic', '#e9e3d6'), copper = cMat('copper', '#c0703e'), stoneM = cMat('stone', '#a49c8c', { proc: 'stone' });
+  const red = cMat('quiltR', '#b3423a'), mus = cMat('quiltY', '#dcae4c'), blue = cMat('blueF', '#4f6f92'), green = cMat('greenF', '#5d8a4c');
+  // plancher : lames en deux tons
+  for (let x = -ix, i = 0; x < ix - 0.01; x += 0.22, i++) k.box(i % 3 === 1 ? woodL : wood, Math.min(0.215, ix - x), 0.03, iz * 2, x + Math.min(0.215, ix - x) / 2, F + 0.03, 0);
+  // vitres vues de l'intérieur (ciel clair le jour, lueur la nuit)
+  const pane = (x, y, z, ry, sd, inward) => addPane(h, x, y, z, ry, sd, inward);
+  pane(-u.W * 0.24, F + 1.25, -iz - 0.01, 0, 'f', 1);
+  for (const sx of [-1, 1]) for (const zz of [-u.D * 0.22, u.D * 0.22]) pane(sx * (ix + 0.01), F + 1.25, zz, Math.PI / 2, sx > 0 ? 'r' : 'l', -sx);
+  R0.flush(); yield;
+  // ── lit : cadre, matelas, oreiller, édredon en patchwork, tête de lit sculptée
+  const b = L.bed;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(woodD, 0.1, 0.3, 0.1, b.x + sx * (b.w / 2 - 0.05), F + 0.15, b.z + sz * (b.d / 2 - 0.05));
+  k.box(wood, b.w, 0.16, b.d, b.x, F + 0.3, b.z);
+  k.box(linen, b.w - 0.1, 0.16, b.d - 0.12, b.x, F + 0.45, b.z + 0.02);
+  k.put(linen, new THREE.CapsuleGeometry(0.11, 0.5, 3, 8).rotateZ(Math.PI / 2), b.x, F + 0.6, iz - 0.3, 0, 0, 0, 1, 0.8, 1.2);
+  const quilt = new THREE.Mesh(new THREE.BoxGeometry(b.w + 0.04, 0.07, b.d * 0.68), new THREE.MeshLambertMaterial({ map: quiltTex() })); quilt.position.set(b.x, F + 0.555, b.z - b.d * 0.15); quilt.castShadow = quilt.receiveShadow = true; ig.add(quilt);
+  for (const sx of [-1, 1]) { const flap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.3, b.d * 0.68), quilt.material); flap.position.set(b.x + sx * (b.w / 2 + 0.035), F + 0.43, b.z - b.d * 0.15); ig.add(flap); }
+  k.box(wood, b.w, 0.95, 0.08, b.x, F + 0.48, iz - 0.04); k.put(wood, new THREE.CylinderGeometry(b.w / 2, b.w / 2, 0.08, 16, 1, false, -Math.PI / 2, Math.PI), b.x, F + 0.95, iz - 0.04, Math.PI / 2, 0, 0, 1, 1, 0.3);
+  k.put(woodL, new THREE.TorusGeometry(0.12, 0.025, 5, 6), b.x, F + 0.72, iz - 0.09);   // cœur découpé (motif)
+  k.box(wood, b.w, 0.55, 0.08, b.x, F + 0.28, b.z - b.d / 2 + 0.04);
+  // table de chevet, bougie ; malle au pied du lit
+  const n = L.night; k.box(woodD, 0.4, 0.5, 0.4, n.x, F + 0.25, n.z); k.box(woodL, 0.36, 0.03, 0.02, n.x, F + 0.36, n.z - 0.2);
+  k.cyl(cer, 0.07, 0.07, 0.02, n.x, F + 0.51, n.z); k.cyl(linen, 0.025, 0.025, 0.12, n.x, F + 0.58, n.z, 8);
+  k.put(lampMat, new THREE.SphereGeometry(0.022, 6, 5), n.x, F + 0.66, n.z, 0, 0, 0, 1, 1.6, 1);
+  k.put(blue, new THREE.BoxGeometry(0.16, 0.04, 0.22), n.x + 0.06, F + 0.52, n.z + 0.02, 0, 0.3, 0);
+  const tr = L.trunk; k.box(woodD, 0.9, 0.38, 0.44, tr.x, F + 0.19, tr.z); k.put(woodD, new THREE.CylinderGeometry(0.22, 0.22, 0.9, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), tr.x, F + 0.38, tr.z, 0, 0, 0, 1, 0.35, 1);
+  for (const sx of [-0.3, 0.3]) k.box(iron, 0.05, 0.42, 0.46, tr.x + sx, F + 0.22, tr.z);
+  R0.flush(); yield;
+  // ── tapis tressé sous la table
+  if (!homeTex.rug) homeTex.rug = stripeTex(['#8e3a2e', '#d9b56c', '#5d7a8e', '#d9b56c', '#8e3a2e', '#efe6d0'], 12);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.4).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: homeTex.rug })); rug.position.set(L.table.x, F + 0.05, L.table.z); rug.receiveShadow = true; ig.add(rug);
+  R0.flush(); yield;
+  // ── table, deux chaises, lampe à pétrole, pain et pommes
+  const tb = L.table;
+  k.box(woodL, 0.94, 0.05, 0.74, tb.x, F + 0.76, tb.z);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(wood, 0.07, 0.72, 0.07, tb.x + sx * 0.4, F + 0.39, tb.z + sz * 0.3);
+  for (const sx of [-1, 1]) {   // chaises tournées vers la table
+    const cx = tb.x + sx * 0.67, cz = tb.z;
+    k.box(wood, 0.4, 0.05, 0.4, cx, F + 0.46, cz);
+    for (const a of [-1, 1]) for (const c of [-1, 1]) k.box(woodD, 0.045, 0.46, 0.045, cx + a * 0.17, F + 0.23, cz + c * 0.17);
+    for (const c of [-1, 1]) k.box(woodD, 0.045, 0.5, 0.045, cx + sx * 0.18, F + 0.72, cz + c * 0.17);
+    k.box(wood, 0.04, 0.16, 0.38, cx + sx * 0.18, F + 0.9, cz);
+  }
+  k.cyl(woodD, 0.07, 0.07, 0.02, tb.x + 0.12, F + 0.8, tb.z - 0.05); k.cyl(copper, 0.05, 0.035, 0.1, tb.x + 0.12, F + 0.86, tb.z - 0.05, 10);
+  k.put(lampMat, new THREE.SphereGeometry(0.06, 10, 8), tb.x + 0.12, F + 0.97, tb.z - 0.05, 0, 0, 0, 1, 1.3, 1); k.cyl(copper, 0.03, 0.02, 0.04, tb.x + 0.12, F + 1.06, tb.z - 0.05, 8);
+  k.cyl(cer, 0.13, 0.15, 0.06, tb.x - 0.18, F + 0.81, tb.z + 0.08, 12);
+  for (let i = 0; i < 4; i++) k.put(red, new THREE.SphereGeometry(0.045, 8, 6), tb.x - 0.18 + Math.cos(i * 1.7) * 0.06, F + 0.86 + (i > 2 ? 0.04 : 0), tb.z + 0.08 + Math.sin(i * 1.7) * 0.06);
+  k.put(mus, new THREE.CapsuleGeometry(0.06, 0.14, 3, 8).rotateZ(Math.PI / 2), tb.x - 0.05, F + 0.82, tb.z - 0.2, 0, 0.4, 0, 1, 0.8, 1);   // miche de pain
+  R0.flush(); yield;
+  // ── coin lecture : fauteuil, étagère de livres, plante
+  const ar = L.arm;
+  const armG = new THREE.Group(); armG.position.set(ar.x, F, ar.z); armG.rotation.y = Math.atan2(-(tb.x - ar.x), -(tb.z - ar.z));
+  { const ka = Kit(); ka.box(green, 0.66, 0.24, 0.6, 0, 0.32, 0); ka.box(green, 0.66, 0.6, 0.16, 0, 0.6, 0.26); for (const sx of [-1, 1]) ka.box(green, 0.12, 0.26, 0.6, sx * 0.33, 0.5, 0);
+    ka.box(linen, 0.42, 0.08, 0.4, 0, 0.47, -0.04); for (const sx of [-1, 1]) for (const sz of [-1, 1]) ka.box(woodD, 0.06, 0.2, 0.06, sx * 0.28, 0.1, sz * 0.24); ka.build(armG); }
+  ig.add(armG);
+  const sh = L.shelf; k.box(woodD, 0.3, 0.78, 0.92, sh.x, F + 0.39, sh.z); k.box(woodL, 0.34, 0.04, 0.96, sh.x + 0.01, F + 0.8, sh.z);
+  const bookC = [red, blue, green, mus, woodL, cer];
+  for (let r = 0; r < 2; r++) {
+    k.box(wood, 0.3, 0.03, 0.88, sh.x + 0.01, F + 0.12 + r * 0.38, sh.z);
+    let zz = sh.z - 0.4; while (zz < sh.z + 0.36) { const w = R(0.04, 0.08), hh = R(0.2, 0.3); if (rnd() < 0.85) k.box(bookC[(rnd() * 6) | 0], 0.22, hh, w, sh.x + 0.03, F + 0.14 + r * 0.38 + hh / 2, zz + w / 2, 0, rnd() < 0.1 ? 0.25 : 0); zz += w + 0.008; }
+  }
+  k.cyl(copper, 0.07, 0.09, 0.14, sh.x + 0.02, F + 0.89, sh.z + 0.28, 10); k.put(green, new THREE.IcosahedronGeometry(0.15, 0), sh.x + 0.02, F + 1.06, sh.z + 0.28, 0, 0, 0, 1, 1.3, 1);   // plante sur la bibliothèque
+  k.put(blue, new THREE.BoxGeometry(0.2, 0.05, 0.26), sh.x + 0.03, F + 0.845, sh.z - 0.2, 0, 0.2, 0);
+  R0.flush(); yield;
+  // ── cuisine : plan de travail, évier sous la fenêtre, étagères, cuisinière à bois, vaisselier
+  const co = L.counter, cl = co.z1 - co.z0, cz = (co.z0 + co.z1) / 2, cx = co.x;
+  k.box(wood, 0.6, 0.86, cl, cx, F + 0.43, cz); k.box(woodL, 0.64, 0.05, cl + 0.02, cx - 0.01, F + 0.885, cz);
+  for (let i = 0; i < Math.floor(cl / 0.5); i++) { const z = co.z0 + 0.27 + i * 0.5; k.box(woodD, 0.02, 0.62, 0.42, cx - 0.31, F + 0.45, z); k.box(iron, 0.03, 0.03, 0.08, cx - 0.33, F + 0.68, z + 0.12); }
+  const sinkZ = Math.min(co.z1 - 0.35, Math.max(co.z0 + 0.35, -u.D * 0.22));
+  k.box(cer, 0.44, 0.06, 0.5, cx, F + 0.9, sinkZ); k.box(cMat('sinkIn', '#7f8a90'), 0.36, 0.07, 0.42, cx, F + 0.9, sinkZ);
+  k.rod(copper, V(cx + 0.24, F + 0.9, sinkZ), V(cx + 0.24, F + 1.12, sinkZ), 0.02); k.rod(copper, V(cx + 0.24, F + 1.12, sinkZ), V(cx + 0.05, F + 1.08, sinkZ), 0.018);
+  k.box(woodL, 0.28, 0.025, 0.4, cx - 0.05, F + 0.92, sinkZ + 0.55, 0.2);                            // planche à découper
+  k.put(mus, new THREE.CapsuleGeometry(0.05, 0.1, 3, 8).rotateZ(Math.PI / 2), cx - 0.05, F + 0.97, sinkZ + 0.55, 0, 0.9, 0);
+  k.put(green, new THREE.IcosahedronGeometry(0.06, 0), cx - 0.1, F + 0.96, sinkZ + 0.72);
+  // étagères à bocaux et tasses sur le mur du fond, entre le chevet et le vaisselier
+  const bx0 = L.bed.x + 1.75, bx1 = ix - 0.62;
+  if (bx1 - bx0 > 0.35) for (const yy of [1.3, 1.68]) {
+    k.box(woodD, bx1 - bx0, 0.03, 0.24, (bx0 + bx1) / 2, F + yy, iz - 0.12);
+    for (let x = bx0 + 0.1; x < bx1 - 0.06; x += 0.15) { if (yy < 1.5) k.cyl(cer, 0.055, 0.05, 0.1, x, F + yy + 0.065, iz - 0.12, 10); else k.cyl([red, mus, blue, copper][((x * 10 + 50) | 0) & 3], 0.05, 0.05, 0.15, x, F + yy + 0.09, iz - 0.12, 8); }
+  }
+  const pz0 = -u.D * 0.22 + 0.5;
+  for (let i = 0; i < 2 && pz0 + i * 0.25 < L.stove.z - 0.4; i++) k.put(copper, new THREE.CylinderGeometry(0.1 - i * 0.015, 0.09 - i * 0.015, 0.07, 12).rotateZ(Math.PI / 2), ix - 0.04, F + 1.3, pz0 + i * 0.25, 0, 0, 0);   // casseroles accrochées
+  const st = L.stove;
+  k.box(iron, 0.66, 0.78, 0.72, st.x, F + 0.42, st.z); k.box(cMat('ironTop', '#45423e'), 0.7, 0.04, 0.76, st.x, F + 0.83, st.z);
+  for (const sz of [-0.17, 0.17]) k.cyl(cMat('ironRing', '#1e1d1c'), 0.12, 0.12, 0.012, st.x - 0.02, F + 0.86, st.z + sz, 12);
+  k.box(cMat('brassH', '#c9a14a'), 0.03, 0.03, 0.5, st.x - 0.35, F + 0.7, st.z);
+  k.box(cMat('ironD', '#1e1d1c'), 0.02, 0.3, 0.32, st.x - 0.335, F + 0.4, st.z + 0.12);
+  for (let i = 0; i < 4; i++) k.box(fireMat, 0.012, 0.03, 0.22, st.x - 0.345, F + 0.3 + i * 0.05, st.z + 0.12);   // braises derrière la grille
+  for (let sx = -1; sx <= 1; sx += 2) for (const sz of [-1, 1]) k.box(iron, 0.06, 0.06, 0.06, st.x + sx * 0.28, F + 0.03, st.z + sz * 0.3);
+  k.cyl(iron, 0.09, 0.09, u.WH - 0.9, st.x + 0.06, F + 0.86 + (u.WH - 0.9) / 2, st.z, 10);   // tuyau vers la cheminée
+  const pot = new THREE.Group(); pot.position.set(st.x - 0.02, F + 0.86, st.z - 0.17); ig.add(pot);
+  { const kp = Kit(); kp.cyl(copper, 0.13, 0.14, 0.17, 0, 0.085, 0, 14); kp.cyl(copper, 0.145, 0.145, 0.02, 0, 0.17, 0, 14); kp.cyl(iron, 0.02, 0.02, 0.04, 0, 0.19, 0, 6); kp.build(pot); }
+  k.cyl(iron, 0.09, 0.11, 0.18, st.x - 0.02, F + 0.95, st.z + 0.17, 12); k.rod(iron, V(st.x - 0.13, F + 1.0, st.z + 0.17), V(st.x - 0.26, F + 1.06, st.z + 0.17), 0.015);   // bouilloire
+  const wb = L.wood; k.box(woodD, 0.32, 0.3, 0.46, wb.x, F + 0.15, wb.z);   // caisse à bois sous la fenêtre
+  for (let i = 0; i < 5; i++) k.put(woodL, new THREE.CylinderGeometry(0.045, 0.045, 0.42, 6).rotateX(Math.PI / 2), wb.x - 0.08 + (i % 3) * 0.08, F + 0.32 + (i > 2 ? 0.07 : 0), wb.z);
+  const cup = L.cup;
+  k.box(blue, 0.5, 0.9, 0.7, cup.x, F + 0.45, cup.z); k.box(woodL, 0.54, 0.04, 0.74, cup.x - 0.01, F + 0.92, cup.z);
+  k.box(blue, 0.3, 0.9, 0.7, cup.x + 0.1, F + 1.4, cup.z); k.box(woodL, 0.34, 0.05, 0.74, cup.x + 0.09, F + 1.87, cup.z);
+  for (const sz of [-0.17, 0.17]) { k.box(cMat('blueD', '#3e5a78'), 0.02, 0.7, 0.3, cup.x - 0.255, F + 0.45, cup.z + sz); k.box(cMat('brassH', '#c9a14a'), 0.03, 0.06, 0.03, cup.x - 0.27, F + 0.6, cup.z + sz * 0.3); }
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 3; i++) k.put(cer, new THREE.CylinderGeometry(0.1, 0.1, 0.015, 14).rotateZ(Math.PI / 2 - 0.25), cup.x - 0.08, F + 1.12 + r * 0.38, cup.z - 0.22 + i * 0.22, 0, 0, 0);
+  R0.flush(); yield;
+  // ── patère près de la porte : manteau et chapeau ; horloge à coucou au mur du fond
+  const hx = u.dX - u.DW / 2 - 0.42; k.box(woodD, 0.55, 0.08, 0.04, hx, F + 1.6, -iz + 0.02);   // patère à gauche de la porte (le battant s'ouvre contre elle)
+  k.put(red, new THREE.CapsuleGeometry(0.12, 0.45, 3, 8), hx - 0.12, F + 1.25, -iz + 0.1, 0, 0, 0, 1, 1, 0.5); k.cyl(woodD, 0.16, 0.16, 0.02, hx + 0.15, F + 1.55, -iz + 0.14, 12, Math.PI / 2 - 0.2); k.cyl(woodD, 0.08, 0.09, 0.1, hx + 0.15, F + 1.6, -iz + 0.16, 10, Math.PI / 2 - 0.2);
+  const ck = new THREE.Group(); ck.position.set(L.bed.x + 1.38, F + 1.78, iz - 0.02); ck.rotation.y = Math.PI; ig.add(ck);
+  { const kc = Kit(); const sh2 = new THREE.Shape(); sh2.moveTo(-0.2, 0); sh2.lineTo(0.2, 0); sh2.lineTo(0.2, 0.3); sh2.lineTo(0, 0.48); sh2.lineTo(-0.2, 0.3); sh2.closePath();
+    kc.put(woodD, new THREE.ExtrudeGeometry(sh2, { depth: 0.12, bevelEnabled: false }), 0, -0.2, -0.12); kc.put(cer, new THREE.CircleGeometry(0.12, 18), 0, 0, 0.006);
+    kc.put(wood, new THREE.BoxGeometry(0.5, 0.05, 0.16), 0, 0.26, -0.04, 0, 0, 0.6); kc.put(wood, new THREE.BoxGeometry(0.5, 0.05, 0.16), 0, 0.26, -0.04, 0, 0, -0.6);
+    kc.rod(iron, V(-0.06, -0.2, 0.02), V(-0.06, -0.62, 0.02), 0.006); kc.rod(iron, V(0.06, -0.2, 0.02), V(0.06, -0.5, 0.02), 0.006);
+    kc.put(copper, new THREE.ConeGeometry(0.04, 0.12, 6), -0.06, -0.66, 0.02); kc.put(copper, new THREE.ConeGeometry(0.04, 0.12, 6), 0.06, -0.54, 0.02); kc.build(ck); }
+  const hand = (len, w) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.01).translate(0, len / 2, 0), iron); m.position.z = 0.015; ck.add(m); return m; };
+  h.clock = { hr: hand(0.07, 0.016), mn: hand(0.1, 0.01), pend: null };
+  k.build(ig);
+  ig.traverse(o => { if (o.isMesh) { o.receiveShadow = true; } });
+}
+const winInMat = new THREE.MeshLambertMaterial({ color: 0xcfe2ec, emissive: 0xcfe2ec, emissiveIntensity: 0.45 });
+const ghostMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+const homeLight = new THREE.PointLight(0xffc27a, 0, 7.5, 1.4); homeLight.position.set(0, -50, 0); scene.add(homeLight);
+const homes = [];
+// vue « maison de poupée » : toit fantôme (il porte toujours son ombre) et murs tournés vers la caméra effacés
+function setHouseView(h, on, camX, camZ) {
+  if (on !== h.ghost) { h.ghost = on; h.u.roof.traverse(o => { if (o.isMesh) { if (on) { o.userData.mat0 = o.material; o.material = ghostMat; } else if (o.userData.mat0) { o.material = o.userData.mat0; o.userData.mat0 = null; } } }); }
+  let cut = '';
+  if (on) { const [cx, cz] = homeLocal(h, camX, camZ), l = Math.hypot(cx, cz) || 1; if (-cz / l > 0.3) cut += 'f'; if (cz / l > 0.3) cut += 'b'; if (-cx / l > 0.3) cut += 'l'; if (cx / l > 0.3) cut += 'r'; }
+  if (cut !== (h.cut || '')) { h.cut = cut; for (const o of h.g.children) { const sd = o.userData.side; if (!sd) continue; const off = cut.includes(sd); o.traverse(m => { if (!m.isMesh) return; if (off && !m.userData.mat0) { m.userData.mat0 = m.material; m.material = ghostMat; } else if (!off && m.userData.mat0) { m.material = m.userData.mat0; m.userData.mat0 = null; } }); } }
+}
+function makeHomeRec(c, g, ck) { const u = g.userData; return { x: c.x, z: c.z, y: c.y, ry: c.ry, cs: Math.cos(c.ry), sn: Math.sin(c.ry), g, ck, L: homeLayout(u), u, built: false, doorK: 0, ghost: false }; }
+function registerHome(c, g, ck) {
+  const h = makeHomeRec(c, g, ck); homes.push(h); return h;
+}
+const homeLocal = (h, x, z) => { const dx = x - h.x, dz = z - h.z; return [dx * h.cs - dz * h.sn, dx * h.sn + dz * h.cs]; };
+const homeWorld = (h, lx, lz) => [h.x + lx * h.cs + lz * h.sn, h.z - lx * h.sn + lz * h.cs];
+function homeBlocked(h, lx, lz) {
+  const u = h.u, hw = u.W / 2, hd = u.D / 2, pr = 0.22;
+  if (Math.abs(lx) > hw + 0.42 || Math.abs(lz) > hd + 0.42) return false;
+  if (Math.abs(lx) < hw - u.t - pr && Math.abs(lz) < hd - u.t - pr) { for (const f of h.L.furn) if (lx > f[0] - pr && lx < f[2] + pr && lz > f[1] - pr && lz < f[3] + pr) return true; return false; }
+  return !(Math.abs(lx - u.dX) < u.DW / 2 - pr && lz < 0);   // l'embrasure de la porte
+}
+function homeAt(x, z) {   // chalet dont on occupe la pièce (ou le seuil), et hauteur du plancher / de la rampe d'entrée
+  for (const h of homes) {
+    if (Math.abs(x - h.x) > 6 || Math.abs(z - h.z) > 6) continue;
+    const [lx, lz] = homeLocal(h, x, z), u = h.u, hw = u.W / 2, hd = u.D / 2, fy = h.y + u.B + 0.045;
+    if (Math.abs(lx) < hw - u.t && Math.abs(lz) < hd - u.t) return { h, y: fy, inside: true, lx, lz };
+    if (u.porch && lx > u.porch[0] && lx < u.porch[2] && lz > u.porch[1] && lz < u.porch[3] + 0.02) return { h, y: fy, inside: false, lx, lz };   // plancher de l'auvent
+    if (Math.abs(lx - u.dX) < 0.75 && lz < hd && lz > -hd - 1.15) return { h, y: lz > -hd - 0.1 ? fy : null, ramp: smooth(-hd - 1.15, -hd - 0.1, lz), fy, inside: false, lx, lz };
+  }
+  return null;
+}
+let homeIn = null, homeCam = null, sleepS = null, homeJob = null;
+function homeAction() {   // ce que propose le bouton : entrer, dormir, sortir
+  if (sail.boat || sleepS) return null;
+  const p = player.position, at = homeAt(p.x, p.z);
+  if (at && at.inside) {
+    const s = at.h.L.sleepAt; if (Math.hypot(at.lx - s.x, at.lz - s.z) < 1.0) return { kind: 'sleep', h: at.h, label: '🛏 Dormir (Entrée)' };
+    return { kind: 'out', h: at.h, label: '🚪 Sortir (Entrée)' };
+  }
+  for (const h of homes) {
+    if (Math.abs(p.x - h.x) > 7 || Math.abs(p.z - h.z) > 7) continue;
+    const [fx, fz] = homeWorld(h, h.u.dX, -h.u.D / 2 - 0.9);
+    if (Math.hypot(p.x - fx, p.z - fz) < 2.4) return { kind: 'in', h, label: h.u.kind === 'cabin' ? '🚪 Entrer dans la cabane (Entrée)' : '🚪 Entrer dans le chalet (Entrée)' };
+  }
+  return null;
+}
+let moveQueue = [];
+function doHomeAction(a) {
+  if (!a) return false;
+  const h = a.h, u = h.u, w = (lx, lz) => { const [x, z] = homeWorld(h, lx, lz); return V(x, 0, z); };
+  if (stroll) setStroll(false);
+  if (a.kind === 'in') { moveTo = w(u.dX, -u.D / 2 - 0.9); moveQueue = [w(u.dX, -u.D / 2 + 0.75), w(u.dX + 0.05, -u.D / 2 + 1.2)]; }
+  else if (a.kind === 'out') { moveTo = w(u.dX, -u.D / 2 + 0.6); moveQueue = [w(u.dX, -u.D / 2 - 1.2)]; }
+  else if (a.kind === 'sleep') openSleepUI(h);
+  return true;
+}
+function updateHomes(dt) {
+  const p = player.position, at = homeAt(p.x, p.z), inH = at && at.inside ? at.h : null;
+  if (inH !== homeIn) {
+    if (inH && !homeIn) { homeCam = { d: camDistT, p: camPitchT }; camDistT = Math.min(camDistT, 22); camPitchT = Math.max(camPitchT, 1.08); endActivity(); if (stroll) setStroll(false); }
+    if (!inH && homeIn && homeCam) { camDistT = homeCam.d; camPitchT = homeCam.p; homeCam = null; }
+    homeIn = inH;
+  }
+  if (homeJob && homeJob.next().done) homeJob = null;   // une étape de construction d'intérieur par image
+  let best = null, bd = 1e9;
+  for (const h of homes) {
+    const d = Math.hypot(p.x - h.x, p.z - h.z);
+    if (d < 18 && !h.built && !homeJob) homeJob = interiorGen(h);
+    if (d < bd) { bd = d; best = h; }
+    // porte : s'ouvre quand on approche (dedans ou dehors)
+    const [dx, dz] = homeWorld(h, h.u.dX, -h.u.D / 2), dd = Math.hypot(p.x - dx, p.z - dz), tk = dd < 2.3 ? 1 : 0;
+    const op = h.u.doorOpen ?? -1.45; if (h.doorK !== tk || h.u.door.rotation.y !== op * h.doorK) { h.doorK += (tk - h.doorK) * Math.min(1, dt * 5); if (Math.abs(tk - h.doorK) < 0.002) h.doorK = tk; h.u.door.rotation.y = op * h.doorK; }
+    setHouseView(h, h === homeIn && povK < 0.5, camera.position.x, camera.position.z);   // sauf en vue subjective
+    if (h.clock && d < 12) { const hr = cycle.on ? cycle.hour : 9 + ((performance.now() / 60000) % 1); h.clock.hr.rotation.z = -(hr % 12) / 12 * Math.PI * 2; h.clock.mn.rotation.z = -(hr % 1) * Math.PI * 2; }
+  }
+  // lampe de la maison : douce le jour, chaude la nuit
+  if (best && bd < 10 && best.built) {
+    const night = clamp(winMat.emissiveIntensity / 1.2), [lx, lz] = [best.L.table.x + 0.12, best.L.table.z - 0.05], [x, z] = homeWorld(best, lx, lz);
+    homeLight.position.set(x, best.y + best.u.B + 1.35, z);
+    homeLight.intensity = (best === homeIn ? 2.2 : 0.6) + night * 6;
+  } else homeLight.intensity = 0;
+  // aide à franchir la porte : on se recale dans l'axe de l'embrasure
+  const ldz = at ? Math.abs(steerX * at.h.sn + steerZ * at.h.cs) / (Math.hypot(steerX, steerZ) || 1) : 0;   // cap dans l'axe de la porte ?
+  if (at && !at.inside && (moveTo || keys.size) && ldz > 0.8) {
+    const h = at.h, nl = at.lx + (h.u.dX - at.lx) * Math.min(1, dt * 6), [x, z] = homeWorld(h, nl, at.lz);
+    if (!blocked(x, z)) { p.x = x; p.z = z; }
+  }
+  // bouton contextuel
+  const a = homeAction(); if (homeBtn) { homeBtn.style.display = a ? '' : 'none'; if (a && homeBtn.textContent !== a.label) homeBtn.textContent = a.label; homeBtn._a = a; }
+  return !!a;
+}
+// ── dormir : choix de l'heure du réveil, fondu au noir, l'horloge défile
+function openSleepUI(h) {
+  const ui = $('sleepUI'); ui.style.display = 'grid'; ui._h = h;
+  const cur = cycle.on ? cycle.hour : 9, def = cur > 4 && cur < 17 ? 19 : 7.5;
+  $('wakeH').value = def; $('wakeHv').textContent = fmtH(def);
+}
+function closeSleepUI() { $('sleepUI').style.display = 'none'; }
+function startSleep(h, to) {
+  closeSleepUI(); endActivity(); moveTo = null; moveQueue = [];
+  const from = cycle.on ? cycle.hour : 9; let dh = (to - from + 24) % 24; if (dh < 0.25) dh += 24;
+  sleepS = { h, t: 0, phase: 'lie', from, dh, to };
+  const L = h.L, [x, z] = homeWorld(h, L.bed.x, L.bed.z - L.bed.d / 2 + 0.28);
+  sleepS.back = player.position.clone();
+  player.position.set(x, h.y + h.u.B + 0.6, z); player.rotation.y = h.ry; player.userData.gy = player.position.y;
+  const ch = player.userData.char; ch.group.rotation.set(Math.PI / 2, 0, 0); ch.group.position.set(0, 0.16, 0); ch.setEyes?.(true); ch.sleep?.(1);
+  if (cycle.real) { cycle.real = false; try { localStorage.setItem('lisiere.realtime', '0'); } catch (e) {} }
+  cycle.on = true; syncDay(true);
+  $('sleepFade').style.display = 'grid'; if (homeBtn) homeBtn.style.display = 'none';
+}
+function updateSleep(dt) {
+  const s = sleepS, f = $('sleepFade'); s.t += dt;
+  const ch = player.userData.char; ch.anim(performance.now() / 1000, 0);
+  if (s.phase === 'lie') { f.style.opacity = Math.min(0.88, s.t / 1.2 * 0.88); if (s.t > 1.4) { s.phase = 'pass'; s.t = 0; } }
+  else if (s.phase === 'pass') {
+    const D = 2.2 + s.dh * 0.12, k = Math.min(1, s.t / D), e = k * k * (3 - 2 * k);
+    cycle.hour = (s.from + s.dh * e) % 24; syncDay(); f.querySelector('b').textContent = fmtH(cycle.hour);
+    if (k >= 1) { s.phase = 'wake'; s.t = 0; }
+  } else {
+    f.style.opacity = Math.max(0, 0.88 * (1 - s.t / 1.2));
+    if (s.t > 0.6 && !s.up) { s.up = true; const L = s.h.L, [x, z] = homeWorld(s.h, L.sleepAt.x, L.sleepAt.z); player.position.set(x, s.h.y + s.h.u.B + 0.045, z); player.rotation.y = s.h.ry + Math.PI / 2; ch.group.rotation.set(0, 0, 0); ch.group.position.set(0, 0, 0); ch.setEyes?.(false); ch.sleep?.(0); }
+    if (s.t > 1.3) { f.style.display = 'none'; f.style.opacity = 0; sleepS = null; }
+  }
 }
 // ── pont de bois là où le sentier franchit la rivière
 // ── ponts de bois là où le sentier franchit une rivière (un par tronçon traversé)
@@ -3005,10 +3406,10 @@ function makeRuin(vi = 0) {
   const st = cMat('stone', '#a49c8c', { proc: 'stone' }), st2 = cMat('stone', '#8f887a', { proc: 'stone' }), marble = cMat('marble', '#e4ded0', {}, { flatShading: true });
   const ivy = cMat('ivy', '#3f6a2e', {}, { flatShading: true }), wood = cMat('beam', '#4e3a28'), dark = cMat('slit', '#2a2622');
   // pan de mur (de a à b, épaisseur th) dont le sommet est cassé en marches irrégulières
-  const wall = (x0, z0, x1, z1, h0, h1, th = 0.6, m = st, collide = true) => {
+  const wall = (x0, z0, x1, z1, h0, h1, th = 0.6, m = st, collide = true, jit = 0.8) => {
     const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 0.8));
     for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n, x = lerp(x0, x1, t), z = lerp(z0, z1, t), h = Math.max(0.3, lerp(h0, h1, t) * R(0.8, 1.05));
+      const t = (i + 0.5) / n, x = lerp(x0, x1, t), z = lerp(z0, z1, t), h = Math.max(0.3, lerp(h0, h1, t) * R(jit, 1.05));
       k.box(m, th, h + DEEP, L / n + 0.02, x, (h - DEEP) / 2, z, a);
       if (collide && i % 2 === 0) cols.push([x, z, Math.max(th, 0.7) * 0.75]);
       if (rnd() < 0.18) for (let q = 0; q < 3; q++) k.put(ivy, new THREE.IcosahedronGeometry(1, 0), x + R(-0.3, 0.3), R(0.2, Math.min(h, 2.4)), z + R(-0.3, 0.3), R(0, 3), R(0, 3), R(0, 3), R(0.25, 0.4), R(0.3, 0.5), R(0.25, 0.4));
@@ -3023,8 +3424,16 @@ function makeRuin(vi = 0) {
     k.put(st, new THREE.ExtrudeGeometry(gab, { depth: 0.6, bevelEnabled: false }), 0, 4.6, -D - 0.3);
     k.box(st, 2.0, 1.3, 0.6, 0, 3.95, -D); for (const sx of [-1, 1]) k.box(st, 0.5, 1.4, 0.6, sx * 0.68, 2.35, -D, 0, 0, sx * 0.55);   // arc brisé au-dessus de la porte
     k.box(cMat('bell', '#8a6a3a'), 0.3, 0.32, 0.3, 0, 5.4, -D);                                   // cloche
-    wall(-W, -D, -W, D, 4.0, 1.4); wall(W, -D, W, -0.6, 3.6, 2.6); wall(W, 0.8, W, D, 2.2, 0.8);   // murs gouttereaux (une brèche)
-    for (const z of [-2.4, 1.6]) k.box(dark, 0.62, 1.2, 0.5, -W, 2.4, z);                       // fenêtres
+    // mur gouttereau gauche percé de deux vraies baies (allège, ébrasement, linteau en arc quand le mur est encore assez haut)
+    const hL = z => lerp(4.4, 1.5, (z + D) / (2 * D)), gaps = [-2.4, 1.6], hw = 0.32, SILL = 1.5, TOP = 2.75;
+    let z0 = -D; gaps.forEach((zc, i) => { wall(-W, z0, -W, zc - hw, hL(z0), hL(zc - hw), 0.6, st, true, i ? 0.8 : 0.97); z0 = zc + hw; }); wall(-W, z0, -W, D, hL(z0), hL(D));
+    gaps.forEach((zc, i) => {
+      k.box(st, 0.6, SILL + DEEP, hw * 2 + 0.02, -W, (SILL - DEEP) / 2, zc); cols.push([-W, zc, 0.5]);   // allège
+      k.box(st2, 0.72, 0.1, hw * 2 + 0.14, -W, SILL + 0.02, zc);                                         // appui
+      const h = Math.max(hL(zc) * R(0.92, 1.02), i ? 0 : 3.75);   // la première baie garde son arc ; la seconde, ébréchée, n'est plus qu'une encoche
+      if (h > TOP + 0.45) { k.box(st, 0.6, h - TOP - 0.25, hw * 2 + 0.02, -W, (TOP + 0.25 + h) / 2, zc); for (const sz of [-1, 1]) k.box(st, 0.6, 0.5, 0.34, -W, TOP + 0.08, zc + sz * 0.2, 0, sz * 0.8, 0); }   // linteau + arc brisé
+    });
+    wall(W, -D, W, -0.6, 3.6, 2.6); wall(W, 0.8, W, D, 2.2, 0.8);   // mur gouttereau droit (une brèche)
     for (let i = 0; i <= 6; i++) { const a = Math.PI * i / 6, x = Math.cos(a) * W, z = D + Math.sin(a) * 1.8; k.box(st, 0.6, R(0.8, 2.4) + DEEP, 1.1, x, R(0.8, 1.6) / 2 - DEEP / 2 + 0.4, z, Math.PI / 2 - a); cols.push([x, z, 0.6]); }   // abside
     rubble(10, -W + 0.6, W - 0.6, -D + 0.6, D);
     k.box(st2, 1.4, 0.6, 0.8, 0, 0.3, D - 0.4);                                                   // autel
@@ -3078,37 +3487,51 @@ function makeRuin(vi = 0) {
 
 // ── Cabane isolée : rondins sombres, toit moussu, auvent, banc, billot et hache, tonneau, tas de bois ; fume
 function makeCabin(vi = 0) {
-  const g = new THREE.Group(), k = Kit(), v = [{ w: '#7a5634', r: '#5f7a3a' }, { w: '#94683e', r: '#6e5a48' }][vi % 2];
+  const g = new THREE.Group(), k = Kit(), kr = Kit(), v = [{ w: '#7a5634', r: '#5f7a3a' }, { w: '#94683e', r: '#6e5a48' }][vi % 2];
   const logs = cMat('logs', v.w, { proc: 'logs' }), roofM = cMat('shingles', v.r, { proc: 'shingles' }), stone = cMat('stone', '#a49c8c', { proc: 'stone' });
   const dark = cMat('plank', '#5e4128', { proc: 'plank' }), plank = cMat('plank', '#9a7048', { proc: 'plank' }), iron = cMat('iron', '#2e3236'), moss = cMat('ivy', '#3f6a2e', {}, { flatShading: true });
-  const W = 3.2, D = 3.6, B = 0.35, WH = 2.15, RISE = 1.05, T = B + WH;
+  const W = 3.2, D = 3.6, B = 0.35, WH = 2.15, RISE = 1.05, T = B + WH, t = 0.15, dX = -0.6, DW = 0.95, DH = 1.72;
   k.box(stone, W + 0.25, 1.6, D + 0.25, 0, B - 0.8, 0);
-  k.box(logs, W, WH, D, 0, B + WH / 2, 0);
+  k.box(plank, W - 0.02, 0.04, D - 0.02, 0, B, 0);                                                  // plancher
+  // murs creux, un groupe par pan (vue en coupe depuis l'intérieur)
+  const side = {}; for (const sd of ['f', 'b', 'l', 'r']) side[sd] = Kit();
+  side.b.box(logs, W, WH, t, 0, B + WH / 2, D / 2 - t / 2);
+  for (const sx of [-1, 1]) side[sx > 0 ? 'r' : 'l'].box(logs, t, WH, D - 2 * t, sx * (W / 2 - t / 2), B + WH / 2, 0);
+  { const l0 = -W / 2, l1 = dX - DW / 2, r0 = dX + DW / 2, r1 = W / 2, fz = -D / 2 + t / 2, f = side.f;
+    f.box(logs, l1 - l0, WH, t, (l0 + l1) / 2, B + WH / 2, fz); f.box(logs, r1 - r0, WH, t, (r0 + r1) / 2, B + WH / 2, fz); f.box(logs, DW, WH - DH, t, dX, B + DH + (WH - DH) / 2, fz);
+    f.box(dark, DW + 0.14, 0.09, 0.12, dX, B + DH + 0.03, -D / 2 - 0.03);
+    f.box(winMat, 0.6, 0.55, 0.08, 0.75, B + 1.15, -D / 2 - 0.02); f.box(dark, 0.75, 0.07, 0.12, 0.75, B + 0.84, -D / 2 - 0.05); }
+  side.r.box(winMat, 0.5, 0.5, 0.08, W / 2 + 0.01, B + 1.15, 0.4, Math.PI / 2);
+  for (const sd in side) { const sg = new THREE.Group(); sg.userData.side = sd; side[sd].build(sg); g.add(sg); }
+  // toit, pignons, poteaux de l'auvent, haut de la cheminée : masqués quand on est dedans
   const tri = new THREE.Shape(); tri.moveTo(-W / 2, 0); tri.lineTo(W / 2, 0); tri.lineTo(0, RISE); tri.closePath();
-  k.put(logs, new THREE.ExtrudeGeometry(tri, { depth: D, bevelEnabled: false }), 0, T, -D / 2);
+  kr.put(logs, new THREE.ExtrudeGeometry(tri, { depth: D, bevelEnabled: false }), 0, T, -D / 2);
   const a = Math.atan2(RISE, W / 2), hw = W / 2 + 0.4, Lr = hw / Math.cos(a), len = D + 1.9;
   for (const sx of [-1, 1]) {
-    k.box(roofM, Lr, 0.16, len, sx * (Lr / 2) * Math.cos(a), T + RISE - (Lr / 2) * Math.sin(a) + 0.1, -0.45, 0, 0, -sx * a);
-    if (vi % 2 === 0) for (let q = 0; q < 5; q++) { const f = R(0.15, 0.9), zz = R(-len / 2 + 0.5, len / 2 - 0.5) - 0.45; stoneAt(k, 'round', true, sx * f * Lr * Math.cos(a), T + RISE - f * Lr * Math.sin(a) + 0.02, zz, R(0.3, 0.55), 0.12, R(0.35, 0.7), 0, 0, -sx * a); }   // coussins de mousse
+    kr.box(roofM, Lr, 0.16, len, sx * (Lr / 2) * Math.cos(a), T + RISE - (Lr / 2) * Math.sin(a) + 0.1, -0.45, 0, 0, -sx * a);
+    if (vi % 2 === 0) for (let q = 0; q < 5; q++) { const f = R(0.15, 0.9), zz = R(-len / 2 + 0.5, len / 2 - 0.5) - 0.45; stoneAt(kr, 'round', true, sx * f * Lr * Math.cos(a), T + RISE - f * Lr * Math.sin(a) + 0.02, zz, R(0.3, 0.55), 0.12, R(0.35, 0.7), 0, 0, -sx * a); }   // coussins de mousse
   }
-  k.box(dark, 0.2, 0.18, len + 0.05, 0, T + RISE + 0.12, -0.45);
+  kr.box(dark, 0.2, 0.18, len + 0.05, 0, T + RISE + 0.12, -0.45);
   // auvent sur la façade (-z) : plancher, poteaux
   k.box(plank, W + 0.2, 0.1, 1.4, 0, B - 0.02, -D / 2 - 0.7);
-  for (const sx of [-1, 1]) k.box(dark, 0.12, WH + 0.4, 0.12, sx * (W / 2 - 0.05), B + (WH + 0.4) / 2, -D / 2 - 1.3);
-  k.box(dark, 0.85, 1.6, 0.1, -0.6, B + 0.8, -D / 2 - 0.02);
-  k.box(winMat, 0.6, 0.55, 0.08, 0.75, B + 1.15, -D / 2 - 0.02); k.box(dark, 0.75, 0.07, 0.12, 0.75, B + 0.84, -D / 2 - 0.05);
-  k.box(winMat, 0.5, 0.5, 0.08, W / 2 + 0.01, B + 1.15, 0.4, Math.PI / 2);
+  for (const sx of [-1, 1]) kr.box(dark, 0.12, WH + 0.4, 0.12, sx * (W / 2 - 0.05), B + (WH + 0.4) / 2, -D / 2 - 1.3);
   k.box(dark, 1.2, 0.08, 0.36, 0.7, B + 0.42, -D / 2 - 0.45); for (const sx of [0.2, 1.2]) k.box(dark, 0.08, 0.4, 0.3, sx, B + 0.2, -D / 2 - 0.45);   // banc
-  const cx = -W * 0.28, cz = D * 0.25, chH = T + RISE + 0.5;                     // cheminée
-  k.box(stone, 0.5, chH, 0.5, cx, chH / 2, cz);
+  const cx = -W * 0.28, cz = D * 0.25, chH = T + RISE + 0.5;                     // cheminée : le bas est l'âtre, dans la pièce
+  k.box(stone, 0.5, T, 0.5, cx, T / 2, cz); kr.box(stone, 0.5, chH - T, 0.5, cx, T + (chH - T) / 2, cz);
   // tas de bois sur le côté, billot + hache, tonneau
   const logG = new THREE.CylinderGeometry(0.1, 0.1, 0.8, 7).rotateX(Math.PI / 2), wp = cMat('woodpile', '#8a6240');
   for (let r = 0; r < 3; r++) for (let q = 0; q < 5 - r; q++) k.put(wp, logG, -W / 2 - 0.25, 0.1 + r * 0.18, (q - (4 - r) / 2) * 0.21 + 0.3);
   k.cyl(wp, 0.3, 0.28, 0.5, 1.4, 0.25, -D / 2 - 2.0, 10); k.box(dark, 0.05, 0.55, 0.05, 1.42, 0.68, -D / 2 - 2.0, 0, 0, 0.5); k.box(iron, 0.05, 0.14, 0.2, 1.3, 0.92, -D / 2 - 2.0, 0, 0, 0.5);
   k.cyl(dark, 0.3, 0.3, 0.75, W / 2 + 0.4, 0.37, -D / 2 + 0.3, 10); k.cyl(iron, 0.31, 0.31, 0.05, W / 2 + 0.4, 0.2, -D / 2 + 0.3, 10); k.cyl(iron, 0.31, 0.31, 0.05, W / 2 + 0.4, 0.58, -D / 2 + 0.3, 10);
   k.build(g);
+  const roof = new THREE.Group(); kr.build(roof); g.add(roof);
+  // porte à gonds à droite (le battant s'ouvre vers l'intérieur, côté table)
+  const door = new THREE.Group(); door.position.set(dX + DW / 2 - 0.02, B, -D / 2 + 0.05); door.userData.side = 'f'; g.add(door);
+  { const leaf = new THREE.Mesh(new THREE.BoxGeometry(DW - 0.05, DH - 0.04, 0.06), dark); leaf.position.set(-(DW - 0.05) / 2, (DH - 0.04) / 2, 0); leaf.castShadow = leaf.receiveShadow = true; door.add(leaf);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), iron); knob.position.set(-(DW - 0.17), 0.92, -0.06); door.add(knob); }
   g.userData.chimney = new THREE.Vector3(cx, chH + 0.15, cz);
-  g.userData.cols = [[0, 0, 1.75], [0, 1.0, 1.6], [0, -1.0, 1.6], [-W / 2 - 0.25, 0.3, 0.5]];
+  g.userData.cols = [[-W / 2 - 0.25, 0.3, 0.5], [1.4, -D / 2 - 2.0, 0.3], [W / 2 + 0.4, -D / 2 + 0.3, 0.3], [W / 2 - 0.05, -D / 2 - 1.3, 0.1], [-W / 2 + 0.05, -D / 2 - 1.3, 0.1], [0.45, -D / 2 - 0.45, 0.18], [0.95, -D / 2 - 0.45, 0.18]];
+  Object.assign(g.userData, { W, D, B, T, WH, t, dX, DW, door, roof, vi, kind: 'cabin', doorOpen: 1.45, porch: [-W / 2 - 0.1, -D / 2 - 1.4, W / 2 + 0.1, -D / 2] });
   return g;
 }
 
@@ -3371,6 +3794,82 @@ const MARKS = [
       const r = ring(x, z, 3.2, 10); if (r.mx - r.mn > 0.45) return null;
       return { score: -(r.mx - r.mn) + R(0, 0.2), y: r.avg };
     } },
+  // ── 2e série de constructions (voir 12b-constructions.js)
+  { id: 'arbre', name: 'Cabane dans les arbres', G: 5, p: 0.6, tries: 120, nv: 2, sep: 35, cr: 5, fr: 0, find(x, z) {
+      if (pathDist(x, z) < 7 || nearRiver(x, z, 6)) return null;
+      const w = cwR(x, z), wood = w[BI.foret] + w[BI.automne] + w[BI.clairiere] * 0.8 + w[BI.pinede] * 0.4; if (wood < 0.45) return null;
+      const h = hR(x, z); if (h < WL + 1 || h > TREELINE - 1) return null;
+      const r = ring(x, z, 2.6, 10); if (r.mx - r.mn > 0.7) return null;
+      return { score: wood + treesAt(x, z, w) - (r.mx - r.mn), y: r.mn };
+    } },
+  { id: 'refuge', name: 'Refuge de montagne', G: 6, p: 0.7, tries: 140, nv: 2, sep: 50, cr: 6, fr: 3, find(x, z) {
+      const h = hR(x, z); if (h < TREELINE - 1.5 || h > SNOWLINE - 0.5) return null;
+      if (nearRiver(x, z, 8)) return null;
+      const r = ring(x, z, 3.2, 10); if (r.mx - r.mn > 0.9) return null;
+      return { score: (h - TREELINE) * 0.2 - (r.mx - r.mn) * 2, y: r.avg - 0.1 };
+    } },
+  { id: 'moulineau', name: 'Moulin à eau', G: 5, p: 0.8, tries: 160, nv: 2, sep: 40, cr: 6.5, fr: 3.5, find(x, z) {
+      const rv = riverAt(x, z); if (!rv || rv.fade < 0.6 || rv.d < rv.w + 2.6 || rv.d > rv.w + 5.5 || pathDist(x, z) < 6) return null;
+      const h = hR(x, z); if (h < WL + 0.5 || h > TREELINE) return null;
+      const r = ring(x, z, 2.6, 10); if (r.mx - r.mn > 1.0) return null;
+      let best = null; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, q = riverAt(x + Math.cos(a) * 6, z + Math.sin(a) * 6); const d = q ? q.d - q.w : 99; if (!best || d < best.d) best = { d, a }; }
+      return { score: -Math.abs(rv.d - rv.w - 3.6) - (r.mx - r.mn), y: r.avg, ry: Math.atan2(-Math.sin(best.a), Math.cos(best.a)) };   // la roue (+x) du côté de la rivière
+    } },
+  { id: 'ferme', name: 'Ferme', G: 6, p: 0.75, tries: 140, nv: 2, sep: 55, cr: 9, fr: 0, find(x, z) {
+      if (pathDist(x, z) < 11 || nearRiver(x, z, 10)) return null;
+      const w = cwR(x, z), open = w[BI.prairie] + w[BI.alpage] * 0.8 + w[BI.clairiere] * 0.7 + w[BI.lande] * 0.3; if (open < 0.45) return null;
+      const h = hR(x, z); if (h < WL + 1.2 || h > TREELINE) return null;
+      const r = ring(x, z, 6, 12); if (r.mx - r.mn > 0.9) return null;
+      return { score: open - treesAt(x, z, w) - (r.mx - r.mn), y: r.avg };
+    } },
+  { id: 'rucher', name: 'Rucher', G: 4, p: 0.6, tries: 120, nv: 2, sep: 30, cr: 4.5, fr: 2.6, find(x, z) {
+      if (pathDist(x, z) < 5 || nearRiver(x, z, 5)) return null;
+      const w = cwR(x, z), fl = w[BI.prairie] + w[BI.maquis] + w[BI.alpage] + w[BI.clairiere] * 0.7 + w[BI.lande] * 0.5; if (fl < 0.4) return null;
+      const h = hR(x, z); if (h < WL + 0.8 || h > TREELINE + 1) return null;
+      const r = ring(x, z, 3, 10); if (r.mx - r.mn > 0.5) return null;
+      return { score: fl - (r.mx - r.mn) * 2, y: r.avg, vi: w[BI.maquis] > 0.3 ? 1 : 0 };
+    } },
+  { id: 'pilotis', name: 'Cabane de pêcheur', G: 4, p: 0.7, tries: 160, nv: 2, sep: 35, cr: 5, fr: 0, find(x, z) {
+      const w = cwR(x, z), calm = w[BI.marais] + w[BI.mangrove] + w[BI.littoral] * 0.6 + w[BI.tropic] * 0.4; if (calm < 0.35) return null;
+      const h = hR(x, z); if (h < WL + 0.05 || h > WL + 0.6 || pathDist(x, z) < 3) return null;
+      let best = null;
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * 6.283, dx = Math.sin(a), dz = Math.cos(a);
+        if (hR(x - dx * 3, z - dz * 3) < WL + 0.15) continue;
+        let ok = true, dmin = 9;
+        for (let d = 2.5; d <= 8; d += 1.1) { const dp = WL - hR(x + dx * d, z + dz * d); if (dp < (d < 4 ? 0.15 : 0.4)) { ok = false; break; } dmin = Math.min(dmin, dp); }
+        if (ok && (!best || dmin > best.dmin)) best = { a, dmin };
+      }
+      if (!best) return null;
+      return { score: calm + best.dmin, y: WL, ry: best.a };
+    } },
+  { id: 'epave', name: 'Épave', G: 6, p: 0.35, tries: 160, nv: 2, sep: 50, cr: 6, fr: 0, find(x, z) {
+      if (!onBeach(x, z, hR(x, z))) return null;
+      const h = hR(x, z); if (h < WL + 0.15 || h > WL + 0.9 || nearRiver(x, z, 10) || pathDist(x, z) < 5) return null;
+      const r = ring(x, z, 3.5, 10); if (r.mx - r.mn > 0.8) return null;
+      return { score: -(r.mx - r.mn) + waterDirs(x, z, 10) * 0.2, y: r.avg - 0.1 };
+    } },
+  { id: 'pise', name: 'Maison en pisé', G: 5, p: 0.75, tries: 140, nv: 2, sep: 40, cr: 6, fr: 3.4, find(x, z) {
+      if (pathDist(x, z) < 6 || nearRiver(x, z, 8)) return null;
+      const w = cwR(x, z), dry = w[BI.desert] + w[BI.savane] * 0.6 + w[BI.badlands] * 0.8 + w[BI.maquis] * 0.3; if (dry < 0.4) return null;
+      const h = hR(x, z); if (h < WL + 1) return null;
+      const r = ring(x, z, 3.4, 10); if (r.mx - r.mn > 0.5) return null;
+      return { score: dry - (r.mx - r.mn) * 2, y: r.avg };
+    } },
+  { id: 'pagode', name: 'Pagode', G: 5, p: 0.8, tries: 140, nv: 2, sep: 45, cr: 7, fr: 0, find(x, z) {
+      if (pathDist(x, z) < 7 || nearRiver(x, z, 8)) return null;
+      const w = cwR(x, z); if (w[BI.bambou] < 0.4) return null;
+      const h = hR(x, z); if (h < WL + 1 || h > TREELINE) return null;
+      const r = ring(x, z, 4.5, 12); if (r.mx - r.mn > 0.7) return null;
+      return { score: w[BI.bambou] - (r.mx - r.mn) * 2, y: r.avg };
+    } },
+  { id: 'yourte', name: 'Yourte', G: 5, p: 0.75, tries: 140, nv: 2, sep: 40, cr: 5.5, fr: 3.4, find(x, z) {
+      if (pathDist(x, z) < 6 || nearRiver(x, z, 6)) return null;
+      const w = cwR(x, z), st = w[BI.steppe] + w[BI.alpage] * 0.4; if (st < 0.4) return null;
+      const h = hR(x, z); if (h < WL + 1 || h > SNOWLINE - 2) return null;
+      const r = ring(x, z, 3.2, 10); if (r.mx - r.mn > 0.45) return null;
+      return { score: st - (r.mx - r.mn) * 2, y: r.avg };
+    } },
 ];
 const MI = Object.fromEntries(MARKS.map((m, i) => [m.id, i]));
 const markCache = new Map(), markSeen = new Map();
@@ -3435,6 +3934,16 @@ function buildMark(m) {
   else if (m.kind === 'moulin') g = makeWindmill(m.vi);
   else if (m.kind === 'feu') g = makeCampfire(m.vi);
   else if (m.kind === 'cabane') g = makeCabin(m.vi);
+  else if (m.kind === 'arbre') g = makeTreehouse(m.vi);
+  else if (m.kind === 'refuge') g = makeRefuge(m.vi);
+  else if (m.kind === 'moulineau') g = makeWaterMill(m.vi);
+  else if (m.kind === 'ferme') g = makeFarm(m.vi);
+  else if (m.kind === 'rucher') g = makeApiary(m.vi);
+  else if (m.kind === 'pilotis') g = makeStiltHut(m.vi, zl => hR(m.x + Math.sin(m.ry) * zl, m.z + Math.cos(m.ry) * zl) - m.y);
+  else if (m.kind === 'epave') g = makeWreck(m.vi);
+  else if (m.kind === 'pise') g = makeAdobe(m.vi);
+  else if (m.kind === 'pagode') g = makePagoda(m.vi);
+  else if (m.kind === 'yourte') g = makeYurt(m.vi);
   else g = makeTent(m.vi);
   rnd = save;
   g.position.set(m.x, m.y, m.z); g.rotation.y = m.ry; g.userData.mark = m;
@@ -3446,10 +3955,12 @@ function placeMarks(ch) {   // appelé par populateChunk
     const g = buildMark(m); ch.group.add(g);
     const c = Math.cos(m.ry), s = Math.sin(m.ry);
     for (const [a, b, r] of g.userData.cols || []) addCollider(ch, m.x + a * c + b * s, m.z - a * s + b * c, r);
+    if (g.userData.kind === 'cabin') registerHome({ x: m.x, z: m.z, y: m.y, ry: m.ry }, g, ch.key);
     if (g.userData.chimney) { addSmoke(g); ch.smoke = (ch.smoke || []).concat([smokes[smokes.length - 1]]); }
     if (g.userData.beam) beacons.push({ o: g.userData.beam, ck: ch.key });
     if (g.userData.sails) mills.push({ o: g.userData.sails, ck: ch.key });
     if (g.userData.flame) fires.push({ o: g.userData.flame, ck: ch.key, ph: m.x });
+    if (g.userData.anim) markAnims.push({ f: g.userData.anim, ck: ch.key });
     if (m.kind === 'ponton') {
       const dir = V(s, 0, c), a = V(m.x, 0, m.z).addScaledVector(dir, -1.2), L = m.L + 1.2;
       bridges.push({ a, b: a.clone().addScaledVector(dir, L), dir, side: V(dir.z, 0, -dir.x), half: L / 2, deckY: () => m.y + 0.05, ck: ch.key, norail: true, hw: 0.85 });
@@ -3464,6 +3975,7 @@ function updateMarks(t, dt) {
   lampMat.emissiveIntensity = 0.25 + night * 2.2; fireGlowMat.opacity = night * 0.45;
   beamMat.opacity = night * 0.32;
   for (const m of mills) m.o.rotation.z -= dt * 0.55 * U.uWind.value;
+  for (const a of markAnims) a.f(t, dt);
   for (const b of beacons) { b.o.rotation.y += dt * 0.7; b.o.visible = night > 0.02; }
   for (const f of fires) { const k = 1 + Math.sin(t * 13 + f.ph) * 0.12 + Math.sin(t * 7.3 + f.ph * 2) * 0.1; f.o.scale.set(1 + Math.sin(t * 9 + f.ph) * 0.08, k, 1 + Math.cos(t * 11 + f.ph) * 0.08); f.o.rotation.y = t * 0.8; }
   // découverte : un élément vu (à moins de 70 m) apparaît sur les cartes
@@ -3480,6 +3992,16 @@ function drawMarkIcon(g, kind, x, y, s = 1) {   // pictogrammes à l'encre sur l
   else if (kind === 'moulin') { P([[-2.6, 5], [2.6, 5], [1.6, -2], [-1.6, -2]]); g.lineWidth = 1.6; g.strokeStyle = '#4a3220'; g.beginPath(); g.moveTo(-5, -7); g.lineTo(5, 3); g.moveTo(5, -7); g.lineTo(-5, 3); g.stroke(); }
   else if (kind === 'cairn') P([[-4, 4], [4, 4], [0, -5]]);
   else if (kind === 'cabane') P([[-4, 4], [4, 4], [4, -1], [0, -5], [-4, -1]]);
+  else if (kind === 'arbre') { g.beginPath(); g.arc(0, -3, 4.2, 0, 7); g.stroke(); g.fill(); P([[-0.8, 5], [0.8, 5], [0.8, 0], [-0.8, 0]]); }
+  else if (kind === 'refuge') P([[-4.5, 4], [4.5, 4], [4.5, -0.5], [0, -4], [-4.5, -0.5]]);
+  else if (kind === 'moulineau') { g.beginPath(); g.arc(0, 0, 4.5, 0, 7); g.stroke(); g.fill(); g.strokeStyle = '#fff8ec'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; g.moveTo(0, 0); g.lineTo(Math.cos(a) * 4.5, Math.sin(a) * 4.5); } g.stroke(); }
+  else if (kind === 'ferme') P([[-5, 4], [5, 4], [5, -1], [3, -4], [-3, -4], [-5, -1]]);
+  else if (kind === 'rucher') { g.fillStyle = '#d8a43a'; P([[-3.6, 4], [3.6, 4], [3, 0], [1.6, -3], [-1.6, -3], [-3, 0]]); }
+  else if (kind === 'pilotis') { P([[-4, -0.5], [4, -0.5], [0, -5]]); g.lineWidth = 1.6; g.strokeStyle = '#4a3220'; g.beginPath(); g.moveTo(-3, -0.5); g.lineTo(-3, 5); g.moveTo(3, -0.5); g.lineTo(3, 5); g.stroke(); }
+  else if (kind === 'epave') P([[-5, 1], [5, 1], [3, 4], [-3, 4]]);
+  else if (kind === 'pise') P([[-4.5, 4], [4.5, 4], [4.5, -2], [0.5, -2], [0.5, -4.5], [-4.5, -4.5]]);
+  else if (kind === 'pagode') { P([[-4.5, 0], [4.5, 0], [2, -2.5], [-2, -2.5]]); P([[-3.4, 4.5], [3.4, 4.5], [1.6, 1.5], [-1.6, 1.5]]); P([[-0.5, -2.5], [0.5, -2.5], [0, -6]]); }
+  else if (kind === 'yourte') P([[-4.5, 4], [4.5, 4], [4.5, 0.5], [0, -3.5], [-4.5, 0.5]]);
   else if (kind === 'feu') { g.fillStyle = '#e07a2e'; P([[0, -6], [3.6, 1], [2, 4.5], [-2, 4.5], [-3.6, 1]]); g.fillStyle = '#ffd07a'; g.beginPath(); g.arc(0, 2, 1.6, 0, 7); g.fill(); }
   else { P([[-5, 4], [5, 4], [0, -4]]); g.fillStyle = '#e07a2e'; g.beginPath(); g.arc(6.5, 3, 1.6, 0, 7); g.fill(); }
   g.restore();
@@ -3759,6 +4281,357 @@ function updateMotes(t, p) {
   moteGeo.attributes.position.needsUpdate = true; moteGeo.attributes.color.needsUpdate = true;
 }
 
+// ════════════════════════════════════════════════════════════════════
+//  Constructions (2e série) : cabane dans les arbres, refuge de montagne, moulin à eau, ferme, rucher,
+//  cabane de pêcheur sur pilotis, épave, maison en pisé, pagode, yourte. Façade / entrée vers −z.
+// ════════════════════════════════════════════════════════════════════
+const markAnims = [];
+const worldLeafMat = () => [M.leaves, DM.leaves];   // M (global) est masqué par les matériaux locaux dans les fonctions ci-dessous   // petites animations propres à un élément : { ck, f(t, dt) }
+const CM = () => ({
+  dark: cMat('plank', '#5e4128', { proc: 'plank' }), plank: cMat('plank', '#9a7048', { proc: 'plank' }), beam: cMat('beam', '#6a4a30'),
+  stone: cMat('stone', '#a49c8c', { proc: 'stone' }), iron: cMat('iron', '#2e3236'), rope: cMat('rope', '#d8cfb4'), straw: cMat('straw', '#d4b25e', {}, { flatShading: true }),
+});
+// toit à deux pans (pente sur x, faîtage le long de z) : 2 plaques + faîtière
+function gableRoof(k, m, ridgeM, W, D, y, rise, over = 0.35, th = 0.14) {
+  const a = Math.atan2(rise, W / 2), L = (W / 2 + over) / Math.cos(a);
+  for (const sx of [-1, 1]) k.box(m, L, th, D + over * 2, sx * (L / 2) * Math.cos(a), y + rise - (L / 2) * Math.sin(a) + th * 0.6, 0, 0, 0, -sx * a);
+  k.box(ridgeM, 0.16, 0.14, D + over * 2 + 0.04, 0, y + rise + 0.1, 0);
+}
+const gableWall = (k, m, W, D, y, rise) => { const tri = new THREE.Shape(); tri.moveTo(-W / 2, 0); tri.lineTo(W / 2, 0); tri.lineTo(0, rise); tri.closePath(); k.put(m, new THREE.ExtrudeGeometry(tri, { depth: D, bevelEnabled: false }), 0, y, -D / 2); };
+
+// ── 1. Cabane dans les arbres : grand chêne, plate-forme sur jambes de force, cabanon, échelle de corde, balançoire
+function makeTreehouse(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), M = CM(), bark = cMat('barkTH', '#5a4532', {}, { flatShading: true });
+  const roofC = ['#b3423a', '#3f6a8e'][vi % 2];
+  // tronc évasé, racines, maîtresses branches
+  k.cyl(bark, 0.62, 0.42, 7.2, 0, 3.6, 0, 9);
+  for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + 0.3; k.rod(bark, V(Math.cos(a) * 0.3, 0.7, Math.sin(a) * 0.3), V(Math.cos(a) * 1.25, -0.05, Math.sin(a) * 1.25), 0.2, 6); }
+  const brs = [[0.4, 1.9, 5.4], [2.4, 1.7, 6.1], [4.2, 1.6, 5.8], [5.4, 2.0, 6.6]];
+  for (const [a, r, y] of brs) k.rod(bark, V(0, y - 1.3, 0), V(Math.cos(a) * r, y + 0.6, Math.sin(a) * r), 0.17, 6);
+  // houppier : le même feuillage que les chênes du monde (cartes de feuilles, vent, ombres découpées)
+  { const gb = new GB(), clumps = [{ c: V(0, 8.6, 0), r: 2.3 }];
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + R(-0.3, 0.3), d = R(1.8, 2.8); clumps.push({ c: V(Math.cos(a) * d, R(6.4, 8.0), Math.sin(a) * d), r: R(1.5, 2.0) }); }
+    canopy(gb, clumps, vi % 2 ? PAL.red : PAL.oak, 0.95, 17);
+    const [lm, ld] = worldLeafMat(), im = new THREE.InstancedMesh(gb.build(), lm, 1); im.setMatrixAt(0, new THREE.Matrix4()); im.setColorAt(0, new THREE.Color(1, 1, 1));
+    im.castShadow = im.receiveShadow = true; im.customDepthMaterial = ld; im.computeBoundingSphere(); g.add(im); }
+  // plate-forme (le tronc la traverse), jambes de force, garde-corps
+  const PY = 3.4, PW = 3.4, PD = 3.0;
+  k.box(M.plank, PW, 0.12, PD, 0.3, PY, 0.2);
+  for (const [x, z] of [[-1.3, -1.2], [1.9, -1.2], [-1.3, 1.6], [1.9, 1.6]]) { k.rod(M.beam, V(x * 0.25, PY - 1.6, z * 0.25), V(x, PY - 0.06, z), 0.07, 5); k.box(M.beam, 0.1, 0.9, 0.1, x, PY + 0.5, z); }
+  for (const [x0, z0, x1, z1] of [[-1.3, 1.6, 1.9, 1.6], [1.9, -1.2, 1.9, 1.6], [-1.3, -1.2, -1.3, 1.6], [0.2, -1.2, 1.9, -1.2]]) for (const y of [PY + 0.5, PY + 0.9]) k.rod(M.beam, V(x0, y, z0), V(x1, y, z1), 0.035, 5);
+  // cabanon : planches, toit rouge ou bleu, porte et hublot
+  const CW = 1.7, CD = 1.5, CH = 1.5, cx = 0.75, cz = 0.75, roofM = cMat('shingles', roofC, { proc: 'shingles' });
+  { const kc = Kit(); kc.box(M.plank, CW, CH, CD, 0, CH / 2, 0); gableWall(kc, M.plank, CW, CD, CH, 0.7); gableRoof(kc, roofM, M.dark, CW, CD, CH, 0.7, 0.25, 0.1);
+    kc.box(M.dark, 0.6, 1.1, 0.06, -0.3, 0.55, -CD / 2 - 0.02); kc.put(winMat, new THREE.CylinderGeometry(0.2, 0.2, 0.06, 12).rotateX(Math.PI / 2), 0.45, 0.95, -CD / 2 - 0.02);
+    kc.put(M.dark, new THREE.TorusGeometry(0.21, 0.035, 5, 14), 0.45, 0.95, -CD / 2 - 0.04);
+    const cab = new THREE.Group(); cab.position.set(cx, PY + 0.06, cz); kc.build(cab); g.add(cab); }
+  // échelle de corde (côté −z) et balançoire sous une branche
+  const lx = -0.5, lz = -1.25;
+  for (const sx of [-0.22, 0.22]) k.rod(M.rope, V(lx + sx, PY, lz), V(lx + sx * 1.1, 0.05, lz - 0.25), 0.02, 4);
+  for (let i = 1; i < 11; i++) { const t = i / 11; k.box(M.beam, 0.5, 0.05, 0.08, lx, lerp(PY, 0.05, t), lerp(lz, lz - 0.25, t)); }
+  const sw = new THREE.Group(), [ba, br] = [4.2, 1.45]; sw.position.set(Math.cos(ba) * br, 5.2, Math.sin(ba) * br); g.add(sw);
+  { const ks = Kit(); for (const sx of [-0.25, 0.25]) ks.rod(M.rope, V(sx, 0, 0), V(sx, -4.4, 0), 0.018, 4); ks.box(M.plank, 0.65, 0.05, 0.25, 0, -4.4, 0); ks.build(sw); }
+  sw.rotation.y = ba + Math.PI / 2;
+  g.userData.anim = (t) => { sw.rotation.x = Math.sin(t * 1.1) * 0.12 * U.uWind.value; };
+  // une lanterne au coin de la plate-forme
+  k.box(M.iron, 0.14, 0.2, 0.14, 1.85, PY + 1.05, -1.15); k.put(lampMat, new THREE.SphereGeometry(0.07, 8, 6), 1.85, PY + 1.05, -1.15);
+  k.build(g);
+  g.userData.cols = [[0, 0, 0.8]];
+  return g;
+}
+
+// ── 2. Refuge de montagne : murs de moellons, toit de lauzes bas, grosse cheminée, volets, bois rangé, abreuvoir
+function makeRefuge(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), M = CM();
+  const W = 4.8, D = 4.0, WH = 2.3, B = 0.25, T = B + WH, RISE = 1.0;
+  const lauze = cMat('lauze', '#6e6c68', { proc: 'shingles' }), shut = cMat('plank', ['#b3423a', '#3f6a4a'][vi % 2], { proc: 'plank' }), white = cMat('white', '#efe8da');
+  k.box(M.stone, W + 0.3, 1.2, D + 0.3, 0, B - 0.6, 0);
+  k.box(M.stone, W, WH, D, 0, B + WH / 2, 0);
+  gableWall(k, M.stone, W, D, T, RISE);   // pignons dans la longueur : faîtage le long de z
+  gableRoof(k, lauze, M.stone, W, D, T, RISE, 0.45, 0.2);
+  for (let i = 0; i < 10; i++) stoneAt(k, 'round', false, R(-1.8, 1.8), T + 0.5, R(-1.6, 1.6), R(0.15, 0.25), 0.1, R(0.15, 0.25));   // pierres de lestage
+  // cheminée massive sur le pignon arrière
+  const ch = T + RISE + 0.9; k.box(M.stone, 0.8, ch, 0.7, 0, ch / 2, D / 2 - 0.2); k.box(lauze, 0.95, 0.08, 0.85, 0, ch + 0.06, D / 2 - 0.2);
+  // porte et fenêtres à volets
+  k.box(M.dark, 0.9, 1.75, 0.08, -0.9, B + 0.88, -D / 2 - 0.02); k.box(white, 1.05, 0.1, 0.12, -0.9, B + 1.8, -D / 2 - 0.03);
+  const win = (x, z, ry) => { const s = Math.sin(ry), c = Math.cos(ry); k.box(winMat, 0.55, 0.6, 0.06, x, B + 1.3, z, ry); for (const sg of [-1, 1]) k.box(shut, 0.3, 0.66, 0.05, x + c * sg * 0.45 - s * 0.03, B + 1.3, z - s * sg * 0.45 - c * 0.03, ry); };
+  win(0.9, -D / 2 - 0.03, 0); win(W / 2 + 0.03, 0.4, -Math.PI / 2); win(-W / 2 - 0.03, 0.4, Math.PI / 2);
+  // panneau « Refuge », banc, bois sous l'avant-toit, abreuvoir de bois, piolets
+  k.box(M.plank, 1.0, 0.3, 0.05, 0.9, B + 2.05, -D / 2 - 0.05); k.box(white, 0.8, 0.06, 0.06, 0.9, B + 2.05, -D / 2 - 0.08);
+  k.box(M.dark, 1.3, 0.08, 0.35, 0.9, B + 0.42, -D / 2 - 0.45); for (const x of [0.4, 1.4]) k.box(M.dark, 0.08, 0.42, 0.3, x, B + 0.2, -D / 2 - 0.45);
+  const logG = new THREE.CylinderGeometry(0.1, 0.1, 0.9, 7).rotateX(Math.PI / 2), wp = cMat('woodpile', '#8a6240');
+  for (let r = 0; r < 4; r++) for (let q = 0; q < 6 - r; q++) k.put(wp, logG, W / 2 + 0.28, 0.12 + r * 0.19, -1.2 + (q - (5 - r) / 2) * 0.21);
+  k.box(M.dark, 1.4, 0.4, 0.5, -W / 2 - 0.8, 0.2, -0.9); k.box(cMat('waterB', '#5a8aa0'), 1.25, 0.02, 0.36, -W / 2 - 0.8, 0.39, -0.9);
+  k.rod(M.dark, V(-W / 2 - 0.8, 0.4, -1.1), V(-W / 2 - 0.8, 1.2, -1.1), 0.03); k.rod(M.iron, V(-W / 2 - 0.8, 1.2, -1.1), V(-W / 2 - 0.8, 1.15, -0.85), 0.02);   // fontaine
+  for (const [x, a] of [[-1.7, 0.25], [-1.5, 0.35]]) { k.rod(M.dark, V(x, 0.02, -D / 2 - 0.25), V(x - 0.1, 1.0, -D / 2 - 0.04), 0.022); k.box(M.iron, 0.04, 0.05, 0.3, x - 0.1, 1.02, -D / 2 - 0.08, 0, 0, a); }
+  k.build(g);
+  g.userData.chimney = new THREE.Vector3(0, ch + 0.2, D / 2 - 0.2);
+  g.userData.cols = [[0, 0, 2.3], [-1.4, 0, 1.7], [1.4, 0, 1.7], [-W / 2 - 0.8, -0.9, 0.6]];
+  return g;
+}
+
+// ── 3. Moulin à eau : rez de pierre, étage à colombages, roue à aubes côté +x (face à la rivière), bief en bois
+function makeWaterMill(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), M = CM();
+  const W = 4.2, D = 5.0, B = 0.3, H1 = 2.0, H2 = 1.8, T = B + H1 + H2, RISE = 1.6;
+  const plaster = cMat('millW', '#efe6d2'), roofM = cMat('shingles', ['#8a4a34', '#5a4434'][vi % 2], { proc: 'shingles' }), white = cMat('white', '#efe8da');
+  k.box(M.stone, W + 0.2, 1.0, D + 0.2, 0, B - 0.5, 0);
+  k.box(M.stone, W, H1, D, 0, B + H1 / 2, 0);
+  k.box(plaster, W + 0.1, H2, D + 0.1, 0, B + H1 + H2 / 2, 0);
+  // colombages
+  for (const sz of [-1, 1]) { for (let i = 0; i <= 4; i++) k.box(M.beam, 0.12, H2, 0.06, -W / 2 + i * W / 4, B + H1 + H2 / 2, sz * (D / 2 + 0.06)); k.box(M.beam, W + 0.15, 0.12, 0.07, 0, B + H1 + 0.06, sz * (D / 2 + 0.06)); k.rod(M.beam, V(-W / 2, B + H1, sz * (D / 2 + 0.07)), V(-W / 4, T, sz * (D / 2 + 0.07)), 0.05); }
+  for (const sx of [-1, 1]) for (let i = 0; i <= 5; i++) k.box(M.beam, 0.06, H2, 0.12, sx * (W / 2 + 0.06), B + H1 + H2 / 2, -D / 2 + i * D / 5);
+  gableWall(k, plaster, W, D, T, RISE); gableRoof(k, roofM, M.dark, W, D, T, RISE, 0.4, 0.16);
+  // porte charretière, fenêtres, sacs de farine
+  k.box(M.dark, 1.3, 1.7, 0.08, -0.5, B + 0.85, -D / 2 - 0.02); k.box(white, 1.45, 0.12, 0.12, -0.5, B + 1.75, -D / 2 - 0.04);
+  for (const [x, y] of [[1.1, B + 1.3], [-0.9, B + H1 + 0.9], [0.9, B + H1 + 0.9]]) k.box(winMat, 0.55, 0.6, 0.06, x, y, -D / 2 - 0.08);
+  for (let i = 0; i < 4; i++) k.put(cMat('sack', '#e8dcc0'), new THREE.SphereGeometry(0.28, 8, 6), -1.6 + (i % 2) * 0.45, 0.45 + (i > 1 ? 0.35 : 0), -D / 2 - 0.4, 0, R(0, 3), 0, 1, 0.8, 1);
+  // bief : canal de planches porté par des poteaux, qui verse l'eau sur le haut de la roue
+  const WX = W / 2 + 0.55, WR = 1.75, WY = B + 1.0, wMat = cMat('flume', '#6ab0c8', {}, { transparent: true, opacity: 0.75 });
+  k.box(M.plank, 0.7, 0.06, 4.0, WX, WY + WR + 0.35, -D / 2 - 1.6); for (const sx of [-1, 1]) k.box(M.plank, 0.05, 0.3, 4.0, WX + sx * 0.35, WY + WR + 0.5, -D / 2 - 1.6);
+  k.box(wMat, 0.6, 0.04, 4.0, WX, WY + WR + 0.42, -D / 2 - 1.6);
+  for (const z of [-D / 2 - 3.2, -D / 2 - 1.2]) k.box(M.beam, 0.12, WY + WR + 0.3, 0.12, WX, (WY + WR + 0.3) / 2, z);
+  const fall = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 1.0), wMat); fall.position.set(WX, WY + WR - 0.1, -D / 2 + 0.38); fall.rotation.x = -0.25; g.add(fall);
+  k.cyl(M.iron, 0.12, 0.12, 0.9, W / 2 + 0.35, WY, -D / 2 + 1.0 + 0.2, 8, 0, 0, Math.PI / 2);   // axe
+  k.build(g);
+  // roue : axe le long de x, en bout de bâtiment côté −z (sous le bief)
+  const wheel = new THREE.Group(); wheel.position.set(WX, WY, -D / 2 + 1.2); g.add(wheel);
+  { const kw = Kit(), n = 12;
+    for (const sx of [-0.28, 0.28]) { kw.put(M.beam, new THREE.TorusGeometry(WR, 0.06, 5, 24).rotateY(Math.PI / 2), sx, 0, 0); kw.put(M.beam, new THREE.TorusGeometry(WR * 0.45, 0.05, 5, 16).rotateY(Math.PI / 2), sx, 0, 0); }
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283; kw.rod(M.beam, V(0, 0, 0), V(0.0, Math.sin(a) * WR, Math.cos(a) * WR), 0.04, 5); kw.box(M.plank, 0.62, 0.05, 0.42, 0, Math.sin(a) * (WR - 0.12), Math.cos(a) * (WR - 0.12), 0, -a, 0); }   // aubes radiales
+    kw.put(M.iron, new THREE.CylinderGeometry(0.16, 0.16, 0.7, 10).rotateZ(Math.PI / 2), 0, 0, 0); kw.build(wheel); }
+  g.userData.anim = (t, dt) => { wheel.rotation.x -= dt * 0.8; fall.material.opacity = 0.65 + Math.sin(t * 6) * 0.08; };
+  g.userData.cols = [[0, 0, 2.4], [0, 1.6, 2.2], [0, -1.6, 2.2], [WX, -D / 2 + 1.2, 0.9]];
+  return g;
+}
+
+// ── 4. Ferme : grange rouge à toit à la Mansart, meule de foin, balles rondes, enclos, charrette, abreuvoir
+function makeFarm(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), M = CM();
+  const red = cMat('plank', ['#9e3b2e', '#8a5a3a'][vi % 2], { proc: 'plank' }), white = cMat('white', '#efe8da'), roofM = cMat('shingles', '#5a5450', { proc: 'shingles' });
+  const W = 5.2, D = 7.0, WH = 3.0, B = 0.2, T = B + WH;
+  k.box(M.stone, W + 0.2, 0.6, D + 0.2, 0, B - 0.3, 0);
+  k.box(red, W, WH, D, 0, B + WH / 2, 0);
+  // toit à la Mansart : brisis raide, terrasson doux ; pignons assortis
+  const bx = W / 2, by = 1.5, tx = 1.1, ty = 1.0;   // demi-largeurs/hauteurs
+  const sh = new THREE.Shape(); sh.moveTo(-bx, 0); sh.lineTo(bx, 0); sh.lineTo(tx, by); sh.lineTo(0, by + ty); sh.lineTo(-tx, by); sh.closePath();
+  k.put(red, new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false }), 0, T, -D / 2);
+  for (const sx of [-1, 1]) {
+    const a1 = Math.atan2(by, bx - tx), L1 = Math.hypot(by, bx - tx) + 0.35, a2 = Math.atan2(ty, tx), L2 = Math.hypot(ty, tx) + 0.15;
+    k.box(roofM, L1, 0.14, D + 0.7, sx * (bx + tx) / 2 + sx * 0.08, T + by / 2, 0, 0, 0, -sx * a1);
+    k.box(roofM, L2, 0.14, D + 0.7, sx * tx / 2, T + by + ty / 2 + 0.05, 0, 0, 0, -sx * a2);
+  }
+  k.box(M.dark, 0.18, 0.16, D + 0.75, 0, T + by + ty + 0.08, 0);
+  // grandes portes en X, porte du fenil, girouette
+  const dz = -D / 2 - 0.03;
+  for (const sx of [-1, 1]) { const x = sx * 0.75; k.box(red, 1.5, 2.4, 0.08, x, B + 1.2, dz); k.box(white, 1.5, 0.12, 0.1, x, B + 0.06, dz - 0.02); k.box(white, 1.5, 0.12, 0.1, x, B + 2.34, dz - 0.02); for (const ex of [-0.69, 0.69]) k.box(white, 0.12, 2.4, 0.1, x + ex, B + 1.2, dz - 0.02); k.rod(white, V(x - 0.65, B + 0.12, dz - 0.05), V(x + 0.65, B + 2.28, dz - 0.05), 0.045); k.rod(white, V(x + 0.65, B + 0.12, dz - 0.05), V(x - 0.65, B + 2.28, dz - 0.05), 0.045); }
+  k.box(M.dark, 1.0, 1.0, 0.08, 0, T + 0.9, dz - 0.06); k.box(white, 1.15, 0.1, 0.12, 0, T + 1.45, dz - 0.07); k.box(M.beam, 0.12, 0.12, 0.8, 0, T + 1.55, dz - 0.4);
+  k.rod(M.iron, V(0, T + by + ty + 0.1, 0), V(0, T + by + ty + 0.9, 0), 0.02); k.box(M.iron, 0.5, 0.15, 0.02, 0.12, T + by + ty + 0.85, 0);   // girouette
+  // meule de foin et balles rondes
+  k.put(M.straw, new THREE.SphereGeometry(1.4, 10, 7, 0, 6.283, 0, Math.PI / 2), 4.4, 0, 1.5, 0, 0, 0, 1, 1.6, 1); k.cyl(M.beam, 0.05, 0.05, 2.8, 4.4, 2.0, 1.5, 5);
+  for (const [x, z, a] of [[3.6, -2.6, 0.3], [4.8, -2.0, 1.2], [4.1, -1.2, 2.0]]) k.put(M.straw, new THREE.CylinderGeometry(0.55, 0.55, 1.0, 12).rotateZ(Math.PI / 2), x, 0.55, z, 0, a, 0);
+  // enclos (côté −x), abreuvoir, charrette
+  const fx0 = -W / 2 - 0.6, fx1 = -W / 2 - 6.0, fz0 = -3.0, fz1 = 3.0, post = (x, z) => k.box(M.beam, 0.12, 1.1, 0.12, x, 0.55, z), rail = (a, b) => { for (const y of [0.45, 0.9]) k.rod(M.beam, V(a[0], y, a[1]), V(b[0], y, b[1]), 0.04, 5); };
+  const corners = [[fx0, fz0], [fx1, fz0], [fx1, fz1], [fx0, fz1]];
+  for (let i = 0; i < 3; i++) { const a = corners[i], b = corners[i + 1], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.8); for (let j = 0; j < n; j++) { const p = [lerp(a[0], b[0], j / n), lerp(a[1], b[1], j / n)], q = [lerp(a[0], b[0], (j + 1) / n), lerp(a[1], b[1], (j + 1) / n)]; post(...p); if (!(i === 1 && j === Math.floor(n / 2))) rail(p, q); } }
+  post(fx0, fz1);
+  k.box(M.dark, 1.3, 0.4, 0.5, fx1 + 1.2, 0.2, 1.8); k.box(cMat('waterB', '#5a8aa0'), 1.15, 0.02, 0.36, fx1 + 1.2, 0.39, 1.8);
+  { const cx = 2.6, cz = -D / 2 - 2.2; k.box(M.plank, 1.2, 0.08, 2.0, cx, 0.75, cz); for (const sx of [-1, 1]) { k.box(M.plank, 0.06, 0.35, 2.0, cx + sx * 0.6, 0.95, cz); k.put(M.beam, new THREE.TorusGeometry(0.42, 0.05, 5, 14).rotateY(Math.PI / 2), cx + sx * 0.68, 0.45, cz + 0.2); }
+    k.rod(M.beam, V(cx - 0.3, 0.7, cz - 1.0), V(cx - 0.3, 0.15, cz - 2.2), 0.04); k.rod(M.beam, V(cx + 0.3, 0.7, cz - 1.0), V(cx + 0.3, 0.15, cz - 2.2), 0.04);
+    k.put(M.straw, new THREE.BoxGeometry(1.0, 0.35, 1.6), cx, 1.0, cz); }
+  k.build(g);
+  g.userData.cols = [[0, -2.2, 2.6], [0, 0, 2.6], [0, 2.2, 2.6], [4.4, 1.5, 1.4], [4.1, -1.9, 1.0], [2.6, -D / 2 - 2.2, 0.9]];
+  return g;
+}
+
+// ── 5. Rucher : ruches de paille (skeps) sous un abri de bois, lavandes, abeilles qui butinent, enfumoir
+function makeApiary(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), M = CM();
+  const roofM = cMat('shingles', '#6a4a36', { proc: 'shingles' }), lav = cMat('lavFl', ['#8a6ac8', '#c86a9a'][vi % 2], {}, { flatShading: true }), stem = cMat('lavSt', '#5d7a4a', {}, { flatShading: true });
+  // abri en appentis : 4 poteaux, toit incliné, étagère
+  const W = 3.4, D = 1.1;
+  for (const [x, z, h] of [[-W / 2, -D / 2, 1.9], [W / 2, -D / 2, 1.9], [-W / 2, D / 2, 1.5], [W / 2, D / 2, 1.5]]) k.box(M.beam, 0.1, h, 0.1, x, h / 2, z);
+  k.box(roofM, W + 0.5, 0.1, D + 0.6, 0, 1.75, 0, 0, Math.atan2(0.4, D), 0); k.box(M.dark, W + 0.1, 1.5, 0.06, 0, 0.75, D / 2 + 0.04);
+  k.box(M.plank, W, 0.08, D - 0.1, 0, 0.55, 0); for (const x of [-W / 2 + 0.1, 0, W / 2 - 0.1]) k.box(M.beam, 0.08, 0.55, 0.08, x, 0.27, 0);
+  // ruches : anneaux de paille empilés
+  const skep = (x, y, z, s = 1) => { for (let i = 0; i < 6; i++) { const r = 0.32 * s * Math.cos(i / 6 * 1.35); k.put(M.straw, new THREE.TorusGeometry(Math.max(0.04, r), 0.055 * s, 5, 12).rotateX(Math.PI / 2), x, y + 0.05 + i * 0.085 * s, z); } k.put(M.straw, new THREE.SphereGeometry(0.06 * s, 6, 4), x, y + 0.56 * s, z); k.box(cMat('soot', '#1c1a18'), 0.1, 0.05, 0.04, x, y + 0.06, z - 0.3 * s); };
+  const hives = [[-1.1, 0.59, -0.05], [0, 0.59, -0.05], [1.1, 0.59, -0.05], [-1.9, 0, -1.2, 0.9], [2.0, 0, -1.0, 1]];
+  for (const [x, y, z, s] of hives) { if (!y) k.cyl(M.stone, 0.32, 0.34, 0.12, x, 0.06, z, 10); skep(x, y + (y ? 0 : 0.12), z, s || 1); }
+  // lavandes devant
+  for (let i = 0; i < 22; i++) { const x = R(-2.6, 2.6), z = R(-2.6, -1.5), s = R(0.7, 1.1); k.put(stem, new THREE.ConeGeometry(0.22 * s, 0.3 * s, 6), x, 0.15 * s, z); for (let j = 0; j < 5; j++) k.put(lav, new THREE.ConeGeometry(0.03, 0.14, 4), x + R(-0.14, 0.14) * s, (0.38 + R(0, 0.12)) * s, z + R(-0.14, 0.14) * s); }
+  // enfumoir sur l'étagère
+  k.cyl(cMat('copper', '#c0703e'), 0.07, 0.07, 0.2, 1.55, 0.69, 0.2, 10); k.put(cMat('copper', '#c0703e'), new THREE.ConeGeometry(0.07, 0.08, 10), 1.55, 0.83, 0.2);
+  k.build(g);
+  // abeilles : petits points qui tournent autour des ruches et vers les fleurs
+  const beeM = new THREE.MeshBasicMaterial({ color: 0x2a2418 }), beeG = new THREE.SphereGeometry(0.03, 4, 3), bees = [];
+  for (let i = 0; i < 18; i++) { const b = new THREE.Mesh(beeG, beeM), hv = hives[i % hives.length]; b.userData = { hx: hv[0], hy: (hv[1] || 0.12) + 0.4, hz: hv[2], r: R(0.3, 1.1), sp: R(1.5, 3) * (rnd() < 0.5 ? -1 : 1), ph: R(0, 6.28), fl: R(0, 1) }; g.add(b); bees.push(b); }
+  g.userData.anim = (t) => { for (const b of bees) { const u = b.userData, a = t * u.sp + u.ph, out = Math.max(0, Math.sin(t * 0.4 + u.ph)) * u.fl; b.position.set(u.hx + Math.cos(a) * u.r, u.hy + Math.sin(a * 2.3) * 0.15 + out * -0.2, u.hz + Math.sin(a) * u.r * 0.7 - out * 1.4); } };
+  g.userData.cols = [[-1, 0, 0.7], [1, 0, 0.7], [-1.9, -1.2, 0.4], [2.0, -1.0, 0.4]];
+  return g;
+}
+
+// ── 6. Cabane de pêcheur sur pilotis : passerelle depuis la rive (+z vers l'eau), cabane de roseaux, filets qui sèchent, pirogue
+function makeStiltHut(vi = 0, bed = () => -1.6) {
+  const g = new THREE.Group(), k = Kit(), M = CM();
+  const reed = cMat('reedW', '#b49a62', { proc: 'plank' }), thatch = cMat('thatch', '#c8a860', { proc: 'shingles' }), net = netMat();
+  const DY = 0.85;   // plancher au-dessus de l'eau (y = 0 : niveau de l'eau)
+  // passerelle : de la rive (z = 0) à la cabane (z = 4)
+  for (let z = -0.6; z < 4.2; z += 0.3) k.box(M.plank, 1.0, 0.06, 0.26, 0, DY, z);
+  for (const z of [0.6, 2.2, 3.6]) for (const sx of [-0.45, 0.45]) { const b = bed(z); k.box(M.beam, 0.1, DY - b + 0.1, 0.1, sx, (DY + b) / 2, z); }
+  // plate-forme et cabane
+  const HZ = 6.0, PW = 3.4, PD = 3.2;
+  k.box(M.plank, PW, 0.1, PD, 0, DY, HZ);
+  for (const [x, z] of [[-1.55, HZ - 1.45], [1.55, HZ - 1.45], [-1.55, HZ + 1.45], [1.55, HZ + 1.45], [0, HZ + 1.45], [0, HZ - 1.45]]) { const b = bed(z); k.cyl(M.beam, 0.09, 0.11, DY - b + 0.2, x, (DY + b) / 2, z, 6); }
+  const CW = 2.4, CD = 2.2, CH = 1.7;
+  { const kc = Kit(); kc.box(reed, CW, CH, CD, 0, DY + CH / 2, 0);
+    gableWall(kc, reed, CW, CD, DY + CH, 0.9); gableRoof(kc, thatch, M.beam, CW, CD, DY + CH, 0.9, 0.45, 0.22);
+    kc.box(M.dark, 0.7, 1.3, 0.06, -0.5, DY + 0.7, -CD / 2 - 0.02); kc.box(winMat, 0.45, 0.4, 0.06, 0.6, DY + 1.1, -CD / 2 - 0.02);
+    const hut = new THREE.Group(); hut.position.z = HZ + 0.25; kc.build(hut); g.add(hut); }
+  // filets tendus sur des perches, nasses, poissons qui sèchent
+  for (const x of [-1.5, 1.5]) k.cyl(M.beam, 0.04, 0.05, 2.3, x, DY + 1.1, HZ - 1.45, 5);
+  const nt = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 1.5, 6, 3), net); nt.position.set(0, DY + 1.45, HZ - 1.45); g.add(nt);
+  for (let i = 0; i < 5; i++) k.put(cMat('fishDry', '#b8b0a0'), new THREE.ConeGeometry(0.06, 0.28, 5).rotateX(Math.PI), -0.8 + i * 0.4, DY + 1.95, HZ - 1.45);
+  k.rod(M.beam, V(-1.2, DY + 2.1, HZ - 1.45), V(1.2, DY + 2.1, HZ - 1.45), 0.025);
+  for (const [x, z] of [[1.3, HZ + 0.9], [1.0, HZ - 0.9]]) k.put(M.straw, new THREE.CylinderGeometry(0.16, 0.22, 0.5, 8, 1, true).rotateZ(Math.PI / 2), x, DY + 0.25, z);
+  k.build(g);
+  // pirogue amarrée
+  const pg = new THREE.Group(); pg.position.set(2.3, 0, HZ - 0.5); pg.rotation.y = 0.2; g.add(pg);
+  { const kp = Kit(); kp.put(cMat('canoe', '#7a5434'), new THREE.CapsuleGeometry(0.28, 2.4, 4, 8).rotateX(Math.PI / 2), 0, 0.05, 0, 0, 0, 0, 1, 0.55, 1); kp.box(M.plank, 0.4, 0.04, 0.2, 0, 0.18, 0.3); kp.rod(M.beam, V(0.1, 0.2, -0.6), V(0.5, 0.3, 1.4), 0.025); kp.build(pg); }
+  g.userData.anim = (t) => { nt.rotation.x = Math.sin(t * 1.3) * 0.08 * U.uWind.value; pg.position.y = Math.sin(t * 1.1) * 0.025; pg.rotation.z = Math.sin(t * 0.9) * 0.03; };
+  g.userData.cols = [];
+  return g;
+}
+function netMat() {
+  if (netMat.m) return netMat.m;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.strokeStyle = 'rgba(230,220,190,.9)'; x.lineWidth = 2;
+  for (let i = 0; i <= 64; i += 8) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 64); x.moveTo(0, i); x.lineTo(64, i); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 2);
+  return (netMat.m = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }));
+}
+
+// ── 7. Épave : vieux voilier échoué, gîté et ensablé, membrures à nu, mât brisé, ancre, tonneaux
+function makeWreck(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), M = CM(), L = 7.5, B = 2.4;
+  const hullC = col(['#a88c6a', '#8a9a94'][vi % 2]), wood = col('#b49a74'), dk = col('#76604a');   // bois délavé par le sel
+  const geo = buildHull({ L, B, fb: 0.9, D: 0.7, bowFull: 1.8, stern: 0.6, sheer: 0.3, NU: 16, thick: 0.08,
+    outCol: (p, s, u) => (Math.floor(Math.abs(u) * 9 + p[2] * 0.3) % 3 === 0 ? dk : hullC).clone().multiplyScalar(0.85 + 0.15 * Math.sin(p[2] * 3)), inCol: () => wood, rimCol: col('#5a4a38') });
+  // la moitié arrière de la coque a perdu son bordé : on ne garde que les triangles côté proue
+  const pos = geo.attributes.position, idx = geo.index ? geo.index.array : null, keep = [];
+  if (idx) { for (let i = 0; i < idx.length; i += 3) { const z = (pos.getZ(idx[i]) + pos.getZ(idx[i + 1]) + pos.getZ(idx[i + 2])) / 3, xx = Math.abs(pos.getX(idx[i])), yy = pos.getY(idx[i]); if (z < L * 0.28 || (yy < 0.1 && xx < B * 0.3)) keep.push(idx[i], idx[i + 1], idx[i + 2]); } geo.setIndex(keep); }
+  const hull = new THREE.Group(); hull.position.set(0, 0.45, 0); hull.rotation.set(0.06, 0.15, -0.3); g.add(hull);
+  hull.add(Object.assign(new THREE.Mesh(geo, cMat('boat', '#ffffff', {}, { vertexColors: true })), { castShadow: true, receiveShadow: true }));
+  { const kh = Kit(), rib = cMat('ribs', '#8a7258');
+    for (let z = L * 0.2; z < L / 2 - 0.3; z += 0.45) { const w = B / 2 * (1 - Math.pow((z - L * 0.05) / (L * 0.5), 2) * 0.4); kh.put(rib, new THREE.TorusGeometry(w, 0.06, 4, 10, Math.PI * R(0.7, 1)).rotateZ(Math.PI + R(0, 0.3)).rotateY(Math.PI / 2), 0, 0.85, z, 0, 0, 0, 1, 1.15, 1); }
+    kh.box(rib, 0.16, 0.14, L * 0.9, 0, -0.6, 0.1);   // quille
+    kh.rod(cMat('mast', '#4a3a2a'), V(0, 0.2, -0.6), V(0.05, 3.6, -0.4), 0.09, 6); kh.rod(cMat('mast', '#4a3a2a'), V(0.05, 3.6, -0.4), V(0.4, 3.9, 0.3), 0.07, 6);   // mât brisé
+    kh.build(hull); }
+  // sable amassé contre la coque, planches éparses, ancre, tonneaux, cordage
+  const sand = cMat('sandW', '#d8c49a', {}, { flatShading: true });
+  for (let i = 0; i < 6; i++) k.put(sand, new THREE.SphereGeometry(1, 7, 5), R(-1.4, 1.4), -0.35, R(-3, 3), 0, R(0, 3), 0, R(1.0, 1.8), 0.45, R(1.0, 1.6));
+  for (let i = 0; i < 6; i++) k.box(cMat('ribs', '#6e5a44'), R(0.8, 1.6), 0.05, 0.18, R(-4, 4), 0.04, R(-5, 5), R(0, 3), 0, R(-0.1, 0.1));
+  const anc = cMat('rust', '#6a4030'); k.rod(anc, V(-2.6, 0.05, -3.4), V(-2.2, 0.15, -2.0), 0.06); k.put(anc, new THREE.TorusGeometry(0.45, 0.06, 4, 10, Math.PI).rotateX(Math.PI / 2), -2.65, 0.07, -3.55, 0, 0.4, 0);
+  for (const [x, z, a] of [[2.4, 2.2, 1.3], [2.9, 1.5, 0.2]]) k.put(cMat('barrel', '#7a5434'), new THREE.CylinderGeometry(0.3, 0.3, 0.75, 10), x, 0.3, z, 0, a, a > 1 ? Math.PI / 2 : 0);
+  k.put(M.rope, new THREE.TorusGeometry(0.35, 0.05, 4, 12).rotateX(Math.PI / 2), 1.8, 0.05, -2.6);
+  k.build(g);
+  g.userData.cols = [[0, -2.2, 1.2], [0, 0, 1.3], [0, 2.2, 1.2]];
+  return g;
+}
+
+// ── 8. Maison en pisé : volumes ocre arrondis, toit-terrasse à acrotère, poutres saillantes, escalier, jarres, piments
+function makeAdobe(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), M = CM();
+  const adobe = cMat('adobe', ['#c9925a', '#d8a878'][vi % 2], { stone: false }, { flatShading: false }), adobeD = cMat('adobeD', '#b07a48'), terra = cMat('terra', '#b8643a'), blueD = cMat('blueDoor', '#3f6f8e');
+  const W = 4.4, D = 4.0, H = 2.6;
+  const rbox = (w, h, d, x, y, z) => { k.box(adobe, w, h, d, x, y, z); k.box(adobe, w + 0.12, 0.25, d + 0.12, x, y + h / 2 - 0.05, z); };   // acrotère
+  rbox(W, H, D, 0, H / 2, 0); rbox(2.4, 2.0, 2.2, -0.8, H + 1.0, 0.6);
+  k.box(adobeD, W + 0.4, 0.2, D + 0.4, 0, 0.08, 0);
+  for (let i = 0; i < 6; i++) k.cyl(M.beam, 0.08, 0.08, 0.6, -W / 2 + 0.4 + i * 0.72, H - 0.35, -D / 2 - 0.15, 6, Math.PI / 2);   // vigas
+  for (let i = 0; i < 3; i++) k.cyl(M.beam, 0.07, 0.07, 0.5, -1.7 + i * 0.6, H + 1.65, 0.6 - 1.1 - 0.15, 6, Math.PI / 2);
+  // porte en arc, fenêtres profondes
+  k.box(blueD, 0.9, 1.6, 0.08, 1.0, 0.82, -D / 2 - 0.02); k.put(blueD, new THREE.CylinderGeometry(0.45, 0.45, 0.08, 12, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), 1.0, 1.62, -D / 2 - 0.02);
+  for (const [x, y, z, ry] of [[-1.0, 1.5, -D / 2 - 0.02, 0], [W / 2 + 0.02, 1.5, 0.5, -Math.PI / 2], [-0.8, H + 1.2, 0.6 - 1.1 - 0.02, 0]]) { k.box(winMat, 0.5, 0.55, 0.06, x, y, z, ry); k.box(M.beam, 0.6, 0.06, 0.12, x, y - 0.32, z, ry); }
+  // escalier extérieur vers la terrasse (côté +x)
+  for (let i = 0; i < 8; i++) k.box(adobe, 0.8, 0.33 * (i + 1), 0.4, W / 2 + 0.4, 0.165 * (i + 1), 1.4 - i * 0.4);
+  // terrasse : tapis, coussins ; jarres, piments, cactus en pot, banc maçonné
+  if (!homeTex.rug) homeTex.rug = stripeTex(['#8e3a2e', '#d9b56c', '#5d7a8e', '#d9b56c', '#8e3a2e', '#efe6d0'], 12);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: homeTex.rug })); rug.position.set(1.2, H + 0.01, -0.9); rug.receiveShadow = true; g.add(rug);
+  for (const [x, z, s] of [[-1.9, -D / 2 - 0.5, 1], [-1.45, -D / 2 - 0.4, 0.75], [2.0, -D / 2 - 0.45, 0.9]]) { const lat = new THREE.LatheGeometry([[0, 0], [0.18, 0.02], [0.28, 0.25], [0.24, 0.5], [0.12, 0.6], [0.13, 0.66], [0, 0.66]].map(([a, b]) => new THREE.Vector2(a * s, b * s)), 12); k.put(terra, lat, x, 0, z); }
+  for (const x of [0.45, 1.55]) for (let i = 0; i < 7; i++) k.put(cMat('chili', '#b3261e', {}, { flatShading: true }), new THREE.ConeGeometry(0.045, 0.14, 5).rotateX(Math.PI), x + R(-0.03, 0.03), 1.85 - i * 0.11, -D / 2 - 0.1);
+  k.cyl(terra, 0.16, 0.2, 0.3, -0.2, 0.15, -D / 2 - 0.4, 10); k.cyl(cMat('cactusP', '#4f7a44', {}, { flatShading: true }), 0.09, 0.11, 0.5, -0.2, 0.55, -D / 2 - 0.4, 7);
+  k.box(adobe, 1.6, 0.4, 0.45, -1.0, 0.2, -D / 2 - 0.3);
+  k.build(g);
+  g.userData.cols = [[0, 0, 2.3], [-1.5, -0.6, 1.6], [1.5, -0.6, 1.6], [W / 2 + 0.4, 0.2, 0.6]];
+  return g;
+}
+
+// ── 9. Pagode : trois étages à toits relevés, flèche à anneaux, lanternes de pierre, petit pont rouge sur un lit de galets
+function makePagoda(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), M = CM();
+  const red = cMat('pagRed', ['#a8322a', '#3a3a40'][vi % 2]), wall = cMat('pagWall', '#efe6d2'), roofM = cMat('pagRoof', ['#3f4a44', '#5a3a2a'][vi % 2], { proc: 'shingles' }), gold = cMat('gold', '#d8aa48'), stoneL = cMat('stoneL', '#9a958a', {}, { flatShading: true });
+  k.box(M.stone, 5.0, 0.6, 5.0, 0, 0.3, 0); k.box(M.stone, 1.6, 0.3, 1.2, 0, 0.15, -3.0);
+  let y = 0.6, w = 3.2;
+  for (let lv = 0; lv < 3; lv++) {
+    const h = lv ? 1.3 : 1.7;
+    k.box(wall, w, h, w, 0, y + h / 2, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.cyl(red, 0.1, 0.1, h, sx * w / 2, y + h / 2, sz * w / 2, 8);
+    for (const [sx, sz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) k.box(red, sz ? w * 0.4 : 0.06, h * 0.75, sz ? 0.06 : w * 0.4, sx * (w / 2 + 0.03), y + h * 0.42, sz * (w / 2 + 0.03));   // portes à claire-voie
+    y += h;
+    // toit : pyramide tronquée à 4 pans, coins relevés
+    const rw = w * 0.72 + 1.0;
+    k.put(roofM, new THREE.CylinderGeometry(w * 0.32, rw, 0.55, 4, 1).rotateY(Math.PI / 4), 0, y + 0.27, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.put(roofM, new THREE.ConeGeometry(0.12, 0.6, 4), sx * rw * 0.7, y + 0.15, sz * rw * 0.7, sz * 0.7, 0, -sx * 0.7);
+    k.box(red, w * 0.75, 0.15, w * 0.75, 0, y + 0.62, 0);
+    y += 0.7; w *= 0.78;
+  }
+  for (let i = 0; i < 6; i++) k.cyl(gold, 0.18 - i * 0.015, 0.18 - i * 0.015, 0.06, 0, y + 0.15 + i * 0.2, 0, 10);
+  k.cyl(gold, 0.04, 0.04, 1.4, 0, y + 0.7, 0, 6); k.put(gold, new THREE.SphereGeometry(0.12, 8, 6), 0, y + 1.45, 0);
+  // lanternes de pierre (tōrō)
+  for (const sx of [-1, 1]) { const x = sx * 2.2, z = -3.4; k.cyl(stoneL, 0.3, 0.35, 0.2, x, 0.1, z, 6); k.cyl(stoneL, 0.08, 0.1, 0.8, x, 0.6, z, 6); k.box(stoneL, 0.45, 0.35, 0.45, x, 1.17, z); k.box(lampMat, 0.3, 0.2, 0.47, x, 1.17, z); k.put(stoneL, new THREE.ConeGeometry(0.45, 0.35, 4).rotateY(Math.PI / 4), x, 1.5, z); }
+  // lit de galets ratissé et pont arqué rouge
+  const gravel = cMat('gravel', '#d8d2c4', {}, { flatShading: true });
+  for (let i = 0; i < 26; i++) { const t = i / 25, x = lerp(-4.6, 4.6, t), z = -5.2 + Math.sin(t * 3.2) * 0.6; k.put(gravel, new THREE.CylinderGeometry(0.7, 0.75, 0.04, 8), x, 0.02, z); }
+  for (let i = 0; i < 8; i++) stoneAt(k, 'round', false, R(-4, 4), -0.05, -5.2 + R(-0.6, 0.6), R(0.12, 0.22));
+  for (let i = 0; i <= 10; i++) { const t = i / 10, z = lerp(-6.4, -4.0, t), yy = 0.1 + Math.sin(Math.PI * t) * 0.55; k.box(red, 1.0, 0.06, 0.26, 0.4, yy, z, 0, -Math.cos(Math.PI * t) * 0.45, 0); }
+  for (const sx of [-1, 1]) for (let i = 0; i <= 4; i++) { const t = i / 4, z = lerp(-6.4, -4.0, t), yy = 0.1 + Math.sin(Math.PI * t) * 0.55; k.box(red, 0.06, 0.55, 0.06, 0.4 + sx * 0.48, yy + 0.3, z); }
+  for (const sx of [-1, 1]) for (let i = 0; i < 10; i++) { const t0 = i / 10, t1 = (i + 1) / 10, f = t => 0.1 + Math.sin(Math.PI * t) * 0.55 + 0.55; k.rod(red, V(0.4 + sx * 0.48, f(t0), lerp(-6.4, -4.0, t0)), V(0.4 + sx * 0.48, f(t1), lerp(-6.4, -4.0, t1)), 0.03, 5); }
+  k.build(g);
+  g.userData.cols = [[0, 0, 2.6], [-2.2, -3.4, 0.35], [2.2, -3.4, 0.35]];
+  return g;
+}
+
+// ── 10. Yourte : paroi de feutre ceinte de cordes, toit conique, couronne et tuyau qui fume, porte peinte, poteau d'attache, selle
+function makeYurt(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), M = CM();
+  const felt = cMat('felt', '#eee6d4'), band = new THREE.MeshLambertMaterial({ map: yurtBandTex(vi) }), door = cMat('yurtDoor', ['#d0682e', '#3f6f9e'][vi % 2]), roofF = cMat('feltR', '#e4dac4');
+  const Rr = 2.6, H = 1.7;
+  k.cyl(cMat('planchY', '#8a6a48'), Rr + 0.15, Rr + 0.2, 0.15, 0, 0.07, 0, 20);
+  k.cyl(felt, Rr, Rr, H, 0, 0.15 + H / 2, 0, 20);
+  const bm = new THREE.Mesh(new THREE.CylinderGeometry(Rr + 0.02, Rr + 0.02, 0.32, 20, 1, true), band); bm.position.y = 0.15 + H - 0.35; g.add(bm);
+  for (const y of [0.5, 1.15]) k.cyl(M.rope, Rr + 0.03, Rr + 0.03, 0.04, 0, y, 0, 20);
+  k.put(roofF, new THREE.ConeGeometry(Rr + 0.25, 1.3, 20, 1, true), 0, 0.15 + H + 0.62, 0);
+  k.cyl(door, 0.4, 0.45, 0.15, 0, 0.15 + H + 1.25, 0, 12);   // couronne (toono)
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; k.rod(M.rope, V(Math.cos(a) * 0.45, 0.15 + H + 1.2, Math.sin(a) * 0.45), V(Math.cos(a) * (Rr + 0.15), 0.15 + H - 0.05, Math.sin(a) * (Rr + 0.15)), 0.015, 3); }
+  const sp = V(0.25, 0.15 + H + 1.9, 0.2); k.cyl(M.iron, 0.07, 0.07, 1.2, sp.x, sp.y - 0.6, sp.z, 8);
+  // porte peinte, encadrement, tapis devant
+  k.box(door, 0.9, 1.4, 0.12, 0, 0.15 + 0.72, -Rr - 0.02); k.box(cMat('gold', '#d8aa48'), 0.5, 0.5, 0.02, 0, 1.0, -Rr - 0.09); k.box(M.beam, 1.1, 0.12, 0.16, 0, 1.6, -Rr - 0.02);
+  for (const sx of [-1, 1]) k.box(M.beam, 0.1, 1.5, 0.16, sx * 0.5, 0.85, -Rr - 0.02);
+  if (!homeTex.rug) homeTex.rug = stripeTex(['#8e3a2e', '#d9b56c', '#5d7a8e', '#d9b56c', '#8e3a2e', '#efe6d0'], 12);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.1).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: homeTex.rug })); rug.position.set(0, 0.02, -Rr - 0.8); rug.receiveShadow = true; g.add(rug);
+  // poteau d'attache avec selle, bidons de lait, bouse séchée en tas
+  k.box(M.beam, 0.12, 1.3, 0.12, 2.8, 0.65, -2.6); k.box(M.beam, 0.12, 1.3, 0.12, 4.4, 0.65, -2.6); k.rod(M.beam, V(2.75, 1.25, -2.6), V(4.45, 1.25, -2.6), 0.05);
+  k.put(cMat('saddle', '#7a4a2a'), new THREE.CapsuleGeometry(0.18, 0.35, 3, 8).rotateZ(Math.PI / 2), 3.4, 1.38, -2.6, 0, 0, 0, 1, 0.7, 1.3); k.box(cMat('saddleB', '#b8442e'), 0.55, 0.4, 0.04, 3.4, 1.15, -2.45);
+  for (const [x, z] of [[-2.9, -1.8], [-3.2, -1.4]]) { k.cyl(cMat('tin', '#a8acb0'), 0.15, 0.17, 0.5, x, 0.25, z, 10); k.cyl(cMat('tin', '#a8acb0'), 0.08, 0.12, 0.1, x, 0.55, z, 10); }
+  k.build(g);
+  g.userData.chimney = sp.clone().setY(sp.y + 0.05);
+  g.userData.cols = [[0, 0, Rr + 0.2], [3.6, -2.6, 0.35]];
+  return g;
+}
+function yurtBandTex(vi) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 16; const x = c.getContext('2d');
+  x.fillStyle = vi % 2 ? '#3f6f9e' : '#b3423a'; x.fillRect(0, 0, 128, 16); x.strokeStyle = '#e8c86a'; x.lineWidth = 2;
+  for (let i = 0; i < 128; i += 16) { x.beginPath(); x.moveTo(i, 13); x.lineTo(i, 4); x.lineTo(i + 8, 4); x.lineTo(i + 8, 10); x.lineTo(i + 4, 10); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(6, 1); return t;
+}
 // ════════════════════════════════════════════════════════════════════
 //  Post-traitement : étalonnage → dithering/palette → tilt-shift → upscale
 // ════════════════════════════════════════════════════════════════════
@@ -4118,7 +4991,8 @@ function renderView(p, x, y, w, h, t) {
   }
   // la shadow map coûte cher : on la recalcule une image sur deux, sauf si le soleil ou le cadrage ont bougé
   const moved = _lastSun.distanceToSquared(sunDir) > 1e-7 || _lastTgt.distanceToSquared(sun.target.position) > 1e-6;
-  renderer.shadowMap.needsUpdate = planche || forceShadow || moved || (frameNo & 1) === 0;
+  // en vue subjective le cadrage bouge sans cesse : la shadow map n'est refaite qu'une image sur deux (décalage invisible à la marche)
+  renderer.shadowMap.needsUpdate = planche || forceShadow || (moved && pk < 0.5) || (frameNo & 1) === 0;
   _lastSun.copy(sunDir); _lastTgt.copy(sun.target.position);
   renderer.setRenderTarget(T.scene); renderer.render(scene, camera);
   const G = gradeMat.uniforms;
@@ -4186,7 +5060,7 @@ canvas.addEventListener('pointermove', e => {
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
   drag.moved = true; canvas.style.cursor = 'grabbing';
   if (pov) { camYawT += dx * 0.005; povPitchT = clamp(povPitchT + dy * 0.004, -1.2, 1.2); }   // on « attrape » le paysage
-  else { camYawT -= dx * 0.006; camPitchT = clamp(camPitchT + dy * 0.004, 0.18, 1.45); }
+  else { camYawT -= dx * 0.006; camPitchT = clamp(camPitchT + dy * 0.004, 0.18, 1.45); strollCamUser = 8; }
 });
 addEventListener('keydown', e => { if (e.code === 'KeyV' && e.target.tagName !== 'INPUT' && !e.repeat) setPov(!pov); });
 { const b = document.getElementById('pov'); if (b) b.onclick = () => setPov(!pov); }
@@ -4198,7 +5072,7 @@ function endPtr(e) {
       ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
       ray.setFromCamera(ndc, camera);
       const hit = ray.intersectObjects(groundMeshes, false)[0];
-      if (hit && !sail.boat) { moveTo = hit.point.clone(); follow(); if (stroll) setStroll(false); }
+      if (hit && !sail.boat && !sleepS) { moveTo = hit.point.clone(); moveQueue = []; follow(); if (stroll) setStroll(false); }
     }
     drag = null; canvas.style.cursor = '';
   }
@@ -4212,9 +5086,11 @@ function doJump() { if (jump.y === 0 && !sail.boat && !player.userData.swim) jum
 addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { follow(); doJump(); e.preventDefault(); } });
 { const jb = document.getElementById('jumpBtn'); if (jb) { if (matchMedia('(pointer:coarse)').matches) jb.style.display = ''; jb.onpointerdown = e => { e.preventDefault(); doJump(); }; } }
 function blocked(x, z) {
+  for (const h of homes) if (Math.abs(x - h.x) < 4.2 && Math.abs(z - h.z) < 4.2) { const [lx, lz] = homeLocal(h, x, z); if (homeBlocked(h, lx, lz)) return true; }
   if (onBridge(x, z) !== null) return false;
+  const fx = Math.floor(x / 4), fz = Math.floor(z / 4);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-    const l = treeGrid.get(`${Math.floor(x / 4) + i},${Math.floor(z / 4) + j}`); if (!l) continue;
+    const l = treeGrid.get(gk(fx + i, fz + j)); if (!l) continue;
     for (const t of l) if (Math.hypot(t.x - x, t.z - z) < t.r + 0.3) return true;
   }
   return false;
@@ -4238,7 +5114,8 @@ const SWIM = WL - 0.55;   // en eau profonde, le personnage nage (corps immergé
 const sail = { boat: null, speed: 0, turn: 0, wakeT: 0 };
 const wakeRings = [];
 const wakeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, fog: false });
-const boatBtn = document.getElementById('boatBtn');
+const boatBtn = document.getElementById('boatBtn'), homeBtn = document.getElementById('homeBtn');
+if (homeBtn) homeBtn.onclick = () => doHomeAction(homeBtn._a);
 function nearestBoat(r = 3.2) { let best = null, bd = r; for (const b of boats) { const d = Math.hypot(b.position.x - player.position.x, b.position.z - player.position.z); if (d < bd) { bd = d; best = b; } } return best; }
 function landNear(x, z, rMax = 9) {
   for (let r = 1.5; r <= rMax; r += 0.75) for (let a = 0; a < 6.28; a += 0.4) { const tx = x + Math.cos(a) * r, tz = z + Math.sin(a) * r; if (height(tx, tz) > WL + 0.12 && !blocked(tx, tz)) return [tx, tz]; }
@@ -4263,7 +5140,10 @@ function boardBoat(b, keepStroll = false) {
   b.userData.sailing = true; sail.boat = b; sail.speed = 0; moveTo = null; if (stroll && !keepStroll) setStroll(false);
 }
 boatBtn.onclick = toggleBoat;
-addEventListener('keydown', e => { if ((e.code === 'Enter' || e.code === 'NumpadEnter') && e.target.tagName !== 'INPUT') toggleBoat(); });
+addEventListener('keydown', e => {
+  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && e.target.tagName !== 'INPUT') { if ($('sleepUI')?.style.display === 'grid') return; if (!(homeBtn && homeBtn.style.display !== 'none' && doHomeAction(homeBtn._a))) toggleBoat(); }
+  if (e.code === 'Escape' && $('sleepUI')) closeSleepUI();
+});
 function restBoat(ud) { if (ud.oars) setOars(ud, 0, 0); if (ud.paddle) setPaddle(ud, 0, 0); }
 function updateSailing(dt, ix, iz) {
   const b = sail.boat, ud = b.userData;
@@ -4322,6 +5202,38 @@ function updateWake(dt) {
     if (r.life <= 0) r.m.visible = false;
   }
 }
+// ── caméra de balade : elle tourne lentement, change d'inclinaison et de sens au fil du temps ;
+// quand un gros relief cache le perso, elle cherche d'abord un angle dégagé sur le côté, puis se redresse
+let strollCamUser = 0;   // après une prise en main (glisser), la caméra automatique attend un peu
+const camLineClear = (yaw, pitch, dist, tx, ty, tz) => {
+  const cp = Math.cos(pitch), cx = tx + Math.sin(yaw) * cp * dist, cy = ty + Math.sin(pitch) * dist, cz = tz + Math.cos(yaw) * cp * dist;
+  for (let i = 1; i < 16; i++) { const t = i / 16, x = lerp(tx, cx, t), z = lerp(tz, cz, t); if (height(x, z) + 0.35 > lerp(ty, cy, t)) return false; }
+  return true;
+};
+let strollCamS = { t: 0, mode: 'clear', yawTo: 0, need: 0, side: 1 };
+function strollCamera(dt, dir) {
+  if ((strollCamUser -= dt) > 0) return;
+  const T = performance.now() / 1000, p = player.position, S = strollCamS;
+  // dérive lente : vitesse qui varie et change parfois de sens ; inclinaison qui respire entre rasant et plongeant
+  camYawT += dt * (0.024 * Math.sin(T * 0.013 + 1.3) + 0.009 * Math.sin(T * 0.037 + 0.4));
+  const base = 0.7 + 0.2 * Math.sin(T * 0.017) + 0.07 * Math.sin(T * 0.043 + 2);
+  // les tests de visibilité (des centaines d'échantillons de relief) ne tournent que 10 fois par seconde ; le mouvement, lui, reste fluide
+  if ((S.t -= dt) <= 0) {
+    S.t = 0.1;
+    const ty = p.y + 0.9, ax = dir ? p.x + dir[0] * 3 : p.x, az = dir ? p.z + dir[1] * 3 : p.z, d = camDistT;
+    const ok = (yaw, pitch) => camLineClear(yaw, pitch, d, p.x, ty, p.z) && camLineClear(yaw, pitch, d, ax, ty, az);
+    if (ok(camYawT, camPitchT)) { S.mode = 'clear'; S.need = ok(camYawT, base) ? base : camPitchT; }   // on ne redescend que si la vue reste dégagée
+    else {
+      S.mode = 'pitch';
+      const side = S.side ?? 1;
+      search: for (const off of [0.3, 0.6, 0.95, 1.35]) for (const sg of [side, -side]) if (ok(camYawT + off * sg, camPitchT)) { S.mode = 'yaw'; S.side = sg; S.yawTo = camYawT + off * sg; break search; }
+      if (S.mode === 'pitch') { S.need = 1.45; for (let pt = camPitchT; pt <= 1.45; pt += 0.06) if (ok(camYawT, pt)) { S.need = pt; break; } S.need += 0.04; }
+    }
+  }
+  if (S.mode === 'clear') camPitchT += (S.need - camPitchT) * Math.min(1, dt * 0.25);
+  else if (S.mode === 'yaw') camYawT += (S.yawTo - camYawT) * Math.min(1, dt * 1.1);
+  else camPitchT += (S.need - camPitchT) * Math.min(1, dt * 1.6);
+}
 function updatePlayer(dt) {
   if (keys.has('KeyQ')) camYawT += dt * 1.6;
   if (keys.has('KeyE')) camYawT -= dt * 1.6;
@@ -4333,6 +5245,7 @@ function updatePlayer(dt) {
   camYaw += (camYawT - camYaw) * Math.min(1, dt * 8);
   camPitch += (camPitchT - camPitch) * Math.min(1, dt * 8);
   camDist += (camDistT - camDist) * Math.min(1, dt * 8);
+  if (sleepS) { updateSleep(dt); if (sleepS) updateHomes(dt); if (!camFree) camTarget.lerp(player.position, Math.min(1, dt * 4)); return; }
   let mx = 0, mz = 0;
   if (keys.has('KeyW') || keys.has('ArrowUp')) mz -= 1;
   if (keys.has('KeyS') || keys.has('ArrowDown')) mz += 1;
@@ -4354,16 +5267,17 @@ function updatePlayer(dt) {
     sail.landT = (sail.landT || 0) - dt;
     if (sail.landT <= 0) { sail.landT = 0.25; sail.land = landNear(sail.boat.position.x, sail.boat.position.z); }
     const land = sail.land;
-    boatBtn.style.display = ''; boatBtn.style.opacity = 1;
+    boatBtn.style.display = ''; boatBtn.style.opacity = 1; if (homeBtn) homeBtn.style.display = 'none';
     boatBtn.textContent = land ? '⚓ Débarquer (Entrée)' : '🏊 Sauter à l’eau (Entrée)';
     player.userData.char.anim(performance.now() / 1000, 0);
     if (!camFree) camTarget.lerp(player.position, Math.min(1, dt * 4));
     return;
   }
-  { const nb = nearestBoat(); boatBtn.style.display = nb ? '' : 'none'; boatBtn.style.opacity = 1; if (nb) boatBtn.textContent = `${nb.userData.icon} Monter sur ${nb.userData.name} (Entrée)`; }
+  const homeA = updateHomes(dt);
+  { const nb = homeA ? null : nearestBoat(); boatBtn.style.display = nb ? '' : 'none'; boatBtn.style.opacity = 1; if (nb) boatBtn.textContent = `${nb.userData.icon} Monter sur ${nb.userData.name} (Entrée)`; }
   let dx = 0, dz = 0;
   if (mx || mz) {
-    moveTo = null; if (camFree) follow(); if (stroll) setStroll(false);
+    moveTo = null; moveQueue = []; if (camFree) follow(); if (stroll) setStroll(false);
     const c = Math.cos(camYaw), s = Math.sin(camYaw);
     dx = mx * c + mz * s; dz = -mx * s + mz * c;
   } else if (stroll && updateActivity(dt)) {   // pause : activité sur place (ou marche jusqu'à l'arbre)
@@ -4382,7 +5296,7 @@ function updatePlayer(dt) {
     dx = tx - player.position.x; dz = tz - pz;
   } else if (moveTo) {
     dx = moveTo.x - player.position.x; dz = moveTo.z - player.position.z;
-    if (Math.hypot(dx, dz) < 0.2) { moveTo = null; dx = dz = 0; }
+    if (Math.hypot(dx, dz) < 0.2) { moveTo = moveQueue.shift() || null; dx = dz = 0; }
   }
   const L = Math.hypot(dx, dz);
   if (L > 0) {
@@ -4423,7 +5337,8 @@ function updatePlayer(dt) {
     player.rotation.y += da * Math.min(1, dt * 12);
     walkT += dt * (sp > 6 * dt ? 16 : 10) * Math.max(0.55, slow);
   } else walkT *= 0.9;
-  { const px = player.position.x, pz = player.position.z, gh = Math.max(height(px, pz), SWIM), by = onBridge(px, pz), gy0 = player.userData.gy ?? gh;
+  { const px = player.position.x, pz = player.position.z, hm = homeAt(px, pz), g0 = Math.max(height(px, pz), SWIM), by = onBridge(px, pz);
+    const gh = !hm ? g0 : hm.y !== null ? hm.y : Math.max(g0, lerp(g0, hm.fy, hm.ramp)), gy0 = player.userData.gy ?? gh;   // plancher du chalet, marches du seuil
     player.position.y = by !== null && by - gy0 < 0.6 ? Math.max(by, gh) : gh;   // tablier seulement si on y arrive de plain-pied (pas en nageant dessous)
     player.userData.gy = player.position.y; player.userData.swim = height(px, pz) < SWIM && player.position.y === SWIM;
     if (jump.v || jump.y) { jump.v -= 16 * dt; jump.y = Math.max(0, jump.y + jump.v * dt); if (!jump.y) jump.v = 0; player.position.y += jump.y; } }
@@ -4439,14 +5354,8 @@ function updatePlayer(dt) {
   animateActivity(dt);
   if (pov) {   // en vue subjective, le regard suit le cap quand on marche sans les touches (balade, clic)
     if (L > 0 && !(mx || mz) && !drag) { let d = player.rotation.y - camYawT; d = Math.atan2(Math.sin(d), Math.cos(d)); camYawT += d * Math.min(1, dt * 2.2); }
-  } else if (stroll && !drag) {
-    camYawT += dt * 0.025;   // balade : la caméra tourne très lentement autour du perso
-    // relief entre la caméra et le perso : la caméra se redresse ; une fois dégagée, elle revient doucement à son inclinaison
-    const c = camera.position, p = player.position; let occ = false;
-    for (let i = 1; i < 12 && !occ; i++) { const t = i / 12; if (height(lerp(c.x, p.x, t), lerp(c.z, p.z, t)) > lerp(c.y, p.y + 0.9, t)) occ = true; }
-    if (occ) { if (strollPitch === null) strollPitch = camPitchT; camPitchT = Math.min(1.45, camPitchT + dt * 0.7); }
-    else if (strollPitch !== null) { camPitchT = Math.max(strollPitch, camPitchT - dt * 0.12); if (camPitchT <= strollPitch) strollPitch = null; }
-  } else strollPitch = null;
+  } else if (stroll && !drag) strollCamera(dt, L > 0 ? [steerX, steerZ] : null);
+  else strollPitch = null;
   if (!camFree) camTarget.lerp(player.position, Math.min(1, dt * 4));
 }
 
@@ -4499,6 +5408,15 @@ document.querySelectorAll('#ui details').forEach(d => d.addEventListener('toggle
 $('reset').onclick = () => { const i = PRESETS.indexOf(cur); Object.assign(cur, structuredClone(BASE[i]), { palette: cur.palette }); syncSliders(); };
 let seed = (Math.random() * 1e6) | 0;
 $('follow').onclick = () => follow();
+// fenêtre « Dormir jusqu'à… »
+{ const ui = $('sleepUI'); if (ui) {
+  const set = h => { $('wakeH').value = h; $('wakeHv').textContent = fmtH(h); };
+  ui.querySelectorAll('[data-h]').forEach(b => b.onclick = () => set(+b.dataset.h));
+  $('wakeH').oninput = () => set(+$('wakeH').value);
+  $('sleepGo').onclick = () => startSleep(ui._h, +$('wakeH').value);
+  $('sleepNo').onclick = closeSleepUI;
+  ui.onclick = e => { if (e.target === ui) closeSleepUI(); };
+} }
 // traversée en balade : on cherche l'autre rive le long du sentier, un voilier apparaît dans l'eau et l'emmène
 function ferry() {
   const pz = player.position.z; let zw = null, zl = null;
@@ -4717,7 +5635,7 @@ function animateActivity(dt, a = act, owner = player, wy = WL - player.position.
       if (hop >= s.hops.length) { a.props.remove(o); a.fx.splice(i, 1); continue; }
       const fr = rem / len, hgt = hop === 0 ? 0.7 : len * 0.12;
       o.position.set(s.dx * (x0 + rem), (hop === 0 ? lerp(0.75, s.wy, fr) : s.wy) + Math.sin(Math.PI * fr) * hgt, -(x0 + rem));
-      if (hop > f.lastHop) { f.lastHop = hop; waterRing(a, a.props, s.dx * x0, s.wy + 0.01, -x0); }
+      if (hop > f.lastHop) { f.lastHop = hop; ripple(a, a.props, s.dx * x0, s.wy + 0.01, -x0); }
     }
   }
   const spawnGlyph = (ch2, color, x, y, z) => { const s = glyphSprite(ch2, color); s.position.set(x, y, z); s.material.opacity = 0; s.userData.t = 0; a.props.add(s); a.fx.push({ o: s, kind: 'glyph', ph: R(0, 6) }); };
@@ -4725,12 +5643,12 @@ function animateActivity(dt, a = act, owner = player, wy = WL - player.position.
     const dip = (L.biteT || 0) > 0 ? Math.exp(-((L.biteT - 0.25) ** 2) * 30) * 0.09 : 0;
     L.bob.position.set(0.24, wy + 0.02 + Math.sin(t * 2.2) * 0.012 - dip, -L.dist);
     const p = L.line.geometry.attributes.position; p.setXYZ(0, L.tip.x, L.tip.y, L.tip.z); p.setXYZ(1, L.bob.position.x, L.bob.position.y + 0.03, L.bob.position.z); p.needsUpdate = true;
-    if ((L.bite -= dt) < 0) { L.bite = R(4, 8); L.biteT = 0.01; waterRing(a, a.props, 0.24, wy + 0.01, -L.dist); if (rnd() < 0.4) { L.fish = new THREE.Mesh(P.reef.fish, pm('#c8d4dc')); L.fish.scale.setScalar(2.2); L.fish.userData.t = 0; a.props.add(L.fish); } }
+    if ((L.bite -= dt) < 0) { L.bite = R(4, 8); L.biteT = 0.01; ripple(a, a.props, 0.24, wy + 0.01, -L.dist); if (rnd() < 0.4) { L.fish = new THREE.Mesh(P.reef.fish, pm('#c8d4dc')); L.fish.scale.setScalar(2.2); L.fish.userData.t = 0; a.props.add(L.fish); } }
     if (L.biteT) { L.biteT += dt; if (L.biteT > 1.2) L.biteT = 0; }
     if (L.fish) {   // une prise : le poisson saute hors de l'eau puis replonge
       const u = (L.fish.userData.t += dt) / 1.3, z = -L.dist + u * 0.8;
       L.fish.position.set(0.24, wy + Math.sin(Math.PI * u) * 0.7, z); L.fish.rotation.set(-Math.cos(Math.PI * u) * 1.2, 0, 0);
-      if (u >= 1) { waterRing(a, a.props, 0.24, wy + 0.01, z); a.props.remove(L.fish); L.fish = null; }
+      if (u >= 1) { ripple(a, a.props, 0.24, wy + 0.01, z); a.props.remove(L.fish); L.fish = null; }
     }
   } else if (a.kind === 'ricochets' && (L.next -= dt) < 0) {
     L.next = R(2.2, 3.4);
@@ -6232,7 +7150,7 @@ function buildAssets(sd) {
   if (world) { world.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); scene.remove(world); }
   world = new THREE.Group(); scene.add(world);
   rnd = mulberry32(sd); seedNoise(sd); pathPh = [0, 0]; pathNodes.clear(); pathOff.clear(); climOff = [0, 0, 0, 0]; bCaches.clear(); hCaches.clear();
-  chalets = []; smokes.length = 0; fires.length = 0; mills.length = 0; fishSchools.length = 0; animals.length = 0;
+  chalets = []; homes.length = 0; if (homeCam) { camDistT = homeCam.d; camPitchT = homeCam.p; homeCam = null; } homeIn = null; if (sleepS) { sleepS = null; $('sleepFade').style.display = 'none'; } smokes.length = 0; fires.length = 0; mills.length = 0; markAnims.length = 0; fishSchools.length = 0; animals.length = 0;
   if (!P) { const s0 = rnd; buildPrototypes(); rnd = s0; }   // fonds marins, mélèze… partagés avec le monde
   trees = [];
   const W1 = () => new THREE.Color(1, 1, 1);
@@ -6291,6 +7209,8 @@ function buildAssets(sd) {
     ['Fleurs', 'Coquelicots', 6, 0.2, flowers(3)],
     ['Fleurs', 'Trèfle', 6, 0.2, flowers(4)],
     ['Fleurs', 'Pissenlits', 4.5, 0.25, (x, z) => { for (const bl of [false, true]) { const set = scatter(6, 1.4, (a, b) => ({ x: x + a + (bl ? 0.6 : -0.6), z: z + b, y: 0, s: R(0.9, 1.2), ry: R(0, 6.28), c: W1() })); instanced(makeDandelionStem(bl), M.mush, set, { cast: false }); instanced(makeDandelionHead(bl), M.dand, set, { cast: false }); instanced(makeRosette(), M.flora, set.map(p => ({ ...p, s: 0.55, c: col('#5f9b3a') })), { cast: false }); } }],
+    // ── types de sol : un échantillon rond de chaque sol du monde (même matériau que le terrain : relief d'herbe, de gravier ou de litière)
+    ...GROUND_TYPES.map(gt => ['Sol', gt.name, 11.5, 0, (x, z) => groundSwatch(x, z, gt)]),
     ['Sol', 'Champignons', 3.2, 0.1, (x, z) => { ['amanite', 'cepe', 'mycene'].forEach((t, k) => instanced(makeMushroom(t), M.mush, scatter(4, 0.4, (a, b) => ({ x: x + a + (k - 1) * 0.75, z: z + b, y: -0.02, s: R(0.9, 1.3), ry: R(0, 6.28), c: W1() })), { cast: false })); }],
     ['Sol', 'Feuilles mortes', 5, 0, (x, z) => { const lc = ['#c8752e', '#9c4d22', '#e0a040', '#6a3c22', '#b8862f'].map(col); instanced(makeDeadLeaf(), M.flora, scatter(140, 2.4, (a, b) => ({ x: x + a, z: z + b, y: 0.01, s: R(0.8, 1.4), ry: R(0, 6.28), rx: R(-0.25, 0.25), c: lc[rnd() * 5 | 0].clone() })), { cast: false }); }],
     ['Sol', 'Cailloux & tronc', 7, 0.2, (x, z) => { instanced(new THREE.DodecahedronGeometry(1, 0), M.rock, scatter(40, 2, (a, b) => { const s = R(0.04, 0.12); return { x: x + a, z: z + b + 1, y: s * 0.1, s, sy: s * 0.6, ry: R(0, 6.28), c: new THREE.Color(R(0.75, 1), R(0.68, 0.9), R(0.55, 0.72)) }; }), { cast: false }); instanced(makeLog(), M.log, [{ x, z: z - 1, y: 0.16, s: 1.1, sy: 3.5, rz: Math.PI / 2, ry: 0.4, rx: 0, c: W1() }]); }],
@@ -6301,16 +7221,22 @@ function buildAssets(sd) {
       instanced(makeLily(), M.flora, scatter(22, 4.5, (a, b) => ({ x: x + a, z: z + b, y: WL + 0.015, s: R(0.7, 1.3), ry: R(0, 6.28), c: W1() })), { cast: false });
       instanced(makeReeds(), M.flora, scatter(40, 1, (a, b, i) => { const ang = i / 40 * 6.28 + a, d = 6.2 + b; return { x: x + Math.cos(ang) * d, z: z + Math.sin(ang) * d, y: hAssets(x + Math.cos(ang) * d, z + Math.sin(ang) * d) - 0.05, s: R(0.8, 1.2), sy: R(0.8, 1.4), ry: R(0, 3), c: W1() }; }), { cast: false });
     }, true],
-    ...[0, 1, 2].map(vi => ['Constructions', 'Chalet ' + (vi + 1), 17, 1.8, (x, z) => { const g = makeChalet(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); addSmoke(g); }]),
-    ...[0, 1, 2].map(vi => ['Remarquables', ['Phare rayé rouge', 'Phare noir et blanc', 'Phare blanc'][vi], 30, 4.2, (x, z) => { const g = makeLighthouse(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); }]),
-    ...[0, 1, 2, 3, 4].map(vi => ['Remarquables', RUIN_NAMES[vi], [26, 24, 24, 22, 26][vi], 2.2, (x, z) => { const g = makeRuin(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); }]),
-    ['Remarquables', 'Ponton', 22, -2.4, (x, z) => { const y = WL + 0.55, g = makePier(7.5, zl => hAssets(x - 6.5 + zl, z) - y); g.position.set(x - 6.5, y, z); g.rotation.y = Math.PI / 2; world.add(g); const b = makeRowboat(2); b.position.set(x - 6.5 + 5.3, WL, z - 1.75); b.rotation.y = -Math.PI / 2; world.add(b); }, true],
-    ...[0, 1].map(vi => ['Remarquables', 'Cabane isolée ' + (vi + 1), 15, 1.4, (x, z) => { const g = makeCabin(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); addSmoke(g); }]),
-    ...[0, 1, 2, 3].map(vi => ['Remarquables', ['Bivouac (tente orange)', 'Bivouac (tente verte)', 'Bivouac (tente beige)', 'Bivouac (tipi)'][vi], 11, 0.8, (x, z) => { const g = makeTent(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); addSmoke(g); fires.push({ o: g.userData.flame, ck: 'assets', ph: x }); }]),
-    ...[0, 1, 2].map(vi => ['Remarquables', ['Alignement de menhirs', 'Cromlech', 'Dolmen'][vi], vi === 0 ? 24 : 20, 1.2, (x, z) => { const g = makeMenhirs(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); }]),
-    ...[0, 1].map(vi => ['Remarquables', ['Moulin de pierre', 'Moulin blanc à voiles'][vi], 22, 4, (x, z) => { const g = makeWindmill(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); mills.push({ o: g.userData.sails, ck: 'assets' }); }]),
-    ...[0, 1].map(vi => ['Remarquables', ['Feu de camp', 'Feu de camp et bouilloire'][vi], 9, 0.4, (x, z) => { const g = makeCampfire(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); addSmoke(g); fires.push({ o: g.userData.flame, ck: 'assets', ph: x }); }]),
-    ...[0, 1].map(vi => ['Remarquables', ['Cairn', 'Cairn et drapeaux'][vi], 12, 1, (x, z) => { const g = makeCairn(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); }]),
+    ...[0, 1, 2].map(vi => ['Constructions', 'Chalet ' + (vi + 1), 17, 1.8, (x, z, cell) => { const g = makeChalet(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); addSmoke(g); cell.house = makeHomeRec({ x, z, y: 0, ry: g.rotation.y }, g, 'assets'); }]),
+    ...[0, 1, 2].map(vi => ['Constructions', ['Phare rayé rouge', 'Phare noir et blanc', 'Phare blanc'][vi], 30, 4.2, (x, z) => { const g = makeLighthouse(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); }]),
+    ...[0, 1, 2, 3, 4].map(vi => ['Constructions', RUIN_NAMES[vi], [26, 24, 24, 22, 26][vi], 2.2, (x, z) => { const g = makeRuin(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); }]),
+    ['Constructions', 'Ponton', 22, -2.4, (x, z) => { const y = WL + 0.55, g = makePier(7.5, zl => hAssets(x - 6.5 + zl, z) - y); g.position.set(x - 6.5, y, z); g.rotation.y = Math.PI / 2; world.add(g); const b = makeRowboat(2); b.position.set(x - 6.5 + 5.3, WL, z - 1.75); b.rotation.y = -Math.PI / 2; world.add(b); }, true],
+    ...[0, 1].map(vi => ['Constructions', 'Cabane isolée ' + (vi + 1), 15, 1.4, (x, z, cell) => { const g = makeCabin(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); addSmoke(g); cell.house = makeHomeRec({ x, z, y: 0, ry: g.rotation.y }, g, 'assets'); }]),
+    ...[0, 1, 2, 3].map(vi => ['Constructions', ['Bivouac (tente orange)', 'Bivouac (tente verte)', 'Bivouac (tente beige)', 'Bivouac (tipi)'][vi], 11, 0.8, (x, z) => { const g = makeTent(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); addSmoke(g); fires.push({ o: g.userData.flame, ck: 'assets', ph: x }); }]),
+    ...[0, 1, 2].map(vi => ['Constructions', ['Alignement de menhirs', 'Cromlech', 'Dolmen'][vi], vi === 0 ? 24 : 20, 1.2, (x, z) => { const g = makeMenhirs(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); }]),
+    ...[0, 1].map(vi => ['Constructions', ['Moulin de pierre', 'Moulin blanc à voiles'][vi], 22, 4, (x, z) => { const g = makeWindmill(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); mills.push({ o: g.userData.sails, ck: 'assets' }); }]),
+    ...[0, 1].map(vi => ['Constructions', ['Feu de camp', 'Feu de camp et bouilloire'][vi], 9, 0.4, (x, z) => { const g = makeCampfire(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); addSmoke(g); fires.push({ o: g.userData.flame, ck: 'assets', ph: x }); }]),
+    ...[0, 1].map(vi => ['Constructions', ['Cairn', 'Cairn et drapeaux'][vi], 12, 1, (x, z) => { const g = makeCairn(vi); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75; world.add(g); }]),
+    // 2e série : cabane dans les arbres, refuge, moulin à eau, ferme, rucher, cabane sur pilotis, épave, pisé, pagode, yourte
+    ...[
+      ['Cabane dans les arbres', makeTreehouse, 24, 4.6], ['Refuge de montagne', makeRefuge, 17, 1.6], ['Moulin à eau', makeWaterMill, 22, 2.2], ['Ferme', makeFarm, 28, 2.0],
+      ['Rucher', makeApiary, 12, 0.7], ['Épave', makeWreck, 19, 0.8], ['Maison en pisé', makeAdobe, 18, 1.8], ['Pagode', makePagoda, 26, 3.0], ['Yourte', makeYurt, 15, 1.4],
+    ].map(([name, mk, dist, lookY]) => ['Constructions', name, dist, lookY, (x, z) => { const g = mk(0); g.position.set(x, 0, z); g.rotation.y = Math.PI + 0.75 + (mk === makeWaterMill ? 1.3 : 0); world.add(g); if (g.userData.chimney) addSmoke(g); if (g.userData.anim) markAnims.push({ f: g.userData.anim, ck: 'assets' }); }]),   // la roue du moulin face à la caméra
+    ['Constructions', 'Cabane de pêcheur', 24, -0.4, (x, z) => { const x0 = x - 7.2, g = makeStiltHut(0, zl => hAssets(x0 + zl, z) - WL); g.position.set(x0, WL, z); g.rotation.y = Math.PI / 2; world.add(g); markAnims.push({ f: g.userData.anim, ck: 'assets' }); }, true],
     ['Arbres', 'Mélèze', 14, 3.5, (x, z) => one(makeFir(false, true), x, z)],
     ...[['Coraux branchus', z0 => [P.reef.branch[0], P.reef.branch[1]]], ['Coraux cerveaux', () => [P.reef.brain]], ['Gorgones', () => [P.reef.fan[0], P.reef.fan[1]]], ['Éponges tubulaires', () => [P.reef.tube]]].map(([nm, geos]) =>
       ['Fonds marins', nm, 5.5, 0.3, (x, z) => geos().forEach((geo, gi) => instanced(geo, M.coral, scatter(5, 1.3, (a, b) => ({ x: x + a + gi * 0.6 - 0.3, z: z + b, y: 0, s: R(0.8, 1.4), ry: R(0, 6.28), rx: nm === 'Gorgones' ? R(-0.1, 0.1) : 0, c: CORAL_C[rnd() * CORAL_C.length | 0].clone() })), { cast: true }))]),
@@ -6388,7 +7314,7 @@ function buildAssets(sd) {
   ground.receiveShadow = true; world.add(ground);
   // eau
   const WR = 512, data = new Uint8Array(WR * WR * 4);
-  for (let j = 0; j < WR; j++) for (let i = 0; i < WR; i++) { const d = WL - hAssets((i + 0.5) / WR * SIZE - HALF, (j + 0.5) / WR * SIZE - HALF), k = (j * WR + i) * 4; data[k] = clamp((d + 0.5) / 3) * 255; data[k + 3] = 255; }
+  for (let j = 0; j < WR; j++) for (let i = 0; i < WR; i++) { const d = WL - hAssets((i + 0.5) / WR * SIZE - HALF, (j + 0.5) / WR * SIZE - HALF), k = (j * WR + i) * 4; data[k] = clamp((d + 0.5) / 9) * 255; data[k + 3] = 255; }
   if (U.tWDepth.value) U.tWDepth.value.dispose();
   const wt = new THREE.DataTexture(data, WR, WR); wt.magFilter = wt.minFilter = THREE.LinearFilter; wt.needsUpdate = true; U.tWDepth.value = wt; U.uWO.value.set(-HALF, -HALF, SIZE);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2), M.water); water.position.y = WL; water.receiveShadow = true; world.add(water);
@@ -6417,6 +7343,11 @@ function buildAssets(sd) {
     const cv = document.createElement('canvas'); cv.width = CW; cv.height = CHh; c.ctx = cv.getContext('2d');
     const cap = document.createElement('figcaption'); cap.textContent = c.name;
     card.append(cv, cap); gal.appendChild(card);
+    if (c.house) {   // chalets et cabanes : voir l'intérieur (toit et murs côté caméra effacés)
+      const ib = document.createElement('button'); ib.type = 'button'; ib.className = 'inbtn'; ib.textContent = 'Intérieur'; card.appendChild(ib);
+      ib.onclick = e => { e.stopPropagation(); c.inside = !c.inside; ib.classList.toggle('on', c.inside); if (c.inside) { buildInterior(c.house); c.pitch = Math.max(c.pitch ?? defPitch(c), 0.95); c.zoom = Math.min(c.zoom || 1, 0.8); } if (!dirty.includes(i)) dirty.unshift(i); };
+      ib.onpointerdown = e => e.stopPropagation();
+    }
     card.onpointerenter = e => { if (e.pointerType === 'mouse') hovered = i; };
     card.onpointerleave = e => { if (e.pointerType === 'mouse' && hovered === i) hovered = -1; };
     orbitCard(cv, card, c, i);
@@ -6475,7 +7406,7 @@ function orbitCard(cv, card, c, i) {
   cv.addEventListener('wheel', e => { if (activeCard !== card) return; e.preventDefault(); c.zoom = clamp((c.zoom || 1) * Math.exp(e.deltaY * 0.0015), 0.35, 2.5); c.manual = true; redraw(); }, { passive: false });
   cv.addEventListener('dblclick', () => { c.yaw = c.yaw0; c.pitch = null; c.zoom = 1; c.manual = false; redraw(); });
 }
-const defPitch = c => c.cat === 'Constructions' ? 0.55 : 0.85;
+const defPitch = c => /^Chalet/.test(c.name) ? 0.55 : 0.85;   // les chalets un peu plus rasants ; le reste des constructions comme avant
 function renderCell(i, t) {
   const c = cells[i];
   camTarget.set(c.tx ?? c.x, c.ty ?? c.lookY, c.tz ?? c.z); camDist = c.dist * (c.zoom || 1); camYaw = c.yaw; camPitch = c.pitch ?? defPitch(c);
@@ -6483,6 +7414,12 @@ function renderCell(i, t) {
   if (c.char) { c.char.anim(t, t * 3); if (c.char.gait) c.char.gait(t * 9, hovered === i ? 1 : 0); }
   if (c.animals) { const dt = Math.min(0.1, t - (c.lta ?? t)); c.lta = t; const far = { x: 1e6, z: 1e6 }; for (const a of c.animals) { updateAnimal(a, dt, t, 0, 0, far); a.m.g.visible = true; } }
   if (c.act) { const dt = Math.min(0.1, t - (c.lt ?? t)); c.lt = t; c.act.t += dt; c.actChar.anim(t, 0); if (c.actChar.gait) c.actChar.gait(0, 0); animateActivity(dt, c.act, c.actor, c.wy); }
+  homeLight.intensity = 0;
+  if (c.house) {   // intérieur : vue en coupe depuis la caméra de la vignette, lampe allumée
+    const h = c.house, cp = Math.cos(camPitch), on = !!c.inside;
+    setHouseView(h, on, camTarget.x + Math.sin(camYaw) * cp * camDist, camTarget.z + Math.cos(camYaw) * cp * camDist);
+    if (on) { const [x, z] = homeWorld(h, h.L.table.x + 0.12, h.L.table.z - 0.05); homeLight.position.set(x, h.y + h.u.B + 1.35, z); homeLight.intensity = 2.4 + clamp(winMat.emissiveIntensity / 1.2) * 5; }
+  }
   const p = withDay(cur);
   forceShadow = true;
   renderView({ ...p, reveal: 0, tilt: p.tilt * 0.4, rays: (p.rays || 0) * 0.25, motes: { ...p.motes, amount: 0 } }, 0, 0, CW, CHh, t);
@@ -6537,3 +7474,47 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// ── échantillons de sol pour la page assets : carte de couleur peinte + masque (R gravier, G litière, B humide) + bord irrégulier
+const GROUND_TYPES = (() => {
+  const blot = (g, N, cols, n, r0, r1, a = 1) => { for (let i = 0; i < n; i++) { g.globalAlpha = a * (0.25 + rnd() * 0.5); g.fillStyle = cols[rnd() * cols.length | 0]; g.beginPath(); g.ellipse(rnd() * N, rnd() * N, r0 + rnd() * (r1 - r0), r0 + rnd() * (r1 - r0), rnd() * 3, 0, 7); g.fill(); } g.globalAlpha = 1; };
+  const strokes = (g, N, cols, n, len, w, ang = -1.9, spread = 1.4) => { g.lineCap = 'round'; for (let i = 0; i < n; i++) { const x = rnd() * N, y = rnd() * N, a = ang + (rnd() - 0.5) * spread, l = len * (0.5 + rnd()); g.strokeStyle = cols[rnd() * cols.length | 0]; g.lineWidth = w * (0.6 + rnd() * 0.8); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } };
+  const pebbles = (g, N, cols, n, r0, r1) => { for (let i = 0; i < n; i++) { const x = rnd() * N, y = rnd() * N, r = r0 + rnd() * rnd() * (r1 - r0); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x + r * 0.25, y + r * 0.3, r, r * 0.75, 0, 0, 7); g.fill(); g.fillStyle = cols[rnd() * cols.length | 0]; g.beginPath(); g.ellipse(x, y, r, r * (0.6 + rnd() * 0.3), rnd() * 3, 0, 7); g.fill(); } };
+  const leaves = (g, N, cols, n, L) => { for (let i = 0; i < n; i++) { const x = rnd() * N, y = rnd() * N, l = L * (0.6 + rnd() * 0.8), a = rnd() * 6.28; g.fillStyle = cols[rnd() * cols.length | 0]; g.beginPath(); g.ellipse(x, y, l, l * 0.42, a, 0, 7); g.fill(); } };
+  const waves = (g, N, col, gap, amp, w) => { g.strokeStyle = col; g.lineWidth = w; for (let y = -gap; y < N + gap; y += gap * (0.8 + rnd() * 0.4)) { g.beginPath(); for (let x = 0; x <= N; x += 4) { const yy = y + Math.sin(x * 0.05 + y) * amp + Math.sin(x * 0.13) * amp * 0.4; x ? g.lineTo(x, yy) : g.moveTo(x, yy); } g.stroke(); } };
+  const cracks = (g, N, col, n) => { g.strokeStyle = col; g.lineWidth = 1.2; for (let i = 0; i < n; i++) { let x = rnd() * N, y = rnd() * N; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 28; y += (rnd() - 0.5) * 28; g.lineTo(x, y); } g.stroke(); } };
+  return [
+    { name: 'Herbe de prairie', base: '#6f9a3c', paint: (g, N) => { blot(g, N, ['#86ad48', '#5a8a32', '#9ab854'], 90, 6, 22); strokes(g, N, ['#a8c860', '#4f7a2c'], 500, 7, 1.4); blot(g, N, ['#f4f0e0', '#f0d040', '#d85a8a'], 40, 1.2, 2.2); } },
+    { name: 'Sous-bois', base: '#4e5a2c', paint: (g, N) => { blot(g, N, ['#3f4a24', '#5e6a34', '#6a5a38'], 80, 8, 24); leaves(g, N, ['#6a5232', '#7a6a3a', '#4f5a2a'], 260, 4); strokes(g, N, ['#5f7a34'], 120, 6, 1.2); }, mask: [0, 0.6, 0.1] },
+    { name: 'Litière d’automne', base: '#7a5a30', paint: (g, N) => { blot(g, N, ['#6a4a28', '#8a6a3a'], 60, 10, 26); leaves(g, N, ['#c8752e', '#9c4d22', '#e0a040', '#6a3c22', '#b8862f'], 520, 5); }, mask: [0, 1, 0] },
+    { name: 'Aiguilles de pin', base: '#6a5034', paint: (g, N) => { blot(g, N, ['#5a4028', '#7a5e3a', '#4a5a3a'], 70, 8, 24); strokes(g, N, ['#8a6a40', '#a07a48', '#5a4630'], 900, 5, 0.9, 0, 6.28); pebbles(g, N, ['#7a5a38'], 8, 3, 5); }, mask: [0, 0.5, 0] },
+    { name: 'Sable de plage', base: '#e2cc98', paint: (g, N) => { blot(g, N, ['#ead6a6', '#d6bc86', '#f0e0b4'], 90, 8, 26); waves(g, N, 'rgba(180,150,100,.25)', 18, 3, 1.5); pebbles(g, N, ['#f4ece0', '#e0b8a0'], 14, 1.5, 3); }, mask: [0.15, 0, 0.2] },
+    { name: 'Dunes du désert', base: '#e0b874', paint: (g, N) => { blot(g, N, ['#e8c482', '#d4a462', '#f0d090'], 70, 12, 34); waves(g, N, 'rgba(160,110,50,.35)', 11, 4, 2); } },
+    { name: 'Galets', base: '#9a948a', paint: (g, N) => { pebbles(g, N, ['#b8b2a6', '#8a847a', '#cfc8ba', '#a09080', '#7a7a80'], 420, 3, 11); }, mask: [1, 0, 0.15] },
+    { name: 'Roche et éboulis', base: '#8a867c', paint: (g, N) => { blot(g, N, ['#7a766e', '#9e988c', '#6a665e'], 60, 14, 40); cracks(g, N, 'rgba(40,36,30,.5)', 30); pebbles(g, N, ['#a8a296', '#7c776e'], 120, 2, 7); }, mask: [0.7, 0, 0] },
+    { name: 'Neige', base: '#eef2f6', paint: (g, N) => { blot(g, N, ['#ffffff', '#dfe6ee', '#cfd8e4'], 70, 10, 34); waves(g, N, 'rgba(170,190,215,.3)', 24, 6, 2); blot(g, N, ['#ffffff'], 60, 0.8, 1.6); } },
+    { name: 'Vase de mangrove', base: '#4a4030', paint: (g, N) => { blot(g, N, ['#3e3426', '#5a5038', '#5e5a3a'], 90, 8, 26); blot(g, N, ['rgba(120,140,140,.6)'], 14, 6, 18); strokes(g, N, ['#2e281e'], 60, 12, 1.5, 0, 6.28); }, mask: [0, 0, 1] },
+    { name: 'Tourbe du marais', base: '#4f5a30', paint: (g, N) => { blot(g, N, ['#45502a', '#5e6a38', '#3a3a24'], 80, 8, 26); blot(g, N, ['#6a7a8a'], 8, 8, 18, 0.6); strokes(g, N, ['#7a8a44', '#5a6a30'], 260, 8, 1.3); }, mask: [0, 0.3, 0.8] },
+    { name: 'Argile des badlands', base: '#b8643e', paint: (g, N) => { for (let y = 0; y < N; y += 6 + rnd() * 10) { g.fillStyle = ['#c8744a', '#a85434', '#d89a6a', '#b0603c', '#e0b080'][rnd() * 5 | 0]; g.globalAlpha = 0.55; g.fillRect(0, y, N, 4 + rnd() * 8); } g.globalAlpha = 1; cracks(g, N, 'rgba(70,30,20,.45)', 26); pebbles(g, N, ['#9a5434'], 30, 1.5, 4); }, mask: [0.3, 0, 0] },
+    { name: 'Herbe sèche de savane', base: '#b8a85a', paint: (g, N) => { blot(g, N, ['#c8b468', '#a8984e', '#c49a5a'], 80, 8, 24); strokes(g, N, ['#d8c47a', '#9a8a44', '#c8a860'], 700, 9, 1.3); } },
+    { name: 'Lande de bruyère', base: '#5e5a3e', paint: (g, N) => { blot(g, N, ['#6a5a48', '#4f5a38', '#7a6a50'], 80, 8, 22); blot(g, N, ['#9a6a9a', '#b07ab0', '#7a4a7a'], 220, 2, 5); strokes(g, N, ['#7a8a4a'], 140, 6, 1.1); }, mask: [0.2, 0.2, 0] },
+    { name: 'Terre du sentier', base: '#8a6e4a', paint: (g, N) => { blot(g, N, ['#9a7c54', '#7a6040', '#a8885e'], 80, 8, 26); pebbles(g, N, ['#b8a888', '#8a7a64', '#c8b898'], 90, 1.5, 4); strokes(g, N, ['rgba(90,70,45,.5)'], 30, 40, 3, 1.57, 0.2); }, mask: [0.55, 0, 0] },
+  ];
+})();
+function groundSwatch(x, z, gt) {
+  const N = 256, S = 6.4, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  g.fillStyle = gt.base; g.fillRect(0, 0, N, N); gt.paint(g, N);
+  // bord irrégulier : on efface hors d'une forme ronde bosselée (alphaTest)
+  const lobes = Array.from({ length: 7 }, () => [rnd() * 6.28, 0.05 + rnd() * 0.06, 2 + (rnd() * 4 | 0)]);
+  const R0 = (a) => N * (0.44 + lobes.reduce((s, [p, amp, f]) => s + Math.sin(a * f + p) * amp * 0.5, 0));
+  g.globalCompositeOperation = 'destination-in'; g.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * 6.283, r = R0(a); i ? g.lineTo(N / 2 + Math.cos(a) * r, N / 2 + Math.sin(a) * r) : g.moveTo(N / 2 + Math.cos(a) * r, N / 2 + Math.sin(a) * r); } g.fill(); g.globalCompositeOperation = 'source-over';
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const mc = document.createElement('canvas'); mc.width = mc.height = 4; const mg = mc.getContext('2d'), mk = gt.mask || [0, 0, 0];
+  mg.fillStyle = `rgb(${mk[0] * 255 | 0},${mk[1] * 255 | 0},${mk[2] * 255 | 0})`; mg.fillRect(0, 0, 4, 4);
+  const mask = new THREE.CanvasTexture(mc); mask.flipY = false;
+  const geo = new THREE.PlaneGeometry(S, S, 32, 32); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) pos.setY(i, hAssets(x + pos.getX(i), z + pos.getZ(i)) + 0.035);
+  geo.computeVertexNormals();
+  const mat = patch(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }), { ground: { mask, detail: groundDetail, mo: new THREE.Vector3(x - S / 2, z - S / 2, S) } });
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, 0, z); m.receiveShadow = true; world.add(m);
+}

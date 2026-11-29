@@ -64,7 +64,7 @@
   body[data-mode=assets] #minimap, body[data-mode=assets] #bigmap, body[data-mode=assets] #biome, body[data-mode=assets] #follow, body[data-mode=assets] #fps, body[data-mode=assets] .field, body[data-mode=assets] details[data-k=aide], body[data-mode=assets] #stroll, body[data-mode=assets] #planche, body[data-mode=assets] #jumpBtn, body[data-mode=assets] #boatBtn { display:none !important; }
   #gallery { margin-left:280px; padding:18px 18px 40px; display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px; }
   #gallery h2 { grid-column:1 / -1; margin:14px 0 0; font-size:13px; letter-spacing:.14em; text-transform:uppercase; opacity:.7; }
-  .card { margin:0; background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .card { position:relative; margin:0; background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
   .card canvas { display:block; width:100%; height:auto; aspect-ratio:4/3; image-rendering:pixelated; }
   .card figcaption { padding:7px 10px; font-size:12px; font-weight:600; }
   .card { -webkit-tap-highlight-color:transparent; }
@@ -96,6 +96,8 @@
     #catnav button { padding:7px 13px; font-size:13px; border-radius:999px; background:rgba(255,255,255,.07); border-color:var(--line); }
     #catnav button.on { background:var(--acc); border-color:var(--acc); }
   }
+  .card .inbtn { position:absolute; top:8px; right:8px; z-index:2; padding:4px 10px; font-size:12px; border-radius:999px; background:rgba(18,24,16,.72); color:#f3efe2; border:1px solid rgba(255,255,255,.18); cursor:pointer; }
+  .card .inbtn.on { background:var(--acc); color:#1b2210; border-color:var(--acc); }
 </style>
 <script type="importmap">
 { "imports": {
@@ -148,6 +150,6 @@
 <button id="jumpBtn" style="display:none;position:fixed;right:16px;bottom:28px;width:62px;height:62px;border-radius:50%;font-size:13px;background:rgba(18,24,16,.75)">Saut</button>
 <div id="fps"></div>
 <div id="loading">GÉNÉRATION…</div>
-<script type="module" src="main.js?v=40"></script>
+<script type="module" src="main.js?v=41"></script>
 </body>
 </html>

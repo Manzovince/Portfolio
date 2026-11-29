@@ -67,6 +67,14 @@
   @media (max-width:700px) { #minimap { width:80px; height:80px; right:8px; top:8px; border-radius:9px; } #biome { top:92px; right:8px; width:80px; font-size:10.5px; } }
   #fps { position:fixed; right:10px; bottom:8px; font-size:11px; opacity:.5; font-variant-numeric:tabular-nums; }
   #loading { position:fixed; inset:0; display:grid; place-items:center; background:#1c2616; font-size:14px; letter-spacing:.1em; }
+  #sleepUI { display:none; position:fixed; inset:0; z-index:30; place-items:center; background:rgba(10,14,10,.35); }
+  #sleepUI .card { width:min(340px, calc(100vw - 32px)); padding:16px 16px 12px; border-radius:14px; background:var(--bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.14); color:#f3efe2; }
+  #sleepUI h2 { margin:0 0 10px; font-size:15px; letter-spacing:.04em; }
+  #sleepUI .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  #sleepUI .tools { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
+  #sleepFade { display:none; position:fixed; inset:0; z-index:25; place-items:center; background:#070a10; opacity:0; pointer-events:none; color:#e8e4d6; font-size:28px; }
+  #sleepFade div { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  #sleepFade b { font-size:22px; font-weight:500; letter-spacing:.08em; font-variant-numeric:tabular-nums; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -112,7 +120,7 @@
       <div class="tools"><button id="world">Nouveau monde</button><a class="link" href="assets.html">Assets →</a></div>
     </details>
     <details data-k="aide"><summary>Commandes</summary>
-      <div class="hint">ZQSD / flèches : marcher · Maj : courir · Espace : sauter · clic : aller · glisser : tourner / incliner la caméra · A/E tourner · R/F incliner · molette ou pincer : zoom · V : vue subjective (glisser pour regarder, molette : champ de vision) · B : balade · M : son · Entrée : monter dans un voilier / débarquer (ou fonce vers le rivage) · clic sur la carte : s’y rendre</div>
+      <div class="hint">ZQSD / flèches : marcher · Maj : courir · Espace : sauter · clic : aller · glisser : tourner / incliner la caméra · A/E tourner · R/F incliner · molette ou pincer : zoom · V : vue subjective (glisser pour regarder, molette : champ de vision) · Entrée devant un chalet : entrer (lit : dormir) · B : balade · M : son · Entrée : monter dans un voilier / débarquer (ou fonce vers le rivage) · clic sur la carte : s’y rendre</div>
     </details>
   </div>
 </div>
@@ -121,9 +129,17 @@
 <div id="bigmap"><div class="bigwrap"><canvas id="bigcv" width="640" height="640"></canvas><p>Double-clic sur un endroit pour s’y rendre · Échap pour fermer</p></div></div>
 <div id="biome"></div>
 <button id="boatBtn" style="display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font-size:14px;padding:8px 16px;background:rgba(18,24,16,.8)">⛵ Monter à bord (Entrée)</button>
+<button id="homeBtn" style="display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font-size:14px;padding:8px 16px;background:rgba(18,24,16,.8)">🚪 Entrer</button>
+<div id="sleepUI"><div class="card">
+  <h2>Dormir jusqu’à…</h2>
+  <div class="chips"><button data-h="6">Aube · 6 h</button><button data-h="8">Matin · 8 h</button><button data-h="12">Midi</button><button data-h="15">Après-midi · 15 h</button><button data-h="19">Soir · 19 h</button><button data-h="23">Nuit · 23 h</button></div>
+  <label class="row"><span>Réveil</span><input id="wakeH" type="range" min="0" max="23.75" step="0.25" value="7.5"><span id="wakeHv">07:30</span></label>
+  <div class="tools"><button id="sleepNo">Annuler</button><button id="sleepGo" class="on">💤 Dormir</button></div>
+</div></div>
+<div id="sleepFade"><div>💤<b>--:--</b></div></div>
 <button id="jumpBtn" style="display:none;position:fixed;right:16px;bottom:28px;width:62px;height:62px;border-radius:50%;font-size:13px;background:rgba(18,24,16,.75)">Saut</button>
 <div id="fps"></div>
 <div id="loading">GÉNÉRATION…</div>
-<script type="module" src="main.js?v=40"></script>
+<script type="module" src="main.js?v=41"></script>
 </body>
 </html>
