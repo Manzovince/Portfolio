@@ -358,6 +358,7 @@ let frameNo = 0, forceShadow = false; const _lastSun = new THREE.Vector3(), _las
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x9fb7a6, 0);
 const camera = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, 1, 260);
+let pov = false, povK = 0, povPitch = -0.06, povPitchT = -0.06, povFov = 64;
 
 const hemi = new THREE.HemisphereLight(0x9ec8ff, 0x4a5a2a, 1.2);
 scene.add(hemi);
@@ -3994,7 +3995,7 @@ function applyPreset(p) {
   scene.background = scene.fog.color;
   U.uCloud.value = p.cloud; U.uWind.value = p.wind;
   winMat.emissiveIntensity = clamp((2.2 - p.sunInt) / 1.6) * 1.8;
-  lantern.intensity = p.lantern; lanternGlow.visible = p.lantern > 0;
+  lantern.intensity = p.lantern; lanternGlow.visible = p.lantern > 0 && povK < 0.7;
   const G = gradeMat.uniforms;
   G.exposure.value = p.exposure; G.contrast.value = p.contrast; G.saturation.value = p.saturation;
   G.shadowTint.value.copy(p.shadowTint); G.highTint.value.copy(p.highTint);
@@ -4015,9 +4016,66 @@ let camYaw = 0.35, camYawT = 0.35, camDist = 34, camDistT = 34, camPitch = 0.78,
 let camFree = false;
 const camTarget = new THREE.Vector3(), camFocus = new THREE.Vector3();
 const _r = new THREE.Vector3(), _u = new THREE.Vector3();
+// ── vue subjective (V) : la caméra passe dans les yeux du personnage ; glisser = regarder autour
+const _eye = new THREE.Vector3(), _look = new THREE.Vector3(), _tg = new THREE.Vector3();
+const povE = () => { const k = povK * povK * (3 - 2 * povK); return k; };
+function eyeHeight() {
+  const ch = player.userData.char; if (!ch) return 1.5;
+  if (ch.eyeH === undefined) { const vis = ch.group.visible; ch.group.visible = true; const b = new THREE.Box3().setFromObject(ch.group); ch.group.visible = vis; ch.eyeH = b.isEmpty() ? 1.5 : clamp((b.max.y - player.position.y) * 0.9, 0.6, 2.4); }
+  return ch.eyeH;
+}
+function povEye(out) {
+  const p = player.position, moving = walkT > 0.05 && !sail.boat && !player.userData.swim;
+  out.set(p.x, p.y + eyeHeight() * (sail.boat ? 0.78 : 1) + (moving ? Math.abs(Math.sin(walkT)) * 0.045 - 0.02 : 0), p.z);
+  if (!sail.boat) out.y = Math.max(out.y, WL + 0.25);
+  // un pas en avant des yeux, pour ne pas voir l'intérieur de la tête
+  out.x -= Math.sin(camYaw) * 0.12; out.z -= Math.cos(camYaw) * 0.12;
+  return out;
+}
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(120, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+  uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3(0, 1, 0) }, cloud: { value: 0.4 }, t: { value: 0 } },
+  vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform vec3 top, hor, sunC, sunD; uniform float cloud, t; varying vec3 vD;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+    void main(){
+      vec3 d = normalize(vD); float y = max(d.y, 0.);
+      vec3 c = mix(hor, top, pow(smoothstep(0., 0.55, y), 0.8));
+      float s = max(dot(d, normalize(sunD)), 0.);
+      c += sunC * (pow(s, 900.) * 3. + pow(s, 24.) * 0.22 + pow(s, 4.) * 0.06);
+      vec2 q = d.xz / (y + 0.12) * 1.6 + vec2(t * 0.012, t * 0.004);
+      float k = n(q) * 0.55 + n(q * 2.1) * 0.3 + n(q * 4.3) * 0.15;
+      float cl = smoothstep(0.62 - cloud * 0.22, 0.85, k) * smoothstep(0.02, 0.2, y) * (0.35 + cloud);
+      c = mix(c, mix(vec3(1.), sunC, 0.25) * (0.75 + 0.25 * s) + top * 0.15, clamp(cl, 0., 0.85));
+      c = mix(c, hor, smoothstep(0.08, -0.02, d.y));
+      gl_FragColor = vec4(c, 1.);
+    }` }));
+skyDome.renderOrder = -10; skyDome.frustumCulled = false; skyDome.visible = false; scene.add(skyDome);
+function setPov(on) {
+  if (ASSETS || on === pov) return;
+  pov = on; if (on) { povPitch = povPitchT = -0.06; if (camFree) follow(); }
+  const b = document.getElementById('pov'); if (b) b.classList.toggle('on', on);
+}
 function placeCamera(lh) {
   const off = V(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch)).multiplyScalar(camDist);
   camera.position.copy(camTarget).add(off); if (!ASSETS) camera.position.y = Math.max(camera.position.y, height(camera.position.x, camera.position.z) + 1.2); camera.lookAt(camTarget); camera.updateMatrixWorld();
+  if (povK > 0) {
+    const k = povE(), cp = Math.cos(povPitch); povEye(_eye);
+    _look.set(_eye.x - Math.sin(camYaw) * cp * 10, _eye.y + Math.sin(povPitch) * 10, _eye.z - Math.cos(camYaw) * cp * 10);
+    _tg.copy(camTarget).lerp(_look, k);
+    camera.position.lerp(_eye, k); camera.lookAt(_tg); camera.updateMatrixWorld();
+    skyDome.position.copy(camera.position);
+    // ombres : la zone couverte par la shadow map avance dans la direction du regard
+    const tgt = _eye.clone().add(V(-Math.sin(camYaw), 0, -Math.cos(camYaw)).multiplyScalar(SH * 0.55)); tgt.y = player.position.y;
+    const texel = 2 * SH / sun.shadow.mapSize.x;
+    const lr = V(0, 1, 0).cross(sunDir).normalize(), lu = sunDir.clone().cross(lr).normalize();
+    const a = tgt.dot(lr), b = tgt.dot(lu), c = tgt.dot(sunDir);
+    tgt.copy(lr).multiplyScalar(Math.round(a / texel) * texel).addScaledVector(lu, Math.round(b / texel) * texel).addScaledVector(sunDir, c);
+    sun.target.position.copy(tgt); sun.position.copy(tgt).addScaledVector(sunDir, 70);
+    sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+    return [0, 0];
+  }
   _r.setFromMatrixColumn(camera.matrixWorld, 0); _u.setFromMatrixColumn(camera.matrixWorld, 1);
   const wpp = 2 * camDist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / lh;
   const pr = camera.position.dot(_r), pu = camera.position.dot(_u);
@@ -4041,8 +4099,16 @@ function renderView(p, x, y, w, h, t) {
   updateMotes(t, p);
   const lw = Math.max(32, Math.round(w / p.pixel)), lh = Math.max(32, Math.round(h / p.pixel));
   const T = targets(lw, lh);
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const pk = povE();
+  camera.aspect = w / h; camera.fov = lerp(28, povFov, pk); camera.near = pk > 0 ? lerp(1, 0.08, Math.min(1, pk * 3)) : 1; camera.far = lerp(260, 160, pk); camera.updateProjectionMatrix();
+  skyDome.visible = pk > 0;
+  if (pk > 0) {   // ciel dégradé, brume lointaine qui cache le bord du monde chargé
+    scene.fog.density = lerp(scene.fog.density, Math.max(scene.fog.density, 0.0145), pk);
+    const S = skyDome.material.uniforms; S.top.value.set(p.sky).lerp(scene.fog.color, 0.15); S.hor.value.copy(scene.fog.color);
+    S.sunC.value.set(p.sunCol).multiplyScalar(Math.min(1.4, p.sunInt / 3)); S.sunD.value.copy(sunDir); S.cloud.value = p.cloud ?? 0.3; S.t.value = t;
+  }
   const [ox, oy] = placeCamera(lh);
+  if (pk > 0.5) U.uPlayerS.value.set(-999, -999, 0); else
   { // position écran du personnage (pixels de la cible basse résolution) pour la transparence
     const pp = _pp.copy(player.position); pp.y += 0.7;
     const vz = _pv.copy(pp).applyMatrix4(camera.matrixWorldInverse).z;
@@ -4069,8 +4135,9 @@ function renderView(p, x, y, w, h, t) {
   }
   quad.material = gradeMat; renderer.setRenderTarget(T.a); renderer.render(postScene, postCam);
   let src = T.a;
-  if (p.tilt > 0) {
-    const B = blurMat.uniforms; B.res.value.set(lw, lh); B.maxR.value = 4.5 * p.tilt * 3 / p.pixel; B.band.value = 0.2 / Math.max(0.6, p.tilt);
+  const tilt = p.tilt * (1 - pk);
+  if (tilt > 0.02) {
+    const B = blurMat.uniforms; B.res.value.set(lw, lh); B.maxR.value = 4.5 * tilt * 3 / p.pixel; B.band.value = 0.2 / Math.max(0.6, tilt);
     quad.material = blurMat;
     B.t.value = T.a.texture; B.dir.value.set(1, 0); renderer.setRenderTarget(T.b); renderer.render(postScene, postCam);
     B.t.value = T.b.texture; B.dir.value.set(0, 1); renderer.setRenderTarget(T.c); renderer.render(postScene, postCam);
@@ -4090,7 +4157,7 @@ const keys = new Set();
 let moveTo = null, walkT = 0, stroll = false, strollDir = -1, avoidSide = 1, avoidT = 0, steerX = 0, steerZ = 0;
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => keys.delete(e.code));
-canvas.addEventListener('wheel', e => { camDistT = clamp(camDistT * (1 + e.deltaY * 0.001), 18, 75); e.preventDefault(); }, { passive: false });
+canvas.addEventListener('wheel', e => { if (pov) { povFov = clamp(povFov * (1 + e.deltaY * 0.0008), 38, 85); e.preventDefault(); return; } camDistT = clamp(camDistT * (1 + e.deltaY * 0.001), 18, 75); e.preventDefault(); }, { passive: false });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 // ── caméra : glisser = tourner autour du personnage (gauche/droite) et l'incliner (haut/bas) · pincer = zoom
 const ptrs = new Map();
@@ -4110,15 +4177,19 @@ canvas.addEventListener('pointermove', e => {
     // deux doigts : pincer pour zoomer, glisser pour orbiter
     pp.x = e.clientX; pp.y = e.clientY;
     const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (pinch0 > 0) camDistT = clamp(camDistT * pinch0 / d, 14, 80); pinch0 = d;
-    camYawT -= dx * 0.004; camPitchT = clamp(camPitchT + dy * 0.003, 0.18, 1.45);
+    if (pinch0 > 0) { if (pov) povFov = clamp(povFov * pinch0 / d, 38, 85); else camDistT = clamp(camDistT * pinch0 / d, 14, 80); } pinch0 = d;
+    if (pov) { camYawT += dx * 0.0045; povPitchT = clamp(povPitchT + dy * 0.0035, -1.2, 1.2); }
+    else { camYawT -= dx * 0.004; camPitchT = clamp(camPitchT + dy * 0.003, 0.18, 1.45); }
     return;
   }
   pp.x = e.clientX; pp.y = e.clientY;
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
   drag.moved = true; canvas.style.cursor = 'grabbing';
-  camYawT -= dx * 0.006; camPitchT = clamp(camPitchT + dy * 0.004, 0.18, 1.45);
+  if (pov) { camYawT += dx * 0.005; povPitchT = clamp(povPitchT + dy * 0.004, -1.2, 1.2); }   // on « attrape » le paysage
+  else { camYawT -= dx * 0.006; camPitchT = clamp(camPitchT + dy * 0.004, 0.18, 1.45); }
 });
+addEventListener('keydown', e => { if (e.code === 'KeyV' && e.target.tagName !== 'INPUT' && !e.repeat) setPov(!pov); });
+{ const b = document.getElementById('pov'); if (b) b.onclick = () => setPov(!pov); }
 function endPtr(e) {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
@@ -4254,8 +4325,11 @@ function updateWake(dt) {
 function updatePlayer(dt) {
   if (keys.has('KeyQ')) camYawT += dt * 1.6;
   if (keys.has('KeyE')) camYawT -= dt * 1.6;
-  if (keys.has('KeyR')) camPitchT = clamp(camPitchT + dt * 0.8, 0.18, 1.45);
-  if (keys.has('KeyF')) camPitchT = clamp(camPitchT - dt * 0.8, 0.18, 1.45);
+  if (keys.has('KeyR')) { if (pov) povPitchT = clamp(povPitchT + dt * 0.9, -1.2, 1.2); else camPitchT = clamp(camPitchT + dt * 0.8, 0.18, 1.45); }
+  if (keys.has('KeyF')) { if (pov) povPitchT = clamp(povPitchT - dt * 0.9, -1.2, 1.2); else camPitchT = clamp(camPitchT - dt * 0.8, 0.18, 1.45); }
+  povK = clamp(povK + (pov ? 1 : -1) * dt * 1.8);
+  povPitch += (povPitchT - povPitch) * Math.min(1, dt * 10);
+  { const ch = player.userData.char; if (ch) ch.group.visible = povK < 0.7; }
   camYaw += (camYawT - camYaw) * Math.min(1, dt * 8);
   camPitch += (camPitchT - camPitch) * Math.min(1, dt * 8);
   camDist += (camDistT - camDist) * Math.min(1, dt * 8);
@@ -4363,7 +4437,9 @@ function updatePlayer(dt) {
     ch.group.scale.y = 1 - Math.abs(Math.cos(walkT)) * 0.04 * mv;
     ch.anim(performance.now() / 1000, walkT); } }
   animateActivity(dt);
-  if (stroll && !drag) {
+  if (pov) {   // en vue subjective, le regard suit le cap quand on marche sans les touches (balade, clic)
+    if (L > 0 && !(mx || mz) && !drag) { let d = player.rotation.y - camYawT; d = Math.atan2(Math.sin(d), Math.cos(d)); camYawT += d * Math.min(1, dt * 2.2); }
+  } else if (stroll && !drag) {
     camYawT += dt * 0.025;   // balade : la caméra tourne très lentement autour du perso
     // relief entre la caméra et le perso : la caméra se redresse ; une fois dégagée, elle revient doucement à son inclinaison
     const c = camera.position, p = player.position; let occ = false;
@@ -4488,6 +4564,22 @@ function pickActivity() {
   for (const [k, p] of opts) { s -= p; if (s <= 0) return { kind: k, water, tree }; }
   return null;
 }
+// un coin à l'écart du sentier, d'où regarder le paysage (dos au chemin)
+function offPathSpot(px, pz, side, kind) {
+  const tx = pathX(pz + 1) - pathX(pz - 1), tl = Math.hypot(tx, 2), t = [tx / tl, 2 / tl], n = [t[1], -t[0]], h0 = height(px, pz);
+  for (const sg of [side, -side]) for (const d of [3.2, 2.6, 4, 2.2]) {
+    const al = R(-0.4, 1.4) * strollDir, x = px + n[0] * sg * d + t[0] * al, z = pz + n[1] * sg * d + t[1] * al, h = height(x, z);
+    if (h < WL + 0.3 || Math.abs(h - h0) > 1.2 || pathDist(x, z) < 2.4 || onBridge(x, z) !== null) continue;
+    let ok = !blocked(x, z);
+    for (let i = 0; i < 8 && ok; i++) { const a = i / 8 * 6.283; if (blocked(x + Math.cos(a) * 0.75, z + Math.sin(a) * 0.75)) ok = false; }
+    for (let k = 1; k < 8 && ok; k++) { const f = k / 8; if (blocked(lerp(px, x, f), lerp(pz, z, f))) ok = false; }
+    if (ok && (kind === 'piquenique' || kind === 'peinture')) for (const [ox, oz] of [[0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]]) if (Math.abs(height(x + ox, z + oz) - h) > 0.35) ok = false;
+    if (!ok) continue;
+    const j = R(-0.35, 0.35);
+    return { p: V(x, 0, z), face: faceAngle(n[0] * sg + t[0] * j, n[1] * sg + t[1] * j) };
+  }
+  return null;
+}
 function buildActivity(kind, ctx = {}, owner = player) {   // accessoires et état d'une activité, portés par owner (le joueur, ou un personnage de la page assets)
   const px = owner.position.x, pz = owner.position.z, props = new THREE.Group(); owner.add(props);
   const sitting = ['peche', 'lecture', 'contemple', 'musique', 'abri', 'piquenique'].includes(kind);
@@ -4502,8 +4594,15 @@ function buildActivity(kind, ctx = {}, owner = player) {   // accessoires et ét
   } else if (ctx.water && (kind === 'peche' || kind === 'ricochets')) {   // on descend jusqu'au bord de l'eau
     let d = 0; while (d < ctx.water.d + 1 && height(px + ctx.water.dx * (d + 0.25), pz + ctx.water.dz * (d + 0.25)) > WL + 0.06) d += 0.25;
     if (d > 0.5) a.goto = V(px + ctx.water.dx * (d - 0.3), 0, pz + ctx.water.dz * (d - 0.3));
+  } else if (ctx.water && owner === player && stroll && kind !== 'abri') {   // on s'approche de l'eau, sans y descendre
+    let d = 0; while (d < ctx.water.d && height(px + ctx.water.dx * (d + 0.25), pz + ctx.water.dz * (d + 0.25)) > WL + 0.35 && !blocked(px + ctx.water.dx * (d + 0.25), pz + ctx.water.dz * (d + 0.25))) d += 0.25;
+    if (d > 1.2) a.goto = V(px + ctx.water.dx * (d - 0.6), 0, pz + ctx.water.dz * (d - 0.6));
   }
-  else { const dz0 = strollDir, side = rnd() < 0.5 ? 1 : -1; a.face = faceAngle(side, dz0 * 0.3); }
+  else { const dz0 = strollDir, side = rnd() < 0.5 ? 1 : -1; a.face = faceAngle(side, dz0 * 0.3);
+    if (owner === player && stroll && kind !== 'abri') { const sp = offPathSpot(px, pz, side, kind); if (sp) { a.goto = sp.p; a.face = sp.face; } } }
+  // en balade : on s'écarte, on prend le temps de regarder, puis on sort ses affaires
+  if (owner === player && stroll && kind !== 'contemple') a.look = R(3, 5.5);
+  props.visible = !(a.goto || a.look > 0);
   const L = a.d;
   if (kind === 'peche') {
     const dist = ctx.bridge ? 2.6 : 3;   // le bouchon à ~3 m du bord
@@ -4569,7 +4668,7 @@ function disposeActivity(a, owner = player) {
   if (a.back) { owner.position.x = a.back.x; owner.position.z = a.back.z; }   // on se décolle du tronc avant de repartir
 }
 function endActivity() {
-  if (!act) return;
+  if (!act) return; strollStuck = null;
   disposeActivity(act); act = null; actCool = R(30, 70); lastBiome = null;
 }
 // appelé à chaque image par updatePlayer quand la balade est active (renvoie la direction de marche, ou null pour rester sur place)
@@ -4581,14 +4680,22 @@ function updateActivity(dt) {
   }
   act.t += dt;
   if (act.goto) return true;   // on marche d'abord jusqu'au tronc
+  if (act.look > 0) { if ((act.look -= dt) <= 0) { act.t = 0; act.props.visible = true; player.userData.char.look?.(null); } return true; }   // contemplation avant l'activité
   if (act.t > act.dur) { endActivity(); return false; }
   return true;
 }
 function animateActivity(dt, a = act, owner = player, wy = WL - player.position.y) {   // wy : niveau de l'eau dans le repère du personnage
   if (!a) return;
   const t = performance.now() / 1000, L = a.d, ch = owner.userData.char, g = ch.group;
-  if (!a.goto && a.snap) { const k2 = Math.min(1, dt * 3); owner.position.x += (a.snap.x - owner.position.x) * k2; owner.position.z += (a.snap.z - owner.position.z) * k2; }
+  if (!a.goto && !(a.look > 0) && a.snap) { const k2 = Math.min(1, dt * 3); owner.position.x += (a.snap.x - owner.position.x) * k2; owner.position.z += (a.snap.z - owner.position.z) * k2; }
   if (!a.goto) { let da = a.face - owner.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); owner.rotation.y += da * Math.min(1, dt * 4); }
+  if (a.goto || a.look > 0) {   // en chemin, puis debout à regarder le paysage : lents coups d'œil, une inspiration
+    g.position.set(0, 0, 0); g.rotation.set(0, 0, 0);
+    if (a.goto) ch.look?.(null);
+    else { const sw = Math.sin(t * 0.55 + (a.lph ??= R(0, 6))); ch.look?.(Math.sign(sw) * Math.pow(Math.abs(sw), 0.5) * 0.8 * Math.min(1, a.t)); g.scale.y = 1 + Math.sin(t * 1.3) * 0.008; }
+    return;
+  }
+  g.scale.y = 1;
   // posture
   const k = Math.min(1, a.t * 2);
   if (a.goto) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); }

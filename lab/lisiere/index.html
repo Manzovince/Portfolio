@@ -14,7 +14,7 @@
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; overflow:hidden; background:#1c2616; font:13px/1.35 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color:var(--ink); }
   canvas { display:block; width:100vw; height:100vh; touch-action:none; }
-  #ui { position:fixed; left:12px; top:12px; width:236px; max-height:calc(100vh - 24px); overflow:auto; scrollbar-width:thin; background:var(--bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  #ui { position:fixed; left:12px; top:12px; width:268px; max-height:calc(100vh - 24px); overflow:hidden auto; scrollbar-width:thin; background:var(--bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
         border:1px solid var(--line); border-radius:14px; padding:8px 10px 4px; user-select:none; }
   #ui.closed { padding-bottom:8px; }
   #ui.closed .body { display:none; }
@@ -83,6 +83,7 @@
     <h1 id="title">Lisière</h1>
     <div class="quick">
       <button id="stroll" class="ico" title="Balade sur le sentier (B)">🚶</button>
+      <button id="pov" class="ico" title="Vue subjective (V)">👁</button>
       <button id="mute" class="ico" title="Son (M)">🔊</button>
       <button id="dayOn" class="ico" title="Cycle jour / nuit">☀</button>
       <button id="planche" class="ico" title="Planche des styles">▦</button>
@@ -111,7 +112,7 @@
       <div class="tools"><button id="world">Nouveau monde</button><a class="link" href="assets.html">Assets →</a></div>
     </details>
     <details data-k="aide"><summary>Commandes</summary>
-      <div class="hint">ZQSD / flèches : marcher · Maj : courir · Espace : sauter · clic : aller · glisser : tourner / incliner la caméra · A/E tourner · R/F incliner · molette ou pincer : zoom · B : balade · M : son · Entrée : monter dans un voilier / débarquer (ou fonce vers le rivage) · clic sur la carte : s’y rendre</div>
+      <div class="hint">ZQSD / flèches : marcher · Maj : courir · Espace : sauter · clic : aller · glisser : tourner / incliner la caméra · A/E tourner · R/F incliner · molette ou pincer : zoom · V : vue subjective (glisser pour regarder, molette : champ de vision) · B : balade · M : son · Entrée : monter dans un voilier / débarquer (ou fonce vers le rivage) · clic sur la carte : s’y rendre</div>
     </details>
   </div>
 </div>
@@ -123,6 +124,6 @@
 <button id="jumpBtn" style="display:none;position:fixed;right:16px;bottom:28px;width:62px;height:62px;border-radius:50%;font-size:13px;background:rgba(18,24,16,.75)">Saut</button>
 <div id="fps"></div>
 <div id="loading">GÉNÉRATION…</div>
-<script type="module" src="main.js?v=39"></script>
+<script type="module" src="main.js?v=40"></script>
 </body>
 </html>
