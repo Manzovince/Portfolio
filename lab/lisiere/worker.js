@@ -340,6 +340,14 @@ function riverAt(x, z) {
   if (fade <= 0) return null;
   return { d: Math.max(0, Math.abs(n) / g + noise(x * 0.16, z * 0.16) * 0.55), w: (1.2 + 2.3 * smooth(0.45, 0.04, c)) * (0.7 + 0.6 * clamp(0.5 + noise(x * 0.018 + 9, z * 0.018 - 4))), fade, side: n > 0 ? 1 : -1 };
 }
+// sens du courant : tangent à la rivière, orienté vers la mer (là où le continent s'abaisse)
+function riverFlow(x, z) {
+  const gx = riverN(x + 1, z) - riverN(x - 1, z), gz = riverN(x, z + 1) - riverN(x, z - 1), g = Math.hypot(gx, gz) + 1e-9;
+  let fx = -gz / g, fz = gx / g;
+  const cx = continent(x + 12, z) - continent(x - 12, z), cz = continent(x, z + 12) - continent(x, z - 12);
+  if (fx * cx + fz * cz > 0) { fx = -fx; fz = -fz; }
+  return [fx, fz];
+}
 const nearRiver = (x, z, pad = 3) => { const r = riverAt(x, z); return !!r && r.fade > 0.3 && r.d < r.w + pad; };
 let chalets = [];
 // côte : champ dont le zéro est le trait de côte (t > 0 : la mer) ; le bruit à moyenne échelle découpe des criques
@@ -361,6 +369,21 @@ const beachiness = (x, z) => noise(x * 0.045 + 140, z * 0.045 - 60) + 0.15;    /
 const onBeach = (x, z, h) => h < WL + 1.0 && biomeW(x, z)[BI.littoral] > 0.12;
 function chaletsAround(x, z) { const cx = Math.floor(x / CHK), cz = Math.floor(z / CHK), out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const c of chaletSites(cx + i, cz + j)) out.push(c); return out; }
 function nearChalet(x, z, r = 3.9) { if (ASSETS) return false; for (const c of chaletsAround(x, z)) if ((x - c.x) ** 2 + (z - c.z) ** 2 < r * r) return true; return false; }
+// emprise d'un élément remarquable : un disque (ox, oz, cr), ou un ruban le long d'un ruisseau (path, pw)
+function markDist(m, x, z) {
+  if (!m.path) return Math.hypot(x - m.ox, z - m.oz);
+  const P = m.path; let d2 = 1e18;
+  for (let i = 1; i < P.length; i++) {
+    const ax = P[i - 1][0], az = P[i - 1][1], bx = P[i][0] - ax, bz = P[i][1] - az, L2 = bx * bx + bz * bz || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / L2)), dx = x - ax - bx * t, dz = z - az - bz * t;
+    if (dx * dx + dz * dz < d2) d2 = dx * dx + dz * dz;
+  }
+  return Math.sqrt(d2);
+}
+function markK(m, x, z) {   // 0 au cœur d'un élément remarquable, 1 au-delà
+  const dx = x - m.ox, dz = z - m.oz; if (dx * dx + dz * dz >= (m.cr + 4) ** 2) return 1;
+  return m.path ? smooth(m.pw, m.pw + 4, markDist(m, x, z)) : smooth(m.cr, m.cr + 4, Math.hypot(dx, dz));
+}
 function chaletClear(x, z) { let k = 1; for (const c of chaletsAround(x, z)) k = Math.min(k, smooth(5.5, 10, Math.hypot(x - c.x, z - c.z))); return k; }
 function forestDensity(x, z, h = height(x, z)) {
   let d = (0.5 + fbm(x * 0.028 + 11, z * 0.028 - 7, 3) * 0.7) * bMix(x, z, 'trees');
@@ -539,7 +562,7 @@ const ASSETS = false;
 let W_CH = new Map(), W_MK = [];
 function chaletSites(cx, cz) { return W_CH.get(cx + ',' + cz) || []; }
 function marksAround() { return W_MK; }
-function markClear(x, z) { let k = 1; for (const m of W_MK) { const dx = x - m.ox, dz = z - m.oz; if (dx * dx + dz * dz < (m.cr + 4) ** 2) k = Math.min(k, smooth(m.cr, m.cr + 4, Math.hypot(dx, dz))); } return k; }
+function markClear(x, z) { let k = 1; for (const m of W_MK) k = Math.min(k, markK(m, x, z)); return k; }
 let gen = 0;
 const queue = [];
 let busy = false;
