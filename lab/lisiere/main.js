@@ -6683,8 +6683,8 @@ function makeVillage(m) {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex([0, 1, 2, 5, 4, 3]); geo.computeVertexNormals(); k.put(white, geo); }
     k.box(dark, 1.3, 2.3, 0.12, 0, 0.5 + 1.15, -D / 2 - 0.05);                                   // porte (côté place)
     k.box(stone, 1.6, 0.2, 0.2, 0, 0.5 + 2.4, -D / 2 - 0.08);
-    k.cyl(dark, 0.42, 0.42, 0.08, 0, 0.5 + H + 0.75, -D / 2 - 0.04, 12, Math.PI / 2);         // oculus
-    for (const zz of [-1.6, 1.6]) for (const sg of [-1, 1]) k.box(dark, 0.08, 1.4, 0.6, sg * (W / 2 + 0.02), 0.5 + 2.4, zz);   // fenêtres
+    k.cyl(winMat, 0.42, 0.42, 0.08, 0, 0.5 + H + 0.75, -D / 2 - 0.04, 12, Math.PI / 2);         // oculus
+    for (const zz of [-1.6, 1.6]) for (const sg of [-1, 1]) k.box(winMat, 0.08, 1.4, 0.6, sg * (W / 2 + 0.02), 0.5 + 2.4, zz);   // fenêtres
     const tz = D / 2 + 1.0, TH = 8.5;                                                             // clocher à l'arrière
     k.box(stone, 2.5, TH, 2.5, 0, TH / 2, tz);
     for (const [a, b] of [[0, -1.27], [0, 1.27]]) k.box(dark, 0.7, 1.1, 0.08, a, TH - 1.4, tz + b);
@@ -6721,12 +6721,33 @@ function makeCave(m) {
   if (vi === 1) for (let i = 0; i < 6; i++) k.cyl(M.rock, 0.07, 0.005, R(0.3, 0.7), R(-W * 0.35, W * 0.35), H * R(0.75, 0.95) - 0.3, 0.35, 5, Math.PI);   // stalactites visibles à l'entrée
   // avens : un trou sombre cerclé de pierres moussues, là où une galerie remonte à la surface (repère local de la grotte)
   const c = Math.cos(m.ry || 0), s = Math.sin(m.ry || 0);
+  const wy = (lx, lz) => hR(m.x + lx * c + lz * s, m.z - lx * s + lz * c) - m.y;   // sol du dehors, en repère local
+  const fern = cMat('fern', '#56763a'), mossC = cMat('mossRim', '#6d8a45'), stake = cMat('stake', '#5a4030'), ropeM = cMat('rope', '#b49a6a');
   for (const h of m.holes || []) {
-    const dx = h.x - m.x, dz = h.z - m.z, lx = dx * c - dz * s, lz = dx * s + dz * c, ly = hR(h.x, h.z) - m.y;
-    const hg = new THREE.CircleGeometry(0.9, 18).rotateX(-Math.PI / 2), hp = hg.attributes.position;   // le trou épouse la pente
-    for (let i = 0; i < hp.count; i++) { const x = lx + hp.getX(i), z = lz + hp.getZ(i); hp.setXYZ(i, x, hR(m.x + x * c + z * s, m.z - x * s + z * c) - m.y + 0.05, z); }
-    g.add(new THREE.Mesh(hg, dark));
-    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + R(-0.2, 0.2), d = R(0.95, 1.25), x = lx + Math.cos(a) * d, z = lz + Math.sin(a) * d, q = R(0.22, 0.45); stoneAt(k, 'round', true, x, hR(h.x + (x - lx) * c + (z - lz) * s, h.z - (x - lx) * s + (z - lz) * c) - m.y - q * 0.35, z, q, q * 0.75, q, 0, R(0, 6.28)); }
+    const dx = h.x - m.x, dz = h.z - m.z, lx = dx * c - dz * s, lz = dx * s + dz * c;
+    // entonnoir : lèvre de terre moussue un peu relevée, parois de roche qui s'assombrissent jusqu'au noir du puits
+    const RAD = [1.55, 1.3, 1.05, 0.8, 0.55, 0], LIFT = [0.03, 0.1, 0.07, 0.05, 0.05, 0.05];
+    const COL = ['#6a5a40', '#4e4232', '#2e2720', '#15110e', '#070605', '#020202'].map(h2 => new THREE.Color(h2)), SEG = 28;
+    const P = [], C = [], I = [];
+    for (let r = 0; r < RAD.length; r++) for (let a = 0; a < SEG; a++) {
+      const an = a / SEG * 6.283, wob = r < RAD.length - 1 ? 1 + 0.16 * noise(h.x + Math.cos(an) * 2, h.z + Math.sin(an) * 2) : 1;
+      const x = lx + Math.cos(an) * RAD[r] * wob, z = lz + Math.sin(an) * RAD[r] * wob; P.push(x, wy(x, z) + LIFT[r], z);
+      const cc = COL[r].clone().multiplyScalar(0.85 + 0.3 * rnd()); C.push(cc.r, cc.g, cc.b);
+    }
+    for (let r = 0; r < RAD.length - 1; r++) for (let a = 0; a < SEG; a++) { const a1 = (a + 1) % SEG, p0 = r * SEG + a, p1 = r * SEG + a1, q0 = p0 + SEG, q1 = p1 + SEG; I.push(p0, q0, p1, p1, q0, q1); }
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); fg.setIndex(I); fg.computeVertexNormals();
+    const fm = new THREE.Mesh(fg, new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2 })); fm.receiveShadow = true; g.add(fm);
+    // pierres moussues en couronne, plus grosses côté amont
+    for (let i = 0; i < 15; i++) { const a = i / 15 * 6.283 + R(-0.2, 0.2), d = R(1.35, 1.75), x = lx + Math.cos(a) * d, z = lz + Math.sin(a) * d, q = R(0.28, 0.6) * (Math.sin(a) > 0.3 ? 1.35 : 1);
+      stoneAt(k, rnd() < 0.7 ? 'round' : 'slab', true, x, wy(x, z) - q * 0.35, z, q * 1.2, q * 0.75, q, R(-0.2, 0.2), R(0, 6.28), 0); }
+    // fougères et touffes qui retombent dans le trou
+    for (let i = 0; i < 10; i++) { const a = R(0, 6.28), d = R(1.1, 2.2), x = lx + Math.cos(a) * d, z = lz + Math.sin(a) * d, y = wy(x, z), mat = rnd() < 0.6 ? fern : mossC;
+      for (let b = 0; b < 5; b++) { const fr = new THREE.ConeGeometry(0.07, R(0.45, 0.8), 3); fr.translate(0, 0.3, 0); k.put(mat, fr, x, y, z, R(0.6, 1.1), b / 5 * 6.283 + R(-0.3, 0.3), 0); } }
+    // piquet planté au bord, corde nouée qui plonge dans l'aven
+    { const a = R(0, 6.28), sx = lx + Math.cos(a) * 1.75, sz = lz + Math.sin(a) * 1.75, sy = wy(sx, sz);
+      k.cyl(stake, 0.07, 0.05, 0.9, sx, sy + 0.35, sz, 6, R(-0.1, 0.1), 0, R(-0.1, 0.1));
+      const ex = lx + Math.cos(a) * 0.35, ez = lz + Math.sin(a) * 0.35, ey = wy(ex, ez) - 0.4, mx = (sx + ex) / 2, mz = (sz + ez) / 2, my = (sy + 0.65 + ey) / 2, L2 = Math.hypot(sx - ex, sy + 0.65 - ey, sz - ez);
+      const rg = new THREE.CylinderGeometry(0.025, 0.025, L2, 5); const me = new THREE.Mesh(rg, ropeM); me.position.set(mx, my, mz); me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(sx - ex, sy + 0.65 - ey, sz - ez).normalize()); g.add(me); }
   }
   k.build(g);
   g.userData.cols = [[-W / 2 - 0.6, 0.2, 0.9], [W / 2 + 0.6, 0.2, 0.9], [0, 1.6, 1.4]];
@@ -6823,6 +6844,22 @@ function caveSite(m) {   // au placement : les avens (pour l'emprise au sol et l
   const L = caveLayout(m); m.holes = L.holes.map(h => ({ x: h.x, z: h.z, dx: h.dx, dz: h.dz, y: h.y }));
 }
 
+let _glowT = null;
+function glowTex() {   // disque lumineux qui s'estompe vers le bord
+  if (_glowT) return _glowT;
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64); _glowT = new THREE.CanvasTexture(c); _glowT.colorSpace = THREE.SRGBColorSpace; return _glowT;
+}
+let _shaftT = null;
+function shaftTex() {   // rai de lumière : clair en haut, éteint au sol, bords doux
+  if (_shaftT) return _shaftT;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 128, 0, 0);
+  gr.addColorStop(0, 'rgba(255,255,255,0.15)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.6)'); gr.addColorStop(0.85, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 128);
+  for (let i = 0; i < 9; i++) { x.fillStyle = `rgba(0,0,0,${0.15 + Math.random() * 0.25})`; x.fillRect(Math.random() * 64, 0, 2 + Math.random() * 5, 128); }   // stries
+  _shaftT = new THREE.CanvasTexture(c); _shaftT.colorSpace = THREE.SRGBColorSpace; return _shaftT;
+}
 function paintingTex() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
   const ochre = ['#a8432a', '#8a3a22', '#c0703a', '#2a1c16'];
@@ -6847,7 +6884,8 @@ function buildCave(m) {
   const L = caveLayout(m), g = new THREE.Group(), [bx0, bz0, bx1, bz1] = L.box, S = 0.5;
   const nx = Math.ceil((bx1 - bx0) / S) + 1, nz = Math.ceil((bz1 - bz0) / S) + 1;
   // relief lissé : sol au fond des galeries, pente rocheuse jusqu'au dessus de la roche
-  const sd = new Float32Array(nx * nz), pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), c3 = new THREE.Color(), cA = new THREE.Color('#8a8072'), cB = new THREE.Color('#62594f'), cF = new THREE.Color('#7b7266'), cG = new THREE.Color('#5c544b'), cT = new THREE.Color('#34302b'), cW = new THREE.Color('#4a4a44');
+  const sd = new Float32Array(nx * nz), pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), c3 = new THREE.Color(), cA = new THREE.Color('#8a8072'), cB = new THREE.Color('#62594f'), cF = new THREE.Color('#7b7266'), cG = new THREE.Color('#5c544b'), cT = new THREE.Color('#34302b'), cW = new THREE.Color('#4a4a44'), cC = new THREE.Color('#d8cdb4'), cM = new THREE.Color('#5d7a3c'), cM2 = new THREE.Color('#4f6a34');
+  L.dayD = (x, z) => { let d = 99; for (const e of L.exits) d = Math.min(d, Math.hypot(x - e.x, z - e.z)); return d; };
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = bx0 + i * S, z = bz0 + j * S, d = L.sdf(x, z), q = j * nx + i, fl = L.floor(x, z), wk = smooth(-0.2, 0.75, d);
     sd[q] = d;
@@ -6856,8 +6894,13 @@ function buildCave(m) {
     // couleurs : sol de gravier, paroi à strates, coulées sombres et humides, dessus de la roche
     const strata = 0.5 + 0.5 * Math.sin((y - CAVE.Y0) * 6.5 + noise(x * 0.2, z * 0.2) * 2.2);
     if (wk < 0.08) c3.copy(cF).lerp(cG, clamp(0.5 + noise(x * 0.9, z * 0.9) * 0.9));
-    else if (wk < 0.96) { c3.copy(cA).lerp(cB, strata); c3.lerp(cW, smooth(0.15, 0.6, noise(x * 0.5 + 40, z * 0.15)) * 0.6 * (1 - wk)); }
-    else c3.copy(cT);
+    else if (wk < 0.96) {
+      c3.copy(cA).lerp(cB, strata); c3.lerp(cW, smooth(0.15, 0.6, noise(x * 0.5 + 40, z * 0.15)) * 0.6 * (1 - wk));
+      const flow = smooth(0.25, 0.6, noise(x * 0.7 + z * 0.2 + 90, z * 0.7 - x * 0.2)) * (0.4 + 0.6 * wk);   // coulées de calcite claires
+      c3.lerp(cC, flow * 0.7);
+    } else c3.copy(cT);
+    if (wk < 0.96) { const dd = L.dayD(x, z); c3.lerp(wk < 0.08 ? cM : cM2, smooth(4.5, 0.8, dd) * (0.55 + 0.3 * noise(x * 1.7, z * 1.7))); }   // mousse là où le jour tombe
+    if (wk < 0.08) c3.multiplyScalar(0.82 + 0.18 * smooth(-0.3, 0.4, noise(x * 0.45 + 7, z * 0.45 - 3)));   // flaques sombres et humides
     col[q * 3] = c3.r; col[q * 3 + 1] = c3.g; col[q * 3 + 2] = c3.b;
   }
   const idx = [];
@@ -6889,7 +6932,7 @@ function buildCave(m) {
   L.crystals.forEach((n, ci) => {
     for (let q = 0; q < 5; q++) { const p = byWall(n) || inside(n, 0.8); if (!p) continue;
       for (let e = 0; e < 4; e++) { const h = R(0.35, 1.1), geoC = new THREE.OctahedronGeometry(1, 0); geoC.scale(0.16, h, 0.16); k.put(crysM[ci % 2], geoC, p[0] + R(-0.3, 0.3), L.floor(p[0], p[1]) + h * 0.6, p[1] + R(-0.3, 0.3), R(-0.4, 0.4), R(0, 6.28), R(-0.4, 0.4)); } }
-    const lt = new THREE.PointLight(ci % 2 ? 0xb07cff : 0x5cc8ff, 14, n.r * 2.6, 1.4); lt.position.set(n.x, L.floor(n.x, n.z) + 1.6, n.z); g.add(lt); lights.push(lt);
+    const lt = new THREE.PointLight(ci % 2 ? 0xb07cff : 0x5cc8ff, 14, n.r * 2.6, 1.4); lt.position.set(n.x, L.floor(n.x, n.z) + 1.6, n.z); lt.userData.base = 14; g.add(lt); lights.push(lt);
   });
   const mush = glow('#7dffb0', 1.8);
   for (const n of L.nodes) for (let q = 0; q < (n.r > 3 ? 4 : 1); q++) { const p = byWall(n); if (!p) continue; for (let e = 0; e < 3; e++) { const x = p[0] + R(-0.25, 0.25), z = p[1] + R(-0.25, 0.25), y = L.floor(x, z); k.cyl(M.rock, 0.015, 0.015, 0.1, x, y + 0.05, z, 4); k.put(mush, new THREE.SphereGeometry(0.06, 6, 3, 0, 6.28, 0, 1.6), x, y + 0.1, z); } }
@@ -6905,13 +6948,67 @@ function buildCave(m) {
     const pm = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshLambertMaterial({ map: paintingTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     pm.position.set(wx, y + 1.3, wz); pm.rotation.y = Math.atan2(-Math.cos(best.a), -Math.sin(best.a)); pm.rotation.x = -0.25; g.add(pm); L.paint = [wx, wz];
   }
+  // gours : petites vasques en terrasses, bordées de calcite, dans les galeries
+  { const calc = cMat('calcite', '#d9cfb8', { proc: 'stone' }), kk = Kit(); let ng = 0;
+    for (const sgm of L.segs) { if (ng > 9 || rnd() > 0.22) continue; const t = R(0.25, 0.75), x = lerp(sgm.ax, sgm.bx, t), z = lerp(sgm.az, sgm.bz, t);
+      if (L.sdf(x, z) > -0.7 || L.dayD(x, z) < 3) continue; ng++;
+      for (let q = 0; q < 2 + (rnd() * 2 | 0); q++) { const r0 = R(0.35, 0.6), px = x + R(-0.5, 0.5), pz = z + R(-0.5, 0.5), y = L.floor(px, pz);
+        kk.cyl(calc, r0 + 0.08, r0 + 0.14, 0.12, px, y + 0.02, pz, 14);
+        const P = []; for (let a = 0; a < 14; a++) { const an = a / 14 * 6.283; P.push([px + Math.cos(an) * r0, pz + Math.sin(an) * r0 * R(0.85, 1)]); }
+        g.add(poolMesh(P, px, pz, y + 0.085)); } }
+    kk.build(g, false); }
   // la lumière du jour à chaque sortie : c'est par là qu'on ressort
+  const beamT = shaftTex(), motes = [], moss = cMat('caveMoss', '#5f7d3a'), root = cMat('root', '#4a3626'), rope = cMat('rope', '#b49a6a'), kd = Kit();
   for (const e of L.exits) {
-    const sh = new THREE.Mesh(new THREE.CircleGeometry(e.hole < 0 ? 1.3 : 1.0, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0.5, depthWrite: false }));
-    sh.position.set(e.x, L.floor(e.x, e.z) + 0.04, e.z); g.add(sh);
-    const lt = new THREE.PointLight(0xffe6b0, e.hole < 0 ? 4 : 6, 9, 1.5); lt.position.set(e.x, L.floor(e.x, e.z) + 3, e.z); g.add(lt); lights.push(lt);
-    if (e.hole >= 0) { const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 4, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); beam.position.set(e.x, L.floor(e.x, e.z) + 2, e.z); g.add(beam); }   // puits de lumière de l'aven
+    const fy = L.floor(e.x, e.z), hole = e.hole >= 0;
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).scale(hole ? 3.2 : 3.8, 1, hole ? 3.2 : 3.8), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffe2a8, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sh.position.set(e.x, fy + 0.05, e.z); g.add(sh);
+    const lt = new THREE.PointLight(0xffe2a8, hole ? 7 : 5, 11, 1.4); lt.position.set(e.x, fy + 3.2, e.z); g.add(lt); lights.push(lt);
+    // colonne de jour : plusieurs cônes emboîtés, très clairs en haut, qui s'éteignent vers le sol ; légèrement penchée vers le soleil
+    const beam = new THREE.Group(); beam.position.set(e.x, fy, e.z);
+    if (hole) { beam.rotation.z = 0.12; beam.rotation.x = -0.08; }
+    else { beam.rotation.y = Math.atan2(L.ix, L.iz); beam.rotation.x = 0.75; beam.position.set(e.x - L.ix * 0.6, fy, e.z - L.iz * 0.6); }   // à la bouche : un rai qui entre en biais
+    for (const [r0, r1, o] of [[0.55, 0.85, 0.11], [0.8, 1.2, 0.065], [1.05, 1.6, 0.035]]) {
+      const bm = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, 7, 20, 1, true).translate(0, 3.5, 0), new THREE.MeshBasicMaterial({ map: beamT, color: 0xfff0cc, transparent: true, opacity: o * (hole ? 1 : 0.8), depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
+      bm.renderOrder = 5; beam.add(bm);
+    }
+    g.add(beam);
+    // poussières en suspension dans le rai
+    const N = 46, pp = new Float32Array(N * 3), seed = [];
+    for (let i = 0; i < N; i++) { const a = R(0, 6.28), d = Math.sqrt(rnd()) * 0.9, h = R(0, 6); seed.push([Math.cos(a) * d, h, Math.sin(a) * d, R(0, 6.28), R(0.05, 0.18)]); }
+    const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+    const pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xfff3d6, size: 0.07, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    beam.add(pts); motes.push({ pp, seed, pg });
+    // mousse et fougères là où le jour tombe
+    for (let q = 0; q < 16; q++) { const a = R(0, 6.28), d = R(0.9, 2.6), x = e.x + Math.cos(a) * d, z = e.z + Math.sin(a) * d; if (L.sdf(x, z) > 0.2) continue; const y = L.floor(x, z);
+      if (rnd() < 0.55) { const f = new THREE.ConeGeometry(0.06, R(0.3, 0.6), 3); for (let b = 0; b < 4; b++) kd.put(moss, f.clone(), x, y + 0.15, z, R(0.5, 0.9) * (b % 2 ? 1 : -1), b * 1.57 + R(-0.3, 0.3), 0); }
+      else stoneAt(kd, 'round', true, x, y - 0.08, z, R(0.15, 0.3), 0.12, R(0.15, 0.3), 0, R(0, 6.28)); }
+    if (hole) {
+      // racines qui pendent du bord de l'aven, et une échelle de corde pour remonter
+      for (let q = 0; q < 9; q++) { const a = R(0, 6.28), d = R(0.7, 1.3), x = e.x + Math.cos(a) * d, z = e.z + Math.sin(a) * d, ln = R(1.2, 3.2); kd.cyl(root, 0.025, 0.01, ln, x, fy + 6.2 - ln / 2, z, 4, R(-0.12, 0.12), 0, R(-0.12, 0.12)); }
+      const ax = -e.out.dz, az = e.out.dx, lx = e.x + e.out.dx * 0.45, lz = e.z + e.out.dz * 0.45, ry = Math.atan2(ax, az);
+      for (const sg of [-1, 1]) kd.cyl(rope, 0.025, 0.025, 6.4, lx + ax * sg * 0.25, fy + 3.1, lz + az * sg * 0.25, 5, 0.06);
+      for (let q = 0; q < 14; q++) kd.box(root, 0.06, 0.05, 0.56, lx, fy + 0.25 + q * 0.42, lz, 0, ry, 0);
+    }
   }
+  kd.build(g, false);
+  // chauves-souris qui tournoient près de la bouche
+  const bats = [], batM = new THREE.MeshLambertMaterial({ color: 0x241d1a, side: THREE.DoubleSide });
+  const wingG = new THREE.BufferGeometry(); wingG.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.06, 0.28, 0, 0.02, 0, 0, 0.08, 0.28, 0, 0.02, 0.2, 0, 0.12, 0, 0, 0.08], 3)); wingG.computeVertexNormals();
+  const b0 = L.nodes[Math.min(2, L.nodes.length - 1)];
+  for (let i = 0; i < 6; i++) {
+    const bt = new THREE.Group(), body = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4).scale(1, 0.8, 1.6), batM), wl = new THREE.Mesh(wingG, batM), wr = new THREE.Mesh(wingG, batM); wr.scale.x = -1;
+    bt.add(body, wl, wr); bt.scale.setScalar(0.7); g.add(bt); bats.push({ bt, wl, wr, cx: lerp(L.nodes[0].x, b0.x, 0.5), cz: lerp(L.nodes[0].z, b0.z, 0.5), r: R(1.5, 3.2), sp: R(0.9, 1.6) * (rnd() < 0.5 ? -1 : 1), ph: R(0, 6.28), h: R(1.8, 2.8) });
+  }
+  let T = 0;
+  g.userData.tick = dt => {
+    T += dt;
+    for (const M of motes) { for (let i = 0; i < M.seed.length; i++) { const [x, h, z, ph, sp] = M.seed[i], y = (h + T * sp) % 6; M.pp[i * 3] = x + Math.sin(T * 0.3 + ph) * 0.15; M.pp[i * 3 + 1] = y; M.pp[i * 3 + 2] = z + Math.cos(T * 0.25 + ph) * 0.15; } M.pg.attributes.position.needsUpdate = true; }
+    for (const b of bats) { const a = b.ph + T * b.sp, x = b.cx + Math.cos(a) * b.r * (1 + 0.3 * Math.sin(T * 0.7 + b.ph)), z = b.cz + Math.sin(a) * b.r, y = L.floor(b.cx, b.cz) + b.h + Math.sin(T * 2.3 + b.ph) * 0.3;
+      b.bt.position.set(x, y, z); b.bt.rotation.y = -a + (b.sp > 0 ? 0 : Math.PI); const f = Math.sin(T * 22 + b.ph) * 0.9; b.wl.rotation.z = f; b.wr.rotation.z = -f; }
+    for (let i = 0; i < lights.length; i++) if (lights[i].userData.base) lights[i].intensity = lights[i].userData.base * (0.88 + 0.12 * Math.sin(T * 1.3 + i * 2.1) * Math.sin(T * 0.7 + i));   // les cristaux palpitent
+    updateStreamLight();
+  };
   rnd = save;
   return { g, L };
 }
@@ -6953,22 +7050,43 @@ function exitCave(e) {
     CAVE.m = CAVE.g = CAVE.L = CAVE.saved = null;
   });
 }
+// au pied d'un puits de lumière (ou au bord d'un aven, dehors) : on choisit de passer ou non
+function caveAsk(label, fn) {
+  if (!CAVE.ask) {
+    const b = document.createElement('button'); b.id = 'caveAsk';
+    b.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:40;padding:10px 18px;border-radius:22px;border:1px solid rgba(255,236,190,.55);background:rgba(20,16,12,.78);color:#ffeccc;font:600 14px system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(0,0,0,.35);transition:opacity .2s;opacity:0;pointer-events:none';
+    b.addEventListener('click', e => { e.stopPropagation(); if (CAVE.askFn) { const f = CAVE.askFn; caveAsk(null); f(); } });
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    addEventListener('keydown', e => { if ((e.code === 'Enter' || e.code === 'NumpadEnter') && CAVE.askFn && e.target.tagName !== 'INPUT') { const f = CAVE.askFn; caveAsk(null); f(); e.preventDefault(); } });
+    document.body.appendChild(b); CAVE.ask = b;
+  }
+  const b = CAVE.ask; CAVE.askFn = fn;
+  if (label) { if (b.dataset.l !== label) { b.dataset.l = label; b.textContent = label + '  ⏎'; } b.style.opacity = '1'; b.style.pointerEvents = 'auto'; }
+  else { b.style.opacity = '0'; b.style.pointerEvents = 'none'; }
+}
 function updateCave(dt) {
-  if (ASSETS || CAVE.busy) return;
+  if (ASSETS || CAVE.busy) { if (CAVE.askFn) caveAsk(null); return; }
   CAVE.cool = Math.max(0, CAVE.cool - dt);
   const px = player.position.x, pz = player.position.z;
   if (CAVE.active) {
-    if (CAVE.cool <= 0) for (const e of CAVE.L.exits) if (Math.hypot(px - e.x, pz - e.z) < 0.9) { exitCave(e); return; }
+    if (CAVE.g.userData.tick) CAVE.g.userData.tick(dt);
+    let ask = null;
+    if (CAVE.cool <= 0) for (const e of CAVE.L.exits) {
+      const d = Math.hypot(px - e.x, pz - e.z);
+      if (e.hole < 0 && d < 0.9) { caveAsk(null); exitCave(e); return; }          // la bouche : on ressort en marchant
+      if (e.hole >= 0 && d < 1.6) ask = e;                                          // un puits de lumière : au choix
+    }
+    if (ask) caveAsk('↑ Remonter à la surface', () => exitCave(ask)); else if (CAVE.askFn) caveAsk(null);
     return;
   }
-  if (CAVE.cool > 0 || (stroll && !moveTo) || sail.boat) return;   // en balade automatique, on ne s'engouffre pas tout seul
-  for (const m of marksAround(px, pz)) {
+  let ask = null;
+  if (CAVE.cool <= 0 && !sail.boat) for (const m of marksAround(px, pz)) {
     if (m.kind !== 'grotte') continue;
     const dx = px - m.x, dz = pz - m.z, c = Math.cos(m.ry), s = Math.sin(m.ry), lx = dx * c - dz * s, lz = dx * s + dz * c;
-    if (Math.abs(lx) < 1.1 && lz > -0.9 && lz < 0.5) { enterCave(m); return; }
-    (m.holes || []).forEach((h, i) => { if (!CAVE.busy && Math.hypot(px - h.x, pz - h.z) < 0.7) enterCave(m, i); });
-    if (CAVE.busy) return;
+    if (!(stroll && !moveTo) && Math.abs(lx) < 1.1 && lz > -0.9 && lz < 0.5) { caveAsk(null); enterCave(m); return; }   // en balade automatique, on ne s'engouffre pas tout seul
+    (m.holes || []).forEach((h, i) => { if (Math.hypot(px - h.x, pz - h.z) < 1.8) ask = [m, i]; });
   }
+  if (ask) caveAsk('↓ Descendre dans l’aven', () => enterCave(ask[0], ask[1])); else if (CAVE.askFn) caveAsk(null);
 }
 // éclairage souterrain : on remplace le ciel et le soleil du moment
 function caveLook(p) {
@@ -8897,6 +9015,26 @@ function sndPluck() {
   const t = SND.ctx.currentTime + 0.01, f = 220 * Math.pow(2, LUTE[rnd() * LUTE.length | 0] / 12);
   tone('triangle', f, f * 0.998, t, 1.4, 0.06, R(-0.2, 0.2)); tone('sine', f * 2, f * 1.996, t, 0.8, 0.025, R(-0.2, 0.2));
 }
+// ── sous terre : le dehors se tait ; souffle grave de la roche, gouttes qui tombent et résonnent,
+// le vent qui siffle doucement près des avens et de la bouche
+function caveDrip(v) {
+  const ctx = SND.ctx, t = ctx.currentTime + 0.01, f = R(900, 2400), pan = R(-0.9, 0.9);
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * R(1.6, 2.4), t + 0.05);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05 * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+  o.connect(g); const pn = panNode(ctx, pan); g.connect(pn); g.connect(SND.ambRevIn); o.start(t); o.stop(t + 0.15);
+}
+function caveSound(dt, now) {
+  const L = SND.L, set = (p, v, tc = 0.6) => p.setTargetAtTime(v, now, tc), C = CAVE.L, p = player.position;
+  let ex = 99; if (C) { ex = Math.hypot(p.x - C.ex, p.z - C.ez); for (const h of C.holes) ex = Math.min(ex, Math.hypot(p.x - h.x, p.z - h.z)); }
+  const air = smooth(14, 1, ex), pool = C && C.pool ? smooth(9, 2, Math.hypot(p.x - C.pool.x, p.z - C.pool.z)) : 0;
+  set(L.wind.g.gain, 0.05 + air * 0.08); set(L.wind.flt.frequency, 140 + air * 260);   // souffle grave, plus clair près d'une sortie
+  set(L.windHi.g.gain, air * 0.012); set(L.windHi.flt.frequency, 1300);
+  for (const k of ['leaves', 'cicada', 'hull']) set(L[k].g.gain, 0, 0.3);
+  set(L.surf.g.gain, 0.02, 1); set(L.surf.flt.frequency, 160, 1);
+  set(L.brook.g.gain, pool * 0.03, 0.3); set(L.brook.flt.frequency, 1400 + Math.random() * 500, 0.05);
+  if (rnd() < dt * (0.9 + pool * 3)) caveDrip(0.5 + rnd() * 0.5);
+}
 // ── environnement autour du joueur (recalculé quelques fois par seconde)
 function sndEnv() {
   const px = player.position.x, pz = player.position.z, h = height(px, pz), w = biomeW(px, pz);
@@ -8908,13 +9046,15 @@ function sndEnv() {
     else if (m.kind === 'source') spring = Math.min(spring, markDist(m, px, pz));
     else if (m.kind === 'cascade') casc = Math.min(casc, markDist(m, px, pz));
   }
-  return { h, w: Float32Array.from(w), tree: forestDensity(px, pz, h), dW, dSea, river: nearRiver(px, pz, 14), fire, spring, casc };
+  const rv = riverAt(px, pz), dRiv = rv && rv.ws > WL + 0.03 && rv.fade > 0.3 ? Math.max(0, rv.d - rv.w) : 99;   // rivière de montagne (au-dessus de la mer)
+  return { h, w: Float32Array.from(w), tree: forestDensity(px, pz, h), dW, dSea, river: nearRiver(px, pz, 14), fire, spring, casc, dRiv, rap: rv ? clamp((rv.sl || 0) * 12) : 0 };
 }
 function updateSound(dt) {
   if (!SND.ctx || !SND.on || SND.ctx.state !== 'running') return;
   const ctx = SND.ctx, now = ctx.currentTime, L = SND.L;
   if ((SND.envT -= dt) <= 0 || !SND.env) { SND.envT = 0.35; SND.env = sndEnv(); }
   const E = SND.env, w = E.w;
+  if (CAVE.active) { caveSound(dt, now); musTick(dt); return; }
   // rafales : marche aléatoire lente
   if ((SND.gustT -= dt) <= 0) { SND.gustT = R(1.5, 4); SND.gustTo = clamp(SND.gust + R(-0.45, 0.45), 0.1, 1); }
   SND.gust += ((SND.gustTo ?? 0.5) - SND.gust) * Math.min(1, dt * 0.6);
@@ -8932,9 +9072,10 @@ function updateSound(dt) {
   set(L.leaves.g.gain, clamp(E.tree * 1.3) * (1 - w[BI.desert]) * (0.015 + g * g * 0.07) * (1 - alt * 0.5) * (1 + wx.wind * 1.5), 0.4);
   // mer : ressac en houles lentes ; ruisseau / lac : clapotis continu
   // source : gargouillis ; cascade : grondement sourd qui monte quand on s'approche
-  const casc = smooth(30, 2, E.casc ?? 99), sea = smooth(28, 3, E.dSea), fresh = Math.max(E.river ? smooth(16, 3, E.dW) : 0, (1 - sea) * smooth(10, 2, E.dW) * 0.6, smooth(12, 1, E.spring ?? 99) * 0.9, casc);
+  const casc = smooth(30, 2, E.casc ?? 99), sea = smooth(28, 3, E.dSea), fresh = Math.max(E.river ? smooth(16, 3, E.dW) : 0, (1 - sea) * smooth(10, 2, E.dW) * 0.6, smooth(12, 1, E.spring ?? 99) * 0.9, casc, smooth(24, 1, E.dRiv) * (0.75 + 0.35 * E.rap));
+  const rapid = smooth(20, 1, E.dRiv) * E.rap;   // rapides : un grondement en plus, comme une petite cascade
   SND.wave += dt / R(6.5, 7.5); const sw = 0.35 + 0.65 * Math.pow(Math.max(0, Math.sin(SND.wave * Math.PI * 2)), 3);
-  set(L.surf.g.gain, sea * (0.07 + 0.2 * sw) + boat * 0.04 + casc * casc * 0.16, 0.35);
+  set(L.surf.g.gain, sea * (0.07 + 0.2 * sw) + boat * 0.04 + casc * casc * 0.16 + rapid * 0.08, 0.35);
   set(L.surf.flt.frequency, 380 + sw * 900 * sea + casc * (1 - sea) * 520, 0.35);
   set(L.brook.g.gain, fresh * (0.03 + 0.025 * Math.random()) + casc * 0.035, 0.05);
   set(L.brook.flt.frequency, 1100 + Math.random() * 900, 0.04);
