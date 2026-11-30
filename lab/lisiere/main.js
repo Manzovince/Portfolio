@@ -5177,7 +5177,7 @@ function buildMark(m) {
   else if (m.kind === 'source' || m.kind === 'cascade') g = makeStream(m);
   else if (m.kind === 'village') g = makeVillage(m);
   else if (m.kind === 'grotte') g = makeCave(m);
-  else if (m.kind === 'chaos') g = makeBoulders(m.vi);
+  else if (m.kind === 'chaos') g = makeBoulders(m);
   else g = makeTent(m.vi);
   rnd = save;
   g.position.set(m.x, m.y, m.z); g.rotation.y = m.ry; g.userData.mark = m;
@@ -6762,14 +6762,18 @@ function makeCave(m) {
   g.userData.cols = [[-W / 2 - 0.6, 0.2, 0.9], [W / 2 + 0.6, 0.2, 0.9], [0, 1.6, 1.4]];
   return g;
 }
-function makeBoulders(vi = 0) {
-  const g = new THREE.Group(), k = Kit(), cols = [], n = 12 + (rnd() * 8 | 0), placed = [];
+function makeBoulders(m) {
+  const vi = m.vi || 0, g = new THREE.Group(), k = Kit(), cols = [], n = 12 + (rnd() * 8 | 0), placed = [];
+  const c = Math.cos(m.ry || 0), s = Math.sin(m.ry || 0), wy = (lx, lz) => hR(m.x + lx * c + lz * s, m.z - lx * s + lz * c) - m.y;   // sol sous chaque bloc
   for (let i = 0; i < n; i++) {
-    const big = i < 5, s = big ? R(1.5, 2.4) : R(0.6, 1.3), a = R(0, 6.28), d = big ? R(0, 4.5) : R(2, 7.5), x = Math.cos(a) * d, z = Math.sin(a) * d;
-    const under = placed.find(p => Math.hypot(p.x - x, p.z - z) < p.s * 0.8 && !big);   // quelques blocs posés sur les gros
-    const y = under ? under.s * 1.3 : -s * 0.3;
-    stoneAt(k, vi === 1 && rnd() < 0.5 ? 'slab' : 'round', rnd() < 0.6, x, y, z, s * R(1, 1.3), s * R(0.75, 1), s * R(0.9, 1.2), R(-0.3, 0.3), R(0, 6.28), R(-0.3, 0.3));
-    placed.push({ x, z, s }); if (s > 0.9 && !under) cols.push([x, z, s * 0.9]);
+    const big = i < 5, sz = big ? R(1.5, 2.4) : R(0.6, 1.3), a = R(0, 6.28), d = big ? R(0, 4.5) : R(2, 7.5), x = Math.cos(a) * d, z = Math.sin(a) * d;
+    const sx = sz * R(1, 1.3), sy = sz * R(0.75, 1), szz = sz * R(0.9, 1.2);
+    // le sol le plus bas sous l'emprise du bloc : il s'y enfonce au lieu de flotter au-dessus d'une pente
+    let gy = wy(x, z); for (let q = 0; q < 6; q++) { const aa = q / 6 * 6.283; gy = Math.min(gy, wy(x + Math.cos(aa) * sx * 0.6, z + Math.sin(aa) * szz * 0.6)); }
+    const under = !big && placed.find(p => Math.hypot(p.x - x, p.z - z) < p.s * 0.8);   // quelques blocs posés sur les gros
+    const y = under ? under.top - sy * 0.35 : gy - sy * 0.3;
+    stoneAt(k, vi === 1 && rnd() < 0.5 ? 'slab' : 'round', rnd() < 0.6, x, y, z, sx, sy, szz, under ? 0 : R(-0.25, 0.25), R(0, 6.28), under ? 0 : R(-0.25, 0.25));
+    placed.push({ x, z, s: sz, top: y + sy * 0.75 }); if (sz > 0.9 && !under) cols.push([x, z, sz * 0.9]);
   }
   k.build(g); g.userData.cols = cols; return g;
 }
