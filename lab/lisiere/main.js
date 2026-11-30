@@ -257,7 +257,7 @@ function baseRelief(x, z) {
   const roll = fbm(qx * 0.009, qz * 0.009, 4), vale = 1 - Math.abs(noise(qx * 0.0045 + 7, qz * 0.0045 + 3));
   return roll * (1.6 + hilly * 4.2) + (vale * vale - 0.5) * (1 + hilly * 2.5) + fbm(x * 0.04 + 13, z * 0.04, 2) * 0.45 + noise(x * 0.09 + 50, z * 0.09) * 0.25;
 }
-function heightRaw(x, z, raw = false) {
+function heightRaw(x, z, raw = false, noRiv = false) {
   const w = raw ? (climateWeights(x, z, _rw), _rw) : biomeW(x, z);
   // relief de fond : régions de plaines ou de collines, ondulations déformées, vallons évasés, petites bosses
   let h = baseRelief(x, z);
@@ -312,13 +312,16 @@ function heightRaw(x, z, raw = false) {
     const pond = smooth(-0.08, 0.22, fbm(x * 0.05 + 300, z * 0.05, 3));
     h = lerp(h, WL + 0.3 - pond * 1.3 + noise(x * 0.2, z * 0.2) * 0.15, m);
   }
-  // rivière : lit creusé sous le niveau de l'eau, berges en pente, gorge en montagne
-  const rv = riverAt(x, z); let rk = 0;
+  // rivière : lit creusé sous sa propre surface (qui descend de la montagne à la mer), berges en pente ;
+  // la vallée s'élargit là où le terrain domine la rivière (gorge en montagne, vallée évasée en plaine)
+  const rv = noRiv ? null : riverAt(x, z); let rk = 0;
   if (rv) {
-    rk = smooth(rv.w + 16, rv.w, rv.d) * rv.fade;   // berges plus larges et plus douces
+    const infl = rv.w + 14 + clamp((h - rv.ws) * 0.9, 0, 44);
+    rk = smooth(infl, rv.w, rv.d) * rv.fade;
     if (rk > 0) {
       const bank = 0.08 + 0.18 * clamp(0.5 + noise(x * 0.025 + rv.side * 50, z * 0.025) * 1.2);   // rive douce (grève) ou rive raide (berge)
-      const ch = rv.d < rv.w ? WL - 0.3 - 0.95 * (1 - (rv.d / rv.w) ** 1.6) : WL + 0.1 + (rv.d - rv.w) * bank + noise(x * 0.3, z * 0.3) * 0.08;
+      const dep = 0.45 + rv.w * 0.22;
+      const ch = rv.d < rv.w ? rv.ws - 0.25 - dep * (1 - (rv.d / rv.w) ** 1.6) : rv.ws + 0.1 + (rv.d - rv.w) * bank + noise(x * 0.3, z * 0.3) * 0.08;
       h = lerp(h, Math.min(h, ch), rk);
     }
   }
@@ -329,27 +332,118 @@ function heightRaw(x, z, raw = false) {
   const pd = pathDist(x, z), flat = smooth(0, 5, pd), pk = (1 - smooth(0.2, 0.6, rk)) * (1 - smooth(0.1, 0.4, lk)) * smooth(4, -14, sd);   // ni digue ni chaussée : le sentier s'arrête à l'eau
   return h - 0.08 * (1 - smooth(0.3, 2.2, pd)) * pk;   // le chemin épouse le relief, à peine tassé
 }
-// La rivière naît au pied de la chaîne et rejoint la mer : son axe suit u (montagne → mer) en méandres.
+// ── Rivières : chacune naît près d'un sommet et descend jusqu'à la mer.
+// Une source par grande cellule de montagne (RV.S m) ; le cours suit la pente générale du continent vers la mer
+// (en évitant les crêtes), avec de l'inertie, puis des méandres. Sa surface descend le long du cours : elle ne
+// remonte jamais, épouse le terrain de loin (cascades et rapides en montagne) et finit au niveau de la mer.
+// Les cours qui n'atteignent pas la mer sont abandonnés. Index spatial par tronçon de 48 m.
 const river = { on: false, o: [0, 0] };
+const RV = { S: 900, maxL: 2600, step: 20, M: 64, G: 32, cells: new Map(), idx: new Map(), done: new Set(), list: [], pot: new Map() };
+function riverReset() { RV.cells.clear(); RV.idx.clear(); RV.done.clear(); RV.list.length = 0; RV.pot.clear(); }
 const lakeK = (x, z, mk) => smooth(-0.34, -0.5, fbm(x * 0.0042 + gOff.l[0], z * 0.0042 + gOff.l[1], 2)) * smooth(0.06, 0.22, continent(x, z)) * (1 - smooth(0.15, 0.45, mk));
-// rivières : lignes de niveau zéro d'un bruit à grande échelle ; elles naissent au pied des montagnes et s'élargissent vers la mer
-const riverN = (x, z) => { const wx = x + noise(x * 0.011 + 31, z * 0.011) * 22, wz = z + noise(x * 0.011, z * 0.011 - 47) * 22; return fbm(wx * 0.0021 + river.o[0], wz * 0.0021 + river.o[1], 2); };
+const riverPot0 = (x, z) => continent(x, z) + ridgeMaskRaw(x, z) * 0.22 + noise(x * 0.004 + river.o[0], z * 0.004 + river.o[1]) * 0.012;
+function riverPot(x, z) {   // potentiel lu sur une grille de 32 m mise en cache (le tracé repasse souvent aux mêmes endroits)
+  const G = RV.G, fx = x / G, fz = z / G, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+  if (RV.pot.size > 250000) RV.pot.clear();
+  const at = (a, b) => { const k = a * 73856093 ^ b * 19349663; let e = RV.pot.get(k); if (e === undefined || e[0] !== a || e[1] !== b) { e = [a, b, riverPot0(a * G, b * G)]; RV.pot.set(k, e); } return e[2]; };
+  return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+}
+function riverTrace(sx, sz) {   // cours d'eau qui naît dans la cellule (sx, sz), ou null
+  const r = mulberry32(hash3(sx, sz, 7331 + Math.round(river.o[0] * 13)));
+  if (r() > 0.85) return null;
+  let src = null;
+  for (let t = 0; t < 14; t++) {
+    const x = (sx + 0.1 + r() * 0.8) * RV.S, z = (sz + 0.1 + r() * 0.8) * RV.S;
+    if (ridgeMaskRaw(x, z) < 0.5) continue;
+    const h = heightRaw(x, z, true, true); if (!src || h > src.h) src = { x, z, h };
+  }
+  if (!src || src.h < 14) return null;
+  // tracé grossier : descente du potentiel avec inertie (on n'essaie que des caps à ±60° du précédent)
+  const ST = RV.step, P = [[src.x, src.z]];
+  let x = src.x, z = src.z, hx = 0, hz = 0, sea = false;
+  { const e = 20, gx = riverPot(x + e, z) - riverPot(x - e, z), gz = riverPot(x, z + e) - riverPot(x, z - e), g = Math.hypot(gx, gz) || 1; hx = -gx / g; hz = -gz / g; }
+  for (let i = 0; i * ST < RV.maxL; i++) {
+    let best = null;
+    for (let k = -3; k <= 3; k++) {
+      const a = k * 0.35, c = Math.cos(a), s = Math.sin(a), dx = hx * c - hz * s, dz = hx * s + hz * c;
+      const v = riverPot(x + dx * ST * 2, z + dz * ST * 2) + Math.abs(k) * 0.0012;
+      if (!best || v < best.v) best = { v, dx, dz };
+    }
+    hx = hx * 0.55 + best.dx * 0.45; hz = hz * 0.55 + best.dz * 0.45; const hl = Math.hypot(hx, hz); hx /= hl; hz /= hl;
+    x += hx * ST; z += hz * ST; P.push([x, z]);
+    if (continent(x, z) < -0.03) { sea = true; break; }
+  }
+  if (!sea || P.length < 20) return null;
+  // lissage (Chaikin) puis méandres : décalage latéral qui ondule, plus ample vers l'aval
+  let Q = P;
+  for (let it = 0; it < 2; it++) { const N = [Q[0]]; for (let i = 0; i < Q.length - 1; i++) { const [ax, az] = Q[i], [bx, bz] = Q[i + 1]; N.push([ax * 0.75 + bx * 0.25, az * 0.75 + bz * 0.25], [ax * 0.25 + bx * 0.75, az * 0.25 + bz * 0.75]); } N.push(Q[Q.length - 1]); Q = N; }
+  const pts = []; let L = 0;
+  for (let i = 0; i < Q.length; i++) {
+    if (i) L += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]);
+    const a = Q[Math.max(0, i - 1)], b = Q[Math.min(Q.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], tl = Math.hypot(tx, tz) || 1;
+    const amp = (6 + 22 * smooth(0, 2500, L)) * smooth(0, 120, L), off = noise(L * 0.0065 + sx * 7.1, sz * 3.3) * amp + noise(L * 0.021 + sz, sx) * amp * 0.25;
+    pts.push({ x: Q[i][0] - tz / tl * off, z: Q[i][1] + tx / tl * off });
+  }
+  // abscisses, largeur, surface de l'eau (jamais remontante, terrain - 0,6 m au plus, niveau de la mer au bout)
+  L = 0; let ws = 1e9;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i]; if (i) L += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.s = L;
+    if (i % 4 === 0 || i === pts.length - 1) p.ht = heightRaw(p.x, p.z, true, true);
+  }
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i]; let ht = p.ht; if (ht === undefined) { let a = i, b = i; while (pts[a].ht === undefined) a--; while (pts[b].ht === undefined) b++; ht = lerp(pts[a].ht, pts[b].ht, (i - a) / (b - a)); }
+    ws = Math.max(WL, Math.min(ws - 0.004 * (i ? p.s - pts[i - 1].s : 0), ht - 0.6)); p.ws = ws;
+    p.w = (0.9 + 3.1 * smooth(0, 3200, p.s)) * (0.85 + 0.3 * clamp(0.5 + noise(p.s * 0.01 + sx, sz)));
+  }
+  for (let k = 0; k < 3; k++) for (let i = 1; i < pts.length - 1; i++) pts[i].ws = Math.max(pts[i + 1].ws, Math.min(pts[i - 1].ws, (pts[i - 1].ws + pts[i].ws * 2 + pts[i + 1].ws) / 4));   // adoucit sans jamais remonter
+  for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; pts[i].sl = (a.ws - b.ws) / Math.max(1, b.s - a.s); }
+  return { id: sx + ',' + sz, pts, L };
+}
+function riverCellsNear(cx, cz) {   // s'assure que toutes les sources assez proches pour passer ici sont tracées et indexées
+  const k = cx + ',' + cz; if (RV.done.has(k)) return;
+  RV.done.add(k);
+  const x = cx * CHK + CHK / 2, z = cz * CHK + CHK / 2, R = Math.ceil(RV.maxL / RV.S);
+  const sx0 = Math.floor(x / RV.S), sz0 = Math.floor(z / RV.S);
+  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) riverCell(sx0 + i, sz0 + j);
+}
+function* riverWarm(cx, cz) {   // même chose, une cellule par étape (préparé à l'avance pendant la marche)
+  const x = cx * CHK + CHK / 2, z = cz * CHK + CHK / 2, R = Math.ceil(RV.maxL / RV.S), sx0 = Math.floor(x / RV.S), sz0 = Math.floor(z / RV.S);
+  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) if (!RV.cells.has((sx0 + i) + ',' + (sz0 + j))) { riverCell(sx0 + i, sz0 + j); yield; }
+}
+function riverCell(sx, sz) {
+  { const ck = sx + ',' + sz; if (RV.cells.has(ck)) return;
+    const rv = riverTrace(sx, sz); RV.cells.set(ck, rv); if (!rv) return;
+    RV.list.push(rv);
+    const P = rv.pts, M = RV.M;
+    for (let n = 1; n < P.length; n++) {
+      const a = P[n - 1], b = P[n];
+      for (let qx = Math.floor((Math.min(a.x, b.x) - M) / CHK); qx <= Math.floor((Math.max(a.x, b.x) + M) / CHK); qx++)
+        for (let qz = Math.floor((Math.min(a.z, b.z) - M) / CHK); qz <= Math.floor((Math.max(a.z, b.z) + M) / CHK); qz++) {
+          const key = qx + ',' + qz; let l = RV.idx.get(key); if (!l) RV.idx.set(key, l = []); l.push(rv, n);
+        }
+    }
+  }
+}
 function riverAt(x, z) {
   if (!river.on) return null;
-  const n = riverN(x, z); if (Math.abs(n) > 0.09) return null;
-  const gx = (riverN(x + 2, z) - n) / 2, gz = (riverN(x, z + 2) - n) / 2, g = Math.hypot(gx, gz) + 1e-5;
-  const c = continent(x, z), fade = smooth(-0.02, 0.06, c) * (1 - smooth(0.32, 0.65, ridgeMaskRaw(x, z)));
-  if (fade <= 0) return null;
-  return { d: Math.max(0, Math.abs(n) / g + noise(x * 0.16, z * 0.16) * 0.55), w: (1.2 + 2.3 * smooth(0.45, 0.04, c)) * (0.7 + 0.6 * clamp(0.5 + noise(x * 0.018 + 9, z * 0.018 - 4))), fade, side: n > 0 ? 1 : -1 };
+  const cx = Math.floor(x / CHK), cz = Math.floor(z / CHK); riverCellsNear(cx, cz);
+  const l = RV.idx.get(cx + ',' + cz); if (!l) return null;
+  let best = null, bd = 1e18;
+  for (let q = 0; q < l.length; q += 2) {
+    const P = l[q].pts, n = l[q + 1], a = P[n - 1], b = P[n], bx = b.x - a.x, bz = b.z - a.z, L2 = bx * bx + bz * bz || 1;
+    const t = clamp(((x - a.x) * bx + (z - a.z) * bz) / L2), dx = x - a.x - bx * t, dz = z - a.z - bz * t, d2 = dx * dx + dz * dz;
+    if (d2 < bd) { bd = d2; best = { a, b, t, bx, bz, cr: bx * (z - a.z) - bz * (x - a.x) }; }
+  }
+  if (!best || bd > RV.M * RV.M) return null;
+  const { a, b, t } = best, bl = Math.sqrt(best.bx * best.bx + best.bz * best.bz) || 1, s = lerp(a.s, b.s, t);
+  return { d: Math.max(0, Math.sqrt(bd) + noise(x * 0.16, z * 0.16) * 0.4), w: lerp(a.w, b.w, t), ws: lerp(a.ws, b.ws, t), sl: lerp(a.sl, b.sl, t),
+    fade: smooth(0, 90, s), side: best.cr > 0 ? 1 : -1, fx: best.bx / bl, fz: best.bz / bl, s };
 }
-// sens du courant : tangent à la rivière, orienté vers la mer (là où le continent s'abaisse)
-function riverFlow(x, z) {
-  const gx = riverN(x + 1, z) - riverN(x - 1, z), gz = riverN(x, z + 1) - riverN(x, z - 1), g = Math.hypot(gx, gz) + 1e-9;
-  let fx = -gz / g, fz = gx / g;
-  const cx = continent(x + 12, z) - continent(x - 12, z), cz = continent(x, z + 12) - continent(x, z - 12);
-  if (fx * cx + fz * cz > 0) { fx = -fx; fz = -fz; }
-  return [fx, fz];
-}
+function riverFlow(x, z) { const r = riverAt(x, z); return r ? [r.fx, r.fz] : [1, 0]; }
+// surface de l'eau sous (x, z) : rivière si on est dans son lit, sinon niveau de la mer
+// dans le lit d'une rivière de montagne (au-dessus du niveau de la mer) : ni arbres, ni herbes, ni rochers
+function riverBed(x, z, pad = 0.5) { const r = riverAt(x, z); return !!r && r.ws > WL + 0.03 && r.d < r.w + pad; }
+function waterY(x, z) { const r = riverAt(x, z); return r && r.d < r.w + 0.6 && r.ws > WL ? r.ws : WL; }
 const nearRiver = (x, z, pad = 3) => { const r = riverAt(x, z); return !!r && r.fade > 0.3 && r.d < r.w + pad; };
 let chalets = [];
 // côte : champ dont le zéro est le trait de côte (t > 0 : la mer) ; le bruit à moyenne échelle découpe des criques
@@ -382,9 +476,14 @@ function markDist(m, x, z) {
   }
   return Math.sqrt(d2);
 }
+// village : place pavée (disque de rayon V.r autour de V.x, V.z) et ruelles (segments [ax, az, bx, bz])
+function segDist(x, z, ax, az, bx, bz) { const ux = bx - ax, uz = bz - az, L2 = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / L2)); return Math.hypot(x - ax - ux * t, z - az - uz * t); }
+function laneDist(V, x, z) { let d = 1e9; for (const l of V.lanes) d = Math.min(d, segDist(x, z, l[0], l[1], l[2], l[3])); return d; }
 function markK(m, x, z) {   // 0 au cœur d'un élément remarquable, 1 au-delà
-  const dx = x - m.ox, dz = z - m.oz; if (dx * dx + dz * dz >= (m.cr + 4) ** 2) return 1;
-  return m.path ? smooth(m.pw, m.pw + 4, markDist(m, x, z)) : smooth(m.cr, m.cr + 4, Math.hypot(dx, dz));
+  let k = 1;
+  if (m.holes) for (const h of m.holes) { const d = Math.hypot(x - h.x, z - h.z); if (d < 5) k = Math.min(k, smooth(1.3, 5, d)); }   // avens d'une grotte
+  const dx = x - m.ox, dz = z - m.oz; if (dx * dx + dz * dz >= (m.cr + 4) ** 2) return k;
+  return Math.min(k, m.path ? smooth(m.pw, m.pw + 4, markDist(m, x, z)) : smooth(m.cr, m.cr + 4, Math.hypot(dx, dz)));
 }
 function chaletClear(x, z) { let k = 1; for (const c of chaletsAround(x, z)) k = Math.min(k, smooth(5.5, 10, Math.hypot(x - c.x, z - c.z))); return k; }
 function forestDensity(x, z, h = height(x, z)) {
@@ -392,6 +491,7 @@ function forestDensity(x, z, h = height(x, z)) {
   d *= smooth(6, 12, Math.hypot(x - clearing.x, z - clearing.y));
   if (!ASSETS) d *= chaletClear(x, z) * markClear(x, z);
   d *= smooth(1.6, 4.5, pathDist(x, z));
+  { const r = riverAt(x, z); if (r && r.ws > WL + 0.03) d *= smooth(r.w + 0.6, r.w + 3, r.d); }   // berges des rivières de montagne dégagées
   d *= Math.max(smooth(WL + 0.1, WL + 0.6, h), biomeW(x, z)[BI.mangrove] * smooth(WL - 0.7, WL - 0.25, h)) * Math.max(smooth(TREELINE + 1.2, TREELINE - 1.2, h), 0.14 * smooth(SNOWLINE - 1, SNOWLINE - 4, h));   // quelques arbres épars au-dessus   // limite des arbres en altitude
   return clamp(d);
 }
@@ -437,6 +537,9 @@ function* paintGround(cx, cz) {
   const pPA = new Float32Array(N * 3), pPB = new Float32Array(N * 3), pVis = new Float32Array(N);
   const dens = new Float32Array(N), dry = new Float32Array(N), hgt = new Float32Array(N), lit = new Float32Array(N), rock = new Float32Array(N), n1a = new Float32Array(N), wpin = new Float32Array(N), wbam = new Float32Array(N), wdes = new Float32Array(N), wsea = new Float32Array(N), wmt = new Float32Array(N), slope = new Float32Array(N), cT = new Float32Array(N), bchA = new Float32Array(N), posi = new Float32Array(N);
   const w = new Float32Array(NB);
+  // ruisseaux (sources, cascades) qui passent sur le tronçon : distance au lit, rapportée à la largeur de l'emprise
+  const streams = marksAround(x0 + CHK / 2, z0 + CHK / 2).filter(m => m.path && Math.hypot(m.ox - x0 - CHK / 2, m.oz - z0 - CHK / 2) < m.cr + CHK * 0.75);
+  const stw = streams.length ? new Float32Array(N).fill(9) : null;
   for (let j = 0; j < MR; j++) for (let i = 0; i < MR; i++) {
     const x = x0 + (i + 0.5) / MR * CHK, z = z0 + (j + 0.5) / MR * CHK, q = j * MR + i;
     biomeW(x, z, w);
@@ -454,6 +557,7 @@ function* paintGround(cx, cz) {
     const wsl = w[BI.littoral]; wsea[q] = wsl; cT[q] = wsl > 0.03 ? coastT(x, z) : -1; bchA[q] = beachiness(x, z); posi[q] = fbm(x * 0.07 + 300, z * 0.07 - 90, 3);
     const wr = wl + w[BI.maquis] * 0.7 + w[BI.steppe] * 0.45;
     rock[q] = (wr > 0.05 ? wr * smooth(0.0, 0.3, fbm(x * 0.08 + 500, z * 0.08, 3)) : 0) + (wsl > 0.05 ? smooth(0.0, -0.25, bchA[q]) * smooth(-0.3, -0.1, cT[q]) * smooth(0.0, -0.02, cT[q] - 0.02) * 0.9 : 0);
+    if (stw) for (const m of streams) { const dx = x - m.ox, dz = z - m.oz; if (dx * dx + dz * dz < (m.cr + 2) ** 2) stw[q] = Math.min(stw[q], markDist(m, x, z) / m.pw); }
     if (i === MR - 1 && j % 16 === 15) yield;
   }
   const MD = new Uint8ClampedArray(MR * MR * 4);
@@ -465,8 +569,9 @@ function* paintGround(cx, cz) {
   const scrA = C('#8e8c86'), scrB = C('#6c6b68'), snowA = C('#f4f6f8'), snowB = C('#dde4ee');
   const pebA = C('#b8b0a0'), pebB = C('#8c8578'), limA = C('#ddd6c4'), limB = C('#bdb5a2'), wrackC = C('#5a4632'), posA = C('#24413a'), posB = C('#2f5244');
   const sandA = C('#ecdcb0'), sandB = C('#dcc796'), sandW = C('#b59f72'), sandBed = C('#b8b48a'), needleG = C('#7a5c3a'), rockC = C('#8c8a7e'), wet = C('#33402c'), bed = C('#3c4a3a');
+  const mudS = C('#2a3020'), mossA = C('#3a6424'), mossB = C('#5a882c'), mossD = C('#2c4a22');
   const leafs = [C('#c8752e'), C('#9c4d22'), C('#e0a040'), C('#5a3420'), C('#b8862f')];
-  const chs = chaletsAround(x0 + CHK / 2, z0 + CHK / 2);
+  const chs = chaletsAround(x0 + CHK / 2, z0 + CHK / 2), vils = marksAround(x0 + CHK / 2, z0 + CHK / 2).filter(m => m.vil && Math.hypot(m.ox - x0 - CHK / 2, m.oz - z0 - CHK / 2) < m.cr + CHK);
   for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
     const x = x0 + (i + 0.5) / RES * CHK, z = z0 + (j + 0.5) / RES * CHK;
     const q = (j >> 1) * MR + (i >> 1), d = dens[q], h = hgt[q];
@@ -496,7 +601,13 @@ function* paintGround(cx, cz) {
     }
     const Rk = smooth(0.25, 0.55, rock[q] + n2 * 0.1);
     if (Rk > 0) col3 = mix3(col3, rockC, Rk * (0.85 + (fine - 0.5) * 0.2));
-    const L = smooth(0.26, 0.36, lit[q] + n2 * 0.08);
+    // bord des ruisseaux : terre détrempée sous l'eau, puis un liseré de mousse vive qui s'effiloche
+    const su = stw ? stw[q] + n2 * 0.12 + (fine - 0.5) * 0.06 : 9, wetS = stw ? smooth(1.15, 0.5, su) : 0;
+    if (wetS > 0) {
+      col3 = mix3(col3, mix3(mossD, mix3(mossA, mossB, clamp(0.5 + n2 * 1.2 + (fine - 0.5) * 0.5)), smooth(0.25, 0.7, su)), wetS * 0.9);
+      col3 = mix3(col3, mudS, smooth(0.42, 0.2, su) * 0.85);
+    }
+    const L = smooth(0.26, 0.36, lit[q] + n2 * 0.08) * (1 - wetS);
     if (L > 0) {
       const lt = clamp(0.5 + n2); let lc = fine < 0.35 ? leafs[(sr() * 5) | 0] : mix3(dA, dB, lt);
       if (wpin[q] > 0.05) lc = mix3(lc, mix3(needleG, dB, fine), smooth(0.1, 0.6, wpin[q]));
@@ -538,11 +649,21 @@ function* paintGround(cx, cz) {
     }
     for (const c of chs) {
       const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 400) continue;
-      const door = c.x - c.side * 3.2, pz = c.z;
-      const tx = clamp((x - door) / (pathX(pz) - door)), sd = Math.hypot(x - lerp(door, pathX(pz), tx), z - pz);
+      let sd;
+      if (c.vil) sd = segDist(x, z, c.vil[0], c.vil[1], c.vil[2], c.vil[3]);   // maison de village : ruelle de la porte à la place
+      else { const door = c.x - c.side * 3.2, pz = c.z, tx = clamp((x - door) / (pathX(pz) - door)); sd = Math.hypot(x - lerp(door, pathX(pz), tx), z - pz); }
       const yard = smooth(5.5, 3.2, Math.hypot(dx, dz) + n2 * 0.6), trail = smooth(0.9, 0.5, sd + n2 * 0.25);
       const k = Math.max(yard * 0.75, trail);
       if (k > 0) col3 = mix3(col3, mix3(pa, pb, clamp(0.5 + n2)), k);
+    }
+    for (const v of vils) {   // village : place pavée, ruelles de terre battue
+      const V = v.vil, dc = Math.hypot(x - V.x, z - V.z); if (dc > v.cr + 4) continue;
+      const lane = smooth(1.05, 0.6, laneDist(V, x, z) + n2 * 0.22), sq = smooth(V.r + 0.4, V.r - 0.6, dc + n2 * 0.5);
+      if (lane > 0) col3 = mix3(col3, mix3(pa, pb, clamp(0.5 + n2)), lane * 0.9);
+      if (sq > 0) {
+        const row = Math.floor(z * 3), cx = x * 3 + (row & 1) * 0.5, f = Math.min(Math.abs(cx - Math.round(cx)), Math.abs(z * 3 - row - 0.5) > 0.42 ? 0 : 1);   // pavés en quinconce
+        col3 = mix3(col3, mix3(mix3(gravel, pb, 0.3 + hash3(Math.round(cx), row, 5) / 4294967296 * 0.35), [110, 98, 80], smooth(0.1, 0.03, f) * 0.6), sq);
+      }
     }
     const gr = 1 + (fine - 0.5) * 0.12;
     if (fine > 0.9985 && P0 < 0.3 && Wt < 0.3) col3 = [235, 240, 215];
@@ -589,13 +710,15 @@ const U = { uTime: { value: 0 }, uCloud: { value: 0.3 }, uWind: { value: 1 },
   uBump: { value: 0.9 }, uNear: { value: new THREE.Vector4(0, 0, -1, 0) },
   tWDepth: { value: null }, uWO: { value: new THREE.Vector3(-170, -170, 340) }, uSky: { value: new THREE.Color() }, uPW: { value: new THREE.Vector4(0, 0, 0, 0) },
   // type d'eau (voir buildWaterDepth) : r = rivière, g/b = sens du courant, a = eau de marais
+  // reflets (voir 15b-reflets.js) : rendu miroir du monde au-dessus de l'eau
+  tRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 },
   tWKind: { value: Object.assign(new THREE.DataTexture(new Uint8Array([0, 128, 128, 0]), 1, 1), { needsUpdate: true }) },
   uPlayerS: { value: new THREE.Vector3(-999, -999, 0) }, uRevealR: { value: 30 }, uReveal: { value: 0.55 },
   // météo et saisons (voir 14b) : poids des saisons (printemps, été, automne, hiver), pluie, sol mouillé, neige au sol
   uSeasW: { value: new THREE.Vector4(0, 1, 0, 0) }, uRain: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uSnowB: { value: 0 } };
 
 const NOISE_GLSL = /* glsl */`
-float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }   // hachage sans sinus : stable loin de l'origine (le sinus d'un grand nombre donne des stries)
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
 float cloudMask(vec2 p){
@@ -610,7 +733,7 @@ vec3 tintL(vec3 tone, float L){ return tone * (L / dot(tone, LUMW)); }
 float seasK(){ return texture2D(tWDepth, (vWP.xz - uWO.xy) / uWO.z).a; }
 // ronds de pluie sur l'eau et dans les flaques
 float rainRings(vec2 p){
-  if (uRain <= 0.) return 0.; float r = 0.;
+  if (uRain <= 0.) return 0.; float r = 0.; p = mod(p, 512.);
   for (int k = 0; k < 2; k++) {
     vec2 q = p * 2.2 + float(k) * 17.3, c = floor(q), f = fract(q);
     float ph = fract(uTime * 1.3 + h21(c + float(k) * 3.1)); vec2 o = vec2(h21(c + 1.7), h21(c + 5.3)) * 0.6 + 0.2;
@@ -683,11 +806,11 @@ function patch(mat, opts = {}) {
     sh.uniforms.uSeasW = U.uSeasW; sh.uniforms.uRain = U.uRain; sh.uniforms.uWet = U.uWet; sh.uniforms.uSnow = U.uSnow; sh.uniforms.uSnowB = U.uSnowB;
     sh.uniforms.uTime = U.uTime; sh.uniforms.uCloud = U.uCloud; sh.uniforms.uWind = U.uWind;
     if (ground) { sh.uniforms.tMask = { value: ground.mask }; sh.uniforms.tDetail = { value: ground.detail }; sh.uniforms.uBump = U.uBump; sh.uniforms.uMO = { value: ground.mo }; }
-    if (water) { sh.uniforms.uPW = U.uPW; sh.uniforms.tWKind = U.tWKind; }
+    if (water) { sh.uniforms.uPW = U.uPW; sh.uniforms.tWKind = U.tWKind; sh.uniforms.tRefl = U.tRefl; sh.uniforms.uReflM = U.uReflM; sh.uniforms.uReflOn = U.uReflOn; }
     if (farHole) sh.uniforms.uNear = U.uNear;
     sh.uniforms.uPlayerS = U.uPlayerS; sh.uniforms.uRevealR = U.uRevealR; sh.uniforms.uReveal = U.uReveal;
-    sh.vertexShader = 'uniform float uTime;\nuniform float uWind;\nvarying vec3 vWP;\nvarying float vViewD;\nvarying vec2 vIP;\n' + sh.vertexShader
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (wind ? windGLSL(wind, flutter) : ''))
+    sh.vertexShader = 'uniform float uTime;\nuniform float uWind;\nvarying vec3 vWP;\nvarying float vViewD;\nvarying vec2 vIP;\n' + (water ? '#ifdef RIBBON\nattribute vec4 aRiv; varying vec4 vRiv; attribute vec2 aRivS; varying vec2 vRS;\n#endif\n' : '') + sh.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (wind ? windGLSL(wind, flutter) : '') + (water ? '\n#ifdef RIBBON\nvRiv = aRiv; vRS = aRivS;\n#endif\n' : ''))
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wpp = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
@@ -750,8 +873,22 @@ function patch(mat, opts = {}) {
             vec2 dh = vec2(gH(vWP.xz + dx) - h0, gH(vWP.xz + dy) - h0) * uBump * (1. + gM.r * 0.8);
             normal = gPerturb(-vViewPosition, normal, dh, faceDirection); }`);
     if (water) fs = fs
-      .replace('void main() {', `uniform vec4 uPW; uniform sampler2D tWKind;
-        float wDepth, kSea, kRiv, kMar; vec2 kFlow;
+      .replace('void main() {', `uniform vec4 uPW; uniform sampler2D tWKind, tRefl; uniform mat4 uReflM; uniform float uReflOn;
+        float wDepth, kSea, kRiv, kMar, kSpd = 1.; vec2 kFlow; vec3 reflC = vec3(0.); float reflK = 0., foamG = 0.;
+        vec2 wq0;   // position (ramenée près de 0) du fragment
+        #ifdef RIBBON
+        varying vec4 vRiv;   // ruban de rivière : sens du courant (xy), pente de la surface (z), profondeur (w)
+        varying vec2 vRS;    // abscisse le long du cours, écart à l'axe (m)
+        #endif
+        // coordonnées « le long / en travers » du courant autour du fragment (q : point voisin)
+        vec2 flowUV(vec2 q) {
+          vec2 pp = vec2(-kFlow.y, kFlow.x);
+          #ifdef RIBBON
+          vec2 dq = q - wq0; return vec2(vRS.x + dot(dq, kFlow), vRS.y + dot(dq, pp));
+          #else
+          return vec2(dot(q, kFlow), dot(q, pp));
+          #endif
+        }
         // hauteur des vagues selon le type d'eau : houle de la mer, risées du lac, courant de la rivière
         // + ronds concentriques autour du personnage quand il patauge
         float WH(vec2 q) {
@@ -760,21 +897,24 @@ function patch(mat, opts = {}) {
           float cat = vn(q*0.06 + uTime*0.03);   // risées : plaques de vent qui glissent sur le lac
           float h = mix(still * (0.25 + 0.75 * smoothstep(0.45, 0.75, cat)), still + swell, kSea);
           if (kRiv > 0.01) {   // courant : stries étirées dans le sens de l'écoulement, emportées vers l'aval
-            vec2 pp = vec2(-kFlow.y, kFlow.x), rq = vec2(dot(q, kFlow) * 0.7 - uTime * 2.2, dot(q, pp) * 2.4);
-            h = mix(h, vn(rq * 1.2) * 1.1 + vn(rq * 2.9 + 7.) * 0.5 + vn(rq * 6.1 - 3.) * 0.2, kRiv);
+            vec2 fu = flowUV(q), rq = vec2(fu.x * 0.3 - uTime * 0.95 * kSpd, fu.y * 0.95);   // motif assez large pour la résolution
+            h = mix(h, vn(rq) * 1.1 + vn(rq * 2. + 7.) * 0.45, kRiv);
           }
-          float d = length(q - uPW.xy);
+          float d = length(q - mod(uPW.xy, 512.));
           h += uPW.z * sin(d * 6. - uTime * 6.) * exp(-d * 0.9) * smoothstep(0., 0.6, d) * 2.5;
           return h;
         }
         void main() {
-          wDepth = texture2D(tWDepth, (vWP.xz - uWO.xy) / uWO.z).r * 9. - 0.5;
+          wDepth = texture2D(tWDepth, (vWP.xz - uWO.xy) / uWO.z).r * 9. - 0.5; wq0 = mod(vWP.xz, 512.);
           { vec4 wk = texture2D(tWKind, (vWP.xz - uWO.xy) / uWO.z); kSea = texture2D(tWDepth, (vWP.xz - uWO.xy) / uWO.z).g;
-            kRiv = wk.r * (1. - kSea); kMar = wk.a * (1. - kSea) * (1. - kRiv); kFlow = wk.gb * 2. - 1.; float fl = length(kFlow); kFlow = fl > 0.05 ? kFlow / fl : vec2(1., 0.); }`)
+            kRiv = wk.r * (1. - kSea); kMar = wk.a * (1. - kSea) * (1. - kRiv); kFlow = wk.gb * 2. - 1.; float fl = length(kFlow); kFlow = fl > 0.05 ? kFlow / fl : vec2(1., 0.); }
+          #ifdef RIBBON
+          kSea = 0.; kRiv = 1.; kMar = 0.; kFlow = normalize(vRiv.xy + vec2(1e-4, 0.)); wDepth = vRiv.w; kSpd = 1. + clamp(vRiv.z * 28., 0., 3.5);
+          #endif`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         { // couleur et transparence selon la profondeur, écume le long des rives
           float dd = smoothstep(0., 1.3, wDepth);
-          float seaK = texture2D(tWDepth, (vWP.xz - uWO.xy) / uWO.z).g;
+          float seaK = kSea;
           // eau douce : lac bleu-vert profond, rivière plus claire et trouble, marais tourbeux
           vec3 fresh = mix(vec3(0.1, 0.24, 0.21), vec3(0.02, 0.07, 0.11), dd);
           fresh = mix(fresh, mix(vec3(0.2, 0.31, 0.22), vec3(0.07, 0.17, 0.15), smoothstep(0., 1.6, wDepth)), kRiv);
@@ -782,9 +922,13 @@ function patch(mat, opts = {}) {
           diffuseColor.rgb = mix(fresh, mix(mix(vec3(0.05, 0.56, 0.58), vec3(0.02, 0.17, 0.36), smoothstep(0.3, 2.4, wDepth)), vec3(0.008, 0.06, 0.2), smoothstep(2.8, 6.5, wDepth)), seaK);   // bleu nuit au-dessus des fosses
           diffuseColor.a = mix(0.22 + seaK * 0.2, 0.9 - seaK * 0.05, smoothstep(0., 0.9 + seaK * 1.6, wDepth));
           float reefC = texture2D(tWDepth, (vWP.xz - uWO.xy) / uWO.z).b;   // eau claire et turquoise au-dessus des récifs
+          #ifdef RIBBON
+          reefC = 0.;
+          #endif
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.5, 0.52), reefC * 0.35);
           diffuseColor.a *= 1. - reefC * 0.5;
-          float fn = vn(vWP.xz * 2.2 + vec2(uTime * 0.25, -uTime * 0.2)) * 0.5 + vn(vWP.xz * 5.3 - uTime * 0.3) * 0.5;
+          vec2 wq = mod(vWP.xz, 512.);
+          float fn = vn(wq * 2.2 + vec2(uTime * 0.25, -uTime * 0.2)) * 0.5 + vn(wq * 5.3 - uTime * 0.3) * 0.5;
           float foam = smoothstep(0.12, 0.0, wDepth + (fn - 0.5) * 0.14) * smoothstep(-0.05, 0.02, wDepth);
           foam *= smoothstep(0.5, 0.62, fn + (0.12 - wDepth) * 1.2);
           // mer : rouleaux d'écume qui arrivent vers le rivage et s'y brisent
@@ -792,18 +936,18 @@ function patch(mat, opts = {}) {
           foam = max(foam, smoothstep(0.8, 0.97, br) * smoothstep(0.9, 0.2, wDepth) * smoothstep(-0.02, 0.06, wDepth) * smoothstep(0.35, 0.6, fn) * kSea);
           // rivière : flocons d'écume emportés par le courant, plus nombreux près des berges
           if (kRiv > 0.01) {
-            vec2 pp = vec2(-kFlow.y, kFlow.x), rq = vec2(dot(vWP.xz, kFlow) * 0.9 - uTime * 2.2, dot(vWP.xz, pp) * 3.);
-            float fl = vn(rq * 1.7) * 0.6 + vn(rq * 4.3 + 11.) * 0.4;
-            foam = max(foam, smoothstep(0.74 - smoothstep(1.2, 0.2, wDepth) * 0.1, 0.88, fl) * kRiv * 0.6);
+            vec2 fu = flowUV(wq), rq = vec2(fu.x * 0.38 - uTime * 1.2 * kSpd, fu.y * 1.2);
+            float fl = vn(rq * 1.2) * 0.65 + vn(rq * 2.3 + 11.) * 0.35;
+            foam = max(foam, smoothstep(0.74 - smoothstep(1.2, 0.2, wDepth) * 0.1 - (kSpd - 1.) * 0.12, 0.88 - (kSpd - 1.) * 0.06, fl) * kRiv * mix(0.6, 0.95, clamp(kSpd - 1., 0., 1.)));   // rapides : eau blanche
           }
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.9), foam * 0.85);
           diffuseColor.rgb = mix(diffuseColor.rgb, uSky * 0.8 + 0.1, rainRings(vWP.xz) * 0.3);   // gouttes de pluie
-          diffuseColor.a = max(diffuseColor.a, foam * 0.9);
+          diffuseColor.a = max(diffuseColor.a, foam * 0.9); foamG = foam;
           if (wDepth < -0.02) discard;
         }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { // petites vagues : normale dérivée d'un champ de hauteur animé
-        vec2 p = vWP.xz; float e = 0.12;
+        vec2 p = mod(vWP.xz, 512.); float e = 0.12;   // coordonnées ramenées près de 0 : loin de l'origine, le bruit perd en précision (stries parasites)
         float h0 = WH(p), hx = WH(p + vec2(e, 0.)), hz = WH(p + vec2(0., e));
         float ns = mix(mix(0.045, 0.09, kSea), 0.1, kRiv);   // lac presque lisse, mer agitée
         vec3 wn = normalize(vec3(-(hx - h0) / e * ns, 1., -(hz - h0) / e * ns));
@@ -811,8 +955,21 @@ function patch(mat, opts = {}) {
         // reflet du ciel (Fresnel) : un lac calme fait miroir
         float fres = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
         float still = (1. - kSea) * (1. - kRiv) * (1. - kMar * 0.6);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uSky * mix(0.45, 0.6, still), clamp(0.06 + still * 0.08 + fres * mix(0.5, 0.75, still), 0., mix(0.6, 0.78, still)) * smoothstep(0., 0.5, wDepth));
-      }`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSky * mix(0.45, 0.6, still), clamp(0.06 + still * 0.08 + fres * mix(0.5, 0.75, still), 0., mix(0.6, 0.78, still)) * smoothstep(0., 0.5, wDepth) * (1. - uReflOn * 0.75));
+        // reflet réel (arbres, rives, ciel du couchant) : miroir net sur un lac calme, brouillé par les vagues ailleurs
+        reflK = 0.;
+        #ifndef RIBBON
+        if (uReflOn > 0.) {
+          vec4 rc = uReflM * vec4(vWP.x, vWP.y, vWP.z, 1.);
+          vec2 ruv = rc.xy / rc.w + wn.xz * mix(0.1, 0.025, still);
+          reflC = texture2D(tRefl, clamp(ruv, 0.002, 0.998)).rgb;
+          reflK = uReflOn * clamp(mix(0.16 + fres * 0.45, 0.42 + fres * 0.5, still) * (1. - kRiv * 0.4), 0., 0.85) * smoothstep(0., 0.35, wDepth);
+          if (uReflOn > 1.5) reflK = 1.;   // débogage : miroir parfait
+        }
+        #endif
+      }`)
+      .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, reflC, reflK * (1. - foamG * 0.8));
+      #include <opaque_fragment>`);
     if (proc) fs = fs
       .replace('void main() {', `vec2 h22(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
         vec3 cellN(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 8., d2 = 8.; vec2 id = vec2(0.);
@@ -1849,6 +2006,8 @@ M.fernTree = patch(new THREE.MeshLambertMaterial({ map: fernTex, alphaTest: 0.5,
 M.fernTree.shadowSide = THREE.DoubleSide;
 M.needles = patch(new THREE.MeshLambertMaterial({ map: needleTex, alphaTest: ALPHA, side: THREE.DoubleSide, vertexColors: true }), { wind: 0.008, flutter: true, fakeNormal: true, reveal: true });
 M.water = patch(new THREE.MeshPhongMaterial({ color: 0x2a5a5c, specular: 0x5c5a52, shininess: 260, transparent: true, opacity: 1, depthWrite: false }), { water: true });
+M.riverW = patch(new THREE.MeshPhongMaterial({ color: 0x2a5a5c, specular: 0x5c5a52, shininess: 260, transparent: true, opacity: 1, depthWrite: false }), { water: true });   // rubans des rivières (au-dessus du niveau de la mer)
+M.riverW.defines = { RIBBON: '' };
 M.coral = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { weather: false });
 M.algae = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { wind: 0.09, fakeNormal: true, weather: false });
 M.leaves.shadowSide = M.bush.shadowSide = M.needles.shadowSide = M.willow.shadowSide = THREE.DoubleSide;
@@ -1872,7 +2031,7 @@ const key = (x, z) => gk(Math.floor(x / 4), Math.floor(z / 4));
 
 function instanced(geo, mat, items, { cast = true, receive = true, depth = null, chunk = CH } = {}) {
   if (!items.length) return;
-  if (!ASSETS) { const ix = items[0].x, iz = items[0].z, cs = chaletsAround(ix, iz); if (cs.length) items = items.filter(it => !cs.some(c => (it.x - c.x) ** 2 + (it.z - c.z) ** 2 < 15.2)); const ms = marksAround(ix, iz).filter(m => m.fr > 0); if (ms.length) items = items.filter(it => !ms.some(m => m.path ? markDist(m, it.x, it.z) < m.fr : (it.x - m.ox) ** 2 + (it.z - m.oz) ** 2 < m.fr * m.fr)); if (!items.length) return; }
+  if (!ASSETS) { const ix = items[0].x, iz = items[0].z, cs = chaletsAround(ix, iz); if (cs.length) items = items.filter(it => !cs.some(c => (it.x - c.x) ** 2 + (it.z - c.z) ** 2 < 15.2)); const ms = marksAround(ix, iz).filter(m => m.fr > 0); if (ms.length) items = items.filter(it => !ms.some(m => (m.holes && m.holes.some(h => Math.hypot(it.x - h.x, it.z - h.z) < 1.7)) || (m.vil ? Math.hypot(it.x - m.vil.x, it.z - m.vil.z) < m.vil.r + 0.3 || laneDist(m.vil, it.x, it.z) < 0.8 || m.vil.solid.some(([a, b, r]) => Math.hypot(it.x - a, it.z - b) < r) : m.path ? markDist(m, it.x, it.z) < m.fr : (it.x - m.ox) ** 2 + (it.z - m.oz) ** 2 < m.fr * m.fr))); items = items.filter(it => !riverBed(it.x, it.z, 0.2)); if (!items.length) return; }
   // regroupe par chunk pour profiter du frustum culling
   const byChunk = new Map();
   for (const it of items) {
@@ -1889,6 +2048,7 @@ function instanced(geo, mat, items, { cast = true, receive = true, depth = null,
       if (it.c) im.setColorAt(i, it.c);
     });
     im.castShadow = cast; im.receiveShadow = receive;
+    if (mat === M.grass || mat === M.flora || mat === M.dand || mat === M.mush) im.layers.set(1);   // herbes et fleurs : pas dans les reflets
     if (depth) im.customDepthMaterial = depth;
     im.computeBoundingSphere();
     world.add(im);
@@ -2070,8 +2230,8 @@ function cachedSites(kind, cx, cz, f) { const k = kind + ckey(cx, cz); let v = s
 function chaletSites(cx, cz) {
   return cachedSites('c', cx, cz, (cx, cz) => {
     const out = [], r = crng(cx, cz, 3), z0 = cz * CHK, x0 = cx * CHK;
-    if (r() > 0.32) return out;
-    for (let t = 0; t < 6 && !out.length; t++) {
+    const lone = r() <= 0.32;   // un chalet isolé au bord du sentier, une fois sur trois
+    for (let t = 0; t < 6 && lone && !out.length; t++) {
       const z = z0 + 6 + r() * (CHK - 12), side = r() < 0.5 ? -1 : 1, x = pathX(z) + side * (7 + r() * 3);
       if (x < x0 + 5 || x > x0 + CHK - 5) continue;
       const w = biomeW(x, z); if (nearRiver(x, z, 12) || w[BI.marais] > 0.25 || w[BI.desert] > 0.2 || w[BI.littoral] > 0.25 || w[BI.mangrove] > 0.15 || w[BI.bambou] > 0.4 || w[BI.tropic] > 0.4) continue;
@@ -2081,6 +2241,8 @@ function chaletSites(cx, cz) {
       if (marksAround(x, z).some(m => Math.hypot(x - m.ox, z - m.oz) < m.cr + 10)) continue;
       out.push({ x, z, y: hs.reduce((a, b) => a + b) / 5, ry: side * Math.PI / 2, side, vi: (r() * 3) | 0 });
     }
+    // maisons des villages (voir 12f-village.js) dont le centre tombe dans ce tronçon
+    for (const m of marksAround(x0 + CHK / 2, z0 + CHK / 2)) if (m.vil) for (const hs of m.vil.houses) if (Math.floor(hs.x / CHK) === cx && Math.floor(hs.z / CHK) === cz) out.push(hs);
     return out;
   });
 }
@@ -2117,6 +2279,7 @@ function* populateChunk(ch) {
   const tint = () => new THREE.Color(R(0.85, 1.12), R(0.9, 1.1), R(0.8, 1.05));
   const trees = [];
   const addTree = (kind, x, z, h, sMin, sMax, viF, ryF) => {
+    if (riverBed(x, z, 1.4)) return;
     const vi = Math.min(protos[kind].length - 1, ((viF ?? rnd()) * protos[kind].length) | 0), pr = protos[kind][vi], s = R(sMin, sMax);
     const t = { x, z, y: h, s, ry: ryF ?? R(0, 6.28), c: tint(), r: pr.r * s, ao: pr.ao * s, kind };
     place[kind][vi].push(t); trees.push(t);
@@ -2184,7 +2347,7 @@ function* populateChunk(ch) {
   // ── rochers, troncs, termitières, chalets, pont, barques
   stage(4);
   const addRockTo = (sets, protosR, x, z, s, vi, sink = 0.08) => {
-    const pr = protosR[vi], h = height(x, z); if (h < WL - 0.6 || markClear(x, z) < 0.6) return;
+    const pr = protosR[vi], h = height(x, z); if (h < WL - 0.6 || markClear(x, z) < 0.6 || (s > 0.6 && riverBed(x, z, 0.3))) return;
     if (s > 1.1 && pathDist(x, z) < 2.3 + s * pr.foot * 0.75) return;   // un gros rocher (qui bloque) ne mord jamais sur le sentier
     sets[vi].push({ x, z, y: h + pr.base * s - sink * s, s, ry: R(0, 6.28), rx: R(-0.08, 0.08), rz: R(-0.08, 0.08), c: new THREE.Color(R(.9, 1.06), R(.92, 1.05), R(.9, 1.04)) });
     if (s > 1.1 && h > WL - 0.3) addCollider(ch, x, z, s * pr.foot * 0.75);
@@ -2249,7 +2412,7 @@ function* populateChunk(ch) {
     registerHome(c, g, ch.key);   // murs, porte et meubles : voir homeBlocked
     yield; world = ch.group;
   }
-  buildBridgeIn(ch); yield;
+  buildBridgeIn(ch); buildRiverIn(ch); yield;
   stage(5);
   ch.signs = [];
   for (let gx = x0 + 2; gx < x0 + CHK && ch.signs.length < 2; gx += 2.5) for (let gz = z0 + 2; gz < z0 + CHK && ch.signs.length < 2; gz += 2.5) {
@@ -2501,7 +2664,7 @@ function initWorld(seed) {
   pathPh = [R(0, 6.28), R(0, 6.28)]; pathNodes.clear(); pathOff.clear();
   climOff = [R(-500, 500), R(-500, 500), R(-500, 500), R(-500, 500)];
   gOff.c = [R(-900, 900), R(-900, 900)]; gOff.r = [R(-900, 900), R(-900, 900)]; gOff.l = [R(-900, 900), R(-900, 900)];
-  river.on = !ASSETS; river.o = [R(-900, 900), R(-900, 900)];
+  river.on = !ASSETS; river.o = [R(-900, 900), R(-900, 900)]; riverReset();
   bCaches.clear(); hCaches.clear(); siteCache.clear(); markCache.clear(); markSeen.clear(); treeGrid.clear(); groundMeshes.length = 0; bridges.length = 0; boats.length = 0; smokes.length = 0;
   buildPrototypes(); bakeImpostors();
   // départ : sur le sentier, à terre, dans une forêt tempérée si possible, près de l'origine
@@ -2632,7 +2795,7 @@ function* buildWaterDepth(ox, oz) {
       const x = ox + i + 0.5, z = oz + j + 0.5, d = WL - height(x, z), k = (j * WWIN + i) * 4;
       kind[k + 1] = kind[k + 2] = 128;
       if (d > -1.5) {   // type d'eau : rivière (et sens du courant), marais
-        const r = riverAt(x, z), rk = r ? smooth(r.w + 3, r.w - 0.5, r.d) * smooth(0.2, 0.5, r.fade) : 0;
+        const r = riverAt(x, z), rk = r && r.ws < WL + 0.1 ? smooth(r.w + 3, r.w - 0.5, r.d) * smooth(0.2, 0.5, r.fade) : 0;   // en amont, le ruban de la rivière s'en charge
         if (rk > 0) { const [fx, fz] = riverFlow(x, z); kind[k] = rk * 255; kind[k + 1] = (fx * 0.5 + 0.5) * 255; kind[k + 2] = (fz * 0.5 + 0.5) * 255; }
         kind[k + 3] = smooth(0.2, 0.55, biomeW(x, z)[BI.marais] + biomeW(x, z)[BI.mangrove] * 0.6) * 255;
       }
@@ -2899,8 +3062,8 @@ function gwPrefetch(pcx, pcz, R) {   // anneaux autour du joueur, du plus proche
 }
 function* gwPaint(cx, cz) {
   const k = ckey(cx, cz), chalets = [];
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) chalets.push([ckey(cx + i, cz + j), chaletSites(cx + i, cz + j).map(c => ({ x: c.x, z: c.z, side: c.side }))]);
-  const marks = marksAround(cx * CHK + CHK / 2, cz * CHK + CHK / 2).map(m => ({ ox: m.ox, oz: m.oz, cr: m.cr, path: m.path, pw: m.pw }));
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) chalets.push([ckey(cx + i, cz + j), chaletSites(cx + i, cz + j).map(c => ({ x: c.x, z: c.z, side: c.side, vil: c.vil }))]);
+  const marks = marksAround(cx * CHK + CHK / 2, cz * CHK + CHK / 2).map(m => ({ ox: m.ox, oz: m.oz, cr: m.cr, path: m.path, pw: m.pw, holes: m.holes, vil: m.vil && { x: m.vil.x, z: m.vil.z, r: m.vil.r, lanes: m.vil.lanes } }));
   GW.paints.delete(k); GW.w.postMessage({ type: 'paint', gen: GW.gen, cx, cz, chalets, marks });
   const t0 = performance.now();
   while (!GW.paints.has(k)) { if (!GW.w || performance.now() - t0 > 8000) return yield* paintGround(cx, cz); yield GW_WAIT; }
@@ -2922,6 +3085,7 @@ setTimeout(() => { if (window.canopee) window.canopee.sw = SW; if (window.canope
 // morceau par image, pour que la génération du tronçon ne les trouve plus qu'en cache.
 const SW = { done: new Set(), job: null, R: 5 };   // = IMP.R : les imposteurs lointains ont besoin des arbres tirés
 function* siteWarm(cx, cz) {
+  for (const _ of riverWarm(cx, cz)) if (overBudget(1.5)) yield;   // rivières qui pourraient passer par ici : une source à la fois
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) while (!gwWantCaches(cx + i, cz + j)) { if (!GW.w) return; yield GW_WAIT; }
   for (let ki = 0; ki < MARKS.length; ki++) {
     const G = MARKS[ki].G, seen = new Set();
@@ -4042,15 +4206,15 @@ function buildBridgeIn(ch) {
     const r = riverAt(px, z); if (r && r.fade > 0.7 && r.d < best) { best = r.d; bz = z; }
   }
   if (best > 1) return;
-  const w = riverAt(pathX(bz), bz).w;
+  const rv0 = riverAt(pathX(bz), bz), w = rv0.w, wy = Math.max(WL, rv0.ws);   // surface de la rivière à cet endroit
   const dir = V(pathX(bz + 0.5) - pathX(bz - 0.5), 0, 1).normalize(), side = V(dir.z, 0, -dir.x), c = V(pathX(bz), 0, bz);
   // les deux culées doivent reposer sur la terre ferme ; sinon (rivière qui se jette dans un lac ou la mer) pas de pont : le passeur s'en charge
-  const landAt = sg => { for (let d = w; d <= w + 14; d += 0.5) { const q = c.clone().addScaledVector(dir, sg * d); if (height(q.x, q.z) > WL + 0.3) return d; } return null; };
+  const landAt = sg => { for (let d = w; d <= w + 14; d += 0.5) { const q = c.clone().addScaledVector(dir, sg * d); if (height(q.x, q.z) > wy + 0.3) return d; } return null; };
   const la = landAt(-1), lb = landAt(1); if (la === null || lb === null) return;
   const half = Math.max(la, lb, w + 1) + 1.5;
   const a = c.clone().addScaledVector(dir, -half), b = c.clone().addScaledVector(dir, half);
-  if (height(a.x, a.z) < WL + 0.2 || height(b.x, b.z) < WL + 0.2) return;
-  const ya = height(a.x, a.z), yb = height(b.x, b.z), top = Math.max(ya, yb, WL + 1.1) + 0.35;
+  if (height(a.x, a.z) < wy + 0.2 || height(b.x, b.z) < wy + 0.2) return;
+  const ya = height(a.x, a.z), yb = height(b.x, b.z), top = Math.max(ya, yb, wy + 1.1) + 0.35;
   const deckY = t => lerp(ya, yb, t) * (1 - Math.sin(Math.PI * t)) + top * Math.sin(Math.PI * t) + 0.08;
   const g = new THREE.Group(), plank = cMat('plank', '#9a7048', { proc: 'plank' }), beam = cMat('beam', '#6a4a30');
   const n = Math.round(half * 2 / 0.32), plankG = new THREE.BoxGeometry(2.2, 0.08, 0.28), postG = new THREE.BoxGeometry(0.1, 0.9, 0.1);
@@ -4069,10 +4233,37 @@ function buildBridgeIn(ch) {
   }
   for (const t of [0.3, 0.7]) {
     const p = a.clone().lerp(b, t);
-    for (const sg of [-1, 1]) { const q = p.clone().addScaledVector(side, sg * 0.8); const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, deckY(t) - WL + 1.5, 7), beam); pile.position.set(q.x, (deckY(t) + WL - 1.5) / 2, q.z); g.add(pile); }
+    for (const sg of [-1, 1]) { const q = p.clone().addScaledVector(side, sg * 0.8); const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, deckY(t) - wy + 1.5, 7), beam); pile.position.set(q.x, (deckY(t) + wy - 1.5) / 2, q.z); g.add(pile); }
   }
   ch.group.add(g);
   bridges.push({ a, b, dir, side, half, deckY, ck: ch.key });
+}
+// ── surface des rivières au-dessus du niveau de la mer : un ruban par portion de cours qui commence dans ce tronçon
+function buildRiverIn(ch) {
+  if (!river.on) return;
+  const x0 = ch.cx * CHK, z0 = ch.cz * CHK; riverAt(x0 + 1, z0 + 1);
+  const l = RV.idx.get(ch.cx + ',' + ch.cz); if (!l) return;
+  const pos = [], att = [], uv = [], idx = [], seen = new Set();
+  for (let q = 0; q < l.length; q += 2) {
+    const rv = l[q], n = l[q + 1], a = rv.pts[n - 1], b = rv.pts[n];
+    if (a.x < x0 || a.x >= x0 + CHK || a.z < z0 || a.z >= z0 + CHK || seen.has(rv.id + n)) continue;   // chaque segment une seule fois
+    seen.add(rv.id + n);
+    if (a.ws <= WL + 0.03 && b.ws <= WL + 0.03) continue;                                             // au niveau de la mer : le grand plan d'eau s'en charge
+    const P = rv.pts, SUB = 4;
+    for (let k = 0; k <= SUB; k++) {
+      const t = k / SUB, x = lerp(a.x, b.x, t), z = lerp(a.z, b.z, t), ws = Math.max(WL, lerp(a.ws, b.ws, t)), w = lerp(a.w, b.w, t) + 1.2, sl = lerp(a.sl, b.sl, t);
+      const p0 = P[Math.max(0, n - 2)], p1 = P[Math.min(P.length - 1, n + 1)], ux = lerp(b.x - p0.x, p1.x - a.x, t), uz = lerp(b.z - p0.z, p1.z - a.z, t), ul = Math.hypot(ux, uz) || 1, nx = -uz / ul, nz = ux / ul;
+      for (const sd of [-1, -0.5, 0, 0.5, 1]) {
+        const px = x + nx * w * sd, pz = z + nz * w * sd;
+        pos.push(px, ws + 0.02, pz); att.push(ux / ul, uz / ul, sl, ws - height(px, pz)); uv.push(lerp(a.s, b.s, t), w * sd);   // abscisse le long du cours, écart à l'axe
+      }
+      if (k) { const o = pos.length / 3 - 10; for (let c = 0; c < 4; c++) { const i0 = o + c, i1 = o + c + 1, j0 = o + 5 + c, j1 = o + 5 + c + 1; idx.push(i0, i1, j0, i1, j1, j0); } }
+    }
+  }
+  if (!idx.length) return;
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aRiv', new THREE.Float32BufferAttribute(att, 4)); geo.setAttribute('aRivS', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((v, i) => i % 3 === 1 ? 1 : 0), 3)); geo.setIndex(idx); geo.computeBoundingSphere();
+  const m = new THREE.Mesh(geo, M.riverW); m.receiveShadow = true; m.renderOrder = 2; ch.group.add(m);
 }
 function onBridgeOf(br, x, z) { const rx = x - br.a.x, rz = z - br.a.z, along = rx * br.dir.x + rz * br.dir.z; return along > -0.3 && along < br.half * 2 + 0.3 && Math.abs(rx * br.side.x + rz * br.side.z) < (br.hw ?? 1.0); }
 function onBridge(x, z) {   // hauteur du tablier si (x, z) est sur un pont
@@ -4846,7 +5037,8 @@ const MARKS = [
       if (traceBudget-- <= 0) return null;
       const P = traceStream(x, z, 22); if (P.length < 6) return null;
       const drop = P[0][2] - P[P.length - 1][2]; if (drop < 0.9) return null;
-      return { score: P.length * 0.15 + drop * 0.3 - (r.mx - r.mn), y: h, ry: 0, path: P, vi: pathDist(x, z) < 30 || rnd() < 0.3 ? 1 : 0 };
+      const cross = P.some((q, i) => i > 2 && pathDist(q[0], q[1]) < 1.0);   // un ruisseau qui coupe le sentier (gué) : plus attrayant
+      return { score: P.length * 0.15 + drop * 0.3 - (r.mx - r.mn) + (cross ? 2 : 0), y: h, ry: 0, path: P, vi: pathDist(x, z) < 30 || rnd() < 0.3 ? 1 : 0 };
     } },
   { id: 'cascade', name: 'Cascade', names: ['Chute d\u2019eau', 'Cascades'], G: 5, p: 0.9, tries: 140, traces: 14, nv: 2, sep: 40, cr: 6, fr: 0, find(x, z) {
       if (nearRiver(x, z, 8) || pathDist(x, z) < 4) return null;
@@ -4858,6 +5050,35 @@ const MARKS = [
       let mx = 0; for (let i = 1; i < P.length; i++) mx = Math.max(mx, P[i - 1][2] - P[i][2]);
       const drop = P[0][2] - P[P.length - 1][2]; if (drop < 3.5 || mx < 1.0) return null;
       return { score: drop + mx * 2, y: h, ry: 0, path: P, vi: mx > 1.9 ? 0 : 1 };
+    } },
+  // ── villages (voir 12f-village.js) : maisons autour d'une place, fontaine, lavoir, chapelle, ruelles
+  { id: 'village', name: 'Village', names: ['Hameau', 'Village'], G: 6, p: 0.8, tries: 160, nv: 2, sep: 45, cr: 38, fr: 1, find(x, z) {
+      x = pathX(z);                                                                                    // un village-rue : centré sur le sentier
+      for (let dz = -36; dz <= 36; dz += 12) if (nearRiver(pathX(z + dz), z + dz, 12)) return null;
+      const w = cwR(x, z); if (w[BI.desert] + w[BI.marais] + w[BI.littoral] + w[BI.mangrove] + w[BI.tropic] + w[BI.bambou] + w[BI.badlands] > 0.25 || w[BI.montagne] > 0.3) return null;
+      const h = hR(x, z); if (h < WL + 1.6 || h > TREELINE - 1) return null;
+      let flat = 0; for (let dz = -30; dz <= 30; dz += 10) for (const sg of [-1, 1]) { const hx = pathX(z + dz) + sg * 8.5, r = ring(hx, z + dz, 3.2, 8); if (r.mx - r.mn < 1.0 && r.mn > WL + 1) flat++; }
+      if (flat < 6) return null;
+      const open = w[BI.prairie] + w[BI.alpage] + w[BI.clairiere] + w[BI.foret] * 0.6 + w[BI.automne] * 0.6 + w[BI.lande] * 0.5;
+      return { score: flat * 0.3 + open, y: h, ry: 0, x };
+    } },
+  // ── roches (voir 12g-roches.js)
+  { id: 'grotte', name: 'Grotte', G: 6, p: 0.7, tries: 160, nv: 2, sep: 40, cr: 7.5, fr: 3.5, find(x, z) {
+      if (pathDist(x, z) < 5 || nearRiver(x, z, 8)) return null;
+      const w = cwR(x, z); if (w[BI.desert] + w[BI.littoral] + w[BI.marais] + w[BI.mangrove] + w[BI.tropic] > 0.3) return null;
+      const h = hR(x, z); if (h < WL + 2 || h > SNOWLINE) return null;
+      let up = null; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, rise = hR(x + Math.cos(a) * 4.5, z + Math.sin(a) * 4.5) - h; if (!up || rise > up.rise) up = { a, rise }; }
+      if (up.rise < 3.2) return null;                                                                  // une paroi juste derrière
+      const fx = -Math.cos(up.a), fz = -Math.sin(up.a), front = hR(x + fx * 3, z + fz * 3);
+      if (Math.abs(front - h) > 0.9) return null;                                                       // un replat devant l'entrée
+      return { score: up.rise - Math.abs(front - h), y: h, ry: Math.atan2(-fx, -fz) };
+    } },
+  { id: 'chaos', name: 'Chaos de blocs', G: 5, p: 0.6, tries: 120, nv: 2, sep: 35, cr: 8.5, fr: 6, find(x, z) {
+      if (pathDist(x, z) < 7 || nearRiver(x, z, 8)) return null;
+      const w = cwR(x, z), rocky = w[BI.montagne] + w[BI.lande] + w[BI.foret] * 0.6 + w[BI.pinede] * 0.7 + w[BI.taiga] * 0.7 + w[BI.alpage] * 0.6 + w[BI.automne] * 0.5; if (rocky < 0.5) return null;
+      const h = hR(x, z); if (h < WL + 1.5 || h > SNOWLINE - 0.5) return null;
+      const r = ring(x, z, 6, 10); if (r.mx - r.mn > 3.5) return null;
+      return { score: rocky + fbm(x * 0.01 + 7, z * 0.01, 2) - (r.mx - r.mn) * 0.2, y: r.mn + 0.1, vi: w[BI.montagne] > 0.4 ? 1 : 0 };
     } },
 ];
 const MI = Object.fromEntries(MARKS.map((m, i) => [m.id, i]));
@@ -4871,13 +5092,17 @@ function markSite(ki, sx, sz) {
     for (let t = 0; t < K.tries; t++) {
       const x = (sx + 0.2 + r() * 0.6) * span, z = (sz + 0.2 + r() * 0.6) * span;   // centre de la super-cellule : deux éléments du même type restent espacés
       if (Math.hypot(x - clearing.x, z - clearing.y) < 26) continue;
-      const s = K.find(x, z); if (s) cand.push(Object.assign(s, { x, z }));
+      const s = K.find(x, z); if (!s) continue;
+      if (s.x !== undefined && Math.floor(s.x / span) !== sx) continue;   // déplacé (villages : près du sentier) : il doit rester dans sa cellule
+      cand.push(Object.assign({ x, z }, s));
     }
     rnd = save;
   }
   cand.sort((a, b) => b.score - a.score);
   let site = null;
-  for (const c of cand.slice(0, 6)) if (!markConflict(c.x, c.z, ki, K.sep)) { site = c; break; }
+  // villages : pas deux à moins de 180 m (on ne regarde que les cellules « avant » celle-ci, pour ne jamais boucler)
+  const vilNear = (x, z) => K.id === 'village' && [[-1, -1], [0, -1], [1, -1], [-1, 0]].some(([i, j]) => { const v = markSite(ki, sx + i, sz + j); return v && Math.hypot(v.x - x, v.z - z) < 180; });
+  for (const c of cand.slice(0, K.id === 'village' ? 40 : 6)) if (!markConflict(c.x, c.z, ki, K.sep) && !vilNear(c.x, c.z)) { site = c; break; }
   if (site) {
     if (site.vi === undefined) site.vi = (r() * K.nv) | 0;
     site.kind = K.id; site.ki = ki; site.name = K.names?.[site.vi] ?? K.name; site.cr = K.cr; site.fr = K.fr; site.id = key;
@@ -4887,12 +5112,17 @@ function markSite(ki, sx, sz) {
     site.ox = site.x; site.oz = site.z;
     if (K.id === 'ponton') { site.ox = site.x + Math.sin(site.ry) * 1.5; site.oz = site.z + Math.cos(site.ry) * 1.5; }
     if (site.path) streamSite(site);   // sources et cascades : emprise le long du ruisseau
+    if (K.id === 'village') villageSite(site, r);
+    if (K.id === 'grotte') caveSite(site);   // le labyrinthe et ses avens
     if (K.id === 'phare') { site.ox = site.x + Math.cos(site.ry) * 1.4; site.oz = site.z - Math.sin(site.ry) * 1.4; }   // centre tour + maison
   }
   markCache.set(key, site); return site;
 }
+const SMALL_MARKS = new Set(['feu', 'tente', 'cairn', 'rucher']);   // s'effacent devant un village
 function markConflict(x, z, upto, sep) {   // distance minimale avec les types prioritaires (déjà placés)
+  const vil = MARKS[upto] && MARKS[upto].id === 'village';
   for (let ki = 0; ki < upto; ki++) {
+    if (vil && SMALL_MARKS.has(MARKS[ki].id)) continue;
     const S = MARKS[ki].G * CHK, R2 = sep + 14;
     for (let sx = Math.floor((x - R2) / S); sx <= Math.floor((x + R2) / S); sx++) for (let sz = Math.floor((z - R2) / S); sz <= Math.floor((z + R2) / S); sz++) {
       const s = markSite(ki, sx, sz); if (s && Math.hypot(s.x - x, s.z - z) < Math.max(sep, MARKS[ki].sep)) return true;
@@ -4905,6 +5135,12 @@ function marksInChunk(cx, cz) {
     if (ASSETS) return [];
     const out = [];
     MARKS.forEach((K, ki) => { const s = markSite(ki, Math.floor(cx / K.G), Math.floor(cz / K.G)); if (s && Math.floor(s.x / CHK) === cx && Math.floor(s.z / CHK) === cz) out.push(s); });
+    // feux, tentes, cairns et ruchers qui tombent dans un village n'y sont pas construits
+    if (out.some(m => SMALL_MARKS.has(m.kind))) {
+      const kv = MI.village, G = MARKS[kv].G, vs = [];
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const v = markSite(kv, Math.floor(cx / G) + i, Math.floor(cz / G) + j); if (v) vs.push(v); }
+      return out.filter(m => !SMALL_MARKS.has(m.kind) || !vs.some(v => Math.hypot(m.x - v.x, m.z - v.z) < v.cr + 6));
+    }
     return out;
   });
 }
@@ -4939,6 +5175,9 @@ function buildMark(m) {
   else if (m.kind === 'cordes') g = makeRopeBridge(m.vi, m.L, m.yB - m.y, m.L * 0.06);
   else if (m.kind === 'observatoire') g = makeObservatory(m.vi);
   else if (m.kind === 'source' || m.kind === 'cascade') g = makeStream(m);
+  else if (m.kind === 'village') g = makeVillage(m);
+  else if (m.kind === 'grotte') g = makeCave(m);
+  else if (m.kind === 'chaos') g = makeBoulders(m.vi);
   else g = makeTent(m.vi);
   rnd = save;
   g.position.set(m.x, m.y, m.z); g.rotation.y = m.ry; g.userData.mark = m;
@@ -5016,6 +5255,9 @@ function drawMarkIcon(g, kind, x, y, s = 1) {   // pictogrammes à l'encre sur l
   else if (kind === 'pise') P([[-4.5, 4], [4.5, 4], [4.5, -2], [0.5, -2], [0.5, -4.5], [-4.5, -4.5]]);
   else if (kind === 'pagode') { P([[-4.5, 0], [4.5, 0], [2, -2.5], [-2, -2.5]]); P([[-3.4, 4.5], [3.4, 4.5], [1.6, 1.5], [-1.6, 1.5]]); P([[-0.5, -2.5], [0.5, -2.5], [0, -6]]); }
   else if (kind === 'yourte') P([[-4.5, 4], [4.5, 4], [4.5, 0.5], [0, -3.5], [-4.5, 0.5]]);
+  else if (kind === 'grotte') { P([[-5, 4], [-4, -2], [0, -5], [4, -2], [5, 4]]); g.fillStyle = '#120e0c'; g.beginPath(); g.ellipse(0, 4, 2.4, 4, 0, Math.PI, 0); g.fill(); }
+  else if (kind === 'chaos') for (const [a, b, r] of [[-3, 1.5, 3], [2.5, 2, 2.4], [0, -2.5, 2.2]]) { g.beginPath(); g.arc(a, b, r, 0, 7); g.stroke(); g.fill(); }
+  else if (kind === 'village') { for (const [a, b] of [[-4.5, 1], [3.5, 2], [-1, -3]]) P([[a - 2, b + 2.5], [a + 2, b + 2.5], [a + 2, b], [a, b - 2], [a - 2, b]]); g.fillStyle = '#fff8ec'; g.fillRect(4.2, -6, 1, 3); }
   else if (kind === 'source') { g.fillStyle = '#4a86b8'; P([[0, -5.5], [3.4, 0.5], [2.4, 3.6], [0, 4.8], [-2.4, 3.6], [-3.4, 0.5]]); }
   else if (kind === 'cascade') { P([[-5, -5], [-1.4, -5], [-1.4, 4.5], [-5, 4.5]]); g.fillStyle = '#4a86b8'; P([[-1.4, -5], [2.2, -5], [2.2, 2], [4.8, 4.5], [-1.4, 4.5]]); }
   else if (kind === 'feu') { g.fillStyle = '#e07a2e'; P([[0, -6], [3.6, 1], [2, 4.5], [-2, 4.5], [-3.6, 1]]); g.fillStyle = '#ffd07a'; g.beginPath(); g.arc(0, 2, 1.6, 0, 7); g.fill(); }
@@ -5290,9 +5532,9 @@ const moteMat = new THREE.PointsMaterial({ size: 1, sizeAttenuation: false, vert
 const motes = new THREE.Points(moteGeo, moteMat); motes.frustumCulled = false;
 scene.add(motes);
 function updateMotes(t, p) {
-  const n = Math.round(MOTES * p.motes.amount * 0.45); moteGeo.setDrawRange(0, n);
-  moteMat.size = p.motes.size * Math.max(1, Math.round(1.6 / p.pixel)); moteMat.color.set(p.motes.color);
   const fire = p.motes.kind === 'fireflies';
+  const n = Math.min(MOTES, Math.round(MOTES * p.motes.amount * 0.45 * (fire && !ASSETS ? NIGHT.ff : 1))); moteGeo.setDrawRange(0, n);   // lucioles : surtout l'été
+  moteMat.size = p.motes.size * Math.max(1, Math.round(1.6 / p.pixel)) * (fire ? 1.6 : 1); moteMat.color.set(p.motes.color);
   for (let i = 0; i < n; i++) {
     const s = moteSeed.subarray(i * 4, i * 4 + 4);
     const bx = (s[0] - 0.5) * 44, bz = (s[1] - 0.5) * 34;
@@ -6293,6 +6535,22 @@ function makeStream(m) {
     stoneAt(k, rnd() < 0.5 ? 'round' : 'slab', true, S[i][0] - ox, hs[i] - oy - s * 0.5, S[i][1] - oz, s * 1.3, s, s * 1.1, R(-0.3, 0.3), R(0, 6.28), R(-0.3, 0.3));
     for (const sd of [-1, 1]) { const a = S[Math.max(0, i - 1)], b = S[Math.min(N - 1, i + 1)], tl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = S[i][0] - (b[1] - a[1]) / tl * sd * HW[i] * 1.9, z = S[i][1] + (b[0] - a[0]) / tl * sd * HW[i] * 1.9, s2 = R(0.6, 1.0); stoneAt(k, 'round', true, x - ox, hR(x, z) - oy - s2 * 0.3, z - oz, s2, s2 * R(0.9, 1.4), s2, 0, R(0, 6.28)); }
   }
+  // le sentier croise le ruisseau : pierres de gué (ruisseau étroit) ou passerelle de planches (cascades)
+  { let bi = -1, bd = 2.2; for (let i = 1; i < N - 1; i++) { const d = pathDist(S[i][0], S[i][1]); if (d < bd && steep[i] < 0.75) { bd = d; bi = i; } }
+    if (bi > 0) {
+      const z0 = S[bi][1], px = pathX(z0), tdx = pathX(z0 + 0.5) - pathX(z0 - 0.5), tl = Math.hypot(tdx, 1), dx = tdx / tl, dz = 1 / tl, cx = px, cz = z0, hw = HW[bi];
+      const wide = cas || hw > 0.5;
+      if (!wide) for (let o = -hw - 0.15; o <= hw + 0.2; o += 0.42) {
+        const x = cx + dx * o + R(-0.06, 0.06), z = cz + dz * o + R(-0.06, 0.06), s = R(0.2, 0.26);
+        stoneAt(k, 'round', false, x - ox, ys[bi] + 0.02 - oy - s * 0.45, z - oz, s, s * 0.55, s * 1.1, 0, R(0, 6.28));
+      }
+      else {
+        const L = hw * 2 + 1.6, ry = Math.atan2(dx, dz), y = Math.max(hR(cx - dx * L / 2, cz - dz * L / 2), hR(cx + dx * L / 2, cz + dz * L / 2), ys[bi] + 0.25) + 0.06, wood = cMat('plank', '#9a7048', { proc: 'plank' }), beam = cMat('beam', '#6a4a30');
+        for (const sd of [-0.28, 0, 0.28]) k.box(wood, 0.26, 0.07, L, cx + dz * sd - ox, y - oy, cz - dx * sd - oz, ry);
+        for (const e of [-1, 1]) k.box(beam, 1.0, 0.16, 0.18, cx + dx * e * (L / 2 - 0.3) - ox, y - 0.11 - oy, cz + dz * e * (L / 2 - 0.3) - oz, ry);
+      }
+    }
+  }
   // fontaine : une stèle de pierre, un tuyau qui verse dans une auge, et le ruisseau qui en déborde
   let spout = null;
   if (m.kind === 'source' && m.vi === 1) {
@@ -6346,6 +6604,385 @@ setTimeout(() => { if (window.canopee) Object.assign(window.canopee, {
   streams: () => [...markCache.values()].filter(m => m && m.path),
   msite: (id, sx, sz) => { const t0 = performance.now(), s = markSite(MI[id], sx, sz); return [performance.now() - t0, !!s]; },
 }); }, 0);
+// ════════════════════════════════════════════════════════════════════
+//  Villages : quelques maisons (les vrais chalets, avec leurs intérieurs) en couronne autour d'une place
+//  pavée, une fontaine au milieu, un lavoir, une petite chapelle, et des ruelles de terre battue qui
+//  relient chaque porte à la place et la place au sentier. Le tracé est calculé une fois pour toutes
+//  (villageSite) ; les maisons sont ajoutées aux chalets du tronçon (chaletSites), la place et les
+//  ruelles sont peintes sur le sol (paintGround, aussi dans le Worker).
+// ════════════════════════════════════════════════════════════════════
+function villageSite(m, r) {
+  // village-rue : des maisons de part et d'autre du sentier, portes sur le chemin ; au milieu, une petite place
+  // pavée en bord de chemin (fontaine, lavoir) et, en face, la chapelle
+  const z = m.z, x = pathX(z), sg0 = r() < 0.5 ? -1 : 1;
+  const tdir = zz => { const dx = pathX(zz + 0.5) - pathX(zz - 0.5); return Math.atan2(dx, 1); };   // cap du sentier
+  const side = (zz, sg, d) => { const a = tdir(zz); return [pathX(zz) + Math.cos(a) * sg * d, zz - Math.sin(a) * sg * d]; };
+  const facing = (px, pz, tx, tz) => Math.atan2(-(tx - px), -(tz - pz));   // la porte (côté -z local) regarde le sentier
+  const [sqx, sqz] = side(z, sg0, 4.2), [chx, chz] = side(z, -sg0, 12.5), [lvx, lvz] = side(z + 8, sg0, 7);
+  const lanes = [], houses = [], solid = [[sqx, sqz, 1.8], [chx, chz, 4.8], [lvx, lvz, 2.4]];
+  { const [dx, dz] = side(z, -sg0, 12.5 - 5), [tx, tz] = side(z, -sg0, 1); lanes.push([dx, dz, tx, tz]); }    // parvis de la chapelle
+  { const [tx, tz] = side(z + 8, sg0, 1); lanes.push([lvx, lvz, tx, tz]); }
+  for (let dz = -36; dz <= 36; dz += 11) for (const sg of [-1, 1]) {
+    if (Math.abs(dz) < 9 && (sg === -sg0 || dz > -4)) continue;                                         // la place et la chapelle
+    const zz = z + dz + (r() - 0.5) * 3, d = 8 + r() * 1.5, [hx, hz] = side(zz, sg, d);
+    const rg = ring(hx, hz, 3.3, 10); if (rg.mx - rg.mn > 1.0 || rg.mn < WL + 1 || nearRiver(hx, hz, 8) || r() < 0.2) continue;
+    const [tx, tz] = side(zz, sg, 0.8), ux = (tx - hx) / d, uz = (tz - hz) / d, dx = hx + ux * 3.2, ddz = hz + uz * 3.2;
+    houses.push({ x: hx, z: hz, y: rg.avg, ry: facing(hx, hz, tx, tz), side: 0, vi: (r() * 3) | 0, vil: [dx, ddz, tx, tz] });
+    lanes.push([dx, ddz, tx, tz]); solid.push([hx, hz, 3.6]);
+  }
+  m.vil = { x: sqx, z: sqz, r: 3.6, lanes, houses, solid, fountain: { x: sqx, z: sqz }, chapel: { x: chx, z: chz, y: hR(chx, chz), ry: facing(chx, chz, ...side(z, -sg0, 1)) }, lavoir: { x: lvx, z: lvz, y: hR(lvx, lvz), ry: facing(lvx, lvz, ...side(z + 8, sg0, 1)) } };
+  m.cr = 38; m.fr = 1; m.name = houses.length >= 5 ? 'Village' : 'Hameau';
+}
+
+// petite nappe d'eau (bassin de fontaine ou de lavoir) au matériau des ruisseaux
+function poolMesh(pts, cx, cz, y) {
+  const pos = [cx, y, cz], aw = [0, 0, 0, 0.15], ap = [1], idx = [];
+  pts.forEach(([px, pz], i) => { pos.push(px, y, pz); aw.push(1, 1, 0, 0); ap.push(1); idx.push(0, 1 + i, 1 + (i + 1) % pts.length); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(aw, 4)); g.setAttribute('aPool', new THREE.Float32BufferAttribute(ap, 1)); g.setIndex(idx);
+  const me = new THREE.Mesh(g, streamMat()); me.renderOrder = 3; return me;
+}
+function jetMesh(ax, ay, az, bx, by, bz, w = 0.03) {   // filet d'eau qui retombe en arc
+  const sp = [], sw = [], si = [], n = 8, tx = bx - ax, tz = bz - az, tl = Math.hypot(tx, tz) || 1, nx = -tz / tl, nz = tx / tl;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, x = lerp(ax, bx, t), z = lerp(az, bz, t), y = lerp(ay, by, t * t) + Math.sin(t * Math.PI) * 0.12;
+    for (const sd of [-1, 1]) { sp.push(x + nx * w * sd, y, z + nz * w * sd); sw.push(sd, t * 0.6, 1, 0.3); }
+    if (i) { const q = (i - 1) * 2; si.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(sw, 4)); g.setAttribute('aPool', new THREE.Float32BufferAttribute(new Float32Array(sp.length / 3), 1)); g.setIndex(si);
+  const me = new THREE.Mesh(g, streamMat()); me.renderOrder = 3; return me;
+}
+function makeVillage(m) {
+  const g = new THREE.Group(), V = m.vil, stone = cMat('stone', '#a49c8c', { proc: 'stone' }), roofM = cMat('shingles', '#5a4434', { proc: 'shingles' });
+  const wood = cMat('beam', '#6a4a30'), dark = cMat('plank', '#5e4128', { proc: 'plank' }), white = cMat('chapelW', '#ece4d2'), slate = cMat('slate', '#4c4f58');
+  // fontaine : vasque octogonale, colonne, quatre filets d'eau
+  { const k = Kit(), F = V.fountain, fx = F.x - m.x, fz = F.z - m.z, y0 = hR(F.x, F.z) - m.y;
+    k.cyl(stone, 1.45, 1.45, 0.55, fx, y0 + 0.2, fz, 8); k.cyl(stone, 0.28, 0.24, 1.6, fx, y0 + 0.8, fz, 8); k.cyl(stone, 0.45, 0.3, 0.18, fx, y0 + 1.62, fz, 8);
+    k.build(g);
+    const P = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * 6.283; P.push([fx + Math.cos(a) * 1.22, fz + Math.sin(a) * 1.22]); }
+    g.add(poolMesh(P, fx, fz, y0 + 0.4));
+    for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283; g.add(jetMesh(fx + Math.cos(a) * 0.3, y0 + 1.5, fz + Math.sin(a) * 0.3, fx + Math.cos(a) * 0.95, y0 + 0.42, fz + Math.sin(a) * 0.95)); }
+  }
+  // lavoir : bassin de pierre sous un toit à deux pans sur quatre poteaux
+  { const L = V.lavoir, sub = new THREE.Group(), k = Kit(); sub.position.set(L.x - m.x, L.y - m.y, L.z - m.z); sub.rotation.y = L.ry;
+    k.box(stone, 3.4, 0.5, 1.8, 0, 0.15, 0); k.box(stone, 3.6, 0.12, 0.3, 0, 0.45, -1.0);   // margelle inclinée (pierre à laver)
+    for (const [a, b] of [[-1.9, -1.2], [1.9, -1.2], [-1.9, 1.2], [1.9, 1.2]]) k.box(wood, 0.16, 2.3, 0.16, a, 1.15, b);
+    for (const sg of [-1, 1]) k.box(roofM, 4.6, 0.1, 1.75, 0, 2.62, sg * 0.72, 0, sg * 0.5);
+    k.box(wood, 4.3, 0.12, 0.12, 0, 2.95, 0);
+    k.build(sub);
+    sub.add(poolMesh([[-1.5, -0.7], [1.5, -0.7], [1.5, 0.7], [-1.5, 0.7]], 0, 0, 0.36));
+    sub.add(jetMesh(1.75, 0.75, 0.2, 1.3, 0.38, 0.2, 0.025));
+    g.add(sub);
+  }
+  // chapelle : nef chaulée, toit d'ardoise, clocher carré à flèche, porte côté place, oculus
+  { const C = V.chapel, sub = new THREE.Group(), k = Kit(), W = 5, D = 7.5, H = 4; sub.position.set(C.x - m.x, C.y - m.y - 0.2, C.z - m.z); sub.rotation.y = C.ry;
+    k.box(stone, W + 0.4, 0.8, D + 0.4, 0, 0.1, 0);
+    k.box(white, W, H, D, 0, 0.5 + H / 2, 0);
+    for (const sg of [-1, 1]) k.box(slate, W * 0.66, 0.14, D + 0.6, sg * W * 0.26, 0.5 + H + W * 0.23, 0, 0, 0, -sg * 0.72);
+    { const geo = new THREE.BufferGeometry(), hw = W / 2 + 0.05, y0 = 0.5 + H, y1 = y0 + W * 0.45;   // pignons
+      const v = []; for (const zz of [-D / 2 - 0.01, D / 2 + 0.01]) v.push(-hw, y0, zz, hw, y0, zz, 0, y1, zz);
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex([0, 1, 2, 5, 4, 3]); geo.computeVertexNormals(); k.put(white, geo); }
+    k.box(dark, 1.3, 2.3, 0.12, 0, 0.5 + 1.15, -D / 2 - 0.05);                                   // porte (côté place)
+    k.box(stone, 1.6, 0.2, 0.2, 0, 0.5 + 2.4, -D / 2 - 0.08);
+    k.cyl(dark, 0.42, 0.42, 0.08, 0, 0.5 + H + 0.75, -D / 2 - 0.04, 12, Math.PI / 2);         // oculus
+    for (const zz of [-1.6, 1.6]) for (const sg of [-1, 1]) k.box(dark, 0.08, 1.4, 0.6, sg * (W / 2 + 0.02), 0.5 + 2.4, zz);   // fenêtres
+    const tz = D / 2 + 1.0, TH = 8.5;                                                             // clocher à l'arrière
+    k.box(stone, 2.5, TH, 2.5, 0, TH / 2, tz);
+    for (const [a, b] of [[0, -1.27], [0, 1.27]]) k.box(dark, 0.7, 1.1, 0.08, a, TH - 1.4, tz + b);
+    for (const [a, b] of [[-1.27, 0], [1.27, 0]]) k.box(dark, 0.08, 1.1, 0.7, a, TH - 1.4, tz + b);
+    k.cyl(slate, 1.85, 0.02, 3.6, 0, TH + 1.8, tz, 4, 0, Math.PI / 4);
+    k.box(dark, 0.06, 0.9, 0.06, 0, TH + 3.9, tz); k.box(dark, 0.5, 0.06, 0.06, 0, TH + 4.05, tz);   // croix
+    k.build(sub); g.add(sub);
+  }
+  g.userData.anim = () => updateStreamLight();
+  const rel = ([a, b, r]) => [a - m.x, b - m.z, r];
+  g.userData.cols = [rel([V.fountain.x, V.fountain.z, 1.5]), rel([V.lavoir.x, V.lavoir.z, 1.9]), rel([V.chapel.x, V.chapel.z, 3.6]),
+    rel([V.chapel.x + Math.sin(V.chapel.ry) * 4.8, V.chapel.z + Math.cos(V.chapel.ry) * 4.8, 1.6])];
+  return g;
+}
+// ════════════════════════════════════════════════════════════════════
+//  Roches : entrées de grotte au pied des falaises, chaos de blocs.
+//  Placement : voir les entrées « grotte » et « chaos » de MARKS (12-elements-remarquables.js).
+//  Repère local : -z regarde vers l'extérieur (l'aval pour une grotte).
+// ════════════════════════════════════════════════════════════════════
+function makeCave(m) {
+  const vi = m.vi || 0, g = new THREE.Group(), k = Kit(), W = R(2.6, 3.6), H = R(2.2, 3);
+  // la bouche : un trou noir en demi-ellipse, un peu enfoncé, et un sol sombre qui s'y enfonce
+  const dark = new THREE.MeshBasicMaterial({ color: 0x0b0908, fog: true });
+  const mouth = new THREE.Mesh(new THREE.CircleGeometry(1, 20, 0, Math.PI), dark); mouth.scale.set(W / 2, H, 1); mouth.position.set(0, -0.15, 0.25); mouth.rotation.y = Math.PI; g.add(mouth);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.9, 2.2).rotateX(-Math.PI / 2), dark); floor.position.set(0, 0.02, 1.2); g.add(floor);
+  // l'arche de rochers qui encadre l'entrée, et un éboulis devant
+  const n = 9;
+  for (let i = 0; i <= n; i++) {
+    const a = i / n * Math.PI, x = Math.cos(a) * (W / 2 + 0.5), y = Math.sin(a) * (H + 0.4) - 0.3, s = R(0.75, 1.15) * (i === 0 || i === n ? 1.4 : 1);
+    stoneAt(k, rnd() < 0.5 ? 'round' : 'slab', true, x, y - s * 0.4, R(-0.1, 0.4), s * 1.2, s, s * 1.1, R(-0.3, 0.3), R(0, 6.28), R(-0.3, 0.3));
+  }
+  for (let i = 0; i < 5; i++) { const s = R(1.2, 1.9); stoneAt(k, 'round', true, R(-W, W), H * R(0.6, 1.1), R(0.8, 2.4), s * 1.3, s, s, 0, R(0, 6.28)); }   // masse rocheuse au-dessus
+  for (let i = 0; i < 9; i++) { const s = R(0.15, 0.45); stoneAt(k, 'round', false, R(-W * 0.8, W * 0.8), -0.1, R(-2.6, -0.4), s, s * 0.7, s, 0, R(0, 6.28)); }
+  if (vi === 1) for (let i = 0; i < 6; i++) k.cyl(M.rock, 0.07, 0.005, R(0.3, 0.7), R(-W * 0.35, W * 0.35), H * R(0.75, 0.95) - 0.3, 0.35, 5, Math.PI);   // stalactites visibles à l'entrée
+  // avens : un trou sombre cerclé de pierres moussues, là où une galerie remonte à la surface (repère local de la grotte)
+  const c = Math.cos(m.ry || 0), s = Math.sin(m.ry || 0);
+  for (const h of m.holes || []) {
+    const dx = h.x - m.x, dz = h.z - m.z, lx = dx * c - dz * s, lz = dx * s + dz * c, ly = hR(h.x, h.z) - m.y;
+    const hg = new THREE.CircleGeometry(0.9, 18).rotateX(-Math.PI / 2), hp = hg.attributes.position;   // le trou épouse la pente
+    for (let i = 0; i < hp.count; i++) { const x = lx + hp.getX(i), z = lz + hp.getZ(i); hp.setXYZ(i, x, hR(m.x + x * c + z * s, m.z - x * s + z * c) - m.y + 0.05, z); }
+    g.add(new THREE.Mesh(hg, dark));
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + R(-0.2, 0.2), d = R(0.95, 1.25), x = lx + Math.cos(a) * d, z = lz + Math.sin(a) * d, q = R(0.22, 0.45); stoneAt(k, 'round', true, x, hR(h.x + (x - lx) * c + (z - lz) * s, h.z - (x - lx) * s + (z - lz) * c) - m.y - q * 0.35, z, q, q * 0.75, q, 0, R(0, 6.28)); }
+  }
+  k.build(g);
+  g.userData.cols = [[-W / 2 - 0.6, 0.2, 0.9], [W / 2 + 0.6, 0.2, 0.9], [0, 1.6, 1.4]];
+  return g;
+}
+function makeBoulders(vi = 0) {
+  const g = new THREE.Group(), k = Kit(), cols = [], n = 12 + (rnd() * 8 | 0), placed = [];
+  for (let i = 0; i < n; i++) {
+    const big = i < 5, s = big ? R(1.5, 2.4) : R(0.6, 1.3), a = R(0, 6.28), d = big ? R(0, 4.5) : R(2, 7.5), x = Math.cos(a) * d, z = Math.sin(a) * d;
+    const under = placed.find(p => Math.hypot(p.x - x, p.z - z) < p.s * 0.8 && !big);   // quelques blocs posés sur les gros
+    const y = under ? under.s * 1.3 : -s * 0.3;
+    stoneAt(k, vi === 1 && rnd() < 0.5 ? 'slab' : 'round', rnd() < 0.6, x, y, z, s * R(1, 1.3), s * R(0.75, 1), s * R(0.9, 1.2), R(-0.3, 0.3), R(0, 6.28), R(-0.3, 0.3));
+    placed.push({ x, z, s }); if (s > 0.9 && !under) cols.push([x, z, s * 0.9]);
+  }
+  k.build(g); g.userData.cols = cols; return g;
+}
+// ════════════════════════════════════════════════════════════════════
+//  Intérieur des grottes : un labyrinthe souterrain propre à chaque grotte, construit en hauteur (Y0)
+//  pendant que le monde du dehors est masqué. Les coordonnées x, z du dessous sont celles du dehors :
+//  une galerie qui remonte à la surface débouche dehors juste au-dessus, par un aven (trou dans le sol).
+//  On entre et on sort par la bouche de la grotte ou par n'importe lequel de ses avens.
+//  Salles et galeries sinueuses (champ de distance), embranchements, boucles, culs-de-sac ; parois en
+//  pente rocheuse à strates (relief lissé, sans plafond pour la vue de dessus) ; sol qui descend ;
+//  colonnes, stalagmites, éboulis, cristaux et champignons luminescents, vasque, peintures rupestres.
+// ════════════════════════════════════════════════════════════════════
+const CAVE = { active: false, m: null, g: null, L: null, saved: null, cool: 0, fade: null, Y0: 400 };
+
+function caveLayout(m) {
+  if (m.cv) return m.cv;
+  const r = mulberry32(hash3(Math.round(m.x * 7), Math.round(m.z * 7), 4242 + worldSeed)), Rr = (a, b) => a + (b - a) * r();
+  const ex = m.x, ez = m.z, ix = Math.sin(m.ry), iz = Math.cos(m.ry);   // vers l'intérieur : +z local
+  const n0 = { x: ex + ix * 3.2, z: ez + iz * 3.2, r: 2.4, hx: ix, hz: iz, deg: 0 }, nodes = [n0], edges = [];
+  const N = 13 + (r() * 7 | 0);
+  for (let i = 0, tries = 0; nodes.length < N && tries < N * 8; tries++) {
+    const pool = nodes.filter(n => n.deg < 3), par = r() < 0.55 ? nodes[nodes.length - 1] : pool[(r() * pool.length) | 0] || n0;
+    const a = Rr(-1.35, 1.35), c = Math.cos(a), s = Math.sin(a), hx = par.hx * c - par.hz * s, hz = par.hx * s + par.hz * c;
+    const big = r() < 0.32, nr = big ? Rr(3.6, 6.4) : Rr(1.5, 2.5), len = Rr(7, 12) + nr * 0.6;
+    const x = par.x + hx * len, z = par.z + hz * len;
+    if (Math.hypot(x - ex, z - ez) > 62 || Math.hypot(x - ex, z - ez) < 4) continue;
+    if (nodes.some(n => n !== par && Math.hypot(n.x - x, n.z - z) < n.r + nr + 2.5)) continue;
+    const n = { x, z, r: nr, hx, hz, deg: 1 }; par.deg++; nodes.push(n); edges.push({ a: par, b: n, w: Rr(1.05, 1.5) }); i++;
+  }
+  for (let i = 1; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {   // quelques boucles
+    const A = nodes[i], B = nodes[j], d = Math.hypot(A.x - B.x, A.z - B.z);
+    if (d < 13 && r() < 0.28 && !edges.some(e => (e.a === A && e.b === B) || (e.a === B && e.b === A))) { edges.push({ a: A, b: B, w: Rr(1.0, 1.3) }); A.deg++; B.deg++; }
+  }
+  // galeries sinueuses : chaque arête devient une petite polyligne qui serpente
+  const segs = [{ ax: ex - ix * 0.6, az: ez - iz * 0.6, bx: n0.x, bz: n0.z, w: 1.4 }];
+  for (const e of edges) {
+    const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, L = Math.hypot(dx, dz), px = -dz / L, pz = dx / L, o = r() * 100;
+    let qx = e.a.x, qz = e.a.z;
+    for (let k = 1; k <= 5; k++) {
+      const t = k / 5, wob = k < 5 ? noise(o + t * 2.3, 7) * Math.min(2.4, L * 0.16) : 0, x = e.a.x + dx * t + px * wob, z = e.a.z + dz * t + pz * wob;
+      segs.push({ ax: qx, az: qz, bx: x, bz: z, w: e.w * (0.92 + 0.2 * noise(o + t * 3.1, 2)) }); qx = x; qz = z;
+    }
+  }
+  let far = nodes[1] || n0, fd = 0; for (const n of nodes) { const d = Math.hypot(n.x - ex, n.z - ez); if (d > fd && n.r > 2.5) { fd = d; far = n; } }
+  const big = nodes.slice(1).filter(n => n !== far && n.r > 3).sort((a, b) => b.r - a.r);
+  const L = { ex, ez, ix, iz, nodes, edges, segs, far, pool: big[0] || null, crystals: [far, big[1] || big[0]].filter(Boolean), r, Rr };
+  L.sdf = (x, z) => {
+    let d = 1e9;
+    for (const n of nodes) d = Math.min(d, Math.hypot(x - n.x, z - n.z) - n.r * (1 + 0.22 * noise(x * 0.23 + n.x, z * 0.23)));
+    for (const s of segs) d = Math.min(d, segDist(x, z, s.ax, s.az, s.bx, s.bz) - s.w);
+    return d + noise(x * 0.4 + 7, z * 0.4) * 0.2;
+  };
+  // sorties : des culs-de-sac proches de la surface, là où le dehors s'y prête (terre ferme, pente douce)
+  L.holes = [];
+  // d'abord les culs-de-sac, puis les petites salles ; la plus lointaine d'abord
+  const cand = nodes.slice(1).sort((a, b) => (a.deg === 1 ? 0 : 1) - (b.deg === 1 ? 0 : 1) || (a.r > 3) - (b.r > 3) || Math.hypot(b.x - ex, b.z - ez) - Math.hypot(a.x - ex, a.z - ez));
+  if (!m.noHoles) for (const n of cand) {
+    if (L.holes.length >= 2) break;
+    const dm = Math.hypot(n.x - ex, n.z - ez); if (dm < 14 || dm > 44) continue;
+    const h = hR(n.x, n.z), rg = ring(n.x, n.z, 2.2, 8);
+    if (h < WL + 0.8 || rg.mx - rg.mn > 2.6 || nearRiver(n.x, n.z, 4) || pathDist(n.x, n.z) < 2 || L.holes.some(q => Math.hypot(q.x - n.x, q.z - n.z) < 12)) continue;
+    L.holes.push({ x: n.x, z: n.z, dx: n.hx, dz: n.hz, y: rg.avg, node: n }); n.hole = true;
+  }
+  L.floor = (x, z) => {
+    let y = CAVE.Y0 - Math.hypot(x - ex, z - ez) * 0.055 + fbm(x * 0.15 + 3, z * 0.15, 2) * 0.3;
+    if (L.pool) { const d = Math.hypot(x - L.pool.x, z - L.pool.z), pr = L.pool.r * 0.55; y -= smooth(pr + 0.6, pr * 0.4, d) * 0.9; }
+    for (const h of L.holes) y += smooth(4.5, 0.5, Math.hypot(x - h.x, z - h.z)) * 1.4;   // la galerie remonte vers l'aven
+    return y;
+  };
+  L.wallH = (x, z) => 2.7 + noise(x * 0.35, z * 0.35 + 11) * 0.9;
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const n of nodes) { x0 = Math.min(x0, n.x - n.r * 1.3); x1 = Math.max(x1, n.x + n.r * 1.3); z0 = Math.min(z0, n.z - n.r * 1.3); z1 = Math.max(z1, n.z + n.r * 1.3); }
+  for (const s of segs) { x0 = Math.min(x0, s.ax - 3, s.bx - 3); x1 = Math.max(x1, s.ax + 3, s.bx + 3); z0 = Math.min(z0, s.az - 3, s.bz - 3); z1 = Math.max(z1, s.az + 3, s.bz + 3); }
+  L.box = [x0 - 3, z0 - 3, x1 + 3, z1 + 3];
+  // points de passage vers le dehors : la bouche, puis chaque aven
+  L.exits = [{ x: ex + ix * 0.5, z: ez + iz * 0.5, out: { x: ex - ix * 2.6, z: ez - iz * 2.6, dx: -ix, dz: -iz }, hole: -1 }];
+  L.holes.forEach((h, i) => L.exits.push({ x: h.x, z: h.z, out: { x: h.x + h.dx * 2.2, z: h.z + h.dz * 2.2, dx: h.dx, dz: h.dz }, hole: i }));
+  return m.cv = L;
+}
+function caveSite(m) {   // au placement : les avens (pour l'emprise au sol et le décor du dehors)
+  const L = caveLayout(m); m.holes = L.holes.map(h => ({ x: h.x, z: h.z, dx: h.dx, dz: h.dz, y: h.y }));
+}
+
+function paintingTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+  const ochre = ['#a8432a', '#8a3a22', '#c0703a', '#2a1c16'];
+  const beast = (x, y, s, col) => {
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 3 * s; g.lineCap = 'round';
+    g.beginPath(); g.ellipse(x, y, 22 * s, 11 * s, -0.05, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(x + 18 * s, y - 4 * s); g.lineTo(x + 32 * s, y - 10 * s); g.stroke();
+    g.beginPath(); g.ellipse(x + 34 * s, y - 10 * s, 5 * s, 4 * s, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(x + 33 * s, y - 14 * s); g.quadraticCurveTo(x + 30 * s, y - 26 * s, x + 22 * s, y - 24 * s); g.stroke();
+    for (const lx of [-14, -8, 10, 16]) { g.beginPath(); g.moveTo(x + lx * s, y + 8 * s); g.lineTo(x + (lx + 1) * s, y + 22 * s); g.stroke(); }
+  };
+  beast(60, 60, 1.1, ochre[0]); beast(160, 50, 0.8, ochre[3]); beast(190, 92, 0.7, ochre[1]);
+  for (let i = 0; i < 6; i++) {
+    const x = 20 + i * 40 + (i % 2) * 8, y = 104 - (i % 3) * 6;
+    g.fillStyle = 'rgba(168,67,42,0.55)'; g.beginPath(); g.ellipse(x, y, 7, 9, 0, 0, 7); g.fill();
+    for (let f = 0; f < 5; f++) { const a = -2.3 + f * 0.42; g.beginPath(); g.ellipse(x + Math.cos(a) * 11, y + Math.sin(a) * 12, 1.8, 4.5, a + 1.57, 0, 7); g.fill(); }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function buildCave(m) {
+  const L = caveLayout(m), g = new THREE.Group(), [bx0, bz0, bx1, bz1] = L.box, S = 0.5;
+  const nx = Math.ceil((bx1 - bx0) / S) + 1, nz = Math.ceil((bz1 - bz0) / S) + 1;
+  // relief lissé : sol au fond des galeries, pente rocheuse jusqu'au dessus de la roche
+  const sd = new Float32Array(nx * nz), pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), c3 = new THREE.Color(), cA = new THREE.Color('#8a8072'), cB = new THREE.Color('#62594f'), cF = new THREE.Color('#7b7266'), cG = new THREE.Color('#5c544b'), cT = new THREE.Color('#34302b'), cW = new THREE.Color('#4a4a44');
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = bx0 + i * S, z = bz0 + j * S, d = L.sdf(x, z), q = j * nx + i, fl = L.floor(x, z), wk = smooth(-0.2, 0.75, d);
+    sd[q] = d;
+    const y = fl + L.wallH(x, z) * wk + (wk > 0.05 && wk < 0.95 ? noise(x * 1.3, z * 1.3 + fl) * 0.18 : 0);
+    pos[q * 3] = x; pos[q * 3 + 1] = y; pos[q * 3 + 2] = z;
+    // couleurs : sol de gravier, paroi à strates, coulées sombres et humides, dessus de la roche
+    const strata = 0.5 + 0.5 * Math.sin((y - CAVE.Y0) * 6.5 + noise(x * 0.2, z * 0.2) * 2.2);
+    if (wk < 0.08) c3.copy(cF).lerp(cG, clamp(0.5 + noise(x * 0.9, z * 0.9) * 0.9));
+    else if (wk < 0.96) { c3.copy(cA).lerp(cB, strata); c3.lerp(cW, smooth(0.15, 0.6, noise(x * 0.5 + 40, z * 0.15)) * 0.6 * (1 - wk)); }
+    else c3.copy(cT);
+    col[q * 3] = c3.r; col[q * 3 + 1] = c3.g; col[q * 3 + 2] = c3.b;
+  }
+  const idx = [];
+  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+    if (Math.min(sd[a], sd[b], sd[c], sd[d]) > 3.2) continue;   // la roche lointaine n'est pas dessinée
+    idx.push(a, c, b, b, c, d);
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); mesh.receiveShadow = true; g.add(mesh);
+  // décor
+  const k = Kit(), save = rnd; rnd = L.r;
+  const glow = (hex, i = 1.6) => new THREE.MeshLambertMaterial({ color: hex, emissive: hex, emissiveIntensity: i });
+  const inside = (n, f, lim = -0.8) => { for (let t = 0; t < 24; t++) { const a = R(0, 6.28), d = R(0, n.r * f), x = n.x + Math.cos(a) * d, z = n.z + Math.sin(a) * d; if (L.sdf(x, z) < lim) return [x, z]; } return null; };
+  const byWall = n => { for (let t = 0; t < 30; t++) { const a = R(0, 6.28), d = R(n.r * 0.5, n.r * 1.25), x = n.x + Math.cos(a) * d, z = n.z + Math.sin(a) * d, s = L.sdf(x, z); if (s < -0.15 && s > -0.75) return [x, z]; } return null; };
+  const pillar = cMat('caveCol', '#8a8072', { proc: 'stone' });
+  for (const n of L.nodes.slice(1)) {
+    const isPool = L.pool === n;
+    if (n.r > 3 && !isPool) for (let q = 0; q < 1 + (rnd() * 2 | 0); q++) {   // colonnes : stalagmite et stalactite soudées
+      const p = inside(n, 0.7, -1.4); if (!p) continue; const y0 = L.floor(p[0], p[1]), H = L.wallH(p[0], p[1]) + 0.3, rr = R(0.22, 0.4);
+      k.cyl(pillar, rr * 1.8, rr * 0.75, H * 0.5, p[0], y0 + H * 0.25, p[1], 8); k.cyl(pillar, rr * 0.75, rr * 1.7, H * 0.5, p[0], y0 + H * 0.75, p[1], 8);
+    }
+    for (let q = 0; q < 3 + (rnd() * 5 | 0); q++) { const p = inside(n, 0.85); if (!p || (isPool && Math.hypot(p[0] - n.x, p[1] - n.z) < n.r * 0.75)) continue; const h = R(0.3, 1.5); k.cyl(pillar, h * 0.24, 0.02, h, p[0], L.floor(p[0], p[1]) + h / 2 - 0.05, p[1], 7); }
+    for (let q = 0; q < 7; q++) { const p = byWall(n); if (!p) continue; const s = R(0.18, 0.55); stoneAt(k, rnd() < 0.5 ? 'round' : 'slab', rnd() < 0.3, p[0], L.floor(p[0], p[1]) - s * 0.3, p[1], s, s * 0.65, s, R(-0.3, 0.3), R(0, 6.28), R(-0.3, 0.3)); }
+  }
+  for (const s of L.segs) if (rnd() < 0.35) { const t = R(0.2, 0.8), x = lerp(s.ax, s.bx, t), z = lerp(s.az, s.bz, t), q = R(0.12, 0.3); if (L.sdf(x, z) < -0.3) stoneAt(k, 'round', false, x + R(-0.4, 0.4), L.floor(x, z) - q * 0.3, z + R(-0.4, 0.4), q, q * 0.6, q, 0, R(0, 6.28)); }   // éboulis dans les galeries
+  const lights = [];
+  const crysM = [glow('#6fd8ff', 2.2), glow('#c48cff', 2.2)];
+  L.crystals.forEach((n, ci) => {
+    for (let q = 0; q < 5; q++) { const p = byWall(n) || inside(n, 0.8); if (!p) continue;
+      for (let e = 0; e < 4; e++) { const h = R(0.35, 1.1), geoC = new THREE.OctahedronGeometry(1, 0); geoC.scale(0.16, h, 0.16); k.put(crysM[ci % 2], geoC, p[0] + R(-0.3, 0.3), L.floor(p[0], p[1]) + h * 0.6, p[1] + R(-0.3, 0.3), R(-0.4, 0.4), R(0, 6.28), R(-0.4, 0.4)); } }
+    const lt = new THREE.PointLight(ci % 2 ? 0xb07cff : 0x5cc8ff, 14, n.r * 2.6, 1.4); lt.position.set(n.x, L.floor(n.x, n.z) + 1.6, n.z); g.add(lt); lights.push(lt);
+  });
+  const mush = glow('#7dffb0', 1.8);
+  for (const n of L.nodes) for (let q = 0; q < (n.r > 3 ? 4 : 1); q++) { const p = byWall(n); if (!p) continue; for (let e = 0; e < 3; e++) { const x = p[0] + R(-0.25, 0.25), z = p[1] + R(-0.25, 0.25), y = L.floor(x, z); k.cyl(M.rock, 0.015, 0.015, 0.1, x, y + 0.05, z, 4); k.put(mush, new THREE.SphereGeometry(0.06, 6, 3, 0, 6.28, 0, 1.6), x, y + 0.1, z); } }
+  k.build(g, false);
+  if (L.pool) {   // vasque : nappe d'eau calme
+    const n = L.pool, pr = n.r * 0.55, P = []; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; P.push([n.x + Math.cos(a) * pr, n.z + Math.sin(a) * pr]); }
+    g.add(poolMesh(P, n.x, n.z, L.floor(n.x + pr, n.z) - 0.12));
+    const lt = new THREE.PointLight(0x4fb0c8, 8, pr * 3, 1.4); lt.position.set(n.x, L.floor(n.x, n.z) + 2.4, n.z); g.add(lt); lights.push(lt);
+  }
+  { // peintures rupestres sur la paroi de la salle du fond
+    const n = L.far; let best = null; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.283; let d = 0; while (d < n.r * 2 && L.sdf(n.x + Math.cos(a) * d, n.z + Math.sin(a) * d) < -0.1) d += 0.2; if (!best || d < best.d) best = { a, d }; }
+    const wx = n.x + Math.cos(best.a) * best.d, wz = n.z + Math.sin(best.a) * best.d, y = L.floor(wx, wz);
+    const pm = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshLambertMaterial({ map: paintingTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    pm.position.set(wx, y + 1.3, wz); pm.rotation.y = Math.atan2(-Math.cos(best.a), -Math.sin(best.a)); pm.rotation.x = -0.25; g.add(pm); L.paint = [wx, wz];
+  }
+  // la lumière du jour à chaque sortie : c'est par là qu'on ressort
+  for (const e of L.exits) {
+    const sh = new THREE.Mesh(new THREE.CircleGeometry(e.hole < 0 ? 1.3 : 1.0, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0.5, depthWrite: false }));
+    sh.position.set(e.x, L.floor(e.x, e.z) + 0.04, e.z); g.add(sh);
+    const lt = new THREE.PointLight(0xffe6b0, e.hole < 0 ? 4 : 6, 9, 1.5); lt.position.set(e.x, L.floor(e.x, e.z) + 3, e.z); g.add(lt); lights.push(lt);
+    if (e.hole >= 0) { const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 4, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); beam.position.set(e.x, L.floor(e.x, e.z) + 2, e.z); g.add(beam); }   // puits de lumière de l'aven
+  }
+  rnd = save;
+  return { g, L };
+}
+
+// ── entrée et sortie
+function caveFadeEl() {
+  if (CAVE.fade) return CAVE.fade;
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:50';
+  document.body.appendChild(d); return CAVE.fade = d;
+}
+function caveSwap(fn) { const f = caveFadeEl(); f.style.opacity = '1'; CAVE.busy = true; setTimeout(() => { fn(); setTimeout(() => { f.style.opacity = '0'; CAVE.busy = false; }, 120); }, 380); }
+function enterCave(m, hole = -1) {
+  caveSwap(() => {
+    const { g, L } = buildCave(m); scene.add(g);
+    const keep = new Set([player, hemi, sun, sun.target, g, homeLight]);
+    CAVE.saved = { vis: scene.children.filter(o => !keep.has(o)).map(o => [o, o.visible]), stroll, cam: [camDistT, camPitchT], hFn: hAssetsFn };
+    for (const [o] of CAVE.saved.vis) o.visible = false;
+    if (stroll) setStroll(false);
+    endActivity(); moveTo = null;
+    CAVE.active = true; CAVE.m = m; CAVE.g = g; CAVE.L = L; CAVE.cool = 1.2;
+    hAssetsFn = (x, z) => L.floor(x, z);
+    let sx, sz, fx, fz;
+    if (hole < 0) { sx = L.nodes[0].x - L.ix * 0.8; sz = L.nodes[0].z - L.iz * 0.8; fx = L.ix; fz = L.iz; }
+    else { const h = L.holes[hole]; sx = h.x - h.dx * 2.2; sz = h.z - h.dz * 2.2; fx = -h.dx; fz = -h.dz; }   // on descend de l'aven dans sa galerie
+    player.position.set(sx, L.floor(sx, sz), sz); player.userData.gy = player.position.y; player.rotation.y = Math.atan2(-fx, -fz);
+    camTarget.copy(player.position); camDistT = Math.min(camDistT, 20); camPitchT = Math.max(camPitchT, 1.18);
+  });
+}
+function exitCave(e) {
+  const S = CAVE.saved;
+  caveSwap(() => {
+    scene.remove(CAVE.g); CAVE.g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    for (const [o, v] of S.vis) o.visible = v;
+    hAssetsFn = S.hFn; CAVE.active = false; CAVE.cool = 1.5;
+    const o = e.out;
+    player.position.set(o.x, height(o.x, o.z), o.z); player.userData.gy = player.position.y; player.rotation.y = Math.atan2(-o.dx, -o.dz);
+    camTarget.copy(player.position); [camDistT, camPitchT] = S.cam; moveTo = null;
+    if (S.stroll) setStroll(true);
+    CAVE.m = CAVE.g = CAVE.L = CAVE.saved = null;
+  });
+}
+function updateCave(dt) {
+  if (ASSETS || CAVE.busy) return;
+  CAVE.cool = Math.max(0, CAVE.cool - dt);
+  const px = player.position.x, pz = player.position.z;
+  if (CAVE.active) {
+    if (CAVE.cool <= 0) for (const e of CAVE.L.exits) if (Math.hypot(px - e.x, pz - e.z) < 0.9) { exitCave(e); return; }
+    return;
+  }
+  if (CAVE.cool > 0 || (stroll && !moveTo) || sail.boat) return;   // en balade automatique, on ne s'engouffre pas tout seul
+  for (const m of marksAround(px, pz)) {
+    if (m.kind !== 'grotte') continue;
+    const dx = px - m.x, dz = pz - m.z, c = Math.cos(m.ry), s = Math.sin(m.ry), lx = dx * c - dz * s, lz = dx * s + dz * c;
+    if (Math.abs(lx) < 1.1 && lz > -0.9 && lz < 0.5) { enterCave(m); return; }
+    (m.holes || []).forEach((h, i) => { if (!CAVE.busy && Math.hypot(px - h.x, pz - h.z) < 0.7) enterCave(m, i); });
+    if (CAVE.busy) return;
+  }
+}
+// éclairage souterrain : on remplace le ciel et le soleil du moment
+function caveLook(p) {
+  return { ...p, sunInt: 0.02, sunCol: '#404858', sky: '#56627a', gnd: '#2a2420', hemiInt: 5, fog: '#05070a', fogD: 0.022, lantern: 9, rays: 0, bloom: Math.max(p.bloom || 0, 0.6),
+    motes: { amount: 0.12, color: '#bfe8ff', size: 1, kind: 'dust' }, cloud: 0, exposure: Math.max(1.1, (p.exposure || 1) * 1.3) };
+}
+// débogage : toutes les sorties sont-elles reliées à pied ? (parcours en largeur sur une grille de 0,5 m)
+function caveWalkCheck(m) {
+  const L = caveLayout(m), [x0, z0, x1, z1] = L.box, S = 0.5, nx = Math.ceil((x1 - x0) / S), nz = Math.ceil((z1 - z0) / S), seen = new Uint8Array(nx * nz), ok = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && L.sdf(x0 + i * S, z0 + j * S) <= -0.3;
+  const cell = (x, z) => [Math.round((x - x0) / S), Math.round((z - z0) / S)], st = cell(L.exits[0].x + L.ix * 1.5, L.exits[0].z + L.iz * 1.5), Q = [st]; seen[st[1] * nx + st[0]] = 1;
+  while (Q.length) { const [i, j] = Q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = i + a, q = j + b; if (ok(p, q) && !seen[q * nx + p]) { seen[q * nx + p] = 1; Q.push([p, q]); } } }
+  return L.exits.map(e => { const [i, j] = cell(e.x, e.z); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (seen[(j + b) * nx + i + a]) return true; return false; });
+}
+setTimeout(() => { if (window.canopee) Object.assign(window.canopee, { caveWalkCheck, cave: CAVE, enterCave: (m, h) => enterCave(m || [...markCache.values()].find(q => q && q.kind === 'grotte'), h), exitCave }); }, 0);
 // ════════════════════════════════════════════════════════════════════
 //  Post-traitement : étalonnage → dithering/palette → tilt-shift → upscale
 // ════════════════════════════════════════════════════════════════════
@@ -6900,20 +7537,40 @@ function povEye(out) {
 }
 const skyDome = new THREE.Mesh(new THREE.SphereGeometry(120, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
-  uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3(0, 1, 0) }, cloud: { value: 0.4 }, t: { value: 0 } },
+  uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3(0, 1, 0) }, cloud: { value: 0.4 }, t: { value: 0 },
+    stars: { value: 0 }, aur: { value: 0 }, metA: { value: new THREE.Vector3(0, 1, 0) }, metB: { value: new THREE.Vector3(0, 1, 0) }, metK: { value: 0 } },   // nuit : étoiles, aurore, étoile filante (voir 15c)
   vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform vec3 top, hor, sunC, sunD; uniform float cloud, t; varying vec3 vD;
+  fragmentShader: `uniform vec3 top, hor, sunC, sunD, metA, metB; uniform float cloud, t, stars, aur, metK; varying vec3 vD;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
     void main(){
       vec3 d = normalize(vD); float y = max(d.y, 0.);
       vec3 c = mix(hor, top, pow(smoothstep(0., 0.55, y), 0.8));
+      // nuit : étoiles qui scintillent, aurore boréale en rideaux, étoile filante
+      if (stars > 0.) {
+        vec3 sp = d * 70., ce = floor(sp), fr = fract(sp) - 0.5; vec2 ck = ce.xy + ce.z * vec2(17.31, 41.7);
+        float hs = h(ck), st = step(0.975, hs) * smoothstep(0.22, 0.0, length(fr - (vec3(h(ck + 3.1), h(ck + 7.7), h(ck + 5.3)) - 0.5) * 0.5));
+        st *= 0.55 + 0.45 * sin(t * (1.5 + hs * 4.) + hs * 60.);
+        c += vec3(0.85, 0.9, 1.) * st * stars * (0.5 + (hs - 0.975) * 30.) * smoothstep(0.02, 0.15, d.y);
+      }
+      if (aur > 0.) {
+        float an = atan(d.z, d.x), x = an * 3. + n(vec2(an * 1.7, t * 0.02)) * 2.2;
+        float cur = pow(n(vec2(x * 2.6, t * 0.05)), 1.8) * (0.6 + 0.4 * n(vec2(x * 14., y * 3. - t * 0.25)));
+        float band = smoothstep(0.04, 0.16, y) * smoothstep(0.85, 0.35, y + n(vec2(x * 4., t * 0.04)) * 0.15);
+        vec3 ac = mix(vec3(0.08, 1., 0.45), vec3(0.6, 0.2, 0.9), smoothstep(0.4, 0.8, y));
+        c = mix(c, c * 0.55, aur * band * 0.5) + ac * cur * band * aur * 1.8;   // le ciel s'assombrit sous les rideaux
+      }
+      if (metK > 0.) {
+        vec3 a = normalize(metA), b = normalize(metB), ab = b - a; float tt = clamp(dot(d - a, ab) / dot(ab, ab), 0., 1.);
+        float dist = length(d - (a + ab * tt));
+        c += vec3(1., 0.95, 0.85) * smoothstep(0.004, 0.0, dist) * tt * tt * metK;
+      }
       float s = max(dot(d, normalize(sunD)), 0.);
       c += sunC * (pow(s, 900.) * 3. + pow(s, 24.) * 0.22 + pow(s, 4.) * 0.06);
       vec2 q = d.xz / (y + 0.12) * 1.6 + vec2(t * 0.012, t * 0.004);
       float k = n(q) * 0.55 + n(q * 2.1) * 0.3 + n(q * 4.3) * 0.15;
       float cl = smoothstep(0.62 - cloud * 0.22, 0.85, k) * smoothstep(0.02, 0.2, y) * (0.35 + cloud);
-      c = mix(c, mix(vec3(1.), sunC, 0.25) * (0.75 + 0.25 * s) + top * 0.15, clamp(cl, 0., 0.85));
+      c = mix(c, (mix(vec3(1.), sunC, 0.25) * (0.75 + 0.25 * s) + top * 0.15) * (1. - stars * 0.7), clamp(cl, 0., 0.85));   // nuages sombres la nuit
       c = mix(c, hor, smoothstep(0.08, -0.02, d.y));
       gl_FragColor = vec4(c, 1.);
     }` }));
@@ -6961,6 +7618,7 @@ function placeCamera(lh) {
 
 const _pp = new THREE.Vector3(), _pv = new THREE.Vector3();
 function renderView(p, x, y, w, h, t) {
+  if (CAVE.active) p = caveLook(p);   // sous terre
   applyPreset(p);
   updateMotes(t, p); updatePrecip(p, t);
   const qk = ASSETS ? 1 : Q.scale;   // qualité adaptative : rendu interne un peu plus petit quand l'appareil peine
@@ -6968,9 +7626,12 @@ function renderView(p, x, y, w, h, t) {
   const T = targets(lw, lh);
   const pk = povE();
   camera.aspect = w / h; camera.fov = lerp(28, povFov, pk); camera.near = pk > 0 ? lerp(1, 0.08, Math.min(1, pk * 3)) : 1; camera.far = lerp(440, 300, pk);   // imposteurs : on voit plus loin camera.updateProjectionMatrix();
-  skyDome.visible = pk > 0;
+  skyDome.visible = pk > 0 && !CAVE.active;
   if (pk > 0) {   // ciel dégradé, brume lointaine qui cache le bord du monde chargé
     scene.fog.density = lerp(scene.fog.density, Math.max(scene.fog.density, IMP.on && IMP.cells ? 0.0075 : 0.0145), pk);   // imposteurs : brume plus légère, on voit plus loin
+  }
+  updateNightSky(t);
+  { // ciel dégradé : aussi utilisé par les reflets dans l'eau, même en vue de dessus
     const S = skyDome.material.uniforms; S.top.value.set(p.sky).lerp(scene.fog.color, 0.15); S.hor.value.copy(scene.fog.color);
     S.sunC.value.set(p.sunCol).multiplyScalar(Math.min(1.4, p.sunInt / 3)); S.sunD.value.copy(sunDir); S.cloud.value = p.cloud ?? 0.3; S.t.value = t;
   }
@@ -6988,6 +7649,7 @@ function renderView(p, x, y, w, h, t) {
   // en vue subjective le cadrage bouge sans cesse : la shadow map n'est refaite qu'une image sur deux (décalage invisible à la marche)
   renderer.shadowMap.needsUpdate = planche || forceShadow || (moved && pk < 0.5) || (frameNo & 1) === 0;
   _lastSun.copy(sunDir); _lastTgt.copy(sun.target.position);
+  renderReflection(lw, lh, t);   // avant la scène : l'eau lit ce reflet (et la shadow map se met à jour ici)
   renderer.setRenderTarget(T.scene); renderer.render(scene, camera);
   const G = gradeMat.uniforms;
   { // halo de la lanterne : position en repère caméra, plus discret de près en vue subjective
@@ -7023,6 +7685,104 @@ function renderView(p, x, y, w, h, t) {
   renderer.render(postScene, postCam);
 }
 
+// ════════════════════════════════════════════════════════════════════
+//  Reflets dans l'eau : le monde est rendu une seconde fois depuis une caméra miroir (sous la surface),
+//  dans une petite cible, avec le ciel en dégradé (couchant compris). Les herbes et fleurs n'y figurent pas
+//  (couche 1). Plan de coupe oblique : rien de ce qui est sous l'eau n'apparaît dans le reflet.
+//  Le rendu est sauté quand aucune eau n'est à l'écran, et coupé quand l'appareil peine.
+// ════════════════════════════════════════════════════════════════════
+const REFL = { rt: null, cam: new THREE.PerspectiveCamera(), seen: false, checkT: 0, k: 0, skip: new Set(), on: true };
+camera.layers.enable(1); sun.shadow.camera.layers.enable(1);
+const _rP = new THREE.Vector3(), _rD = new THREE.Vector3(), _rU = new THREE.Vector3(), _rPl = new THREE.Plane(), _rV4 = new THREE.Vector4(), _rQ = new THREE.Vector4(), _rN = new THREE.Vector3();
+const _rRay = new THREE.Raycaster(), _rWP = new THREE.Plane(new THREE.Vector3(0, 1, 0), -WL), _rHit = new THREE.Vector3(), _rNdc = new THREE.Vector2();
+function waterOnScreen() {   // un échantillon de points de l'écran projetés sur le plan de l'eau : l'un d'eux est-il de l'eau ?
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) {
+    _rNdc.set((i + 0.5) / 6 * 2 - 1, (j + 0.5) / 6 * 2 - 1); _rRay.setFromCamera(_rNdc, camera);
+    if (!_rRay.ray.intersectPlane(_rWP, _rHit) || _rHit.distanceTo(camera.position) > 260) continue;
+    if (height(_rHit.x, _rHit.z) < WL - 0.05) return true;
+  }
+  return false;
+}
+function renderReflection(lw, lh, t) {
+  if (ASSETS || !waterMesh || CAVE.active) { U.uReflOn.value = 0; return; }
+  if ((REFL.checkT -= 1) <= 0) { REFL.checkT = 20; REFL.seen = waterOnScreen(); }
+  const want = REFL.on && REFL.seen && Q.level < 4;
+  REFL.k = want ? Math.min(1, REFL.k + 0.05) : Math.max(0, REFL.k - 0.05);
+  U.uReflOn.value = REFL.debug ? 2 : REFL.k;
+  if (REFL.k <= 0) return;
+  const rw = Math.max(64, Math.round(lw * 0.6)), rh = Math.max(64, Math.round(lh * 0.6));
+  if (!REFL.rt || REFL.rt.width !== rw || REFL.rt.height !== rh) {
+    if (REFL.rt) REFL.rt.dispose();
+    REFL.rt = new THREE.WebGLRenderTarget(rw, rh, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  }
+  // caméra miroir : position, regard et haut symétriques par rapport au plan de l'eau
+  const C = REFL.cam; C.fov = camera.fov; C.aspect = camera.aspect; C.near = camera.near; C.far = camera.far; C.updateProjectionMatrix();
+  _rP.copy(camera.position); _rP.y = 2 * WL - _rP.y;
+  _rD.set(0, 0, -1).applyQuaternion(camera.quaternion); _rD.y = -_rD.y;
+  _rU.set(0, 1, 0).applyQuaternion(camera.quaternion); _rU.y = -_rU.y;
+  C.position.copy(_rP); C.up.copy(_rU); C.lookAt(_rP.add(_rD)); C.updateMatrixWorld();
+  U.uReflM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(C.projectionMatrix).multiply(C.matrixWorldInverse);
+  // plan de coupe oblique (méthode d'Eric Lengyel, comme THREE.Reflector)
+  _rPl.setFromNormalAndCoplanarPoint(_rN.set(0, 1, 0), _rHit.set(0, WL - 0.03, 0)).applyMatrix4(C.matrixWorldInverse);
+  _rV4.set(_rPl.normal.x, _rPl.normal.y, _rPl.normal.z, _rPl.constant);
+  const e = C.projectionMatrix.elements;
+  _rQ.set((Math.sign(_rV4.x) + e[8]) / e[0], (Math.sign(_rV4.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+  _rV4.multiplyScalar(2 / _rV4.dot(_rQ));
+  e[2] = _rV4.x; e[6] = _rV4.y; e[10] = _rV4.z + 1; e[14] = _rV4.w;
+  C.projectionMatrixInverse.copy(C.projectionMatrix).invert();
+  // le ciel dégradé (avec le soleil couchant) est toujours visible dans le reflet, même en vue de dessus
+  const skyVis = skyDome.visible, skyPos = skyDome.position.clone();
+  skyDome.visible = true; skyDome.position.copy(C.position);
+  waterMesh.visible = false;
+  const revS = U.uPlayerS.value.z; U.uPlayerS.value.z = 0;   // pas de transparence « devant le personnage » dans le reflet
+  renderer.setRenderTarget(REFL.rt); renderer.render(scene, C);
+  U.uPlayerS.value.z = revS;
+  waterMesh.visible = true; skyDome.visible = skyVis; skyDome.position.copy(skyPos);
+  U.tRefl.value = REFL.rt.texture;
+}
+setTimeout(() => { if (window.canopee) Object.assign(window.canopee, { refl: REFL, RV, waterY: (x, z) => waterY(x, z) }); }, 0);
+// ════════════════════════════════════════════════════════════════════
+//  Ciel de nuit : étoiles (par temps clair), étoiles filantes (plus nombreuses en été),
+//  aurores boréales dans la taïga et en haute montagne (surtout l'hiver), lucioles les nuits d'été.
+//  Le ciel n'est visible qu'en vue subjective et dans les reflets de l'eau ; l'aurore teinte aussi
+//  doucement la lumière ambiante, pour qu'on la devine en vue de dessus.
+// ════════════════════════════════════════════════════════════════════
+const NIGHT = { aur: 0, ff: 1, met: null, metT: RW(6, 14), last: 0, forceAur: false, forceMet: false };
+const _aurC = new THREE.Color(0.25, 1, 0.6);
+function updateNightSky(t) {
+  const dt = Math.min(0.1, Math.max(0, t - NIGHT.last)); NIGHT.last = t;
+  const S = skyDome.material.uniforms;
+  if (CAVE.active) { S.stars.value = S.aur.value = S.metK.value = 0; return; }   // sous terre
+  const night = ASSETS ? 0 : clamp((winMat.emissiveIntensity - 0.3) / 1.2), clear = clamp(1 - wx.over * 1.1 - wx.prec - wx.fog * 0.8);
+  S.stars.value = night * clear;
+  // aurore : climat froid sous le personnage, plus forte l'hiver
+  const w = ASSETS ? null : biomeW(player.position.x, player.position.z);
+  const cold = w ? smooth(0.2, 0.6, w[BI.taiga] + w[BI.montagne] * 0.6 + w[BI.steppe] * 0.3) : 0;
+  const aurT = NIGHT.forceAur ? 1 : night * clear * cold * (0.55 + season.w[3] * 0.45 + season.w[2] * 0.2);
+  NIGHT.aur += (aurT - NIGHT.aur) * Math.min(1, dt * 0.3);
+  S.aur.value = NIGHT.aur * (0.75 + 0.25 * Math.sin(t * 0.21) * Math.sin(t * 0.13 + 1));
+  if (NIGHT.aur > 0.01) { hemi.color.lerp(_aurC, NIGHT.aur * 0.22); hemi.intensity *= 1 + NIGHT.aur * 0.25; }
+  // étoile filante : une toutes les 5 à 25 s par nuit claire (bien plus souvent en été : les Perséides)
+  if (!NIGHT.met && (NIGHT.forceMet || (S.stars.value > 0.4 && (NIGHT.metT -= dt) <= 0))) {
+    NIGHT.forceMet = false; NIGHT.metT = RW(5, 25) / (1 + season.w[1] * 2);
+    const az = RW(0, 6.283), el = RW(0.35, 0.85), da = RW(-0.5, 0.5) + (Math.random() < 0.5 ? 0 : Math.PI);
+    const a = V(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
+    const dir = V(Math.cos(az + Math.PI / 2 + da), -RW(0.3, 0.7), Math.sin(az + Math.PI / 2 + da)).normalize();
+    NIGHT.met = { a, dir, L: RW(0.25, 0.5), T: RW(0.5, 0.9), f: 0 };
+  }
+  if (NIGHT.met) {
+    const m = NIGHT.met; m.f += dt / m.T;
+    if (m.f >= 1) { NIGHT.met = null; S.metK.value = 0; }
+    else {
+      const head = m.a.clone().addScaledVector(m.dir, m.L * m.f), tail = m.a.clone().addScaledVector(m.dir, m.L * Math.max(0, m.f - 0.3));
+      S.metA.value.copy(tail); S.metB.value.copy(head); S.metK.value = Math.sin(Math.PI * m.f) * 1.6 * S.stars.value;
+    }
+  }
+  // lucioles : surtout les nuits d'été, au chaud, pas sous la neige ni au désert
+  const warm = w ? 1 - clamp(w[BI.desert] + w[BI.montagne] * 0.7 + w[BI.taiga] * 0.5 + w[BI.steppe] * 0.4) : 1;
+  NIGHT.ff = (0.15 + season.w[1] * 1.6 + season.w[0] * 0.5 + season.w[2] * 0.25) * warm * (1 - U.uSnow.value) * (1 - wx.prec);
+}
+setTimeout(() => { if (window.canopee) Object.assign(window.canopee, { night: NIGHT }); }, 0);
 // ════════════════════════════════════════════════════════════════════
 //  Déplacements
 // ════════════════════════════════════════════════════════════════════
@@ -7085,6 +7845,7 @@ function doJump() { if (jump.y === 0 && !sail.boat && !player.userData.swim) jum
 addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { follow(); doJump(); e.preventDefault(); } });
 { const jb = document.getElementById('jumpBtn'); if (jb) { if (matchMedia('(pointer:coarse)').matches) jb.style.display = ''; jb.onpointerdown = e => { e.preventDefault(); doJump(); }; } }
 function blocked(x, z) {
+  if (CAVE.active) return CAVE.L.sdf(x, z) > -0.3;   // dans une grotte : les parois
   for (const h of homes) if (Math.abs(x - h.x) < 4.2 && Math.abs(z - h.z) < 4.2) { const [lx, lz] = homeLocal(h, x, z); if (homeBlocked(h, lx, lz)) return true; }
   if (onBridge(x, z) !== null) return false;
   const fx = Math.floor(x / 4), fz = Math.floor(z / 4);
@@ -7109,6 +7870,7 @@ function railHit(px, pz, nx, nz) {
   return false;
 }
 const SWIM = WL - 0.55;   // en eau profonde, le personnage nage (corps immergé)
+const swimY = (x, z) => waterY(x, z) - 0.55;   // dans une rivière de montagne, on nage à sa surface
 // ── navigation : monter à bord, barrer, débarquer
 const sail = { boat: null, speed: 0, turn: 0, wakeT: 0 };
 const wakeRings = [];
@@ -7125,7 +7887,7 @@ function toggleBoat() {
     const b = sail.boat; let land = landNear(b.position.x, b.position.z);
     if (!land) { const sx = Math.cos(b.rotation.y), sz = -Math.sin(b.rotation.y); land = [b.position.x + sx * 1.6, b.position.z + sz * 1.6]; }   // au large : on saute à l'eau sur le côté
     b.userData.sailing = false; restBoat(b.userData); sail.boat = null; sail.speed = 0; sail.auto = null;
-    player.position.set(land[0], Math.max(height(land[0], land[1]), SWIM), land[1]); player.userData.gy = player.position.y; player.rotation.x = player.rotation.z = 0;
+    player.position.set(land[0], Math.max(height(land[0], land[1]), swimY(land[0], land[1])), land[1]); player.userData.gy = player.position.y; player.rotation.x = player.rotation.z = 0;
     return;
   }
   const b = nearestBoat(); if (!b) return;
@@ -7337,7 +8099,7 @@ function updatePlayer(dt) {
     const run = !stroll && (keys.has('ShiftLeft') || keys.has('ShiftRight')), px = player.position.x, pz = player.position.z;
     // pente : on ralentit en montant (pente 50 % → ~60 % de la vitesse), on nage lentement en eau profonde
     const swim = !!player.userData.swim;
-    const up = onBridge(px + dx * 0.6, pz + dz * 0.6) !== null ? 0 : (Math.max(height(px + dx * 0.6, pz + dz * 0.6), SWIM) - Math.max(height(px, pz), SWIM)) / 0.6;
+    const up = onBridge(px + dx * 0.6, pz + dz * 0.6) !== null ? 0 : (Math.max(height(px + dx * 0.6, pz + dz * 0.6), swimY(px + dx * 0.6, pz + dz * 0.6)) - Math.max(height(px, pz), swimY(px, pz))) / 0.6;
     const slow = swim ? 0.45 : clamp(1 - Math.max(0, up) * 0.8, 0.35, 1);
     const sp = (stroll ? 3.2 : run ? 7.8 : 4.2) * slow * dt;
     const bl = (ax, az) => blocked(ax, az) || railHit(px, pz, ax, az);
@@ -7368,11 +8130,11 @@ function updatePlayer(dt) {
     player.rotation.y += da * Math.min(1, dt * 12);
     walkT += dt * (sp > 6 * dt ? 16 : 10) * Math.max(0.55, slow);
   } else walkT *= 0.9;
-  { const px = player.position.x, pz = player.position.z, hm = homeAt(px, pz), g0 = Math.max(height(px, pz), SWIM), by = onBridge(px, pz);
+  { const px = player.position.x, pz = player.position.z, hm = homeAt(px, pz), g0 = Math.max(height(px, pz), swimY(px, pz)), by = onBridge(px, pz);
     const gh = !hm ? g0 : hm.y !== null ? hm.y : Math.max(g0, lerp(g0, hm.fy, hm.ramp)), gy0 = player.userData.gy ?? gh;   // plancher du chalet, marches du seuil
     const brH = by !== null && bridges.some(b => b.high && onBridgeOf(b, px, pz));   // pont de cordes : la balade passe dessous, dans la gorge
     player.position.y = by !== null && (by - gy0 < 0.6 || (stroll && !brH)) ? Math.max(by, gh) : gh;   // en balade, on prend toujours le pont (jamais dessous)   // tablier seulement si on y arrive de plain-pied (pas en nageant dessous)
-    player.userData.gy = player.position.y; player.userData.swim = height(px, pz) < SWIM && player.position.y === SWIM;
+    player.userData.gy = player.position.y; player.userData.swim = height(px, pz) < swimY(px, pz) && player.position.y === swimY(px, pz);
     if (jump.v || jump.y) { jump.v -= 16 * dt; jump.y = Math.max(0, jump.y + jump.v * dt); if (!jump.y) jump.v = 0; player.position.y += jump.y; } }
   { const wade = smooth(WL + 0.05, WL - 0.15, player.position.y), mv = L > 0 ? 1 : 0.35;
     U.uPW.value.set(player.position.x, player.position.z, lerp(U.uPW.value.z, wade * mv, Math.min(1, dt * 4)), 0); }
@@ -7480,10 +8242,11 @@ function updatePrints(dt) {
 // ── sol sous le pied
 const _fsw = new Float32Array(NB);
 function footSurface(x, z, y) {
+  if (CAVE.active) return 'rock';
   if (homeAt(x, z)) return 'wood';
   const by = onBridge(x, z); if (by !== null && Math.abs(y - by) < 0.3) return 'wood';
   const h = height(x, z);
-  if (h < WL + 0.04 && y < WL + 0.1) return player.userData.swim ? 'swim' : 'water';
+  const wy = waterY(x, z); if (h < wy + 0.04 && y < wy + 0.1) return player.userData.swim ? 'swim' : 'water';
   for (const m of marksAround(x, z)) if (m.path && markDist(m, x, z) < (m.kind === 'cascade' ? 1.0 : 0.6)) return 'water';   // on patauge dans le ruisseau
   const w = biomeW(x, z, _fsw);
   const snow = Math.max(U.uSnow.value * smooth(0.42, 0.8, seasonAt(x, z, h) + U.uSnowB.value), w[BI.montagne] * smooth(SNOWLINE - 0.6, SNOWLINE + 0.8, h));
@@ -10027,16 +10790,17 @@ function frame(now) {
       if (ok) { worldReady = true; $('loading').style.display = 'none'; player.position.y = height(px, pz); camTarget.copy(player.position); }
       requestAnimationFrame(frame); return;
     }
-    streamWorld(6); updateFarHole(); updateWater(); updateFarGround(); updateImpostors();
+    if (!CAVE.active) { streamWorld(6); updateFarHole(); updateWater(); updateFarGround(); updateImpostors(); }   // sous terre : le dehors est en pause
   }
   updateWeather(dt, t);
   updateSmoke(t, winMat.emissiveIntensity > 0.6); updateBoats(t); updateMarks(t, dt); updateFish(t);
   if (ASSETS) { assetsFrame(dt, t); requestAnimationFrame(frame); return; }
   updatePlayer(dt);
+  updateCave(dt);
   updateSteps(dt);
   updateLantern(dt, t);
   updateSound(dt);
-  updateFauna(dt, t);
+  if (!CAVE.active) updateFauna(dt, t);
   drawMinimap(now);
   const W = innerWidth, H = innerHeight;
   if (planche) {

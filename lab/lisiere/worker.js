@@ -255,7 +255,7 @@ function baseRelief(x, z) {
   const roll = fbm(qx * 0.009, qz * 0.009, 4), vale = 1 - Math.abs(noise(qx * 0.0045 + 7, qz * 0.0045 + 3));
   return roll * (1.6 + hilly * 4.2) + (vale * vale - 0.5) * (1 + hilly * 2.5) + fbm(x * 0.04 + 13, z * 0.04, 2) * 0.45 + noise(x * 0.09 + 50, z * 0.09) * 0.25;
 }
-function heightRaw(x, z, raw = false) {
+function heightRaw(x, z, raw = false, noRiv = false) {
   const w = raw ? (climateWeights(x, z, _rw), _rw) : biomeW(x, z);
   // relief de fond : régions de plaines ou de collines, ondulations déformées, vallons évasés, petites bosses
   let h = baseRelief(x, z);
@@ -310,13 +310,16 @@ function heightRaw(x, z, raw = false) {
     const pond = smooth(-0.08, 0.22, fbm(x * 0.05 + 300, z * 0.05, 3));
     h = lerp(h, WL + 0.3 - pond * 1.3 + noise(x * 0.2, z * 0.2) * 0.15, m);
   }
-  // rivière : lit creusé sous le niveau de l'eau, berges en pente, gorge en montagne
-  const rv = riverAt(x, z); let rk = 0;
+  // rivière : lit creusé sous sa propre surface (qui descend de la montagne à la mer), berges en pente ;
+  // la vallée s'élargit là où le terrain domine la rivière (gorge en montagne, vallée évasée en plaine)
+  const rv = noRiv ? null : riverAt(x, z); let rk = 0;
   if (rv) {
-    rk = smooth(rv.w + 16, rv.w, rv.d) * rv.fade;   // berges plus larges et plus douces
+    const infl = rv.w + 14 + clamp((h - rv.ws) * 0.9, 0, 44);
+    rk = smooth(infl, rv.w, rv.d) * rv.fade;
     if (rk > 0) {
       const bank = 0.08 + 0.18 * clamp(0.5 + noise(x * 0.025 + rv.side * 50, z * 0.025) * 1.2);   // rive douce (grève) ou rive raide (berge)
-      const ch = rv.d < rv.w ? WL - 0.3 - 0.95 * (1 - (rv.d / rv.w) ** 1.6) : WL + 0.1 + (rv.d - rv.w) * bank + noise(x * 0.3, z * 0.3) * 0.08;
+      const dep = 0.45 + rv.w * 0.22;
+      const ch = rv.d < rv.w ? rv.ws - 0.25 - dep * (1 - (rv.d / rv.w) ** 1.6) : rv.ws + 0.1 + (rv.d - rv.w) * bank + noise(x * 0.3, z * 0.3) * 0.08;
       h = lerp(h, Math.min(h, ch), rk);
     }
   }
@@ -327,27 +330,118 @@ function heightRaw(x, z, raw = false) {
   const pd = pathDist(x, z), flat = smooth(0, 5, pd), pk = (1 - smooth(0.2, 0.6, rk)) * (1 - smooth(0.1, 0.4, lk)) * smooth(4, -14, sd);   // ni digue ni chaussée : le sentier s'arrête à l'eau
   return h - 0.08 * (1 - smooth(0.3, 2.2, pd)) * pk;   // le chemin épouse le relief, à peine tassé
 }
-// La rivière naît au pied de la chaîne et rejoint la mer : son axe suit u (montagne → mer) en méandres.
+// ── Rivières : chacune naît près d'un sommet et descend jusqu'à la mer.
+// Une source par grande cellule de montagne (RV.S m) ; le cours suit la pente générale du continent vers la mer
+// (en évitant les crêtes), avec de l'inertie, puis des méandres. Sa surface descend le long du cours : elle ne
+// remonte jamais, épouse le terrain de loin (cascades et rapides en montagne) et finit au niveau de la mer.
+// Les cours qui n'atteignent pas la mer sont abandonnés. Index spatial par tronçon de 48 m.
 const river = { on: false, o: [0, 0] };
+const RV = { S: 900, maxL: 2600, step: 20, M: 64, G: 32, cells: new Map(), idx: new Map(), done: new Set(), list: [], pot: new Map() };
+function riverReset() { RV.cells.clear(); RV.idx.clear(); RV.done.clear(); RV.list.length = 0; RV.pot.clear(); }
 const lakeK = (x, z, mk) => smooth(-0.34, -0.5, fbm(x * 0.0042 + gOff.l[0], z * 0.0042 + gOff.l[1], 2)) * smooth(0.06, 0.22, continent(x, z)) * (1 - smooth(0.15, 0.45, mk));
-// rivières : lignes de niveau zéro d'un bruit à grande échelle ; elles naissent au pied des montagnes et s'élargissent vers la mer
-const riverN = (x, z) => { const wx = x + noise(x * 0.011 + 31, z * 0.011) * 22, wz = z + noise(x * 0.011, z * 0.011 - 47) * 22; return fbm(wx * 0.0021 + river.o[0], wz * 0.0021 + river.o[1], 2); };
+const riverPot0 = (x, z) => continent(x, z) + ridgeMaskRaw(x, z) * 0.22 + noise(x * 0.004 + river.o[0], z * 0.004 + river.o[1]) * 0.012;
+function riverPot(x, z) {   // potentiel lu sur une grille de 32 m mise en cache (le tracé repasse souvent aux mêmes endroits)
+  const G = RV.G, fx = x / G, fz = z / G, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+  if (RV.pot.size > 250000) RV.pot.clear();
+  const at = (a, b) => { const k = a * 73856093 ^ b * 19349663; let e = RV.pot.get(k); if (e === undefined || e[0] !== a || e[1] !== b) { e = [a, b, riverPot0(a * G, b * G)]; RV.pot.set(k, e); } return e[2]; };
+  return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+}
+function riverTrace(sx, sz) {   // cours d'eau qui naît dans la cellule (sx, sz), ou null
+  const r = mulberry32(hash3(sx, sz, 7331 + Math.round(river.o[0] * 13)));
+  if (r() > 0.85) return null;
+  let src = null;
+  for (let t = 0; t < 14; t++) {
+    const x = (sx + 0.1 + r() * 0.8) * RV.S, z = (sz + 0.1 + r() * 0.8) * RV.S;
+    if (ridgeMaskRaw(x, z) < 0.5) continue;
+    const h = heightRaw(x, z, true, true); if (!src || h > src.h) src = { x, z, h };
+  }
+  if (!src || src.h < 14) return null;
+  // tracé grossier : descente du potentiel avec inertie (on n'essaie que des caps à ±60° du précédent)
+  const ST = RV.step, P = [[src.x, src.z]];
+  let x = src.x, z = src.z, hx = 0, hz = 0, sea = false;
+  { const e = 20, gx = riverPot(x + e, z) - riverPot(x - e, z), gz = riverPot(x, z + e) - riverPot(x, z - e), g = Math.hypot(gx, gz) || 1; hx = -gx / g; hz = -gz / g; }
+  for (let i = 0; i * ST < RV.maxL; i++) {
+    let best = null;
+    for (let k = -3; k <= 3; k++) {
+      const a = k * 0.35, c = Math.cos(a), s = Math.sin(a), dx = hx * c - hz * s, dz = hx * s + hz * c;
+      const v = riverPot(x + dx * ST * 2, z + dz * ST * 2) + Math.abs(k) * 0.0012;
+      if (!best || v < best.v) best = { v, dx, dz };
+    }
+    hx = hx * 0.55 + best.dx * 0.45; hz = hz * 0.55 + best.dz * 0.45; const hl = Math.hypot(hx, hz); hx /= hl; hz /= hl;
+    x += hx * ST; z += hz * ST; P.push([x, z]);
+    if (continent(x, z) < -0.03) { sea = true; break; }
+  }
+  if (!sea || P.length < 20) return null;
+  // lissage (Chaikin) puis méandres : décalage latéral qui ondule, plus ample vers l'aval
+  let Q = P;
+  for (let it = 0; it < 2; it++) { const N = [Q[0]]; for (let i = 0; i < Q.length - 1; i++) { const [ax, az] = Q[i], [bx, bz] = Q[i + 1]; N.push([ax * 0.75 + bx * 0.25, az * 0.75 + bz * 0.25], [ax * 0.25 + bx * 0.75, az * 0.25 + bz * 0.75]); } N.push(Q[Q.length - 1]); Q = N; }
+  const pts = []; let L = 0;
+  for (let i = 0; i < Q.length; i++) {
+    if (i) L += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]);
+    const a = Q[Math.max(0, i - 1)], b = Q[Math.min(Q.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], tl = Math.hypot(tx, tz) || 1;
+    const amp = (6 + 22 * smooth(0, 2500, L)) * smooth(0, 120, L), off = noise(L * 0.0065 + sx * 7.1, sz * 3.3) * amp + noise(L * 0.021 + sz, sx) * amp * 0.25;
+    pts.push({ x: Q[i][0] - tz / tl * off, z: Q[i][1] + tx / tl * off });
+  }
+  // abscisses, largeur, surface de l'eau (jamais remontante, terrain - 0,6 m au plus, niveau de la mer au bout)
+  L = 0; let ws = 1e9;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i]; if (i) L += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z); p.s = L;
+    if (i % 4 === 0 || i === pts.length - 1) p.ht = heightRaw(p.x, p.z, true, true);
+  }
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i]; let ht = p.ht; if (ht === undefined) { let a = i, b = i; while (pts[a].ht === undefined) a--; while (pts[b].ht === undefined) b++; ht = lerp(pts[a].ht, pts[b].ht, (i - a) / (b - a)); }
+    ws = Math.max(WL, Math.min(ws - 0.004 * (i ? p.s - pts[i - 1].s : 0), ht - 0.6)); p.ws = ws;
+    p.w = (0.9 + 3.1 * smooth(0, 3200, p.s)) * (0.85 + 0.3 * clamp(0.5 + noise(p.s * 0.01 + sx, sz)));
+  }
+  for (let k = 0; k < 3; k++) for (let i = 1; i < pts.length - 1; i++) pts[i].ws = Math.max(pts[i + 1].ws, Math.min(pts[i - 1].ws, (pts[i - 1].ws + pts[i].ws * 2 + pts[i + 1].ws) / 4));   // adoucit sans jamais remonter
+  for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; pts[i].sl = (a.ws - b.ws) / Math.max(1, b.s - a.s); }
+  return { id: sx + ',' + sz, pts, L };
+}
+function riverCellsNear(cx, cz) {   // s'assure que toutes les sources assez proches pour passer ici sont tracées et indexées
+  const k = cx + ',' + cz; if (RV.done.has(k)) return;
+  RV.done.add(k);
+  const x = cx * CHK + CHK / 2, z = cz * CHK + CHK / 2, R = Math.ceil(RV.maxL / RV.S);
+  const sx0 = Math.floor(x / RV.S), sz0 = Math.floor(z / RV.S);
+  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) riverCell(sx0 + i, sz0 + j);
+}
+function* riverWarm(cx, cz) {   // même chose, une cellule par étape (préparé à l'avance pendant la marche)
+  const x = cx * CHK + CHK / 2, z = cz * CHK + CHK / 2, R = Math.ceil(RV.maxL / RV.S), sx0 = Math.floor(x / RV.S), sz0 = Math.floor(z / RV.S);
+  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) if (!RV.cells.has((sx0 + i) + ',' + (sz0 + j))) { riverCell(sx0 + i, sz0 + j); yield; }
+}
+function riverCell(sx, sz) {
+  { const ck = sx + ',' + sz; if (RV.cells.has(ck)) return;
+    const rv = riverTrace(sx, sz); RV.cells.set(ck, rv); if (!rv) return;
+    RV.list.push(rv);
+    const P = rv.pts, M = RV.M;
+    for (let n = 1; n < P.length; n++) {
+      const a = P[n - 1], b = P[n];
+      for (let qx = Math.floor((Math.min(a.x, b.x) - M) / CHK); qx <= Math.floor((Math.max(a.x, b.x) + M) / CHK); qx++)
+        for (let qz = Math.floor((Math.min(a.z, b.z) - M) / CHK); qz <= Math.floor((Math.max(a.z, b.z) + M) / CHK); qz++) {
+          const key = qx + ',' + qz; let l = RV.idx.get(key); if (!l) RV.idx.set(key, l = []); l.push(rv, n);
+        }
+    }
+  }
+}
 function riverAt(x, z) {
   if (!river.on) return null;
-  const n = riverN(x, z); if (Math.abs(n) > 0.09) return null;
-  const gx = (riverN(x + 2, z) - n) / 2, gz = (riverN(x, z + 2) - n) / 2, g = Math.hypot(gx, gz) + 1e-5;
-  const c = continent(x, z), fade = smooth(-0.02, 0.06, c) * (1 - smooth(0.32, 0.65, ridgeMaskRaw(x, z)));
-  if (fade <= 0) return null;
-  return { d: Math.max(0, Math.abs(n) / g + noise(x * 0.16, z * 0.16) * 0.55), w: (1.2 + 2.3 * smooth(0.45, 0.04, c)) * (0.7 + 0.6 * clamp(0.5 + noise(x * 0.018 + 9, z * 0.018 - 4))), fade, side: n > 0 ? 1 : -1 };
+  const cx = Math.floor(x / CHK), cz = Math.floor(z / CHK); riverCellsNear(cx, cz);
+  const l = RV.idx.get(cx + ',' + cz); if (!l) return null;
+  let best = null, bd = 1e18;
+  for (let q = 0; q < l.length; q += 2) {
+    const P = l[q].pts, n = l[q + 1], a = P[n - 1], b = P[n], bx = b.x - a.x, bz = b.z - a.z, L2 = bx * bx + bz * bz || 1;
+    const t = clamp(((x - a.x) * bx + (z - a.z) * bz) / L2), dx = x - a.x - bx * t, dz = z - a.z - bz * t, d2 = dx * dx + dz * dz;
+    if (d2 < bd) { bd = d2; best = { a, b, t, bx, bz, cr: bx * (z - a.z) - bz * (x - a.x) }; }
+  }
+  if (!best || bd > RV.M * RV.M) return null;
+  const { a, b, t } = best, bl = Math.sqrt(best.bx * best.bx + best.bz * best.bz) || 1, s = lerp(a.s, b.s, t);
+  return { d: Math.max(0, Math.sqrt(bd) + noise(x * 0.16, z * 0.16) * 0.4), w: lerp(a.w, b.w, t), ws: lerp(a.ws, b.ws, t), sl: lerp(a.sl, b.sl, t),
+    fade: smooth(0, 90, s), side: best.cr > 0 ? 1 : -1, fx: best.bx / bl, fz: best.bz / bl, s };
 }
-// sens du courant : tangent à la rivière, orienté vers la mer (là où le continent s'abaisse)
-function riverFlow(x, z) {
-  const gx = riverN(x + 1, z) - riverN(x - 1, z), gz = riverN(x, z + 1) - riverN(x, z - 1), g = Math.hypot(gx, gz) + 1e-9;
-  let fx = -gz / g, fz = gx / g;
-  const cx = continent(x + 12, z) - continent(x - 12, z), cz = continent(x, z + 12) - continent(x, z - 12);
-  if (fx * cx + fz * cz > 0) { fx = -fx; fz = -fz; }
-  return [fx, fz];
-}
+function riverFlow(x, z) { const r = riverAt(x, z); return r ? [r.fx, r.fz] : [1, 0]; }
+// surface de l'eau sous (x, z) : rivière si on est dans son lit, sinon niveau de la mer
+// dans le lit d'une rivière de montagne (au-dessus du niveau de la mer) : ni arbres, ni herbes, ni rochers
+function riverBed(x, z, pad = 0.5) { const r = riverAt(x, z); return !!r && r.ws > WL + 0.03 && r.d < r.w + pad; }
+function waterY(x, z) { const r = riverAt(x, z); return r && r.d < r.w + 0.6 && r.ws > WL ? r.ws : WL; }
 const nearRiver = (x, z, pad = 3) => { const r = riverAt(x, z); return !!r && r.fade > 0.3 && r.d < r.w + pad; };
 let chalets = [];
 // côte : champ dont le zéro est le trait de côte (t > 0 : la mer) ; le bruit à moyenne échelle découpe des criques
@@ -380,9 +474,14 @@ function markDist(m, x, z) {
   }
   return Math.sqrt(d2);
 }
+// village : place pavée (disque de rayon V.r autour de V.x, V.z) et ruelles (segments [ax, az, bx, bz])
+function segDist(x, z, ax, az, bx, bz) { const ux = bx - ax, uz = bz - az, L2 = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / L2)); return Math.hypot(x - ax - ux * t, z - az - uz * t); }
+function laneDist(V, x, z) { let d = 1e9; for (const l of V.lanes) d = Math.min(d, segDist(x, z, l[0], l[1], l[2], l[3])); return d; }
 function markK(m, x, z) {   // 0 au cœur d'un élément remarquable, 1 au-delà
-  const dx = x - m.ox, dz = z - m.oz; if (dx * dx + dz * dz >= (m.cr + 4) ** 2) return 1;
-  return m.path ? smooth(m.pw, m.pw + 4, markDist(m, x, z)) : smooth(m.cr, m.cr + 4, Math.hypot(dx, dz));
+  let k = 1;
+  if (m.holes) for (const h of m.holes) { const d = Math.hypot(x - h.x, z - h.z); if (d < 5) k = Math.min(k, smooth(1.3, 5, d)); }   // avens d'une grotte
+  const dx = x - m.ox, dz = z - m.oz; if (dx * dx + dz * dz >= (m.cr + 4) ** 2) return k;
+  return Math.min(k, m.path ? smooth(m.pw, m.pw + 4, markDist(m, x, z)) : smooth(m.cr, m.cr + 4, Math.hypot(dx, dz)));
 }
 function chaletClear(x, z) { let k = 1; for (const c of chaletsAround(x, z)) k = Math.min(k, smooth(5.5, 10, Math.hypot(x - c.x, z - c.z))); return k; }
 function forestDensity(x, z, h = height(x, z)) {
@@ -390,6 +489,7 @@ function forestDensity(x, z, h = height(x, z)) {
   d *= smooth(6, 12, Math.hypot(x - clearing.x, z - clearing.y));
   if (!ASSETS) d *= chaletClear(x, z) * markClear(x, z);
   d *= smooth(1.6, 4.5, pathDist(x, z));
+  { const r = riverAt(x, z); if (r && r.ws > WL + 0.03) d *= smooth(r.w + 0.6, r.w + 3, r.d); }   // berges des rivières de montagne dégagées
   d *= Math.max(smooth(WL + 0.1, WL + 0.6, h), biomeW(x, z)[BI.mangrove] * smooth(WL - 0.7, WL - 0.25, h)) * Math.max(smooth(TREELINE + 1.2, TREELINE - 1.2, h), 0.14 * smooth(SNOWLINE - 1, SNOWLINE - 4, h));   // quelques arbres épars au-dessus   // limite des arbres en altitude
   return clamp(d);
 }
@@ -435,6 +535,9 @@ function* paintGround(cx, cz) {
   const pPA = new Float32Array(N * 3), pPB = new Float32Array(N * 3), pVis = new Float32Array(N);
   const dens = new Float32Array(N), dry = new Float32Array(N), hgt = new Float32Array(N), lit = new Float32Array(N), rock = new Float32Array(N), n1a = new Float32Array(N), wpin = new Float32Array(N), wbam = new Float32Array(N), wdes = new Float32Array(N), wsea = new Float32Array(N), wmt = new Float32Array(N), slope = new Float32Array(N), cT = new Float32Array(N), bchA = new Float32Array(N), posi = new Float32Array(N);
   const w = new Float32Array(NB);
+  // ruisseaux (sources, cascades) qui passent sur le tronçon : distance au lit, rapportée à la largeur de l'emprise
+  const streams = marksAround(x0 + CHK / 2, z0 + CHK / 2).filter(m => m.path && Math.hypot(m.ox - x0 - CHK / 2, m.oz - z0 - CHK / 2) < m.cr + CHK * 0.75);
+  const stw = streams.length ? new Float32Array(N).fill(9) : null;
   for (let j = 0; j < MR; j++) for (let i = 0; i < MR; i++) {
     const x = x0 + (i + 0.5) / MR * CHK, z = z0 + (j + 0.5) / MR * CHK, q = j * MR + i;
     biomeW(x, z, w);
@@ -452,6 +555,7 @@ function* paintGround(cx, cz) {
     const wsl = w[BI.littoral]; wsea[q] = wsl; cT[q] = wsl > 0.03 ? coastT(x, z) : -1; bchA[q] = beachiness(x, z); posi[q] = fbm(x * 0.07 + 300, z * 0.07 - 90, 3);
     const wr = wl + w[BI.maquis] * 0.7 + w[BI.steppe] * 0.45;
     rock[q] = (wr > 0.05 ? wr * smooth(0.0, 0.3, fbm(x * 0.08 + 500, z * 0.08, 3)) : 0) + (wsl > 0.05 ? smooth(0.0, -0.25, bchA[q]) * smooth(-0.3, -0.1, cT[q]) * smooth(0.0, -0.02, cT[q] - 0.02) * 0.9 : 0);
+    if (stw) for (const m of streams) { const dx = x - m.ox, dz = z - m.oz; if (dx * dx + dz * dz < (m.cr + 2) ** 2) stw[q] = Math.min(stw[q], markDist(m, x, z) / m.pw); }
     if (i === MR - 1 && j % 16 === 15) yield;
   }
   const MD = new Uint8ClampedArray(MR * MR * 4);
@@ -463,8 +567,9 @@ function* paintGround(cx, cz) {
   const scrA = C('#8e8c86'), scrB = C('#6c6b68'), snowA = C('#f4f6f8'), snowB = C('#dde4ee');
   const pebA = C('#b8b0a0'), pebB = C('#8c8578'), limA = C('#ddd6c4'), limB = C('#bdb5a2'), wrackC = C('#5a4632'), posA = C('#24413a'), posB = C('#2f5244');
   const sandA = C('#ecdcb0'), sandB = C('#dcc796'), sandW = C('#b59f72'), sandBed = C('#b8b48a'), needleG = C('#7a5c3a'), rockC = C('#8c8a7e'), wet = C('#33402c'), bed = C('#3c4a3a');
+  const mudS = C('#2a3020'), mossA = C('#3a6424'), mossB = C('#5a882c'), mossD = C('#2c4a22');
   const leafs = [C('#c8752e'), C('#9c4d22'), C('#e0a040'), C('#5a3420'), C('#b8862f')];
-  const chs = chaletsAround(x0 + CHK / 2, z0 + CHK / 2);
+  const chs = chaletsAround(x0 + CHK / 2, z0 + CHK / 2), vils = marksAround(x0 + CHK / 2, z0 + CHK / 2).filter(m => m.vil && Math.hypot(m.ox - x0 - CHK / 2, m.oz - z0 - CHK / 2) < m.cr + CHK);
   for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
     const x = x0 + (i + 0.5) / RES * CHK, z = z0 + (j + 0.5) / RES * CHK;
     const q = (j >> 1) * MR + (i >> 1), d = dens[q], h = hgt[q];
@@ -494,7 +599,13 @@ function* paintGround(cx, cz) {
     }
     const Rk = smooth(0.25, 0.55, rock[q] + n2 * 0.1);
     if (Rk > 0) col3 = mix3(col3, rockC, Rk * (0.85 + (fine - 0.5) * 0.2));
-    const L = smooth(0.26, 0.36, lit[q] + n2 * 0.08);
+    // bord des ruisseaux : terre détrempée sous l'eau, puis un liseré de mousse vive qui s'effiloche
+    const su = stw ? stw[q] + n2 * 0.12 + (fine - 0.5) * 0.06 : 9, wetS = stw ? smooth(1.15, 0.5, su) : 0;
+    if (wetS > 0) {
+      col3 = mix3(col3, mix3(mossD, mix3(mossA, mossB, clamp(0.5 + n2 * 1.2 + (fine - 0.5) * 0.5)), smooth(0.25, 0.7, su)), wetS * 0.9);
+      col3 = mix3(col3, mudS, smooth(0.42, 0.2, su) * 0.85);
+    }
+    const L = smooth(0.26, 0.36, lit[q] + n2 * 0.08) * (1 - wetS);
     if (L > 0) {
       const lt = clamp(0.5 + n2); let lc = fine < 0.35 ? leafs[(sr() * 5) | 0] : mix3(dA, dB, lt);
       if (wpin[q] > 0.05) lc = mix3(lc, mix3(needleG, dB, fine), smooth(0.1, 0.6, wpin[q]));
@@ -536,11 +647,21 @@ function* paintGround(cx, cz) {
     }
     for (const c of chs) {
       const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 400) continue;
-      const door = c.x - c.side * 3.2, pz = c.z;
-      const tx = clamp((x - door) / (pathX(pz) - door)), sd = Math.hypot(x - lerp(door, pathX(pz), tx), z - pz);
+      let sd;
+      if (c.vil) sd = segDist(x, z, c.vil[0], c.vil[1], c.vil[2], c.vil[3]);   // maison de village : ruelle de la porte à la place
+      else { const door = c.x - c.side * 3.2, pz = c.z, tx = clamp((x - door) / (pathX(pz) - door)); sd = Math.hypot(x - lerp(door, pathX(pz), tx), z - pz); }
       const yard = smooth(5.5, 3.2, Math.hypot(dx, dz) + n2 * 0.6), trail = smooth(0.9, 0.5, sd + n2 * 0.25);
       const k = Math.max(yard * 0.75, trail);
       if (k > 0) col3 = mix3(col3, mix3(pa, pb, clamp(0.5 + n2)), k);
+    }
+    for (const v of vils) {   // village : place pavée, ruelles de terre battue
+      const V = v.vil, dc = Math.hypot(x - V.x, z - V.z); if (dc > v.cr + 4) continue;
+      const lane = smooth(1.05, 0.6, laneDist(V, x, z) + n2 * 0.22), sq = smooth(V.r + 0.4, V.r - 0.6, dc + n2 * 0.5);
+      if (lane > 0) col3 = mix3(col3, mix3(pa, pb, clamp(0.5 + n2)), lane * 0.9);
+      if (sq > 0) {
+        const row = Math.floor(z * 3), cx = x * 3 + (row & 1) * 0.5, f = Math.min(Math.abs(cx - Math.round(cx)), Math.abs(z * 3 - row - 0.5) > 0.42 ? 0 : 1);   // pavés en quinconce
+        col3 = mix3(col3, mix3(mix3(gravel, pb, 0.3 + hash3(Math.round(cx), row, 5) / 4294967296 * 0.35), [110, 98, 80], smooth(0.1, 0.03, f) * 0.6), sq);
+      }
     }
     const gr = 1 + (fine - 0.5) * 0.12;
     if (fine > 0.9985 && P0 < 0.3 && Wt < 0.3) col3 = [235, 240, 215];
@@ -592,7 +713,7 @@ onmessage = e => {
   if (m.type === 'init') {
     gen = m.gen; queue.length = 0;
     seedNoise(m.seed); pathPh = m.pathPh; climOff = m.climOff; gOff.c = m.gOff.c; gOff.r = m.gOff.r; gOff.l = m.gOff.l;
-    river.on = m.river.on; river.o = m.river.o; clearing.set(m.clearing[0], m.clearing[1]);
+    river.on = m.river.on; river.o = m.river.o; riverReset(); clearing.set(m.clearing[0], m.clearing[1]);
     pathNodes.clear(); pathOff.clear(); bCaches.clear(); hCaches.clear();
     return;
   }
