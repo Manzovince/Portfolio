@@ -179,13 +179,20 @@ function climateWeights(x, z, out) {
 let _mt = 0;
 // ── Caches par tronçon de 48 m : poids des biomes (1 m) et altitude (0,5 m), calculés à la demande
 const CHK = 48, BGc = CHK + 1, HRc = 2, HGc = CHK * HRc + 1, BS = NB + 1;
-const bCaches = new Map(), hCaches = new Map();
+const bCaches = new Map(), hCaches = new Map(), B_LIMIT = 260, H_LIMIT = 320;
+const cacheCenter = [0, 0];   // tronçon du joueur : quand un cache déborde, on oublie le tronçon le plus lointain
+function cacheSet(map, k, v, limit) {
+  map.set(k, v); if (map.size <= limit) return;
+  let worst = null, wd = -1;
+  for (const key of map.keys()) { const c = key.indexOf(','), d = Math.max(Math.abs(+key.slice(0, c) - cacheCenter[0]), Math.abs(+key.slice(c + 1) - cacheCenter[1])); if (d > wd) { wd = d; worst = key; } }
+  map.delete(worst);
+}
 const ckey = (cx, cz) => cx + ',' + cz;
 function biomeCache(cx, cz) {
   const k = ckey(cx, cz); let c = bCaches.get(k); if (c) return c;
   c = new Float32Array(BGc * BGc * BS); const tmp = new Float32Array(NB), x0 = cx * CHK, z0 = cz * CHK;
   for (let j = 0; j < BGc; j++) for (let i = 0; i < BGc; i++) { climateWeights(x0 + i, z0 + j, tmp); const o = (j * BGc + i) * BS; c.set(tmp, o); c[o + NB] = _mt; }
-  bCaches.set(k, c); if (bCaches.size > 260) bCaches.delete(bCaches.keys().next().value);
+  cacheSet(bCaches, k, c, B_LIMIT);
   return c;
 }
 const _bw = new Float32Array(NB), _rw = new Float32Array(NB);
@@ -206,17 +213,22 @@ function biomeArgmax(x, z) { const w = biomeW(x, z); let m = 0; for (let k = 1; 
 function pickBiome(x, z) { const w = biomeW(x, z); let r = rnd(); for (let k = 0; k < NB; k++) { r -= w[k]; if (r <= 0) return k; } return NB - 1; }
 const bMix = (x, z, key) => { const w = biomeW(x, z); let s = 0; for (let k = 0; k < NB; k++) s += w[k] * BIOMES[k][key]; return s; };
 function* warmCaches(cx, cz) {   // pré-calcule biomes + altitude d'un tronçon par petits morceaux
+  const k = ckey(cx, cz);
+  if (typeof GW !== 'undefined' && GW.w) {   // le Worker s'en charge : on attend (sans bloquer l'image), au pire 4 s
+    const t0 = performance.now(); while (!gwWantCaches(cx, cz) && GW.w && performance.now() - t0 < 4000) yield GW_WAIT;
+    if (bCaches.has(k) && hCaches.has(k)) return;
+  }
   biomeCache(cx, cz);
-  const k = ckey(cx, cz); if (hCaches.has(k)) return;
+  if (hCaches.has(k)) return;
   const c = new Float32Array(HGc * HGc), x0 = cx * CHK, z0 = cz * CHK;
   for (let j = 0; j < HGc; j++) { for (let i = 0; i < HGc; i++) c[j * HGc + i] = heightRaw(x0 + i / HRc, z0 + j / HRc); if (j % 6 === 5) yield; }
-  if (!hCaches.has(k)) { hCaches.set(k, c); if (hCaches.size > 200) hCaches.delete(hCaches.keys().next().value); }
+  if (!hCaches.has(k)) cacheSet(hCaches, k, c, H_LIMIT);
 }
 function heightCache(cx, cz) {
   const k = ckey(cx, cz); let c = hCaches.get(k); if (c) return c;
   c = new Float32Array(HGc * HGc); const x0 = cx * CHK, z0 = cz * CHK;
   for (let j = 0; j < HGc; j++) for (let i = 0; i < HGc; i++) c[j * HGc + i] = heightRaw(x0 + i / HRc, z0 + j / HRc);
-  hCaches.set(k, c); if (hCaches.size > 200) hCaches.delete(hCaches.keys().next().value);
+  cacheSet(hCaches, k, c, H_LIMIT);
   return c;
 }
 let hAssetsFn = null;   // la page « assets » remplace le relief par un sol plat
@@ -363,6 +375,162 @@ function forestDensity(x, z, h = height(x, z)) {
 const birchness = (x, z) => fbm(x * 0.035 - 30, z * 0.035 + 21, 2);
 const litter = (x, z) => { const w = biomeW(x, z); return fbm(x * 0.045 + 40, z * 0.045 + 13, 3) + w[BI.automne] * 0.38 + w[BI.pinede] * 0.12 + w[BI.taiga] * 0.1 - w[BI.steppe] * 0.5 - w[BI.maquis] * 0.25 - w[BI.prairie] * 0.3 - w[BI.marais] * 0.2 - w[BI.littoral] * 0.5 + w[BI.bambou] * 0.42 - w[BI.desert] * 0.8; };
 
+// ════════════════════════════════════════════════════════════════════
+//  Sol peint d'un tronçon (fonctions pures : servent aussi dans le Worker, voir tools/build.mjs)
+//  Rend la couleur (RES², sans l'ombre des arbres, appliquée sur le fil principal) et le masque (MR²).
+// ════════════════════════════════════════════════════════════════════
+// palettes du sol par biome (A, B : herbe claire / foncée, M : mousse sous les arbres)
+const GROUND_PAL = {
+  foret:   { A: '#4a7d30', B: '#6c9a3c', M: '#2f5a35' },
+  pinede:  { A: '#4a6434', B: '#64763e', M: '#5c4a32' },
+  prairie: { A: '#6a9c3a', B: '#9ebe52', M: '#4a7a34' },
+  marais:  { A: '#3c6836', B: '#567e3e', M: '#3a4430' },
+  savane:  { A: '#b8a24e', B: '#d4ba62', M: '#a0763e' },
+  tropic:  { A: '#3a6428', B: '#4c7a2e', M: '#2e3a1e' },
+  desert:  { A: '#d8b47a', B: '#e6c890', M: '#c49a62' },
+  bambou:  { A: '#6e8a3a', B: '#8e9c48', M: '#a08a48' },
+  automne: { A: '#788a3a', B: '#a29a48', M: '#7a5430' },
+  lande:   { A: '#74764a', B: '#8e8a58', M: '#6a5272' },
+  taiga:   { A: '#6e8058', B: '#93a274', M: '#4e5e40' },
+  maquis:  { A: '#8a8a50', B: '#a8a266', M: '#8c7c5a' },
+  steppe:  { A: '#a89a68', B: '#c4b682', M: '#8a7e5c' },
+  alpage:  { A: '#6e9a40', B: '#9cc058', M: '#4e7a36' },
+  montagne: { A: '#5a7448', B: '#748a52', M: '#3a4e32' },
+  littoral: { A: '#a89c62', B: '#c4b47a', M: '#8a7e52' },
+  mangrove: { A: '#4e5a32', B: '#6a6a3e', M: '#3e3a26' },
+  badlands: { A: '#c27a48', B: '#d89a62', M: '#a05a34' },
+  clairiere: { A: '#6aa040', B: '#9ac458', M: '#4a7a34' },
+};
+const GRES = 256, GMR = 128;
+function hash3(a, b, c) { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; }
+function* paintGround(cx, cz) {
+  const RES = GRES, MR = GMR, x0 = cx * CHK, z0 = cz * CHK, D = new Uint8ClampedArray(RES * RES * 4);
+  const C = (h) => { const v = parseInt(h.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
+  const STRATA = ['#c8643a', '#e2a46c', '#b84e30', '#f0d0a0', '#9a4a36'].map(C);
+  const GP = GROUND_PAL;
+  const PA = BIOMES.map(b => C(GP[b.id].A)), PB = BIOMES.map(b => C(GP[b.id].B)), PM = BIOMES.map(b => C(GP[b.id].M));
+  const N = MR * MR, cA = new Uint8ClampedArray(N * 3), cB = new Uint8ClampedArray(N * 3), cM = new Uint8ClampedArray(N * 3);
+  const wbadA = new Float32Array(N), wmgA = new Float32Array(N);
+  const pPA = new Float32Array(N * 3), pPB = new Float32Array(N * 3), pVis = new Float32Array(N);
+  const dens = new Float32Array(N), dry = new Float32Array(N), hgt = new Float32Array(N), lit = new Float32Array(N), rock = new Float32Array(N), n1a = new Float32Array(N), wpin = new Float32Array(N), wbam = new Float32Array(N), wdes = new Float32Array(N), wsea = new Float32Array(N), wmt = new Float32Array(N), slope = new Float32Array(N), cT = new Float32Array(N), bchA = new Float32Array(N), posi = new Float32Array(N);
+  const w = new Float32Array(NB);
+  for (let j = 0; j < MR; j++) for (let i = 0; i < MR; i++) {
+    const x = x0 + (i + 0.5) / MR * CHK, z = z0 + (j + 0.5) / MR * CHK, q = j * MR + i;
+    biomeW(x, z, w);
+    let a0 = 0, a1 = 0, a2 = 0, b0 = 0, b1 = 0, b2 = 0, m0 = 0, m1 = 0, m2 = 0;
+    for (let k = 0; k < NB; k++) { a0 += w[k] * PA[k][0]; a1 += w[k] * PA[k][1]; a2 += w[k] * PA[k][2]; b0 += w[k] * PB[k][0]; b1 += w[k] * PB[k][1]; b2 += w[k] * PB[k][2]; m0 += w[k] * PM[k][0]; m1 += w[k] * PM[k][1]; m2 += w[k] * PM[k][2]; }
+    cA[q * 3] = a0; cA[q * 3 + 1] = a1; cA[q * 3 + 2] = a2; cB[q * 3] = b0; cB[q * 3 + 1] = b1; cB[q * 3 + 2] = b2; cM[q * 3] = m0; cM[q * 3 + 1] = m1; cM[q * 3 + 2] = m2;
+    wbadA[q] = w[BI.badlands]; wmgA[q] = w[BI.mangrove];
+    const wl = w[BI.lande]; wpin[q] = w[BI.pinede]; wbam[q] = w[BI.bambou]; wdes[q] = w[BI.desert] > 0.03 ? w[BI.desert] : 0;
+    { let a0 = 0, a1 = 0, a2 = 0, b0 = 0, b1 = 0, b2 = 0; for (let k = 0; k < NB; k++) { const wk = w[k]; if (wk < 0.01) continue; const [pa_, pb_] = _ppa[BIOMES[k].id]; a0 += wk * pa_[0]; a1 += wk * pa_[1]; a2 += wk * pa_[2]; b0 += wk * pb_[0]; b1 += wk * pb_[1]; b2 += wk * pb_[2]; }
+      pPA[q * 3] = a0; pPA[q * 3 + 1] = a1; pPA[q * 3 + 2] = a2; pPB[q * 3] = b0; pPB[q * 3 + 1] = b1; pPB[q * 3 + 2] = b2; pVis[q] = pathVis(x, z); }
+    const h = height(x, z); hgt[q] = h;
+    dens[q] = forestDensity(x, z, h); dry[q] = fbm(x * 0.04 + 70, z * 0.04 - 33, 3) + w[BI.prairie] * 0.2;
+    lit[q] = litter(x, z); n1a[q] = fbm(x * 0.06, z * 0.06, 3);
+    wmt[q] = w[BI.montagne]; if (wmt[q] > 0.05) slope[q] = Math.min(1, Math.hypot(height(x + 0.6, z) - h, height(x, z + 0.6) - h) / 0.6 * 0.5);
+    const wsl = w[BI.littoral]; wsea[q] = wsl; cT[q] = wsl > 0.03 ? coastT(x, z) : -1; bchA[q] = beachiness(x, z); posi[q] = fbm(x * 0.07 + 300, z * 0.07 - 90, 3);
+    const wr = wl + w[BI.maquis] * 0.7 + w[BI.steppe] * 0.45;
+    rock[q] = (wr > 0.05 ? wr * smooth(0.0, 0.3, fbm(x * 0.08 + 500, z * 0.08, 3)) : 0) + (wsl > 0.05 ? smooth(0.0, -0.25, bchA[q]) * smooth(-0.3, -0.1, cT[q]) * smooth(0.0, -0.02, cT[q] - 0.02) * 0.9 : 0);
+    if (i === MR - 1 && j % 16 === 15) yield;
+  }
+  const MD = new Uint8ClampedArray(MR * MR * 4);
+  const sr = mulberry32(hash3(cx, cz, 13));
+  const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  const gDry = C('#93a94c'), dA = C('#8a5a34'), dB = C('#6a4128'), pa = C('#a8835a'), pb = C('#7a573a'), pRut = C('#5c4330'), pEdge = C('#5f5a32'), gravel = C('#b9ab92');
+  const sandD1 = C('#e4c790'), sandD2 = C('#d2a86a'), grA = C('#b86e46'), grB = C('#d49a66');
+  const strawA = C('#c8b46a'), strawB = C('#9a8648');
+  const scrA = C('#8e8c86'), scrB = C('#6c6b68'), snowA = C('#f4f6f8'), snowB = C('#dde4ee');
+  const pebA = C('#b8b0a0'), pebB = C('#8c8578'), limA = C('#ddd6c4'), limB = C('#bdb5a2'), wrackC = C('#5a4632'), posA = C('#24413a'), posB = C('#2f5244');
+  const sandA = C('#ecdcb0'), sandB = C('#dcc796'), sandW = C('#b59f72'), sandBed = C('#b8b48a'), needleG = C('#7a5c3a'), rockC = C('#8c8a7e'), wet = C('#33402c'), bed = C('#3c4a3a');
+  const leafs = [C('#c8752e'), C('#9c4d22'), C('#e0a040'), C('#5a3420'), C('#b8862f')];
+  const chs = chaletsAround(x0 + CHK / 2, z0 + CHK / 2);
+  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
+    const x = x0 + (i + 0.5) / RES * CHK, z = z0 + (j + 0.5) / RES * CHK;
+    const q = (j >> 1) * MR + (i >> 1), d = dens[q], h = hgt[q];
+    const n1 = n1a[q], n2 = noise(x * 0.35, z * 0.35), fine = sr();
+    const A = [cA[q * 3], cA[q * 3 + 1], cA[q * 3 + 2]], B = [cB[q * 3], cB[q * 3 + 1], cB[q * 3 + 2]], Mo = [cM[q * 3], cM[q * 3 + 1], cM[q * 3 + 2]];
+    let col3 = mix3(A, B, clamp(0.5 + n1 * 0.8 + n2 * 0.25));
+    col3 = mix3(col3, mix3(A, [0, 0, 0], 0.25), clamp(-n1 * 2 - 0.2) * 0.6);
+    col3 = mix3(col3, gDry, smooth(0.1, 0.45, dry[q]) * (1 - d) * 0.75);
+    col3 = mix3(col3, Mo, smooth(0.35, 0.9, d) * 0.6);
+    if (wdes[q] > 0.03) {
+      const k = smooth(0.05, 0.5, wdes[q]), bt = butte(x, z);
+      const rip = 0.5 + 0.5 * Math.sin((x * 0.87 + z * 0.49) * 4.2 + n2 * 3);
+      col3 = mix3(col3, mix3(sandD1, sandD2, clamp(0.4 + n1 * 0.6 + rip * 0.25)), k * (1 - bt));
+      if (bt > 0.02) { const st = 0.5 + 0.5 * Math.sin(h * 3.4 + n2 * 0.8); col3 = mix3(col3, mix3(grA, grB, st), k * smooth(0, 0.3, bt)); }
+    }
+    if (wbadA[q] > 0.05) {   // badlands : strates colorées selon l'altitude (ocre, rouille, crème, lie-de-vin)
+      const band = Math.floor(h * 1.3 + n1 * 0.5), S5 = STRATA[((band % 5) + 5) % 5];
+      col3 = mix3(col3, mix3(S5, [255, 240, 220], clamp(0.1 + (fine - 0.5) * 0.3)), smooth(0.05, 0.5, wbadA[q]) * 0.82 * (1 - smooth(WL + 0.6, WL + 0.1, h)));
+    }
+    if (wmgA[q] > 0.05) col3 = mix3(col3, mix3(C('#4a4030'), C('#5e5a3a'), clamp(0.5 + n2)), smooth(0.1, 0.6, wmgA[q]) * smooth(WL + 0.6, WL + 0.15, h) * 0.8);   // vase luisante
+    const wmq = wmt[q];
+    if (wmq > 0.05) {
+      const scree = smooth(TREELINE - 0.8, TREELINE + 1.6, h + n2 * 0.8) * smooth(0.05, 0.3, wmq);
+      if (scree > 0) col3 = mix3(col3, mix3(scrA, scrB, clamp(0.5 + n2 + (fine - 0.5) * 0.6)), scree * clamp(0.35 + slope[q] * 1.6 + n1 * 0.4));
+      const sn = smooth(SNOWLINE - 0.6, SNOWLINE + 0.8, h + n2 * 1.1 + n1 * 1.5) * (1 - smooth(0.45, 0.8, slope[q]) * 0.8);
+      if (sn > 0) col3 = mix3(col3, mix3(snowA, snowB, clamp(0.5 + n2 * 0.6)), sn);
+    }
+    const Rk = smooth(0.25, 0.55, rock[q] + n2 * 0.1);
+    if (Rk > 0) col3 = mix3(col3, rockC, Rk * (0.85 + (fine - 0.5) * 0.2));
+    const L = smooth(0.26, 0.36, lit[q] + n2 * 0.08);
+    if (L > 0) {
+      const lt = clamp(0.5 + n2); let lc = fine < 0.35 ? leafs[(sr() * 5) | 0] : mix3(dA, dB, lt);
+      if (wpin[q] > 0.05) lc = mix3(lc, mix3(needleG, dB, fine), smooth(0.1, 0.6, wpin[q]));
+      if (wbam[q] > 0.05) lc = mix3(lc, mix3(strawA, strawB, fine), smooth(0.1, 0.6, wbam[q]));
+      col3 = mix3(col3, lc, L);
+    }
+    const Wt = smooth(WL + 0.5, WL + 0.02, h + n2 * 0.06);
+    const sea = smooth(0.12, 0.35, wsea[q]);
+    if (sea > 0) {
+      const t = cT[q], bc = bchA[q];
+      const sandK = smooth(-0.16, -0.06, t + n2 * 0.02) * smooth(-0.05, 0.12, bc) * sea;
+      col3 = mix3(col3, mix3(sandA, sandB, clamp(0.5 + n2 * 0.8 + (fine - 0.5) * 0.3)), sandK);
+      const pebK = smooth(-0.2, -0.1, t) * smooth(0.12, -0.02, Math.abs(bc)) * sea;
+      if (pebK > 0) col3 = mix3(col3, mix3(pebA, pebB, fine), pebK * 0.8);
+      const rockK = smooth(-0.22, -0.05, t) * smooth(0.0, -0.2, bc) * sea;
+      if (rockK > 0) col3 = mix3(col3, mix3(limA, limB, clamp(0.5 + n2)), rockK);
+      const wrack = Math.exp(-(((h - WL - 0.22) / 0.06) ** 2)) * sandK * smooth(0.1, 0.4, noise(x * 0.4, z * 0.4) + 0.3);
+      if (wrack > 0) col3 = mix3(col3, wrackC, wrack * 0.8);
+    }
+    if (Wt > 0) { col3 = mix3(col3, mix3(wet, sandW, sea), Wt * 0.7); col3 = mix3(col3, mix3(bed, sandBed, sea), smooth(WL, WL - 0.4, h)); }
+    if (sea > 0 && h < WL - 0.4) {
+      const pk = smooth(0.05, 0.2, posi[q] + n2 * 0.05) * smooth(WL - 0.4, WL - 1.0, h) * sea;
+      col3 = mix3(col3, mix3(posA, posB, fine), pk);
+    }
+    const ti = trailInfo(x, z), sx = ti.d * 1.9 / ti.hw, pd = sx + n2 * (ti.s === 2 ? 0.35 : 0.7);
+    const vis = pVis[q], vk = 0.55 + 0.45 * vis;   // par endroits le sentier s'efface et se rétrécit
+    const P0 = (1 - smooth(0.9 * vk, 2.3 * vk, pd + (1 - vis) * (fine - 0.5) * 0.8)) * smooth(WL + 0.1, WL + 0.5, h) * (0.25 + 0.75 * vis);
+    if (P0 > 0) {
+      const pt = clamp(0.5 + n2 * 0.9 + (fine - 0.5) * 0.4);
+      const ppa = [pPA[q * 3], pPA[q * 3 + 1], pPA[q * 3 + 2]], ppb = [pPB[q * 3], pPB[q * 3 + 1], pPB[q * 3 + 2]];
+      let pc = mix3(mix3(ppa, ppb, pt), col3, 0.2 + 0.55 * (1 - vis));   // couleur du sol du biome, un peu fondue dans celle alentour
+      const rut = Math.exp(-(((Math.abs(sx) - 0.62) / 0.2) ** 2)) * (0.6 + 0.4 * noise(z * 0.5, 3));
+      pc = mix3(pc, mix3(ppb, [0, 0, 0], 0.25), rut * 0.5 * vis * (ti.s ? 0.3 : 1));
+      if (ti.s === 1) pc = mix3(pc, gravel, 0.6 * clamp(0.6 + fine * 0.5));   // gravier clair
+      else if (ti.s === 2) pc = mix3(pc, col3, 0.3 + 0.3 * clamp(0.5 + n2));   // sente : herbe qui reprend
+      pc = mix3(pc, B, Math.exp(-((sx / 0.22) ** 2)) * clamp(0.3 + noise(z * 0.3, 9) * 0.8) * (0.7 + 0.3 * (1 - vis)));   // bande d'herbe au milieu, plus large quand le sentier s'efface
+      col3 = mix3(col3, pc, P0);
+      col3 = mix3(col3, mix3(col3, [20, 18, 10], 0.35), Math.exp(-(((pd - 1.9 * vk) / 0.35) ** 2)) * 0.3 * vis * smooth(WL + 0.1, WL + 0.5, h));   // bord : l'herbe alentour, un peu plus sombre
+    }
+    for (const c of chs) {
+      const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 400) continue;
+      const door = c.x - c.side * 3.2, pz = c.z;
+      const tx = clamp((x - door) / (pathX(pz) - door)), sd = Math.hypot(x - lerp(door, pathX(pz), tx), z - pz);
+      const yard = smooth(5.5, 3.2, Math.hypot(dx, dz) + n2 * 0.6), trail = smooth(0.9, 0.5, sd + n2 * 0.25);
+      const k = Math.max(yard * 0.75, trail);
+      if (k > 0) col3 = mix3(col3, mix3(pa, pb, clamp(0.5 + n2)), k);
+    }
+    const gr = 1 + (fine - 0.5) * 0.12;
+    if (fine > 0.9985 && P0 < 0.3 && Wt < 0.3) col3 = [235, 240, 215];
+    const a = 1;   // l'ombre au pied des arbres est appliquée ensuite (applyGroundAO)
+    const k = (j * RES + i) * 4;
+    D[k] = col3[0] * gr * a; D[k + 1] = col3[1] * gr * a; D[k + 2] = col3[2] * gr * (a * 0.9 + 0.1); D[k + 3] = 255;
+    if (!(i & 1) && !(j & 1)) { const m = q * 4; MD[m] = Math.max(P0, Rk) * 255; MD[m + 1] = L * 255; MD[m + 2] = smooth(0.35, 0.9, d) * 255; MD[m + 3] = 255; }
+    if (i === RES - 1 && j % 20 === 19) yield;
+  }
+  return { D, MD };
+}
 // ════════════════════════════════════════════════════════════════════
 //  Rendu
 // ════════════════════════════════════════════════════════════════════
@@ -1677,27 +1845,6 @@ function instanced(geo, mat, items, { cast = true, receive = true, depth = null,
   }
 }
 
-const GROUND_PAL = {
-  foret:   { A: '#4a7d30', B: '#6c9a3c', M: '#2f5a35' },
-  pinede:  { A: '#4a6434', B: '#64763e', M: '#5c4a32' },
-  prairie: { A: '#6a9c3a', B: '#9ebe52', M: '#4a7a34' },
-  marais:  { A: '#3c6836', B: '#567e3e', M: '#3a4430' },
-  savane:  { A: '#b8a24e', B: '#d4ba62', M: '#a0763e' },
-  tropic:  { A: '#3a6428', B: '#4c7a2e', M: '#2e3a1e' },
-  desert:  { A: '#d8b47a', B: '#e6c890', M: '#c49a62' },
-  bambou:  { A: '#6e8a3a', B: '#8e9c48', M: '#a08a48' },
-  automne: { A: '#788a3a', B: '#a29a48', M: '#7a5430' },
-  lande:   { A: '#74764a', B: '#8e8a58', M: '#6a5272' },
-  taiga:   { A: '#6e8058', B: '#93a274', M: '#4e5e40' },
-  maquis:  { A: '#8a8a50', B: '#a8a266', M: '#8c7c5a' },
-  steppe:  { A: '#a89a68', B: '#c4b682', M: '#8a7e5c' },
-  alpage:  { A: '#6e9a40', B: '#9cc058', M: '#4e7a36' },
-  montagne: { A: '#5a7448', B: '#748a52', M: '#3a4e32' },
-  littoral: { A: '#a89c62', B: '#c4b47a', M: '#8a7e52' },
-  mangrove: { A: '#4e5a32', B: '#6a6a3e', M: '#3e3a26' },
-  badlands: { A: '#c27a48', B: '#d89a62', M: '#a05a34' },
-  clairiere: { A: '#6aa040', B: '#9ac458', M: '#4a7a34' },
-};
 const _ga = new THREE.Color(), _gb = new THREE.Color();
 function grassColorAt(x, z, d = 0, only = -1) {   // la couleur des touffes prolonge celle du sol, un peu plus claire
   const w = only >= 0 ? BIOMES.map((b, k) => +(k === only)) : biomeW(x, z), c = new THREE.Color(0, 0, 0);
@@ -1737,10 +1884,16 @@ const LOAD_R = 2, DETAIL_R = 1, KEEP_R = 3;
 const chunks = new Map();
 let worldSeed = 1, P = null, worldRoot = null, worldReady = false;
 const groundMeshes = [], bridges = [];
-function hash3(a, b, c) { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; }
 const crng = (cx, cz, salt) => mulberry32(hash3(cx, cz, salt * 7919 + worldSeed));
-const AKc = CHK * CHK / (260 * 260) * 0.85;   // ×0,85 : un peu moins d’éléments   // les anciennes quantités étaient données pour 260 × 260 m
+const AKc = CHK * CHK / (260 * 260) * 0.7;   // ×0,7 : moins d’éléments (0,85 jusqu'au 2026-11-30)   // les anciennes quantités étaient données pour 260 × 260 m
 
+// matériaux d'un prototype d'arbre (servent aussi à cuire les imposteurs)
+function protoMats(kind, pr) {
+  const soft = SOFT.has(kind);
+  return { trunk: pr.trunkMat || (pr.culm ? M.culm : pr.birch ? M.birch : M.bark),
+    leaves: pr.leafMat || (pr.culm ? M.bambooLeaf : pr.willow ? M.willow : pr.needles ? M.needles : soft ? M.bush : M.leaves),
+    depth: pr.leafDepth || (pr.culm ? DM.bamboo : pr.willow ? DM.willow : pr.needles ? DM.needles : soft ? DM.bush : DM.leaves) };
+}
 function buildPrototypes() {
   rnd = mulberry32(worldSeed + 99);
   const protos = { mangrove: [], larch: [], acacia: [], baobab: [], jungle: [], treefern: [], poplar: [], cactus: [], sage: [], deadtree: [], palm: [], bamboo: [], fir: [], firSnow: [], oak: [], red: [], gold: [], birch: [], bush: [], pine: [], willow: [], heather: [], gorse: [], parasol: [], olive: [], cypress: [], lavender: [], maquis: [] };
@@ -1888,7 +2041,7 @@ function treeSites(cx, cz) {
     const save = rnd; rnd = r;
     for (let gx = 0; gx < CHK; gx += cell) for (let gz = 0; gz < CHK; gz += cell) {
       const x = x0 + gx + r() * cell, z = z0 + gz + r() * cell, h = height(x, z), d = forestDensity(x, z, h);
-      if (r() > d * 0.8) continue;
+      if (r() > d * 0.64) continue;   // 0,8 jusqu'au 2026-11-30 : ~20 % d'arbres en moins (même tirage : les arbres restants ne bougent pas)
       const bi = pickBiome(x, z), bid = BIOMES[bi].id;
       let kind = rollKind(TREE_TABLE[bid]);
       if (kind === 'fir' && h > TREELINE - 0.9 + noise(x * 0.1, z * 0.1) * 0.6) kind = 'firSnow';
@@ -1964,13 +2117,14 @@ function* populateChunk(ch) {
   }
   yield; world = ch.group;
   let nk = 0;
-  for (const kind in protos) { if (++nk % 6 === 0) { yield; world = ch.group; } protos[kind].forEach((pr, i) => {
-    const items = place[kind][i]; if (!items.length) return;
-    if (pr.trunk) instanced(pr.trunk, pr.trunkMat || (pr.culm ? M.culm : pr.birch ? M.birch : M.bark), items, { chunk: 24 });
-    if (!pr.leaves) return;
-    const soft = SOFT.has(kind);
-    instanced(pr.leaves, pr.leafMat || (pr.culm ? M.bambooLeaf : pr.willow ? M.willow : pr.needles ? M.needles : soft ? M.bush : M.leaves), items, { depth: pr.leafDepth || (pr.culm ? DM.bamboo : pr.willow ? DM.willow : pr.needles ? DM.needles : soft ? DM.bush : DM.leaves), cast: !['heather', 'gorse', 'lavender', 'sage'].includes(kind), chunk: 24 });
-  }); }
+  for (const kind in protos) for (const [i, pr] of protos[kind].entries()) {
+    const items = place[kind][i]; if (!items.length) continue;
+    if (overBudget()) { yield; world = ch.group; }
+    const pm = protoMats(kind, pr);
+    if (pr.trunk) instanced(pr.trunk, pm.trunk, items, { chunk: 24 });
+    if (!pr.leaves) continue;
+    instanced(pr.leaves, pm.leaves, items, { depth: pm.depth, cast: !['heather', 'gorse', 'lavender', 'sage'].includes(kind), chunk: 24 });
+  }
   ch.trees = trees;
   yield;
   // ── sol peint (et ombre au pied des arbres, y compris ceux des voisins)
@@ -2071,7 +2225,7 @@ function* populateChunk(ch) {
     ch.group.add(b); boats.push(b); ch.boats.push(b);
   }
   yield; world = ch.group; stage(7);
-  placeMarks(ch);
+  yield* placeMarks(ch);
   ch.state = 'ready';
 }
 // petite végétation : seulement pour les tronçons proches du joueur, retirée quand on s'éloigne
@@ -2239,11 +2393,14 @@ function unloadChunk(ch) {
   for (let i = homes.length - 1; i >= 0; i--) if (homes[i].ck === ch.key) homes.splice(i, 1);
 }
 // file de travail : un générateur à la fois, avec un budget de temps par image
-let job = null, jobCh = null, playerChunk = '';
+let job = null, jobCh = null, playerChunk = '', genT0 = 0;
+const overBudget = (ms = 4) => performance.now() - genT0 > ms;   // dans un générateur : rendre la main si l'étape en cours a déjà pris ce temps
 function streamWorld(budgetMs) {
   if (!worldRoot) return;
   const t0 = performance.now(), pcx = Math.floor(camTarget.x / CHK), pcz = Math.floor(camTarget.z / CHK);
-  playerChunk = ckey(pcx, pcz);
+  playerChunk = ckey(pcx, pcz); cacheCenter[0] = pcx; cacheCenter[1] = pcz;
+  gwPrefetch(pcx, pcz, IMP.R + 1);   // caches d'altitude et de biomes demandés au Worker à l'avance
+  if (budgetMs < 50) warmSites(pcx, pcz, job ? 2 : 4);   // emplacements des tronçons à venir (pas pendant l'écran de chargement)
   // décharge les tronçons trop lointains, retire la petite végétation de ceux qui s'éloignent
   let unloaded = 0;
   for (const ch of [...chunks.values()]) {
@@ -2265,7 +2422,9 @@ function streamWorld(budgetMs) {
         chunks.set(ch.key, ch); worldRoot.add(ch.group); jobCh = ch; job = populateChunk(ch);
       } else { jobCh = best; job = populateDetail(best); }
     }
-    if (job.next().done) { job = null; jobCh = null; }
+    genT0 = performance.now(); const nx = job.next(), dn = nx.done;
+    if (dn) { job = null; jobCh = null; }
+    else if (nx.value === GW_WAIT) break;   // en attente du Worker : on rend la main
   }
 }
 function updateFarHole() {   // plus grand carré centré sur le joueur dont tous les tronçons sont prêts
@@ -2294,7 +2453,7 @@ function initWorld(seed) {
   gOff.c = [R(-900, 900), R(-900, 900)]; gOff.r = [R(-900, 900), R(-900, 900)]; gOff.l = [R(-900, 900), R(-900, 900)];
   river.on = !ASSETS; river.o = [R(-900, 900), R(-900, 900)];
   bCaches.clear(); hCaches.clear(); siteCache.clear(); markCache.clear(); markSeen.clear(); treeGrid.clear(); groundMeshes.length = 0; bridges.length = 0; boats.length = 0; smokes.length = 0;
-  buildPrototypes();
+  buildPrototypes(); bakeImpostors();
   // départ : sur le sentier, à terre, dans une forêt tempérée si possible, près de l'origine
   let sz = 0, best = -1e9;
   for (let z = 0; z <= 4000 && best < 0.55; z += 8) for (const sg of [1, -1]) {
@@ -2308,6 +2467,7 @@ function initWorld(seed) {
   camFree = false; showFollow();
   buildWaterPlane();
   farGround.origin = null;
+  gwReset();
 }
 // ── texture de détail tuilable (256 px ≈ 3,6 m) : R = brins d'herbe, G = gravier, B = feuilles mortes
 const groundDetail = (() => {
@@ -2354,12 +2514,19 @@ const groundDetail = (() => {
   return t;
 })();
 
+function applyGroundAO(D, ao, AR, RES) {   // ombre au pied des arbres, sur la couleur peinte
+  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
+    const a = 1 - Math.min(0.62, ao[(j * AR / RES | 0) * AR + (i * AR / RES | 0)]); if (a === 1) continue;
+    const k = (j * RES + i) * 4; D[k] *= a; D[k + 1] *= a; D[k + 2] *= a * 0.9 + 0.1;
+  }
+}
 function* buildGroundChunk(cx, cz) {
-  const RES = 256, MR = 128, x0 = cx * CHK, z0 = cz * CHK, c = document.createElement('canvas'); c.width = c.height = RES;
-  const g = c.getContext('2d'), img = g.createImageData(RES, RES), D = img.data;
+  const RES = GRES, MR = GMR, x0 = cx * CHK, z0 = cz * CHK, c = document.createElement('canvas'); c.width = c.height = RES;
+  const g = c.getContext('2d'), img = g.createImageData(RES, RES);
+  const mc = document.createElement('canvas'); mc.width = mc.height = MR; const mg = mc.getContext('2d');
   // ombre au pied des arbres : ce tronçon et ses voisins
   const AR = 96, ao = new Float32Array(AR * AR), sc = AR / CHK;
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of treeSites(cx + i, cz + j)) {
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { if (overBudget()) yield; for (const t of treeSites(cx + i, cz + j)) {
     const pr = P.protos[t.kind][Math.min(P.protos[t.kind].length - 1, (t.vi * P.protos[t.kind].length) | 0)], aoR = pr.ao * t.s;
     const px = (t.x - x0) * sc, pz = (t.z - z0) * sc, rr = aoR * sc;
     if (px < -rr || pz < -rr || px > AR + rr || pz > AR + rr) continue;
@@ -2367,135 +2534,15 @@ function* buildGroundChunk(cx, cz) {
       for (let x = Math.max(0, px - rr | 0); x < Math.min(AR, px + rr + 1); x++) {
         const d = Math.hypot(x - px, y - pz) / rr; if (d < 1) ao[y * AR + x] += (1 - d) * (1 - d) * 0.55;
       }
-  }
-  const C = (h) => { const v = parseInt(h.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
-  const STRATA = ['#c8643a', '#e2a46c', '#b84e30', '#f0d0a0', '#9a4a36'].map(C);
-  const GP = GROUND_PAL;
-  const PA = BIOMES.map(b => C(GP[b.id].A)), PB = BIOMES.map(b => C(GP[b.id].B)), PM = BIOMES.map(b => C(GP[b.id].M));
-  const N = MR * MR, cA = new Uint8ClampedArray(N * 3), cB = new Uint8ClampedArray(N * 3), cM = new Uint8ClampedArray(N * 3);
-  const wbadA = new Float32Array(N), wmgA = new Float32Array(N);
-  const pPA = new Float32Array(N * 3), pPB = new Float32Array(N * 3), pVis = new Float32Array(N);
-  const dens = new Float32Array(N), dry = new Float32Array(N), hgt = new Float32Array(N), lit = new Float32Array(N), rock = new Float32Array(N), n1a = new Float32Array(N), wpin = new Float32Array(N), wbam = new Float32Array(N), wdes = new Float32Array(N), wsea = new Float32Array(N), wmt = new Float32Array(N), slope = new Float32Array(N), cT = new Float32Array(N), bchA = new Float32Array(N), posi = new Float32Array(N);
-  const w = new Float32Array(NB);
-  for (let j = 0; j < MR; j++) for (let i = 0; i < MR; i++) {
-    const x = x0 + (i + 0.5) / MR * CHK, z = z0 + (j + 0.5) / MR * CHK, q = j * MR + i;
-    biomeW(x, z, w);
-    let a0 = 0, a1 = 0, a2 = 0, b0 = 0, b1 = 0, b2 = 0, m0 = 0, m1 = 0, m2 = 0;
-    for (let k = 0; k < NB; k++) { a0 += w[k] * PA[k][0]; a1 += w[k] * PA[k][1]; a2 += w[k] * PA[k][2]; b0 += w[k] * PB[k][0]; b1 += w[k] * PB[k][1]; b2 += w[k] * PB[k][2]; m0 += w[k] * PM[k][0]; m1 += w[k] * PM[k][1]; m2 += w[k] * PM[k][2]; }
-    cA[q * 3] = a0; cA[q * 3 + 1] = a1; cA[q * 3 + 2] = a2; cB[q * 3] = b0; cB[q * 3 + 1] = b1; cB[q * 3 + 2] = b2; cM[q * 3] = m0; cM[q * 3 + 1] = m1; cM[q * 3 + 2] = m2;
-    wbadA[q] = w[BI.badlands]; wmgA[q] = w[BI.mangrove];
-    const wl = w[BI.lande]; wpin[q] = w[BI.pinede]; wbam[q] = w[BI.bambou]; wdes[q] = w[BI.desert] > 0.03 ? w[BI.desert] : 0;
-    { let a0 = 0, a1 = 0, a2 = 0, b0 = 0, b1 = 0, b2 = 0; for (let k = 0; k < NB; k++) { const wk = w[k]; if (wk < 0.01) continue; const [pa_, pb_] = _ppa[BIOMES[k].id]; a0 += wk * pa_[0]; a1 += wk * pa_[1]; a2 += wk * pa_[2]; b0 += wk * pb_[0]; b1 += wk * pb_[1]; b2 += wk * pb_[2]; }
-      pPA[q * 3] = a0; pPA[q * 3 + 1] = a1; pPA[q * 3 + 2] = a2; pPB[q * 3] = b0; pPB[q * 3 + 1] = b1; pPB[q * 3 + 2] = b2; pVis[q] = pathVis(x, z); }
-    const h = height(x, z); hgt[q] = h;
-    dens[q] = forestDensity(x, z, h); dry[q] = fbm(x * 0.04 + 70, z * 0.04 - 33, 3) + w[BI.prairie] * 0.2;
-    lit[q] = litter(x, z); n1a[q] = fbm(x * 0.06, z * 0.06, 3);
-    wmt[q] = w[BI.montagne]; if (wmt[q] > 0.05) slope[q] = Math.min(1, Math.hypot(height(x + 0.6, z) - h, height(x, z + 0.6) - h) / 0.6 * 0.5);
-    const wsl = w[BI.littoral]; wsea[q] = wsl; cT[q] = wsl > 0.03 ? coastT(x, z) : -1; bchA[q] = beachiness(x, z); posi[q] = fbm(x * 0.07 + 300, z * 0.07 - 90, 3);
-    const wr = wl + w[BI.maquis] * 0.7 + w[BI.steppe] * 0.45;
-    rock[q] = (wr > 0.05 ? wr * smooth(0.0, 0.3, fbm(x * 0.08 + 500, z * 0.08, 3)) : 0) + (wsl > 0.05 ? smooth(0.0, -0.25, bchA[q]) * smooth(-0.3, -0.1, cT[q]) * smooth(0.0, -0.02, cT[q] - 0.02) * 0.9 : 0);
-    if (i === MR - 1 && j % 16 === 15) yield;
-  }
-  const mc = document.createElement('canvas'); mc.width = mc.height = MR;
-  const mg = mc.getContext('2d'), mimg = mg.createImageData(MR, MR), MD = mimg.data;
-  const sr = mulberry32(hash3(cx, cz, 13));
-  const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-  const gDry = C('#93a94c'), dA = C('#8a5a34'), dB = C('#6a4128'), pa = C('#a8835a'), pb = C('#7a573a'), pRut = C('#5c4330'), pEdge = C('#5f5a32'), gravel = C('#b9ab92');
-  const sandD1 = C('#e4c790'), sandD2 = C('#d2a86a'), grA = C('#b86e46'), grB = C('#d49a66');
-  const strawA = C('#c8b46a'), strawB = C('#9a8648');
-  const scrA = C('#8e8c86'), scrB = C('#6c6b68'), snowA = C('#f4f6f8'), snowB = C('#dde4ee');
-  const pebA = C('#b8b0a0'), pebB = C('#8c8578'), limA = C('#ddd6c4'), limB = C('#bdb5a2'), wrackC = C('#5a4632'), posA = C('#24413a'), posB = C('#2f5244');
-  const sandA = C('#ecdcb0'), sandB = C('#dcc796'), sandW = C('#b59f72'), sandBed = C('#b8b48a'), needleG = C('#7a5c3a'), rockC = C('#8c8a7e'), wet = C('#33402c'), bed = C('#3c4a3a');
-  const leafs = [C('#c8752e'), C('#9c4d22'), C('#e0a040'), C('#5a3420'), C('#b8862f')];
-  const chs = chaletsAround(x0 + CHK / 2, z0 + CHK / 2);
-  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
-    const x = x0 + (i + 0.5) / RES * CHK, z = z0 + (j + 0.5) / RES * CHK;
-    const q = (j >> 1) * MR + (i >> 1), d = dens[q], h = hgt[q];
-    const n1 = n1a[q], n2 = noise(x * 0.35, z * 0.35), fine = sr();
-    const A = [cA[q * 3], cA[q * 3 + 1], cA[q * 3 + 2]], B = [cB[q * 3], cB[q * 3 + 1], cB[q * 3 + 2]], Mo = [cM[q * 3], cM[q * 3 + 1], cM[q * 3 + 2]];
-    let col3 = mix3(A, B, clamp(0.5 + n1 * 0.8 + n2 * 0.25));
-    col3 = mix3(col3, mix3(A, [0, 0, 0], 0.25), clamp(-n1 * 2 - 0.2) * 0.6);
-    col3 = mix3(col3, gDry, smooth(0.1, 0.45, dry[q]) * (1 - d) * 0.75);
-    col3 = mix3(col3, Mo, smooth(0.35, 0.9, d) * 0.6);
-    if (wdes[q] > 0.03) {
-      const k = smooth(0.05, 0.5, wdes[q]), bt = butte(x, z);
-      const rip = 0.5 + 0.5 * Math.sin((x * 0.87 + z * 0.49) * 4.2 + n2 * 3);
-      col3 = mix3(col3, mix3(sandD1, sandD2, clamp(0.4 + n1 * 0.6 + rip * 0.25)), k * (1 - bt));
-      if (bt > 0.02) { const st = 0.5 + 0.5 * Math.sin(h * 3.4 + n2 * 0.8); col3 = mix3(col3, mix3(grA, grB, st), k * smooth(0, 0.3, bt)); }
-    }
-    if (wbadA[q] > 0.05) {   // badlands : strates colorées selon l'altitude (ocre, rouille, crème, lie-de-vin)
-      const band = Math.floor(h * 1.3 + n1 * 0.5), S5 = STRATA[((band % 5) + 5) % 5];
-      col3 = mix3(col3, mix3(S5, [255, 240, 220], clamp(0.1 + (fine - 0.5) * 0.3)), smooth(0.05, 0.5, wbadA[q]) * 0.82 * (1 - smooth(WL + 0.6, WL + 0.1, h)));
-    }
-    if (wmgA[q] > 0.05) col3 = mix3(col3, mix3(C('#4a4030'), C('#5e5a3a'), clamp(0.5 + n2)), smooth(0.1, 0.6, wmgA[q]) * smooth(WL + 0.6, WL + 0.15, h) * 0.8);   // vase luisante
-    const wmq = wmt[q];
-    if (wmq > 0.05) {
-      const scree = smooth(TREELINE - 0.8, TREELINE + 1.6, h + n2 * 0.8) * smooth(0.05, 0.3, wmq);
-      if (scree > 0) col3 = mix3(col3, mix3(scrA, scrB, clamp(0.5 + n2 + (fine - 0.5) * 0.6)), scree * clamp(0.35 + slope[q] * 1.6 + n1 * 0.4));
-      const sn = smooth(SNOWLINE - 0.6, SNOWLINE + 0.8, h + n2 * 1.1 + n1 * 1.5) * (1 - smooth(0.45, 0.8, slope[q]) * 0.8);
-      if (sn > 0) col3 = mix3(col3, mix3(snowA, snowB, clamp(0.5 + n2 * 0.6)), sn);
-    }
-    const Rk = smooth(0.25, 0.55, rock[q] + n2 * 0.1);
-    if (Rk > 0) col3 = mix3(col3, rockC, Rk * (0.85 + (fine - 0.5) * 0.2));
-    const L = smooth(0.26, 0.36, lit[q] + n2 * 0.08);
-    if (L > 0) {
-      const lt = clamp(0.5 + n2); let lc = fine < 0.35 ? leafs[(sr() * 5) | 0] : mix3(dA, dB, lt);
-      if (wpin[q] > 0.05) lc = mix3(lc, mix3(needleG, dB, fine), smooth(0.1, 0.6, wpin[q]));
-      if (wbam[q] > 0.05) lc = mix3(lc, mix3(strawA, strawB, fine), smooth(0.1, 0.6, wbam[q]));
-      col3 = mix3(col3, lc, L);
-    }
-    const Wt = smooth(WL + 0.5, WL + 0.02, h + n2 * 0.06);
-    const sea = smooth(0.12, 0.35, wsea[q]);
-    if (sea > 0) {
-      const t = cT[q], bc = bchA[q];
-      const sandK = smooth(-0.16, -0.06, t + n2 * 0.02) * smooth(-0.05, 0.12, bc) * sea;
-      col3 = mix3(col3, mix3(sandA, sandB, clamp(0.5 + n2 * 0.8 + (fine - 0.5) * 0.3)), sandK);
-      const pebK = smooth(-0.2, -0.1, t) * smooth(0.12, -0.02, Math.abs(bc)) * sea;
-      if (pebK > 0) col3 = mix3(col3, mix3(pebA, pebB, fine), pebK * 0.8);
-      const rockK = smooth(-0.22, -0.05, t) * smooth(0.0, -0.2, bc) * sea;
-      if (rockK > 0) col3 = mix3(col3, mix3(limA, limB, clamp(0.5 + n2)), rockK);
-      const wrack = Math.exp(-(((h - WL - 0.22) / 0.06) ** 2)) * sandK * smooth(0.1, 0.4, noise(x * 0.4, z * 0.4) + 0.3);
-      if (wrack > 0) col3 = mix3(col3, wrackC, wrack * 0.8);
-    }
-    if (Wt > 0) { col3 = mix3(col3, mix3(wet, sandW, sea), Wt * 0.7); col3 = mix3(col3, mix3(bed, sandBed, sea), smooth(WL, WL - 0.4, h)); }
-    if (sea > 0 && h < WL - 0.4) {
-      const pk = smooth(0.05, 0.2, posi[q] + n2 * 0.05) * smooth(WL - 0.4, WL - 1.0, h) * sea;
-      col3 = mix3(col3, mix3(posA, posB, fine), pk);
-    }
-    const ti = trailInfo(x, z), sx = ti.d * 1.9 / ti.hw, pd = sx + n2 * (ti.s === 2 ? 0.35 : 0.7);
-    const vis = pVis[q], vk = 0.55 + 0.45 * vis;   // par endroits le sentier s'efface et se rétrécit
-    const P0 = (1 - smooth(0.9 * vk, 2.3 * vk, pd + (1 - vis) * (fine - 0.5) * 0.8)) * smooth(WL + 0.1, WL + 0.5, h) * (0.25 + 0.75 * vis);
-    if (P0 > 0) {
-      const pt = clamp(0.5 + n2 * 0.9 + (fine - 0.5) * 0.4);
-      const ppa = [pPA[q * 3], pPA[q * 3 + 1], pPA[q * 3 + 2]], ppb = [pPB[q * 3], pPB[q * 3 + 1], pPB[q * 3 + 2]];
-      let pc = mix3(mix3(ppa, ppb, pt), col3, 0.2 + 0.55 * (1 - vis));   // couleur du sol du biome, un peu fondue dans celle alentour
-      const rut = Math.exp(-(((Math.abs(sx) - 0.62) / 0.2) ** 2)) * (0.6 + 0.4 * noise(z * 0.5, 3));
-      pc = mix3(pc, mix3(ppb, [0, 0, 0], 0.25), rut * 0.5 * vis * (ti.s ? 0.3 : 1));
-      if (ti.s === 1) pc = mix3(pc, gravel, 0.6 * clamp(0.6 + fine * 0.5));   // gravier clair
-      else if (ti.s === 2) pc = mix3(pc, col3, 0.3 + 0.3 * clamp(0.5 + n2));   // sente : herbe qui reprend
-      pc = mix3(pc, B, Math.exp(-((sx / 0.22) ** 2)) * clamp(0.3 + noise(z * 0.3, 9) * 0.8) * (0.7 + 0.3 * (1 - vis)));   // bande d'herbe au milieu, plus large quand le sentier s'efface
-      col3 = mix3(col3, pc, P0);
-      col3 = mix3(col3, mix3(col3, [20, 18, 10], 0.35), Math.exp(-(((pd - 1.9 * vk) / 0.35) ** 2)) * 0.3 * vis * smooth(WL + 0.1, WL + 0.5, h));   // bord : l'herbe alentour, un peu plus sombre
-    }
-    for (const c of chs) {
-      const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 400) continue;
-      const door = c.x - c.side * 3.2, pz = c.z;
-      const tx = clamp((x - door) / (pathX(pz) - door)), sd = Math.hypot(x - lerp(door, pathX(pz), tx), z - pz);
-      const yard = smooth(5.5, 3.2, Math.hypot(dx, dz) + n2 * 0.6), trail = smooth(0.9, 0.5, sd + n2 * 0.25);
-      const k = Math.max(yard * 0.75, trail);
-      if (k > 0) col3 = mix3(col3, mix3(pa, pb, clamp(0.5 + n2)), k);
-    }
-    const gr = 1 + (fine - 0.5) * 0.12;
-    if (fine > 0.9985 && P0 < 0.3 && Wt < 0.3) col3 = [235, 240, 215];
-    const a = 1 - Math.min(0.62, ao[(j * AR / RES | 0) * AR + (i * AR / RES | 0)]);
-    const k = (j * RES + i) * 4;
-    D[k] = col3[0] * gr * a; D[k + 1] = col3[1] * gr * a; D[k + 2] = col3[2] * gr * (a * 0.9 + 0.1); D[k + 3] = 255;
-    if (!(i & 1) && !(j & 1)) { const m = q * 4; MD[m] = Math.max(P0, Rk) * 255; MD[m + 1] = L * 255; MD[m + 2] = smooth(0.35, 0.9, d) * 255; MD[m + 3] = 255; }
-    if (i === RES - 1 && j % 20 === 19) yield;
-  }
+  } }
+  yield;
+  const t = GW.w ? yield* gwPaint(cx, cz) : yield* paintGround(cx, cz);
+  const D = img.data; D.set(t.D); const mimg = mg.createImageData(MR, MR); mimg.data.set(t.MD);
+  applyGroundAO(D, ao, AR, RES);
   g.putImageData(img, 0, 0); mg.putImageData(mimg, 0, 0);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   const mask = new THREE.CanvasTexture(mc); mask.flipY = false;
+  yield; renderer.initTexture(tex); yield; renderer.initTexture(mask); yield;   // envoi à la carte graphique en avance, une texture par image
   // maillage 0,5 m ; normales calculées depuis le relief pour éviter toute couture entre tronçons
   const SEG = 96, geo = new THREE.PlaneGeometry(CHK, CHK, SEG, SEG); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, nrm = geo.attributes.normal, e = 0.5;
@@ -2751,6 +2798,276 @@ function drawMinimap(now) {
   }
 }
 
+// ════════════════════════════════════════════════════════════════════
+//  Client du Worker du monde (worker.js, assemblé par tools/build.mjs)
+//  · caches d'altitude et de biomes : demandés à l'avance autour du joueur (gwPrefetch), si bien que la
+//    génération des tronçons ne calcule presque plus jamais de relief sur le fil principal ;
+//  · peinture du sol (gwPaint) : faite dans le Worker, l'ombre des arbres est ajoutée ici.
+//  Sans Worker (ou s'il plante), tout retombe sur le calcul local d'avant.
+// ════════════════════════════════════════════════════════════════════
+const GW = { w: null, gen: 0, pend: new Set(), paints: new Map(), fail: false };
+const GW_WAIT = { wait: true };   // valeur « j'attends le Worker » rendue par les générateurs : streamWorld passe à l'image suivante
+function gwStart() {
+  if (ASSETS || GW.w || GW.fail || typeof Worker === 'undefined') return;
+  try { GW.w = new Worker(new URL('worker.js' + new URL(import.meta.url).search, import.meta.url), { type: 'module' }); }
+  catch (e) { GW.fail = true; GW.w = null; return; }
+  GW.w.onmessage = e => {
+    const m = e.data; if (m.type === 'ready' || m.gen !== GW.gen) return;
+    const k = ckey(m.cx, m.cz);
+    if (m.type === 'caches') {
+      if (!bCaches.has(k)) cacheSet(bCaches, k, m.b, B_LIMIT);
+      if (!hCaches.has(k)) cacheSet(hCaches, k, m.h, H_LIMIT);
+      GW.pend.delete(k);
+    } else if (m.type === 'paint') GW.paints.set(k, m);
+  };
+  GW.w.onerror = e => { console.warn('Worker du monde indisponible, calcul sur la page :', e.message); GW.fail = true; GW.w = null; GW.pend.clear(); };
+}
+function gwReset() {   // nouveau monde : mêmes graines et décalages que la page
+  gwStart(); GW.gen++; GW.pend.clear(); GW.paints.clear(); SW.done.clear(); SW.job = null;
+  if (GW.w) GW.w.postMessage({ type: 'init', gen: GW.gen, seed: worldSeed, pathPh, climOff, gOff: { c: gOff.c, r: gOff.r, l: gOff.l }, river: { on: river.on, o: river.o }, clearing: [clearing.x, clearing.y] });
+}
+function gwWantCaches(cx, cz) {   // vrai si les deux caches sont là ; sinon les demande (une fois)
+  const k = ckey(cx, cz); if (bCaches.has(k) && hCaches.has(k)) return true;
+  if (GW.w && !GW.pend.has(k)) { GW.pend.add(k); GW.w.postMessage({ type: 'caches', gen: GW.gen, cx, cz }); }
+  return false;
+}
+function gwPrefetch(pcx, pcz, R) {   // anneaux autour du joueur, du plus proche au plus lointain, au plus 6 demandes en vol
+  if (!GW.w) return;
+  for (let r = 0; r <= R && GW.pend.size < 6; r++)
+    for (let i = -r; i <= r && GW.pend.size < 6; i++) for (let j = -r; j <= r; j++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+      gwWantCaches(pcx + i, pcz + j); if (GW.pend.size >= 6) break;
+    }
+}
+function* gwPaint(cx, cz) {
+  const k = ckey(cx, cz), chalets = [];
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) chalets.push([ckey(cx + i, cz + j), chaletSites(cx + i, cz + j).map(c => ({ x: c.x, z: c.z, side: c.side }))]);
+  const marks = marksAround(cx * CHK + CHK / 2, cz * CHK + CHK / 2).map(m => ({ ox: m.ox, oz: m.oz, cr: m.cr }));
+  GW.paints.delete(k); GW.w.postMessage({ type: 'paint', gen: GW.gen, cx, cz, chalets, marks });
+  const t0 = performance.now();
+  while (!GW.paints.has(k)) { if (!GW.w || performance.now() - t0 > 8000) return yield* paintGround(cx, cz); yield GW_WAIT; }
+  const r = GW.paints.get(k); GW.paints.delete(k); return r;
+}
+// débogage : canopee.gw (état), canopee.gwCheck(cx, cz) compare la peinture du Worker à celle de la page
+setTimeout(() => { if (window.canopee) Object.assign(window.canopee, { gw: GW, gwCheck: async (cx, cz) => {
+  const g = gwPaint(cx, cz); let r; while (!(r = g.next()).done) await new Promise(f => setTimeout(f, 10));
+  const l = paintGround(cx, cz); let q; do q = l.next(); while (!q.done);
+  let dD = 0, dM = 0; for (let i = 0; i < r.value.D.length; i++) dD = Math.max(dD, Math.abs(r.value.D[i] - q.value.D[i])); for (let i = 0; i < r.value.MD.length; i++) dM = Math.max(dM, Math.abs(r.value.MD[i] - q.value.MD[i]));
+  const k = ckey(cx, cz), hb = hCaches.get(k); let dH = null; if (hb) { const g2 = new Float32Array(hb); hCaches.delete(k); const h2 = heightCache(cx, cz); dH = 0; for (let i = 0; i < h2.length; i++) dH = Math.max(dH, Math.abs(h2[i] - g2[i])); }
+  return { worker: !!GW.w, maxDiffColor: dD, maxDiffMask: dM, maxDiffHeight: dH };
+} }); }, 0);
+setTimeout(() => { if (window.canopee) window.canopee.sw = SW; if (window.canopee) window.canopee.dbgSites = (cx, cz) => { const T = f => { const t = performance.now(); f(); return +(performance.now() - t).toFixed(1); };
+  return { marks: T(() => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) marksInChunk(cx + i, cz + j); }), marksAround: T(() => marksAround(cx * CHK + 1, cz * CHK + 1)),
+    chalets: T(() => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) chaletSites(cx + i, cz + j); }), trees: T(() => treeSites(cx, cz)) }; }; }, 0);
+// ── Préparation des emplacements (lieux remarquables, chalets, arbres) des tronçons qui vont arriver.
+// Ces calculs sont d'un seul tenant (jusqu'à ~50 ms pour un lieu remarquable) : on les fait à l'avance, un
+// morceau par image, pour que la génération du tronçon ne les trouve plus qu'en cache.
+const SW = { done: new Set(), job: null, R: 5 };   // = IMP.R : les imposteurs lointains ont besoin des arbres tirés
+function* siteWarm(cx, cz) {
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) while (!gwWantCaches(cx + i, cz + j)) { if (!GW.w) return; yield GW_WAIT; }
+  for (let ki = 0; ki < MARKS.length; ki++) {
+    const G = MARKS[ki].G, seen = new Set();
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+      const sx = Math.floor((cx + i) / G), sz = Math.floor((cz + j) / G), k = sx + ',' + sz; if (seen.has(k)) continue; seen.add(k);
+      if (overBudget(1.5)) yield; markSite(ki, sx, sz);
+    }
+  }
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { if (overBudget(1.5)) yield; marksInChunk(cx + i, cz + j); chaletSites(cx + i, cz + j); }
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { yield; treeSites(cx + i, cz + j); }
+}
+function warmSites(pcx, pcz, ms) {
+  if (!GW.w || ASSETS || SW.off) return;
+  const t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    if (!SW.job) {
+      let best = null, bd = 1e9;
+      for (let i = -SW.R; i <= SW.R; i++) for (let j = -SW.R; j <= SW.R; j++) {
+        const k = ckey(pcx + i, pcz + j), ch = chunks.get(k), d = Math.hypot(i, j);
+        if (SW.done.has(k) || (ch && ch.state === 'ready') || d >= bd) continue;
+        best = [pcx + i, pcz + j, k]; bd = d;
+      }
+      if (!best) return;
+      SW.cur = best[2]; SW.job = siteWarm(best[0], best[1]);
+    }
+    const gt = genT0; genT0 = performance.now(); const r = SW.job.next(); genT0 = gt;
+    if (r.done) { SW.done.add(SW.cur); SW.job = null; if (SW.done.size > 400) SW.done.delete(SW.done.values().next().value); }
+    else if (r.value === GW_WAIT) return;
+  }
+}
+// ════════════════════════════════════════════════════════════════════
+//  Imposteurs : les arbres des tronçons lointains (au-delà de ceux qui sont chargés) en panneaux tournés
+//  vers la caméra. Chaque variante d'arbre est cuite une fois par monde dans un atlas :
+//   · tCol : couleur (albédo, sans lumière) ;
+//   · tNrm : normale approximative (couronne arrondie, tronc cylindrique) + masque du feuillage en alpha.
+//  À l'affichage, la lumière du ciel et du soleil est recalculée avec ces normales (jour, nuit, météo), le
+//  feuillage caduc prend les teintes de saison et tombe en hiver, la neige se dépose sur le dessus.
+//  Les emplacements sont ceux des vrais arbres (treeSites), donc la relève à l'approche est discrète.
+// ════════════════════════════════════════════════════════════════════
+const IMP = { R: 5, ATW: 2048, ATH: 1024, CELL: 128, PAD: 4, cells: null, rtC: null, rtN: null, mat: null, meshes: new Map(), quad: null, on: true };
+function bakeImpostors() {
+  if (ASSETS || !P) return;
+  const { ATW, ATH, CELL, PAD } = IMP, NX = ATW / CELL;
+  if (!IMP.rtC) {
+    IMP.rtC = new THREE.WebGLRenderTarget(ATW, ATH, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    IMP.rtN = new THREE.WebGLRenderTarget(ATW, ATH, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  }
+  const sc = new THREE.Scene(), mesh = new THREE.Mesh(); sc.add(mesh);
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -50, 50); cam.position.set(0, 0, 10); cam.lookAt(0, 0, 0);
+  const nrmMat = (src, leaf, center) => new THREE.ShaderMaterial({
+    uniforms: { map: { value: src.map || null }, useMap: { value: src.map ? 1 : 0 }, aT: { value: src.alphaTest || 0 }, leaf: { value: leaf ? 1 : 0 }, ctr: { value: center } },
+    vertexShader: 'varying vec3 vP; varying vec2 vUv; void main(){ vP = position; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform sampler2D map; uniform float useMap, aT, leaf; uniform vec3 ctr; varying vec3 vP; varying vec2 vUv;
+      void main(){ if (useMap > 0.5 && texture2D(map, vUv).a < aT) discard;
+        vec3 n = leaf > 0.5 ? normalize((vP - ctr) * vec3(1., 0.85, 1.) + vec3(0., 0.4, 0.)) : normalize(vec3(vP.x, 0.12, vP.z) + vec3(0., 0., 0.35));
+        gl_FragColor = vec4(n * 0.5 + 0.5, leaf); }`,
+    side: THREE.DoubleSide,
+  });
+  const colMat = src => new THREE.MeshBasicMaterial({ map: src.map || null, color: src.color, vertexColors: src.vertexColors, alphaTest: src.alphaTest || 0, side: THREE.DoubleSide });
+  const oldClear = renderer.getClearColor(new THREE.Color()), oldA = renderer.getClearAlpha(), oldRT = renderer.getRenderTarget();
+  renderer.setClearColor(0x000000, 0);
+  for (const rt of [IMP.rtC, IMP.rtN]) { rt.scissorTest = false; rt.viewport.set(0, 0, ATW, ATH); renderer.setRenderTarget(rt); renderer.clear(); }
+  const cells = {}, made = [];
+  let idx = 0;
+  for (const kind of Object.keys(P.protos)) {
+    cells[kind] = [];
+    P.protos[kind].forEach((pr, vi) => {
+      if (idx >= NX * (ATH / CELL)) { cells[kind].push(null); return; }
+      const box = new THREE.Box3(), parts = [];
+      const pm = protoMats(kind, pr);
+      if (pr.trunk) { pr.trunk.computeBoundingBox(); box.union(pr.trunk.boundingBox); parts.push([pr.trunk, pm.trunk, false]); }
+      if (pr.leaves) { pr.leaves.computeBoundingBox(); box.union(pr.leaves.boundingBox); parts.push([pr.leaves, pm.leaves, true]); }
+      const hw = Math.max(box.max.x, -box.min.x, box.max.z, -box.min.z), h = box.max.y - box.min.y;
+      if (h < 1.3) { cells[kind].push(null); return; }   // buissons bas : pas d'imposteur (invisibles de loin)
+      // cadrage : carré centré sur le tronc, la base en bas ; le plus grand des deux côtés remplit la case
+      const side = Math.max(2 * hw, h), cx = (idx % NX) * CELL, cy = Math.floor(idx / NX) * CELL, inner = CELL - 2 * PAD;
+      cam.left = -side / 2; cam.right = side / 2; cam.bottom = box.min.y; cam.top = box.min.y + side; cam.updateProjectionMatrix();
+      const ctr = pr.leaves ? pr.leaves.boundingBox.getCenter(new THREE.Vector3()) : new THREE.Vector3();
+      for (const [rt, pass] of [[IMP.rtC, 0], [IMP.rtN, 1]]) {
+        rt.viewport.set(cx + PAD, cy + PAD, inner, inner); rt.scissor.set(cx + PAD, cy + PAD, inner, inner); rt.scissorTest = true;
+        renderer.setRenderTarget(rt);
+        for (const [geo, src, leaf] of parts) {
+          const m = pass ? nrmMat(src, leaf, ctr) : colMat(src); made.push(m);
+          mesh.geometry = geo; mesh.material = m; renderer.render(sc, cam);
+        }
+      }
+      // uv du rectangle utile (la case est carrée, le panneau garde les proportions de l'arbre)
+      const u0 = (cx + PAD + inner * (0.5 - hw / side)) / ATW, v0 = (cy + PAD) / ATH;
+      cells[kind].push({ u: [u0, v0, inner * (2 * hw / side) / ATW, inner * (h / side) / ATH], w: 2 * hw, h, y0: box.min.y,
+        dec: pm.leaves === M.leaves || pm.leaves === M.willow ? 1 : pm.leaves === M.bush ? 0.45 : 0 });
+      idx++;
+    });
+  }
+  for (const rt of [IMP.rtC, IMP.rtN]) { rt.scissorTest = false; rt.viewport.set(0, 0, ATW, ATH); }
+  renderer.setRenderTarget(oldRT); renderer.setClearColor(oldClear, oldA);
+  made.forEach(m => m.dispose());
+  IMP.cells = cells;
+  for (const m of IMP.meshes.values()) disposeImp(m);
+  IMP.meshes.clear();
+}
+function impMaterial() {
+  if (IMP.mat) return IMP.mat;
+  IMP.mat = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+      tCol: { value: null }, tNrm: { value: null }, uCamR: { value: new THREE.Vector3(1, 0, 0) }, uCamU: { value: new THREE.Vector3(0, 1, 0) },
+      uSky: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) },
+      uSeasW: U.uSeasW, uSnow: U.uSnow, uSnowB: U.uSnowB,
+    }]),
+    vertexShader: /* glsl */`
+      attribute vec3 aPos; attribute vec2 aSz; attribute vec4 aUV; attribute vec4 aExt; attribute float aDec;
+      uniform vec3 uCamR, uCamU;
+      varying vec2 vUv; varying vec3 vTint, vR, vF; varying float vSeas, vDec, vH;
+      #include <fog_pars_vertex>
+      void main() {
+        vec3 R = normalize(vec3(uCamR.x, 0., uCamR.z)), Up = normalize(mix(vec3(0., 1., 0.), uCamU, 0.45));   // un peu penché vers la caméra quand elle regarde d'en haut
+        vec3 wp = aPos + R * (position.x * aSz.x) + Up * (position.y * aSz.y);
+        vUv = aUV.xy + vec2(position.x + 0.5, position.y) * aUV.zw;
+        vTint = aExt.rgb; vSeas = aExt.a; vDec = aDec; vR = R; vF = normalize(cross(R, vec3(0., 1., 0.)));   // vers la caméra vH = aPos.x * 0.37 + aPos.z * 0.71;
+        vec4 mvPosition = viewMatrix * vec4(wp, 1.);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */`
+      uniform sampler2D tCol, tNrm; uniform vec3 uSky, uGnd, uSunC, uSunD; uniform vec4 uSeasW; uniform float uSnow, uSnowB;
+      varying vec2 vUv; varying vec3 vTint, vR, vF; varying float vSeas, vDec, vH;
+      #include <fog_pars_fragment>
+      float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main() {
+        vec4 c = texture2D(tCol, vUv); if (c.a < 0.4) discard;
+        vec4 nm = texture2D(tNrm, vUv); vec3 nb = normalize(nm.rgb * 2. - 1.);
+        vec3 n = normalize(nb.x * vR + nb.y * vec3(0., 1., 0.) + nb.z * vF);
+        vec3 alb = c.rgb / max(c.a, 0.001) * vTint;
+        float leaf = step(0.5, nm.a);
+        // saisons (feuillage caduc) : mêmes teintes que les vrais arbres, en plus simple
+        float k = clamp(vSeas * 1.5, 0., 1.) * vDec * leaf;
+        if (k > 0.) {
+          float L = dot(alb, vec3(0.2126, 0.7152, 0.0722)), hs = h21(floor(vUv * 400.) + vH);
+          vec3 au = (hs < 0.35 ? vec3(0.82, 0.52, 0.03) : hs < 0.72 ? vec3(0.85, 0.25, 0.02) : vec3(0.62, 0.06, 0.03)) * (0.3 + L * 2.2);
+          vec3 wi = mix(alb, vec3(0.42, 0.25, 0.1) * (0.3 + L * 2.), 0.85), sp = alb * vec3(0.92, 1.18, 0.72);
+          alb = mix(alb, alb * uSeasW.y + sp * uSeasW.x + au * uSeasW.z + wi * uSeasW.w, k);
+          if (h21(floor(vUv * 300.) + vH * 1.3) < (uSeasW.w * 0.85 + uSeasW.z * 0.12) * k) discard;   // chute des feuilles
+        }
+        float cov = uSnow * smoothstep(0.42, 0.8, vSeas + uSnowB);
+        alb = mix(alb, vec3(0.6, 0.64, 0.72), cov * smoothstep(-0.2, 0.55, n.y) * 0.6);
+        vec3 irr = mix(uGnd, uSky, 0.5 + 0.5 * n.y) + uSunC * max(dot(n, uSunD), 0.) * 0.75;
+        gl_FragColor = vec4(alb * irr * 0.31831, 1.);
+        #include <fog_fragment>
+      }`,
+    fog: true, side: THREE.DoubleSide,
+  });
+  return IMP.mat;
+}
+function disposeImp(m) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); }
+const _impW = new Float32Array(NB);
+function buildImpChunk(cx, cz) {
+  const ts = treeSites(cx, cz), C = IMP.cells, list = [];
+  // saisonnalité du tronçon (climat brut au centre : pas besoin du cache des biomes) ; l'altitude s'ajoute par arbre
+  climateWeights(cx * CHK + CHK / 2, cz * CHK + CHK / 2, _impW); let s0 = 0; for (let k = 0; k < NB; k++) s0 += _impW[k] * SEAS_B[k];
+  for (const t of ts) {
+    const arr = C[t.kind]; if (!arr) continue;
+    const cell = arr[Math.min(arr.length - 1, (t.vi * arr.length) | 0)]; if (!cell) continue;
+    list.push([t, cell]);
+  }
+  if (!IMP.quad) IMP.quad = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+  const g = new THREE.InstancedBufferGeometry(); g.index = IMP.quad.index; g.setAttribute('position', IMP.quad.attributes.position);
+  const n = list.length, aPos = new Float32Array(n * 3), aSz = new Float32Array(n * 2), aUV = new Float32Array(n * 4), aExt = new Float32Array(n * 4), aDec = new Float32Array(n);
+  list.forEach(([t, c], i) => {
+    const hs = hash3(Math.round(t.x * 10), Math.round(t.z * 10), 5) / 4294967296;
+    aPos.set([t.x, t.h + c.y0 * t.s, t.z], i * 3); aSz.set([c.w * t.s, c.h * t.s], i * 2); aUV.set(c.u, i * 4);
+    aExt.set([0.85 + hs * 0.27, 0.9 + ((hs * 7) % 1) * 0.2, 0.8 + ((hs * 13) % 1) * 0.25, clamp(s0 + smooth(TREELINE - 4, SNOWLINE, t.h) * 0.5)], i * 4); aDec[i] = c.dec;
+  });
+  g.setAttribute('aPos', new THREE.InstancedBufferAttribute(aPos, 3)); g.setAttribute('aSz', new THREE.InstancedBufferAttribute(aSz, 2));
+  g.setAttribute('aUV', new THREE.InstancedBufferAttribute(aUV, 4)); g.setAttribute('aExt', new THREE.InstancedBufferAttribute(aExt, 4)); g.setAttribute('aDec', new THREE.InstancedBufferAttribute(aDec, 1));
+  g.instanceCount = n;
+  const m = new THREE.Mesh(g, impMaterial()); m.frustumCulled = false; m.castShadow = m.receiveShadow = false;
+  m.userData.cx = cx; m.userData.cz = cz;
+  scene.add(m); return m;
+}
+const _impV = new THREE.Vector3();
+function updateImpostors() {
+  if (ASSETS || !worldRoot || !IMP.cells) return;
+  const mat = impMaterial(), u = mat.uniforms;
+  u.tCol.value = IMP.rtC.texture; u.tNrm.value = IMP.rtN.texture;
+  u.uCamR.value.setFromMatrixColumn(camera.matrixWorld, 0); u.uCamU.value.setFromMatrixColumn(camera.matrixWorld, 1);
+  u.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity); u.uGnd.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity);
+  u.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity); u.uSunD.value.copy(sunDir).normalize();
+  const pcx = Math.floor(camTarget.x / CHK), pcz = Math.floor(camTarget.z / CHK), R = IMP.R;
+  // visibles là où le vrai tronçon n'est pas prêt ; on oublie ceux qui sortent de la zone
+  for (const [k, m] of IMP.meshes) {
+    const d = Math.max(Math.abs(m.userData.cx - pcx), Math.abs(m.userData.cz - pcz));
+    if (d > R + 1) { disposeImp(m); IMP.meshes.delete(k); continue; }
+    const ch = chunks.get(k); m.visible = IMP.on && d <= R && !(ch && ch.state === 'ready');
+  }
+  // un nouveau tronçon d'imposteurs par image au plus, le plus proche d'abord ; seulement si ses arbres sont déjà tirés
+  let best = null, bd = 1e9;
+  for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) {
+    const k = ckey(pcx + i, pcz + j), d = Math.hypot(i, j); if (d >= bd || IMP.meshes.has(k)) continue;
+    const ch = chunks.get(k); if (ch && ch.state === 'ready') continue;
+    if (!SW.done.has(k) && !siteCache.has('t' + k)) continue;
+    best = [pcx + i, pcz + j, k]; bd = d;
+  }
+  if (best) IMP.meshes.set(best[2], buildImpChunk(best[0], best[1]));
+}
+setTimeout(() => { if (window.canopee) Object.assign(window.canopee, { imp: IMP, cam: (pitch, dist, yaw) => { if (pitch != null) camPitchT = camPitch = pitch; if (dist != null) camDistT = camDist = dist; if (yaw != null) camYawT = camYaw = yaw; } }); }, 0);
 // ════════════════════════════════════════════════════════════════════
 //  Personnage, lanterne, particules
 // ════════════════════════════════════════════════════════════════════
@@ -4544,9 +4861,10 @@ function buildMark(m) {
   g.position.set(m.x, m.y, m.z); g.rotation.y = m.ry; g.userData.mark = m;
   return g;
 }
-function placeMarks(ch) {   // appelé par populateChunk
+function* placeMarks(ch) {   // appelé par populateChunk (générateur : un élément par étape au plus)
   ch.marks = marksInChunk(ch.cx, ch.cz);
   for (const m of ch.marks) {
+    if (overBudget(2)) yield;
     const g = buildMark(m); ch.group.add(g);
     const c = Math.cos(m.ry), s = Math.sin(m.ry);
     for (const [a, b, r] of g.userData.cols || []) addCollider(ch, m.x + a * c + b * s, m.z - a * s + b * c, r);
@@ -6331,10 +6649,10 @@ function renderView(p, x, y, w, h, t) {
   const lw = Math.max(32, Math.round(w / p.pixel * qk)), lh = Math.max(32, Math.round(h / p.pixel * qk));
   const T = targets(lw, lh);
   const pk = povE();
-  camera.aspect = w / h; camera.fov = lerp(28, povFov, pk); camera.near = pk > 0 ? lerp(1, 0.08, Math.min(1, pk * 3)) : 1; camera.far = lerp(260, 160, pk); camera.updateProjectionMatrix();
+  camera.aspect = w / h; camera.fov = lerp(28, povFov, pk); camera.near = pk > 0 ? lerp(1, 0.08, Math.min(1, pk * 3)) : 1; camera.far = lerp(440, 300, pk);   // imposteurs : on voit plus loin camera.updateProjectionMatrix();
   skyDome.visible = pk > 0;
   if (pk > 0) {   // ciel dégradé, brume lointaine qui cache le bord du monde chargé
-    scene.fog.density = lerp(scene.fog.density, Math.max(scene.fog.density, 0.0145), pk);
+    scene.fog.density = lerp(scene.fog.density, Math.max(scene.fog.density, IMP.on && IMP.cells ? 0.0075 : 0.0145), pk);   // imposteurs : brume plus légère, on voit plus loin
     const S = skyDome.material.uniforms; S.top.value.set(p.sky).lerp(scene.fog.color, 0.15); S.hor.value.copy(scene.fog.color);
     S.sunC.value.set(p.sunCol).multiplyScalar(Math.min(1.4, p.sunInt / 3)); S.sunD.value.copy(sunDir); S.cloud.value = p.cloud ?? 0.3; S.t.value = t;
   }
@@ -6755,6 +7073,201 @@ function updatePlayer(dt) {
   if (!camFree) camTarget.lerp(player.position, Math.min(1, dt * 4));
 }
 
+// ════════════════════════════════════════════════════════════════════
+//  Empreintes et bruits de pas
+//  · à chaque pas (phase de la démarche du personnage), on lit le sol sous le pied : neige, sable, sable
+//    mouillé, boue, terre, gravier, roche, feuilles, herbe, bois (ponts, pontons, planchers), eau.
+//  · les sols meubles gardent une empreinte : décalcomanie posée sur le relief, rendue en mélange
+//    multiplicatif (elle assombrit le sol éclairé, donc juste de jour comme de nuit) avec un léger
+//    bourrelet plus clair. Le voyageur laisse des pattes d'oiseau, le lapin des paires de bonds.
+//    Elles s'effacent avec le temps, plus vite sous la neige qui tombe ou la pluie.
+//  · chaque pas joue un petit son synthétisé selon le sol, sur son propre bus (curseur « Pas »).
+// ════════════════════════════════════════════════════════════════════
+const PRINT_N = 360;
+// teinte (multiplicative, linéaire), force, bourrelet, durée de vie (s)
+const PRINT_K = {
+  snow:    { tint: [0.5, 0.6, 0.84], k: 1, rim: 1, life: 160 },
+  sand:    { tint: [0.74, 0.67, 0.58], k: 0.9, rim: 0.8, life: 90 },
+  wetsand: { tint: [0.64, 0.6, 0.56], k: 0.85, rim: 0.3, life: 45 },
+  mud:     { tint: [0.52, 0.5, 0.44], k: 0.9, rim: 0.25, life: 180 },
+  dirt:    { tint: [0.74, 0.7, 0.64], k: 0.55, rim: 0.15, life: 60 },
+};
+const printTex = (() => {   // atlas 2 cases : R = creux de l'empreinte, G = bourrelet autour
+  const S = 64, cv = document.createElement('canvas'); cv.width = S * 2; cv.height = S;
+  const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S * 2, S);
+  const draw = (ox, col, blur, grow) => {
+    g.save(); g.translate(ox, 0); g.filter = `blur(${blur}px)`; g.strokeStyle = g.fillStyle = col; g.lineCap = 'round';
+    if (ox === 0) {   // patte d'oiseau : trois doigts en avant, l'ergot en arrière
+      g.lineWidth = 5 + grow;
+      for (const [x1, y1] of [[32, 8], [15, 15], [49, 15], [32, 57]]) { g.beginPath(); g.moveTo(32, 38); g.lineTo(x1, y1); g.stroke(); }
+      g.beginPath(); g.arc(32, 38, 5 + grow / 2, 0, 7); g.fill();
+    } else {          // lapin : deux grandes pattes arrière côte à côte devant, deux petites avant l'une derrière l'autre
+      for (const [x, y, rx, ry] of [[21, 18, 6.5, 13], [43, 18, 6.5, 13], [30, 42, 5, 6], [35, 55, 5, 6]]) { g.beginPath(); g.ellipse(x, y, rx + grow / 2, ry + grow / 2, 0, 0, 7); g.fill(); }
+    }
+    g.restore();
+  };
+  g.globalCompositeOperation = 'lighter';
+  for (const ox of [0, S]) { draw(ox, '#00ff00', 2.5, 5); }
+  g.globalCompositeOperation = 'source-over';
+  for (const ox of [0, S]) { draw(ox, '#000000', 0.5, 1.5); draw(ox, '#ff0000', 1, 0); }   // le creux efface le bourrelet en dessous
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; return t;
+})();
+const prints = (() => {
+  const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const aData = new THREE.InstancedBufferAttribute(new Float32Array(PRINT_N * 4), 4), aTint = new THREE.InstancedBufferAttribute(new Float32Array(PRINT_N * 3), 3);
+  aData.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aData', aData); geo.setAttribute('aTint', aTint);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: printTex } },
+    vertexShader: `attribute vec4 aData; attribute vec3 aTint; varying vec2 vUv; varying vec4 vD; varying vec3 vT;
+      void main() { vUv = vec2((uv.x + aData.x) * 0.5, uv.y); vD = aData; vT = aTint;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying vec4 vD; varying vec3 vT;
+      void main() { if (vD.y <= 0.001) discard; vec4 t = texture2D(map, vUv);
+        gl_FragColor = vec4(mix(vec3(1.), vT, t.r * vD.y) * (1. + t.g * (1. - t.r) * vD.z * vD.y * 0.14), 1.); }`,
+    transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const mesh = new THREE.InstancedMesh(geo, mat, PRINT_N);
+  mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.renderOrder = 1; mesh.count = 0;
+  if (!ASSETS) scene.add(mesh);
+  return { mesh, aData, aTint, list: [], head: 0 };
+})();
+const _fpQ = new THREE.Quaternion(), _fpQ2 = new THREE.Quaternion(), _fpM = new THREE.Matrix4(), _fpV = new THREE.Vector3(), _fpS = new THREE.Vector3(), _fpUp = new THREE.Vector3(0, 1, 0), _fpN = new THREE.Vector3();
+function addPrint(x, z, yaw, cell, kind, size) {
+  const K = PRINT_K[kind]; if (!K) return;
+  const i = prints.head; prints.head = (i + 1) % PRINT_N; prints.mesh.count = Math.max(prints.mesh.count, i + 1);
+  const e = 0.25, h = height(x, z);
+  _fpN.set(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize();
+  _fpQ.setFromUnitVectors(_fpUp, _fpN); _fpQ2.setFromAxisAngle(_fpUp, yaw); _fpQ.multiply(_fpQ2);
+  _fpM.compose(_fpV.set(x, h + 0.02, z), _fpQ, _fpS.set(size, 1, size));
+  prints.mesh.setMatrixAt(i, _fpM); prints.mesh.instanceMatrix.needsUpdate = true;
+  prints.aTint.setXYZ(i, ...K.tint); prints.aTint.needsUpdate = true;
+  prints.list[i] = { x, z, cell, kind, age: 0, k: K.k * R(0.85, 1), mount: kind === 'snow' && h > SNOWLINE - 1 };
+}
+function clearPrints() { prints.list.length = 0; prints.head = 0; prints.mesh.count = 0; }
+function updatePrints(dt) {
+  const L = prints.list, D = prints.aData, px = player.position.x, pz = player.position.z;
+  const snowCov = U.uSnow.value, fill = 1 + wx.snowK * 2.5, wash = 1 + wx.rainK * 2.5;
+  for (let i = 0; i < prints.mesh.count; i++) {
+    const p = L[i]; if (!p || p.k <= 0) { D.setXYZW(i, 0, 0, 0, 0); continue; }
+    const K = PRINT_K[p.kind];
+    p.age += dt * (p.kind === 'snow' ? fill : wash);
+    let f = p.k * (1 - smooth(K.life * 0.5, K.life, p.age)) * (p.kind === 'dirt' ? 0.35 + 0.65 * smooth(0.2, 0.7, wx.wet) : 1);   // terre sèche : à peine marquée
+    if (p.kind === 'snow' && !p.mount) f *= smooth(0.15, 0.5, snowCov);   // la neige fond : l'empreinte s'en va avec
+    if (f <= 0.005 || Math.abs(p.x - px) > 140 || Math.abs(p.z - pz) > 140) { p.k = 0; f = 0; }
+    D.setXYZW(i, p.cell, f, K.rim, 0);
+  }
+  D.needsUpdate = true;
+}
+// ── sol sous le pied
+const _fsw = new Float32Array(NB);
+function footSurface(x, z, y) {
+  if (homeAt(x, z)) return 'wood';
+  const by = onBridge(x, z); if (by !== null && Math.abs(y - by) < 0.3) return 'wood';
+  const h = height(x, z);
+  if (h < WL + 0.04 && y < WL + 0.1) return player.userData.swim ? 'swim' : 'water';
+  const w = biomeW(x, z, _fsw);
+  const snow = Math.max(U.uSnow.value * smooth(0.42, 0.8, seasonAt(x, z, h) + U.uSnowB.value), w[BI.montagne] * smooth(SNOWLINE - 0.6, SNOWLINE + 0.8, h));
+  if (snow > 0.45) return 'snow';
+  const Wt = smooth(WL + 0.5, WL + 0.02, h), sea = smooth(0.12, 0.35, w[BI.littoral]);
+  if (sea > 0.3) {
+    const t = coastT(x, z), bc = beachiness(x, z);
+    if (smooth(-0.16, -0.06, t) * smooth(-0.05, 0.12, bc) > 0.4) return Wt > 0.45 ? 'wetsand' : 'sand';
+    if (smooth(-0.22, -0.05, t) * smooth(0, -0.2, bc) > 0.45) return 'rock';
+  }
+  if (w[BI.desert] > 0.4 && butte(x, z) < 0.3) return 'sand';
+  if (Wt > 0.45 || ((w[BI.marais] + w[BI.mangrove]) > 0.5 && h < WL + 0.9)) return 'mud';
+  const ti = trailInfo(x, z);
+  if (ti.d < ti.hw * 0.85 && pathVis(x, z) > 0.3) return ti.s === 1 ? 'gravel' : wx.wet > 0.45 ? 'mud' : 'dirt';
+  if (w[BI.montagne] > 0.3 && h > TREELINE) return 'gravel';
+  if (w[BI.badlands] + w[BI.desert] > 0.45) return 'dirt';
+  if (litter(x, z) > 0.33 || (season.w[2] > 0.5 && seasonAt(x, z, h) > 0.4 && forestDensity(x, z, h) > 0.45)) return 'leaves';
+  return 'grass';
+}
+// ── sons de pas
+const STEP_K = 1.6;
+const STEPV = { v: 0.5 };   // curseur « Pas » (SND est déclaré plus loin : pas de SND au chargement)
+try { const v = localStorage.getItem('lisiere.vStep'); if (v !== null) STEPV.v = +v; } catch (e) {}
+function stepBus() {
+  if (!SND.ctx) return null;
+  if (!SND.sbus) { SND.sbus = SND.ctx.createGain(); SND.sbus.gain.value = STEPV.v * STEP_K; SND.sbus.connect(SND.master); }
+  return SND.sbus;
+}
+// un grain de bruit filtré
+function grain(t, type, f, q, dur, vol, a = 0.003, pan = 0) {
+  const ctx = SND.ctx, s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = SND.white; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(fl); fl.connect(g);
+  const pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (pn) { pn.pan.value = pan; g.connect(pn); pn.connect(SND.sbus); } else g.connect(SND.sbus);
+  s.start(t, R(0, 3.5), dur + 0.05);
+}
+function thump(t, type, f0, f1, dur, vol) {
+  const ctx = SND.ctx, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(SND.sbus); o.start(t); o.stop(t + dur + 0.05);
+}
+// équilibre des sols entre eux (mesuré au rendu hors ligne : crête ≈ 0,02 pour chacun)
+const STEP_GAIN = { grass: 1.6, dirt: 1.8, snow: 2, wetsand: 2, sand: 1, mud: 1.2, gravel: 1.3, leaves: 0.75, rock: 0.65, wood: 0.4, water: 1, swim: 1.4 };
+function sndStep(surf, v, pan) {
+  if (!SND.ctx || !SND.on || SND.ctx.state !== 'running' || !stepBus() || STEPV.v <= 0) return;
+  const t = SND.ctx.currentTime + 0.01, V = v * R(0.8, 1.15) * (STEP_GAIN[surf] ?? 1), P = pan;
+  const grains = (n, span, type, f0, f1, q, d0, d1, vol) => { for (let i = 0; i < n; i++) grain(t + Math.pow(rnd(), 0.7) * span, type, R(f0, f1), q, R(d0, d1), vol * V * R(0.5, 1), 0.002, P + R(-0.05, 0.05)); };
+  switch (surf) {
+    case 'grass':
+      grain(t, 'bandpass', R(1400, 2100), 0.8, 0.1, 0.05 * V, 0.012, P); grain(t + 0.03, 'bandpass', R(2800, 3600), 1.2, 0.06, 0.02 * V, 0.008, P);
+      if (wx.wet > 0.5) grain(t + 0.01, 'lowpass', 500, 1, 0.08, 0.04 * V, 0.01, P);
+      break;
+    case 'leaves':
+      grain(t, 'bandpass', 1200, 0.7, 0.11, 0.03 * V, 0.01, P); grains(7 + (rnd() * 5 | 0), 0.15, 'highpass', 2500, 5500, 0.7, 0.012, 0.03, 0.06); break;
+    case 'gravel':
+      grain(t, 'lowpass', 800, 0.7, 0.07, 0.05 * V, 0.004, P); grains(7 + (rnd() * 5 | 0), 0.1, 'bandpass', 2400, 4800, 2, 0.01, 0.025, 0.055); break;
+    case 'rock':
+      grain(t, 'highpass', 3500, 0.7, 0.025, 0.05 * V, 0.001, P); grain(t, 'lowpass', 600, 0.7, 0.045, 0.04 * V, 0.002, P); thump(t, 'sine', 900, 700, 0.025, 0.008 * V); break;
+    case 'dirt':
+      grain(t, 'lowpass', 700, 0.8, 0.075, 0.07 * V, 0.004, P); grain(t + 0.01, 'bandpass', 1800, 1, 0.04, 0.02 * V, 0.004, P); break;
+    case 'sand':
+      grain(t, 'bandpass', 2600, 0.6, 0.15, 0.04 * V, 0.03, P); grain(t, 'lowpass', 400, 0.8, 0.09, 0.05 * V, 0.01, P); break;
+    case 'wetsand':
+      grain(t, 'lowpass', 600, 1, 0.1, 0.06 * V, 0.008, P); grain(t + 0.02, 'bandpass', 1500, 1.5, 0.07, 0.02 * V, 0.01, P); break;
+    case 'mud':
+      grain(t, 'lowpass', 450, 1.2, 0.12, 0.08 * V, 0.01, P); thump(t + 0.04, 'sine', R(200, 260), 100, 0.09, 0.025 * V); break;
+    case 'snow':
+      grain(t, 'lowpass', 300, 0.8, 0.1, 0.05 * V, 0.01, P); grains(9 + (rnd() * 5 | 0), 0.16, 'bandpass', 900, 1900, 1.5, 0.02, 0.04, 0.06); break;
+    case 'wood':
+      thump(t, 'sine', R(160, 185), 95, 0.11, 0.09 * V); grain(t, 'bandpass', 900, 3, 0.035, 0.05 * V, 0.002, P); thump(t, 'triangle', 420, 380, 0.045, 0.015 * V); break;
+    case 'water':
+      grain(t, 'bandpass', 1100, 0.7, 0.22, 0.07 * V, 0.02, P); grain(t + 0.02, 'highpass', 3000, 0.7, 0.15, 0.025 * V, 0.01, P);
+      for (let i = 0; i < 2; i++) thump(t + R(0.04, 0.14), 'sine', R(500, 700), R(1200, 1600), 0.05, 0.01 * V);
+      break;
+    case 'swim':
+      grain(t, 'bandpass', 800, 0.6, 0.35, 0.04 * V, 0.08, P); thump(t + R(0.1, 0.25), 'sine', R(500, 650), R(1000, 1300), 0.06, 0.008 * V); break;
+  }
+}
+// ── détection des pas à partir de la phase de la démarche
+const steps = { idx: null, side: 1, lx: 0, lz: 0, mv: 0 };
+function updateSteps(dt) {
+  if (ASSETS) return;
+  const px = player.position.x, pz = player.position.z, d = Math.hypot(px - steps.lx, pz - steps.lz);
+  steps.lx = px; steps.lz = pz;
+  if (d > 20) clearPrints();   // téléportation, nouveau monde
+  steps.mv = lerp(steps.mv, dt > 0 ? d / dt : 0, Math.min(1, dt * 8));
+  updatePrints(dt);
+  if (sail.boat || sleepS || jump.y > 0.02) { steps.idx = null; return; }
+  const rabbit = charId === 'lapin', idx = Math.floor(rabbit ? walkT * 0.55 / Math.PI : walkT / Math.PI);
+  if (steps.idx === null || steps.mv < 0.4) { steps.idx = idx; return; }
+  if (idx === steps.idx) return;
+  steps.idx = idx; steps.side = -steps.side;
+  const yaw = player.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw);   // avant = -z local ; droite = +x local
+  const off = rabbit ? 0 : steps.side * 0.07, fx = px + c * off, fz = pz - s * off;
+  const surf = footSurface(fx, fz, player.position.y);
+  if (!player.userData.swim) addPrint(fx, fz, yaw + (rabbit ? 0 : -steps.side * 0.12), rabbit ? 1 : 0, surf, (rabbit ? 0.36 : 0.26) * (surf === 'snow' ? 1.15 : 1));
+  const run = steps.mv > 6;
+  sndStep(surf, (rabbit ? 0.6 : 0.85) * (run ? 1.3 : 1) * (pov ? 1.2 : 1), pov ? steps.side * 0.12 : 0);
+}
+// débogage : canopee.steps
+if (!ASSETS) setTimeout(() => { if (window.canopee) Object.assign(window.canopee, { steps: { get prints() { return prints; }, surface: (x = player.position.x, z = player.position.z) => footSurface(x, z, player.position.y), add: (kind, cell = 0) => addPrint(player.position.x, player.position.z, player.rotation.y, cell, kind, cell ? 0.34 : 0.22), clear: clearPrints, play: (s, v = 1) => sndStep(s, v, 0) } }); }, 0);
 // ════════════════════════════════════════════════════════════════════
 //  Interface
 // ════════════════════════════════════════════════════════════════════
@@ -8659,6 +9172,8 @@ if (!ASSETS) {   // son : démarre au premier geste (règle des navigateurs) ; b
     el.oninput = () => { SND[key] = +el.value; $(id + 'v').textContent = Math.round(SND[key] * 100) + ' %'; try { localStorage.setItem('lisiere.' + key, el.value); } catch (e) {} apply(); }; };
   vol('volAmb', 'vAmb', () => { if (SND.amb) SND.amb.gain.setTargetAtTime(SND.vAmb, SND.ctx.currentTime, 0.1); });
   vol('volWind', 'vWind', () => { if (SND.wbus) SND.wbus.gain.setTargetAtTime(SND.vWind * WIND_K, SND.ctx.currentTime, 0.1); });
+  { const el = $('volStep'), lab = $('volStepv'), show = () => { lab.textContent = Math.round(STEPV.v * 100) + ' %'; };   // bruits de pas (bus à part)
+    if (el) { el.value = STEPV.v; show(); el.oninput = () => { STEPV.v = +el.value; show(); try { localStorage.setItem('lisiere.vStep', el.value); } catch (e) {} if (SND.sbus) SND.sbus.gain.setTargetAtTime(STEPV.v * STEP_K, SND.ctx.currentTime, 0.1); }; } }
   vol('volMus', 'vMus', () => { if (SND.mus) SND.mus.gain.setTargetAtTime(SND.vMus * 0.9, SND.ctx.currentTime, 0.1); });
 }
 if (!ASSETS) setStroll(true);   // balade automatique par défaut
@@ -9187,12 +9702,13 @@ function frame(now) {
       if (ok) { worldReady = true; $('loading').style.display = 'none'; player.position.y = height(px, pz); camTarget.copy(player.position); }
       requestAnimationFrame(frame); return;
     }
-    streamWorld(6); updateFarHole(); updateWater(); updateFarGround();
+    streamWorld(6); updateFarHole(); updateWater(); updateFarGround(); updateImpostors();
   }
   updateWeather(dt, t);
   updateSmoke(t, winMat.emissiveIntensity > 0.6); updateBoats(t); updateMarks(t, dt); updateFish(t);
   if (ASSETS) { assetsFrame(dt, t); requestAnimationFrame(frame); return; }
   updatePlayer(dt);
+  updateSteps(dt);
   updateLantern(dt, t);
   updateSound(dt);
   updateFauna(dt, t);
