@@ -6704,6 +6704,13 @@ function makeVillage(m) {
 //  Placement : voir les entrées « grotte » et « chaos » de MARKS (12-elements-remarquables.js).
 //  Repère local : -z regarde vers l'extérieur (l'aval pour une grotte).
 // ════════════════════════════════════════════════════════════════════
+let _holeT = null;
+function holeFadeTex() {   // dégradé d'opacité de l'aven : transparent au bord, opaque au centre
+  if (_holeT) return _holeT;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,1)'); g.addColorStop(0.62, 'rgba(255,255,255,0.85)'); g.addColorStop(0.8, 'rgba(255,255,255,0.4)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); _holeT = new THREE.CanvasTexture(c); _holeT.colorSpace = THREE.SRGBColorSpace; return _holeT;
+}
 function makeCave(m) {
   const vi = m.vi || 0, g = new THREE.Group(), k = Kit(), W = R(2.6, 3.6), H = R(2.2, 3);
   // la bouche : un trou noir en demi-ellipse, un peu enfoncé, et un sol sombre qui s'y enfonce
@@ -6726,19 +6733,21 @@ function makeCave(m) {
   for (const h of m.holes || []) {
     const dx = h.x - m.x, dz = h.z - m.z, lx = dx * c - dz * s, lz = dx * s + dz * c;
     // entonnoir : lèvre de terre moussue un peu relevée, parois de roche qui s'assombrissent jusqu'au noir du puits
-    const RAD = [1.55, 1.3, 1.05, 0.8, 0.55, 0], LIFT = [0.03, 0.1, 0.07, 0.05, 0.05, 0.05];
-    const COL = ['#6a5a40', '#4e4232', '#2e2720', '#15110e', '#070605', '#020202'].map(h2 => new THREE.Color(h2)), SEG = 28;
-    const P = [], C = [], I = [];
+    const RAD = [2.6, 2.05, 1.6, 1.25, 0.95, 0.68, 0.45, 0], LIFT = [0.04, 0.06, 0.08, 0.07, 0.06, 0.05, 0.05, 0.05], ALPHA = [0, 0.3, 0.62, 0.86, 0.97, 1, 1, 1];
+    const COL = ['#4a3e2c', '#3e3426', '#30281e', '#1e1913', '#0e0b09', '#050403', '#020202', '#000000'].map(h2 => new THREE.Color(h2)), SEG = 28;
+    const P = [], C = [], I = [], UV = [];
     for (let r = 0; r < RAD.length; r++) for (let a = 0; a < SEG; a++) {
       const an = a / SEG * 6.283, wob = r < RAD.length - 1 ? 1 + 0.16 * noise(h.x + Math.cos(an) * 2, h.z + Math.sin(an) * 2) : 1;
       const x = lx + Math.cos(an) * RAD[r] * wob, z = lz + Math.sin(an) * RAD[r] * wob; P.push(x, wy(x, z) + LIFT[r], z);
-      const cc = COL[r].clone().multiplyScalar(0.85 + 0.3 * rnd()); C.push(cc.r, cc.g, cc.b);
+      const cc = COL[r].clone().multiplyScalar(0.85 + 0.3 * rnd()); C.push(cc.r, cc.g, cc.b); UV.push(0.5 + Math.cos(an) * RAD[r] / RAD[0] * 0.5, 0.5 + Math.sin(an) * RAD[r] / RAD[0] * 0.5);
     }
     for (let r = 0; r < RAD.length - 1; r++) for (let a = 0; a < SEG; a++) { const a1 = (a + 1) % SEG, p0 = r * SEG + a, p1 = r * SEG + a1, q0 = p0 + SEG, q1 = p1 + SEG; I.push(p0, q0, p1, p1, q0, q1); }
-    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); fg.setIndex(I); fg.computeVertexNormals();
-    const fm = new THREE.Mesh(fg, new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2 })); fm.receiveShadow = true; g.add(fm);
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); fg.setIndex(I); fg.computeVertexNormals();
+    const fm = new THREE.Mesh(fg, new THREE.MeshLambertMaterial({ vertexColors: true, map: holeFadeTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); fm.receiveShadow = true; fm.renderOrder = 2; g.add(fm);   // fondu : de l'herbe au noir du puits
     // pierres moussues en couronne, plus grosses côté amont
-    for (let i = 0; i < 15; i++) { const a = i / 15 * 6.283 + R(-0.2, 0.2), d = R(1.35, 1.75), x = lx + Math.cos(a) * d, z = lz + Math.sin(a) * d, q = R(0.28, 0.6) * (Math.sin(a) > 0.3 ? 1.35 : 1);
+    for (let i = 0; i < 12; i++) { const a = R(0, 6.28), d = R(2.0, 3.6), x = lx + Math.cos(a) * d, z = lz + Math.sin(a) * d, q = R(0.2, 0.75) * (i < 3 ? 1.6 : 1);   // éboulis et gros blocs alentour
+      stoneAt(k, rnd() < 0.6 ? 'round' : 'slab', rnd() < 0.6, x, wy(x, z) - q * 0.4, z, q * R(1, 1.4), q * 0.8, q * R(0.9, 1.2), R(-0.3, 0.3), R(0, 6.28), R(-0.3, 0.3)); }
+    for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283 + R(-0.2, 0.2), d = R(1.25, 2.0), x = lx + Math.cos(a) * d, z = lz + Math.sin(a) * d, q = R(0.22, 0.6) * (Math.sin(a) > 0.3 ? 1.35 : 1);
       stoneAt(k, rnd() < 0.7 ? 'round' : 'slab', true, x, wy(x, z) - q * 0.35, z, q * 1.2, q * 0.75, q, R(-0.2, 0.2), R(0, 6.28), 0); }
     // fougères et touffes qui retombent dans le trou
     for (let i = 0; i < 10; i++) { const a = R(0, 6.28), d = R(1.1, 2.2), x = lx + Math.cos(a) * d, z = lz + Math.sin(a) * d, y = wy(x, z), mat = rnd() < 0.6 ? fern : mossC;
@@ -6880,8 +6889,35 @@ function paintingTex() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// eau souterraine : sombre, immobile, qui renvoie l'éclat de la lanterne ; le fond se devine au bord
+let _cwM = null;
+function caveWater(pts, cx, cz, y, r, L) {
+  if (!_cwM) _cwM = new THREE.MeshPhongMaterial({ color: 0x0c2026, emissive: 0x04121a, specular: 0xbfe2f0, shininess: 110, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+  const pos = [cx, y, cz], idx = [];
+  pts.forEach(([px, pz], i) => { pos.push(px, y, pz); idx.push(0, 1 + (i + 1) % pts.length, 1 + i); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const me = new THREE.Mesh(g, _cwM); me.renderOrder = 3;
+  (L.waters || (L.waters = [])).push({ x: cx, z: cz, y, r });
+  return me;
+}
+// spéléothème : trois anneaux bosselés qui s'affinent, la pointe en calcite claire et humide ; dir = 1 vers le haut, -1 vers le bas
+let _tipM = null, _spM = null;
+function speleoMat() {   // calcaire lisse et un peu humide (pas de texture : elle pixelisait)
+  return _spM || (_spM = new THREE.MeshPhongMaterial({ color: 0x9c9282, specular: 0x3a3630, shininess: 28, flatShading: false }));
+}
+function speleo(k, mat, x, y, z, h, dir) {
+  if (!_tipM) _tipM = new THREE.MeshPhongMaterial({ color: 0xe2d8c4, specular: 0x666055, shininess: 40 });
+  const rb = h * 0.2, H = [0.42, 0.33, 0.25]; let yy = y, ox = 0, oz = 0;
+  for (let i = 0; i < 3; i++) {
+    const hh = h * H[i], r0 = rb * (1 - i * 0.3) * (1 + 0.15 * rnd()), r1 = i < 2 ? rb * (1 - (i + 1) * 0.3) * 0.9 : 0.012, cy = yy + dir * hh / 2;
+    k.cyl(i === 2 ? _tipM : mat, dir > 0 ? r0 : r1, dir > 0 ? r1 : r0, hh, x + ox, cy, z + oz, 7, R(-0.06, 0.06), R(0, 6.28), R(-0.06, 0.06));
+    if (i < 2) k.put(mat, new THREE.SphereGeometry(r1 * 1.25, 7, 4).scale(1, 0.55, 1), x + ox, yy + dir * hh, z + oz);   // bourrelet
+    yy += dir * hh * 0.97; ox += R(-0.03, 0.03) * h; oz += R(-0.03, 0.03) * h;
+  }
+}
 function buildCave(m) {
-  const L = caveLayout(m), g = new THREE.Group(), [bx0, bz0, bx1, bz1] = L.box, S = 0.5;
+  const L = caveLayout(m); L.waters = []; L.rare = [];
+  const g = new THREE.Group(), [bx0, bz0, bx1, bz1] = L.box, S = 0.5;
   const nx = Math.ceil((bx1 - bx0) / S) + 1, nz = Math.ceil((bz1 - bz0) / S) + 1;
   // relief lissé : sol au fond des galeries, pente rocheuse jusqu'au dessus de la roche
   const sd = new Float32Array(nx * nz), pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), c3 = new THREE.Color(), cA = new THREE.Color('#8a8072'), cB = new THREE.Color('#62594f'), cF = new THREE.Color('#7b7266'), cG = new THREE.Color('#5c544b'), cT = new THREE.Color('#34302b'), cW = new THREE.Color('#4a4a44'), cC = new THREE.Color('#d8cdb4'), cM = new THREE.Color('#5d7a3c'), cM2 = new THREE.Color('#4f6a34');
@@ -6912,18 +6948,19 @@ function buildCave(m) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); mesh.receiveShadow = true; g.add(mesh);
   // décor
-  const k = Kit(), save = rnd; rnd = L.r;
+  const k = Kit(), save = rnd; rnd = mulberry32(hash3(Math.round(m.x * 7), Math.round(m.z * 7), 777 + worldSeed));   // même décor à chaque visite
   const glow = (hex, i = 1.6) => new THREE.MeshLambertMaterial({ color: hex, emissive: hex, emissiveIntensity: i });
   const inside = (n, f, lim = -0.8) => { for (let t = 0; t < 24; t++) { const a = R(0, 6.28), d = R(0, n.r * f), x = n.x + Math.cos(a) * d, z = n.z + Math.sin(a) * d; if (L.sdf(x, z) < lim) return [x, z]; } return null; };
   const byWall = n => { for (let t = 0; t < 30; t++) { const a = R(0, 6.28), d = R(n.r * 0.5, n.r * 1.25), x = n.x + Math.cos(a) * d, z = n.z + Math.sin(a) * d, s = L.sdf(x, z); if (s < -0.15 && s > -0.75) return [x, z]; } return null; };
-  const pillar = cMat('caveCol', '#8a8072', { proc: 'stone' });
+  const pillar = speleoMat();
   for (const n of L.nodes.slice(1)) {
     const isPool = L.pool === n;
     if (n.r > 3 && !isPool) for (let q = 0; q < 1 + (rnd() * 2 | 0); q++) {   // colonnes : stalagmite et stalactite soudées
       const p = inside(n, 0.7, -1.4); if (!p) continue; const y0 = L.floor(p[0], p[1]), H = L.wallH(p[0], p[1]) + 0.3, rr = R(0.22, 0.4);
       k.cyl(pillar, rr * 1.8, rr * 0.75, H * 0.5, p[0], y0 + H * 0.25, p[1], 8); k.cyl(pillar, rr * 0.75, rr * 1.7, H * 0.5, p[0], y0 + H * 0.75, p[1], 8);
     }
-    for (let q = 0; q < 3 + (rnd() * 5 | 0); q++) { const p = inside(n, 0.85); if (!p || (isPool && Math.hypot(p[0] - n.x, p[1] - n.z) < n.r * 0.75)) continue; const h = R(0.3, 1.5); k.cyl(pillar, h * 0.24, 0.02, h, p[0], L.floor(p[0], p[1]) + h / 2 - 0.05, p[1], 7); }
+    for (let q = 0; q < 3 + (rnd() * 5 | 0); q++) { const p = inside(n, 0.85); if (!p || (isPool && Math.hypot(p[0] - n.x, p[1] - n.z) < n.r * 0.75)) continue; const h = R(0.4, 1.7), y = L.floor(p[0], p[1]) - 0.05; speleo(k, pillar, p[0], y, p[1], h, 1);   // stalagmite, entourée de petites sœurs
+      for (let e = 0; e < (rnd() * 4 | 0); e++) { const a = R(0, 6.28), d = R(0.25, 0.6), x = p[0] + Math.cos(a) * d, z = p[1] + Math.sin(a) * d; if (L.sdf(x, z) < -0.4) speleo(k, pillar, x, L.floor(x, z) - 0.04, z, h * R(0.25, 0.55), 1); } }
     for (let q = 0; q < 7; q++) { const p = byWall(n); if (!p) continue; const s = R(0.18, 0.55); stoneAt(k, rnd() < 0.5 ? 'round' : 'slab', rnd() < 0.3, p[0], L.floor(p[0], p[1]) - s * 0.3, p[1], s, s * 0.65, s, R(-0.3, 0.3), R(0, 6.28), R(-0.3, 0.3)); }
   }
   for (const s of L.segs) if (rnd() < 0.35) { const t = R(0.2, 0.8), x = lerp(s.ax, s.bx, t), z = lerp(s.az, s.bz, t), q = R(0.12, 0.3); if (L.sdf(x, z) < -0.3) stoneAt(k, 'round', false, x + R(-0.4, 0.4), L.floor(x, z) - q * 0.3, z + R(-0.4, 0.4), q, q * 0.6, q, 0, R(0, 6.28)); }   // éboulis dans les galeries
@@ -6939,7 +6976,7 @@ function buildCave(m) {
   k.build(g, false);
   if (L.pool) {   // vasque : nappe d'eau calme
     const n = L.pool, pr = n.r * 0.55, P = []; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; P.push([n.x + Math.cos(a) * pr, n.z + Math.sin(a) * pr]); }
-    g.add(poolMesh(P, n.x, n.z, L.floor(n.x + pr, n.z) - 0.12));
+    g.add(caveWater(P, n.x, n.z, L.floor(n.x + pr, n.z) - 0.12, pr, L));
     const lt = new THREE.PointLight(0x4fb0c8, 8, pr * 3, 1.4); lt.position.set(n.x, L.floor(n.x, n.z) + 2.4, n.z); g.add(lt); lights.push(lt);
   }
   { // peintures rupestres sur la paroi de la salle du fond
@@ -6948,14 +6985,102 @@ function buildCave(m) {
     const pm = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshLambertMaterial({ map: paintingTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     pm.position.set(wx, y + 1.3, wz); pm.rotation.y = Math.atan2(-Math.cos(best.a), -Math.sin(best.a)); pm.rotation.x = -0.25; g.add(pm); L.paint = [wx, wz];
   }
+  // stalactites qui pendent du haut des parois, penchées vers la galerie
+  { const ks = Kit(), stM = speleoMat(), dropM = new THREE.MeshPhongMaterial({ color: 0x9fd0e0, specular: 0xffffff, shininess: 120, transparent: true, opacity: 0.85 });
+    for (const n of L.nodes) for (let q = 0; q < (n.r > 3 ? 10 : 4); q++) {
+      const a = R(0, 6.28); let d = n.r * 0.6; while (d < n.r * 2.2 && L.sdf(n.x + Math.cos(a) * d, n.z + Math.sin(a) * d) < 0.35) d += 0.15;
+      const x = n.x + Math.cos(a) * (d - 0.12), z = n.z + Math.sin(a) * (d - 0.12), top = L.floor(x, z) + L.wallH(x, z) * smooth(-0.2, 0.75, L.sdf(x, z)) + 0.08, ln = R(0.3, 0.9);
+      if (top - ln < L.floor(x, z) + 0.6) continue;
+      speleo(ks, stM, x, top, z, ln, -1);
+      if (rnd() < 0.35) ks.put(dropM, new THREE.SphereGeometry(0.035, 6, 4).scale(1, 1.3, 1), x, top - ln - 0.03, z);   // une goutte perle à la pointe
+      for (let e = 0; e < (rnd() * 3 | 0); e++) { const xx = x + R(-0.3, 0.3), zz = z + R(-0.3, 0.3); speleo(ks, stM, xx, top + 0.05, zz, ln * R(0.2, 0.5), -1); }   // fistuleuses
+    }
+    ks.build(g, false); }
+  // paillettes minérales : de petits éclats qui scintillent sur les parois quand la lanterne passe
+  const spark = (() => { const N = 260, pp = new Float32Array(N * 3), ph = new Float32Array(N); let n = 0;
+    for (let t = 0; t < N * 6 && n < N; t++) { const x = R(L.box[0], L.box[2]), z = R(L.box[1], L.box[3]), sd = L.sdf(x, z); if (sd < -0.1 || sd > 0.6) continue;
+      const wk = smooth(-0.2, 0.75, sd); pp[n * 3] = x; pp[n * 3 + 1] = L.floor(x, z) + L.wallH(x, z) * wk + 0.03; pp[n * 3 + 2] = z; ph[n] = R(0, 6.28); n++; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pp.slice(0, n * 3), 3)); geo.setDrawRange(0, n);
+    const mat = new THREE.PointsMaterial({ color: 0xdff4ff, size: 0.06, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
+    const P = new THREE.Points(geo, mat); g.add(P); return mat; })();
+  // le campement abandonné d'un explorateur, dans une salle tranquille : couverture, caisse, lanterne, cordes, cercle de pierres
+  { const n = L.nodes.slice(2).find(q => q.r > 2.8 && q !== L.pool && q !== L.far && !q.hole);
+    L.campN = n;
+    if (n) { const kc = Kit(), wood = cMat('crate', '#7a5a38', { proc: 'plank' }), cloth = cMat('bedroll', '#8a3c2e'), iron = cMat('iron', '#2e2c2a'), rope2 = cMat('rope', '#b49a6a'), ash = cMat('ash', '#2a2522');
+      const y = L.floor(n.x, n.z), a0 = R(0, 6.28), ox = (r, a) => n.x + Math.cos(a0 + a) * r, oz = (r, a) => n.z + Math.sin(a0 + a) * r;
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; stoneAt(kc, 'round', false, n.x + Math.cos(a) * 0.55, y - 0.05, n.z + Math.sin(a) * 0.55, 0.16, 0.12, 0.16, 0, R(0, 6.28)); }
+      kc.cyl(ash, 0.42, 0.45, 0.04, n.x, y + 0.01, n.z, 10);
+      for (let i = 0; i < 3; i++) kc.cyl(iron, 0.045, 0.04, 0.55, n.x + R(-0.15, 0.15), y + 0.06, n.z + R(-0.15, 0.15), 5, Math.PI / 2, R(0, 6.28), 0);   // bûches calcinées
+      kc.box(cloth, 0.75, 0.12, 1.8, ox(1.6, 0), L.floor(ox(1.6, 0), oz(1.6, 0)) + 0.06, oz(1.6, 0), 0, a0, 0);
+      kc.cyl(cloth, 0.2, 0.2, 0.75, ox(1.6, 0) + Math.cos(a0 + 1.57) * 0.0, L.floor(ox(1.6, 0), oz(1.6, 0)) + 0.2, oz(1.6, 0), 8, 0, a0, Math.PI / 2);   // couverture roulée
+      const cx = ox(1.5, 1.6), cz = oz(1.5, 1.6), cy = L.floor(cx, cz);
+      kc.box(wood, 0.6, 0.45, 0.45, cx, cy + 0.22, cz, 0, a0 + 0.3, 0);
+      kc.box(iron, 0.14, 0.2, 0.14, cx, cy + 0.55, cz, 0, 0, 0); kc.cyl(iron, 0.06, 0.06, 0.03, cx, cy + 0.67, cz, 6);   // lanterne éteinte
+      kc.cyl(rope2, 0.16, 0.16, 0.08, ox(1.3, -1.5), L.floor(ox(1.3, -1.5), oz(1.3, -1.5)) + 0.04, oz(1.3, -1.5), 10);
+      kc.build(g, false);
+      const lt = new THREE.PointLight(0xff9a50, 3, 5, 1.6); lt.position.set(n.x, y + 0.4, n.z); lt.userData.base = 3; g.add(lt); lights.push(lt); } }   // braises encore tièdes
+  // trouvailles rares : chaque grotte en tire quelques-unes (fossiles, squelettes, géode, filon…)
+  { const kr = Kit(), bone = cMat('bone', '#e6dac0'), boneD = cMat('boneOld', '#b8a888'), fos = cMat('fossil', '#cbb58e', { proc: 'stone' });
+    const used = new Set([L.nodes[0], L.pool, L.far, L.campN, ...L.holes.map(h => h.node)]);
+    const free = L.nodes.filter(n => !used.has(n) && n.r > 1.8).sort(() => rnd() - 0.5);
+    const at = (x, z) => L.floor(x, z);
+    const wallSpot = n => { for (let t = 0; t < 40; t++) { const a = R(0, 6.28); let d = 0; while (d < n.r * 2.2 && L.sdf(n.x + Math.cos(a) * d, n.z + Math.sin(a) * d) < 0.05) d += 0.1;
+      if (d > 0.5) { const x = n.x + Math.cos(a) * d, z = n.z + Math.sin(a) * d; return { x, z, a, y: at(x, z) + L.wallH(x, z) * smooth(-0.2, 0.75, L.sdf(x, z)) }; } } return null; };
+    const spine = (x, z, ang, len, rad, mat, rib) => {   // colonne vertébrale + côtes, couchée au sol
+      const dx = Math.cos(ang), dz = Math.sin(ang), n = Math.round(len / (rad * 2.4));
+      for (let i = 0; i < n; i++) { const t = i / (n - 1) - 0.5, px = x + dx * t * len, pz = z + dz * t * len, rr = rad * (1 - Math.abs(t) * 0.6);
+        kr.put(mat, new THREE.SphereGeometry(rr, 6, 4).scale(1.3, 0.9, 1), px, at(px, pz) + rr * 0.6, pz, 0, -ang, 0);
+        if (rib && Math.abs(t) < rib) { const rr2 = rad * 4.5 * (1 - Math.abs(t) * 1.2); const tg = new THREE.TorusGeometry(rr2, rad * 0.22, 4, 10, Math.PI); kr.put(mat, tg, px, at(px, pz) + 0.02, pz, Math.PI / 2 + R(-0.25, 0.1), -ang + Math.PI / 2, R(-0.15, 0.15)); } }
+      return [x + dx * len * 0.55, z + dz * len * 0.55, x - dx * len * 0.55, z - dz * len * 0.55];
+    };
+    const RARE = [
+      { p: 0.6, name: 'Ammonite fossile', f: n => { const w = wallSpot(n); if (!w) return null; const ry = Math.atan2(Math.cos(w.a), Math.sin(w.a)) + Math.PI;
+        const sz = R(0.35, 0.7); for (let i = 0; i < 6; i++) { const r0 = sz * Math.pow(0.7, i); kr.put(fos, new THREE.TorusGeometry(r0, r0 * 0.28, 5, 18), w.x - Math.cos(w.a) * 0.1 + Math.cos(w.a + 1.57) * (sz - r0) * 0.5, w.y - 0.5, w.z - Math.sin(w.a) * 0.1 + Math.sin(w.a + 1.57) * (sz - r0) * 0.5, 0, ry, 0); }
+        return [w.x, w.z]; } },
+      { p: 0.35, name: 'Squelette d’ours des cavernes', f: n => { const x = n.x + R(-1, 1), z = n.z + R(-1, 1), ang = R(0, 6.28); if (L.sdf(x, z) > -1.2) return null;
+        const [hx, hz] = spine(x, z, ang, 1.5, 0.07, bone, 0.3);
+        kr.put(bone, new THREE.SphereGeometry(0.2, 8, 6).scale(1.5, 0.9, 1), hx, at(hx, hz) + 0.15, hz, 0, -ang, 0);   // crâne
+        kr.put(boneD, new THREE.ConeGeometry(0.04, 0.12, 4), hx + Math.cos(ang) * 0.22, at(hx, hz) + 0.08, hz + Math.sin(ang) * 0.22, 0, 0, Math.PI);
+        for (let i = 0; i < 4; i++) { const bx = x + R(-0.8, 0.8), bz = z + R(-0.8, 0.8); kr.cyl(bone, 0.04, 0.035, R(0.35, 0.55), bx, at(bx, bz) + 0.04, bz, 6, Math.PI / 2, R(0, 6.28), 0); }
+        return [x, z]; } },
+      { p: 0.15, name: 'Ossements de dinosaure', f: n => { if (n.r < 3.2) return null; const x = n.x, z = n.z, ang = R(0, 6.28);
+        const [hx, hz, tx, tz] = spine(x, z, ang, 5.5, 0.16, boneD, 0.32);
+        kr.put(boneD, new THREE.BoxGeometry(1.1, 0.35, 0.45), hx + Math.cos(ang) * 0.4, at(hx, hz) + 0.15, hz + Math.sin(ang) * 0.4, 0, -ang, 0.1);   // crâne allongé
+        for (let i = 0; i < 6; i++) kr.put(bone, new THREE.ConeGeometry(0.035, 0.14, 4), hx + Math.cos(ang) * (0.2 + i * 0.13) + Math.cos(ang + 1.57) * 0.2, at(hx, hz) + 0.05, hz + Math.sin(ang) * (0.2 + i * 0.13) + Math.sin(ang + 1.57) * 0.2, Math.PI, 0, 0);
+        const fx = x + Math.cos(ang + 1.57) * 1.4, fz = z + Math.sin(ang + 1.57) * 1.4; kr.cyl(boneD, 0.1, 0.09, 1.4, fx, at(fx, fz) + 0.1, fz, 7, Math.PI / 2, -ang + 0.6, 0);
+        for (const sg of [-0.7, 0.7]) kr.put(boneD, new THREE.SphereGeometry(0.17, 6, 5), fx + Math.cos(ang - 0.6 + 1.57) * sg * 0 + Math.sin(-ang + 0.6) * sg, at(fx, fz) + 0.12, fz + Math.cos(-ang + 0.6) * sg);
+        return [x, z]; } },
+      { p: 0.22, name: 'Géode géante', glow: 0xb070ff, f: n => { const w = wallSpot(n); if (!w) return null; const am = new THREE.MeshLambertMaterial({ color: '#b98cff', emissive: '#7a3cff', emissiveIntensity: 1.4 });
+        for (let i = 0; i < 16; i++) { const h = R(0.5, 1.8), gc = new THREE.OctahedronGeometry(1, 0); gc.scale(0.22, h, 0.22); const x = w.x - Math.cos(w.a) * R(0.1, 0.9) + R(-0.6, 0.6), z = w.z - Math.sin(w.a) * R(0.1, 0.9) + R(-0.6, 0.6); kr.put(am, gc, x, at(x, z) + h * 0.5, z, R(-0.5, 0.5), R(0, 6.28), R(-0.5, 0.5)); }
+        return [w.x - Math.cos(w.a) * 0.6, w.z - Math.sin(w.a) * 0.6]; } },
+      { p: 0.15, name: 'Filon d’or', glow: 0xffc040, f: n => { const w = wallSpot(n); if (!w) return null; const au = new THREE.MeshLambertMaterial({ color: '#ffd35a', emissive: '#c88a10', emissiveIntensity: 1.2 });
+        for (let i = 0; i < 14; i++) { const t = i / 13 - 0.5, x = w.x + Math.cos(w.a + 1.57) * t * 1.8 - Math.cos(w.a) * 0.05, z = w.z + Math.sin(w.a + 1.57) * t * 1.8 - Math.sin(w.a) * 0.05; kr.box(au, R(0.08, 0.2), R(0.05, 0.12), R(0.08, 0.2), x, w.y - 0.6 + t * 0.7 + R(-0.1, 0.1), z, R(0, 3), R(0, 3), R(0, 3)); }
+        return [w.x, w.z]; } },
+      { p: 0.25, name: 'Champignons géants', glow: 0x60d0ff, f: n => { const cm = new THREE.MeshLambertMaterial({ color: '#7fd8ff', emissive: '#2aa0e0', emissiveIntensity: 1.1 }), st = cMat('mushStem', '#d8d2c0');
+        let k0 = 0; for (let i = 0; i < 7; i++) { const a = R(0, 6.28), d = R(0, n.r * 0.7), x = n.x + Math.cos(a) * d, z = n.z + Math.sin(a) * d; if (L.sdf(x, z) > -0.6) continue; const h = R(0.6, 2), y = at(x, z); k0++;
+          kr.cyl(st, 0.09 * h, 0.06 * h, h, x, y + h / 2, z, 7, R(-0.1, 0.1), 0, R(-0.1, 0.1)); kr.put(cm, new THREE.SphereGeometry(0.4 * h, 10, 5, 0, 6.28, 0, 1.3), x, y + h - 0.05, z); }
+        return k0 ? [n.x, n.z] : null; } },
+      { p: 0.1, name: 'Un explorateur perdu', f: n => { const w = wallSpot(n); if (!w) return null; const x = w.x - Math.cos(w.a) * 0.7, z = w.z - Math.sin(w.a) * 0.7, y = at(x, z), ang = w.a;
+        kr.put(bone, new THREE.SphereGeometry(0.13, 8, 6), x, y + 0.75, z); kr.cyl(cMat('hat', '#4a3a28'), 0.22, 0.22, 0.03, x, y + 0.86, z, 10); kr.cyl(cMat('hat', '#4a3a28'), 0.12, 0.1, 0.12, x, y + 0.92, z, 10);
+        for (let i = 0; i < 5; i++) kr.put(bone, new THREE.TorusGeometry(0.15, 0.018, 4, 8, Math.PI), x, y + 0.6 - i * 0.07, z, 0, -ang, Math.PI / 2);
+        for (const sg of [-1, 1]) kr.cyl(bone, 0.03, 0.03, 0.6, x - Math.cos(ang) * 0.35 + Math.cos(ang + 1.57) * sg * 0.12, y + 0.05, z - Math.sin(ang) * 0.35 + Math.sin(ang + 1.57) * sg * 0.12, 5, Math.PI / 2, -ang + Math.PI / 2, 0);
+        kr.box(cMat('crate', '#7a5a38'), 0.3, 0.06, 0.4, x + Math.cos(ang + 1.57) * 0.5, y + 0.03, z + Math.sin(ang + 1.57) * 0.5, 0, R(0, 3), 0);   // un carnet
+        return [x, z]; } },
+    ];
+    let fi = 0;
+    for (const T of RARE) { if (fi >= free.length) break; if (rnd() > T.p) continue; const n = free[fi]; const p = T.f(n); if (!p) continue; fi++;
+      L.rare.push({ x: p[0], z: p[1], name: T.name });
+      if (T.glow) { const lt = new THREE.PointLight(T.glow, 8, 7, 1.5); lt.position.set(p[0], at(p[0], p[1]) + 1.2, p[1]); lt.userData.base = 8; g.add(lt); lights.push(lt); } }
+    if (!L.rare.length && free[0]) { const p = RARE[0].f(free[0]); if (p) L.rare.push({ x: p[0], z: p[1], name: RARE[0].name }); }   // au moins une trouvaille
+    kr.build(g, false); }
   // gours : petites vasques en terrasses, bordées de calcite, dans les galeries
-  { const calc = cMat('calcite', '#d9cfb8', { proc: 'stone' }), kk = Kit(); let ng = 0;
+  { const calc = cMat('calciteRim', '#d6ccb4'), kk = Kit(); let ng = 0;
     for (const sgm of L.segs) { if (ng > 9 || rnd() > 0.22) continue; const t = R(0.25, 0.75), x = lerp(sgm.ax, sgm.bx, t), z = lerp(sgm.az, sgm.bz, t);
       if (L.sdf(x, z) > -0.7 || L.dayD(x, z) < 3) continue; ng++;
       for (let q = 0; q < 2 + (rnd() * 2 | 0); q++) { const r0 = R(0.35, 0.6), px = x + R(-0.5, 0.5), pz = z + R(-0.5, 0.5), y = L.floor(px, pz);
         kk.cyl(calc, r0 + 0.08, r0 + 0.14, 0.12, px, y + 0.02, pz, 14);
         const P = []; for (let a = 0; a < 14; a++) { const an = a / 14 * 6.283; P.push([px + Math.cos(an) * r0, pz + Math.sin(an) * r0 * R(0.85, 1)]); }
-        g.add(poolMesh(P, px, pz, y + 0.085)); } }
+        g.add(caveWater(P, px, pz, y + 0.085, r0, L)); } }
     kk.build(g, false); }
   // la lumière du jour à chaque sortie : c'est par là qu'on ressort
   const beamT = shaftTex(), motes = [], moss = cMat('caveMoss', '#5f7d3a'), root = cMat('root', '#4a3626'), rope = cMat('rope', '#b49a6a'), kd = Kit();
@@ -7000,13 +7125,23 @@ function buildCave(m) {
     const bt = new THREE.Group(), body = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 4).scale(1, 0.8, 1.6), batM), wl = new THREE.Mesh(wingG, batM), wr = new THREE.Mesh(wingG, batM); wr.scale.x = -1;
     bt.add(body, wl, wr); bt.scale.setScalar(0.7); g.add(bt); bats.push({ bt, wl, wr, cx: lerp(L.nodes[0].x, b0.x, 0.5), cz: lerp(L.nodes[0].z, b0.z, 0.5), r: R(1.5, 3.2), sp: R(0.9, 1.6) * (rnd() < 0.5 ? -1 : 1), ph: R(0, 6.28), h: R(1.8, 2.8) });
   }
+  const rings = [], ringM = () => new THREE.MeshBasicMaterial({ color: 0xcfeaf5, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  for (let i = 0; i < 8; i++) { const rm = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 28).rotateX(-Math.PI / 2), ringM()); rm.visible = false; rm.renderOrder = 4; g.add(rm); rings.push({ rm, t: 1 }); }
   let T = 0;
   g.userData.tick = dt => {
     T += dt;
+    for (const W of L.waters || []) if (rnd() < dt * (0.25 + W.r * 0.35)) {   // une goutte tombe du plafond
+      const R0 = rings.find(q => q.t >= 1); if (!R0) break;
+      const a = rnd() * 6.28, d = Math.sqrt(rnd()) * W.r * 0.75; R0.t = 0; R0.max = R(0.25, 0.5) + W.r * 0.15; R0.rm.position.set(W.x + Math.cos(a) * d, W.y + 0.01, W.z + Math.sin(a) * d); R0.rm.visible = true;
+      const pp = player.position; if (typeof caveDrip === 'function' && SND.ctx && SND.on && SND.ctx.state === 'running' && Math.hypot(pp.x - R0.rm.position.x, pp.z - R0.rm.position.z) < 9) caveDrip(0.4 + rnd() * 0.4);
+    }
+    for (const q of rings) if (q.t < 1) { q.t = Math.min(1, q.t + dt * 0.7); const sc = 0.05 + q.t * q.max; q.rm.scale.set(sc, 1, sc); q.rm.material.opacity = (1 - q.t) * 0.55; if (q.t >= 1) q.rm.visible = false; }
     for (const M of motes) { for (let i = 0; i < M.seed.length; i++) { const [x, h, z, ph, sp] = M.seed[i], y = (h + T * sp) % 6; M.pp[i * 3] = x + Math.sin(T * 0.3 + ph) * 0.15; M.pp[i * 3 + 1] = y; M.pp[i * 3 + 2] = z + Math.cos(T * 0.25 + ph) * 0.15; } M.pg.attributes.position.needsUpdate = true; }
     for (const b of bats) { const a = b.ph + T * b.sp, x = b.cx + Math.cos(a) * b.r * (1 + 0.3 * Math.sin(T * 0.7 + b.ph)), z = b.cz + Math.sin(a) * b.r, y = L.floor(b.cx, b.cz) + b.h + Math.sin(T * 2.3 + b.ph) * 0.3;
       b.bt.position.set(x, y, z); b.bt.rotation.y = -a + (b.sp > 0 ? 0 : Math.PI); const f = Math.sin(T * 22 + b.ph) * 0.9; b.wl.rotation.z = f; b.wr.rotation.z = -f; }
     for (let i = 0; i < lights.length; i++) if (lights[i].userData.base) lights[i].intensity = lights[i].userData.base * (0.88 + 0.12 * Math.sin(T * 1.3 + i * 2.1) * Math.sin(T * 0.7 + i));   // les cristaux palpitent
+    { const pp = player.position; for (const q of L.rare) if (!q.seen && Math.hypot(pp.x - q.x, pp.z - q.z) < 3.2) { q.seen = true; caveNote(q.name); } }
+    spark.opacity = 0.55 + 0.35 * Math.sin(T * 5.3) * Math.sin(T * 3.1);
     updateStreamLight();
   };
   rnd = save;
@@ -7021,6 +7156,7 @@ function caveFadeEl() {
 }
 function caveSwap(fn) { const f = caveFadeEl(); f.style.opacity = '1'; CAVE.busy = true; setTimeout(() => { fn(); setTimeout(() => { f.style.opacity = '0'; CAVE.busy = false; }, 120); }, 380); }
 function enterCave(m, hole = -1) {
+  if (!worldReady) return;
   caveSwap(() => {
     const { g, L } = buildCave(m); scene.add(g);
     const keep = new Set([player, hemi, sun, sun.target, g, homeLight]);
@@ -7050,6 +7186,11 @@ function exitCave(e) {
     CAVE.m = CAVE.g = CAVE.L = CAVE.saved = null;
   });
 }
+function caveNote(txt) {   // petite étiquette de découverte, en haut de l'écran
+  let b = CAVE.note; if (!b) { b = CAVE.note = document.createElement('div'); b.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:40;padding:8px 16px;border-radius:18px;background:rgba(20,16,12,.72);color:#ffeccc;font:italic 600 14px Georgia,serif;pointer-events:none;opacity:0;transition:opacity .5s;backdrop-filter:blur(6px)'; document.body.appendChild(b); }
+  b.textContent = '✦ ' + txt; b.style.opacity = '1'; clearTimeout(CAVE.noteT); CAVE.noteT = setTimeout(() => b.style.opacity = '0', 3500);
+  if (typeof musDiscover === 'function' && SND.ctx) musDiscover();
+}
 // au pied d'un puits de lumière (ou au bord d'un aven, dehors) : on choisit de passer ou non
 function caveAsk(label, fn) {
   if (!CAVE.ask) {
@@ -7065,7 +7206,7 @@ function caveAsk(label, fn) {
   else { b.style.opacity = '0'; b.style.pointerEvents = 'none'; }
 }
 function updateCave(dt) {
-  if (ASSETS || CAVE.busy) { if (CAVE.askFn) caveAsk(null); return; }
+  if (ASSETS || CAVE.busy || (!worldReady && !CAVE.active)) { if (CAVE.askFn) caveAsk(null); return; }
   CAVE.cool = Math.max(0, CAVE.cool - dt);
   const px = player.position.x, pz = player.position.z;
   if (CAVE.active) {
