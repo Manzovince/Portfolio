@@ -2033,7 +2033,7 @@ const CH = 32; // taille des chunks (culling)
 const gk = (i, j) => (i + 1048576) * 2097152 + (j + 1048576);   // clé numérique de la grille des collisions (pas de chaîne à chaque test)
 const key = (x, z) => gk(Math.floor(x / 4), Math.floor(z / 4));
 
-function instanced(geo, mat, items, { cast = true, receive = true, depth = null, chunk = CH } = {}) {
+function instanced(geo, mat, items, { cast = true, receive = true, depth = null, chunk = CH, hv = false } = {}) {   // hv : note sur chaque élément ses instances (récolte, voir 18f)
   if (!items.length) return;
   if (!ASSETS) { const ix = items[0].x, iz = items[0].z, cs = chaletsAround(ix, iz); if (cs.length) items = items.filter(it => !cs.some(c => (it.x - c.x) ** 2 + (it.z - c.z) ** 2 < 15.2)); const ms = marksAround(ix, iz).filter(m => m.fr > 0); if (ms.length) items = items.filter(it => !ms.some(m => (m.holes && m.holes.some(h => Math.hypot(it.x - h.x, it.z - h.z) < 1.7)) || (m.vil ? Math.hypot(it.x - m.vil.x, it.z - m.vil.z) < m.vil.r + 0.3 || laneDist(m.vil, it.x, it.z) < 0.8 || m.vil.solid.some(([a, b, r]) => Math.hypot(it.x - a, it.z - b) < r) : m.path ? markDist(m, it.x, it.z) < m.fr : (it.x - m.ox) ** 2 + (it.z - m.oz) ** 2 < m.fr * m.fr))); items = items.filter(it => !riverBed(it.x, it.z, 0.2)); if (!items.length) return; }
   // regroupe par case pour profiter du frustum culling (planche d'assets seulement)
@@ -2050,6 +2050,7 @@ function instanced(geo, mat, items, { cast = true, receive = true, depth = null,
       s.set(it.s, it.sy ?? it.s, it.s); p.set(it.x, it.y, it.z);
       im.setMatrixAt(i, m4.compose(p, q, s));
       if (it.c) im.setColorAt(i, it.c);
+      if (hv) (it._ims || (it._ims = [])).push(im, i);
     });
     im.castShadow = cast; im.receiveShadow = receive;
     if (mat === M.grass || mat === M.flora || mat === M.dand || mat === M.mush) im.layers.set(1);   // herbes et fleurs : pas dans les reflets
@@ -2338,11 +2339,12 @@ function* populateChunk(ch) {
     const items = place[kind][i]; if (!items.length) continue;
     if (overBudget()) { yield; world = ch.group; }
     const pm = protoMats(kind, pr);
-    if (pr.trunk) instanced(pr.trunk, pm.trunk, items, { chunk: 24 });
+    if (pr.trunk) instanced(pr.trunk, pm.trunk, items, { chunk: 24, hv: true });
     if (!pr.leaves) continue;
-    instanced(pr.leaves, pm.leaves, items, { depth: pm.depth, cast: !['heather', 'gorse', 'lavender', 'sage'].includes(kind), chunk: 24 });
+    instanced(pr.leaves, pm.leaves, items, { depth: pm.depth, cast: !['heather', 'gorse', 'lavender', 'sage'].includes(kind), chunk: 24, hv: true });
   }
   ch.trees = trees;
+  ch.harv = []; hvTag(trees, ch.harv, t => SOFT.has(t.kind) ? 'bush' : 'tree', null, ch);   // récoltables (voir 18f)
   yield;
   // ── sol peint (et ombre au pied des arbres, y compris ceux des voisins)
   const gm = yield* buildGroundChunk(cx, cz);
@@ -2392,12 +2394,13 @@ function* populateChunk(ch) {
     const snowy = h > SNOWLINE - 0.5 + noise(x * 0.2, z * 0.2);
     addRockTo(snowy ? mtSnowSets : mtSets, snowy ? P.mtSnow : P.mt, x, z, R(0.3, 1.0) * (rnd() < 0.12 ? R(1.8, 3.2) : 1), rnd() * 4 | 0, 0.12);
   }
-  const putRocks = (protosR, sets) => protosR.forEach((r, i) => {
+  const putRocks = (protosR, sets, fam) => protosR.forEach((r, i) => {
     const big = sets[i].filter(it => it.s > 0.6), small = sets[i].filter(it => it.s <= 0.6);
-    if (big.length) instanced(r.geo, M.stone, big); if (small.length) instanced(r.geo, M.stone, small, { cast: false });
+    if (big.length) instanced(r.geo, M.stone, big, { hv: true }); if (small.length) instanced(r.geo, M.stone, small, { cast: false, hv: true });
+    hvTag(sets[i], ch.harv, 'rock', { fam, mossy: fam === 'rocks' && i < 6 }, ch);
   });
   yield; world = ch.group;
-  putRocks(P.rocks, rockSets); putRocks(P.red, redSets); yield; world = ch.group; putRocks(P.pale, paleSets); putRocks(P.mt, mtSets); putRocks(P.mtSnow, mtSnowSets);
+  putRocks(P.rocks, rockSets, 'rocks'); putRocks(P.red, redSets, 'red'); yield; world = ch.group; putRocks(P.pale, paleSets, 'pale'); putRocks(P.mt, mtSets, 'mt'); putRocks(P.mtSnow, mtSnowSets, 'mtSnow');
   yield; stage(4.5);
   const logs = [], mounds = [];
   for (let i = 0; i < Nn(200); i++) {
@@ -2410,7 +2413,7 @@ function* populateChunk(ch) {
     const sc = R(0.6, 1.3); mounds.push({ x, z, y: height(x, z) - 0.1, s: sc, sy: sc * R(1.2, 2.2), ry: R(0, 6.28), c: new THREE.Color().setScalar(R(0.85, 1.05)) });
     addCollider(ch, x, z, sc * 0.5);
   }
-  instanced(P.log, M.log, logs); instanced(P.mound, M.mush, mounds);
+  instanced(P.log, M.log, logs, { hv: true }); hvTag(logs, ch.harv, 'log', null, ch); instanced(P.mound, M.mush, mounds);
   ch.chalets = chaletSites(cx, cz);
   for (const c of ch.chalets) {
     const g = makeChalet(c.vi); g.position.set(c.x, c.y, c.z); g.rotation.y = c.ry; ch.group.add(g); addSmoke(g); ch.smoke = (ch.smoke || []).concat([smokes[smokes.length - 1]]);
@@ -2444,13 +2447,14 @@ function* populateChunk(ch) {
   }
   yield; world = ch.group; stage(7);
   yield* placeMarks(ch);
+  hvChunkReady(ch);
   ch.state = 'ready';
 }
 // petite végétation : seulement pour les tronçons proches du joueur, retirée quand on s'éloigne
 function* populateDetail(ch) {
   const { cx, cz } = ch, x0 = cx * CHK, z0 = cz * CHK, g = new THREE.Group();
   const RX = () => x0 + rnd() * CHK, RZ = () => z0 + rnd() * CHK, Nn = n => Math.round(n * AKc);
-  const crngD = crng(cx, cz, 6); rnd = crngD; world = g;
+  const crngD = crng(cx, cz, 6); rnd = crngD; world = g; ch.dharv = [];
   const grass = [], ferns = [];
   for (let i = 0; i < Nn(120000); i++) {
     const x = RX(), z = RZ(), w = biomeW(x, z);
@@ -2487,7 +2491,7 @@ function* populateDetail(ch) {
     const wv = R(0.9, 1.1); flowerSets[best].push({ x, z, y: h - 0.02, s: R(1.1, 1.8), ry: R(0, 6.28), c: new THREE.Color(wv, wv, wv) });
     if (i % 900 === 899) { yield; rnd = crngF; world = g; }
   }
-  FL.forEach(f => instanced(P.flowers[f.k], M.flora, flowerSets[f.k], { cast: false }));
+  FL.forEach(f => { instanced(P.flowers[f.k], M.flora, flowerSets[f.k], { cast: false, hv: true }); hvTag(flowerSets[f.k], ch.dharv, 'flower', { fk: f.k }, ch); });
   const rosettes = [], ears = [], rc = [col('#5f9b3a'), col('#7cab42'), col('#4b8034'), col('#93ba4c'), col('#6a8f3a')];
   for (let i = 0; i < Nn(18000); i++) {
     const x = RX(), z = RZ(), h = height(x, z);
@@ -2549,16 +2553,16 @@ function* populateDetail(ch) {
     for (let k = 0; k < n; k++) { const a = a0 + R(-0.6, 0.6), dd = t.r + R(0.25, 0.9), x = t.x + Math.cos(a) * dd, z = t.z + Math.sin(a) * dd; mush[sp].push({ x, z, y: height(x, z) - 0.02, s: R(0.7, 1.4), ry: R(0, 6.28), rx: R(-0.15, 0.15), c: new THREE.Color().setScalar(R(0.85, 1.1)) }); }
   }
   instanced(P.reeds, M.flora, reeds, { cast: false }); instanced(P.lily, M.flora, lilies, { cast: false });
-  instanced(P.deadLeaf, M.flora, deadLeaves, { cast: false }); instanced(P.pebble, M.rock, pebbles, { cast: false });
+  instanced(P.deadLeaf, M.flora, deadLeaves, { cast: false }); instanced(P.pebble, M.rock, pebbles, { cast: false, hv: true }); hvTag(pebbles, ch.dharv, 'pebble', null, ch);
   if (biomeW(x0 + CHK / 2, z0 + CHK / 2)[BI.clairiere] > 0.35 && rnd() < 0.7) for (let k = 0, nk = 1 + (rnd() * 2 | 0); k < nk; k++) {   // ronds de sorcière
     const cx2 = RX(), cz2 = RZ(), rr = R(1.4, 2.6), n = 14 + (rnd() * 10 | 0), sp = rnd() < 0.6 ? 0 : 2;
     if (pathDist(cx2, cz2) < rr + 2) continue;
     for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R(-0.08, 0.08), x = cx2 + Math.cos(a) * rr, z = cz2 + Math.sin(a) * rr; mush[sp].push({ x, z, y: height(x, z) - 0.02, s: R(0.8, 1.2), ry: R(0, 6.28), c: new THREE.Color(1, 1, 1) }); }
   }
-  mush.forEach((m, i) => instanced(P.mush[i], M.mush, m, { cast: false }));
+  mush.forEach((m, i) => { instanced(P.mush[i], M.mush, m, { cast: false, hv: true }); hvTag(m, ch.dharv, 'mush', { sp: i }, ch); });
   for (const bl of [0, 1]) {
     const set = puffs.filter(p => +p.bloom === bl);
-    instanced(P.dandStem[bl], M.mush, set, { cast: false }); instanced(P.dandHead[bl], M.dand, set, { cast: false });
+    instanced(P.dandStem[bl], M.mush, set, { cast: false, hv: true }); instanced(P.dandHead[bl], M.dand, set, { cast: false, hv: true }); hvTag(set, ch.dharv, 'puff', null, ch);
     instanced(P.rosette, M.flora, set.map(p => ({ ...p, s: p.s * 0.55, c: col('#5f9b3a') })), { cast: false });
   }
   // ── fonds marins (mer seulement) : herbiers, algues, et sur les platiers coraux, gorgones, éponges, étoiles, oursins, bancs de poissons
@@ -2595,6 +2599,7 @@ function* populateDetail(ch) {
     fishSchools.push({ im, n, x, z, y: WL - Math.min(d, 3.2) * (big ? 0.7 : 0.55), r: R(1.2, 2.6) * (big ? 1.5 : 1), sp: R(0.35, 0.7) * (rnd() < 0.5 ? -1 : 1) * (big ? 0.6 : 1), s: big ? R(1.8, 2.4) : R(0.8, 1.2) });
   }
   spawnFauna(ch, g);
+  hvDetailReady(ch);
   ch.detail = g; ch.group.add(g);
 }
 function disposeGroup(g) { g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.isMesh && !o.isInstancedMesh && o.geometry && !o.userData.shared) o.geometry.dispose(); if (o.material && o.material.map && o.userData.ownTex) { o.material.map.dispose(); } }); }
@@ -11340,6 +11345,855 @@ Object.assign(window.canopee, {
   homesList: homes, pathRelief: (x, z) => pathRelief(x, z),
 });
 // ════════════════════════════════════════════════════════════════════
+//  Icônes dessinées du sac à dos (SVG) : contour brun sombre, aplats, une facette claire, une ombre
+//  Le cadre suit la taille de l'objet : 1×1 et 2×2 → 64×64, 2×1 → 128×64, 1×2 → 64×128
+// ════════════════════════════════════════════════════════════════════
+const IC = (() => {
+  const OC = '#2b2219', sw = 'stroke="' + OC + '" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
+  const svg = (vb, body) => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  const S = b => svg('0 0 64 64', b), W = b => svg('0 0 128 64', b), T = b => svg('0 0 64 128', b);
+  const shadow = (cx, cy, rx, ry = rx * 0.28) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#000" opacity=".18"/>`;
+  // trait épais cerné (manche, tige, brindille)
+  const rod = (d, w, col, hi) => `<path d="${d}" fill="none" stroke="${OC}" stroke-width="${w + 3}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>${hi ? `<path d="${d}" fill="none" stroke="${hi}" stroke-width="${Math.max(1, w * 0.28)}" stroke-linecap="round" opacity=".7" transform="translate(-${w * 0.18},-${w * 0.18})"/>` : ''}`;
+  const stem = (d, w = 2.4, col = '#4f8a30') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const leaf = (x, y, L, wd, a, col = '#5a9a38', vein = '#3f7426') => `<g transform="translate(${x},${y}) rotate(${a})"><path d="M0 0 Q${L * 0.5} ${-wd} ${L} 0 Q${L * 0.5} ${wd} 0 0 Z" fill="${col}" ${sw} stroke-width="1.6"/><path d="M1 0 L${L * 0.85} 0" stroke="${vein}" stroke-width="1" opacity=".8"/></g>`;
+  // pierre : silhouette facettée, facette claire en haut à gauche, face sombre en bas à droite
+  const rock = (base, light, dark, extra = '') => S(shadow(32, 52, 22) +
+    `<path d="M9 44 L13 27 L26 15 L42 16 L54 28 L56 42 L46 52 L20 53 Z" fill="${base}"/>` +
+    `<path d="M13 27 L26 15 L42 16 L36 29 L22 33 Z" fill="${light}"/>` +
+    `<path d="M36 29 L54 28 L56 42 L46 52 L34 46 Z" fill="${dark}" opacity=".75"/>` + extra +
+    `<path d="M9 44 L13 27 L26 15 L42 16 L54 28 L56 42 L46 52 L20 53 Z" fill="none" ${sw}/>` +
+    `<path d="M22 33 L36 29 L34 46" fill="none" stroke="${OC}" stroke-width="1.2" opacity=".35"/>`);
+  const dots = (pts, r, col, op = 1) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" opacity="${op}"/>`).join('');
+  const petals = (cx, cy, n, L, wd, col, rot = 0) => { let s = ''; for (let i = 0; i < n; i++) s += `<ellipse cx="${cx}" cy="${cy - L / 2}" rx="${wd}" ry="${L / 2}" fill="${col}" ${sw} stroke-width="1.3" transform="rotate(${rot + i * 360 / n} ${cx} ${cy})"/>`; return s; };
+  const spark = (x, y, r) => `<path d="M${x} ${y - r} L${x + r * 0.25} ${y - r * 0.25} L${x + r} ${y} L${x + r * 0.25} ${y + r * 0.25} L${x} ${y + r} L${x - r * 0.25} ${y + r * 0.25} L${x - r} ${y} L${x - r * 0.25} ${y - r * 0.25} Z" fill="#fff8d8"/>`;
+  const I = {};
+
+  // ── outils (2×2)
+  I.hache = S(shadow(30, 56, 20) + rod('M14 54 L44 14', 5, '#a8743f', '#d8a86a') +
+    `<path d="M36 9 L50 6 C59 14 60 27 53 34 L41 24 Z" fill="#c3cacd" ${sw}/><path d="M50 6 C59 14 60 27 53 34" fill="none" stroke="#f2f5f6" stroke-width="2.6"/>` +
+    `<path d="M35 10 L44 8 L45 22 L40 24 Z" fill="#7d868b" ${sw} stroke-width="1.8"/>`);
+  I.pioche = S(shadow(30, 56, 20) + rod('M16 56 L42 16', 5, '#a8743f', '#d8a86a') +
+    `<path d="M8 25 Q34 -1 60 19 Q36 9 8 25 Z" fill="#b9c0c4" ${sw}/><path d="M14 20 Q34 4 54 15" fill="none" stroke="#eef2f3" stroke-width="1.8"/>` +
+    `<rect x="36" y="8" width="11" height="10" rx="2" fill="#6d757a" ${sw} stroke-width="1.8" transform="rotate(32 41 13)"/>`);
+  I.faucille = S(shadow(30, 57, 18) + rod('M10 56 L24 42', 6, '#6b4a2c', '#9a6a3e') +
+    `<rect x="21" y="38" width="8" height="7" rx="1.5" fill="#7d868b" ${sw} stroke-width="1.6" transform="rotate(45 25 41)"/>` +
+    `<path d="M25 41 C14 22 30 4 55 8 C60 9 61 12 57 13 C37 13 29 25 30 39 Z" fill="#c9d0d3" ${sw}/><path d="M30 38 C29 24 37 14 56 12" fill="none" stroke="#f4f7f8" stroke-width="2"/>`);
+
+  // ── bois
+  I.buche = W(shadow(64, 56, 48, 6) +
+    `<path d="M24 14 L104 14 Q116 32 104 50 L24 50 Z" fill="#7a5232"/>` +
+    `<path d="M30 22 L98 22 M34 30 L86 30 M30 39 L100 39 M40 45 L76 45" stroke="#5a3a22" stroke-width="2" stroke-linecap="round" opacity=".8"/>` +
+    `<path d="M30 18 L96 18" stroke="#a5774c" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M70 14 L76 4 L82 6 L78 14" fill="#7a5232" ${sw} stroke-width="1.8"/>` +
+    `<path d="M24 14 L104 14 Q116 32 104 50 L24 50" fill="none" ${sw}/>` +
+    `<ellipse cx="24" cy="32" rx="12" ry="18" fill="#e3bb7f" ${sw}/><ellipse cx="24" cy="32" rx="8" ry="12" fill="none" stroke="#b98a52" stroke-width="1.6"/><ellipse cx="24" cy="32" rx="3.5" ry="5" fill="none" stroke="#b98a52" stroke-width="1.6"/>`);
+  I.bambou = T(shadow(32, 120, 18) +
+    [[22, 14, 116], [40, 30, 116]].map(([x, y0, y1]) => { let s = `<rect x="${x - 6}" y="${y0}" width="12" height="${y1 - y0}" rx="4" fill="#9cc755" ${sw}/><rect x="${x - 3}" y="${y0 + 3}" width="3" height="${y1 - y0 - 6}" rx="1.5" fill="#d2ec92" opacity=".8"/>`; for (let y = y0 + 22; y < y1 - 6; y += 24) s += `<rect x="${x - 7.5}" y="${y}" width="15" height="4" rx="2" fill="#6f9c34" ${sw} stroke-width="1.6"/>`; return s; }).join('') +
+    leaf(40, 52, 24, 5, -30, '#7fb04a') + leaf(22, 36, 22, 5, -150, '#7fb04a') + leaf(40, 76, 20, 4.5, 20, '#6f9c34'));
+  I.brindilles = S(shadow(32, 54, 22) +
+    rod('M10 48 L54 20', 3.4, '#9a6a3e') + rod('M12 38 L56 34', 3, '#8a5c34') + rod('M16 54 L48 12', 3, '#a8784a') +
+    rod('M40 29 L46 18', 2, '#9a6a3e') + rod('M24 37 L18 28', 2, '#8a5c34') + rod('M36 22 L42 16', 1.8, '#a8784a') +
+    `<rect x="26" y="30" width="12" height="7" rx="2" fill="#c45a3a" ${sw} stroke-width="1.6" transform="rotate(-25 32 33)"/>`);
+  I.ecorce = S(shadow(32, 55, 20) +
+    `<path d="M12 18 L48 12 Q56 31 50 50 L13 55 Q20 36 12 18 Z" fill="#f2ede1" ${sw}/>` +
+    `<path d="M18 22 L26 21 M30 27 L40 25 M17 34 L24 33 M33 39 L44 37 M20 46 L30 45 M38 47 L44 46" stroke="#3a332c" stroke-width="2.4" stroke-linecap="round"/>` +
+    `<path d="M48 12 Q60 31 50 50 Q43 31 48 12 Z" fill="#c9a77a" ${sw}/>`);
+  I.pommepin = S(shadow(32, 58, 15) + stem('M32 16 L33 8', 3, '#6b4a2c') + (() => {
+    let s = `<ellipse cx="32" cy="37" rx="15" ry="21" fill="#8a5a32" ${sw}/>`;
+    for (let r = 0, y = 22; y <= 52; y += 6.5, r++) { const hw = 14 * Math.sqrt(Math.max(0.05, 1 - ((y - 37) / 21) ** 2)); for (let x = 32 - hw + (r % 2) * 3.5; x <= 32 + hw - 3; x += 7) s += `<path d="M${x} ${y} q3.5 4.5 7 0" fill="#b07a46" stroke="#4e2f18" stroke-width="1.3"/>`; }
+    return s;
+  })());
+  I.gland = S(shadow(32, 58, 13) + stem('M32 20 Q33 14 37 10', 3, '#6b4a2c') +
+    `<ellipse cx="32" cy="40" rx="13" ry="15" fill="#c98a3e" ${sw}/><ellipse cx="27" cy="40" rx="3" ry="7" fill="#e8b56e" opacity=".8"/>` +
+    `<path d="M16 35 Q32 14 48 35 Q32 40 16 35 Z" fill="#8a6038" ${sw}/>` + dots([[24, 30], [30, 27], [36, 27], [42, 30], [27, 34], [33, 32], [39, 34]], 1.4, '#5a3c20'));
+  I.coco = S(shadow(32, 56, 19) + `<circle cx="32" cy="34" r="20" fill="#7a5030" ${sw}/>` +
+    `<path d="M18 26 q4 -3 8 0 M30 46 q4 3 8 0 M40 22 q3 -2 6 1 M18 40 q3 3 7 2 M44 38 q2 3 5 2" fill="none" stroke="#a5784c" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M20 22 Q26 16 34 15" fill="none" stroke="#a5784c" stroke-width="2.4" stroke-linecap="round"/>` + dots([[35, 24], [41, 27], [37, 30]], 2.4, '#3a2414'));
+  I.olives = S(shadow(32, 56, 18) + stem('M30 12 Q30 22 26 30 M30 18 Q36 24 40 28', 1.8, '#5e6a3a') + leaf(30, 13, 24, 5, -20, '#9fb08a', '#6e7e5a') + leaf(30, 15, 20, 4.5, 200, '#8fa07a', '#6e7e5a') +
+    [[24, 38, '#5f6b2a', -20], [40, 36, '#4a2e3a', 15], [32, 48, '#3e4a1e', 0]].map(([x, y, c, a]) => `<ellipse cx="${x}" cy="${y}" rx="8" ry="10" fill="${c}" ${sw} transform="rotate(${a} ${x} ${y})"/><ellipse cx="${x - 3}" cy="${y - 4}" rx="2" ry="3" fill="#fff" opacity=".45"/>`).join(''));
+  I.baies = S(shadow(32, 56, 18) + leaf(14, 22, 22, 7, -10) + leaf(50, 20, 20, 6, 200, '#4f8a30') +
+    [[24, 32], [36, 30], [30, 41], [42, 40], [20, 44], [33, 52]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7.5" fill="#4a5fae" ${sw} stroke-width="1.8"/><circle cx="${x - 2.5}" cy="${y - 2.5}" r="2" fill="#b8c6f2"/><path d="M${x - 1.5} ${y + 3.5} l1.5 -1.5 l1.5 1.5" stroke="#2c3a72" stroke-width="1.1" fill="none"/>`).join(''));
+  I.cactus = S(shadow(32, 58, 16) + `<ellipse cx="32" cy="38" rx="16" ry="20" fill="#6fa54a" ${sw}/><ellipse cx="28" cy="34" rx="7" ry="12" fill="#8fc463" opacity=".7"/>` +
+    [[24, 28], [36, 26], [40, 38], [28, 42], [34, 50], [22, 38], [42, 48]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#f5ecc4"/><path d="M${x - 2} ${y - 2} l-2 -2 M${x + 2} ${y - 2} l2 -2" stroke="#f5ecc4" stroke-width="1"/>`).join('') +
+    petals(40, 17, 6, 10, 3.4, '#f07a8a') + `<circle cx="40" cy="17" r="2.6" fill="#ffd45a"/>`);
+
+  // ── herbes et arbustes
+  const sprig = (heads) => S(shadow(32, 58, 12) + `<path d="M24 58 L30 50 L38 50 L42 58" fill="#c45a3a" opacity="0"/>` + heads);
+  I.lavande = sprig([[22, 18, -10], [32, 12, 0], [42, 18, 10]].map(([x, y, a]) => {
+    let s = stem(`M32 58 Q${(x + 32) / 2} 40 ${x} ${y + 14}`, 2.2, '#6f8a4a');
+    for (let k = 0; k < 6; k++) s += `<ellipse cx="${x + (k % 2 ? 2.2 : -2.2) * (1 - k / 8)}" cy="${y + k * 3.4}" rx="2.8" ry="3.6" fill="${k % 2 ? '#9a7ad8' : '#7f62c4'}" stroke="${OC}" stroke-width="1"/>`;
+    return s;
+  }).join('') + `<rect x="27" y="45" width="10" height="5" rx="2" fill="#d9c27a" ${sw} stroke-width="1.4"/>`);
+  I.bruyere = S(shadow(32, 58, 14) + stem('M30 58 Q28 40 22 22 M29 46 Q38 36 44 22 M29 38 Q34 30 34 14', 2, '#6b5a3a') +
+    [[22, 22], [20, 28], [24, 32], [44, 22], [42, 28], [46, 30], [38, 33], [34, 14], [32, 20], [36, 24], [26, 40], [40, 40]].map(([x, y], i) => `<path d="M${x - 2.6} ${y - 2} Q${x} ${y - 5} ${x + 2.6} ${y - 2} L${x + 2} ${y + 3} L${x - 2} ${y + 3} Z" fill="${i % 3 ? '#d77aa8' : '#e9a0c4'}" stroke="${OC}" stroke-width="1"/>`).join('') +
+    leaf(28, 50, 10, 2, -150, '#5f7a3a') + leaf(30, 52, 10, 2, -30, '#5f7a3a'));
+  I.ajonc = S(shadow(32, 58, 16) + (() => {
+    let s = stem('M32 58 L22 16 M32 58 L44 18 M32 58 L32 12', 3, '#3f6a2a');
+    for (const [x0, y0, x1, y1] of [[32, 58, 22, 16], [32, 58, 44, 18], [32, 58, 32, 12]]) for (let t = 0.2; t < 0.95; t += 0.12) { const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; s += `<path d="M${x} ${y} l-5 -2 M${x} ${y} l5 -2" stroke="#3f6a2a" stroke-width="1.4" stroke-linecap="round"/>`; }
+    return s;
+  })() + [[22, 18], [26, 26], [44, 20], [40, 28], [32, 14], [30, 22], [36, 34], [26, 36]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="#f6c52e" stroke="${OC}" stroke-width="1"/><circle cx="${x - 1}" cy="${y - 1}" r="1.2" fill="#fff2a8"/>`).join(''));
+  I.sauge = S(shadow(32, 58, 14) + stem('M32 58 Q31 34 33 10', 2.6, '#7f8f6a') +
+    [[32, 46, -150], [32, 44, -30], [32, 34, -140], [32, 32, -40], [33, 22, -130], [33, 20, -50]].map(([x, y, a], i) => leaf(x, y, 17 - (i >> 1) * 2, 6, a, i % 2 ? '#aebfa2' : '#9db092', '#7a8c6e')).join('') + leaf(33, 12, 10, 4, -90, '#b8c8ac', '#7a8c6e'));
+  I.romarin = S(shadow(32, 58, 14) + (() => {
+    let s = stem('M30 58 Q30 34 36 10 M30 44 Q22 34 18 22', 2.6, '#6b5a3a');
+    for (const [x0, y0, x1, y1] of [[30, 56, 36, 12], [30, 44, 18, 22]]) for (let t = 0.1; t < 1; t += 0.09) { const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; s += `<path d="M${x} ${y} l-6 -3 M${x} ${y} l6 -3" stroke="#3f5e33" stroke-width="2.2" stroke-linecap="round"/>`; }
+    return s + dots([[36, 12], [20, 22], [32, 24], [24, 34]], 2.4, '#8fa4e0');
+  })());
+
+  // ── pierres et minéraux
+  I.pierre = rock('#9a958c', '#c4bfb4', '#6f6a62');
+  I.gres = rock('#c0654a', '#e0906c', '#8c4232', `<path d="M13 37 L54 33 M11 44 L55 40 M18 50 L48 47" stroke="#f0b090" stroke-width="1.6" opacity=".6"/>`);
+  I.calcaire = rock('#e4dfd2', '#f8f6ee', '#b8b2a2', dots([[26, 40], [42, 38], [30, 48], [46, 46]], 1.4, '#a8a292', 0.8));
+  I.granit = rock('#8d8f93', '#b3b6ba', '#5f6166', dots([[20, 36], [27, 44], [40, 40], [46, 32], [33, 24], [24, 26], [44, 46], [36, 48]], 1.3, '#2a2a2e') + dots([[23, 40], [34, 36], [43, 37], [30, 28], [48, 40]], 1.2, '#f4f2ee'));
+  I.silex = rock('#4a4038', '#7a6c60', '#2f2823', `<path d="M18 30 Q26 24 30 30 Q24 34 18 30 Z M38 38 Q46 34 48 42 Q42 44 38 38 Z" fill="#a89a8a" opacity=".7"/><path d="M20 29 Q25 26 28 29" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>`);
+  I.minerai = rock('#7c7068', '#a0948a', '#554a44', dots([[22, 36], [30, 42], [40, 34], [46, 44], [28, 26], [36, 48]], 3, '#c0622c') + dots([[22, 35], [40, 33], [28, 25]], 1.3, '#f0a050'));
+  I.mousse = S(shadow(32, 50, 24) + `<path d="M8 47 Q12 30 26 27 Q34 22 44 27 Q56 32 56 47 Z" fill="#6c9a3a" ${sw}/>` +
+    dots([[18, 38], [28, 32], [40, 31], [48, 40], [34, 40], [22, 44], [44, 45]], 4, '#8fc054') + dots([[17, 37], [27, 31], [39, 30], [47, 39]], 1.4, '#c8ea8a') +
+    stem('M30 28 L29 20 M38 28 L40 21 M24 30 L22 24', 1.4, '#a8c070') + dots([[29, 19], [40, 20], [22, 23]], 1.6, '#c86a3a'));
+  I.cristal = S(shadow(32, 56, 18) +
+    `<path d="M14 54 L10 34 L16 26 L22 34 L24 54 Z" fill="#9ed6ea" ${sw} transform="rotate(-14 18 54)"/>` +
+    `<path d="M40 54 L42 30 L49 22 L54 32 L50 54 Z" fill="#9ed6ea" ${sw} transform="rotate(14 46 54)"/>` +
+    `<path d="M24 56 L24 20 L32 8 L40 20 L40 56 Z" fill="#c4eef8" ${sw}/><path d="M32 8 L40 20 L40 56 L32 56 Z" fill="#7cc4dc" opacity=".8"/><path d="M24 20 L32 26 L40 20" fill="none" stroke="${OC}" stroke-width="1.2" opacity=".5"/><path d="M27 24 L27 48" stroke="#fff" stroke-width="2" opacity=".8"/>` + spark(48, 14, 6));
+  I.pepite = S(shadow(32, 52, 18) + `<path d="M12 40 L16 28 L26 22 L34 26 L44 20 L54 30 L52 44 L40 50 L28 48 L18 50 Z" fill="#e6b52e" ${sw}/>` +
+    `<path d="M16 28 L26 22 L34 26 L30 34 L20 36 Z M44 20 L54 30 L44 32 Z" fill="#ffe27a"/><path d="M30 34 L44 32 L52 44 L40 50 Z" fill="#b8860f" opacity=".7"/>` + spark(46, 14, 6) + spark(18, 22, 3.5));
+
+  // ── fleurs
+  const flowerStem = (x = 32, top = 26) => stem(`M${x} 60 Q${x - 2} 44 ${x} ${top}`, 2.6) + leaf(x - 1, 48, 14, 4, -150) + leaf(x - 1, 44, 13, 3.6, -30);
+  I.marguerite = S(flowerStem() + petals(32, 22, 13, 15, 3.4, '#fbfaf2') + `<circle cx="32" cy="22" r="5.5" fill="#f1c232" ${sw} stroke-width="1.4"/><circle cx="30.5" cy="20.5" r="1.8" fill="#fff0a0"/>`);
+  I.boutondor = S(flowerStem() + petals(32, 22, 5, 15, 6.4, '#ffd83a') + `<circle cx="32" cy="22" r="4" fill="#d99a10" ${sw} stroke-width="1.2"/>` + [0, 72, 144, 216, 288].map(a => `<ellipse cx="32" cy="13" rx="1.6" ry="3" fill="#fff6b0" transform="rotate(${a} 32 22)"/>`).join(''));
+  I.campanule = S(stem('M26 60 Q24 30 30 16 Q40 10 48 16', 2.4) + leaf(25, 50, 14, 4, -150) + leaf(25, 46, 12, 3.4, -30) +
+    [[30, 18], [41, 14], [49, 22], [26, 34]].map(([x, y]) => `<path d="M${x - 5} ${y + 12} Q${x - 5} ${y} ${x} ${y} Q${x + 5} ${y} ${x + 5} ${y + 12} L${x + 7} ${y + 14} L${x - 7} ${y + 14} Z" fill="#7a62d0" ${sw} stroke-width="1.6"/><path d="M${x - 2} ${y + 3} L${x - 3} ${y + 11}" stroke="#b4a2f0" stroke-width="1.6"/>`).join(''));
+  I.coquelicot = S(stem('M32 60 Q30 44 32 28', 2.6) + leaf(31, 50, 14, 4, -150, '#6a9a3a') +
+    [[-7, -2], [7, -2], [-4, 6], [4, 6]].map(([dx, dy]) => `<circle cx="${32 + dx}" cy="${22 + dy}" r="10" fill="#e0392b" ${sw} stroke-width="1.6"/>`).join('') +
+    `<path d="M24 16 Q28 12 32 14" stroke="#ff8a70" stroke-width="2" fill="none"/><circle cx="32" cy="23" r="4.5" fill="#2a1a1a"/>` + dots([[29, 20], [35, 20], [32, 18], [29, 26], [35, 26]], 1.1, '#3a2a40'));
+  I.trefle = S(stem('M30 60 Q28 48 30 38 M38 60 Q42 42 44 26', 2.4) +
+    [-90, 30, 150].map(a => `<g transform="rotate(${a} 30 36)"><circle cx="36" cy="32.5" r="6.5" fill="#5a9a38" ${sw} stroke-width="1.5"/><circle cx="36" cy="39.5" r="6.5" fill="#5a9a38" ${sw} stroke-width="1.5"/><path d="M30 36 L42 36" stroke="#3f7426" stroke-width="1.2"/><path d="M36 33 l3 3 l-3 3" stroke="#b8dc90" stroke-width="1.4" fill="none"/></g>`).join('') +
+    `<circle cx="30" cy="36" r="2.4" fill="#4a8a2c"/><circle cx="45" cy="20" r="8" fill="#f4efe6" ${sw} stroke-width="1.5"/>` + dots([[42, 18], [47, 18], [45, 23], [41, 22], [48, 22], [45, 15]], 1.7, '#e7b8c8'));
+  I.pissenlit = S(stem('M32 60 Q30 44 32 30', 2.4, '#6a9a3a') + leaf(31, 54, 14, 3.5, -160, '#5a9a38') + leaf(31, 54, 14, 3.5, -20, '#5a9a38') +
+    (() => { let s = `<circle cx="32" cy="20" r="15" fill="#fbfbf6" opacity=".45"/>`; for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, x = 32 + Math.cos(a) * 13, y = 20 + Math.sin(a) * 13; s += `<path d="M32 20 L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#d8d8cc" stroke-width="1"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="#fff"/>`; } return s + `<circle cx="32" cy="20" r="3" fill="#b8a878" ${sw} stroke-width="1.2"/>`; })());
+
+  // ── champignons
+  I.amanite = S(shadow(32, 58, 14) + `<path d="M26 58 Q24 40 28 32 L36 32 Q40 40 38 58 Z" fill="#f5f0e4" ${sw}/><path d="M22 58 Q32 50 42 58 Z" fill="#ece4d0" ${sw} stroke-width="1.6"/>` +
+    `<path d="M25 40 Q32 44 39 40 L40 43 Q32 47 24 43 Z" fill="#fff" ${sw} stroke-width="1.4"/>` +
+    `<path d="M9 33 Q12 8 32 8 Q52 8 55 33 Q32 38 9 33 Z" fill="#d8392b" ${sw}/><path d="M16 22 Q22 12 32 11" stroke="#f08070" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+    [[20, 22, 3], [32, 16, 3.4], [44, 22, 3], [26, 29, 2.4], [39, 29, 2.6], [50, 29, 2]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.8}" fill="#fbf6ea" stroke="${OC}" stroke-width="1"/>`).join(''));
+  I.cepe = S(shadow(32, 58, 15) + `<path d="M22 58 Q16 44 24 34 L40 34 Q48 44 42 58 Z" fill="#efe2c4" ${sw}/><path d="M26 54 Q22 46 27 38" stroke="#fff8e8" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+    `<path d="M24 46 l2 1 M36 42 l2 -1 M30 50 l2 1" stroke="#c8b48c" stroke-width="1.2"/>` +
+    `<path d="M8 36 Q10 12 32 11 Q54 12 56 36 Q32 41 8 36 Z" fill="#8a5a2e" ${sw}/><path d="M10 35 Q32 40 54 35" stroke="#d8b878" stroke-width="2.4" fill="none"/><path d="M17 24 Q22 15 32 14" stroke="#b07a46" stroke-width="2.6" fill="none" stroke-linecap="round"/>`);
+  I.mycene = S(shadow(32, 58, 16) + [[20, 26, 14, 5.5], [33, 18, 16, 7], [45, 28, 12, 5]].map(([x, y, h, r]) => stem(`M${x} ${y + 4} Q${x + 1} ${y + 18} ${x - 1} 58`, 2.2, '#d8ccb8') +
+    `<path d="M${x - r} ${y + 5} Q${x - r} ${y - h * 0.4} ${x} ${y - h * 0.55} Q${x + r} ${y - h * 0.4} ${x + r} ${y + 5} Q${x} ${y + 7} ${x - r} ${y + 5} Z" fill="#b8ab98" ${sw} stroke-width="1.6"/><path d="M${x - r * 0.5} ${y} Q${x - r * 0.4} ${y - h * 0.3} ${x} ${y - h * 0.4}" stroke="#ddd2c0" stroke-width="1.4" fill="none"/>`).join(''));
+
+  // ── fabriqués
+  I.bouquet = T(shadow(32, 122, 14) + (() => {
+    let s = '';
+    for (const [x1, y1] of [[14, 40], [24, 30], [34, 26], [46, 32], [52, 44], [20, 52], [42, 50]]) s += stem(`M32 118 Q32 90 ${x1} ${y1}`, 2.2, '#4f8a30');
+    s += leaf(30, 80, 18, 4, -130) + leaf(34, 78, 18, 4, -50);
+    s += `<path d="M22 88 Q32 82 42 88 L40 96 Q32 92 24 96 Z" fill="#e86a8a" ${sw}/><path d="M32 92 Q22 106 18 104 M32 92 Q42 106 46 104" stroke="#e86a8a" stroke-width="3.6" fill="none" stroke-linecap="round"/>`;
+    const flower = (x, y, col, cen, n = 8, L = 10, w = 3) => petals(x, y, n, L, w, col) + `<circle cx="${x}" cy="${y}" r="${L * 0.3}" fill="${cen}" stroke="${OC}" stroke-width="1"/>`;
+    s += flower(14, 40, '#fbfaf2', '#f1c232', 11) + flower(34, 24, '#e0392b', '#2a1a1a', 5, 11, 5) + flower(52, 44, '#ffd83a', '#d99a10', 5, 10, 4.5) + flower(24, 30, '#9a7ad8', '#f4e8a0', 6) + flower(46, 30, '#fbfaf2', '#f1c232', 11, 9, 2.6) + flower(20, 52, '#f6a0c0', '#c84a7a', 6, 8) + flower(42, 50, '#7a62d0', '#f4e8a0', 5, 8, 3.4);
+    return s;
+  })());
+  I.tisane = S(shadow(30, 56, 20) + `<path d="M44 30 Q56 30 54 40 Q52 48 42 46" fill="none" stroke="${OC}" stroke-width="7" stroke-linecap="round"/><path d="M44 30 Q56 30 54 40 Q52 48 42 46" fill="none" stroke="#e9e2d4" stroke-width="4" stroke-linecap="round"/>` +
+    `<path d="M12 26 L46 26 L42 50 Q29 56 16 50 Z" fill="#e9e2d4" ${sw}/><path d="M14 36 L44 36 L43 42 L15 42 Z" fill="#4f9a8a"/>` + dots([[20, 39], [29, 39], [38, 39]], 1.6, '#e9e2d4') +
+    `<ellipse cx="29" cy="26" rx="17" ry="4" fill="#b8843a" ${sw} stroke-width="1.8"/>` + leaf(26, 26, 10, 3, -10, '#6f9a4a') +
+    `<path d="M22 20 Q18 14 23 10 Q27 6 23 2 M34 20 Q30 14 35 10 Q39 6 35 2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>`);
+  I.feu = S(shadow(32, 54, 24) +
+    rod('M12 50 L50 40', 6, '#7a5332', '#a5774c') + rod('M14 40 L52 50', 6, '#6b4a2c', '#9a6a3e') +
+    `<path d="M32 6 C40 18 48 25 44 38 C42 46 22 46 20 38 C17 29 24 23 27 14 C29 21 32 22 32 6 Z" fill="#f08a2c" ${sw}/>` +
+    `<path d="M32 20 C37 28 39 33 36 39 C34 42 29 42 28 38 C26 33 30 28 32 20 Z" fill="#ffd45a"/>` +
+    [[10, 52], [20, 56], [32, 58], [44, 56], [54, 52]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="4.5" fill="${i % 2 ? '#a8a296' : '#8f8a80'}" ${sw} stroke-width="1.6"/>`).join(''));
+  I.cairn = T(shadow(32, 120, 22) + [[32, 112, 22, 9, '#8f8a80'], [30, 96, 18, 8, '#a8a296'], [34, 81, 15, 7, '#9a958a'], [31, 67, 12, 6, '#b4afa3'], [33, 55, 9, 5, '#8f8a80'], [32, 45, 6, 4, '#a8a296']]
+    .map(([x, y, rx, ry, c]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" ${sw}/><ellipse cx="${x - rx * 0.3}" cy="${y - ry * 0.35}" rx="${rx * 0.45}" ry="${ry * 0.3}" fill="#fff" opacity=".22"/>`).join('') +
+    leaf(18, 114, 10, 3, -150, '#6c9a3a') + leaf(46, 114, 10, 3, -30, '#6c9a3a'));
+  I.banc = W(shadow(64, 56, 50, 6) +
+    [[30, 38], [98, 38]].map(([x, y]) => `<path d="M${x - 9} ${y} L${x - 9} ${y + 16} Q${x} ${y + 20} ${x + 9} ${y + 16} L${x + 9} ${y} Z" fill="#6b4a2c" ${sw}/><ellipse cx="${x}" cy="${y}" rx="9" ry="3.5" fill="#d8b27a" ${sw} stroke-width="1.6"/>`).join('') +
+    `<path d="M14 22 L112 22 Q118 30 112 38 L14 38 Z" fill="#8a6240" ${sw}/><path d="M20 26 L106 26" stroke="#c4955e" stroke-width="2.4" stroke-linecap="round"/><path d="M24 33 L70 33 M80 33 L104 33" stroke="#5e3f24" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<ellipse cx="14" cy="30" rx="5" ry="8" fill="#e0bb82" ${sw} stroke-width="1.8"/>`);
+  I.lanterne = T(shadow(26, 122, 16) + rod('M18 120 L18 16', 6, '#6b4a2c', '#9a6a3e') + rod('M16 18 L48 18', 4.5, '#6b4a2c') +
+    `<path d="M44 18 L44 32" stroke="${OC}" stroke-width="2"/><circle cx="44" cy="50" r="18" fill="#ffd27a" opacity=".25"/>` +
+    `<path d="M36 36 L52 36 L49 32 L39 32 Z" fill="#3a3f45" ${sw} stroke-width="1.6"/><rect x="37" y="36" width="14" height="22" rx="2" fill="#ffd77a" ${sw} stroke-width="1.8"/><path d="M44 36 L44 58" stroke="${OC}" stroke-width="1.6"/>` +
+    `<path d="M44 42 L48 47 L44 52 L40 47 Z" fill="#c4eef8" stroke="#7cc4dc" stroke-width="1"/><path d="M35 58 L53 58 L50 62 L38 62 Z" fill="#3a3f45" ${sw} stroke-width="1.6"/>` + spark(56, 40, 4));
+  I.sac = S(shadow(32, 58, 18) + `<path d="M20 20 Q20 10 32 10 Q44 10 44 20" fill="none" stroke="${OC}" stroke-width="6"/><path d="M20 20 Q20 10 32 10 Q44 10 44 20" fill="none" stroke="#8a6240" stroke-width="3"/>` +
+    `<path d="M12 26 Q12 18 22 18 L42 18 Q52 18 52 26 L52 50 Q52 56 46 56 L18 56 Q12 56 12 50 Z" fill="#c9a46a" ${sw}/>` +
+    (() => { let s = ''; for (let y = 24; y < 54; y += 6) s += `<path d="M14 ${y} L50 ${y}" stroke="#a8844a" stroke-width="1.4"/>`; for (let x = 18; x < 50; x += 6) s += `<path d="M${x} ${20 + (x % 12 ? 3 : 0)} L${x} 55" stroke="#e2c690" stroke-width="1.2" stroke-dasharray="3 3"/>`; return s; })() +
+    `<path d="M14 24 Q32 34 50 24 L50 34 Q32 42 14 34 Z" fill="#8a6240" ${sw}/><rect x="28" y="33" width="8" height="8" rx="2" fill="#d9c27a" ${sw} stroke-width="1.6"/>`);
+  return I;
+})();
+// ════════════════════════════════════════════════════════════════════
+//  Récolte, outils et sac à dos
+//  · outils trouvés dans le monde (hache sur un billot près du départ, d'autres devant les chalets)
+//  · hache → arbres et troncs couchés, pioche → rochers, faucille → arbustes, la main → fleurs, champignons, cailloux
+//  · ce qu'on récolte disparaît (souche pour les arbres) puis repousse au bout de quelques minutes
+//  · sac en grille : chaque objet prend 1 à 4 cases, on le range à la main (glisser, pivoter), les petits s'empilent
+//  · artisanat : feu de camp, cairn, banc, lanterne (à poser dans le monde et à reprendre), bouquet, tisane, sac tressé
+//  Touches : C récolter / ramasser · I ou Tab le sac · dans le sac : R (ou clic droit) pivote l'objet qu'on porte
+// ════════════════════════════════════════════════════════════════════
+
+// ── catalogue des objets : nom, icône (émoji ou petit dessin), taille en cases, pile maximale, filtre de teinte
+const HITEMS = {
+  hache:      { n: 'Hache', e: '🪓', w: 2, h: 2, tool: true, d: 'Abat les arbres et débite les troncs couchés.' },
+  pioche:     { n: 'Pioche', e: '⛏️', w: 2, h: 2, tool: true, d: 'Casse les rochers : pierre, et parfois cristal, minerai ou or.' },
+  faucille:   { n: 'Faucille', e: '🌾', w: 2, h: 2, tool: true, d: 'Coupe les arbustes : bruyère, lavande, ajonc, sauge…' },
+  buche:      { n: 'Bûche', e: '🪵', w: 2, h: 1, d: 'Du bon bois, pour bâtir ou faire du feu.' },
+  bambou:     { n: 'Tige de bambou', e: '🎋', w: 1, h: 2, st: 2, d: 'Creuse, légère et solide.' },
+  brindilles: { n: 'Brindilles', e: '🥢', w: 1, h: 1, st: 8, d: 'Petit bois pour allumer le feu.' },
+  ecorce:     { n: 'Écorce de bouleau', e: '📜', w: 1, h: 1, st: 6, d: 'Souple : on peut la tresser.' },
+  pommepin:   { n: 'Pomme de pin', e: '🌰', f: 'sepia(.6) saturate(.7) brightness(.85)', w: 1, h: 1, st: 6, d: 'Tombée d’un résineux.' },
+  gland:      { n: 'Gland', e: '🌰', w: 1, h: 1, st: 8, d: 'Un chêne en puissance.' },
+  coco:       { n: 'Noix de coco', e: '🥥', w: 1, h: 1, st: 3, d: 'Lourde et pleine de lait.' },
+  olives:     { n: 'Olives', e: '🫒', w: 1, h: 1, st: 6, d: 'Une poignée d’olives.' },
+  baies:      { n: 'Baies', e: '🫐', w: 1, h: 1, st: 6, d: 'Cueillies sur un buisson.' },
+  cactus:     { n: 'Raquette de cactus', e: '🌵', w: 1, h: 1, st: 3, d: 'Attention aux épines.' },
+  lavande:    { n: 'Lavande', e: '🪻', w: 1, h: 1, st: 6, d: 'Un brin qui embaume.' },
+  bruyere:    { n: 'Bruyère', e: '🪻', f: 'hue-rotate(40deg) saturate(1.3)', w: 1, h: 1, st: 6, d: 'Des clochettes roses de la lande.' },
+  ajonc:      { n: 'Ajonc', e: '🌼', f: 'saturate(1.6)', w: 1, h: 1, st: 6, d: 'Fleurs jaunes, épines vertes.' },
+  sauge:      { n: 'Sauge', e: '🌿', f: 'saturate(.45) brightness(1.15)', w: 1, h: 1, st: 6, d: 'Feuilles argentées et parfumées.' },
+  romarin:    { n: 'Romarin', e: '🌿', w: 1, h: 1, st: 6, d: 'Un rameau de garrigue.' },
+  pierre:     { n: 'Pierre', e: '🪨', w: 1, h: 1, st: 6, d: 'Une pierre bien en main.' },
+  gres:       { n: 'Grès rouge', e: '🪨', f: 'sepia(1) saturate(3) hue-rotate(-25deg) brightness(.9)', w: 1, h: 1, st: 6, d: 'Pierre tendre du désert.', grp: 'pierre' },
+  calcaire:   { n: 'Calcaire', e: '🪨', f: 'brightness(1.45) saturate(.4)', w: 1, h: 1, st: 6, d: 'Pierre blanche des garrigues.', grp: 'pierre' },
+  granit:     { n: 'Granit', e: '🪨', f: 'brightness(.75) contrast(1.2)', w: 1, h: 1, st: 6, d: 'Pierre dure de la montagne.', grp: 'pierre' },
+  silex:      { n: 'Silex', e: '🪨', f: 'brightness(.55) sepia(.5) contrast(1.4)', w: 1, h: 1, st: 6, d: 'Il fait des étincelles.' },
+  mousse:     { n: 'Mousse', e: '🌱', w: 1, h: 1, st: 6, d: 'Douce, prise sur une pierre.' },
+  cristal:    { n: 'Cristal', e: '💎', w: 1, h: 1, st: 4, d: 'Rare : il garde la lumière.' },
+  minerai:    { n: 'Minerai de fer', e: '🪨', f: 'sepia(1) saturate(4) hue-rotate(-15deg) brightness(.7)', w: 1, h: 1, st: 4, d: 'Une veine rouillée dans la roche.' },
+  pepite:     { n: 'Pépite d’or', e: '🪙', w: 1, h: 1, st: 4, d: 'Très rare. Elle brille.' },
+  marguerite: { n: 'Marguerite', e: '🌼', f: 'saturate(0) brightness(1.35)', w: 1, h: 1, st: 6, d: 'Elle m’aime un peu…', grp: 'fleur' },
+  boutondor:  { n: 'Bouton d’or', e: '🌼', w: 1, h: 1, st: 6, d: 'Petit soleil des prés.', grp: 'fleur' },
+  campanule:  { n: 'Campanule', e: '🪻', f: 'hue-rotate(-30deg)', w: 1, h: 1, st: 6, d: 'Des clochettes bleues.', grp: 'fleur' },
+  coquelicot: { n: 'Coquelicot', e: '🌺', f: 'hue-rotate(-12deg) saturate(1.4)', w: 1, h: 1, st: 6, d: 'Rouge vif, pétales froissés.', grp: 'fleur' },
+  trefle:     { n: 'Trèfle', e: '☘️', w: 1, h: 1, st: 6, d: 'À trois feuilles… cherche encore.', grp: 'fleur' },
+  pissenlit:  { n: 'Pissenlit', e: '🌼', f: 'saturate(.3) brightness(1.4)', w: 1, h: 1, st: 6, d: 'On souffle et on fait un vœu.', grp: 'fleur' },
+  amanite:    { n: 'Amanite', e: '🍄', w: 1, h: 1, st: 6, d: 'Très belle, à ne surtout pas manger.' },
+  cepe:       { n: 'Cèpe', e: '🍄', f: 'sepia(1) saturate(1.2) brightness(.8)', w: 1, h: 1, st: 6, d: 'Le roi des sous-bois.' },
+  mycene:     { n: 'Mycènes', e: '🍄', f: 'saturate(0) brightness(1.2)', w: 1, h: 1, st: 6, d: 'Une touffe de petits chapeaux gris.' },
+  // fabriqués
+  bouquet:    { n: 'Bouquet', e: '💐', w: 1, h: 2, d: 'Des fleurs des champs, nouées d’un brin d’herbe.' },
+  tisane:     { n: 'Tisane', e: '🍵', w: 1, h: 1, st: 3, d: 'Herbes infusées. Elle réchauffe.', use: 'Boire' },
+  feu:        { n: 'Feu de camp', e: '🔥', w: 2, h: 2, place: 'feu', d: 'À poser : un cercle de pierres et du bois qui crépite.' },
+  cairn:      { n: 'Cairn', e: '🗿', w: 1, h: 2, place: 'cairn', d: 'À poser : un empilement de pierres qui marque le chemin.' },
+  banc:       { n: 'Banc', e: '🪑', w: 2, h: 1, place: 'banc', d: 'À poser : un banc de rondins, face au paysage.' },
+  lanterne:   { n: 'Lanterne de cristal', e: '🏮', f: 'hue-rotate(25deg) saturate(.8)', w: 1, h: 2, place: 'lanterne', d: 'À poser : elle s’allume à la nuit tombée.' },
+};
+const HGROUPS = {
+  fleur: { n: 'fleurs', ids: ['marguerite', 'boutondor', 'campanule', 'coquelicot', 'trefle', 'pissenlit'] },
+  herbe: { n: 'herbes (lavande, sauge…)', ids: ['lavande', 'bruyere', 'sauge', 'romarin', 'ajonc'] },
+  pierre: { n: 'pierres', ids: ['pierre', 'gres', 'calcaire', 'granit'] },
+};
+const RECIPES = [
+  { id: 'feu', out: 'feu', need: [['buche', 2], ['pierre', 3], ['brindilles', 2]] },
+  { id: 'cairn', out: 'cairn', need: [['pierre', 6]] },
+  { id: 'banc', out: 'banc', need: [['buche', 3]], tool: 'hache' },
+  { id: 'lanterne', out: 'lanterne', need: [['cristal', 1], ['buche', 1], ['brindilles', 1]] },
+  { id: 'bouquet', out: 'bouquet', need: [['fleur', 3]] },
+  { id: 'tisane', out: 'tisane', need: [['herbe', 2]] },
+  { id: 'sac', up: true, n: 'Sac tressé', e: '🎒', d: 'Un sac plus grand : 10 × 7 cases au lieu de 8 × 6.', need: [['ecorce', 3], ['brindilles', 4]] },
+];
+
+// ── état sauvegardé : le sac (commun à tous les mondes), et par monde : ce qui a été récolté, les objets posés, les outils pris
+const BAG = { w: 8, h: 6, big: false, items: [] };
+const HV = { seed: null, until: {}, placed: [], taken: {}, saveT: 0 };
+try { const s = JSON.parse(localStorage.getItem('lisiere.sac') || 'null'); if (s && Array.isArray(s.items)) { BAG.big = !!s.big; BAG.w = s.big ? 10 : 8; BAG.h = s.big ? 7 : 6; BAG.items = s.items.filter(it => HITEMS[it.id]); } } catch (e) {}
+function bagSave() { try { localStorage.setItem('lisiere.sac', JSON.stringify({ big: BAG.big, items: BAG.items.map(({ id, x, y, r, n }) => ({ id, x, y, r, n })) })); } catch (e) {} }
+function hvStore() {
+  if (HV.seed === worldSeed) return HV;
+  HV.seed = worldSeed; HV.until = {}; HV.placed = []; HV.taken = {};
+  try { const s = JSON.parse(localStorage.getItem('lisiere.recolte.' + worldSeed) || 'null'); if (s) { HV.until = s.u || {}; HV.placed = s.p || []; HV.taken = s.t || {}; } } catch (e) {}
+  const now = Date.now(); for (const k in HV.until) if (HV.until[k] < now) delete HV.until[k];
+  return HV;
+}
+function hvSave() { try { localStorage.setItem('lisiere.recolte.' + HV.seed, JSON.stringify({ u: HV.until, p: HV.placed, t: HV.taken })); } catch (e) {} }
+const hvKey = (x, z) => Math.round(x * 8) + ':' + Math.round(z * 8);
+const REGROW = { tree: 12, bush: 6, rock: 18, log: 15, pebble: 6, flower: 4, mush: 5, puff: 4 };   // minutes (temps réel)
+
+// ── grille du sac
+const itDims = it => { const d = HITEMS[it.id]; return it.r ? [d.h, d.w] : [d.w, d.h]; };
+function bagFree(items, W, H, x, y, w, h, skip) {
+  if (x < 0 || y < 0 || x + w > W || y + h > H) return false;
+  for (const o of items) { if (o === skip) continue; const [ow, oh] = itDims(o); if (x < o.x + ow && o.x < x + w && y < o.y + oh && o.y < y + h) return false; }
+  return true;
+}
+function bagSpot(items, W, H, id) {   // première place libre, à plat puis tourné
+  const d = HITEMS[id];
+  for (const r of d.w === d.h ? [0] : [0, 1]) { const w = r ? d.h : d.w, h = r ? d.w : d.h; for (let y = 0; y <= H - h; y++) for (let x = 0; x <= W - w; x++) if (bagFree(items, W, H, x, y, w, h)) return { x, y, r }; }
+  return null;
+}
+function bagAddTo(items, W, H, id, n) {   // ajoute n objets ; rend ce qui n'a pas trouvé de place
+  const st = HITEMS[id].st || 1;
+  for (const o of items) if (o.id === id && o.n < st && n > 0) { const k = Math.min(n, st - o.n); o.n += k; n -= k; }
+  while (n > 0) { const p = bagSpot(items, W, H, id); if (!p) break; const k = Math.min(n, st); items.push({ id, x: p.x, y: p.y, r: p.r, n: k }); n -= k; }
+  return n;
+}
+const bagClone = () => BAG.items.map(o => ({ ...o }));
+function bagCount(id, items = BAG.items) { const ids = HGROUPS[id] ? HGROUPS[id].ids : [id]; let n = 0; for (const o of items) if (ids.includes(o.id)) n += o.n; return n; }
+function bagTake(id, n, items = BAG.items) {   // retire n objets (d'un groupe : les plus nombreux d'abord)
+  const ids = HGROUPS[id] ? HGROUPS[id].ids : [id];
+  const src = items.filter(o => ids.includes(o.id)).sort((a, b) => b.n - a.n);
+  for (const o of src) { if (n <= 0) break; const k = Math.min(n, o.n); o.n -= k; n -= k; }
+  for (let i = items.length - 1; i >= 0; i--) if (items[i].n <= 0) items.splice(i, 1);
+}
+const hasTool = id => BAG.items.some(o => o.id === id);
+// ajoute un butin : tout ce qui rentre ; renvoie ce qui est resté dehors
+function bagGive(loot) {
+  const left = [];
+  for (const [id, n] of loot) { const r = bagAddTo(BAG.items, BAG.w, BAG.h, id, n); if (r > 0) left.push([id, r]); }
+  bagSave(); if (BAGUI.open) bagRender();
+  return left;
+}
+function lootFits(loot) { const items = bagClone(); for (const [id, n] of loot) if (bagAddTo(items, BAG.w, BAG.h, id, n) > 0) return false; return true; }
+function anyFits(loot) { const items = bagClone(); return loot.some(([id]) => bagAddTo(items, BAG.w, BAG.h, id, 1) === 0); }
+
+// ── butin selon ce qu'on récolte
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const chance = p => Math.random() < p;
+const CONIF = new Set(['pine', 'fir', 'firSnow', 'larch', 'cypress']);
+const BUSH_LOOT = { heather: 'bruyere', gorse: 'ajonc', lavender: 'lavande', sage: 'sauge', maquis: 'romarin', bush: 'baies' };
+const TREE_NAMES = { oak: 'chêne', red: 'érable', gold: 'tilleul doré', birch: 'bouleau', pine: 'pin', fir: 'sapin', firSnow: 'sapin enneigé', larch: 'mélèze', willow: 'saule', parasol: 'pin parasol', olive: 'olivier', cypress: 'cyprès', acacia: 'acacia', baobab: 'baobab', jungle: 'arbre de la jungle', treefern: 'fougère arborescente', poplar: 'peuplier', cactus: 'cactus', deadtree: 'arbre mort', palm: 'palmier', bamboo: 'bambou', mangrove: 'palétuvier', bush: 'buisson', heather: 'bruyère', gorse: 'ajonc', lavender: 'lavande', sage: 'sauge', maquis: 'romarin' };
+const FLOWER_IDS = ['marguerite', 'boutondor', 'campanule', 'coquelicot', 'trefle'], MUSH_IDS = ['amanite', 'cepe', 'mycene'];
+const ROCK_LOOT = { rocks: 'pierre', red: 'gres', pale: 'calcaire', mt: 'granit', mtSnow: 'granit' };
+function hvLoot(it) {
+  const L = [];
+  if (it.h === 'tree') {
+    const k = it.kind, big = it.s > 1.05 ? 1 : 0;
+    if (k === 'bamboo') return [['bambou', ri(1, 2)]];
+    if (k === 'cactus') return [['cactus', ri(1, 2)]];
+    if (k === 'deadtree') return [['brindilles', ri(2, 4)], ['buche', 1]];
+    L.push(['buche', ri(1, 2) + big]);
+    if (chance(0.7)) L.push(['brindilles', ri(1, 3)]);
+    if (CONIF.has(k) && chance(0.8)) L.push(['pommepin', ri(1, 2)]);
+    if (k === 'birch') L.push(['ecorce', ri(1, 2)]);
+    if ((k === 'oak' || k === 'red' || k === 'gold') && chance(0.6)) L.push(['gland', ri(1, 3)]);
+    if (k === 'palm' && chance(0.8)) L.push(['coco', ri(1, 2)]);
+    if (k === 'olive') L.push(['olives', ri(1, 3)]);
+    return L;
+  }
+  if (it.h === 'bush') { const id = BUSH_LOOT[it.kind] || 'brindilles'; L.push([id, ri(1, 3)]); if (chance(0.4)) L.push(['brindilles', 1]); return L; }
+  if (it.h === 'log') { L.push(['buche', ri(1, 2)]); if (chance(0.5)) L.push(['brindilles', ri(1, 2)]); if (chance(0.25)) L.push(['mousse', 1]); return L; }
+  if (it.h === 'rock') {
+    const n = Math.max(1, Math.min(5, Math.round(it.s * 1.6 + Math.random())));
+    L.push([ROCK_LOOT[it.fam] || 'pierre', n]);
+    if (it.fam === 'rocks' && it.mossy && chance(0.5)) L.push(['mousse', 1]);
+    if (it.fam === 'pale' && chance(0.3)) L.push(['silex', 1]);
+    const rare = Math.min(1, 0.4 + it.s * 0.4);
+    if (chance(0.05 * rare + (it.fam === 'mt' || it.fam === 'mtSnow' ? 0.05 : 0))) L.push(['cristal', 1]);
+    if (chance(0.08 * rare)) L.push(['minerai', 1]);
+    if (chance(0.015 * rare + (it.fam === 'red' ? 0.01 : 0))) L.push(['pepite', 1]);
+    return L;
+  }
+  if (it.h === 'pebble') return [['pierre', 1]];
+  if (it.h === 'flower') return [[FLOWER_IDS[it.fk] || 'marguerite', ri(1, 2)]];
+  if (it.h === 'puff') return [['pissenlit', 1]];
+  if (it.h === 'mush') return [[MUSH_IDS[it.sp] || 'cepe', 1]];
+  return L;
+}
+const NEEDS = { tree: 'hache', log: 'hache', rock: 'pioche', bush: 'faucille' };
+function hvVerb(it) {
+  if (it.h === 'tree') return it.kind === 'cactus' ? 'Couper le cactus' : (it.kind === 'bamboo' ? 'Couper le ' : 'Abattre ' + (/^[aeiouéè]/.test(TREE_NAMES[it.kind] || '') ? 'l’' : 'le ')) + (it.kind === 'bamboo' ? 'bambou' : TREE_NAMES[it.kind] || 'l’arbre');
+  if (it.h === 'bush') return 'Couper ' + (['heather', 'lavender', 'sage'].includes(it.kind) ? 'la ' : 'le ') + (TREE_NAMES[it.kind] || 'buisson');
+  if (it.h === 'log') return 'Débiter le tronc';
+  if (it.h === 'rock') return it.s > 1.1 ? 'Casser le rocher' : 'Casser la pierre';
+  if (it.h === 'pebble') return 'Ramasser le caillou';
+  if (it.h === 'flower') return 'Cueillir ' + ['la marguerite', 'le bouton d’or', 'la campanule', 'le coquelicot', 'le trèfle'][it.fk];
+  if (it.h === 'puff') return 'Cueillir le pissenlit';
+  if (it.h === 'mush') return 'Cueillir ' + ['l’amanite', 'le cèpe', 'les mycènes'][it.sp];
+  if (it.h === 'tool') return 'Ramasser ' + (it.tool === 'hache' ? 'la hache' : it.tool === 'pioche' ? 'la pioche' : 'la faucille');
+  if (it.h === 'placed') return 'Reprendre ' + { feu: 'le feu de camp', cairn: 'le cairn', banc: 'le banc', lanterne: 'la lanterne' }[it.p.id];
+  return 'Récolter';
+}
+
+// ── enregistrement des éléments récoltables d'un tronçon (appelé par la génération, voir 08)
+// instanced(..., { hv: [liste, étiquette] }) note sur chaque élément ses instances (mesh, index)
+function hvTag(items, list, tag, extra, ch) { for (const it of items) if (it._ims && !it.h) { it.h = typeof tag === 'function' ? tag(it) : tag; if (extra) Object.assign(it, extra); it._ch = ch; list.push(it); } }
+function hvApplyList(ch, list) {
+  hvStore(); const now = Date.now();
+  for (const it of list) { const u = HV.until[hvKey(it.x, it.z)]; if (u && u > now) hvHide(ch, it, true); }
+}
+const _hm = new THREE.Matrix4(), _hz = new THREE.Matrix4().makeScale(0, 0, 0);
+function hvSaveMats(it) {
+  if (it._mats) return;
+  it._mats = [];
+  for (let k = 0; k < it._ims.length; k += 2) { it._ims[k].getMatrixAt(it._ims[k + 1], _hm); it._mats.push(_hm.clone()); }
+}
+function hvSetMats(it, f) {   // f(matrice d'origine, sortie) ; f nul : cacher
+  for (let k = 0, j = 0; k < it._ims.length; k += 2, j++) {
+    const im = it._ims[k]; if (!im.parent) continue;
+    if (f) f(it._mats[j], _hm); im.setMatrixAt(it._ims[k + 1], f ? _hm : _hz); im.instanceMatrix.needsUpdate = true;
+  }
+}
+const STUMP_G = new THREE.CylinderGeometry(0.75, 1, 1, 7).translate(0, 0.5, 0), STUMP_TOP = new THREE.CircleGeometry(0.72, 7).rotateX(-Math.PI / 2);
+let stumpMat = null, stumpTopMat = null;
+function hvHide(ch, it, now) {
+  if (it._hid) return; it._hid = true; it._ch = ch;
+  hvSaveMats(it); hvSetMats(it, null);
+  // collisions : l'arbre abattu ou le rocher cassé ne bloquent plus le passage
+  const l = treeGrid.get(key(it.x, it.z));
+  if (l) { it._cols = l.filter(e => e.x === it.x && e.z === it.z); if (it._cols.length) treeGrid.set(key(it.x, it.z), l.filter(e => !(e.x === it.x && e.z === it.z))); }
+  if (it.h === 'tree' && !['cactus', 'bamboo'].includes(it.kind)) {   // une souche reste
+    if (!stumpMat) { stumpMat = cMat('stump', '#7a5534', { reveal: false }); stumpTopMat = cMat('stumpTop', '#e0bb82', { reveal: false }); }
+    const r = Math.min(0.3, 0.09 + it.s * 0.07) * (it.kind === 'baobab' ? 2.4 : 1), g = new THREE.Group();
+    const a = new THREE.Mesh(STUMP_G, stumpMat), b = new THREE.Mesh(STUMP_TOP, stumpTopMat);
+    const sh = 0.1 + r * 0.45; a.scale.set(r, sh, r); b.scale.set(r, 1, r); b.position.y = sh + 0.002;
+    for (const m of [a, b]) { m.castShadow = true; m.receiveShadow = true; m.userData.shared = true; g.add(m); }
+    g.position.set(it.x, it.y - 0.05, it.z); g.rotation.y = it.ry || 0; ch.group.add(g); it._stump = g;
+  }
+}
+function hvShow(it) {
+  if (!it._hid) return; it._hid = false;
+  hvSetMats(it, (m0, out) => out.copy(m0));
+  if (it._cols && it._cols.length) { const k = key(it.x, it.z); if (!treeGrid.has(k)) treeGrid.set(k, []); treeGrid.get(k).push(...it._cols); it._cols = null; }
+  if (it._stump) { it._stump.parent?.remove(it._stump); it._stump = null; }
+}
+// fin de génération d'un tronçon : état de la récolte, outils à trouver, objets posés
+function hvChunkReady(ch) {
+  hvStore(); ch.hvObjs = ch.hvObjs || [];
+  hvApplyList(ch, ch.harv || []);
+  hvSpawnTools(ch);
+  for (const p of HV.placed) if (Math.floor(p.x / CHK) === ch.cx && Math.floor(p.z / CHK) === ch.cz) hvSpawnPlaced(ch, p);
+}
+function hvDetailReady(ch) { hvApplyList(ch, ch.dharv || []); }
+
+// ── modèles : outils (au sol et en main), billot, objets fabriqués
+let TOOLM = null;
+function toolMats() { if (!TOOLM) TOOLM = { wood: cMat('toolWood', '#9a6a3e'), dark: cMat('toolWoodD', '#6b4a2c'), steel: cMat('toolSteel', '#b8bec2'), edge: cMat('toolEdge', '#e6eaec') }; return TOOLM; }
+function makeToolMesh(id) {   // manche le long de +y, de 0 à ~0,42 (taille du personnage)
+  const k = Kit(), M_ = toolMats(), g = new THREE.Group();
+  if (id === 'hache') {
+    k.cyl(M_.wood, 0.014, 0.012, 0.42, 0, 0.21, 0, 6);
+    k.box(M_.steel, 0.09, 0.05, 0.022, 0.045, 0.38, 0); k.box(M_.edge, 0.016, 0.075, 0.018, 0.095, 0.38, 0);
+  } else if (id === 'pioche') {
+    k.cyl(M_.wood, 0.014, 0.012, 0.42, 0, 0.21, 0, 6);
+    k.put(M_.steel, new THREE.CylinderGeometry(0.008, 0.02, 0.13, 5), 0.065, 0.4, 0, 0, 0, -Math.PI / 2 - 0.25);
+    k.put(M_.steel, new THREE.CylinderGeometry(0.008, 0.02, 0.13, 5), -0.065, 0.4, 0, 0, 0, Math.PI / 2 + 0.25);
+  } else {   // faucille : manche court, lame en croissant
+    k.cyl(M_.dark, 0.016, 0.014, 0.16, 0, 0.08, 0, 6);
+    const pts = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * 2.6 - 0.3; pts.push(new THREE.Vector3(Math.cos(a) * 0.1 + 0.02, 0.16 + Math.sin(a) * 0.1 + 0.02, 0)); }
+    for (let i = 0; i < 10; i++) k.rod(M_.steel, pts[i], pts[i + 1], 0.011 * (1 - i / 14), 4);
+  }
+  return k.build(g);
+}
+function makeBillot(tool) {
+  const g = new THREE.Group(), k = Kit(), bark = cMat('beam', '#5e4128'), top = cMat('stumpTop', '#d8b27a');
+  k.cyl(bark, 0.2, 0.18, 0.3, 0, 0.15, 0, 9); k.put(top, new THREE.CircleGeometry(0.175, 9).rotateX(-Math.PI / 2), 0, 0.302, 0);
+  k.build(g);
+  const t = makeToolMesh(tool);
+  if (tool === 'hache') { t.position.set(0.02, 0.28, 0); t.rotation.set(0, 0.4, -0.5); }   // plantée dans le billot
+  else { t.position.set(0.12, 0.31, 0.02); t.rotation.set(Math.PI / 2, 0, 0.5); }   // posée dessus
+  g.add(t);
+  const glint = glyphSprite('✦', '#ffe9a8'); glint.scale.setScalar(0.2); glint.position.set(0, 0.85, 0); g.add(glint); g.userData.glint = glint;
+  return g;
+}
+function makePlaced(id, seedN) {
+  const save = rnd; rnd = mulberry32(seedN | 0);
+  const g = new THREE.Group(), k = Kit();
+  try {
+    if (id === 'feu') {
+      for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + R(-0.1, 0.1); stoneAt(k, 'round', rnd() < 0.3, Math.cos(a) * 0.42, -0.05, Math.sin(a) * 0.42, R(0.1, 0.14), R(0.08, 0.11), R(0.1, 0.14)); }
+      k.put(cMat('ash', '#3a3430'), new THREE.CircleGeometry(0.36, 12).rotateX(-Math.PI / 2), 0, 0.012, 0);
+      campLogs(k, 0, 0, 0.7);
+      k.build(g);
+      const flame = new THREE.Group(); flame.position.set(0, 0.04, 0); g.add(flame);
+      const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.5, 7).translate(0, 0.25, 0), fireMat), f2 = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.32, 6).translate(0, 0.16, 0), fireMat2);
+      for (const f of [f1, f2]) { f.castShadow = false; flame.add(f); }
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(2, 20).rotateX(-Math.PI / 2), fireGlowMat); glow.position.y = 0.03; glow.renderOrder = 4; g.add(glow);
+      g.userData.flame = flame; g.userData.smokeS = 0.35; g.userData.chimney = new THREE.Vector3(0, 0.45, 0); g.userData.col = 0.5;
+    } else if (id === 'cairn') {
+      let y = -0.03; for (let i = 0; i < 6; i++) { const s = 0.24 - i * 0.032; const r = stoneAt(k, 'round', i < 2 && rnd() < 0.5, R(-0.03, 0.03), y, R(-0.03, 0.03), s * 1.1, s * 0.6, s, R(-0.1, 0.1), R(0, 6), R(-0.1, 0.1)); y += s * 0.9; }
+      k.build(g); g.userData.col = 0.3;
+    } else if (id === 'banc') {
+      benchLog(k, 0, 0, 0, 1.4, 0.17); k.build(g); g.userData.col = 0.35;
+    } else if (id === 'lanterne') {
+      const wood = cMat('beam', '#5e4128'), iron = cMat('iron', '#2e3236');
+      k.cyl(wood, 0.04, 0.035, 0.95, 0, 0.475, 0, 6); k.box(wood, 0.3, 0.035, 0.035, 0.12, 0.93, 0);
+      k.rod(iron, V(0.24, 0.93, 0), V(0.24, 0.82, 0), 0.005, 3);
+      k.cyl(iron, 0.07, 0.07, 0.02, 0.24, 0.81, 0, 6); k.cyl(iron, 0.07, 0.05, 0.03, 0.24, 0.62, 0, 6);
+      k.build(g);
+      const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), lampMat); lamp.position.set(0.24, 0.715, 0); lamp.scale.set(1, 1.4, 1); g.add(lamp);
+      g.userData.col = 0.2;
+    }
+  } finally { rnd = save; }
+  return g;
+}
+
+// ── outils à trouver : une hache sur un billot près du départ, d'autres devant certains chalets
+function hvSpawnTools(ch) {
+  const spots = [];
+  const cxl = Math.floor(clearing.x / CHK), czl = Math.floor(clearing.y / CHK);
+  if (cxl === ch.cx && czl === ch.cz) spots.push({ tool: 'hache', k: 'start', x: clearing.x + 2.4, z: clearing.y + 1.6 });
+  const r = crng(ch.cx, ch.cz, 93);
+  for (const h of homes) if (h.ck === ch.key && r() < 0.6) {
+    const q = r(), tool = q < 0.4 ? 'pioche' : q < 0.75 ? 'faucille' : 'hache';
+    for (let a = r() * 6.28, i = 0; i < 12; i++, a += 0.52) { const x = h.x + Math.cos(a) * 4.6, z = h.z + Math.sin(a) * 4.6; if (!blocked(x, z) && height(x, z) > WL + 0.2) { spots.push({ tool, k: hvKey(h.x, h.z), x, z }); break; } }
+  }
+  for (const s of spots) {
+    if (HV.taken[s.k] || hasTool(s.tool)) continue;
+    const x = s.x, z = s.z; if (height(x, z) < WL + 0.05) continue;
+    const g = makeBillot(s.tool); g.position.set(x, height(x, z) - 0.03, z); g.rotation.y = hash3(Math.round(x), Math.round(z), 5) % 628 / 100; ch.group.add(g);
+    ch.hvObjs.push({ h: 'tool', tool: s.tool, k: s.k, x, z, y: height(x, z), g, ch });
+  }
+}
+function hvSpawnPlaced(ch, p) {
+  const g = makePlaced(p.id, p.sd); g.position.set(p.x, height(p.x, p.z), p.z); g.rotation.y = p.ry; ch.group.add(g);
+  const o = { h: 'placed', p, x: p.x, z: p.z, y: g.position.y, g, ch };
+  if (g.userData.flame) { o.fire = { o: g.userData.flame, ck: ch.key, ph: p.x }; fires.push(o.fire); addSmoke(g); o.smoke = smokes[smokes.length - 1]; ch.smoke = (ch.smoke || []).concat([o.smoke]); }
+  if (g.userData.col) { addCollider(ch, p.x, p.z, g.userData.col); o.col = true; }
+  ch.hvObjs.push(o); return o;
+}
+function hvRemoveObj(o) {
+  const ch = o.ch; o.g.parent?.remove(o.g); disposeGroup(o.g);
+  if (o.fire) { const i = fires.indexOf(o.fire); if (i >= 0) fires.splice(i, 1); }
+  if (o.smoke) { const i = smokes.indexOf(o.smoke); if (i >= 0) smokes.splice(i, 1); }
+  if (o.col) { const k = key(o.x, o.z), l = treeGrid.get(k); if (l) treeGrid.set(k, l.filter(e => !(e.x === o.x && e.z === o.z))); }
+  const i = ch.hvObjs.indexOf(o); if (i >= 0) ch.hvObjs.splice(i, 1);
+}
+
+// ── cible : l'élément récoltable le plus proche, devant le personnage
+const HA = { tgt: null, scanT: 0, act: null, anims: [], chips: [], regrowT: 0, hand: null, handTool: null };
+function hvCanAct() { return worldReady && !CAVE.active && !sail.boat && !stroll && !BAGUI.open && !zen.on && !player.userData.swim && $('sleepUI')?.style.display !== 'grid'; }
+function hvReach(it) {
+  if (it.h === 'tree') return (it.r || 0.3) + 0.95;
+  if (it.h === 'bush') return (it.r || 0.4) * 0.8 + 0.8;
+  if (it.h === 'rock') return it.s * 0.7 + 0.8;
+  if (it.h === 'log') return 1.5;
+  if (it.h === 'tool' || it.h === 'placed') return 1.4;
+  return 0.85;
+}
+function hvScan() {
+  const px = player.position.x, pz = player.position.z, fy = player.rotation.y, fx = -Math.sin(fy), fz = -Math.cos(fy);
+  const pcx = Math.floor(px / CHK), pcz = Math.floor(pz / CHK); let best = null, bs = 0;
+  const test = it => {
+    if (it._hid) return; const dx = it.x - px, dz = it.z - pz; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) return;
+    const d = Math.hypot(dx, dz), reach = hvReach(it); if (d > reach) return;
+    const dot = d > 0.01 ? (dx * fx + dz * fz) / d : 1; if (dot < -0.2 && d > 0.6) return;
+    const sc = (d - reach) + (1 - dot) * 0.5 + (it.h === 'tool' || it.h === 'placed' ? -0.6 : 0);
+    if (!best || sc < bs) { best = it; bs = sc; }
+  };
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const ch = chunks.get(ckey(pcx + i, pcz + j)); if (!ch || ch.state !== 'ready') continue;
+    for (const it of ch.harv || []) test(it);
+    if (ch.detail) for (const it of ch.dharv || []) test(it);
+    for (const o of ch.hvObjs || []) test(o);
+  }
+  return best;
+}
+
+// ── bouton d'action (et touche C)
+const hvBtn = document.createElement('button'); hvBtn.id = 'hvBtn'; document.body.appendChild(hvBtn);
+const bagBtn = document.createElement('button'); bagBtn.id = 'bagBtn'; bagBtn.title = 'Sac à dos (I ou Tab)'; bagBtn.innerHTML = IC.sac; document.body.appendChild(bagBtn);
+const hvNote = document.createElement('div'); hvNote.id = 'hvNote'; document.body.appendChild(hvNote);
+let hvNoteT = 0;
+function hvToast(html) { hvNote.innerHTML = html; hvNote.classList.add('on'); clearTimeout(hvNoteT); hvNoteT = setTimeout(() => hvNote.classList.remove('on'), 2600); }
+const icoHTML = (id, w, h = w) => { if (IC[id]) return `<span class="ico" style="width:${w}px;height:${h}px">${IC[id]}</span>`; const d = HITEMS[id]; return `<span class="ico" style="font-size:${Math.min(w, h) * 0.86}px${d && d.f ? ';filter:' + d.f : ''}">${d ? d.e : ''}</span>`; };   // dessins : voir 18g
+function lootText(loot) { return loot.map(([id, n]) => `${icoHTML(id, 22)}<b>${n > 1 ? '×' + n : ''}</b>`).join(' '); }
+function hvNeed(it) { const t = NEEDS[it.h]; return t && !hasTool(t) ? t : null; }
+function hvPrompt() {
+  const it = HA.tgt;
+  if (HA.act) { const a = HA.act; hvBtn.style.display = 'block'; hvBtn.classList.add('busy'); hvBtn.style.setProperty('--p', Math.min(1, a.t / a.dur)); return; }
+  hvBtn.classList.remove('busy');
+  if (!it || !hvCanAct()) { hvBtn.style.display = 'none'; return; }
+  const need = hvNeed(it), label = hvVerb(it) + (need ? ` <i>— il faut ${need === 'hache' ? 'une hache' : need === 'pioche' ? 'une pioche' : 'une faucille'}</i>` : ' <kbd>C</kbd>');
+  const icon = it.h === 'tool' ? icoHTML(it.tool, 22) : it.h === 'placed' ? icoHTML(it.p.id, 22) : NEEDS[it.h] ? icoHTML(NEEDS[it.h], 22) : '✋';
+  if (hvBtn.dataset.l !== label) { hvBtn.dataset.l = label; hvBtn.innerHTML = (icon ? icon + ' ' : '') + label; }
+  hvBtn.classList.toggle('off', !!need); hvBtn.style.display = 'block';
+}
+hvBtn.onclick = () => hvStart();
+bagBtn.onclick = () => bagToggle();
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.repeat) return;
+  if (e.code === 'KeyC' && !BAGUI.open) { if (stroll && !sail.boat) { setStroll(false); HA.scanT = 0; hvToast('Balade arrêtée — <kbd>C</kbd> pour récolter, <kbd>B</kbd> pour reprendre'); } else hvStart(); }
+  if ((e.code === 'KeyI' || e.code === 'Tab') && !BAGUI.open) { e.preventDefault(); bagToggle(true); }
+});
+
+// ── l'action : se tourner, frapper (outil en main), puis l'élément tombe / se brise / est cueilli
+function hvStart() {
+  if (HA.act || !hvCanAct()) return;
+  const it = HA.tgt; if (!it) return;
+  const need = hvNeed(it); if (need) { hvToast(`Il te faut ${need === 'hache' ? 'une hache' : need === 'pioche' ? 'une pioche' : 'une faucille'}. Cherche près des chalets…`); return; }
+  let loot;
+  if (it.h === 'tool') loot = [[it.tool, 1]];
+  else if (it.h === 'placed') loot = [[it.p.id, 1]];
+  else loot = hvLoot(it);
+  if (!anyFits(loot)) { hvToast('🎒 Le sac est plein — fais de la place (I)'); return; }
+  const tool = NEEDS[it.h] || null, hits = it.h === 'tree' ? (SOFT.has(it.kind) ? 2 : 3 + (it.s > 1.05 ? 1 : 0) + (it.kind === 'baobab' ? 2 : 0)) : it.h === 'rock' ? 2 + Math.min(3, Math.round(it.s * 1.5)) : it.h === 'log' ? 3 : it.h === 'bush' ? 2 : 1;
+  const per = tool ? (tool === 'faucille' ? 0.38 : 0.5) : 0.42;
+  player.rotation.y = faceAngle(it.x - player.position.x, it.z - player.position.z);
+  keys.clear(); moveTo = null;
+  HA.act = { it, loot, tool, hits, per, dur: hits * per, t: 0, hit: 0, px: player.position.x, pz: player.position.z };
+  if (tool) hvHold(tool);
+}
+function hvHold(tool) {
+  if (!HA.hand) { HA.hand = new THREE.Group(); player.add(HA.hand); }
+  if (HA.handTool !== tool) { while (HA.hand.children.length) { const c = HA.hand.children[0]; HA.hand.remove(c); disposeGroup(c); } HA.hand.add(makeToolMesh(tool)); HA.handTool = tool; }
+  HA.hand.visible = true;
+}
+const CHIP_G = new THREE.BoxGeometry(0.05, 0.03, 0.04), CHIP_M = {};
+function chipMat(c) { return CHIP_M[c] || (CHIP_M[c] = new THREE.MeshLambertMaterial({ color: c })); }
+function hvChips(x, y, z, color, n) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(CHIP_G, chipMat(color)); m.position.set(x, y, z); scene.add(m);
+    HA.chips.push({ m, v: new THREE.Vector3(R(-1.2, 1.2), R(1.2, 2.6), R(-1.2, 1.2)), life: R(0.6, 1) });
+  }
+}
+function sndHit(kind) {
+  if (!SND.ctx || !SND.on) return; const t = SND.ctx.currentTime + 0.01;
+  if (kind === 'hache') { tone('triangle', R(240, 280), 110, t, 0.12, 0.09, 0); tone('sine', 140, 80, t, 0.18, 0.06, 0); sndCrackle(1.2); }
+  else if (kind === 'pioche') { tone('square', R(1250, 1450), 1100, t, 0.07, 0.025, 0, 1500); tone('triangle', 620, 560, t, 0.25, 0.04, 0); sndCrackle(0.8); }
+  else if (kind === 'faucille') { for (let i = 0; i < 3; i++) setTimeout(() => SND.ctx && sndCrackle(0.5), i * 30); tone('sine', 2400, 1800, t, 0.12, 0.012, 0); }
+  else if (kind === 'thud') { tone('sine', 85, 40, t, 0.5, 0.16, 0); tone('triangle', 160, 70, t, 0.25, 0.05, 0); for (let i = 0; i < 5; i++) setTimeout(() => SND.ctx && sndCrackle(1), i * 40); }
+  else if (kind === 'crumble') { for (let i = 0; i < 6; i++) setTimeout(() => SND.ctx && sndCrackle(0.9), i * 35); tone('sine', 120, 60, t, 0.3, 0.06, 0); }
+  else sndPluck();
+}
+const _fq = new THREE.Quaternion(), _fa = new THREE.Vector3(), _ft = new THREE.Matrix4(), _fr = new THREE.Matrix4(), _fb = new THREE.Matrix4();
+function hvAnimItem(it, kind, dur, done) {   // anime les instances de l'élément (chute, tremblement, rétrécissement)
+  hvSaveMats(it);
+  const dx = it.x - player.position.x, dz = it.z - player.position.z, l = Math.hypot(dx, dz) || 1;
+  _fa.set(dz / l, 0, -dx / l);   // axe de chute : perpendiculaire au regard → l'arbre tombe loin du personnage
+  HA.anims.push({ it, kind, dur, t: 0, axis: _fa.clone(), done });
+}
+function hvAnimStep(a) {
+  const k = Math.min(1, a.t / a.dur), it = a.it;
+  _ft.makeTranslation(it.x, it.y, it.z); _fb.makeTranslation(-it.x, -it.y, -it.z);
+  if (a.kind === 'fall') _fr.makeRotationAxis(a.axis, k * k * 1.5);
+  else if (a.kind === 'shake') _fr.makeRotationAxis(a.axis, Math.sin(k * Math.PI * 3) * 0.05 * (1 - k));
+  else { const s = Math.max(0.001, 1 - k); _fr.makeScale(s, s, s); }
+  const T = _ft.clone().multiply(_fr).multiply(_fb);
+  hvSetMats(it, (m0, out) => out.multiplyMatrices(T, m0));
+  return k >= 1;
+}
+function hvFinish(a) {
+  const it = a.it, loot = a.loot;
+  if (it.h === 'tool') { HV.taken[it.k] = it.tool; hvSave(); hvRemoveObj(it); }
+  else if (it.h === 'placed') { HV.placed = HV.placed.filter(p => p !== it.p); hvSave(); hvRemoveObj(it); }
+  else {
+    HV.until[hvKey(it.x, it.z)] = Date.now() + (REGROW[it.h] || 5) * 60000 * R(0.85, 1.2); hvSave();
+    hvHide(it._ch || hvChunkOf(it), it);
+  }
+  const left = bagGive(loot), got = loot.map(([id, n]) => { const l = left.find(q => q[0] === id); return [id, n - (l ? l[1] : 0)]; }).filter(q => q[1] > 0);
+  hvToast(`+ ${lootText(got)}${left.length ? ' <i>· le sac est plein, le reste est resté par terre</i>' : ''}`);
+  if (it.h === 'tool') hvToast(`${icoHTML(it.tool, 22)} <b>${HITEMS[it.tool].n}</b> rangée dans le sac. ${{ hache: 'Les arbres t’attendent.', pioche: 'Les rochers t’attendent.', faucille: 'Les arbustes t’attendent.' }[it.tool]}`);
+  bagBtn.classList.remove('pop'); void bagBtn.offsetWidth; bagBtn.classList.add('pop');
+}
+function hvChunkOf(it) { return chunks.get(ckey(Math.floor(it.x / CHK), Math.floor(it.z / CHK))); }
+
+function hvUpdate(dt, t) {
+  if (ASSETS) return;
+  hvStore();
+  // l'outil disparaît de la main entre deux actions
+  if (HA.hand && !HA.act) HA.hand.visible = false;
+  // éclats
+  for (let i = HA.chips.length - 1; i >= 0; i--) { const c = HA.chips[i]; c.life -= dt; c.v.y -= 7 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += dt * 9; c.m.rotation.z += dt * 7; if (c.life <= 0) { scene.remove(c.m); HA.chips.splice(i, 1); } }
+  // animations d'éléments
+  for (let i = HA.anims.length - 1; i >= 0; i--) { const a = HA.anims[i]; a.t += dt; if (hvAnimStep(a)) { HA.anims.splice(i, 1); a.done && a.done(); } }
+  // reflets des outils posés
+  for (const ch of chunks.values()) for (const o of ch.hvObjs || []) if (o.g.userData.glint) { o.g.userData.glint.position.y = 0.85 + Math.sin(t * 2 + o.x) * 0.06; o.g.userData.glint.material.opacity = 0.55 + Math.sin(t * 3 + o.z) * 0.35; }
+  // repousse
+  if ((HA.regrowT -= dt) <= 0) {
+    HA.regrowT = 2; const now = Date.now();
+    for (const ch of chunks.values()) for (const L of [ch.harv, ch.detail ? ch.dharv : null]) if (L) for (const it of L) if (it._hid && !(HV.until[hvKey(it.x, it.z)] > now) && !HA.anims.some(a => a.it === it)) {
+      const d = Math.hypot(it.x - player.position.x, it.z - player.position.z); if (d < 3) continue;   // pas sous le nez du joueur
+      hvShow(it); delete HV.until[hvKey(it.x, it.z)];
+    }
+  }
+  // action en cours
+  const a = HA.act;
+  if (a) {
+    if (Math.hypot(player.position.x - a.px, player.position.z - a.pz) > 0.35 || !hvCanAct()) { HA.act = null; }
+    else {
+      a.t += dt;
+      const ph = (a.t % a.per) / a.per;
+      if (HA.hand && a.tool) {   // geste : on lève l'outil, on frappe
+        const ch = player.userData.char, sz = ch && ch.rigAt ? ch.rigAt[4] || 1 : 1;
+        HA.hand.position.set(0.17 * sz, 0.3 * sz, -0.06); HA.hand.scale.setScalar(Math.max(0.8, sz * 1.1));
+        if (a.tool === 'faucille') { HA.hand.rotation.set(-1.2, -0.9 + Math.sin(ph * Math.PI) * 1.8, 0); }
+        else { const sw = ph < 0.65 ? -0.3 + (ph / 0.65) * 2.2 : 1.9 - ((ph - 0.65) / 0.35) * 2.2; HA.hand.rotation.set(-Math.max(-0.4, Math.min(2.0, sw)) - 0.2, 0, -0.35); }
+      }
+      const hitAt = Math.floor((a.t + a.per * (a.tool ? 0.35 : 0.6)) / a.per);
+      if (hitAt > a.hit && a.hit < a.hits) {
+        a.hit = hitAt; const it = a.it;
+        sndHit(a.tool || (it.h === 'tool' || it.h === 'placed' ? 'pick' : 'pick'));
+        const cy = it.y + (it.h === 'tree' ? 0.5 : 0.2);
+        if (a.tool === 'hache') hvChips(it.x, cy, it.z, '#d8b27a', 5);
+        else if (a.tool === 'pioche') hvChips(it.x, cy, it.z, '#9a958c', 6);
+        else if (a.tool === 'faucille') hvChips(it.x, cy, it.z, '#6a9a3a', 4);
+        if (it._ims && a.hit < a.hits) hvAnimItem(it, 'shake', 0.35);
+      }
+      if (a.t >= a.dur) {
+        HA.act = null; const it = a.it;
+        if (it.h === 'tree' && !SOFT.has(it.kind) && it._ims) { HA.anims = HA.anims.filter(q => q.it !== it); hvAnimItem(it, 'fall', 1.1, () => { sndHit('thud'); hvChips(it.x, it.y + 0.2, it.z, '#6a9a3a', 8); hvFinish(a); }); }
+        else if (it._ims) { HA.anims = HA.anims.filter(q => q.it !== it); hvAnimItem(it, 'shrink', it.h === 'rock' ? 0.3 : 0.18, () => { if (it.h === 'rock') sndHit('crumble'); hvFinish(a); }); }
+        else hvFinish(a);
+      }
+    }
+  }
+  if ((HA.scanT -= dt) <= 0) { HA.scanT = 0.12; HA.tgt = hvCanAct() && !HA.act ? hvScan() : null; }
+  hvPrompt();
+  bagBtn.style.display = worldReady && !zen.on ? 'block' : 'none';
+}
+
+// ── poser un objet fabriqué devant soi
+function hvPlace(bagIt) {
+  const d = HITEMS[bagIt.id]; if (!d.place) return;
+  const fy = player.rotation.y, x = player.position.x - Math.sin(fy) * 1.3, z = player.position.z - Math.cos(fy) * 1.3;
+  if (CAVE.active || sail.boat) { hvToast('Pas ici.'); return; }
+  if (height(x, z) < WL + 0.05 || blocked(x, z) || onBridge(x, z) !== null) { hvToast('Pas de place ici : trouve un coin dégagé, au sec.'); return; }
+  const ch = hvChunkOf({ x, z }); if (!ch || ch.state !== 'ready') return;
+  const p = { id: bagIt.id, x, z, ry: fy + (bagIt.id === 'banc' ? Math.PI / 2 : 0), sd: (Math.random() * 1e9) | 0 };
+  HV.placed.push(p); hvSave(); hvSpawnPlaced(ch, p);
+  bagIt.n--; if (bagIt.n <= 0) BAG.items.splice(BAG.items.indexOf(bagIt), 1); bagSave();
+  sndHit('pick'); bagToggle(false);
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Interface du sac : grille, glisser-déposer, rotation, détails, artisanat
+// ════════════════════════════════════════════════════════════════════
+const BAGUI = { open: false, sel: null, drag: null, cell: 46 };
+const bagEl = document.createElement('div'); bagEl.id = 'bagUI';
+bagEl.innerHTML = `<div class="card">
+  <div class="head"><h2><span class="ico" style="width:26px;height:26px">${IC.sac}</span> Sac à dos <small id="bagSize"></small></h2><button id="bagClose" title="Fermer (Échap)">✕</button></div>
+  <div class="cols">
+    <div class="left"><div id="bagGrid"></div><p class="hint">Glisse pour ranger · <kbd>R</kbd> ou clic droit pour pivoter · <kbd>C</kbd> récolter dehors</p></div>
+    <div class="right"><div id="bagInfo"></div><h3>Artisanat</h3><div id="bagCraft"></div></div>
+  </div></div>`;
+document.body.appendChild(bagEl);
+if (ASSETS) for (const el of [hvBtn, bagBtn, hvNote, bagEl]) el.hidden = true;   // page assets : pas de récolte
+const bagGrid = bagEl.querySelector('#bagGrid');
+bagEl.querySelector('#bagClose').onclick = () => bagToggle(false);
+bagEl.addEventListener('pointerdown', e => { if (e.target === bagEl) bagToggle(false); });
+function bagToggle(on = !BAGUI.open) {
+  BAGUI.open = on; bagEl.classList.toggle('on', on); document.body.classList.toggle('bag-open', on);
+  if (on) { keys.clear(); moveTo = null; HA.act = null; BAGUI.sel = null; bagRender(); }
+  else { BAGUI.drag = null; }
+}
+// tant que le sac est ouvert, le clavier ne fait plus bouger le personnage
+addEventListener('keydown', e => {
+  if (!BAGUI.open) return;
+  if (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); bagToggle(false); }
+  else if (e.code === 'KeyR') bagRotate();
+  else if ((e.code === 'Delete' || e.code === 'Backspace') && BAGUI.sel) bagDrop(BAGUI.sel);
+  e.stopImmediatePropagation();
+}, true);
+function bagCellSize() {
+  const maxW = Math.min(innerWidth - 40, innerWidth > 760 ? 500 : 9999), maxH = innerHeight * (innerWidth > 760 ? 0.62 : 0.42);
+  return Math.max(28, Math.min(52, Math.floor(maxW / BAG.w), Math.floor(maxH / BAG.h)));
+}
+function bagRender() {
+  const c = BAGUI.cell = bagCellSize();
+  bagGrid.style.width = BAG.w * c + 'px'; bagGrid.style.height = BAG.h * c + 'px'; bagGrid.style.setProperty('--c', c + 'px');
+  bagEl.querySelector('#bagSize').textContent = `${BAG.w} × ${BAG.h}`;
+  let html = '';
+  for (const it of BAG.items) {
+    const d = HITEMS[it.id], [w, h] = itDims(it), pad = Math.max(4, c * 0.1);
+    const rot = (d.w !== d.h && it.r) ? ' style="transform:rotate(90deg)"' : '';
+    const cat = d.tool ? 'tool' : d.place || d.use || it.id === 'bouquet' ? 'made' : HITEMS[it.id].grp === 'fleur' || ['amanite', 'cepe', 'mycene', 'lavande', 'bruyere', 'ajonc', 'sauge', 'romarin', 'baies', 'olives', 'coco', 'cactus', 'gland', 'pommepin', 'mousse'].includes(it.id) ? 'plant' : ['buche', 'bambou', 'brindilles', 'ecorce'].includes(it.id) ? 'wood' : 'stone';
+    html += `<div class="bi ${cat}${BAGUI.sel === it ? ' sel' : ''}" data-i="${BAG.items.indexOf(it)}" style="left:${it.x * c}px;top:${it.y * c}px;width:${w * c}px;height:${h * c}px" title="${d.n}"><span class="rot"${rot}>${icoHTML(it.id, d.w * c - pad * 2, d.h * c - pad * 2)}</span>${it.n > 1 ? `<b class="n">${it.n}</b>` : ''}</div>`;
+  }
+  bagGrid.innerHTML = html + '<div id="bagGhost"></div>';
+  bagInfo(); bagCraft();
+}
+function bagInfo() {
+  const el = bagEl.querySelector('#bagInfo'), it = BAGUI.sel;
+  if (!it || !BAG.items.includes(it)) {
+    const used = BAG.items.reduce((s, o) => { const [w, h] = itDims(o); return s + w * h; }, 0);
+    el.innerHTML = `<p class="muted">${BAG.items.length ? `${used} cases sur ${BAG.w * BAG.h} occupées. Touche un objet pour le voir.` : 'Le sac est vide. Approche-toi d’une fleur, d’un champignon ou d’un caillou et appuie sur <kbd>C</kbd>. La hache t’attend sur un billot, près du point de départ.'}</p>`;
+    return;
+  }
+  const d = HITEMS[it.id];
+  el.innerHTML = `<div class="sel">${icoHTML(it.id, d.w > d.h ? 64 : 44, d.h > d.w ? 64 : 44)}<div><b>${d.n}${it.n > 1 ? ' ×' + it.n : ''}</b><p>${d.d}</p><small>${d.w} × ${d.h} case${d.w * d.h > 1 ? 's' : ''}${d.st > 1 ? ` · s’empile par ${d.st}` : ''}</small></div></div>
+    <div class="acts">${d.place ? '<button data-a="place" class="on">Poser devant moi</button>' : ''}${d.use ? `<button data-a="use" class="on">${d.use}</button>` : ''}${d.w !== d.h ? '<button data-a="rot">↻ Pivoter</button>' : ''}<button data-a="drop">Jeter${it.n > 1 ? ' 1' : ''}</button></div>`;
+  el.querySelectorAll('button').forEach(b => b.onclick = () => {
+    const a = b.dataset.a;
+    if (a === 'place') hvPlace(it);
+    else if (a === 'use') { it.n--; if (it.n <= 0) BAG.items.splice(BAG.items.indexOf(it), 1); bagSave(); bagToggle(false); hvToast('🍵 Une tisane bien chaude. Tout va bien.'); sndPluck(); }
+    else if (a === 'rot') bagRotate();
+    else if (a === 'drop') bagDrop(it);
+  });
+}
+function bagDrop(it) {
+  it.n--; if (it.n <= 0) { BAG.items.splice(BAG.items.indexOf(it), 1); BAGUI.sel = null; }
+  if (HITEMS[it.id].tool && it.n <= 0) { for (const k in HV.taken) if (HV.taken[k] === it.id) delete HV.taken[k]; hvSave(); }   // l'outil retrouvera sa place sur son billot
+  bagSave(); bagRender();
+}
+function bagRotate() {
+  const it = BAGUI.drag ? BAGUI.drag.it : BAGUI.sel; if (!it) return;
+  const d = HITEMS[it.id]; if (d.w === d.h) return;
+  if (BAGUI.drag) { BAGUI.drag.r = BAGUI.drag.r ? 0 : 1; bagDragMove(BAGUI.drag.lx, BAGUI.drag.ly); bagDragVisual(); return; }
+  const r = it.r ? 0 : 1, w = r ? d.h : d.w, h = r ? d.w : d.h;
+  if (bagFree(BAG.items, BAG.w, BAG.h, it.x, it.y, w, h, it)) { it.r = r; bagSave(); bagRender(); }
+  else { const p = (() => { for (let y = 0; y <= BAG.h - h; y++) for (let x = 0; x <= BAG.w - w; x++) if (bagFree(BAG.items, BAG.w, BAG.h, x, y, w, h, it)) return [x, y]; })(); if (p) { it.r = r; it.x = p[0]; it.y = p[1]; bagSave(); bagRender(); } else hvToast('Pas la place de le tourner.'); }
+}
+function bagCraft() {
+  const el = bagEl.querySelector('#bagCraft');
+  el.innerHTML = RECIPES.filter(r => !(r.up && BAG.big)).map(r => {
+    const name = r.up ? r.n : HITEMS[r.out].n, ico = icoHTML(r.up ? 'sac' : r.out, 36);
+    const okN = r.need.every(([id, n]) => bagCount(id) >= n), okT = !r.tool || hasTool(r.tool);
+    const need = r.need.map(([id, n]) => { const have = bagCount(id), lab = HGROUPS[id] ? HGROUPS[id].n : HITEMS[id].n.toLowerCase(); return `<span class="${have >= n ? 'ok' : ''}">${HGROUPS[id] ? icoHTML(HGROUPS[id].ids[0], 16) : icoHTML(id, 16)}${lab} ${Math.min(have, n)}/${n}</span>`; }).join('') + (r.tool ? `<span class="${okT ? 'ok' : ''}">${icoHTML(r.tool, 16)} ${HITEMS[r.tool].n.toLowerCase()}</span>` : '');
+    return `<div class="rc${okN && okT ? ' can' : ''}">${ico}<div class="rt"><b>${name}</b><div class="need">${need}</div></div><button data-r="${r.id}" ${okN && okT ? 'class="on"' : 'disabled'}>Fabriquer</button></div>`;
+  }).join('');
+  el.querySelectorAll('button[data-r]').forEach(b => b.onclick = () => bagMake(RECIPES.find(r => r.id === b.dataset.r)));
+}
+function bagMake(r) {
+  if (!r.need.every(([id, n]) => bagCount(id) >= n)) return;
+  if (r.up) {   // sac tressé : la grille s'agrandit, les objets gardent leur place
+    for (const [id, n] of r.need) bagTake(id, n);
+    BAG.big = true; BAG.w = 10; BAG.h = 7; bagSave(); bagRender(); hvToast('🎒 Sac tressé : 10 × 7 cases !'); sndPluck(); return;
+  }
+  const items = bagClone(); for (const [id, n] of r.need) bagTake(id, n, items);
+  if (bagAddTo(items, BAG.w, BAG.h, r.out, 1) > 0) { hvToast('Pas assez de place dans le sac pour le ranger.'); return; }
+  BAG.items = items; BAGUI.sel = BAG.items.find(o => o.id === r.out) || null;
+  bagSave(); bagRender(); hvToast(`${icoHTML(r.out, 22)} <b>${HITEMS[r.out].n}</b> fabriqué${HITEMS[r.out].place ? ' — à poser depuis le sac' : ''}.`); sndPluck();
+}
+// glisser-déposer (souris et doigt)
+bagGrid.addEventListener('contextmenu', e => { e.preventDefault(); bagRotate(); });
+bagGrid.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.bi'); if (!el || e.button === 2) return;
+  const it = BAG.items[+el.dataset.i]; if (!it) return;
+  const r = bagGrid.getBoundingClientRect(), c = BAGUI.cell;
+  BAGUI.drag = { it, el, r: it.r, ox: (e.clientX - r.left) / c - it.x, oy: (e.clientY - r.top) / c - it.y, sx: e.clientX, sy: e.clientY, moved: false, lx: e.clientX, ly: e.clientY, tx: it.x, ty: it.y, ok: true, pid: e.pointerId };
+  bagGrid.setPointerCapture(e.pointerId); e.preventDefault();
+});
+bagGrid.addEventListener('pointermove', e => {
+  const D = BAGUI.drag; if (!D) return;
+  if (!D.moved && Math.hypot(e.clientX - D.sx, e.clientY - D.sy) < 5) return;
+  if (!D.moved) { D.moved = true; D.el.classList.add('drag'); BAGUI.sel = D.it; }
+  bagDragMove(e.clientX, e.clientY); bagDragVisual();
+});
+function bagDragMove(cx, cy) {
+  const D = BAGUI.drag, r = bagGrid.getBoundingClientRect(), c = BAGUI.cell, d = HITEMS[D.it.id];
+  D.lx = cx; D.ly = cy;
+  const w = D.r ? d.h : d.w, h = D.r ? d.w : d.h;
+  let ox = D.ox, oy = D.oy; if (D.r !== D.it.r) { ox = w / 2; oy = h / 2; }   // tourné en cours de route : on le tient par le milieu
+  D.tx = Math.round((cx - r.left) / c - ox); D.ty = Math.round((cy - r.top) / c - oy); D.w = w; D.h = h;
+  // empiler sur un tas du même objet
+  D.stack = null;
+  const gx = Math.floor((cx - r.left) / c), gy = Math.floor((cy - r.top) / c);
+  for (const o of BAG.items) { if (o === D.it || o.id !== D.it.id || !(d.st > 1)) continue; const [ow, oh] = itDims(o); if (gx >= o.x && gx < o.x + ow && gy >= o.y && gy < o.y + oh && o.n < d.st) D.stack = o; }
+  D.ok = !!D.stack || bagFree(BAG.items, BAG.w, BAG.h, D.tx, D.ty, w, h, D.it);
+  D.px = cx - r.left - ox * c; D.py = cy - r.top - oy * c;
+}
+function bagDragVisual() {
+  const D = BAGUI.drag, c = BAGUI.cell, g = bagGrid.querySelector('#bagGhost');
+  D.el.style.left = D.px + 'px'; D.el.style.top = D.py + 'px'; D.el.style.width = D.w * c + 'px'; D.el.style.height = D.h * c + 'px';
+  const d = HITEMS[D.it.id], rot = D.el.querySelector('.rot'); if (rot) rot.style.transform = d.w !== d.h && D.r ? 'rotate(90deg)' : '';
+  if (D.stack) { const [ow, oh] = itDims(D.stack); Object.assign(g.style, { display: 'block', left: D.stack.x * c + 'px', top: D.stack.y * c + 'px', width: ow * c + 'px', height: oh * c + 'px' }); }
+  else Object.assign(g.style, { display: 'block', left: D.tx * c + 'px', top: D.ty * c + 'px', width: D.w * c + 'px', height: D.h * c + 'px' });
+  g.classList.toggle('bad', !D.ok);
+}
+const bagDragEnd = e => {
+  const D = BAGUI.drag; if (!D) return; BAGUI.drag = null;
+  if (!D.moved) { BAGUI.sel = BAGUI.sel === D.it ? null : D.it; bagRender(); return; }
+  if (D.ok) {
+    if (D.stack) { const st = HITEMS[D.it.id].st, k = Math.min(D.it.n, st - D.stack.n); D.stack.n += k; D.it.n -= k; if (D.it.n <= 0) { BAG.items.splice(BAG.items.indexOf(D.it), 1); BAGUI.sel = D.stack; } }
+    else { D.it.x = D.tx; D.it.y = D.ty; D.it.r = D.r; }
+    bagSave();
+  }
+  bagRender();
+};
+bagGrid.addEventListener('pointerup', bagDragEnd);
+bagGrid.addEventListener('pointercancel', bagDragEnd);
+addEventListener('resize', () => { if (BAGUI.open) bagRender(); });
+// débogage (console) : canopee.hv
+setTimeout(() => { if (window.canopee) Object.assign(window.canopee, { hv: { HA, HV, BAG, scan: () => hvScan(), give: (id, n = 1) => bagGive([[id, n]]), canAct: () => hvCanAct() } }); }, 0);
+// ════════════════════════════════════════════════════════════════════
 //  Boucle
 // ════════════════════════════════════════════════════════════════════
 // ════════════════════════════════════════════════════════════════════
@@ -11673,6 +12527,7 @@ function frameBody(now) {
   updateSmoke(t, winMat.emissiveIntensity > 0.6); updateBoats(t); updateMarks(t, dt); updateFish(t);
   if (ASSETS) { assetsFrame(dt, t); return; }
   updatePlayer(dt);
+  hvUpdate(dt, t);
   updateCave(dt);
   updateSteps(dt);
   updateLantern(dt, t);

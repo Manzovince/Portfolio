@@ -77,11 +77,66 @@
   #sleepFade { display:none; position:fixed; inset:0; z-index:25; place-items:center; background:#070a10; opacity:0; pointer-events:none; color:#e8e4d6; font-size:28px; }
   #sleepFade div { display:flex; flex-direction:column; align-items:center; gap:8px; }
   #zenExit { display:none; position:fixed; right:14px; top:14px; z-index:40; width:34px; height:34px; border-radius:50%; padding:0; font-size:14px; background:rgba(18,24,16,.55); transition:opacity .6s; }
-  body.zen #ui, body.zen #minimap, body.zen #biome, body.zen #wxLabel, body.zen #fps, body.zen #follow, body.zen #boatBtn, body.zen #homeBtn, body.zen #jumpBtn, body.zen #labels { display:none !important; }
+  body.zen #ui, body.zen #minimap, body.zen #biome, body.zen #wxLabel, body.zen #fps, body.zen #follow, body.zen #boatBtn, body.zen #homeBtn, body.zen #jumpBtn, body.zen #labels, body.zen #hvBtn, body.zen #bagBtn, body.zen #hvNote { display:none !important; }
   body.zen #zenExit { display:block; }
   body.zen.zen-idle #zenExit { opacity:0; pointer-events:none; }
   body.zen.zen-idle, body.zen.zen-idle canvas { cursor:none !important; }
   #sleepFade b { font-size:22px; font-weight:500; letter-spacing:.08em; font-variant-numeric:tabular-nums; }
+
+  /* ── récolte et sac à dos (18f-recolte-sac.js) */
+  #hvBtn { display:none; position:fixed; left:50%; bottom:68px; transform:translateX(-50%); z-index:20; font-size:14px; padding:8px 16px; background:rgba(18,24,16,.8); white-space:nowrap; box-shadow:0 4px 18px rgba(0,0,0,.3); }
+  #hvBtn i { font-style:normal; opacity:.7; font-size:12.5px; }
+  #hvBtn kbd, #bagUI kbd { font:600 11px ui-monospace, monospace; padding:1px 5px; border-radius:5px; border:1px solid var(--line); background:rgba(255,255,255,.1); }
+  #hvBtn.off { opacity:.75; }
+  #hvBtn.busy { pointer-events:none; background:linear-gradient(90deg, rgba(217,226,122,.5) calc(var(--p, 0) * 100%), rgba(18,24,16,.8) 0); }
+  #bagBtn { display:none; position:fixed; left:14px; bottom:16px; z-index:20; width:50px; height:50px; padding:7px; border-radius:50%; font-size:24px; background:rgba(18,24,16,.75); box-shadow:0 4px 18px rgba(0,0,0,.3); }
+  #bagBtn.pop { animation:bagPop .45s ease; }
+  @keyframes bagPop { 40% { transform:scale(1.25) rotate(-8deg); } }
+  #hvNote { position:fixed; left:50%; top:70px; transform:translateX(-50%); z-index:40; padding:8px 16px; border-radius:18px; background:rgba(20,16,12,.75); color:#ffeccc; font:600 14px system-ui, sans-serif; pointer-events:none; opacity:0; transition:opacity .4s; backdrop-filter:blur(6px); max-width:calc(100vw - 32px); text-align:center; }
+  #hvNote.on { opacity:1; }
+  body.bag-open #hvNote { top:auto; bottom:20px; }
+  #hvNote i { font-style:normal; opacity:.75; font-weight:500; }
+  .ico { display:inline-grid; place-items:center; line-height:1; vertical-align:middle; }
+  .ico svg, #bagBtn svg { width:100%; height:100%; display:block; }
+  #hvBtn .ico, #hvNote .ico { margin:-4px 0; }
+  #bagUI { display:none; position:fixed; inset:0; z-index:35; place-items:center; background:rgba(10,14,10,.4); }
+  #bagUI.on { display:grid; }
+  #bagUI .card { width:min(860px, calc(100vw - 24px)); max-height:calc(100vh - 24px); overflow:auto; padding:12px 16px 14px; border-radius:16px; background:rgba(22,28,19,.9); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:1px solid var(--line); box-shadow:0 12px 48px rgba(0,0,0,.5); user-select:none; -webkit-user-select:none; }
+  #bagUI .head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  #bagUI h2 { margin:0; font-size:16px; letter-spacing:.03em; }
+  #bagUI h2 small { font-weight:500; opacity:.55; font-size:12px; margin-left:6px; }
+  #bagUI h3 { margin:14px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.1em; opacity:.7; }
+  #bagUI .cols { display:flex; gap:18px; align-items:flex-start; }
+  #bagUI .right { flex:1; min-width:0; }
+  #bagUI .hint { margin:8px 0 0; font-size:11.5px; opacity:.6; }
+  #bagGrid { position:relative; touch-action:none; border-radius:10px; border:1px solid rgba(255,255,255,.18);
+    background-color:rgba(0,0,0,.25); background-image:linear-gradient(rgba(255,255,255,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.09) 1px, transparent 1px); background-size:var(--c) var(--c); }
+  #bagGrid .bi { position:absolute; box-sizing:border-box; display:grid; place-items:center; border-radius:8px; border:1.5px solid rgba(255,255,255,.22); cursor:grab; padding:2px; transition:box-shadow .15s; overflow:hidden; }
+  #bagGrid .bi .rot { display:grid; place-items:center; pointer-events:none; }
+  #bagGrid .bi.tool { background:rgba(120,150,170,.32); }
+  #bagGrid .bi.wood { background:rgba(150,105,60,.34); }
+  #bagGrid .bi.stone { background:rgba(150,145,135,.3); }
+  #bagGrid .bi.plant { background:rgba(105,150,70,.32); }
+  #bagGrid .bi.made { background:rgba(217,226,122,.22); border-color:rgba(217,226,122,.5); }
+  #bagGrid .bi.sel { box-shadow:0 0 0 2px var(--acc), 0 0 14px rgba(217,226,122,.4); }
+  #bagGrid .bi.drag { z-index:5; cursor:grabbing; opacity:.85; box-shadow:0 8px 22px rgba(0,0,0,.45); transition:none; }
+  #bagGrid .bi .n { position:absolute; right:3px; bottom:1px; font-size:11px; font-weight:700; text-shadow:0 1px 3px #000; pointer-events:none; }
+  #bagGhost { display:none; position:absolute; box-sizing:border-box; border-radius:8px; border:2px dashed var(--acc); background:rgba(217,226,122,.12); pointer-events:none; }
+  #bagGhost.bad { border-color:#e2735a; background:rgba(226,115,90,.15); }
+  #bagInfo { min-height:92px; }
+  #bagInfo .muted { opacity:.7; margin:4px 0; line-height:1.5; }
+  #bagInfo .sel { display:flex; gap:12px; align-items:flex-start; }
+  #bagInfo .sel p { margin:3px 0; opacity:.85; }
+  #bagInfo .sel small { opacity:.55; }
+  #bagInfo .acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  #bagCraft { display:flex; flex-direction:column; gap:6px; }
+  #bagCraft .rc { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:10px; background:rgba(255,255,255,.04); border:1px solid transparent; }
+  #bagCraft .rc.can { border-color:rgba(217,226,122,.35); background:rgba(217,226,122,.07); }
+  #bagCraft .rt { flex:1; min-width:0; }
+  #bagCraft .need { display:flex; flex-wrap:wrap; gap:3px 9px; font-size:11.5px; opacity:.75; margin-top:2px; }
+  #bagCraft .need span { opacity:.6; } #bagCraft .need span.ok { opacity:1; color:var(--acc); }
+  #bagCraft button[disabled] { opacity:.35; cursor:default; }
+  @media (max-width:760px) { #bagUI .cols { flex-direction:column; gap:8px; } #bagUI .left { align-self:center; } #hvBtn { bottom:100px; font-size:13px; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -155,6 +210,6 @@
 <div id="fps"></div>
 <button id="zenExit" title="Quitter le mode zen (Échap)">✕</button>
 <div id="loading">GÉNÉRATION…</div>
-<script type="module" src="main.js?v=56"></script>
+<script type="module" src="main.js?v=57"></script>
 </body>
 </html>
