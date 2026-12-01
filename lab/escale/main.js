@@ -156,9 +156,9 @@ const ISLETS = [
 ];
 // calanques : bras de mer étroits creusés dans les falaises du sud (du large vers l'intérieur)
 const CALANQUES = [
-  { pts: [[-72, 150], [-66, 108], [-58, 74], [-60, 52]], w: [17, 12, 7, 4] },
-  { pts: [[14, 150], [20, 112], [12, 86]], w: [15, 9, 4] },
-  { pts: [[118, 128], [110, 92], [96, 70]], w: [14, 10, 5] },
+  { pts: [[-72, 150], [-66, 110], [-57, 78], [-61, 50], [-55, 34]], w: [24, 15, 10, 7, 4] },
+  { pts: [[14, 150], [20, 112], [12, 82], [5, 62]], w: [20, 12, 8, 4] },
+  { pts: [[122, 132], [110, 96], [97, 72], [90, 58]], w: [18, 11, 7, 4] },
 ];
 const hIdx = (i, j) => j * HN + i;
 function sampleGrid(A, x, z) {
@@ -175,15 +175,17 @@ function normalAt(x, z, e = 0.6) {
 }
 
 // ── champ « terre » de l'île principale : > 0 sur la terre (≈ distance au rivage en mètres)
+// distance (m) au bord d'un bras de calanque : négative dedans (de l'eau), le chenal serpente un peu
 function calanqueCut(x, z) {
-  let cut = 0;
+  let best = 1e9;
+  const mx = x + noise(x * 0.03 + 7, z * 0.03) * 6;
   for (const c of CALANQUES) for (let s = 0; s < c.pts.length - 1; s++) {
     const [ax, az] = c.pts[s], [bx, bz] = c.pts[s + 1];
-    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = clamp(((x - ax) * dx + (z - az) * dz) / l2);
-    const d = Math.hypot(x - ax - dx * t, z - az - dz * t), w = lerp(c.w[s], c.w[s + 1], t) * (1 + 0.25 * noise(x * 0.08, z * 0.08));
-    cut = Math.max(cut, (w - d) + 6 * (1 - t * 0.2 - s * 0.1));
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = clamp(((mx - ax) * dx + (z - az) * dz) / l2);
+    const d = Math.hypot(mx - ax - dx * t, z - az - dz * t), w = lerp(c.w[s], c.w[s + 1], t) * (1 + 0.22 * noise(x * 0.07, z * 0.07));
+    best = Math.min(best, d - w);
   }
-  return cut;
+  return best;
 }
 function islandField(x, z) {
   const wx = x + fbm(x * 0.006 + 3.1, z * 0.006 - 1.7, 3) * 38, wz = z + fbm(x * 0.006 - 5.3, z * 0.006 + 2.2, 3) * 38;
@@ -193,7 +195,7 @@ function islandField(x, z) {
   // crique de départ : une baie ronde ouverte vers le nord
   const cd = Math.hypot(x - COVE.x, (z - COVE.z) * 1.15);
   d = Math.min(d, (cd - COVE.r) * 1.2 + fbm(x * 0.05, z * 0.05, 2) * 4);
-  d -= calanqueCut(x, z);
+  d = Math.min(d, calanqueCut(x, z) * 1.1);
   return d;
 }
 // falaise (1) ou côte douce (0) : falaises au sud et à l'ouest, plages et criques au nord-est
@@ -210,12 +212,26 @@ function islandH(x, z) {
     // massif calcaire : collines arrondies, crêtes, petit plateau
     const hill = 46 * Math.pow(smooth(0, 95, d), 1.15) * (0.55 + 0.5 * rg) + n * 4 * smooth(0, 20, d);
     const beach = Math.min(d * 0.09, 1.3) + smooth(6, 34, d) * 2.5;
-    const cliff = (9 + 9 * rg + n * 4) * smooth(0, 2.2 + (1 - cf) * 4, d) + smooth(4, 26, d) * 4;
+    // falaise : le pied avance et recule (contreforts, couloirs), la paroi monte par ressauts séparés de vires
+    const jag = cf * ((ridged(x * 0.05 + 3, z * 0.05 - 2, 3) - 0.55) * 10 + noise(x * 0.19, z * 0.19) * 2.4);
+    const dc = d + jag, W = 2.2 + (1 - cf) * 4 + cf * 6;
+    const u = clamp(dc / W), K = 3;
+    const uu = u * K + noise(x * 0.08 + 1, z * 0.08) * 0.35, fl = Math.floor(uu);
+    const stair = clamp((fl + smooth(0.62, 1, uu - fl)) / K);
+    const prof = lerp(smooth(0, 1, u), stair, smooth(0.4, 0.8, cf));
+    const top = 9 + 9 * rg + n * 4;
+    let cliff = top * prof + smooth(4 + W, 26 + W, dc) * 4;
+    // éboulis au pied : un cône de blocs adossé à la paroi
+    const talus = cf * Math.max(0, 1 - Math.max(dc, 0) / 5) * (1.4 + 1.6 * (0.5 + 0.5 * noise(x * 0.23 + 4, z * 0.23))) * smooth(-2, 0.5, dc);
+    cliff = Math.max(cliff, talus);
     return lerp(beach, cliff, cf) + hill;
   }
   const t = -d;
   const beachSea = -Math.min(t * 0.075, 2.2) - smooth(14, 80, t) * 9 - smooth(60, 140, t) * 6;
-  const cliffSea = -(3.5 + t * 0.9) - smooth(0, 4, t) * 4;
+  let cliffSea = -(3.5 + t * 0.9) - smooth(0, 4, t) * 4;
+  // sous l'eau : ici la paroi plonge, là un talus d'éboulis descend en pente (30–35°)
+  const scree = smooth(-0.15, 0.25, noise(x * 0.03 + 5, z * 0.03 - 1));
+  if (scree > 0) cliffSea = Math.max(cliffSea, lerp(-60, -0.9 - t * 0.62 + noise(x * 0.3, z * 0.3) * 1.2, scree));
   return lerp(beachSea, cliffSea, cf);
 }
 function isletH(it, x, z) {
@@ -1218,6 +1234,14 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
         float strata = vn(vec2(wp.x * 0.25 + wp.z * 0.25, h * 2.6)) * 0.7 + vn(vec2(wp.x * 0.9 - wp.z * 0.7, h * 7.)) * 0.3;
         vec3 lime = mix(cLime, cLimeD, smoothstep(0.45, 0.85, strata) * 0.75);
         lime *= 0.9 + 0.12 * n3;
+        // parois : coulures verticales (grises, ocre), fissures, ombre sous les vires
+        { float u = dot(wp.xz, vec2(0.71, 0.71)) + dot(wp.xz, vec2(-0.6, 0.8)) * 0.3;
+          float sk = vn(vec2(u * 0.9, h * 0.07)) * 0.65 + vn(vec2(u * 3.1, h * 0.18)) * 0.35;
+          lime = mix(lime, lime * vec3(0.78, 0.76, 0.74), smoothstep(0.55, 0.85, sk) * 0.8);
+          lime = mix(lime, lime * vec3(1.02, 0.9, 0.74), smoothstep(0.6, 0.9, vn(vec2(u * 0.5 + 9., h * 0.12))) * 0.6);
+          // fissures : traits presque verticaux et interrompus
+          float cr = abs(vn(vec2(u * 2.2, h * 0.16)) - 0.5), seg = smoothstep(0.55, 0.75, vn(vec2(u * 0.9 + 4., h * 0.45)));
+          lime *= 1. - (1. - smoothstep(0.0, 0.025, cr)) * seg * 0.4; }
         float rk = smoothstep(0.3, 0.52, slope + (n2 - 0.5) * 0.2 + M.a * 0.08);
         L = mix(L, lime, rk);
         // masque du détail : gravier (sentier, sable, calcaire), litière (sous les arbres)
@@ -1957,6 +1981,78 @@ function updateBuoys(t) {
     b.m.position.set(b.x, y - 0.12, b.z); b.m.rotation.set(hz * 1.2, 0, -hx * 1.2);
     const L = y - 0.3 - b.h; b.ch.position.set(b.x, b.h + 0.3, b.z); b.ch.scale.set(1, L, 1);
   }
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Falaises des calanques : dalles en surplomb (des toits de roche qui avancent au-dessus du vide), contreforts
+//  encastrés, éboulis au pied (dessus et dessous de l'eau), et végétation accrochée aux vires : câpriers qui
+//  pendent, petits pins d'Alep penchés vers le vide, buissons, agaves, touffes d'herbe.
+// ════════════════════════════════════════════════════════════════════
+function makeDrape() {   // câprier / lierre : rideau de feuillage qui descend le long de la paroi, quelques fleurs
+  const gb = new GB(), clumps = [];
+  for (let k = 0; k < 6; k++) clumps.push({ c: V(R(-0.25, 0.25), -k * 0.42, 0.18 + k * 0.04), r: 0.55 - k * 0.05 });
+  canopy(gb, clumps, ['#28401e', '#4e7a32', '#94b85a'], 0.38, 26);
+  for (let i = 0; i < 9; i++) { const p = V(R(-0.5, 0.5), -R(0, 2), 0.45 + R(0, 0.2)); gb.quad(p, V(0.07, 0, 0), V(0, 0.07, 0), V(0, 0.3, 1).normalize(), col(rnd() < 0.5 ? '#f6e2ee' : '#efe9f6')); }
+  const g = gb.build(); g.scale(1.4, 1.4, 1.4); return g;
+}
+function buildCliffs() {
+  const t0 = performance.now();
+  const shelfG = [lsRock('slab', false, true, 3), lsRock('slab', false, true, 3)], buttG = [lsRock('spire', false, true, 3), lsRock('boulder', false, true, 3)];
+  const seaShelf = lsRock('slab', true, false, 2, true), seaButt = lsRock('boulder', true, false, 2, true);
+  const screeG = [lsRock('round', false, true, 2), lsRock('boulder', false, true, 2)], screeSea = lsRock('round', true, false, 2, true);
+  const L = { shelf: [[], []], butt: [[], []], sShelf: [], sButt: [], scree: [[], []], sScree: [], drape: [], pin: [], bush: [], agave: [], grass: [] };
+  const outward = (nn) => { const l = Math.hypot(nn.x, nn.z) || 1; return [nn.x / l, nn.z / l]; };
+  for (let z = -250; z < 250; z += 2.5) for (let x = -320; x < 320; x += 2.5) {
+    const px = x + R(-1, 1), pz = z + R(-1, 1), cf = cliffAt(px, pz); if (cf < 0.35) continue;
+    const h = terrainH(px, pz); if (h < -16 || h > 40) continue;
+    const nn = normalAt(px, pz, 1.2), [ox, oz] = outward(nn), ry = Math.atan2(ox, oz);
+    if (nn.y < 0.55) {
+      // paroi raide
+      const r = rnd();
+      if (false) {   // (dalles en surplomb retirées à la demande) : avance de 1 à 3 m hors de la paroi
+        const s = R(1.1, 2.6), k = R(0.45, 0.9) * s;
+        const o = { x: px + ox * k, y: h + R(-0.3, 0.6), z: pz + oz * k, s, sy: R(0.5, 0.8), ry: ry + R(-0.4, 0.4), rx: R(-0.08, 0.15), c: tone('#d9d2c4', 0.1) };
+        (h < -0.5 ? L.sShelf : L.shelf[RI(0, 1)]).push(o);
+        if (h < -0.5) SPH.push({ x: o.x, y: o.y, z: o.z, r: s * 0.7 });
+      } else if (r < 0.11) {   // contrefort / gros bloc encastré dans la paroi
+        const s = R(1.3, 3.2), k = R(0.05, 0.35) * s;
+        const o = { x: px + ox * k, y: h - s * 0.4, z: pz + oz * k, s, sy: R(0.8, 1.4), ry: R(0, TAU), c: tone('#d6cfc0', 0.1) };
+        (h < -0.5 ? L.sButt : L.butt[RI(0, 1)]).push(o);
+        if (h < -0.5) SPH.push({ x: o.x, y: o.y + s * 0.4, z: o.z, r: s * 0.75 });
+      }
+    } else if (nn.y < 0.9 && h > 1.5) {
+      // vire : végétation accrochée
+      const r = rnd();
+      if (r < 0.16) L.drape.push({ x: px + ox * 0.4, y: h + 0.1, z: pz + oz * 0.4, s: R(0.8, 1.4), sy: R(0.9, 1.6), ry, c: tone('#ffffff', 0.12) });
+      else if (r < 0.2) L.pin.push({ x: px, y: h - 0.2, z: pz, s: R(0.35, 0.6), ry, rx: R(0.25, 0.55), c: tone('#ffffff', 0.08), v: RI(0, 3) });
+      else if (r < 0.34) L.bush.push({ x: px, y: h - 0.1, z: pz, s: R(0.45, 0.85), ry: R(0, TAU), c: tone('#ffffff', 0.12), k: RI(0, 3) });
+      else if (r < 0.4) L.agave.push({ x: px, y: h - 0.1, z: pz, s: R(0.6, 1.1), ry: R(0, TAU), rx: R(0.1, 0.3), c: tone('#ffffff', 0.08) });
+      else if (r < 0.62) L.grass.push({ x: px, y: h - 0.05, z: pz, s: R(0.6, 1.1), ry: R(0, TAU), c: _c.set('#c8b46e').lerp(C('#8e9a50'), rnd() * 0.7).clone() });
+    }
+    // éboulis : au pied des parois (la roche monte de plus de 6 m tout près)
+    if (h < 3 && h > -12 && rnd() < 0.3) {
+      let up = 0; for (let a = 0; a < 6; a++) up = Math.max(up, terrainH(px + Math.cos(a * 1.05) * 7, pz + Math.sin(a * 1.05) * 7) - h);
+      if (up > 6) for (let k = RI(3, 8); k > 0; k--) {
+        const qx = px + R(-2.5, 2.5), qz = pz + R(-2.5, 2.5), qh = terrainH(qx, qz), s = R(0.3, 1.4) * (rnd() < 0.15 ? 2 : 1);
+        const o = { x: qx, y: qh - s * 0.25, z: qz, s, sy: R(0.5, 0.9), ry: R(0, TAU), rx: R(-0.3, 0.3), c: tone('#e2dccf', 0.12) };
+        if (qh < -0.4) { L.sScree.push(o); if (s > 1) SPH.push({ x: qx, y: qh + s * 0.2, z: qz, r: s * 0.8 }); }
+        else { L.scree[RI(0, 1)].push(o); if (s > 0.9) addColl(qx, qz, s * 0.7); }
+      }
+    }
+  }
+  L.shelf.forEach((l, i) => scatter(shelfG[i], LM.stone, l, { shadow: true }));
+  L.butt.forEach((l, i) => scatter(buttG[i], LM.stone, l, { shadow: true }));
+  L.scree.forEach((l, i) => scatter(screeG[i], LM.stone, l, { shadow: true }));
+  scatter(seaShelf, LM.stone, L.sShelf, { shadow: true }); scatter(seaButt, LM.stone, L.sButt, { shadow: true }); scatter(screeSea, LM.stone, L.sScree, { shadow: true });
+  scatter(makeDrape(), LM.bush, L.drape, { shadow: true, depth: LDM.bush });
+  // pins accrochés : on réutilise les pins d'Alep (troncs + aiguilles) penchés vers le vide
+  const byV = [[], [], [], []]; L.pin.forEach(o => byV[o.v % DECO.kinds.alep.length].push(o));
+  byV.forEach((l, i) => { if (!l.length) return; const t = DECO.kinds.alep[i]; scatter(t.trunk, LM.bark, l, { shadow: true }); scatter(t.leaves, LM.needles, l, { shadow: true, depth: LDM.needles }); });
+  const bk = [DECO.bushes.lent[0], DECO.bushes.sauge[0], DECO.bushes.romarin[0]], bl = [[], [], []]; L.bush.forEach(o => bl[o.k % 3].push(o));
+  bl.forEach((l, i) => scatter(bk[i], LM.bush, l, { shadow: true, depth: LDM.bush }));
+  scatter(agave(), vegMat, L.agave, { shadow: true });
+  scatter(DECO.grass, LM.grass, L.grass);
+  console.log(`falaises : ${L.shelf[0].length + L.shelf[1].length + L.sShelf.length} surplombs, ${L.butt[0].length + L.butt[1].length + L.sButt.length} contreforts, ${L.scree[0].length + L.scree[1].length + L.sScree.length} blocs d'éboulis, ${L.drape.length} câpriers — ${Math.round(performance.now() - t0)} ms`);
 }
 
 // ──── 06-vegetation.js
@@ -3517,7 +3613,7 @@ async function generate() {
   await step('le relief de l’île…'); generateWorld();
   await step('les fonds…'); buildWater();
   await step('les rochers et les maisons…'); buildRocks(); buildHouse(); buildJetty(); buildChapel(); buildLighthouse(); buildArch(); buildAmphoras(); buildBuoys();
-  await step('les pins et la posidonie…'); buildVegetation();
+  await step('les pins et la posidonie…'); buildVegetation(); buildCliffs();
   await step('les poissons…'); buildFauna(); buildBoat(); buildWreck(); flushBatches();
   // départ : sur la plage de la crique, le bateau au ponton
   const b = SITE.beach; teleport(b.x + (SITE.jetty.a.x - b.x) * 0.5, b.z + (SITE.jetty.a.z - b.z) * 0.5);
