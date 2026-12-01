@@ -2014,7 +2014,7 @@ function buildCliffs() {
         const o = { x: px + ox * k, y: h + R(-0.3, 0.6), z: pz + oz * k, s, sy: R(0.5, 0.8), ry: ry + R(-0.4, 0.4), rx: R(-0.08, 0.15), c: tone('#d9d2c4', 0.1) };
         (h < -0.5 ? L.sShelf : L.shelf[RI(0, 1)]).push(o);
         if (h < -0.5) SPH.push({ x: o.x, y: o.y, z: o.z, r: s * 0.7 });
-      } else if (r < 0.11) {   // contrefort / gros bloc encastré dans la paroi
+      } else if (false) {   // contrefort / gros bloc encastré dans la paroi
         const s = R(1.3, 3.2), k = R(0.05, 0.35) * s;
         const o = { x: px + ox * k, y: h - s * 0.4, z: pz + oz * k, s, sy: R(0.8, 1.4), ry: R(0, TAU), c: tone('#d6cfc0', 0.1) };
         (h < -0.5 ? L.sButt : L.butt[RI(0, 1)]).push(o);
@@ -2030,7 +2030,7 @@ function buildCliffs() {
       else if (r < 0.62) L.grass.push({ x: px, y: h - 0.05, z: pz, s: R(0.6, 1.1), ry: R(0, TAU), c: _c.set('#c8b46e').lerp(C('#8e9a50'), rnd() * 0.7).clone() });
     }
     // éboulis : au pied des parois (la roche monte de plus de 6 m tout près)
-    if (h < 3 && h > -12 && rnd() < 0.3) {
+    if (false) {
       let up = 0; for (let a = 0; a < 6; a++) up = Math.max(up, terrainH(px + Math.cos(a * 1.05) * 7, pz + Math.sin(a * 1.05) * 7) - h);
       if (up > 6) for (let k = RI(3, 8); k > 0; k--) {
         const qx = px + R(-2.5, 2.5), qz = pz + R(-2.5, 2.5), qh = terrainH(qx, qz), s = R(0.3, 1.4) * (rnd() < 0.15 ? 2 : 1);
