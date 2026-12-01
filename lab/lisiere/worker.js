@@ -466,7 +466,10 @@ function nearChalet(x, z, r = 3.9) { if (ASSETS) return false; for (const c of c
 // emprise d'un élément remarquable : un disque (ox, oz, cr), ou un ruban le long d'un ruisseau (path, pw)
 function markDist(m, x, z) {
   if (!m.path) return Math.hypot(x - m.ox, z - m.oz);
-  const P = m.path; let d2 = 1e18;
+  return polyDist(m.path, x, z);
+}
+function polyDist(P, x, z) {   // distance à une polyligne [[x, z, …], …]
+  let d2 = 1e18;
   for (let i = 1; i < P.length; i++) {
     const ax = P[i - 1][0], az = P[i - 1][1], bx = P[i][0] - ax, bz = P[i][1] - az, L2 = bx * bx + bz * bz || 1;
     const t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / L2)), dx = x - ax - bx * t, dz = z - az - bz * t;
@@ -479,6 +482,7 @@ function segDist(x, z, ax, az, bx, bz) { const ux = bx - ax, uz = bz - az, L2 = 
 function laneDist(V, x, z) { let d = 1e9; for (const l of V.lanes) d = Math.min(d, segDist(x, z, l[0], l[1], l[2], l[3])); return d; }
 function markK(m, x, z) {   // 0 au cœur d'un élément remarquable, 1 au-delà
   let k = 1;
+  if (m.rp) { const d = polyDist(m.rp, x, z); if (d < m.rpw + 4) k = Math.min(k, smooth(m.rpw, m.rpw + 4, d)); }   // ruisseau de résurgence d'une grotte
   if (m.holes) for (const h of m.holes) { const d = Math.hypot(x - h.x, z - h.z); if (d < 5) k = Math.min(k, smooth(1.3, 5, d)); }   // avens d'une grotte
   const dx = x - m.ox, dz = z - m.oz; if (dx * dx + dz * dz >= (m.cr + 4) ** 2) return k;
   return Math.min(k, m.path ? smooth(m.pw, m.pw + 4, markDist(m, x, z)) : smooth(m.cr, m.cr + 4, Math.hypot(dx, dz)));
@@ -536,7 +540,7 @@ function* paintGround(cx, cz) {
   const dens = new Float32Array(N), dry = new Float32Array(N), hgt = new Float32Array(N), lit = new Float32Array(N), rock = new Float32Array(N), n1a = new Float32Array(N), wpin = new Float32Array(N), wbam = new Float32Array(N), wdes = new Float32Array(N), wsea = new Float32Array(N), wmt = new Float32Array(N), slope = new Float32Array(N), cT = new Float32Array(N), bchA = new Float32Array(N), posi = new Float32Array(N);
   const w = new Float32Array(NB);
   // ruisseaux (sources, cascades) qui passent sur le tronçon : distance au lit, rapportée à la largeur de l'emprise
-  const streams = marksAround(x0 + CHK / 2, z0 + CHK / 2).filter(m => m.path && Math.hypot(m.ox - x0 - CHK / 2, m.oz - z0 - CHK / 2) < m.cr + CHK * 0.75);
+  const streams = marksAround(x0 + CHK / 2, z0 + CHK / 2).filter(m => (m.path && Math.hypot(m.ox - x0 - CHK / 2, m.oz - z0 - CHK / 2) < m.cr + CHK * 0.75) || (m.rp && polyDist(m.rp, x0 + CHK / 2, z0 + CHK / 2) < CHK));
   const stw = streams.length ? new Float32Array(N).fill(9) : null;
   for (let j = 0; j < MR; j++) for (let i = 0; i < MR; i++) {
     const x = x0 + (i + 0.5) / MR * CHK, z = z0 + (j + 0.5) / MR * CHK, q = j * MR + i;
@@ -555,7 +559,7 @@ function* paintGround(cx, cz) {
     const wsl = w[BI.littoral]; wsea[q] = wsl; cT[q] = wsl > 0.03 ? coastT(x, z) : -1; bchA[q] = beachiness(x, z); posi[q] = fbm(x * 0.07 + 300, z * 0.07 - 90, 3);
     const wr = wl + w[BI.maquis] * 0.7 + w[BI.steppe] * 0.45;
     rock[q] = (wr > 0.05 ? wr * smooth(0.0, 0.3, fbm(x * 0.08 + 500, z * 0.08, 3)) : 0) + (wsl > 0.05 ? smooth(0.0, -0.25, bchA[q]) * smooth(-0.3, -0.1, cT[q]) * smooth(0.0, -0.02, cT[q] - 0.02) * 0.9 : 0);
-    if (stw) for (const m of streams) { const dx = x - m.ox, dz = z - m.oz; if (dx * dx + dz * dz < (m.cr + 2) ** 2) stw[q] = Math.min(stw[q], markDist(m, x, z) / m.pw); }
+    if (stw) for (const m of streams) { if (m.rp) { stw[q] = Math.min(stw[q], polyDist(m.rp, x, z) / m.rpw); continue; } const dx = x - m.ox, dz = z - m.oz; if (dx * dx + dz * dz < (m.cr + 2) ** 2) stw[q] = Math.min(stw[q], markDist(m, x, z) / m.pw); }
     if (i === MR - 1 && j % 16 === 15) yield;
   }
   const MD = new Uint8ClampedArray(MR * MR * 4);
