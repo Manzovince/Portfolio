@@ -1482,7 +1482,7 @@ function makePalm() {
   // régimes de dattes
   for (let k = 0; k < 3; k++) {
     const a = k * 2.1 + R(-.3, .3), out = V(Math.cos(a), 0, Math.sin(a)), c = top.clone().add(V(0, -0.45, 0)).addScaledVector(out, 0.32);
-    for (let j = 0; j < 7; j++) { const b = new THREE.IcosahedronGeometry(0.06, 0); b.translate(c.x + R(-.09, .09), c.y - j * 0.04 + R(-.03, .03), c.z + R(-.09, .09)); parts.push(colorize(b.toNonIndexed(), col(['#c2782e', '#a0522a', '#d89a3a'][j % 3]))); }
+    for (let j = 0; j < 7; j++) { const b = new THREE.IcosahedronGeometry(0.06, 0); b.translate(c.x + R(-.09, .09), c.y - j * 0.04 + R(-.03, .03), c.z + R(-.09, .09)); parts.push(colorize(b, col(['#c2782e', '#a0522a', '#d89a3a'][j % 3]))); }
   }
   for (let k = 0; k < 13; k++) {
     const a = k / 13 * 6.28 + R(-.2, .2), out = V(Math.cos(a), 0, Math.sin(a)), L = R(2.2, 3), lift = R(0.4, 0.9) * (k % 4 === 0 ? 0.3 : 1), p2 = [];
@@ -1745,8 +1745,8 @@ function makeLily() {
 }
 // Rochers : icosaèdre déformé par du bruit puis « taillé » par des plans aléatoires (facettes nettes),
 // base aplatie et enterrée ; couleurs par facette : mousse sur le dessus, lichen, pied plus sombre.
-function makeRock(shape, mossy, pale = false, snowy = false, red = false) {
-  let g = new THREE.IcosahedronGeometry(1, 4);
+function makeRock(shape, mossy, pale = false, snowy = false, red = false, detail = 4) {
+  let g = new THREE.IcosahedronGeometry(1, detail);
   g.deleteAttribute('normal'); g.deleteAttribute('uv');
   g = mergeVertices(g);
   const pos = g.attributes.position, idx = g.index.array, o = R(0, 100);
@@ -2036,10 +2036,10 @@ const key = (x, z) => gk(Math.floor(x / 4), Math.floor(z / 4));
 function instanced(geo, mat, items, { cast = true, receive = true, depth = null, chunk = CH } = {}) {
   if (!items.length) return;
   if (!ASSETS) { const ix = items[0].x, iz = items[0].z, cs = chaletsAround(ix, iz); if (cs.length) items = items.filter(it => !cs.some(c => (it.x - c.x) ** 2 + (it.z - c.z) ** 2 < 15.2)); const ms = marksAround(ix, iz).filter(m => m.fr > 0); if (ms.length) items = items.filter(it => !ms.some(m => (m.holes && m.holes.some(h => Math.hypot(it.x - h.x, it.z - h.z) < 1.7)) || (m.vil ? Math.hypot(it.x - m.vil.x, it.z - m.vil.z) < m.vil.r + 0.3 || laneDist(m.vil, it.x, it.z) < 0.8 || m.vil.solid.some(([a, b, r]) => Math.hypot(it.x - a, it.z - b) < r) : m.path ? markDist(m, it.x, it.z) < m.fr : (it.x - m.ox) ** 2 + (it.z - m.oz) ** 2 < m.fr * m.fr))); items = items.filter(it => !riverBed(it.x, it.z, 0.2)); if (!items.length) return; }
-  // regroupe par chunk pour profiter du frustum culling
+  // regroupe par case pour profiter du frustum culling (planche d'assets seulement)
   const byChunk = new Map();
   for (const it of items) {
-    const k = `${Math.floor((it.x + HALF) / chunk)},${Math.floor((it.z + HALF) / chunk)}`;
+    const k = ASSETS ? `${Math.floor((it.x + HALF) / chunk)},${Math.floor((it.z + HALF) / chunk)}` : 0;   // monde : un seul lot par tronçon (le tronçon entier est déjà écarté hors champ)
     if (!byChunk.has(k)) byChunk.set(k, []); byChunk.get(k).push(it);
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
@@ -2353,7 +2353,8 @@ function* populateChunk(ch) {
   const addRockTo = (sets, protosR, x, z, s, vi, sink = 0.08) => {
     const pr = protosR[vi], h = height(x, z); if (h < WL - 0.6 || markClear(x, z) < 0.6 || (s > 0.6 && riverBed(x, z, 0.3))) return;
     if (s > 1.1 && pathDist(x, z) < 2.3 + s * pr.foot * 0.75) return;   // un gros rocher (qui bloque) ne mord jamais sur le sentier
-    sets[vi].push({ x, z, y: h + pr.base * s - sink * s, s, ry: R(0, 6.28), rx: R(-0.08, 0.08), rz: R(-0.08, 0.08), c: new THREE.Color(R(.9, 1.06), R(.92, 1.05), R(.9, 1.04)) });
+    let hb = h; if (s > 0.5) { const rr = s * (pr.foot || 0.8) * 0.6; for (let q = 0; q < 6; q++) { const a = q / 6 * 6.283; hb = Math.min(hb, height(x + Math.cos(a) * rr, z + Math.sin(a) * rr)); } }   // pente : il s'appuie sur le point le plus bas
+    sets[vi].push({ x, z, y: Math.max(hb, h - s * 0.5) + pr.base * s - sink * s, s, ry: R(0, 6.28), rx: R(-0.08, 0.08), rz: R(-0.08, 0.08), c: new THREE.Color(R(.9, 1.06), R(.92, 1.05), R(.9, 1.04)) });
     if (s > 1.1 && h > WL - 0.3) addCollider(ch, x, z, s * pr.foot * 0.75);
   };
   const rockSets = P.rocks.map(() => []), redSets = P.red.map(() => []), paleSets = P.pale.map(() => []), mtSets = P.mt.map(() => []), mtSnowSets = P.mtSnow.map(() => []);
@@ -4384,7 +4385,14 @@ const lampMat = patch(new THREE.MeshLambertMaterial({ color: 0xfff4d6, emissive:
 const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff0c4, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
 const fireMat = new THREE.MeshBasicMaterial({ color: 0xff9a3c }), fireMat2 = new THREE.MeshBasicMaterial({ color: 0xffe07a });
 const beacons = [], fires = [], mills = [];
-const stoneAt = (k, shape, mossy, x, y, z, sx, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => { const r = makeRock(shape, mossy); k.put(M.stone, r.geo, x, y + r.base * sy, z, rx, ry, rz, sx, sy, sz); return r; };
+// pierres de décor : quelques modèles par forme et par taille, fabriqués une fois puis réutilisés (avant : un rocher neuf, très détaillé, par pierre)
+const STONE_CACHE = new Map();
+function cachedRock(shape, mossy, big) {
+  const key = shape + (mossy ? 'm' : '') + (big ? 'B' : 's'); let L = STONE_CACHE.get(key); if (!L) STONE_CACHE.set(key, L = []);
+  if (L.length < 5) { const save = rnd; rnd = mulberry32(hash3(L.length, key.length, 4711 + key.charCodeAt(0))); L.push(makeRock(shape, mossy, false, false, false, big ? 3 : 2)); rnd = save; }
+  return L[(rnd() * L.length) | 0];
+}
+const stoneAt = (k, shape, mossy, x, y, z, sx, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => { const r = cachedRock(shape, mossy, Math.max(sx, sy, sz) > 0.9); k.put(M.stone, r.geo, x, y + r.base * sy, z, rx, ry, rz, sx, sy, sz); return r; };
 
 // ── Phare : socle de pierre, tour rayée, galerie, lanterne vitrée, maison du gardien ; faisceau tournant la nuit
 const LH_LOOKS = [['#f2efe6', '#c2463a', '#3a3f45'], ['#f2efe6', '#2f3a44', '#2f3a44'], ['#efe9dc', '#efe9dc', '#3f6b52']];
@@ -7015,14 +7023,38 @@ let _tipM = null, _spM = null;
 function speleoMat() {   // calcaire lisse et un peu humide (pas de texture : elle pixelisait)
   return _spM || (_spM = new THREE.MeshPhongMaterial({ color: 0x9c9282, specular: 0x3a3630, shininess: 28, flatShading: false }));
 }
-function speleo(k, mat, x, y, z, h, dir) {
-  if (!_tipM) _tipM = new THREE.MeshPhongMaterial({ color: 0xe2d8c4, specular: 0x666055, shininess: 40 });
-  const rb = h * 0.2, H = [0.42, 0.33, 0.25]; let yy = y, ox = 0, oz = 0;
-  for (let i = 0; i < 3; i++) {
-    const hh = h * H[i], r0 = rb * (1 - i * 0.3) * (1 + 0.15 * rnd()), r1 = i < 2 ? rb * (1 - (i + 1) * 0.3) * 0.9 : 0.012, cy = yy + dir * hh / 2;
-    k.cyl(i === 2 ? _tipM : mat, dir > 0 ? r0 : r1, dir > 0 ? r1 : r0, hh, x + ox, cy, z + oz, 7, R(-0.06, 0.06), R(0, 6.28), R(-0.06, 0.06));
-    if (i < 2) k.put(mat, new THREE.SphereGeometry(r1 * 1.25, 7, 4).scale(1, 0.55, 1), x + ox, yy + dir * hh, z + oz);   // bourrelet
-    yy += dir * hh * 0.97; ox += R(-0.03, 0.03) * h; oz += R(-0.03, 0.03) * h;
+// Les spéléothèmes sont tirés de quelques modèles préfabriqués (hauteur 1, couleur par sommet : roche puis pointe
+// de calcite claire), dessinés en instances : la grotte se construit vite et coûte peu à l'écran.
+const SPELEO = { protos: null, q: [] };
+function speleoProtos() {
+  if (SPELEO.protos) return SPELEO.protos;
+  const r = mulberry32(7331), Rr = (a, b) => a + (b - a) * r(), rock = new THREE.Color(0x9c9282), tip = new THREE.Color(0xe2d8c4), H = [0.42, 0.33, 0.25];
+  const one = () => {
+    const parts = []; let yy = 0, ox = 0, oz = 0; const rb = 0.2;
+    const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+    for (let i = 0; i < 3; i++) {
+      const hh = H[i], r0 = rb * (1 - i * 0.3) * (1 + 0.15 * r()), r1 = i < 2 ? rb * (1 - (i + 1) * 0.3) * 0.9 : 0.012;
+      const cg = new THREE.CylinderGeometry(r1, r0, hh, 7).rotateY(Rr(0, 6.28)).translate(ox, yy + hh / 2, oz); parts.push(paint(cg.toNonIndexed(), i === 2 ? tip : rock));
+      if (i < 2) parts.push(paint(new THREE.SphereGeometry(r1 * 1.25, 7, 4).scale(1, 0.55, 1).translate(ox, yy + hh, oz).toNonIndexed(), rock));   // bourrelet
+      yy += hh * 0.97; ox += Rr(-0.03, 0.03); oz += Rr(-0.03, 0.03);
+    }
+    for (const p of parts) { p.deleteAttribute('uv'); }
+    return mergeGeometries(parts);
+  };
+  const up = [one(), one(), one(), one(), one()];
+  return SPELEO.protos = { up, down: up.map(g => g.clone().rotateX(Math.PI)), mat: new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x3a3630, shininess: 28 }) };
+}
+function speleo(k, mat, x, y, z, h, dir) {   // (k, mat : gardés pour la compatibilité des appels) — met en file, dessiné par speleoFlush
+  SPELEO.q.push({ x, y, z, h, dir, v: (rnd() * 5) | 0, ry: R(0, 6.28), rx: R(-0.06, 0.06), rz: R(-0.06, 0.06) });
+}
+function speleoFlush(g) {
+  const P = speleoProtos(), Q = SPELEO.q; SPELEO.q = [];
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
+  for (const dir of [1, -1]) for (let v = 0; v < 5; v++) {
+    const L = Q.filter(it => it.dir === dir && it.v === v); if (!L.length) continue;
+    const im = new THREE.InstancedMesh(dir > 0 ? P.up[v] : P.down[v], P.mat, L.length);
+    L.forEach((it, i) => { e.set(it.rx, it.ry, it.rz); q.setFromEuler(e); im.setMatrixAt(i, m4.compose(p.set(it.x, it.y, it.z), q, s.set(it.h, it.h, it.h))); });
+    im.receiveShadow = true; im.computeBoundingSphere(); g.add(im);
   }
 }
 // cristaux : prismes hexagonaux à pointe, groupés en druse autour d'une base commune, facettés et translucides
@@ -7047,6 +7079,7 @@ function crystalCluster(k, mat, x, y, z, ox, oz, size = 1, n = 9) {
 }
 function buildCave(m) {
   const L = caveLayout(m); L.waters = []; L.rare = [];
+
   const g = new THREE.Group(), [bx0, bz0, bx1, bz1] = L.box, S = 0.5;
   const nx = Math.ceil((bx1 - bx0) / S) + 1, nz = Math.ceil((bz1 - bz0) / S) + 1;
   // relief lissé : sol au fond des galeries, pente rocheuse jusqu'au dessus de la roche
@@ -7268,6 +7301,7 @@ function buildCave(m) {
     for (const f of anims) f(dt, T);
     updateStreamLight();
   };
+  speleoFlush(g);
   rnd = save;
   return { g, L };
 }
@@ -8330,7 +8364,7 @@ function renderReflection(lw, lh, t) {
     REFL.rt = new THREE.WebGLRenderTarget(rw, rh, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   }
   // caméra miroir : position, regard et haut symétriques par rapport au plan de l'eau
-  const C = REFL.cam; C.fov = camera.fov; C.aspect = camera.aspect; C.near = camera.near; C.far = camera.far; C.updateProjectionMatrix();
+  const C = REFL.cam; C.fov = camera.fov; C.aspect = camera.aspect; C.near = camera.near; C.far = Math.min(camera.far, 180); C.updateProjectionMatrix();   // au-delà, l'eau ne reflète plus que le ciel
   _rP.copy(camera.position); _rP.y = 2 * WL - _rP.y;
   _rD.set(0, 0, -1).applyQuaternion(camera.quaternion); _rD.y = -_rD.y;
   _rU.set(0, 1, 0).applyQuaternion(camera.quaternion); _rU.y = -_rU.y;
