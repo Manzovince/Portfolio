@@ -3000,9 +3000,12 @@ function drawMinimap(now) {
   if (!TOPO.img || now - miniT < 80) return; miniT = now;
   const S = mini.width, VIEW = 160, k = S / VIEW, D = TOPO.span * k;   // on ne montre que 160 m autour du joueur (zoom ×1,9)
   miniCtx.fillStyle = '#eee6d0'; miniCtx.fillRect(0, 0, S, S);
+  if (CAVE.active) caveMinimap(miniCtx, S);   // sous terre : le plan des galeries déjà parcourues
+  else {
   // la carte défile : le joueur reste au centre
   miniCtx.drawImage(TOPO.img, S / 2 + (TOPO.cx - TOPO.span / 2 - player.position.x) * k, S / 2 + (TOPO.cz - TOPO.span / 2 - player.position.z) * k, D, D);
-  for (const m of markSeen.values()) { const mx = S / 2 + (m.x - player.position.x) * k, mz = S / 2 + (m.z - player.position.z) * k; if (mx > 4 && mz > 4 && mx < S - 4 && mz < S - 4) drawMarkIcon(miniCtx, m.kind, mx, mz, 0.85); }
+  }
+  if (!CAVE.active) for (const m of markSeen.values()) { const mx = S / 2 + (m.x - player.position.x) * k, mz = S / 2 + (m.z - player.position.z) * k; if (mx > 4 && mz > 4 && mx < S - 4 && mz < S - 4) drawMarkIcon(miniCtx, m.kind, mx, mz, 0.85); }
   miniCtx.save(); miniCtx.translate(S / 2, S / 2); miniCtx.rotate(-camYaw);
   miniCtx.fillStyle = 'rgba(184,64,44,.18)'; miniCtx.beginPath(); miniCtx.moveTo(0, 0); miniCtx.lineTo(-16, -30); miniCtx.lineTo(16, -30); miniCtx.closePath(); miniCtx.fill();
   miniCtx.restore();
@@ -3012,7 +3015,7 @@ function drawMinimap(now) {
   miniCtx.fillStyle = 'rgba(70,50,30,.8)'; miniCtx.font = 'bold 10px ui-rounded, system-ui'; miniCtx.fillText('N', S - 14, 14);
   const ppx = player.position.x, ppz = player.position.z, psd = seaDist(ppx, ppz), pik = isletK(ppx, ppz, psd);
   const place = pik > 0.72 && height(ppx, ppz) > WL - 0.3 ? 'Îlot' : height(ppx, ppz) < WL - 0.2 && reefK(ppx, ppz, psd, pik) > 0.3 ? 'Récif corallien' : null;
-  const nm = nearMark(player.position.x, player.position.z), b = act ? 'a' + act.kind : nm ? 'm' + nm.id : place ? 'p' + place : nearRiver(player.position.x, player.position.z, 4) ? -2 : biomeArgmax(player.position.x, player.position.z);
+  const nm = CAVE.active ? CAVE.m : nearMark(player.position.x, player.position.z), b = act ? 'a' + act.kind : nm ? 'm' + nm.id : place ? 'p' + place : nearRiver(player.position.x, player.position.z, 4) ? -2 : biomeArgmax(player.position.x, player.position.z);
   if (b !== lastBiome) {
     lastBiome = b; const el = document.getElementById('biome');
     el.textContent = act ? ACTS[act.kind] : nm ? nm.name : place ? place : b === -2 ? 'Rivière' : BIOMES[b].name; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
@@ -6792,62 +6795,75 @@ function caveLayout(m) {
   if (m.cv) return m.cv;
   const r = mulberry32(hash3(Math.round(m.x * 7), Math.round(m.z * 7), 4242 + worldSeed)), Rr = (a, b) => a + (b - a) * r();
   const ex = m.x, ez = m.z, ix = Math.sin(m.ry), iz = Math.cos(m.ry);   // vers l'intérieur : +z local
-  const n0 = { x: ex + ix * 3.2, z: ez + iz * 3.2, r: 2.4, hx: ix, hz: iz, deg: 0 }, nodes = [n0], edges = [];
-  const N = 13 + (r() * 7 | 0);
+  const n0 = { x: ex + ix * 3.6, z: ez + iz * 3.6, r: 2.8, e: 1.2, ang: m.ry, hx: ix, hz: iz, deg: 0 }, nodes = [n0], edges = [];
+  const N = 24 + (r() * 11 | 0);
   for (let i = 0, tries = 0; nodes.length < N && tries < N * 8; tries++) {
     const pool = nodes.filter(n => n.deg < 3), par = r() < 0.55 ? nodes[nodes.length - 1] : pool[(r() * pool.length) | 0] || n0;
     const a = Rr(-1.35, 1.35), c = Math.cos(a), s = Math.sin(a), hx = par.hx * c - par.hz * s, hz = par.hx * s + par.hz * c;
-    const big = r() < 0.32, nr = big ? Rr(3.6, 6.4) : Rr(1.5, 2.5), len = Rr(7, 12) + nr * 0.6;
+    const big = r() < 0.36, nr = big ? Rr(5, 10.5) : Rr(1.8, 3.2), len = Rr(9, 16) + nr * 0.75;
     const x = par.x + hx * len, z = par.z + hz * len;
-    if (Math.hypot(x - ex, z - ez) > 62 || Math.hypot(x - ex, z - ez) < 4) continue;
-    if (nodes.some(n => n !== par && Math.hypot(n.x - x, n.z - z) < n.r + nr + 2.5)) continue;
-    const n = { x, z, r: nr, hx, hz, deg: 1 }; par.deg++; nodes.push(n); edges.push({ a: par, b: n, w: Rr(1.05, 1.5) }); i++;
+    if (Math.hypot(x - ex, z - ez) > 115 || Math.hypot(x - ex, z - ez) < 5) continue;
+    if (nodes.some(n => n !== par && Math.hypot(n.x - x, n.z - z) < (n.r * (n.e || 1) + nr * 1.4) + 3)) continue;
+    const n = { x, z, r: nr, e: big ? Rr(1.1, 1.8) : Rr(1, 1.4), ang: Rr(0, 3.14), hx, hz, deg: 1 }; par.deg++; nodes.push(n); edges.push({ a: par, b: n, w: Rr(1.3, 2.3) }); i++;
   }
   for (let i = 1; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {   // quelques boucles
     const A = nodes[i], B = nodes[j], d = Math.hypot(A.x - B.x, A.z - B.z);
-    if (d < 13 && r() < 0.28 && !edges.some(e => (e.a === A && e.b === B) || (e.a === B && e.b === A))) { edges.push({ a: A, b: B, w: Rr(1.0, 1.3) }); A.deg++; B.deg++; }
+    if (d < A.r + B.r + 14 && r() < 0.25 && !edges.some(e => (e.a === A && e.b === B) || (e.a === B && e.b === A))) { edges.push({ a: A, b: B, w: Rr(1.2, 1.9) }); A.deg++; B.deg++; }
   }
   // galeries sinueuses : chaque arête devient une petite polyligne qui serpente
-  const segs = [{ ax: ex - ix * 0.6, az: ez - iz * 0.6, bx: n0.x, bz: n0.z, w: 1.4 }];
+  const segs = [{ ax: ex - ix * 0.6, az: ez - iz * 0.6, bx: n0.x, bz: n0.z, w: 1.6 }];
   for (const e of edges) {
     const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, L = Math.hypot(dx, dz), px = -dz / L, pz = dx / L, o = r() * 100;
     let qx = e.a.x, qz = e.a.z;
-    for (let k = 1; k <= 5; k++) {
-      const t = k / 5, wob = k < 5 ? noise(o + t * 2.3, 7) * Math.min(2.4, L * 0.16) : 0, x = e.a.x + dx * t + px * wob, z = e.a.z + dz * t + pz * wob;
-      segs.push({ ax: qx, az: qz, bx: x, bz: z, w: e.w * (0.92 + 0.2 * noise(o + t * 3.1, 2)) }); qx = x; qz = z;
+    const K = Math.max(5, Math.round(L / 3.5));
+    for (let k = 1; k <= K; k++) {
+      const t = k / K, wob = k < K ? noise(o + t * 2.3, 7) * Math.min(4, L * 0.17) : 0, x = e.a.x + dx * t + px * wob, z = e.a.z + dz * t + pz * wob;
+      segs.push({ ax: qx, az: qz, bx: x, bz: z, w: e.w * (0.8 + 0.45 * (0.5 + 0.5 * noise(o + t * 4.1, 2))) });   // étranglements et élargissements qx = x; qz = z;
     }
   }
   let far = nodes[1] || n0, fd = 0; for (const n of nodes) { const d = Math.hypot(n.x - ex, n.z - ez); if (d > fd && n.r > 2.5) { fd = d; far = n; } }
   const big = nodes.slice(1).filter(n => n !== far && n.r > 3).sort((a, b) => b.r - a.r);
-  const L = { ex, ez, ix, iz, nodes, edges, segs, far, pool: big[0] || null, crystals: [far, big[1] || big[0]].filter(Boolean), r, Rr };
+  const L = { ex, ez, ix, iz, nodes, edges, segs, far, pool: big[0] || null, poolR: big[0] ? Math.min(big[0].r * 0.5, 4.5) : 0, crystals: [far, big[1] || big[0]].filter(Boolean), r, Rr };
+  // emprise et index spatial (cases de 6 m) : seules les salles et galeries proches sont testées
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const n of nodes) { const R0 = n.r * (n.e || 1) * 1.35; x0 = Math.min(x0, n.x - R0); x1 = Math.max(x1, n.x + R0); z0 = Math.min(z0, n.z - R0); z1 = Math.max(z1, n.z + R0); }
+  for (const s of segs) { x0 = Math.min(x0, s.ax - 4, s.bx - 4); x1 = Math.max(x1, s.ax + 4, s.bx + 4); z0 = Math.min(z0, s.az - 4, s.bz - 4); z1 = Math.max(z1, s.az + 4, s.bz + 4); }
+  L.box = [x0 - 3, z0 - 3, x1 + 3, z1 + 3];
+  const CS = 6, GX = Math.ceil((L.box[2] - L.box[0]) / CS) + 1, GZ = Math.ceil((L.box[3] - L.box[1]) / CS) + 1, bins = Array.from({ length: GX * GZ }, () => []);
+  const binAdd = (o, ax, az, bx, bz) => { for (let j = Math.max(0, Math.floor((az - L.box[1]) / CS)); j <= Math.min(GZ - 1, Math.floor((bz - L.box[1]) / CS)); j++) for (let i = Math.max(0, Math.floor((ax - L.box[0]) / CS)); i <= Math.min(GX - 1, Math.floor((bx - L.box[0]) / CS)); i++) bins[j * GX + i].push(o); };
+  for (const n of nodes) { const R0 = n.r * (n.e || 1) * 1.35 + 5; binAdd(n, n.x - R0, n.z - R0, n.x + R0, n.z + R0); n.c = Math.cos(n.ang || 0); n.s = Math.sin(n.ang || 0); n.e = n.e || 1; }
+  for (const s of segs) { s.seg = 1; binAdd(s, Math.min(s.ax, s.bx) - s.w - 5, Math.min(s.az, s.bz) - s.w - 5, Math.max(s.ax, s.bx) + s.w + 5, Math.max(s.az, s.bz) + s.w + 5); }
   L.sdf = (x, z) => {
-    let d = 1e9;
-    for (const n of nodes) d = Math.min(d, Math.hypot(x - n.x, z - n.z) - n.r * (1 + 0.22 * noise(x * 0.23 + n.x, z * 0.23)));
-    for (const s of segs) d = Math.min(d, segDist(x, z, s.ax, s.az, s.bx, s.bz) - s.w);
-    return d + noise(x * 0.4 + 7, z * 0.4) * 0.2;
+    const i = Math.floor((x - L.box[0]) / CS), j = Math.floor((z - L.box[1]) / CS);
+    if (i < 0 || j < 0 || i >= GX || j >= GZ) return 9;
+    const list = bins[j * GX + i]; if (!list.length) return 9;
+    let d = 9;
+    for (const o of list) {
+      if (o.seg) d = Math.min(d, segDist(x, z, o.ax, o.az, o.bx, o.bz) - o.w);
+      else { const dx = x - o.x, dz = z - o.z, lx = (dx * o.c + dz * o.s) / o.e, lz = -dx * o.s + dz * o.c;   // salle elliptique, bords irréguliers
+        d = Math.min(d, (Math.hypot(lx, lz) - o.r * (1 + 0.2 * noise(x * 0.17 + o.x, z * 0.17) + 0.08 * noise(x * 0.6, z * 0.6 + o.z))) * Math.min(1, o.e * 0.85)); }
+    }
+    return d + noise(x * 0.4 + 7, z * 0.4) * 0.22 + noise(x * 1.1, z * 1.1 - 4) * 0.08;   // parois festonnées
   };
   // sorties : des culs-de-sac proches de la surface, là où le dehors s'y prête (terre ferme, pente douce)
   L.holes = [];
   // d'abord les culs-de-sac, puis les petites salles ; la plus lointaine d'abord
   const cand = nodes.slice(1).sort((a, b) => (a.deg === 1 ? 0 : 1) - (b.deg === 1 ? 0 : 1) || (a.r > 3) - (b.r > 3) || Math.hypot(b.x - ex, b.z - ez) - Math.hypot(a.x - ex, a.z - ez));
   if (!m.noHoles) for (const n of cand) {
-    if (L.holes.length >= 2) break;
-    const dm = Math.hypot(n.x - ex, n.z - ez); if (dm < 14 || dm > 44) continue;
+    if (L.holes.length >= 3) break;
+    const dm = Math.hypot(n.x - ex, n.z - ez); if (dm < 16 || dm > 95) continue;
     const h = hR(n.x, n.z), rg = ring(n.x, n.z, 2.2, 8);
-    if (h < WL + 0.8 || rg.mx - rg.mn > 2.6 || nearRiver(n.x, n.z, 4) || pathDist(n.x, n.z) < 2 || L.holes.some(q => Math.hypot(q.x - n.x, q.z - n.z) < 12)) continue;
+    if (h < WL + 0.8 || rg.mx - rg.mn > 2.6 || nearRiver(n.x, n.z, 4) || pathDist(n.x, n.z) < 2 || L.holes.some(q => Math.hypot(q.x - n.x, q.z - n.z) < 20)) continue;
     L.holes.push({ x: n.x, z: n.z, dx: n.hx, dz: n.hz, y: rg.avg, node: n }); n.hole = true;
   }
   L.floor = (x, z) => {
-    let y = CAVE.Y0 - Math.hypot(x - ex, z - ez) * 0.055 + fbm(x * 0.15 + 3, z * 0.15, 2) * 0.3;
-    if (L.pool) { const d = Math.hypot(x - L.pool.x, z - L.pool.z), pr = L.pool.r * 0.55; y -= smooth(pr + 0.6, pr * 0.4, d) * 0.9; }
-    for (const h of L.holes) y += smooth(4.5, 0.5, Math.hypot(x - h.x, z - h.z)) * 1.4;   // la galerie remonte vers l'aven
+    let y = CAVE.Y0 - Math.hypot(x - ex, z - ez) * 0.04 + fbm(x * 0.045 + 3, z * 0.045, 3) * 2.6 + fbm(x * 0.16 + 3, z * 0.16, 2) * 0.35;   // grandes ondulations : niveaux, rampes
+    const sd = L.sdf(x, z); y += smooth(-3, 0.2, sd) * 0.7;   // éboulis au pied des parois
+    if (L.pool) { const d = Math.hypot(x - L.pool.x, z - L.pool.z), pr = L.poolR; y -= smooth(pr + 0.6, pr * 0.4, d) * 0.9; }
+    for (const h of L.holes) y += smooth(5.5, 0.5, Math.hypot(x - h.x, z - h.z)) * 1.6;   // la galerie remonte vers l'aven
     return y;
   };
-  L.wallH = (x, z) => 2.7 + noise(x * 0.35, z * 0.35 + 11) * 0.9;
-  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
-  for (const n of nodes) { x0 = Math.min(x0, n.x - n.r * 1.3); x1 = Math.max(x1, n.x + n.r * 1.3); z0 = Math.min(z0, n.z - n.r * 1.3); z1 = Math.max(z1, n.z + n.r * 1.3); }
-  for (const s of segs) { x0 = Math.min(x0, s.ax - 3, s.bx - 3); x1 = Math.max(x1, s.ax + 3, s.bx + 3); z0 = Math.min(z0, s.az - 3, s.bz - 3); z1 = Math.max(z1, s.az + 3, s.bz + 3); }
-  L.box = [x0 - 3, z0 - 3, x1 + 3, z1 + 3];
+  L.wallH = (x, z) => { const b = noise(x * 0.3, z * 0.3 + 11) * 1.1; let h = 3 + b; for (const n of nodes) if (n.r > 4) h = Math.max(h, 3 + b + (n.r - 3) * 0.75 * smooth(n.r * n.e * 1.9, n.r * 0.6, Math.hypot(x - n.x, z - n.z))); return h; };   // les grandes salles ont des parois plus hautes
   // points de passage vers le dehors : la bouche, puis chaque aven
   L.exits = [{ x: ex + ix * 0.5, z: ez + iz * 0.5, out: { x: ex - ix * 2.6, z: ez - iz * 2.6, dx: -ix, dz: -iz }, hole: -1 }];
   L.holes.forEach((h, i) => L.exits.push({ x: h.x, z: h.z, out: { x: h.x + h.dx * 2.2, z: h.z + h.dz * 2.2, dx: h.dx, dz: h.dz }, hole: i }));
@@ -6919,6 +6935,26 @@ function speleo(k, mat, x, y, z, h, dir) {
     yy += dir * hh * 0.97; ox += R(-0.03, 0.03) * h; oz += R(-0.03, 0.03) * h;
   }
 }
+// cristaux : prismes hexagonaux à pointe, groupés en druse autour d'une base commune, facettés et translucides
+const _crysMats = {};
+function crystalMat(kind) {
+  if (_crysMats[kind]) return _crysMats[kind];
+  const q = kind === 'amethyst';
+  return _crysMats[kind] = new THREE.MeshPhongMaterial({ color: q ? 0x9b6fd6 : 0xd6eef6, emissive: q ? 0x3a1a6a : 0x2a6a88, emissiveIntensity: 0.55, specular: 0xffffff, shininess: 120, flatShading: true, transparent: true, opacity: 0.82 });
+}
+const _cUp = new THREE.Vector3(0, 1, 0), _cDir = new THREE.Vector3(), _cQ = new THREE.Quaternion();
+function crystalCluster(k, mat, x, y, z, ox, oz, size = 1, n = 9) {
+  for (let i = 0; i < n; i++) {
+    const big = i < 2, l = size * (big ? R(0.6, 1) : R(0.15, 0.55)), r = l * R(0.07, 0.11);
+    _cDir.set(ox * 0.55 + R(-0.6, 0.6), 1, oz * 0.55 + R(-0.6, 0.6)).normalize();   // en éventail, penchés vers la salle
+    const body = new THREE.CylinderGeometry(r, r * 1.05, l * 0.78, 6).translate(0, l * 0.39, 0);
+    const tip = new THREE.ConeGeometry(r, l * 0.22, 6).translate(0, l * 0.89, 0);
+    const geo = mergeGeometries([body.toNonIndexed(), tip.toNonIndexed()]); geo.rotateY(R(0, 1.05));
+    geo.applyQuaternion(_cQ.setFromUnitVectors(_cUp, _cDir));
+    k.put(mat, geo, x + R(-0.12, 0.12) * size, y, z + R(-0.12, 0.12) * size);
+  }
+  stoneAt(k, 'round', false, x, y - 0.12 * size, z, 0.35 * size, 0.18 * size, 0.35 * size, 0, R(0, 6.28));   // la gangue de roche
+}
 function buildCave(m) {
   const L = caveLayout(m); L.waters = []; L.rare = [];
   const g = new THREE.Group(), [bx0, bz0, bx1, bz1] = L.box, S = 0.5;
@@ -6940,7 +6976,6 @@ function buildCave(m) {
       c3.lerp(cC, flow * 0.7);
     } else c3.copy(cT);
     if (wk < 0.96) { const dd = L.dayD(x, z); c3.lerp(wk < 0.08 ? cM : cM2, smooth(4.5, 0.8, dd) * (0.55 + 0.3 * noise(x * 1.7, z * 1.7))); }   // mousse là où le jour tombe
-    if (wk < 0.08) c3.multiplyScalar(0.82 + 0.18 * smooth(-0.3, 0.4, noise(x * 0.45 + 7, z * 0.45 - 3)));   // flaques sombres et humides
     col[q * 3] = c3.r; col[q * 3 + 1] = c3.g; col[q * 3 + 2] = c3.b;
   }
   const idx = [];
@@ -6955,31 +6990,28 @@ function buildCave(m) {
   const k = Kit(), save = rnd; rnd = mulberry32(hash3(Math.round(m.x * 7), Math.round(m.z * 7), 777 + worldSeed));   // même décor à chaque visite
   const glow = (hex, i = 1.6) => new THREE.MeshLambertMaterial({ color: hex, emissive: hex, emissiveIntensity: i });
   const inside = (n, f, lim = -0.8) => { for (let t = 0; t < 24; t++) { const a = R(0, 6.28), d = R(0, n.r * f), x = n.x + Math.cos(a) * d, z = n.z + Math.sin(a) * d; if (L.sdf(x, z) < lim) return [x, z]; } return null; };
-  const byWall = n => { for (let t = 0; t < 30; t++) { const a = R(0, 6.28), d = R(n.r * 0.5, n.r * 1.25), x = n.x + Math.cos(a) * d, z = n.z + Math.sin(a) * d, s = L.sdf(x, z); if (s < -0.15 && s > -0.75) return [x, z]; } return null; };
+  const byWall = n => { for (let t = 0; t < 30; t++) { const a = R(0, 6.28), d = R(n.r * 0.5, n.r * (n.e || 1) * 1.35), x = n.x + Math.cos(a) * d, z = n.z + Math.sin(a) * d, s = L.sdf(x, z); if (s < -0.15 && s > -0.75) return [x, z]; } return null; };
   const pillar = speleoMat();
   for (const n of L.nodes.slice(1)) {
     const isPool = L.pool === n;
-    if (n.r > 3 && !isPool) for (let q = 0; q < 1 + (rnd() * 2 | 0); q++) {   // colonnes : stalagmite et stalactite soudées
-      const p = inside(n, 0.7, -1.4); if (!p) continue; const y0 = L.floor(p[0], p[1]), H = L.wallH(p[0], p[1]) + 0.3, rr = R(0.22, 0.4);
-      k.cyl(pillar, rr * 1.8, rr * 0.75, H * 0.5, p[0], y0 + H * 0.25, p[1], 8); k.cyl(pillar, rr * 0.75, rr * 1.7, H * 0.5, p[0], y0 + H * 0.75, p[1], 8);
-    }
-    for (let q = 0; q < 3 + (rnd() * 5 | 0); q++) { const p = inside(n, 0.85); if (!p || (isPool && Math.hypot(p[0] - n.x, p[1] - n.z) < n.r * 0.75)) continue; const h = R(0.4, 1.7), y = L.floor(p[0], p[1]) - 0.05; speleo(k, pillar, p[0], y, p[1], h, 1);   // stalagmite, entourée de petites sœurs
+    for (let q = 0; q < 2 + (rnd() * 3 | 0) + Math.round(n.r * n.e * 0.9); q++) { const p = inside(n, 0.85 * n.e); if (!p || (isPool && Math.hypot(p[0] - n.x, p[1] - n.z) < n.r * 0.75)) continue; const h = R(0.4, 1.7), y = L.floor(p[0], p[1]) - 0.05; speleo(k, pillar, p[0], y, p[1], h, 1);   // stalagmite, entourée de petites sœurs
       for (let e = 0; e < (rnd() * 4 | 0); e++) { const a = R(0, 6.28), d = R(0.25, 0.6), x = p[0] + Math.cos(a) * d, z = p[1] + Math.sin(a) * d; if (L.sdf(x, z) < -0.4) speleo(k, pillar, x, L.floor(x, z) - 0.04, z, h * R(0.25, 0.55), 1); } }
-    for (let q = 0; q < 7; q++) { const p = byWall(n); if (!p) continue; const s = R(0.18, 0.55); stoneAt(k, rnd() < 0.5 ? 'round' : 'slab', rnd() < 0.3, p[0], L.floor(p[0], p[1]) - s * 0.3, p[1], s, s * 0.65, s, R(-0.3, 0.3), R(0, 6.28), R(-0.3, 0.3)); }
+    for (let q = 0; q < 5 + Math.round(n.r * n.e * 1.4); q++) { const p = byWall(n); if (!p) continue; const s = R(0.18, 0.55); stoneAt(k, rnd() < 0.5 ? 'round' : 'slab', rnd() < 0.3, p[0], L.floor(p[0], p[1]) - s * 0.3, p[1], s, s * 0.65, s, R(-0.3, 0.3), R(0, 6.28), R(-0.3, 0.3)); }
   }
   for (const s of L.segs) if (rnd() < 0.35) { const t = R(0.2, 0.8), x = lerp(s.ax, s.bx, t), z = lerp(s.az, s.bz, t), q = R(0.12, 0.3); if (L.sdf(x, z) < -0.3) stoneAt(k, 'round', false, x + R(-0.4, 0.4), L.floor(x, z) - q * 0.3, z + R(-0.4, 0.4), q, q * 0.6, q, 0, R(0, 6.28)); }   // éboulis dans les galeries
   const lights = [];
-  const crysM = [glow('#6fd8ff', 2.2), glow('#c48cff', 2.2)];
+  const crysM = [crystalMat('quartz'), crystalMat('amethyst')];
   L.crystals.forEach((n, ci) => {
     for (let q = 0; q < 5; q++) { const p = byWall(n) || inside(n, 0.8); if (!p) continue;
-      for (let e = 0; e < 4; e++) { const h = R(0.35, 1.1), geoC = new THREE.OctahedronGeometry(1, 0); geoC.scale(0.16, h, 0.16); k.put(crysM[ci % 2], geoC, p[0] + R(-0.3, 0.3), L.floor(p[0], p[1]) + h * 0.6, p[1] + R(-0.3, 0.3), R(-0.4, 0.4), R(0, 6.28), R(-0.4, 0.4)); } }
+      const dx = n.x - p[0], dz = n.z - p[1], dl = Math.hypot(dx, dz) || 1;   // les cristaux poussent en s'écartant de la paroi
+      crystalCluster(k, crysM[ci % 2], p[0], L.floor(p[0], p[1]) - 0.05, p[1], dx / dl, dz / dl, R(0.7, 1.3)); }
     const lt = new THREE.PointLight(ci % 2 ? 0xb07cff : 0x5cc8ff, 14, n.r * 2.6, 1.4); lt.position.set(n.x, L.floor(n.x, n.z) + 1.6, n.z); lt.userData.base = 14; g.add(lt); lights.push(lt);
   });
   const mush = glow('#7dffb0', 1.8);
   for (const n of L.nodes) for (let q = 0; q < (n.r > 3 ? 4 : 1); q++) { const p = byWall(n); if (!p) continue; for (let e = 0; e < 3; e++) { const x = p[0] + R(-0.25, 0.25), z = p[1] + R(-0.25, 0.25), y = L.floor(x, z); k.cyl(M.rock, 0.015, 0.015, 0.1, x, y + 0.05, z, 4); k.put(mush, new THREE.SphereGeometry(0.06, 6, 3, 0, 6.28, 0, 1.6), x, y + 0.1, z); } }
   k.build(g, false);
   if (L.pool) {   // vasque : nappe d'eau calme
-    const n = L.pool, pr = n.r * 0.55, P = []; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; P.push([n.x + Math.cos(a) * pr, n.z + Math.sin(a) * pr]); }
+    const n = L.pool, pr = L.poolR, P = []; for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; P.push([n.x + Math.cos(a) * pr, n.z + Math.sin(a) * pr]); }
     g.add(caveWater(P, n.x, n.z, L.floor(n.x + pr, n.z) - 0.12, pr, L));
     const lt = new THREE.PointLight(0x4fb0c8, 8, pr * 3, 1.4); lt.position.set(n.x, L.floor(n.x, n.z) + 2.4, n.z); g.add(lt); lights.push(lt);
   }
@@ -7054,8 +7086,8 @@ function buildCave(m) {
         const fx = x + Math.cos(ang + 1.57) * 1.4, fz = z + Math.sin(ang + 1.57) * 1.4; kr.cyl(boneD, 0.1, 0.09, 1.4, fx, at(fx, fz) + 0.1, fz, 7, Math.PI / 2, -ang + 0.6, 0);
         for (const sg of [-0.7, 0.7]) kr.put(boneD, new THREE.SphereGeometry(0.17, 6, 5), fx + Math.cos(ang - 0.6 + 1.57) * sg * 0 + Math.sin(-ang + 0.6) * sg, at(fx, fz) + 0.12, fz + Math.cos(-ang + 0.6) * sg);
         return [x, z]; } },
-      { p: 0.22, name: 'Géode géante', glow: 0xb070ff, f: n => { const w = wallSpot(n); if (!w) return null; const am = new THREE.MeshLambertMaterial({ color: '#b98cff', emissive: '#7a3cff', emissiveIntensity: 1.4 });
-        for (let i = 0; i < 16; i++) { const h = R(0.5, 1.8), gc = new THREE.OctahedronGeometry(1, 0); gc.scale(0.22, h, 0.22); const x = w.x - Math.cos(w.a) * R(0.1, 0.9) + R(-0.6, 0.6), z = w.z - Math.sin(w.a) * R(0.1, 0.9) + R(-0.6, 0.6); kr.put(am, gc, x, at(x, z) + h * 0.5, z, R(-0.5, 0.5), R(0, 6.28), R(-0.5, 0.5)); }
+      { p: 0.22, name: 'Géode géante', glow: 0xb070ff, f: n => { const w = wallSpot(n); if (!w) return null; const am = crystalMat('amethyst');
+        for (let i = 0; i < 4; i++) { const x = w.x - Math.cos(w.a) * R(0.2, 1) + R(-0.6, 0.6), z = w.z - Math.sin(w.a) * R(0.2, 1) + R(-0.6, 0.6); crystalCluster(kr, am, x, at(x, z) - 0.05, z, -Math.cos(w.a), -Math.sin(w.a), R(1.6, 2.4), 14); }
         return [w.x - Math.cos(w.a) * 0.6, w.z - Math.sin(w.a) * 0.6]; } },
       { p: 0.15, name: 'Filon d’or', glow: 0xffc040, f: n => { const w = wallSpot(n); if (!w) return null; const au = new THREE.MeshLambertMaterial({ color: '#ffd35a', emissive: '#c88a10', emissiveIntensity: 1.2 });
         for (let i = 0; i < 14; i++) { const t = i / 13 - 0.5, x = w.x + Math.cos(w.a + 1.57) * t * 1.8 - Math.cos(w.a) * 0.05, z = w.z + Math.sin(w.a + 1.57) * t * 1.8 - Math.sin(w.a) * 0.05; kr.box(au, R(0.08, 0.2), R(0.05, 0.12), R(0.08, 0.2), x, w.y - 0.6 + t * 0.7 + R(-0.1, 0.1), z, R(0, 3), R(0, 3), R(0, 3)); }
@@ -7077,15 +7109,6 @@ function buildCave(m) {
       if (T.glow) { const lt = new THREE.PointLight(T.glow, 8, 7, 1.5); lt.position.set(p[0], at(p[0], p[1]) + 1.2, p[1]); lt.userData.base = 8; g.add(lt); lights.push(lt); } }
     if (!L.rare.length && free[0]) { const p = RARE[0].f(free[0]); if (p) L.rare.push({ x: p[0], z: p[1], name: RARE[0].name }); }   // au moins une trouvaille
     kr.build(g, false); }
-  // gours : petites vasques en terrasses, bordées de calcite, dans les galeries
-  { const calc = cMat('calciteRim', '#d6ccb4'), kk = Kit(); let ng = 0;
-    for (const sgm of L.segs) { if (ng > 9 || rnd() > 0.22) continue; const t = R(0.25, 0.75), x = lerp(sgm.ax, sgm.bx, t), z = lerp(sgm.az, sgm.bz, t);
-      if (L.sdf(x, z) > -0.7 || L.dayD(x, z) < 3) continue; ng++;
-      for (let q = 0; q < 2 + (rnd() * 2 | 0); q++) { const r0 = R(0.35, 0.6), px = x + R(-0.5, 0.5), pz = z + R(-0.5, 0.5), y = L.floor(px, pz);
-        kk.cyl(calc, r0 + 0.08, r0 + 0.14, 0.12, px, y + 0.02, pz, 14);
-        const P = []; for (let a = 0; a < 14; a++) { const an = a / 14 * 6.283; P.push([px + Math.cos(an) * r0, pz + Math.sin(an) * r0 * R(0.85, 1)]); }
-        g.add(caveWater(P, px, pz, y + 0.085, r0, L)); } }
-    kk.build(g, false); }
   // la lumière du jour à chaque sortie : c'est par là qu'on ressort
   const beamT = shaftTex(), motes = [], moss = cMat('caveMoss', '#5f7d3a'), root = cMat('root', '#4a3626'), rope = cMat('rope', '#b49a6a'), kd = Kit();
   for (const e of L.exits) {
@@ -7233,9 +7256,35 @@ function updateCave(dt) {
   }
   if (ask) caveAsk('↓ Descendre dans l’aven', () => enterCave(ask[0], ask[1])); else if (CAVE.askFn) caveAsk(null);
 }
+// plan de la grotte sur la minicarte : les galeries se dévoilent au fil des pas (mémorisé pour la session)
+function caveMinimap(cx, S) {
+  const L = CAVE.L, VIEW = 56, k = S / VIEW, px = player.position.x, pz = player.position.z;
+  if (!L.map) {   // grille d'1 m : 2 = sol, 1 = bord de paroi, 0 = roche
+    const [x0, z0, x1, z1] = L.box, W = Math.ceil(x1 - x0), H = Math.ceil(z1 - z0), mask = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const d = L.sdf(x0 + i + 0.5, z0 + j + 0.5); mask[j * W + i] = d < -0.2 ? 2 : d < 0.9 ? 1 : 0; }
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c2 = cv.getContext('2d');
+    L.map = { x0, z0, W, H, mask, seen: new Uint8Array(W * H), cv, c2, img: c2.createImageData(W, H) };
+  }
+  const Mp = L.map, R0 = 7; let dirty = false;
+  const ci = Math.floor(px - Mp.x0), cj = Math.floor(pz - Mp.z0);
+  for (let j = cj - R0; j <= cj + R0; j++) for (let i = ci - R0; i <= ci + R0; i++) {
+    if (i < 0 || j < 0 || i >= Mp.W || j >= Mp.H || (i - ci) ** 2 + (j - cj) ** 2 > R0 * R0) continue;
+    const q = j * Mp.W + i; if (Mp.seen[q] || !Mp.mask[q]) continue; Mp.seen[q] = 1; dirty = true;
+    const fl = Mp.mask[q] === 2, o = q * 4; Mp.img.data[o] = fl ? 206 : 120; Mp.img.data[o + 1] = fl ? 190 : 100; Mp.img.data[o + 2] = fl ? 160 : 78; Mp.img.data[o + 3] = 255;
+  }
+  if (dirty) Mp.c2.putImageData(Mp.img, 0, 0);
+  cx.fillStyle = '#211d19'; cx.fillRect(0, 0, S, S);
+  cx.imageSmoothingEnabled = true; cx.drawImage(Mp.cv, S / 2 + (Mp.x0 - px) * k, S / 2 + (Mp.z0 - pz) * k, Mp.W * k, Mp.H * k);
+  const seenAt = (x, z) => { const i = Math.floor(x - Mp.x0), j = Math.floor(z - Mp.z0); return i >= 0 && j >= 0 && i < Mp.W && j < Mp.H && Mp.seen[j * Mp.W + i]; };
+  const dot = (x, z, col, r) => { const mx = S / 2 + (x - px) * k, mz = S / 2 + (z - pz) * k; if (mx < 3 || mz < 3 || mx > S - 3 || mz > S - 3) return; cx.fillStyle = col; cx.beginPath(); cx.arc(mx, mz, r, 0, 7); cx.fill(); };
+  for (const e of L.exits) if (seenAt(e.x, e.z)) { dot(e.x, e.z, 'rgba(255,226,150,.35)', 7); dot(e.x, e.z, '#ffe08a', 3.2); }   // sorties : la lumière du jour
+  if (L.pool && seenAt(L.pool.x, L.pool.z)) dot(L.pool.x, L.pool.z, '#3f8fa8', L.poolR * k);
+  for (const q of L.rare || []) if (q.seen) { const mx = S / 2 + (q.x - px) * k, mz = S / 2 + (q.z - pz) * k; cx.fillStyle = '#f2c14e'; cx.font = 'bold 11px system-ui'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('✦', mx, mz); }
+  cx.textAlign = 'start'; cx.textBaseline = 'alphabetic';
+}
 // éclairage souterrain : on remplace le ciel et le soleil du moment
 function caveLook(p) {
-  return { ...p, sunInt: 0.02, sunCol: '#404858', sky: '#56627a', gnd: '#2a2420', hemiInt: 5, fog: '#05070a', fogD: 0.022, lantern: 9, rays: 0, bloom: Math.max(p.bloom || 0, 0.6),
+  return { ...p, sunInt: 0.02, sunCol: '#404858', sky: '#56627a', gnd: '#2a2420', hemiInt: 5, fog: '#05070a', fogD: 0.013, lantern: 9, rays: 0, bloom: Math.max(p.bloom || 0, 0.6),
     motes: { amount: 0.12, color: '#bfe8ff', size: 1, kind: 'dust' }, cloud: 0, exposure: Math.max(1.1, (p.exposure || 1) * 1.3) };
 }
 // débogage : toutes les sorties sont-elles reliées à pied ? (parcours en largeur sur une grille de 0,5 m)
@@ -8535,7 +8584,15 @@ const STEPV = { v: 0.5 };   // curseur « Pas » (SND est déclaré plus loin : 
 try { const v = localStorage.getItem('lisiere.vStep'); if (v !== null) STEPV.v = +v; } catch (e) {}
 function stepBus() {
   if (!SND.ctx) return null;
-  if (!SND.sbus) { SND.sbus = SND.ctx.createGain(); SND.sbus.gain.value = STEPV.v * STEP_K; SND.sbus.connect(SND.master); }
+  if (!SND.sbus) {
+    const ctx = SND.ctx; SND.sbus = ctx.createGain(); SND.sbus.gain.value = STEPV.v * STEP_K; SND.sbus.connect(SND.master);
+    // écho sous terre : une réverbération de salle et deux rebonds qui s'éteignent, coupés hors des grottes
+    const send = SND.echoSend = ctx.createGain(); send.gain.value = 0; SND.sbus.connect(send);
+    if (SND.rev && SND.rev.buffer) { const cv = ctx.createConvolver(), cg = ctx.createGain(); cv.buffer = SND.rev.buffer; cg.gain.value = 0.9; send.connect(cv); cv.connect(cg); cg.connect(SND.master); }
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+    const d1 = ctx.createDelay(1), fb = ctx.createGain(), dg = ctx.createGain(); d1.delayTime.value = 0.21; fb.gain.value = 0.38; dg.gain.value = 0.55;
+    send.connect(lp); lp.connect(d1); d1.connect(fb); fb.connect(lp); d1.connect(dg); dg.connect(SND.master);
+  }
   return SND.sbus;
 }
 // un grain de bruit filtré
@@ -8557,7 +8614,8 @@ function thump(t, type, f0, f1, dur, vol) {
 const STEP_GAIN = { grass: 1.6, dirt: 1.8, snow: 2, wetsand: 2, sand: 1, mud: 1.2, gravel: 1.3, leaves: 0.75, rock: 0.65, wood: 0.4, water: 1, swim: 1.4 };
 function sndStep(surf, v, pan) {
   if (!SND.ctx || !SND.on || SND.ctx.state !== 'running' || !stepBus() || STEPV.v <= 0) return;
-  const t = SND.ctx.currentTime + 0.01, V = v * R(0.8, 1.15) * (STEP_GAIN[surf] ?? 1), P = pan;
+  const cave = CAVE.active, t = SND.ctx.currentTime + 0.01, V = v * R(0.8, 1.15) * (STEP_GAIN[surf] ?? 1) * (cave ? 1.5 : 1), P = pan;
+  if (SND.echoSend) SND.echoSend.gain.setTargetAtTime(cave ? 0.85 : 0, t, 0.2);
   const grains = (n, span, type, f0, f1, q, d0, d1, vol) => { for (let i = 0; i < n; i++) grain(t + Math.pow(rnd(), 0.7) * span, type, R(f0, f1), q, R(d0, d1), vol * V * R(0.5, 1), 0.002, P + R(-0.05, 0.05)); };
   switch (surf) {
     case 'grass':
