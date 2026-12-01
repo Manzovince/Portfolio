@@ -5270,6 +5270,7 @@ function* placeMarks(ch) {   // appelé par populateChunk (générateur : un él
     const c = Math.cos(m.ry), s = Math.sin(m.ry);
     for (const [a, b, r] of g.userData.cols || []) addCollider(ch, m.x + a * c + b * s, m.z - a * s + b * c, r);
     if (g.userData.kind === 'cabin' || g.userData.home) homeFromMark(m, g, ch.key, registerHome);
+    if (g.userData.chapel) { const C = m.vil.chapel, sub = g.userData.chapel; registerHome({ x: m.x + sub.position.x * c + sub.position.z * s, z: m.z - sub.position.x * s + sub.position.z * c, y: m.y + sub.position.y, ry: m.ry + sub.rotation.y }, sub, ch.key); }   // chapelle du village
     if (g.userData.deck) for (const [z0, z1, hw] of g.userData.deck) {   // passerelle et plate-forme praticables
       const dir = V(s, 0, c), a = V(m.x, 0, m.z).addScaledVector(dir, z0), L = z1 - z0, dy = g.userData.deckY;
       bridges.push({ a, b: a.clone().addScaledVector(dir, L), dir, side: V(dir.z, 0, -dir.x), half: L / 2, deckY: () => m.y + dy, ck: ch.key, norail: true, hw });
@@ -6753,31 +6754,96 @@ function makeVillage(m) {
     sub.add(jetMesh(1.75, 0.75, 0.2, 1.3, 0.38, 0.2, 0.025));
     g.add(sub);
   }
-  // chapelle : nef chaulée, toit d'ardoise, clocher carré à flèche, porte côté place, oculus
-  { const C = V.chapel, sub = new THREE.Group(), k = Kit(), W = 5, D = 7.5, H = 4; sub.position.set(C.x - m.x, C.y - m.y - 0.2, C.z - m.z); sub.rotation.y = C.ry;
+  // chapelle : nef chaulée, toit d'ardoise, clocher carré à flèche, porte côté place, oculus — on y entre (voir chapelInterior)
+  { const C = V.chapel, sub = new THREE.Group(), k = Kit(), kr = Kit(), W = 5, D = 7.5, H = 4, B = 0.5, t = 0.3, DW = 1.3, DH = 2.3;
+    sub.position.set(C.x - m.x, C.y - m.y - 0.2, C.z - m.z); sub.rotation.y = C.ry;
     k.box(stone, W + 0.4, 0.8, D + 0.4, 0, 0.1, 0);
-    k.box(white, W, H, D, 0, 0.5 + H / 2, 0);
-    for (const sg of [-1, 1]) k.box(slate, W * 0.66, 0.14, D + 0.6, sg * W * 0.26, 0.5 + H + W * 0.23, 0, 0, 0, -sg * 0.72);
-    { const geo = new THREE.BufferGeometry(), hw = W / 2 + 0.05, y0 = 0.5 + H, y1 = y0 + W * 0.45;   // pignons
-      const v = []; for (const zz of [-D / 2 - 0.01, D / 2 + 0.01]) v.push(-hw, y0, zz, hw, y0, zz, 0, y1, zz);
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex([0, 1, 2, 5, 4, 3]); geo.computeVertexNormals(); k.put(white, geo); }
-    k.box(dark, 1.3, 2.3, 0.12, 0, 0.5 + 1.15, -D / 2 - 0.05);                                   // porte (côté place)
-    k.box(stone, 1.6, 0.2, 0.2, 0, 0.5 + 2.4, -D / 2 - 0.08);
-    k.cyl(winMat, 0.42, 0.42, 0.08, 0, 0.5 + H + 0.75, -D / 2 - 0.04, 12, Math.PI / 2);         // oculus
-    for (const zz of [-1.6, 1.6]) for (const sg of [-1, 1]) k.box(winMat, 0.08, 1.4, 0.6, sg * (W / 2 + 0.02), 0.5 + 2.4, zz);   // fenêtres
-    const tz = D / 2 + 1.0, TH = 8.5;                                                             // clocher à l'arrière
-    k.box(stone, 2.5, TH, 2.5, 0, TH / 2, tz);
-    for (const [a, b] of [[0, -1.27], [0, 1.27]]) k.box(dark, 0.7, 1.1, 0.08, a, TH - 1.4, tz + b);
-    for (const [a, b] of [[-1.27, 0], [1.27, 0]]) k.box(dark, 0.08, 1.1, 0.7, a, TH - 1.4, tz + b);
-    k.cyl(slate, 1.85, 0.02, 3.6, 0, TH + 1.8, tz, 4, 0, Math.PI / 4);
-    k.box(dark, 0.06, 0.9, 0.06, 0, TH + 3.9, tz); k.box(dark, 0.5, 0.06, 0.06, 0, TH + 4.05, tz);   // croix
-    k.build(sub); g.add(sub);
+    for (let i = 0; i < 3; i++) k.box(stone, DW + 0.9 - i * 0.2, 0.17, 0.36, 0, 0.42 - i * 0.17 - 0.085, -D / 2 - 0.38 - i * 0.34);   // marches du parvis
+    const side = hollowWalls(W, D, B, H, t, white, 0, DW, DH);
+    side.f.box(stone, DW + 0.4, 0.22, 0.2, 0, B + DH + 0.1, -D / 2 - 0.05);                            // linteau
+    side.f.cyl(winMat, 0.42, 0.42, 0.08, 0, B + H + 0.75, -D / 2 - 0.04, 12, Math.PI / 2);             // oculus (sur le pignon : avec la façade)
+    for (const zz of [-1.6, 1.6]) for (const sg of [-1, 1]) side[sg > 0 ? 'r' : 'l'].box(winMat, 0.08, 1.4, 0.6, sg * (W / 2 + 0.02), B + 2.4, zz);   // fenêtres
+    { const geo = new THREE.BufferGeometry(), hw = W / 2 + 0.05, y0 = B + H, y1 = y0 + W * 0.45;   // pignons (avec leur mur)
+      for (const [zz, sd, ix] of [[-D / 2 - 0.01, 'f', [0, 1, 2]], [D / 2 + 0.01, 'b', [2, 1, 0]]]) { const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute([-hw, y0, zz, hw, y0, zz, 0, y1, zz], 3)); gg.setIndex(ix); gg.computeVertexNormals(); side[sd].put(white, gg); } }
+    for (const sg of [-1, 1]) kr.box(slate, W * 0.66, 0.14, D + 0.6, sg * W * 0.26, B + H + W * 0.23, 0, 0, 0, -sg * 0.72);
+    kr.box(slate, 0.2, 0.16, D + 0.62, 0, B + H + W * 0.45 + 0.02, 0);                                   // faîtage
+    const tz = D / 2 + 1.0, TH = 8.5;                                                                // clocher à l'arrière (s'efface avec le mur du fond)
+    side.b.box(stone, 2.5, TH, 2.5, 0, TH / 2, tz);
+    for (const [a, b] of [[0, -1.27], [0, 1.27]]) side.b.box(dark, 0.7, 1.1, 0.08, a, TH - 1.4, tz + b);
+    for (const [a, b] of [[-1.27, 0], [1.27, 0]]) side.b.box(dark, 0.08, 1.1, 0.7, a, TH - 1.4, tz + b);
+    side.b.cyl(slate, 1.85, 0.02, 3.6, 0, TH + 1.8, tz, 4, 0, Math.PI / 4);
+    side.b.box(dark, 0.06, 0.9, 0.06, 0, TH + 3.9, tz); side.b.box(dark, 0.5, 0.06, 0.06, 0, TH + 4.05, tz);   // croix
+    k.build(sub); buildSides(sub, side);
+    const roof = new THREE.Group(); kr.build(roof); sub.add(roof);
+    const door = hingedDoor(sub, dark, 0, B, -D / 2 + t / 2, DW, DH, false, cMat('iron', '#2e3236'));
+    Object.assign(sub.userData, { W, D, B, T: B + H, WH: H, t, dX: 0, DW, door, roof, home: true, label: 'la chapelle', layout: chapelLayout, interior: chapelInterior, entryZ: -D / 2 - 1.6, rampFrom: -D / 2 - 1.5, rampTo: -D / 2 - 0.1 });
+    g.add(sub); g.userData.chapel = sub;
   }
   g.userData.anim = () => updateStreamLight();
   const rel = ([a, b, r]) => [a - m.x, b - m.z, r];
-  g.userData.cols = [rel([V.fountain.x, V.fountain.z, 1.5]), rel([V.lavoir.x, V.lavoir.z, 1.9]), rel([V.chapel.x, V.chapel.z, 3.6]),
-    rel([V.chapel.x + Math.sin(V.chapel.ry) * 4.8, V.chapel.z + Math.cos(V.chapel.ry) * 4.8, 1.6])];
+  g.userData.cols = [rel([V.fountain.x, V.fountain.z, 1.5]), rel([V.lavoir.x, V.lavoir.z, 1.9]),   // la nef : murs creux (homeBlocked)
+    rel([V.chapel.x + Math.sin(V.chapel.ry) * 4.95, V.chapel.z + Math.cos(V.chapel.ry) * 4.95, 1.4])];
   return g;
+}
+
+// ── intérieur de la chapelle : dallage, allée, bancs de part et d'autre, chœur surélevé, autel, cierges, vitraux
+function chapelLayout(u) {
+  const ix = u.W / 2 - u.t, iz = u.D / 2 - u.t, F = u.B, furn = [];
+  for (let z = -1.9; z <= 1.0; z += 0.95) for (const sx of [-1, 1]) furn.push(sx < 0 ? [-ix, z - 0.22, -0.62, z + 0.3] : [0.62, z - 0.22, ix, z + 0.3]);   // bancs (allée libre au milieu)
+  furn.push([-0.75, iz - 1.05, 0.75, iz - 0.45]);                                    // autel
+  furn.push([-ix, iz - 0.6, -ix + 0.5, iz], [ix - 0.5, iz - 0.6, ix, iz]);           // chandeliers des coins
+  return { ix, iz, F, furn, table: { x: 0, z: iz - 1.6 }, altar: { x: 0, z: iz - 0.75 } };
+}
+const GLASS_C = ['#c8423a', '#3f6ac0', '#e0b13a', '#4f9a5a', '#8a4ab0', '#e07a3a'];
+let glassMats = null;
+function* chapelInterior(h, R0, ig) {
+  const u = h.u, L = h.L, F = L.F, ix = L.ix, iz = L.iz, I = IM(), k = () => R0.k;
+  const flag = cMat('flagA', '#b8ae9c', { proc: 'stone' }), flagB = cMat('flagB', '#9c927f', { proc: 'stone' }), carpet = cMat('carpet', '#9a2e2e'), gold = cMat('gilt', '#d4a83e');
+  // dallage en damier, tapis rouge dans l'allée
+  for (let x = -ix, i = 0; x < ix - 0.01; x += 0.55, i++) for (let z = -iz, j = 0; z < iz - 0.01; z += 0.55, j++) { const w = Math.min(0.55, ix - x), d = Math.min(0.55, iz - z); k().box((i + j) % 2 ? flag : flagB, w - 0.01, 0.03, d - 0.01, x + w / 2, F + 0.03, z + d / 2); }
+  k().box(carpet, 0.9, 0.012, iz * 2 - 1.8, 0, F + 0.05, -0.9);
+  R0.flush(); yield;
+  // bancs : assise, dossier, deux flancs
+  for (let z = -1.9; z <= 1.0; z += 0.95) for (const sx of [-1, 1]) {
+    const x0 = sx < 0 ? -ix + 0.05 : 0.62, x1 = sx < 0 ? -0.62 : ix - 0.05, cx = (x0 + x1) / 2, w = x1 - x0;
+    k().box(I.wood, w, 0.06, 0.36, cx, F + 0.45, z); k().box(I.wood, w, 0.5, 0.05, cx, F + 0.75, z + 0.22);
+    for (const ex of [x0 + 0.03, x1 - 0.03]) k().box(I.woodD, 0.05, 0.9, 0.46, ex, F + 0.45, z + 0.04);
+  }
+  R0.flush(); yield;
+  // chœur : estrade, autel drapé, crucifix, cierges, deux grands chandeliers
+  k().box(flag, ix * 2, 0.16, 1.7, 0, F + 0.08, iz - 0.85); k().box(flagB, 1.6, 0.08, 0.3, 0, F + 0.04, iz - 1.85);
+  const al = L.altar; k().box(cMat('altarS', '#d8d0bc', { proc: 'stone' }), 1.4, 0.85, 0.55, al.x, F + 0.16 + 0.42, al.z);
+  k().box(I.linen, 1.5, 0.03, 0.62, al.x, F + 1.03, al.z); k().box(I.linen, 1.5, 0.35, 0.02, al.x, F + 0.87, al.z - 0.32);
+  k().box(carpet, 0.3, 0.33, 0.025, al.x, F + 0.87, al.z - 0.335);
+  k().box(gold, 0.06, 0.5, 0.06, al.x, F + 1.3, al.z + 0.1); k().box(gold, 0.28, 0.05, 0.05, al.x, F + 1.42, al.z + 0.1);
+  for (const sx of [-0.55, -0.4, 0.4, 0.55]) { k().cyl(gold, 0.05, 0.04, 0.05, al.x + sx, F + 1.07, al.z, 8); k().cyl(I.linen, 0.022, 0.022, 0.22 + Math.abs(sx) * 0.2, al.x + sx, F + 1.18 + Math.abs(sx) * 0.1, al.z, 6); }
+  for (const sx of [-1, 1]) { const x = sx * (ix - 0.25), z = iz - 0.3; k().cyl(gold, 0.16, 0.05, 0.08, x, F + 0.2, z, 8); k().cyl(gold, 0.03, 0.03, 1.2, x, F + 0.8, z, 6); k().cyl(gold, 0.09, 0.05, 0.06, x, F + 1.42, z, 8); k().cyl(I.linen, 0.035, 0.035, 0.3, x, F + 1.6, z, 6); }
+  // grand crucifix au mur du fond, sous un vitrail rond
+  k().box(I.woodD, 0.12, 1.3, 0.06, 0, F + 2.4, iz - 0.04); k().box(I.woodD, 0.7, 0.1, 0.06, 0, F + 2.65, iz - 0.04);
+  R0.flush(); yield;
+  // flammes des cierges (rendues comme les feux de camp)
+  const flames = new THREE.Group(); ig.add(flames);
+  const fg = new THREE.ConeGeometry(0.02, 0.07, 5).translate(0, 0.035, 0);
+  for (const sx of [-0.55, -0.4, 0.4, 0.55]) { const f = new THREE.Mesh(fg, fireMat2); f.position.set(al.x + sx, F + 1.29 + Math.abs(sx) * 0.2, al.z); flames.add(f); }
+  for (const sx of [-1, 1]) { const f = new THREE.Mesh(fg, fireMat2); f.scale.setScalar(1.4); f.position.set(sx * (ix - 0.25), F + 1.76, iz - 0.3); flames.add(f); }
+  flames.children.forEach((f, i) => { f.userData.s0 = f.scale.x; f.userData.ph = i * 1.7; });
+  markAnims.push({ ck: h.ck, f: t => { for (const f of flames.children) { const s0 = f.userData.s0, ph = f.userData.ph; f.scale.set(s0 * (1 + Math.sin(t * 11 + ph) * 0.12), s0 * (1 + Math.sin(t * 13 + ph) * 0.2 + Math.sin(t * 7 + ph) * 0.1), s0); } } });   // les cierges vacillent
+  // vitraux : mosaïques de verre coloré sur les fenêtres (elles suivent leur mur en vue coupée) et rosace au fond
+  if (!glassMats) glassMats = GLASS_C.map(c => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.55 }));
+  const vitrail = (x, y, z, ry, sd, cols, rows, cw, chh, seed) => {
+    const pg = new THREE.Group(); pg.position.set(x, y, z); pg.rotation.y = ry; pg.userData.side = sd; h.g.add(pg);
+    const lead = cMat('lead', '#2a2626'); const fr = new THREE.Mesh(new THREE.BoxGeometry(cols * cw + 0.1, rows * chh + 0.1, 0.02), lead); pg.add(fr);
+    const q = new THREE.PlaneGeometry(cw * 0.86, chh * 0.86);
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const m = new THREE.Mesh(q, glassMats[(i * 3 + j * 5 + seed) % glassMats.length]); m.position.set((i - (cols - 1) / 2) * cw, (j - (rows - 1) / 2) * chh, 0.012); pg.add(m); }
+    return pg;
+  };
+  for (const zz of [-1.6, 1.6]) for (const sx of [-1, 1]) vitrail(sx * (ix - 0.03), F + 2.4, zz, sx > 0 ? -Math.PI / 2 : Math.PI / 2, sx > 0 ? 'r' : 'l', 2, 5, 0.27, 0.27, (zz > 0 ? 2 : 0) + (sx > 0 ? 1 : 0));
+  { const pg = new THREE.Group(); pg.position.set(0, F + 3.45, iz - 0.03); pg.rotation.y = Math.PI; pg.userData.side = 'b'; h.g.add(pg);   // rosace
+    pg.add(new THREE.Mesh(new THREE.CircleGeometry(0.62, 24), cMat('lead', '#2a2626')));
+    for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2, m = new THREE.Mesh(new THREE.CircleGeometry(0.55, 4, a0 + 0.04, Math.PI / 4 - 0.08), glassMats[i % glassMats.length]); m.position.z = 0.01; pg.add(m); }
+    const c = new THREE.Mesh(new THREE.CircleGeometry(0.18, 16), glassMats[2]); c.position.z = 0.02; pg.add(c); }
+  // rayons de lumière colorée sur le dallage, sous les vitraux
+  for (const zz of [-1.6, 1.6]) for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: GLASS_C[(zz > 0 ? 3 : 1) + (sx > 0 ? 1 : 0)], transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(sx * (ix - 0.75), F + 0.07, zz + 0.3); ig.add(m); }
 }
 // ════════════════════════════════════════════════════════════════════
 //  Roches : entrées de grotte au pied des falaises, chaos de blocs.
