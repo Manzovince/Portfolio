@@ -58,10 +58,7 @@
   #wxIco { width:36px; height:36px; flex:none; }
   #wx .t { font-size:24px; font-weight:650; line-height:1; letter-spacing:.01em; }
   #wx .d { font-size:11.5px; opacity:.65; margin-top:3px; text-transform:capitalize; }
-  #wx .day { position:relative; height:6px; border-radius:6px; margin:9px 0 8px; background:linear-gradient(90deg, #1d2a4a 0%, #1d2a4a 22%, #f29a5a 27%, #9fd4f0 34%, #8cc8ee 50%, #9fd4f0 66%, #f29a5a 74%, #1d2a4a 80%, #1d2a4a 100%); }
-  #wxSun { position:absolute; top:50%; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%; background:#ffd25a; box-shadow:0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,.25); transition:left .5s linear; }
-  #wxSun.moon { background:#c9d6f2; }
-  #wx .row { display:flex; gap:5px; }
+  #wx .row { display:flex; gap:5px; margin-top:9px; }
   #wx .chip { display:flex; align-items:center; gap:3px; padding:3px 6px; border-radius:8px; background:rgba(22,50,74,.06); font-size:11px; white-space:nowrap; }
   #wx .chip svg { width:13px; height:13px; flex:none; color:#2a7fb0; transition:transform .6s; }
   #wx .chip b { font-weight:650; font-size:11.5px; }
@@ -200,7 +197,6 @@
 </div>
 <div id="wx" title="Heure et météo">
   <div class="top"><svg id="wxIco" viewBox="0 0 40 40"></svg><div><div class="t" id="wxH">10h30</div><div class="d" id="wxD"></div></div></div>
-  <div class="day" title="Course du soleil"><i id="wxSun"></i></div>
   <div class="row">
     <span class="chip" title="Vent"><svg id="wxArrow" viewBox="0 0 16 16"><path d="M8 1.5 L12 9.5 L8.9 8.4 L8.9 14.5 L7.1 14.5 L7.1 8.4 L4 9.5Z" fill="currentColor"/></svg><b id="wxKn">13</b><span class="u" id="wxDir">nds</span><span class="bf" id="wxBf"></span></span>
     <span class="chip" title="Mer"><svg viewBox="0 0 16 16"><path d="M1 6 q3.5 -3 7 0 t7 0 M1 11 q3.5 -3 7 0 t7 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><b id="wxSea">belle</b></span>
@@ -287,6 +283,6 @@
 <div id="joy"><div id="knob"></div></div>
 <div id="tbtns"><button id="bUp" aria-label="Remonter">▲</button><button id="bDown" aria-label="Plonger">▼</button></div>
 <div id="loading"><div><b>ESCALE</b><span id="loadmsg">…</span></div></div>
-<script type="module" src="main.js?v=mx59g8tk"></script>
+<script type="module" src="main.js?v=mx59kknb"></script>
 </body>
 </html>

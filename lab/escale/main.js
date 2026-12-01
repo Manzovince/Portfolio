@@ -4515,7 +4515,6 @@ function updateWx() {
   const d = new Date(WX.t0 + WX.day * 864e5);
   $('wxH').textContent = `${Math.floor(TIME.h)}h${String(Math.floor((TIME.h % 1) * 60)).padStart(2, '0')}`;
   $('wxD').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  const sun = $('wxSun'); sun.style.left = (TIME.h / 24 * 100).toFixed(2) + '%'; sun.classList.toggle('moon', LIGHT.night > 0.5);
   const kn = WIND.base * 1.94, bf = BEAUFORT.findIndex(v => kn < v), f = bf < 0 ? 12 : bf, from = windFrom();
   $('wxKn').textContent = Math.round(kn); $('wxDir').textContent = 'nds ' + compass(from);
   $('wxArrow').style.transform = `rotate(${from + 180}deg)`;   // la flèche va dans le sens du vent (nord en haut)
