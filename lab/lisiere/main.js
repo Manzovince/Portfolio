@@ -2640,7 +2640,14 @@ function streamWorld(budgetMs) {
         chunks.set(ch.key, ch); worldRoot.add(ch.group); jobCh = ch; job = populateChunk(ch);
       } else { jobCh = best; job = populateDetail(best); }
     }
-    genT0 = performance.now(); const nx = job.next(), dn = nx.done;
+    genT0 = performance.now(); let nx;
+    try { nx = job.next(); }
+    catch (e) {   // un élément qui échoue ne doit pas bloquer le monde : le tronçon est rendu tel quel
+      console.error('Lisière : tronçon', jobCh && jobCh.key, e);
+      if (jobCh) { if (jobCh.state !== 'ready') jobCh.state = 'ready'; else if (!jobCh.detail) jobCh.detail = new THREE.Group(); }
+      job = null; jobCh = null; continue;
+    }
+    const dn = nx.done;
     if (dn) { job = null; jobCh = null; }
     else if (nx.value === GW_WAIT) break;   // en attente du Worker : on rend la main
   }
@@ -2941,6 +2948,7 @@ function leaveBoatNow() {   // quitte le bateau sans débarquer (téléportation
   player.rotation.x = player.rotation.z = 0; boatBtn.style.display = 'none';
 }
 function teleport(x, z) {
+  caveLeaveNow();   // depuis une grotte ou une mine : on remonte d'abord (sinon le dehors reste caché et en pause)
   endActivity(); leaveBoatNow();
   for (let r = 0; r < 40; r += 1.5) for (let a = 0; a < 6.28; a += 0.7) {
     const tx = x + Math.cos(a) * r, tz = z + Math.sin(a) * r;
@@ -7312,7 +7320,18 @@ function caveFadeEl() {
   const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:50';
   document.body.appendChild(d); return CAVE.fade = d;
 }
-function caveSwap(fn) { const f = caveFadeEl(); f.style.opacity = '1'; CAVE.busy = true; setTimeout(() => { fn(); setTimeout(() => { f.style.opacity = '0'; CAVE.busy = false; }, 120); }, 380); }
+function caveLeaveNow() {   // sortie sans fondu (téléportation) ; annule aussi une entrée en cours
+  CAVE.tok = (CAVE.tok || 0) + 1;
+  if (CAVE.fade) CAVE.fade.style.opacity = '0';
+  CAVE.busy = false; if (CAVE.askFn) caveAsk(null);
+  if (!CAVE.active) return;
+  const S = CAVE.saved;
+  scene.remove(CAVE.g); CAVE.g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  for (const [o, v] of S.vis) o.visible = v;
+  hAssetsFn = S.hFn; CAVE.active = false; CAVE.cool = 1.5; [camDistT, camPitchT] = S.cam;
+  CAVE.m = CAVE.g = CAVE.L = CAVE.saved = null;
+}
+function caveSwap(fn) { const f = caveFadeEl(), tok = CAVE.tok || 0; f.style.opacity = '1'; CAVE.busy = true; setTimeout(() => { if ((CAVE.tok || 0) !== tok) return; fn(); setTimeout(() => { f.style.opacity = '0'; CAVE.busy = false; }, 120); }, 380); }
 function enterCave(m, hole = -1) {
   if (!worldReady) return;
   caveSwap(() => {
@@ -11632,13 +11651,13 @@ if (ASSETS) {
   $('world').onclick = () => { seed = (Math.random() * 1e6) | 0; buildAssets(seed); };
 } else setTimeout(() => { initWorld(seed); restorePlace(); }, 30);
 let last = performance.now(), fpsAcc = 0, fpsN = 0;
-function frame(now) {
+function frameBody(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const t = now / 1000; frameNo++;
   if (cycle.on && cycle.real) { cycle.hour = realHour(); syncDay(); }
   else if (cycle.on && cycle.run) { cycle.hour = (cycle.hour + dt * 24 / (cycle.minutes * 60)) % 24; syncDay(); }
   U.uTime.value = t;
-  if (!ASSETS && !worldRoot) { requestAnimationFrame(frame); return; }
+  if (!ASSETS && !worldRoot) { return; }
   if (!ASSETS) {
     if (!worldReady) {   // arrivée (départ, téléportation) : on génère d'abord les tronçons autour du joueur
       $('loading').style.display = 'grid';
@@ -11646,13 +11665,13 @@ function frame(now) {
       const px = player.position.x, pz = player.position.z;
       let ok = true; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (!chunkReadyAt(px + i * CHK, pz + j * CHK)) ok = false;
       if (ok) { worldReady = true; $('loading').style.display = 'none'; player.position.y = height(px, pz); camTarget.copy(player.position); }
-      requestAnimationFrame(frame); return;
+      return;
     }
     if (!CAVE.active) { streamWorld(6); updateFarHole(); updateWater(); updateFarGround(); updateImpostors(); }   // sous terre : le dehors est en pause
   }
   updateWeather(dt, t);
   updateSmoke(t, winMat.emissiveIntensity > 0.6); updateBoats(t); updateMarks(t, dt); updateFish(t);
-  if (ASSETS) { assetsFrame(dt, t); requestAnimationFrame(frame); return; }
+  if (ASSETS) { assetsFrame(dt, t); return; }
   updatePlayer(dt);
   updateCave(dt);
   updateSteps(dt);
@@ -11669,7 +11688,12 @@ function frame(now) {
   fpsAcc += dt; fpsN++;
   adaptQuality(now); savePlace();
   if (fpsAcc > 0.5) { $('fps').textContent = `${Math.round(fpsN / fpsAcc)} fps · graine ${seed}${Q.mode === 'auto' && Q.level ? ' · qualité −' + Q.level : ''}`; fpsAcc = fpsN = 0; }
+  }
+// la boucle se relance avant tout : une erreur dans une image est signalée, mais n'arrête plus le jeu
+let frameErrs = 0;
+function frame(now) {
   requestAnimationFrame(frame);
+  try { frameBody(now); } catch (e) { if (frameErrs++ < 5) console.error('Lisière : erreur pendant une image', e); }
 }
 requestAnimationFrame(frame);
 
