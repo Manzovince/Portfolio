@@ -2170,8 +2170,9 @@ function buildRocks() {
     if (h > 0.3) {
       // sur terre : là où le calcaire affleure, et au bord de l'eau au pied des falaises
       if (slope < 0.12 && rnd() > 0.12) continue;
+      if (slope > 0.3 || cliffAt(x, z) > 0.4) continue;   // pas de rochers posés sur les falaises
       if (maskAt(PATH, x, z) > 0.2 || nearSite(x, z, 9)) continue;
-      const s = R(0.4, 1.6) * (slope > 0.3 ? 1.6 : 1) * (rnd() < 0.08 ? 2.2 : 1);
+      const s = R(0.4, 1.6) * (rnd() < 0.08 ? 2.2 : 1);
       L1[RI(0, 3)].push({ x, y: h - s * 0.15, z, s, sy: R(0.6, 1.1), ry: R(0, TAU), rx: (nn.z) * 0.6, rz: -nn.x * 0.6, c: tone('#ffffff', 0.07) });
       if (s > 1.2) addColl(x, z, s * 0.8);
     } else if (h < -0.6) {
@@ -2419,6 +2420,7 @@ function bWindow(b, x, z, ry, w, y0, y1, out = 1, col = '#3f73a4', shut = '#4a85
   const fr = 0.07, h = y1 - y0, P = (lx, lz) => [x + Math.cos(ry) * lx + Math.sin(ry) * lz, z - Math.sin(ry) * lx + Math.cos(ry) * lz];
   const at = (lx, y, lz, gw, gh, gd, c, part) => { const [px, pz] = P(lx, lz); bAdd(b, part || (y + gh / 2 > CUT ? 'up' : 'low'), box(gw, gh, gd), c, px, y, pz, ry); };
   at(0, y0 - 0.05, out * 0.18, w + 0.2, 0.08, 0.16, '#d8cfbe');                  // appui
+  at(-w / 2 - 0.12, y0 + h / 2, out * 0.15, 0.14, h + 0.1, 0.02, '#f7f0e2'); at(w / 2 + 0.12, y0 + h / 2, out * 0.15, 0.14, h + 0.1, 0.02, '#f7f0e2'); at(0, y1 + 0.12, out * 0.15, w + 0.38, 0.16, 0.02, '#f7f0e2');   // encadrement peint
   at(-w / 2 - fr / 2, y0 + h / 2, out * 0.12, fr, h, 0.06, col); at(w / 2 + fr / 2, y0 + h / 2, out * 0.12, fr, h, 0.06, col);
   at(0, y1 + fr / 2, out * 0.12, w + fr * 2, fr, 0.06, col); at(0, y0 + h / 2, out * 0.12, 0.04, h, 0.04, col);
   if (shut) for (const sd of [-1, 1]) at(sd * (w / 2 + w / 4 + 0.08), y0 + h / 2, out * 0.16, w / 2, h, 0.04, shut);
@@ -2497,7 +2499,7 @@ function textMesh(txt, w, h, fg = '#2c3e5c', bg = '#f2ead8') {
 //  terrasse sous treille avec table, pots de géraniums. Dedans : tomettes, lit, table, cuisine, cheminée.
 // ════════════════════════════════════════════════════════════════════
 function buildHouse() {
-  const s = SITE.house, W = 7.2, D = 5.2, H = 2.9, th = 0.28, wall = '#efe2c8', wood = '#8a6040';
+  const s = SITE.house, W = 7.2, D = 5.2, H = 2.9, th = 0.28, wall = '#ebcf9e', wood = '#8a6040';   // crépi ocre chaud
   const b = HOUSE_B = bNew({ x: s.x, z: s.z, ry: s.ry, W, D, camD: 15 });
   // soubassement et sol
   bAdd(b, 'low', box(W + 0.3, -b.low0, D + 0.3), '#bdb19a', 0, b.low0 / 2 - 0.02, 0);
@@ -2523,7 +2525,25 @@ function buildHouse() {
   // toit à deux pans (faîtage parallèle à la façade), génoise, cheminée
   bAdd(b, 'roof', roof(D + 0.6, W + 0.7, 1.45, '#c56b46'), '#c56b46', 0, H - 0.05, 0, Math.PI / 2);
   for (const sz of [-1, 1]) { bAdd(b, 'roof', box(W + 0.6, 0.1, 0.36), '#c97a52', 0, H - 0.08, sz * (D / 2 + 0.14)); bAdd(b, 'roof', box(W + 0.5, 0.1, 0.24), '#efe2c8', 0, H - 0.18, sz * (D / 2 + 0.08)); }
-  bAdd(b, 'roof', box(0.62, 1.7, 0.62), '#e9dcc4', 2.5, H + 0.6, -1.2); bAdd(b, 'roof', box(0.8, 0.12, 0.8), '#c56b46', 2.5, H + 1.48, -1.2);
+  bAdd(b, 'roof', box(0.62, 1.7, 0.62), '#ebcf9e', 2.5, H + 0.6, -1.2); bAdd(b, 'roof', box(0.8, 0.12, 0.8), '#c56b46', 2.5, H + 1.48, -1.2);
+  for (const sx of [-0.18, 0.18]) bAdd(b, 'roof', cyl(0.1, 0.1, 0.3, 8, 1, true).rotateZ(Math.PI / 2), '#b85e3c', 2.5 + sx, H + 1.62, -1.2);   // mitron
+  for (let i = 0; i < 18; i++) bAdd(b, 'roof', new THREE.CylinderGeometry(0.13, 0.13, 0.46, 8, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), tone('#b85e3c', 0.08), -W / 2 - 0.25 + i * 0.44, H + 1.38, 0);   // tuiles faîtières
+  // lanterne près de la porte (allumée la nuit), plaque, banc, bougainvillier qui grimpe à côté de la porte
+  bAdd(b, 'up', box(0.08, 0.3, 0.12), '#2e3034', doorX + 0.78, 2.18, D / 2 + 0.06);
+  { const lt = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.16), lampMat); lt.position.set(doorX + 0.78, 1.98, D / 2 + 0.16); b.X.up.push(lt); }
+  bAdd(b, 'up', box(0.22, 0.16, 0.02), '#3f73a4', doorX - 0.75, 1.75, D / 2 + 0.02); bAdd(b, 'up', box(0.16, 0.1, 0.022), '#f4f1ea', doorX - 0.75, 1.75, D / 2 + 0.02);
+  bAdd(b, 'low', box(1.4, 0.06, 0.38), '#8a6040', 2.55, 0.46, D / 2 + 0.3); for (const dx of [-0.55, 0.55]) bAdd(b, 'low', box(0.07, 0.44, 0.32), '#6a4a30', 2.55 + dx, 0.22, D / 2 + 0.3);
+  { const gb = new GB(), clumps = []; for (let k = 0; k < 6; k++) clumps.push({ c: V(doorX - 1.1 + R(-0.25, 0.25), 0.6 + k * 0.42, D / 2 + 0.25), r: R(0.4, 0.55) });
+    clumps.push({ c: V(doorX - 0.6, H - 0.15, D / 2 + 0.3), r: 0.55 }, { c: V(doorX, H - 0.05, D / 2 + 0.35), r: 0.5 });
+    const before = gb.p.length; canopy(gb, clumps, ['#5a1e48', '#c2357e', '#f08ac0'], 0.36, 30);
+    for (let j = before; j < gb.p.length; j += 3) gb.p[j + 2] = D / 2 + 0.2 + (gb.p[j + 2] - D / 2 - 0.2) * 0.35;   // plaqué contre le mur
+    const bg = new THREE.Mesh(gb.build(), LM.bush); bg.customDepthMaterial = LDM.bush; bg.castShadow = true; b.X.up.push(bg);
+    bAdd(b, 'low', barkTube([V(doorX - 1.1, -0.1, D / 2 + 0.2), V(doorX - 1.15, 1.2, D / 2 + 0.18), V(doorX - 0.9, 2.3, D / 2 + 0.2)], t => 0.05 - 0.02 * t, { seg: 5, n: 8, c0: '#4e3a28', c1: '#7a6248', twist: 3 }), '#ffffff'); }
+  // appentis sur le côté : toit en pente sur poteaux, bois de chauffage empilé
+  { const ax = W / 2 + 0.75; bAdd(b, 'roof', box(1.7, 0.1, 3.0).rotateZ(-0.32), '#c56b46', ax, 2.15, -0.6);
+    for (const z of [-1.95, 0.75]) { bAdd(b, 'low', cyl(0.06, 0.07, 1.0, 6), '#6a4a30', W / 2 + 1.45, 0.5, z); bAdd(b, 'up', cyl(0.06, 0.07, 0.95, 6), '#6a4a30', W / 2 + 1.45, 1.47, z); bColl(b, W / 2 + 1.45, z, 0.12); }
+    for (let r = 0; r < 5; r++) for (let i = 0; i < 9; i++) bAdd(b, 'low', cyl(0.09, 0.09, 0.55, 7).rotateX(Math.PI / 2), tone(i % 3 ? '#8a6a48' : '#a8865e', 0.1), W / 2 + 0.3 + (i % 3) * 0.19 + (r % 2) * 0.09, 0.1 + r * 0.17, -1.8 + Math.floor(i / 3) * 0.6);
+    bColl(b, W / 2 + 0.5, -1.2, 0.6); }
   // ── intérieur
   const iw = W / 2 - th, idp = D / 2 - th;
   // lit (fond gauche)
@@ -3008,7 +3028,7 @@ function buildDeco(ci, cj) {
       if (n > 520) continue;
       const nn = normalAt(x, z, 1), slope = 1 - nn.y, forest = smooth(-0.1, 0.35, pfbm(x * 0.015 + 5, z * 0.015 - 8, 2)) * smooth(1, 5, h);
       const q = r();
-      if (slope > 0.4 || (p.cliff > 0.5 && slope > 0.3)) { if (q < 0.08) rl[Math.floor(r() * 4)].push({ x, y: h - 0.4, z, s: 0.8 + r() * 2, sy: 0.6 + r() * 0.5, ry: r() * TAU, c: tone('#ffffff', 0.08) }); continue; }
+      if (slope > 0.4 || (p.cliff > 0.5 && slope > 0.3)) continue;   // falaises : pas de rochers posés dessus
       if (q < 0.02 * forest) { const k = r() < 0.75 ? 'alep' : r() < 0.6 ? 'parasol' : 'olivier'; (T[k] = T[k] || []).push({ x, y: h, z, s: 0.8 + r() * 0.35, ry: r() * TAU, c: tone('#ffffff', 0.08), i: Math.floor(r() * 4) }); if (first) addColl(x, z, 0.5); }
       else if (q < 0.1 + 0.08 * forest) { const k = pk(['lent', 'lent', 'lent', 'ciste', 'genet', 'romarin', 'sauge']); (B[k] = B[k] || []).push({ x, y: h - 0.15, z, s: 0.7 + r() * 0.6, ry: r() * TAU, c: tone('#ffffff', 0.1) }); }
       else if (q < 0.3 && h > 1) grass.push({ x, y: h - 0.05, z, s: 0.7 + r() * 0.7, ry: r() * TAU, c: _c.set('#d6c27a').lerp(C('#9aa456'), r() * 0.75).clone() });
@@ -3040,7 +3060,7 @@ function bioDeco(BL, p, x, z, r, first, n) {
     if (h > 0.4) {
       if (n > 600) return;
       const coast = smooth(9, 2, h);
-      if (slope > 0.45) { if (q < 0.06) add('rockL', one(0.8 + r() * 1.6, { y: h - 0.4, sy: 0.7 })); return; }
+      if (slope > 0.45) return;
       if (q < 0.05 * coast + 0.006) T('palm', one(0.85 + r() * 0.35, { y: h - 0.1 }), 0.4);
       else if (q < 0.065 && h > 6) T('treefern', one(0.8 + r() * 0.4));
       else if (q < 0.16 && h > 2.5) add('tbush', one(0.8 + r() * 0.7, { y: h - 0.15 }));
@@ -3056,7 +3076,7 @@ function bioDeco(BL, p, x, z, r, first, n) {
       if (n > 650 || p.lake > 0.9) return;
       if (p.lake > 0.15) { if (q < 0.5) add('reed', one(1.1 + r() * 0.6, { y: h - 0.05, c: _c.set('#7a9a3c').lerp(C('#a8b45a'), r()).clone() })); return; }   // roseaux sur les rives
       const forest = smooth(-0.1, 0.3, pfbm(x * 0.012 + 3, z * 0.012 - 5, 2));
-      if (slope > 0.5) { if (q < 0.08) add('rockL', one(0.8 + r() * 2.2, { y: h - 0.5, sy: 0.6 + r() * 0.5 })); return; }
+      if (slope > 0.5) return;
       if (h < 95 && q < 0.03 * forest + 0.004) T(r() < 0.25 ? 'larch' : 'fir', one(0.75 + r() * 0.45));
       else if (h >= 95 && h < 125 && q < 0.012) T('firSnow', one(0.6 + r() * 0.35));
       else if (q < 0.06 && h > 40) add('rockL', one(0.5 + r() * 1.4, { y: h - 0.3, sy: 0.6 }));
@@ -3065,7 +3085,7 @@ function bioDeco(BL, p, x, z, r, first, n) {
   } else {   // ── jungle et mangrove
     if (h > 0.7) {
       if (n > 650) return;
-      if (slope > 0.5) { if (q < 0.05) add('rockL', one(0.8 + r() * 1.6, { y: h - 0.4, sy: 0.7 })); return; }
+      if (slope > 0.5) return;
       if (q < 0.028) T('jungle', one(0.75 + r() * 0.4, { y: h - 0.2 }), 0.9);
       else if (q < 0.06) T('treefern', one(0.8 + r() * 0.5));
       else if (q < 0.085 && h < 6) T('palm', one(0.8 + r() * 0.3));
@@ -4416,18 +4436,45 @@ function drawMap(cv, big) {
       g.font = `500 ${S * 0.014}px Georgia, serif`; g.fillText('500 m', S / 2, y0 - S * 0.014);
     }
   }
-  if (big) {
-    g.font = `600 ${S * 0.018}px ui-rounded, system-ui`; g.textAlign = 'center';
-    g.fillStyle = 'rgba(40,40,60,.75)';
-    for (const [n, x, z] of [['Crique', SITE.beach.x, SITE.beach.z + 14], ['N.-D.-de-la-Mer', SITE.chapel.x, SITE.chapel.z - 13], ['Phare', SITE.lighthouse.x, SITE.lighthouse.z - 14]]) { const [mx, mz] = w2m(x, z); g.fillText(n, mx, mz); }
-    g.fillStyle = M.chart ? 'rgba(30,60,110,.85)' : 'rgba(255,255,255,.8)';
-    for (const [n, x, z] of [['Épave', SITE.wreck.x, SITE.wreck.z + 14], ['Arche', SITE.arch.x, SITE.arch.z + 14]]) { const [mx, mz] = w2m(x, z); g.fillText(n, mx, mz); }
-  }
+  if (big) drawPlaceNames(g, S, w2m, M.chart);
   { const [bx, bz] = w2m(BOAT.x, BOAT.z); g.save(); g.translate(bx, bz); g.rotate(-BOAT.yaw); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -S * 0.022); g.lineTo(S * 0.009, S * 0.012); g.lineTo(-S * 0.009, S * 0.012); g.closePath(); g.fill(); g.restore(); }
   const [px, pz] = w2m(P.x, P.z);
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = S * 0.006; g.beginPath(); g.moveTo(px, pz); g.lineTo(px - Math.sin(camYaw) * S * 0.07, pz - Math.cos(camYaw) * S * 0.07); g.stroke();
   g.fillStyle = '#e8463a'; g.beginPath(); g.arc(px, pz, S * (big ? 0.012 : 0.03), 0, TAU); g.fill();
   g.restore();
+}
+// noms des lieux, façon carte marine : symbole à l'emplacement, nom au-dessus avec un liseré ;
+// à terre en petites capitales espacées, en mer en italique bleu
+function drawPlaceNames(g, S, w2m, chart) {
+  const fs = S * 0.021, halo = chart ? 'rgba(252,249,240,.92)' : 'rgba(16,34,52,.62)';
+  const ink = { land: chart ? '#3a2e1e' : '#fbf6ea', sea: chart ? '#1e4f86' : '#e6f4ff' };
+  const sym = (k, x, y) => {
+    const r = S * 0.0095; g.save(); g.translate(x, y); g.lineWidth = S * 0.0028; g.lineCap = 'round';
+    g.strokeStyle = halo; g.fillStyle = halo;
+    const draw = (stroke, fill) => {
+      g.strokeStyle = stroke; g.fillStyle = fill;
+      if (k === 'chapelle') { g.beginPath(); g.moveTo(0, -r * 1.5); g.lineTo(0, r * 1.5); g.moveTo(-r * 0.9, -r * 0.5); g.lineTo(r * 0.9, -r * 0.5); g.stroke(); }
+      else if (k === 'phare') { g.beginPath(); g.arc(0, 0, r * 0.55, 0, TAU); g.fill(); g.beginPath(); for (let a = 0; a < 8; a++) { const c = Math.cos(a * Math.PI / 4), s2 = Math.sin(a * Math.PI / 4); g.moveTo(c * r * 0.9, s2 * r * 0.9); g.lineTo(c * r * 1.6, s2 * r * 1.6); } g.stroke(); }
+      else if (k === 'crique') { g.beginPath(); g.moveTo(0, -r * 1.3); g.lineTo(0, r * 1.2); g.moveTo(-r * 0.7, -r * 0.6); g.lineTo(r * 0.7, -r * 0.6); g.moveTo(-r * 1.1, r * 0.3); g.quadraticCurveTo(-r * 0.9, r * 1.5, 0, r * 1.3); g.quadraticCurveTo(r * 0.9, r * 1.5, r * 1.1, r * 0.3); g.stroke(); g.beginPath(); g.arc(0, -r * 1.55, r * 0.3, 0, TAU); g.stroke(); }
+      else if (k === 'epave') { g.beginPath(); g.moveTo(-r * 1.5, 0); g.lineTo(r * 1.5, 0); for (const dx of [-0.75, 0, 0.75]) { g.moveTo(dx * r, -r * 0.8); g.lineTo(dx * r, r * 0.8); } g.stroke(); }
+      else if (k === 'arche') { g.beginPath(); g.arc(0, r * 0.6, r * 1.1, Math.PI, 0); g.stroke(); g.beginPath(); g.moveTo(-r * 1.5, r * 0.6); g.lineTo(r * 1.5, r * 0.6); g.stroke(); }
+    };
+    g.lineWidth = S * 0.0075; draw(halo, halo); g.lineWidth = S * 0.0028; draw(k === 'epave' || k === 'arche' ? ink.sea : ink.land, k === 'phare' ? (chart ? '#c0367a' : '#ffd35a') : ink.land);
+    g.restore();
+  };
+  const label = (txt, x, y, sea) => {
+    g.font = sea ? `italic 500 ${fs * 1.05}px Georgia, 'Times New Roman', serif` : `600 ${fs * 0.86}px Georgia, 'Times New Roman', serif`;
+    try { g.letterSpacing = sea ? '0.02em' : '0.16em'; } catch (e) {}
+    const t = sea ? txt : txt.toUpperCase();
+    g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineJoin = 'round';
+    g.lineWidth = fs * 0.34; g.strokeStyle = halo; g.strokeText(t, x, y);
+    g.fillStyle = sea ? ink.sea : ink.land; g.fillText(t, x, y);
+    try { g.letterSpacing = '0px'; } catch (e) {}
+  };
+  for (const [n, k, s2, sea] of [['Crique', 'crique', SITE.beach, false], ['Chapelle', 'chapelle', SITE.chapel, false], ['Phare', 'phare', SITE.lighthouse, false], ['Épave', 'epave', SITE.wreck, true], ['Arche', 'arche', SITE.arch, true]]) {
+    if (!s2) continue; const [mx, mz] = w2m(s2.x, s2.z);
+    sym(k, mx, mz); label(n, mx, mz - S * 0.022, sea);
+  }
 }
 function toggleBigMap() { $('bigmap').classList.toggle('on'); if ($('bigmap').classList.contains('on')) { MAPS.big = null; startMapJob('big', Math.round(P.x), Math.round(P.z), BIGMAP_HALF, 480); $('seedLbl').textContent = 'Graine ' + SEED; } }
 function closeBigMap() { $('bigmap').classList.remove('on'); }
