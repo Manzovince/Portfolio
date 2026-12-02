@@ -5607,6 +5607,12 @@ function makeDiver() {
       bodyPitch = -(0.05 + run * 0.16) * a;
       twist = Math.sin(ph) * 0.12 * a; roll = Math.cos(ph) * 0.035 * a;
       headX = Math.sin(t * 0.8) * 0.03 + run * 0.1 * a;
+      // en l'air (saut) : genoux repliés, bras qui montent pour l'élan
+      const air = st.air || 0;
+      if (air > 0) for (let i = 0; i < 2; i++) {
+        hipX[i] = lerp(hipX[i], -0.55 + i * 0.25, air); knee[i] = lerp(knee[i], -1.0 + i * 0.3, air); footX[i] = lerp(footX[i], 0.35, air);
+        armX[i] = lerp(armX[i], -0.9, air); armZ[i] = lerp(armZ[i], 0.45, air); elb[i] = lerp(elb[i], 0.5, air);
+      }
     } else if (mode === 'surface') {
       st.kickPh += dt * (2 + v * 5);
       const s = Math.sin(st.kickPh);
@@ -6029,6 +6035,7 @@ addEventListener('keydown', e => {
   keys.add(e.code); camKeys.add(e.key.toLowerCase());
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) action();
+  if (e.code === 'Space' && !e.repeat && P.mode === 'walk' && !DBG.free) P.jumpQ = true;   // saut à terre
   if (e.code === 'KeyR' && !e.repeat && P.mode === 'boat') action2();
   if (e.code === 'KeyM' && !e.repeat) toggleBigMap();
   if (e.code === 'Escape') closeBigMap();
@@ -6194,13 +6201,13 @@ function updateWalk(dt) {
   const spd = (run || (moveTo && moveTo.run) ? 6.2 : 3.2) * want * (1 - wet * 0.55) * slopeK;
   speedNow += (spd - speedNow) * Math.min(1, dt * 8);
   if (speedNow > 0.02 && (mx || mz)) {
-    const st = speedNow * dt; let ok = false;
+    const st = speedNow * dt; let ok = false, fromY = P.air ? Math.max(P.gY, P.y) : P.gY;   // en l'air, on peut se poser sur une marche plus haute
     for (const [ax, az] of [[mx, mz], [mx, 0], [0, mz]]) {
       if (!ax && !az) continue;
-      const l = Math.hypot(ax, az), nx = P.x + ax / l * st, nz = P.z + az / l * st, c = canStand(nx, nz, P.gY, st);
+      const l = Math.hypot(ax, az), nx = P.x + ax / l * st, nz = P.z + az / l * st, c = canStand(nx, nz, fromY, st);
       if (!c) continue;
       if (c.deep) {   // on entre dans l'eau profonde : à la nage (depuis le ponton, on saute)
-        P.x = nx; P.z = nz; P.mode = 'swim'; P.vx = mx * 1.2; P.vz = mz * 1.2;
+        P.x = nx; P.z = nz; P.mode = 'swim'; P.vx = mx * 1.2; P.vz = mz * 1.2; P.air = false; diver.st.air = 0;
         if (P.gY > wl + 0.5) { P.jump = 0.6; splash(nx, nz, 1.3); } else spawnRing(nx, nz, 1.5);
         diver.setGear(true); moveTo = moveTo && { ...moveTo, swim: true }; return;
       }
@@ -6209,12 +6216,18 @@ function updateWalk(dt) {
     if (!ok && moveTo && (stuckT += dt) > 0.4) moveTo = null; else if (ok) stuckT = 0;
     P.yaw += angDiff(Math.atan2(-mx, -mz), P.yaw) * Math.min(1, dt * 10);
   } else speedNow *= 0.8;
-  P.y += (P.gY - P.y) * Math.min(1, dt * 14);
+  // saut (espace) : impulsion verticale puis gravité ; on retombe sur le sol (ou la marche) sous soi
+  if (P.jumpQ) { if (!P.air) { P.air = true; P.jvy = 4.6; } P.jumpQ = false; }
+  if (P.air) {
+    P.jvy -= 13 * dt; P.y += P.jvy * dt;
+    if (P.jvy < 0 && P.y <= P.gY) { P.y = P.gY; P.air = false; speedNow *= 0.6; if (wl > P.gY + 0.05) spawnRing(P.x, P.z, 1.4); }
+  } else P.y += (P.gY - P.y) * Math.min(1, dt * 14);
+  diver.st.air = lerp(diver.st.air || 0, P.air ? 1 : 0, Math.min(1, dt * (P.air ? 12 : 8)));
   // ronds dans l'eau quand on marche dedans
   if (wl > P.gY + 0.08) { ringT -= dt * (0.4 + speedNow * 0.5); if (ringT <= 0) { ringT = 0.4; spawnRing(P.x, P.z, 1.2 + wet); } }
   diver.setGear(false);
   diver.root.position.set(P.x, P.y, P.z); diver.root.rotation.set(0, P.yaw, 0);
-  diver.animate('walk', dt, U.wfTime.value, speedNow / 6.2, 0, (x, z) => groundAt(x, z, P.y + 0.4));
+  diver.animate('walk', dt, U.wfTime.value, speedNow / 6.2, 0, P.air ? null : (x, z) => groundAt(x, z, P.y + 0.4));
   P.o2 = Math.min(1, P.o2 + dt * 0.08);
 }
 function updateSwim(dt) {
