@@ -5276,9 +5276,9 @@ function mureneModel() {
 
 // ── méduses
 const JELLY_SP = {
-  pelagie:  { R: 0.065, H: 0.055, col: '#e08cc8', rim: '#c05aa8', op: 0.6, tent: 8, tl: 0.9, w: 2.4, glow: '#ff58c8', sting: true, name: 'pélagie' },
+  pelagie:  { R: 0.08, H: 0.065, col: '#eea0d8', rim: '#c05aa8', op: 0.82, tent: 8, tl: 0.9, w: 2.4, glow: '#ff58c8', sting: true, name: 'pélagie' },
   cotylo:   { R: 0.13, H: 0.04, col: '#dcc66c', rim: '#a08838', op: 0.85, tent: 0, w: 1.5, name: 'Cotylorhiza' },
-  rhizo:    { R: 0.19, H: 0.17, col: '#e4ecf4', rim: '#5a48c8', op: 0.6, tent: 0, w: 1.3, name: 'rhizostome' },
+  rhizo:    { R: 0.19, H: 0.17, col: '#e4ecf4', rim: '#5a48c8', op: 0.75, tent: 0, w: 1.3, name: 'rhizostome' },
 };
 const JMAT = {};
 function jellyMat(k) {
@@ -5464,6 +5464,14 @@ function updateBottomLife(dt, t, who) {
     j.y = clamp(j.y, fl + 0.4, sf - 0.25);
     m.g.position.set(j.x, j.y, j.z); m.g.rotation.set(j.tilt.x, j.head, 0, 'YXZ');
     if (S.glow) jellyMat(j.k).emissiveIntensity = LIGHT.night * 0.9;
+    // les filaments (lignes sans brouillard) s'effacent avec la distance et la profondeur, comme le chapeau ;
+    // sinon on ne voyait plus qu'eux de loin ou depuis la surface
+    if (m.lines) {
+      const cp = camera.position, d = cp.distanceTo(m.g.position);
+      let k = 1 - smooth(4, 12, d);
+      if (cp.y > waterH(cp.x, cp.z)) k *= 1 - smooth(0.4, 2.5, sf - j.y);
+      m.lines.material.opacity = 0.55 * k; m.lines.visible = k > 0.01;
+    }
     // la pélagie pique
     if (S.sting && who && (j.sting -= dt) < 0) {
       const dx = who.x - j.x, dz = who.z - j.z, dy = who.y - j.y;
