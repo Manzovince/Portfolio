@@ -158,8 +158,8 @@ const PATH = new Uint8Array(HN * HN);       // 0..255 : sentier
 const COVE = { x: 64, z: -112, r: 34 };     // la crique de départ (nord-est)
 const ISLETS = [
   { id: 'phare', x: 252, z: -26, r: 24, h: 10, cliff: 1 },
-  { id: 'moine1', x: 58, z: 158, r: 7, h: 13, cliff: 1 },
-  { id: 'moine2', x: 79, z: 171, r: 5, h: 9, cliff: 1 },
+  { id: 'moine1', x: 57, z: 157, r: 9, h: 19, cliff: 1, peak: { e: 1.15, rot: 0.55, ax: -0.12, az: 0.05 } },   // les deux frères : pyramides de roche nue
+  { id: 'moine2', x: 81, z: 172, r: 8.5, h: 15, cliff: 1, peak: { e: 1.45, rot: 0.55, ax: -0.3, az: -0.05 } },
   { id: 'sable', x: -238, z: -128, r: 30, h: 2.6, cliff: 0 },
   { id: 'roc', x: -176, z: 146, r: 17, h: 7, cliff: 0.8 },
   { id: 'ecueil', x: 196, z: 112, r: 4, h: 1.2, cliff: 0.6 },
@@ -248,6 +248,19 @@ function isletH(it, x, z) {
   const dx = x - it.x, dz = z - it.z, a = Math.atan2(dz, dx);
   const rr = it.r * (1 + 0.22 * noise(Math.cos(a) * 1.3 + it.x, Math.sin(a) * 1.3 + it.z) + 0.08 * noise(x * 0.15, z * 0.15));
   const d = Math.hypot(dx, dz) / rr;           // 1 = rivage
+  if (it.peak) {   // piton pyramidal : faces raides et ravinées, sommet décentré, socle de roche découpé au ras de l'eau
+    const P = it.peak, c = Math.cos(P.rot), sn = Math.sin(P.rot), lx = (dx * c + dz * sn) / P.e, lz = -dx * sn + dz * c;
+    const wx = lx + fbm(x * 0.08 + 7, z * 0.08, 2) * it.r * 0.28, wz = lz + fbm(x * 0.08, z * 0.08 - 5, 2) * it.r * 0.28;   // flancs déformés : arêtes, épaules, creux
+    const d2 = Math.hypot(lx, lz) / rr, dp = Math.hypot(wx - P.ax * it.r, wz - P.az * it.r) / (rr * 0.92);
+    const sub = (ox, oz, rs, hs) => { const q = Math.max(0, 1 - Math.hypot(wx - ox * it.r, wz - oz * it.r) / (rr * rs)); return it.h * hs * Math.pow(q, 1.1); };
+    const ang = Math.atan2(wz, wx), gully = 1 - 0.22 * Math.abs(noise(ang * 2.6 + it.x, dp * 2.2)) - 0.12 * Math.abs(noise(ang * 6 + it.z, dp * 4));   // ravines verticales
+    let cone = Math.max(sub(P.ax, P.az, 0.92, 1), sub(P.ax + 0.45, P.az - 0.25, 0.6, 0.62), sub(P.ax - 0.3, P.az + 0.4, 0.55, 0.5), sub(P.ax + 0.15, P.az + 0.35, 0.5, 0.42)) * gully;
+    cone = cone > 0.05 ? cone + fbm(x * 0.3, z * 0.3, 3) * 1.6 * Math.min(1, cone / 3) : -99;
+    if (cone > 0) cone = Math.floor(cone / 1.6) * 1.6 + (cone % 1.6) * 0.45 + smooth(0, 1.6, cone % 1.6) * 0.7;   // gradins de strates
+    const base = d2 < 1 ? 0.6 + Math.max(0, noise(x * 0.45 + 3, z * 0.45) * 1.4) * smooth(1, 0.7, d2) : -1;
+    if (d2 < 1) return Math.max(cone, base);
+    return Math.max(cone, -1.2 - (d2 - 1) * it.r * 1.1 - Math.max(0, d2 - 2.2) * it.r);
+  }
   if (it.cliff > 0.5) {
     const top = it.h * (1 - 0.35 * smooth(0.2, 1, d)) + noise(x * 0.2, z * 0.2) * 1.2;
     if (d < 1) return lerp(top, 1.5, smooth(0.86, 1, d) * 0.3) ;
@@ -271,6 +284,8 @@ function generateWorld() {
     let h = islandH(x, z);
     for (const it of ISLETS) if (Math.abs(x - it.x) < it.r * 7 + 40 && Math.abs(z - it.z) < it.r * 7 + 40) h = Math.max(h, isletH(it, x, z));
     const floor = seaFloor(x, z);
+    { const A = ISLETS[1], B = ISLETS[2], ux = B.x - A.x, uz = B.z - A.z, L = Math.hypot(ux, uz), t = ((x - A.x) * ux + (z - A.z) * uz) / L - L * 0.5, q = Math.abs((x - A.x) * uz - (z - A.z) * ux) / L;
+      if (Math.abs(t) < 7 && q < 26) h = Math.min(h, lerp(h, -9 + noise(x * 0.3, z * 0.3) * 1.5, (1 - smooth(1.6, 5.5, Math.abs(t + noise(x * 0.12, z * 0.12) * 1.5))) * smooth(26, 16, q))); }   // faille profonde entre les deux frères
     // récifs : crêtes rocheuses sur le plateau, plus nombreuses au pied des falaises
     let rock = 0;
     if (h < -3) {
@@ -281,6 +296,7 @@ function generateWorld() {
     } else h = Math.max(h, floor);
     // pied des falaises sous l'eau : éboulis rocheux
     if (h < 0 && h > -20) rock = Math.max(rock, cliffAt(x, z) * smooth(0, -6, h) * smooth(-30, -8, h));
+    for (const it of ISLETS) if (it.peak && h > -3 && Math.hypot(x - it.x, z - it.z) < it.r * 1.8) rock = 1;   // les deux frères : roche nue jusqu'au socle
     ROCK[k] = rock * 255;
     // posidonie : prairies entre −3 et −28 m sur le sable, découpées par des chenaux (« intermattes »)
     if (h < -2.5 && h > -30 && rock < 0.4) {
@@ -316,7 +332,94 @@ function rayToLand(x0, z0, dx, dz, maxD = 200, minH = 0.25) {
   for (let t = 0; t < maxD; t += 0.5) { const x = x0 + dx * t, z = z0 + dz * t; if (terrainH(x, z) > minH) return { x, z, t }; }
   return null;
 }
+// plus court chemin (A*, grille de 2 m, 16 directions) : coût = longueur × (1 + pente²×…), interdit dans l'eau
+function aStarPath(A, B) {
+  const G = 2, x0 = Math.min(A.x, B.x) - 90, z0 = Math.min(A.z, B.z) - 90, nx = Math.ceil((Math.abs(A.x - B.x) + 180) / G), nz = Math.ceil((Math.abs(A.z - B.z) + 180) / G);
+  const H = new Float32Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) H[j * nx + i] = terrainH(x0 + i * G, z0 + j * G);
+  // relief adouci (flou ±2 m) : le chemin suit la tendance du terrain, pas ses bosses (qu'on nivellera ensuite)
+  for (let it = 0; it < 1; it++) for (const ax of [0, 1]) { const q = H.slice(); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let sm = 0, n = 0; for (let k = -1; k <= 1; k++) { const ii = ax ? i : i + k, jj = ax ? j + k : j; if (ii >= 0 && jj >= 0 && ii < nx && jj < nz) { sm += q[jj * nx + ii]; n++; } } H[j * nx + i] = Math.min(q[j * nx + i] < 0.7 ? q[j * nx + i] : 99, sm / n); } }
+  const id = (x, z) => Math.round((z - z0) / G) * nx + Math.round((x - x0) / G), si = id(A.x, A.z), gi = id(B.x, B.z), gx = gi % nx, gz = (gi / nx) | 0;
+  const D = []; for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) if ((di || dj) && (Math.abs(di) === 1 || Math.abs(dj) === 1)) D.push([di, dj, Math.hypot(di, dj) * G]);   // 16 directions
+  const heap = [], push = (k, f) => { heap.push([f, k]); let n = heap.length - 1; while (n) { const p = (n - 1) >> 1; if (heap[p][0] <= heap[n][0]) break; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
+  const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let n = 0; for (;;) { const a = 2 * n + 1, c = a + 1; let m = n; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (c < heap.length && heap[c][0] < heap[m][0]) m = c; if (m === n) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } } return t; };
+  // états = (case, direction d'arrivée) : tourner coûte → de longs bords de lacet droits, pas de dents de scie
+  const ND = D.length, cost = new Float32Array(nx * nz * ND).fill(1e9), from = new Int32Array(nx * nz * ND).fill(-1), done = new Uint8Array(nx * nz * ND);
+  const ang = D.map(([di, dj]) => Math.atan2(dj, di));
+  for (let d = 0; d < ND; d++) { cost[si * ND + d] = 0; push(si * ND + d, 0); }
+  let end = -1;
+  while (heap.length) {
+    const [, st] = pop(); if (done[st]) continue; done[st] = 1;
+    const k = (st / ND) | 0, d0 = st % ND; if (k === gi) { end = st; break; }
+    const i = k % nx, j = (k / nx) | 0;
+    for (let d = 0; d < ND; d++) {
+      const [di, dj, L] = D[d], ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
+      const n = jj * nx + ii, h = H[n]; if (h < 0.7 && n !== gi) continue;
+      const sl = Math.abs(h - H[k]) / L, turn = Math.abs(angDiff(ang[d], ang[d0]));
+      const c = cost[st] + L * (1 + 1500 * Math.max(0, sl - 0.1) ** 2 + (sl > 0.2 ? 40 : 0)) + turn * 4 + (turn > 1.7 ? 30 : 0);
+      const ns = n * ND + d;
+      if (c < cost[ns]) { cost[ns] = c; from[ns] = st; push(ns, c + Math.hypot(ii - gx, jj - gz) * G); }
+    }
+  }
+  const out = []; for (let st = end; st >= 0; st = from[st]) out.push({ x: x0 + (((st / ND) | 0) % nx) * G, z: z0 + ((((st / ND) | 0) / nx) | 0) * G });
+  out.reverse(); out[0] = { ...A }; out[out.length - 1] = { ...B };
+  // simplification : depuis chaque point on file en ligne droite vers le point le plus lointain du tracé
+  // atteignable en pente douce (≤ 13 %, sans creux ni bosse de plus de 1,5 m) → plus de dents de scie
+  const ok = (a, c, mx) => {
+    const L = Math.hypot(c.x - a.x, c.z - a.z), ha = terrainH(a.x, a.z), hc = terrainH(c.x, c.z);
+    if (Math.abs(hc - ha) / L > mx) return false;
+    for (let t = 1; t < L; t += 1.5) { const x = lerp(a.x, c.x, t / L), z = lerp(a.z, c.z, t / L), h = terrainH(x, z); if (h < 0.7 || Math.abs(h - lerp(ha, hc, t / L)) > 1.5) return false; }
+    return true;
+  };
+  const simp = [out[0]];
+  for (let i = 0; i < out.length - 1;) {
+    let nx = i + 1;
+    for (const mx of [0.13, 0.15]) { for (let j = Math.min(out.length - 1, i + 60); j > i + 1; j--) if (ok(out[i], out[j], mx)) { nx = j; break; } if (nx > i + 1) break; }
+    simp.push(out[nx]); i = nx;
+  }
+  // rééchantillonné tous les 3 m puis moyenné : les derniers crans de la grille disparaissent
+  const rs = [simp[0]]; let carry = 0;
+  for (let s = 0; s < simp.length - 1; s++) { const a = simp[s], c = simp[s + 1], l = Math.hypot(c.x - a.x, c.z - a.z); let t = 3 - carry; for (; t <= l; t += 3) rs.push({ x: lerp(a.x, c.x, t / l), z: lerp(a.z, c.z, t / l) }); carry = l - (t - 3); }
+  rs.push(simp[simp.length - 1]);
+  let sm = rs;
+  for (let it = 0; it < 1; it++) sm = sm.map((p, i) => (i === 0 || i === sm.length - 1) ? p : { x: (sm[i - 1].x + p.x * 2 + sm[i + 1].x) / 4, z: (sm[i - 1].z + p.z * 2 + sm[i + 1].z) / 4 });
+  return sm;
+}
+// nivelle le sentier : profil en long lissé (≈ ±20 m), puis déblai/remblai sur ~2,5 m de part et d'autre
+function gradePath(path, keep) {
+  // points tous les 1 m le long du tracé (abscisse curviligne)
+  const pts = [{ ...path[0] }]; let carry = 0;
+  for (let s = 0; s < path.length - 1; s++) { const a = path[s], c = path[s + 1], l = Math.hypot(c.x - a.x, c.z - a.z); let t = 1 - carry; for (; t <= l; t += 1) pts.push({ x: a.x + (c.x - a.x) * t / l, z: a.z + (c.z - a.z) * t / l }); carry = l - (t - 1); }
+  pts.push({ ...path[path.length - 1] });
+  let h = pts.map(p => terrainH(p.x, p.z)); const h0 = h.slice();
+  const N = h.length, at = i => h[Math.max(0, Math.min(N - 1, i))];
+  for (let it = 0; it < 8; it++) { const q = new Array(N); for (let i = 0; i < N; i++) { let sm = 0; for (let k = -12; k <= 12; k++) sm += at(i + k); q[i] = sm / 25; } h = q; }
+  h = h.map((v, n) => lerp(v, h0[n], smooth(22, 12, Math.hypot(pts[n].x - keep.x, pts[n].z - keep.z))));   // arrivée raccordée au parvis
+  const bd = new Float32Array(HN * HN).fill(99), tg = new Float32Array(HN * HN);
+  pts.forEach((p, n) => {
+    if (h[n] < 0.9) return;   // pas sur la plage
+    for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) {
+      const i = Math.floor((p.x - HO) / HC) + di, j = Math.floor((p.z - HO) / HC) + dj; if (i < 0 || j < 0 || i >= HN || j >= HN) continue;
+      const k = j * HN + i, d = Math.hypot(HO + (i + 0.5) * HC - p.x, HO + (j + 0.5) * HC - p.z);
+      if (d < bd[k]) { bd[k] = d; tg[k] = h[n]; }
+    }
+  });
+  for (let k = 0; k < HN * HN; k++) if (bd[k] < 3.2) {
+    const x = HO + (k % HN + 0.5) * HC, z = HO + (Math.floor(k / HN) + 0.5) * HC;
+    const w = smooth(3.2, 1.2, bd[k]) * smooth(9, 14, Math.hypot(x - keep.x, z - keep.z));
+    HMAP[k] = lerp(HMAP[k], tg[k], w);
+  }
+}
+// petite plage au fond d'une calanque : profil de sable en pente douce le long de l'axe mer → terre (u)
+function cove(cx, cz, ux, uz, r = 5.5) {
+  for (let j = Math.floor(cz - r - HO - 2); j <= Math.ceil(cz + r - HO + 2); j++) for (let i = Math.floor(cx - r - HO - 2); i <= Math.ceil(cx + r - HO + 2); i++) {
+    const x = HO + (i + 0.5) * HC, z = HO + (j + 0.5) * HC, k = j * HN + i, d = Math.hypot(x - cx, z - cz);
+    const w = smooth(r, r * 0.55, d); if (w <= 0) continue;
+    const s = (x - cx) * ux + (z - cz) * uz, t = clamp(s, -5, 4), h = -0.6 + (t + 5) * 0.16;   // de −0,6 m dans l'eau à +0,85 m en haut
+    HMAP[k] = lerp(HMAP[k], h, w); ROCK[k] *= 1 - w;
+  }
+}
 function planSites() {
+  cove(89.4, 55.2, -0.32, -0.95);   // calanque au sud-est de l'île (demande)
   // plage de la crique : du centre de la baie vers le sud-ouest (vers l'intérieur de l'île)
   const dir = V(-COVE.x * 0.4, 0, -COVE.z).normalize();
   const b = rayToLand(COVE.x, COVE.z, dir.x, dir.z);
@@ -333,33 +436,48 @@ function planSites() {
   // chapelle : point le plus haut de l'île principale
   let best = { h: -1 };
   for (let z = -90; z < 90; z += 2) for (let x = -150; x < 150; x += 2) { const h = terrainH(x, z); if (h > best.h) best = { x, z, h }; }
-  flatten(best.x, best.z, 10, best.h - 0.6, 7);   // parvis de la chapelle
+  flatten(best.x, best.z, 11, best.h - 0.6, 14);   // parvis de la chapelle (raccord en pente douce, sans talus)
   SITE.chapel = { x: best.x, z: best.z, y: terrainH(best.x, best.z) };
-  // sentier : de la plage à la chapelle, en lacets doux (descente de gradient sur la pente)
-  const path = [{ x: b.x + dir.x * 4, z: b.z + dir.z * 4 }];
-  let p = { ...path[0] };
-  for (let s = 0; s < 400; s++) {
-    const tx = SITE.chapel.x - p.x, tz = SITE.chapel.z - p.z, L = Math.hypot(tx, tz); if (L < 5) break;
-    // on cherche la direction qui monte doucement vers la chapelle
-    let bestA = 0, bestS = 1e9; const base = Math.atan2(tz, tx), h0 = terrainH(p.x, p.z);
-    for (let k = -6; k <= 6; k++) {
-      const a = base + k * 0.18, nx = p.x + Math.cos(a) * 3, nz = p.z + Math.sin(a) * 3;
-      const sl = Math.abs(terrainH(nx, nz) - h0) / 3, sc = Math.max(0, sl - 0.16) * 10 + Math.abs(k) * 0.05 + (terrainH(nx, nz) < 0.6 ? 9 : 0);
-      if (sc < bestS) { bestS = sc; bestA = a; }
+  // orientation : la chapelle tourne sa façade vers le flanc le plus doux du sommet (un peu vers la crique)
+  { const bd = Math.atan2(b.z - best.z, b.x - best.x); let ba = bd, bs = 1e9;
+    for (let k = 0; k < 24; k++) {
+      const a = k / 24 * TAU; let drop = 0;
+      for (let r = 12; r <= 40; r += 4) drop = Math.max(drop, (best.h - terrainH(best.x + Math.cos(a) * r, best.z + Math.sin(a) * r)) / r);
+      const sc = drop + Math.abs(angDiff(a, bd)) * 0.04 + (terrainH(best.x + Math.cos(a) * 30, best.z + Math.sin(a) * 30) < 1 ? 9 : 0);
+      if (sc < bs) { bs = sc; ba = a; }
     }
-    p = { x: p.x + Math.cos(bestA) * 3, z: p.z + Math.sin(bestA) * 3 }; path.push(p);
+    ba += Math.PI;   // demande : façade tournée de 180° par rapport au flanc le plus doux
+    SITE.chapelFwd = { x: Math.cos(ba), z: Math.sin(ba) }; }
+  const cf = SITE.chapelFwd;
+  // sentier : plus court chemin sur une grille de 2 m où la pente coûte cher → il contourne le sommet
+  // en écharpe plutôt que de monter droit, quitte à être bien plus long
+  const gf = { x: -cf.x, z: -cf.z };   // le sentier monte par le flanc doux (derrière la chapelle) puis en fait le tour
+  const goal = { x: best.x + gf.x * 17, z: best.z + gf.z * 17 }, start = { x: b.x + dir.x * 4, z: b.z + dir.z * 4 };
+  let path = aStarPath(start, goal);
+  { // si le tracé passe devant la façade, on le coupe là et il monte droit à la porte ; sinon il fait le tour du parvis
+    const F = { x: best.x + cf.x * 16, z: best.z + cf.z * 16 }; let bi = -1, bd = 14;
+    path.forEach((p, i) => { const d = Math.hypot(p.x - F.x, p.z - F.z); if (d < bd) { bd = d; bi = i; } });
+    if (bi > 0) path = path.slice(0, bi + 1).concat([F, { x: best.x + cf.x * 11, z: best.z + cf.z * 11 }]);
+    else { const a0 = Math.atan2(gf.z, gf.x), sd = angDiff(Math.atan2(start.z - best.z, start.x - best.x), a0) > 0 ? 1 : -1;
+      for (let t = 0; t <= Math.PI + 1e-3; t += 0.3) { const r = t < 0.01 ? 12.5 : 11, a = a0 + sd * t; path.push({ x: best.x + Math.cos(a) * r, z: best.z + Math.sin(a) * r }); } }
+    path.push({ x: best.x + cf.x * 7.4, z: best.z + cf.z * 7.4 }); }
+  // lissage (Chaikin) : les lacets deviennent des courbes, les extrémités restent en place
+  for (let it = 0; it < 3; it++) {
+    const q = [path[0]];
+    for (let s = 0; s < path.length - 1; s++) { const a = path[s], c = path[s + 1]; q.push({ x: a.x * 0.75 + c.x * 0.25, z: a.z * 0.75 + c.z * 0.25 }, { x: a.x * 0.25 + c.x * 0.75, z: a.z * 0.25 + c.z * 0.75 }); }
+    q.push(path[path.length - 1]); path = q;
   }
-  path.push({ x: SITE.chapel.x, z: SITE.chapel.z });
   SITE.path = path;
-  // creuse légèrement le sentier et marque-le
+  gradePath(path, SITE.chapel);
+  // un vrai petit sentier : bande de terre battue étroite (≈ 1,6 m) aux bords nets, légèrement creusée
   for (let s = 0; s < path.length - 1; s++) {
-    const a = path[s], c = path[s + 1];
-    for (let t = 0; t <= 1; t += 0.2) {
-      const x = lerp(a.x, c.x, t), z = lerp(a.z, c.z, t);
-      for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) {
+    const a = path[s], c = path[s + 1], n = Math.max(1, Math.ceil(Math.hypot(c.x - a.x, c.z - a.z) / 0.4));
+    for (let t = 0; t <= n; t++) {
+      const x = lerp(a.x, c.x, t / n), z = lerp(a.z, c.z, t / n);
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
         const i = Math.floor((x - HO) / HC) + di, j = Math.floor((z - HO) / HC) + dj; if (i < 0 || j < 0 || i >= HN || j >= HN) continue;
         const d = Math.hypot(HO + (i + 0.5) * HC - x, HO + (j + 0.5) * HC - z), k = j * HN + i;
-        PATH[k] = Math.max(PATH[k], smooth(2.6, 0.6, d) * 255);
+        PATH[k] = Math.max(PATH[k], smooth(1.45, 0.6, d) * 255);
       }
     }
   }
@@ -368,6 +486,22 @@ function planSites() {
   for (let z = ph.z - 10; z < ph.z + 10; z += 1) for (let x = ph.x - 10; x < ph.x + 10; x += 1) { const h = terrainH(x, z); if (h > pb.h) pb = { x, z, h }; }
   flatten(pb.x, pb.z, 9, pb.h, 4);   // phare + maison du gardien
   SITE.lighthouse = { x: pb.x, z: pb.z, y: terrainH(pb.x, pb.z) };
+  // escalier taillé dans la falaise côté porte (est-sud-est) jusqu'à un petit palier au ras de l'eau, et sentier droit jusqu'à la porte
+  { const ux = Math.cos(-0.32), uz = Math.sin(-0.32); let tE = 4; while (tE < 40 && terrainH(pb.x + ux * tE, pb.z + uz * tE) > pb.h - 1.2) tE += 0.5;
+    const s0 = tE - 2.5, L = (pb.h - 0.45) / 0.7, s1 = s0 + L;
+    for (let j = Math.floor(pb.z - 50 - HO); j <= Math.ceil(pb.z + 50 - HO); j++) for (let i = Math.floor(pb.x - 50 - HO); i <= Math.ceil(pb.x + 50 - HO); i++) {
+      if (i < 0 || j < 0 || i >= HN || j >= HN) continue;
+      const x = HO + (i + 0.5) * HC - pb.x, z = HO + (j + 0.5) * HC - pb.z, a = x * ux + z * uz, q = Math.abs(-x * uz + z * ux);
+      const k0 = j * HN + i, pd = Math.hypot((a - s1 - 2.6) / 1.1, q / 1.6);   // replat de roche au pied de l'escalier (≈ 6 × 4 m)
+      if (a > s1 - 0.3 && pd < 4.2) { const w = 1 - smooth(3.0, 4.2, pd); HMAP[k0] = lerp(HMAP[k0], 0.5 + Math.sin(x * 1.7 + z * 2.3) * 0.06, w); ROCK[k0] = Math.max(ROCK[k0], 220 * w); }
+      if (a < s0 - 1 || a > s1 + 3.5 || q > 2.4) continue;
+      const tgt = a < s0 ? pb.h : a > s1 ? 0.45 : Math.max(0.45, pb.h - Math.ceil((a - s0) * 0.7 / 0.45) * 0.45), w = 1 - smooth(1.2, 2.2, q), k = j * HN + i;
+      HMAP[k] = lerp(HMAP[k], tgt, w); if (a > s0) ROCK[k] = Math.max(ROCK[k], 200 * w);
+    }
+    SITE.lhStairs = { x: pb.x + ux * s0, z: pb.z + uz * s0, ux, uz, L, h: pb.h };
+    for (let t = 2.6; t <= s0; t += 0.4) { const x = pb.x + ux * t, z = pb.z + uz * t;
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const i = Math.floor(x - HO) + di, j = Math.floor(z - HO) + dj, k = j * HN + i;
+        PATH[k] = Math.max(PATH[k], smooth(1.3, 0.5, Math.hypot(HO + i + 0.5 - x, HO + j + 0.5 - z)) * 255); } } }
   SITE.wreck = findSpot(150, 70, -26, -17, 160) || findSpot(150, 70, -30, -12, 200) || { x: 160, z: 60 };
   SITE.wreck.y = terrainH(SITE.wreck.x, SITE.wreck.z);
   SITE.arch = findSpot(-20, 138, -13, -7, 50) || { x: -20, z: 150 };
@@ -407,9 +541,11 @@ const hashI = (i, j, k = 0) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul
 const START_R0 = 330, START_R1 = 480;     // fondu entre l'île de départ et le monde généré
 
 // ── îles (une par cellule au plus, plus ses îlots satellites)
+const PROC_ISLANDS = false;   // îles générées (petites + grandes îles à biome) : désactivées pour l'instant, le large n'est qu'un océan
 const CI = 520, ICELLS = new Map();
 function cellIslands(i, j) {
   const k = i * 65536 + j; let L = ICELLS.get(k); if (L) return L;
+  if (!PROC_ISLANDS) { ICELLS.set(k, L = []); return L; }
   L = []; const r = mulberry32(hashI(i, j, 1));
   const cx = (i + 0.5) * CI, cz = (j + 0.5) * CI;
   if (Math.hypot(cx, cz) > 820 && r() < 0.62) {
@@ -464,6 +600,7 @@ function islandAt(it, x, z) {
 const CB = 1700, BCELLS = new Map(), BIOMES = ['tropicale', 'montagne', 'jungle'];
 function biomeCell(i, j) {
   const k = i * 65536 + j; if (BCELLS.has(k)) return BCELLS.get(k);
+  if (!PROC_ISLANDS) { BCELLS.set(k, null); return null; }
   let it = null; const r = mulberry32(hashI(i, j, 9));
   const x = (i + 0.3 + r() * 0.4) * CB, z = (j + 0.3 + r() * 0.4) * CB;
   if (Math.hypot(x, z) > 1500 && r() < 0.42) {
@@ -1590,7 +1727,7 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
         lime = mix(lime, vec3(0.36, 0.33, 0.31) * (0.85 + 0.3 * n3), vB.x);                  // basalte
         lime = mix(lime, mix(vec3(0.6, 0.59, 0.57), vec3(0.4, 0.4, 0.4), smoothstep(0.4, 0.8, strata)), vB.y);   // granite
         lime = mix(lime, mix(vec3(0.33, 0.36, 0.27), vec3(0.24, 0.3, 0.18), n3), vB.z);   // roche moussue
-        float rk = smoothstep(0.3, 0.52, slope + (n2 - 0.5) * 0.2 + M.a * 0.08);
+        float rk = smoothstep(0.3, 0.52, slope + (n2 - 0.5) * 0.2 + M.a * 0.08) * (1. - M.b * 0.9);   // le sentier reste en terre battue
         L = mix(L, lime, rk);
         // neige au-dessus de ~115 m (moins sur les parois raides) ; fond des lacs vaseux
         float snow = vB.y * smoothstep(108., 126., h + (n1 - 0.5) * 14.) * (1. - smoothstep(0.55, 0.85, slope) * 0.7);
@@ -2122,6 +2259,61 @@ const snowMat = new THREE.ShaderMaterial({
 const snow = new THREE.Points(snowGeo, snowMat); snow.frustumCulled = false; waterScene.add(snow);
 function updateSnow(px) { snow.visible = U.wfUnder.value > 0.5; snowMat.uniforms.uPx.value = px; }
 
+// ── bioluminescence : la nuit, le plancton (noctiluques) s'allume là où l'eau est remuée — nage, palmes, sillage du bateau,
+//    et quelques étincelles éparses au ras de l'eau. Points additifs bleu-vert qui s'allument vite et s'éteignent en ~1–2 s
+const BIO_N = 2400;
+const bioGeo = new THREE.BufferGeometry();
+bioGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BIO_N * 3).fill(-999), 3));
+bioGeo.setAttribute('aB', new THREE.BufferAttribute(new Float32Array(BIO_N * 3), 3));   // naissance, durée, taille
+const bioMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: U.wfTime, uNight: { value: 0 }, uPx: { value: 1 }, uUnder: U.wfUnder },
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: /* glsl */`uniform float uTime, uPx; attribute vec3 aB; varying float vA;
+    void main(){
+      float age = uTime - aB.x, k = age / aB.y;
+      vA = (k < 0. || k > 1.) ? 0. : smoothstep(0., 0.06, age) * pow(1. - k, 1.6) * (0.75 + 0.25 * sin(age * 23. + aB.z * 40.));
+      vec3 p = position + vec3(0., age * 0.03, 0.);
+      vec4 mv = viewMatrix * vec4(p, 1.); float d = max(0.5, -mv.z);
+      gl_PointSize = vA > 0. ? clamp(aB.z * 70. / d * uPx, 2.5, 16.) : 0.;
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: /* glsl */`uniform float uNight, uUnder; varying float vA;
+    void main(){
+      if (vA < 0.01) discard;
+      float r = length(gl_PointCoord - 0.5) * 2., k = 1.; float core = exp(-r * r * 5.);
+      gl_FragColor = vec4(vec3(0.05, 0.75, 1.) * core * vA * uNight * k * 2.4 + vec3(0.35, 0.95, 1.) * smoothstep(0.25, 0., r) * vA * uNight * k * 0.5, 1.);
+    }`,
+});
+const bio = new THREE.Points(bioGeo, bioMat); bio.frustumCulled = false; bio.renderOrder = 5; waterScene.add(bio);
+let bioI = 0, bioDirty = false;
+function bioEmit(x, y, z, n, spread = 0.5, ySpread = 0, life = 1.4) {
+  const P3 = bioGeo.attributes.position.array, B = bioGeo.attributes.aB.array, t = U.wfTime.value;
+  for (let i = 0; i < n; i++) {
+    const a = R(0, TAU), r = Math.sqrt(rnd()) * spread, j = bioI * 3, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+    P3[j] = px; P3[j + 1] = y === null ? waterH(px, pz) + 0.03 : y + R(-ySpread, ySpread); P3[j + 2] = pz;
+    B[j] = t + R(0, 0.15); B[j + 1] = life * R(0.6, 1.4); B[j + 2] = R(0.05, 0.16);
+    bioI = (bioI + 1) % BIO_N;
+  }
+  bioDirty = true;
+}
+let bioAcc = 0;
+function updateBio(dt, px) {
+  const night = smooth(0.25, 0.75, LIGHT.night); bioMat.uniforms.uNight.value = night; bioMat.uniforms.uPx.value = px; bio.visible = night > 0.01;
+  if (night > 0.01) {
+    bioAcc += dt * 60; const steps = Math.min(4, Math.floor(bioAcc)); bioAcc -= steps;
+    for (let s = 0; s < steps; s++) {
+      const sp = Math.hypot(P.vx || 0, P.vz || 0);
+      if (P.mode === 'swim') { if (sp > 0.2 || rnd() < 0.15) bioEmit(P.x - (P.vx || 0) * 0.3, null, P.z - (P.vz || 0) * 0.3, 1 + Math.round(sp * 1.5), 0.8); }
+      else if (P.mode === 'dive' && typeof diver !== 'undefined') { const d = diver.root.position; if (sp > 0.1 || rnd() < 0.2) bioEmit(d.x, d.y - 0.3, d.z, 2 + Math.round(sp * 3), 0.8, 0.5, 1.8); }
+      if (BOAT.speed > 0.3) { const sx = Math.sin(BOAT.yaw), sz = Math.cos(BOAT.yaw), side = rnd() < 0.5 ? -1 : 1, b = R(-2.5, 3.5);
+        bioEmit(BOAT.x + sx * b + sz * side * 1.2, null, BOAT.z + sz * b - sx * side * 1.2, Math.min(6, 2 + Math.round(BOAT.speed * 1.5)), 0.6, 0, 2.2); }
+      if (rnd() < 0.25) { const a = R(0, TAU), r = R(3, 30), x = camera.position.x + Math.cos(a) * r, z = camera.position.z + Math.sin(a) * r;   // étincelles éparses
+        if (terrainH(x, z) < -0.6) bioEmit(x, null, z, RI(1, 4), 0.4, 0, 1.1); }
+    }
+  }
+  if (bioDirty) { bioGeo.attributes.position.needsUpdate = true; bioGeo.attributes.aB.needsUpdate = true; bioDirty = false; }
+}
+
 // ──── 05-objets.js
 // ════════════════════════════════════════════════════════════════════
 //  Objets : rochers calcaires, cabanon, ponton, chapelle, phare, arche sous-marine, amphores, bouées.
@@ -2259,22 +2451,67 @@ function buildArch() {
   const m = new THREE.Mesh(mergeGeometries(g), rockMat); m.position.set(s.x, s.y - 0.6, s.z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m);
   SITE.arch.ry = ry;
 }
-// ── amphores : un vieux chargement éparpillé
-function amphora() {
-  const pts = [[0, -0.1], [0.06, -0.05], [0.12, 0.1], [0.22, 0.35], [0.24, 0.55], [0.2, 0.78], [0.09, 0.9], [0.06, 1.05], [0.08, 1.12], [0.07, 1.15]];
-  const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 10);
-  const ha = new THREE.TorusGeometry(0.09, 0.025, 4, 8, Math.PI); ha.rotateY(Math.PI / 2);
-  return mergeGeometries([g, ha.clone().translate(0.1, 0.98, 0).toNonIndexed(), ha.clone().rotateY(Math.PI).translate(-0.1, 0.98, 0).toNonIndexed()].map(x => x.index ? x.toNonIndexed() : x));
+// ── amphores : le chargement d'un navire antique. Trois modèles : Dressel 1 (vin italien, longue, pied
+//  en pointe, épaule vive), gauloise (ventrue, fond plat) et punique (fuselée, petites anses rondes).
+//  Couleurs par sommet : terre cuite, engobe plus clair au col, concrétions blanches et taches d'algues.
+function amphora(kind = 0, broken = false) {
+  const P = [
+    [[0, -0.2], [0.035, -0.12], [0.05, -0.02], [0.1, 0.1], [0.15, 0.35], [0.17, 0.62], [0.17, 0.74], [0.12, 0.8], [0.07, 0.84], [0.065, 1.12], [0.085, 1.15], [0.085, 1.2], [0.06, 1.2]],
+    [[0, 0], [0.07, 0.0], [0.12, 0.06], [0.22, 0.25], [0.26, 0.45], [0.24, 0.62], [0.16, 0.74], [0.08, 0.8], [0.07, 0.92], [0.09, 0.95], [0.09, 0.98], [0.065, 0.98]],
+    [[0, -0.1], [0.05, -0.04], [0.12, 0.12], [0.17, 0.4], [0.17, 0.75], [0.13, 0.95], [0.07, 1.02], [0.075, 1.07], [0.06, 1.07]],
+  ][kind];
+  const g = new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r, y)), 14, 0, broken ? TAU * 0.68 : TAU).toNonIndexed();
+  const parts = [g];
+  // anses : tubes du col à l'épaule
+  const hs = [[[0.065, 1.06], [0.15, 1.08], [0.16, 0.95], [0.15, 0.8]], [[0.07, 0.9], [0.14, 0.92], [0.17, 0.8], [0.17, 0.7]], [[0.15, 0.9], [0.2, 0.86], [0.2, 0.78], [0.16, 0.74]]][kind];
+  for (const sx of [-1, 1]) if (!(broken && sx > 0)) {
+    const curve = new THREE.CatmullRomCurve3(hs.map(([x, y]) => new THREE.Vector3(x * sx, y, 0)));
+    parts.push(new THREE.TubeGeometry(curve, 8, kind === 2 ? 0.018 : 0.022, 5).toNonIndexed());
+  }
+  const geo = mergeGeometries(parts.map(q => { if (q.attributes.uv) q.deleteAttribute('uv'); return q; }));
+  const p = geo.attributes.position, col = new Float32Array(p.count * 3), base = C(['#b8673f', '#c98a5a', '#a85a3c'][kind]), cc = new THREE.Color(), seed = rnd() * 50;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = Math.sin(x * 23 + seed) * Math.cos(z * 19 + y * 11) + Math.sin(y * 31 + seed * 2) * 0.5;
+    cc.copy(base).multiplyScalar(0.92 + 0.12 * Math.sin(y * 9 + seed));
+    if (y > (kind === 1 ? 0.78 : 0.82)) cc.lerp(C('#d8b08a'), 0.35);                         // col plus clair
+    if (n > 0.75) cc.lerp(C('#ece6d8'), 0.75);                                              // concrétions blanches
+    else if (n < -0.9) cc.lerp(C('#5e7a46'), 0.5);                                          // algues
+    col[i * 3] = cc.r; col[i * 3 + 1] = cc.g; col[i * 3 + 2] = cc.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+  return geo;
 }
 function buildAmphoras() {
-  const geo = amphora();
-  for (const [cx, cz, n] of [[SITE.amphoras.x, SITE.amphoras.z, 14], [SITE.wreck.x, SITE.wreck.z, 9]]) {
-    for (let i = 0; i < n; i++) {
-      const x = cx + R(-6, 6), z = cz + R(-6, 6), h = terrainH(x, z);
-      const lying = rnd() < 0.7;
-      put(geo, mat4(x, h + (lying ? 0.18 : -0.1), z, lying ? Math.PI / 2 + R(-0.2, 0.2) : R(-0.3, 0.3), R(0, TAU), R(-0.3, 0.3), 0.9), tone('#b8704c', 0.12), { shadow: true });
+  const G = [0, 1, 2].map(k => amphora(k)), GB = [0, 1, 2].map(k => amphora(k, true));
+  // le gisement antique : rangées de Dressel couchées comme dans la cale, à moitié dans le sable, puis l'éboulis autour
+  { const s = SITE.amphoras, ry = R(0, TAU), c = Math.cos(ry), sn = Math.sin(ry);
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 7; k++) {
+      if (rnd() < 0.2) continue;
+      const lx = (k - 3) * 0.42 + (r % 2) * 0.21, lz = (r - 1.5) * 1.05, x = s.x + lx * c + lz * sn, z = s.z - lx * sn + lz * c, h = terrainH(x, z);
+      put(rnd() < 0.15 ? GB[0] : G[0], mat4(x, h + 0.04 + (r % 2) * 0.12, z, Math.PI / 2 + R(-0.08, 0.08), ry + (r % 2 ? Math.PI : 0) + R(-0.1, 0.1), R(-0.15, 0.15), 1), '#fff', { shadow: true });
     }
+    for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) { const lx = (k - 2.5) * 0.9, lz = sd * 2.6, x = s.x + lx * c + lz * sn, z = s.z - lx * sn + lz * c;
+      put(cyl(0.07, 0.09, R(0.4, 0.9), 5).translate(0, 0.2, 0), mat4(x, terrainH(x, z) - 0.1, z, sd * 0.35, ry, 0), tone('#3a2e24', 0.1), { shadow: true }); }
   }
+  for (const [cx, cz, n, sp] of [[SITE.amphoras.x, SITE.amphoras.z, 16, 7], [SITE.wreck.x, SITE.wreck.z, 7, 6]]) {
+    for (let i = 0; i < n; i++) {
+      const x = cx + R(-sp, sp), z = cz + R(-sp, sp), h = terrainH(x, z), k = RI(0, 2), lying = rnd() < 0.75, br = rnd() < 0.25;
+      put((br ? GB : G)[k], mat4(x, h + (lying ? 0.1 : -0.15), z, lying ? Math.PI / 2 + R(-0.25, 0.25) : R(-0.3, 0.3), R(0, TAU), R(-0.3, 0.3), R(0.85, 1.05)), '#fff', { shadow: true });
+    }
+    // tessons
+    for (let i = 0; i < 14; i++) { const x = cx + R(-sp, sp), z = cz + R(-sp, sp); put(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 6, 1, true, 0, R(0.6, 1.4)), mat4(x, terrainH(x, z) + 0.03, z, R(-0.4, 0.4), R(0, TAU), Math.PI / 2 + R(-0.3, 0.3)), tone('#b8704c', 0.12), { shadow: false }); }
+  }
+  // ancre antique à jas de plomb, près du gisement
+  { const s = SITE.amphoras, x = s.x + 5.5, z = s.z - 3; ancreJas(x, terrainH(x, z), z, R(0, TAU)); }
+}
+// ancre romaine : verge et bras en bois (sombres), jas de plomb gris, collet
+function ancreJas(x, y, z, ry) {
+  const wood = '#4a3a2c', lead = '#7c8288', m = mat4(x, y + 0.12, z, Math.PI / 2 - 0.1, ry, 0.15);
+  put(box(0.1, 1.8, 0.1), m, wood);
+  const arm = new THREE.TorusGeometry(0.55, 0.05, 5, 12, Math.PI * 0.75).rotateZ(Math.PI + Math.PI * 0.125).translate(0, -0.35, 0);
+  put(arm, m, wood);
+  put(box(1.5, 0.12, 0.12).translate(0, 0.8, 0), m, lead);
+  put(box(0.22, 0.2, 0.18).translate(0, 0.8, 0), m, '#6a7076');
 }
 // ── bouées d'amarrage (flottent sur la houle)
 const BUOYS = [];
@@ -2357,6 +2594,8 @@ function buildCliffs() {
     }
   }
   L.shelf.forEach((l, i) => scatter(shelfG[i], LM.stone, l, { shadow: true }));
+  const onPeak = o => ISLETS.some(it => it.peak && Math.hypot(o.x - it.x, o.z - it.z) < it.r * 1.7);   // les deux frères : roche nue
+  for (const k of ['pin', 'bush', 'drape', 'agave', 'grass']) if (L[k]) L[k] = L[k].filter(o => !onPeak(o));
   L.butt.forEach((l, i) => scatter(buttG[i], LM.stone, l, { shadow: true }));
   L.scree.forEach((l, i) => scatter(screeG[i], LM.stone, l, { shadow: true }));
   scatter(seaShelf, LM.stone, L.sShelf, { shadow: true }); scatter(seaButt, LM.stone, L.sButt, { shadow: true }); scatter(screeSea, LM.stone, L.sScree, { shadow: true });
@@ -2384,6 +2623,10 @@ let HOUSE_B = null, CHAPEL_B = null;
 const bW = (b, lx, lz) => ({ x: b.x + lx * b.cos + lz * b.sin, z: b.z - lx * b.sin + lz * b.cos });
 function bNew(o) {
   const b = { ...o, cos: Math.cos(o.ry), sin: Math.sin(o.ry), P: { low: [], up: [], roof: [], inside: [], flat: [] }, X: { up: [], roof: [], inside: [] } };
+  // vue en coupe « maison de poupée » : le haut des murs est rangé par façade (avant, arrière, gauche, droite) ;
+  // dedans, seules les façades tournées vers la caméra s'effacent, les autres montent jusqu'au toit
+  b.sides = { upF: [0, 1], upB: [0, -1], upL: [-1, 0], upR: [1, 0] };
+  for (const k in b.sides) { b.P[k] = []; b.X[k] = []; }
   // plancher au-dessus du point le plus haut de l'emprise (soubassement de pierre en dessous)
   let mx = -99, mn = 99;
   for (let i = -1; i <= 1.001; i += 0.25) for (let j = -1; j <= 1.001; j += 0.25) { const p = bW(b, i * o.W / 2, j * o.D / 2), h = terrainH(p.x, p.z); mx = Math.max(mx, h); mn = Math.min(mn, h); }
@@ -2391,7 +2634,10 @@ function bNew(o) {
   return b;
 }
 // géométrie en repère local (x, y, z, rotation y) dans une partie
+// façade à laquelle appartient un point du haut des murs (repère local)
+const sideKey = (b, x, z) => Math.abs(z) / (b.D / 2) >= Math.abs(x) / (b.W / 2) ? (z > 0 ? 'upF' : 'upB') : (x > 0 ? 'upR' : 'upL');
 function bAdd(b, part, geo, color, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) {
+  if (part === 'up' && b.sides) part = sideKey(b, x, z);
   let g = geo.attributes.color ? (geo.index ? geo.toNonIndexed() : geo.clone()) : colorGeo(geo, color);
   if (g.attributes.uv) g.deleteAttribute('uv');
   g.applyMatrix4(mat4(x, y, z, rx, ry, rz)); b.P[part].push(g);
@@ -2400,7 +2646,7 @@ function bAdd(b, part, geo, color, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) 
 function bBox(b, w, h, d, x, y0, z, ry, col, flat = false) {
   const y1 = y0 + h;
   if (y0 < CUT) { const t = Math.min(y1, CUT); bAdd(b, flat ? 'flat' : 'low', box(w, t - y0, d), col, x, (y0 + t) / 2, z, ry); }
-  if (y1 > CUT) { const t = Math.max(y0, CUT); bAdd(b, 'up', box(w, y1 - t, d), col, x, (t + y1) / 2, z, ry); }
+  if (y1 > CUT) { const t = Math.max(y0, CUT); bAdd(b, b.upPart || 'up', box(w, y1 - t, d), col, x, (t + y1) / 2, z, ry); }
 }
 // mur de (x0, z0) à (x1, z1), hauteur H, épaisseur th, percé de trous { c (position le long du mur), w, y0, y1 }
 function bWall(b, x0, z0, x1, z1, H, th, col, holes = [], coll = true) {
@@ -2410,7 +2656,7 @@ function bWall(b, x0, z0, x1, z1, H, th, col, holes = [], coll = true) {
   for (const h of holes.slice().sort((p, q) => p.c - q.c)) { seg(s, h.c - h.w / 2, 0, H); seg(h.c - h.w / 2, h.c + h.w / 2, 0, h.y0); seg(h.c - h.w / 2, h.c + h.w / 2, h.y1, H); s = h.c + h.w / 2; }
   seg(s, L, 0, H);
   if (coll) for (let t = 0.15; t < L; t += 0.32) {
-    if (holes.some(h => h.y0 < 0.3 && Math.abs(t - h.c) < h.w / 2 + 0.05)) continue;   // la porte reste libre
+    if (holes.some(h => h.y0 < 0.3 && Math.abs(t - h.c) < h.w / 2 + th / 2 + 0.08)) continue;   // la porte reste libre (les cercles du mur n'empiètent pas sur l'ouverture)
     const p = bW(b, x0 + ux * t, z0 + uz * t); addColl(p.x, p.z, th / 2 + 0.1);
   }
 }
@@ -2443,8 +2689,13 @@ function bedNear() {
   return null;
 }
 function setCut(b, on) {
-  for (const k of ['up', 'roof']) { if (b.m[k]) b.m[k].visible = !on; for (const m of b.X[k]) m.visible = !on; }
+  for (const k of ['up', 'roof', ...Object.keys(b.sides || {})]) { if (b.m[k]) b.m[k].visible = !on; for (const m of b.X[k] || []) m.visible = !on; }
   b.cut = on;
+}
+// vue en coupe « maison de poupée » : seuls les murs tournés vers la caméra disparaissent
+function bSides(b) {
+  const ux = camera.position.x - b.x, uz = camera.position.z - b.z, l = Math.hypot(ux, uz) || 1, lx = (ux * b.cos - uz * b.sin) / l, lz = (ux * b.sin + uz * b.cos) / l;
+  for (const k in b.sides) { const n = b.sides[k], v = n[0] * lx + n[1] * lz < 0.3; if (b.m[k]) b.m[k].visible = v; for (const m of b.X[k]) m.visible = v; }
 }
 // le personnage est-il dedans ? (vue en coupe, caméra plus proche)
 let bldIn = null, bldCam = null;
@@ -2466,12 +2717,12 @@ function updateBuildings() {
     const ux = P.x - b.x, uz = P.z - b.z, lx = ux * b.cos - uz * b.sin, lz = ux * b.sin + uz * b.cos;
     if (Math.abs(lx) < b.W / 2 - 0.05 && lz < b.D / 2 - 0.05 && lz > -b.D / 2 - (b.apse && Math.abs(lx) < b.apse ? b.apse : 0) + 0.05) cur = b;
   }
-  if (cur === bldIn) return;
+  if (cur === bldIn) { if (bldIn && bldIn.sides) bSides(bldIn); return; }
   if (bldIn) setCut(bldIn, false);
   if (cur) setCut(cur, true);
   if (cur && !bldIn) { bldCam = { d: camDistT, p: camPitchT }; camDistT = Math.min(camDistT, cur.camD); camPitchT = Math.max(camPitchT, 0.85); }
   else if (!cur && bldCam) { camDistT = bldCam.d; camPitchT = bldCam.p; bldCam = null; }
-  bldIn = cur;
+  bldIn = cur; if (cur && cur.sides) bSides(cur);
 }
 // petits meubles
 const leg4 = (b, x, z, w, d, h, col, part = 'inside') => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) bAdd(b, part, box(0.06, h, 0.06), col, x + sx * (w / 2 - 0.05), h / 2, z + sz * (d / 2 - 0.05)); };
@@ -2494,6 +2745,70 @@ function textMesh(txt, w, h, fg = '#2c3e5c', bg = '#f2ead8') {
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), lam({ map: t }, { caus: false }));
 }
 
+// ── feu de camp près de la cabane (repris de Lisière, simplifié) : cercle de pierres, cendres, bûches en tipi au bout
+//    charbonneux, braises, flammes qui dansent, halo orangé au sol et lumière la nuit, un rondin-banc et une petite réserve de bois
+let CAMPFIRE = null;
+function buildCampfire() {
+  const c = SITE.cabin; if (!c) return;
+  const dx = c.door.x - c.x, dz = c.door.z - c.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+  let spot = null;
+  for (const [f, sd] of [[2.6, 1.6], [2.6, -1.6], [3.2, 2.4], [3.2, -2.4], [3.8, 0.8], [3.8, -0.8], [2.2, 2.6], [2.2, -2.6]]) {
+    const x = c.door.x + ux * f - uz * sd, z = c.door.z + uz * f + ux * sd, h = terrainH(x, z);
+    if (h < 0.4 || collides(x, z, 2.1)) continue;
+    let mn = h, mx = h; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, hh = terrainH(x + Math.cos(a) * 1.8, z + Math.sin(a) * 1.8); mn = Math.min(mn, hh); mx = Math.max(mx, hh); }
+    if (mx - mn < 0.6 && mn > 0.25) { spot = { x, z, y: h }; break; }
+  }
+  if (!spot) return;
+  const g = new THREE.Group(); g.position.set(spot.x, spot.y, spot.z); g.rotation.y = Math.atan2(ux, uz); scene.add(g);
+  const F = c => lam({ color: c, flatShading: true }), add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  const stone = F(0xb5aea2), stone2 = F(0x9c958a), ash = F(0x3a3430), char = F(0x1e1a18), bark = F(0x5a4230), barkL = F(0x6e5236), endM = F(0xd9b27a);
+  const ember = new THREE.MeshBasicMaterial({ color: 0xff7a2a });
+  const rod = (m, a, b, r, seg = 7) => { const d = b.clone().sub(a), len = d.length(), o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), m); o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); o.castShadow = true; g.add(o); return o; };
+  for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + R(-0.1, 0.1); add(new THREE.DodecahedronGeometry(1, 0).scale(R(0.13, 0.18), R(0.09, 0.13), R(0.13, 0.18)), rnd() < 0.4 ? stone2 : stone, Math.cos(a) * 0.62, 0.02, Math.sin(a) * 0.62, R(0, 3), R(0, 3), 0); }
+  add(new THREE.CircleGeometry(0.55, 14).rotateX(-Math.PI / 2), ash, 0, 0.015, 0);
+  for (const a of [0.35, 1.92]) { const d = V(Math.cos(a), 0, Math.sin(a)).multiplyScalar(0.38); rod(barkL, V(0, 0.06, 0).sub(d), V(0, 0.06, 0).add(d), 0.058); }
+  for (let i = 0; i < 6; i++) {   // bûches en tipi, bout carbonisé vers le cœur
+    const a = i / 6 * TAU + 0.2, p0 = V(Math.cos(a) * 0.44, 0.04, Math.sin(a) * 0.44), p1 = V(Math.cos(a) * 0.05, 0.46, Math.sin(a) * 0.05), pm = p0.clone().lerp(p1, 0.6), r = 0.05 + 0.012 * (i % 3);
+    rod(i % 2 ? bark : barkL, p0, pm, r); rod(char, pm, p1, r * 0.82); rod(endM, p0, p0.clone().add(p0.clone().sub(p1).normalize().multiplyScalar(0.014)), r * 0.88);
+  }
+  for (let i = 0; i < 9; i++) add(new THREE.DodecahedronGeometry(R(0.03, 0.055), 0), i % 3 ? ember : char, R(-0.24, 0.24), 0.03, R(-0.24, 0.24), R(0, 3), R(0, 3), 0);
+  // rondin-banc tangent au cercle, et petite réserve de bois
+  { const a = 0.9, r = 0.2, lg = new THREE.Group(); lg.position.set(Math.cos(a) * 1.75, r * 0.92, Math.sin(a) * 1.75); lg.rotation.y = -a - Math.PI / 2; g.add(lg);   // rondin couché, tangent au cercle
+    g.updateMatrixWorld(); { let mn = 1e9; for (const t of [-0.6, 0, 0.6]) { const w = g.localToWorld(lg.position.clone().add(V(-Math.sin(a) * t, 0, Math.cos(a) * t))); mn = Math.min(mn, terrainH(w.x, w.z)); } lg.position.y = mn - spot.y + r * 0.8; }   // posé au sol (le terrain descend autour du feu)
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1.4, 9).rotateZ(Math.PI / 2), bark); l.castShadow = l.receiveShadow = true; lg.add(l);
+    for (const e of [-1, 1]) { const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.95, 9).rotateY(e * Math.PI / 2), endM); cap.position.x = e * 0.702; lg.add(cap); } }
+  for (let r = 0; r < 3; r++) for (let q = 0; q < 4 - r; q++) add(new THREE.CylinderGeometry(0.085, 0.085, 0.62, 8), q % 2 ? bark : barkL, -1.55 + (q - (3 - r) / 2) * 0.19, 0.09 + r * 0.16, -1.25, Math.PI / 2, 0, 0);
+  // flammes, halo, lumière
+  const fm1 = new THREE.MeshBasicMaterial({ color: 0xff9a3c }), fm2 = new THREE.MeshBasicMaterial({ color: 0xffe07a });
+  const flame = new THREE.Group(); flame.position.y = 0.05; g.add(flame);
+  const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.7, 7).translate(0, 0.35, 0), fm1), f2 = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.45, 6).translate(0, 0.23, 0), fm2), f3 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.38, 5).translate(0.12, 0.19, 0.05), fm1);
+  flame.add(f1, f2, f3);
+  const glowM = new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(2.6, 24).rotateX(-Math.PI / 2), glowM); glow.position.y = 0.04; glow.renderOrder = 4; g.add(glow);
+  const light = new THREE.PointLight(0xff9a4a, 0, 9, 1.6); light.position.set(0, 0.8, 0); g.add(light);
+  addColl(spot.x, spot.z, 0.75);
+  g.updateMatrixWorld(); { const w = g.localToWorld(V(Math.cos(0.9) * 1.75, 0, Math.sin(0.9) * 1.75)); addColl(w.x, w.z, 0.3); }
+  CAMPFIRE = { g, flame, parts: [f1, f2, f3], glowM, light, x: spot.x, z: spot.z };
+}
+function updateCampfire(t) {
+  if (!CAMPFIRE) return;
+  const F = CAMPFIRE, n = smooth(0.1, 0.8, LIGHT.night), fl = 0.85 + Math.sin(t * 11) * 0.06 + Math.sin(t * 17.3) * 0.05 + Math.sin(t * 6.1) * 0.05;
+  F.parts.forEach((p, i) => { p.scale.set(1 + Math.sin(t * (9 + i * 3) + i) * 0.08, fl + Math.sin(t * (13 + i * 4) + i * 2) * 0.14, 1 + Math.cos(t * (8 + i * 2)) * 0.08); p.rotation.y = t * (0.6 + i * 0.4); });
+  F.flame.rotation.z = Math.sin(t * 2.3) * 0.06;
+  F.glowM.opacity = (0.04 + n * 0.5) * fl; F.light.intensity = n * 6 * fl;
+}
+// panneau de bois « Chapelle » : poteau et planche en flèche (orientée à l’opposé du départ du sentier, à la demande)
+function buildChapelSign() {
+  if (!SITE.path) return;
+  const t = SITE.path[0], x = 90.2, z = -70.0, y = terrainH(x, z), a = Math.atan2(t.z - z, t.x - x) + Math.PI;
+  const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = -a; scene.add(grp);
+  const wood = lam({ color: 0x8a6440, flatShading: true }), dark = lam({ color: 0x5e4630, flatShading: true });
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.55, 6).translate(0, 0.72, 0), dark); post.castShadow = true; grp.add(post);
+  const sh = new THREE.Shape([[-0.12, -0.15], [0.62, -0.15], [0.8, 0], [0.62, 0.15], [-0.12, 0.15]].map(([u, v]) => new THREE.Vector2(u, v)));
+  const board = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }).translate(0, 0, -0.02), wood); board.position.y = 1.28; board.castShadow = true; grp.add(board);
+  for (const sd of [1, -1]) { const m = textMesh('Chapelle', 0.66, 0.24, '#f2ead8', '#7a5638'); m.position.set(0.3, 1.28, sd * 0.022); if (sd < 0) m.rotation.y = Math.PI; grp.add(m); }
+  addColl(x, z, 0.2);
+}
 // ════════════════════════════════════════════════════════════════════
 //  La maison de la crique : maison de pêcheur crépie ocre clair, toit de tuiles à génoise, volets bleus,
 //  terrasse sous treille avec table, pots de géraniums. Dedans : tomettes, lit, table, cuisine, cheminée.
@@ -2610,53 +2925,198 @@ function buildHouse() {
 }
 
 // ════════════════════════════════════════════════════════════════════
+//  La cabane de l'île à l'ouest (demande) : planches verticales, toit à deux pans en planches, sur pierres de
+//  calage. On y entre : plancher, petit lit, bureau sous la fenêtre avec chaise, lampe à pétrole, carte et
+//  livres, étagère. Dehors : billot avec sa hache, tas de bûches. Elle se pose sur le replat le plus proche de
+//  (−231, −121), porte tournée vers la mer ; rien s'il n'y a pas de terre (autre graine).
+// ════════════════════════════════════════════════════════════════════
+function buildCabin() {
+  let best = null;
+  for (let r = 0; r < 40; r++) for (let a = 0; a < TAU; a += 0.2) {
+    const x = -231 + Math.cos(a) * r, z = -121 + Math.sin(a) * r; if (terrainH(x, z) < 1.5) continue;
+    let mx = -99, mn = 99; for (let i = -3.5; i <= 3.5; i += 1.75) for (let j = -3.5; j <= 3.5; j += 1.75) { const h = terrainH(x + i, z + j); mx = Math.max(mx, h); mn = Math.min(mn, h); }
+    const sc = mx - mn + r * 0.02; if (mn > 1.2 && (!best || sc < best.sc)) best = { x, z, sc };
+  }
+  if (!best) return;
+  let ry = 0, lo = 1e9; for (let a = 0; a < TAU; a += TAU / 16) { const h = terrainH(best.x + Math.sin(a) * 30, best.z + Math.cos(a) * 30); if (h < lo) { lo = h; ry = a; } }
+  const W = 3.6, D = 3.2, H = 2.3, th = 0.12, RH = 1.1;
+  const b = bNew({ x: best.x, z: best.z, ry, W, D, camD: 11 });
+  const wood = () => tone('#8a6a48', 0.12), dark = '#5e4430';
+  // pierres de calage, plancher
+  for (const sx of [-1, 0, 1]) for (const sz of [-1, 1]) bAdd(b, 'low', jitter(box(0.42, -b.low0 + 0.1, 0.42), 0.04, sx * 3 + sz), tone('#b8b0a0', 0.1), sx * (W / 2 - 0.25), b.low0 / 2, sz * (D / 2 - 0.25));
+  bAdd(b, 'low', box(W, 0.1, D), '#6e5236', 0, -0.06, 0);
+  for (let i = 0; i < Math.floor((W - 0.2) / 0.2); i++) bAdd(b, 'inside', box(0.19, 0.02, D - 0.3), tone('#9a7650', 0.08), -W / 2 + 0.2 + i * 0.2, 0.0, 0);
+  // murs (porte en façade +z, fenêtre côté +x), puis planches verticales et couvre-joints dehors
+  const doorX = -0.7;
+  bWall(b, -W / 2, D / 2 - th / 2, W / 2, D / 2 - th / 2, H, th, '#8a6a48', [{ c: W / 2 + doorX, w: 1.0, y0: 0, y1: 1.95 }]);
+  bWall(b, -W / 2, -D / 2 + th / 2, W / 2, -D / 2 + th / 2, H, th, '#8a6a48', []);
+  bWall(b, -W / 2 + th / 2, -D / 2 + th, -W / 2 + th / 2, D / 2 - th, H, th, '#8a6a48', []);
+  bWall(b, W / 2 - th / 2, -D / 2 + th, W / 2 - th / 2, D / 2 - th, H, th, '#8a6a48', [{ c: D / 2 - th, w: 0.8, y0: 1.0, y1: 1.65 }]);
+  for (let lx = -W / 2 + 0.2; lx < W / 2 - 0.1; lx += 0.2) {
+    if (Math.abs(lx - doorX) > 0.55) bBox(b, 0.04, H, 0.03, lx, 0, D / 2 + 0.01, 0, dark); else bBox(b, 0.04, H - 1.95, 0.03, lx, 1.95, D / 2 + 0.01, 0, dark);
+    bBox(b, 0.04, H, 0.03, lx, 0, -D / 2 - 0.01, 0, dark);
+  }
+  for (let lz = -D / 2 + 0.2; lz < D / 2 - 0.1; lz += 0.2) for (const sx of [-1, 1]) {
+    if (sx > 0 && Math.abs(lz) < 0.5) { bBox(b, 0.03, 1.0, 0.04, sx * (W / 2 + 0.01), 0, lz, 0, dark); bBox(b, 0.03, H - 1.65, 0.04, sx * (W / 2 + 0.01), 1.65, lz, 0, dark); continue; }
+    bBox(b, 0.03, H, 0.04, sx * (W / 2 + 0.01), 0, lz, 0, dark);
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) bBox(b, 0.14, H, 0.14, sx * (W / 2 - 0.02), 0, sz * (D / 2 - 0.02), 0, '#6a4c30');   // poteaux d'angle
+  // fenêtre : cadre, vitre, petits volets ; porte entrouverte
+  bGlass(b, W / 2 - th / 2, 0, Math.PI / 2, 0.8, 1.0, 1.65);
+  for (const o of [-1, 1]) { bBox(b, 0.05, 0.75, 0.06, W / 2 + 0.03, 0.95, o * 0.43, 0, '#6a4c30'); }
+  bBox(b, 0.1, 0.06, 0.95, W / 2 + 0.04, 0.95, 0, 0, '#6a4c30'); bBox(b, 0.05, 0.07, 0.95, W / 2 + 0.03, 1.66, 0, 0, '#6a4c30');
+  for (const o of [-1, 1]) bBox(b, 0.03, 0.66, 0.42, W / 2 + 0.06, 1.0, o * 0.65, 0, '#5a7a6a');
+  { const a = 2.8, ddx = Math.cos(a), ddz = Math.sin(a), hx = doorX - 0.5, hz = D / 2 + 0.03;   // porte ouverte vers l'extérieur, rabattue contre la façade
+    bAdd(b, 'inside', box(0.82, 1.92, 0.05), '#6e5236', hx + ddx * 0.41, 0.97, hz + ddz * 0.41, Math.atan2(-ddz, ddx));
+    for (const y of [0.4, 1.5]) bAdd(b, 'inside', box(0.7, 0.08, 0.03), '#5a4430', hx + ddx * 0.41 - ddz * 0.04, y, hz + ddz * 0.41 + ddx * 0.04 * -1 + 0.05, Math.atan2(-ddz, ddx)); }
+  bDoorGlow(b, doorX, D / 2 - th - 0.02, 0.98, 1.93);
+  // toit à deux pans en planches (faîtage selon x), pignons en planches
+  const sl = Math.atan2(RH, D / 2), L = Math.hypot(D / 2 + 0.35, RH * (D / 2 + 0.35) / (D / 2));
+  for (const sz of [-1, 1]) for (let i = 0; i < (W + 0.6) / 0.25; i++) bAdd(b, 'roof', box(0.24, 0.05, L), tone('#6e5a44', 0.12), -W / 2 - 0.3 + 0.12 + i * 0.25, H + RH / 2 + 0.02, sz * (D / 4 + 0.08), 0, sz * sl);
+  bAdd(b, 'roof', box(W + 0.7, 0.1, 0.16), '#5a4632', 0, H + RH + 0.04, 0);
+  // mousse : nappes de feuillage en cartes (comme les arbres), petites feuilles vert sombre, plaquées sur les pans
+  { const gb = new GB(), clumps = [], top = H + RH + 0.1, ry = z => top - Math.abs(z) * Math.tan(sl);
+    for (const sz of [-1, 1]) for (let c = 0; c < 11; c++) { const cx = R(-W / 2, W / 2), cz = sz * (c < 3 ? R(0.1, 0.4) : R(0.45, 1) * (D / 2 + 0.2)); clumps.push({ c: V(cx, ry(cz), cz), r: R(0.35, 0.6) }); }
+    const before = gb.p.length; canopy(gb, clumps, ['#2c4219', '#4a6626', '#7c943a'], 0.15, 110);
+    for (let j = before; j < gb.p.length; j += 3) { const x = gb.p[j], z = gb.p[j + 2]; gb.p[j] = clamp(x, -W / 2 - 0.25, W / 2 + 0.25); gb.p[j + 2] = clamp(z, -D / 2 - 0.4, D / 2 + 0.4); gb.p[j + 1] = ry(gb.p[j + 2]) + Math.max(0, gb.p[j + 1] - ry(z)) * 0.07; }   // aplatie sur la pente
+    const moss = new THREE.Mesh(gb.build(), LM.bush); moss.customDepthMaterial = LDM.bush; moss.castShadow = moss.receiveShadow = true; b.X.roof.push(moss); }
+  { const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -D / 2, 0, 0, D / 2, 0, RH, 0], 3)); tri.computeVertexNormals();
+    for (const sx of [-1, 1]) { const t = tri.clone(); if (sx > 0) t.rotateY(Math.PI); bAdd(b, 'roof', t.toNonIndexed(), '#7e6044', sx * W / 2, H, 0); } }
+  // ── intérieur : petit lit au fond à gauche
+  const iw = W / 2 - th, idp = D / 2 - th;
+  bAdd(b, 'inside', box(0.95, 0.3, 1.95), '#7a5634', -iw + 0.52, 0.15, -idp + 1.0);
+  bAdd(b, 'inside', box(0.88, 0.14, 1.88), '#ece6d8', -iw + 0.52, 0.37, -idp + 1.0);
+  bAdd(b, 'inside', box(0.92, 0.08, 1.25), '#b5543e', -iw + 0.52, 0.46, -idp + 1.3);   // couverture
+  bAdd(b, 'inside', box(0.92, 0.09, 0.12), '#e6c06a', -iw + 0.52, 0.47, -idp + 0.7);   // liseré
+  bAdd(b, 'inside', box(0.6, 0.12, 0.3), '#ffffff', -iw + 0.52, 0.5, -idp + 0.28);     // oreiller
+  bAdd(b, 'inside', box(0.98, 0.7, 0.07), '#6a4a2e', -iw + 0.52, 0.35, -idp + 0.04);   // tête de lit
+  bColl(b, -iw + 0.52, -idp + 0.55, 0.5); bColl(b, -iw + 0.52, -idp + 1.45, 0.5);
+  b.beds = [{ x: -iw + 0.52, z: -idp + 1.0 }];
+  // bureau sous la fenêtre, chaise, lampe à pétrole, carte, livres, encrier
+  const dx = iw - 0.38;
+  bAdd(b, 'inside', box(0.66, 0.05, 1.2), '#8a6440', dx, 0.76, 0); leg4(b, dx, 0, 0.66, 1.2, 0.74, '#6a4a2e');
+  bAdd(b, 'inside', box(0.5, 0.18, 0.4), '#7a5634', dx, 0.6, 0.35);   // tiroir
+  bAdd(b, 'inside', box(0.4, 0.005, 0.55), '#e8dcb8', dx - 0.02, 0.79, -0.05, 0.2);   // carte marine
+  for (let k = 0; k < 3; k++) bAdd(b, 'inside', box(0.16, 0.04, 0.22), ['#2f5a8a', '#8a3a2a', '#3a6a3a'][k], dx + 0.15, 0.81 + k * 0.04, 0.42, k * 0.2);
+  bAdd(b, 'inside', cyl(0.03, 0.035, 0.05, 8), '#20242a', dx - 0.2, 0.81, 0.3);
+  bAdd(b, 'inside', cyl(0.06, 0.07, 0.08, 10), '#8a6a3a', dx + 0.12, 0.83, -0.42); bAdd(b, 'inside', cyl(0.04, 0.05, 0.14, 10), '#e8e4d8', dx + 0.12, 0.94, -0.42);
+  { const f = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), lampMat); f.position.set(dx + 0.12, 0.98, -0.42); b.X.inside.push(f); }
+  bChair(b, dx - 0.6, 0.05, -Math.PI / 2); bColl(b, dx, 0, 0.55);
+  // étagère au-dessus du lit, coffre, ciré accroché près de la porte
+  bAdd(b, 'inside', box(0.9, 0.04, 0.22), '#7a5634', -iw + 0.55, 1.35, -idp + 0.14);
+  for (let k = 0; k < 5; k++) bAdd(b, 'inside', box(0.07, 0.2, 0.15), ['#6a3a2a', '#2f4a6a', '#a08040', '#3a5a3a', '#7a2a3a'][k], -iw + 0.25 + k * 0.1, 1.47, -idp + 0.14);
+  bAdd(b, 'inside', box(0.75, 0.45, 0.45), '#6a4a2e', -iw + 0.45, 0.23, idp - 0.65); bColl(b, -iw + 0.45, idp - 0.65, 0.4);
+  bAdd(b, 'inside', box(0.4, 0.8, 0.08), '#e0b030', doorX - 0.7, 1.1, idp - 0.06);
+  bLamp(b, dx, 1.3, -0.4, 0.6);
+  bFinish(b);
+  // dehors : marche, billot avec hache, tas de bûches
+  const at = (geo, lx, ly, lz, col, rx = 0, ryy = 0, rz = 0) => { const p = bW(b, lx, lz); put(geo, mat4(p.x, b.fy + ly, p.z, rx, ry + ryy, rz), col, { shadow: true }); };
+  at(box(1.0, 0.2, 0.5), doorX, -0.2, D / 2 + 0.3, '#7a6a58');
+  { const a = bW(b, doorX, D / 2 + 1.0), e = bW(b, doorX, D / 2 + 0.05); addDeck(a, e, 0.5, b.fy, terrainH(a.x, a.z) + 0.03, 0.8); }
+  const gy = (lx, lz) => { const p = bW(b, lx, lz); return terrainH(p.x, p.z) - b.fy; };
+  at(cyl(0.25, 0.28, 0.45, 10), 1.3, gy(1.3, D / 2 + 1.2) + 0.2, D / 2 + 1.2, tone('#7a5a3a', 0.05));
+  at(box(0.05, 0.55, 0.05), 1.3, gy(1.3, D / 2 + 1.2) + 0.65, D / 2 + 1.2, '#5a4430', 0.5);
+  at(box(0.2, 0.12, 0.03), 1.3, gy(1.3, D / 2 + 1.2) + 0.86, D / 2 + 1.06, '#6a6e72', 0.5);
+  bColl(b, 1.3, D / 2 + 1.2, 0.35);
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 4 - r; k++) at(cyl(0.11, 0.11, 0.9, 7), -W / 2 - 0.45, gy(-W / 2 - 0.45, 0) + 0.1 + r * 0.19, -0.6 + (k + r * 0.5) * 0.23, tone('#8a6a48', 0.12), Math.PI / 2, 0, Math.PI / 2);
+  bColl(b, -W / 2 - 0.45, -0.3, 0.45); bColl(b, -W / 2 - 0.45, 0.3, 0.45);
+  SITE.cabin = { x: best.x, z: best.z, y: b.fy, door: bW(b, doorX, D / 2 + 1.6) };
+}
+// ════════════════════════════════════════════════════════════════════
 //  Notre-Dame-de-la-Mer : chapelle de marins au sommet. Nef avec contreforts, abside en hémicycle, clocher-mur
 //  à cloche, oculus, plaque au-dessus de la porte. Dedans : bancs, autel, statue de la Vierge,
 //  ex-voto de bateaux et maquette suspendue.
 // ════════════════════════════════════════════════════════════════════
 function buildChapel() {
-  const s = SITE.chapel, ry = Math.atan2(SITE.beach.x - s.x, SITE.beach.z - s.z), W = 6.6, D = 11, H = 4.8, th = 0.42, wall = '#f4eee2', stone = '#d6ccb8';
-  const b = CHAPEL_B = bNew({ x: s.x, z: s.z, ry, W, D, camD: 22, apse: 2.5 });
-  bAdd(b, 'low', box(W + 0.5, -b.low0, D + 0.5), '#c8bca4', 0, b.low0 / 2 - 0.02, 0);
-  bAdd(b, 'low', cyl(2.9, 2.9, -b.low0, 20), '#c8bca4', 0, b.low0 / 2 - 0.02, -D / 2);
-  // dallage
-  for (let i = 0; i < 11; i++) for (let j = 0; j < 22; j++) bAdd(b, 'inside', box(0.58, 0.04, 0.48), tone(i === 5 ? '#c9b48e' : '#ddd3c0', 0.05), -W / 2 + 0.3 + i * 0.6, 0.0, -D / 2 + 0.25 + j * 0.5);
+  const s = SITE.chapel, ry = Math.atan2(SITE.chapelFwd.x, SITE.chapelFwd.z), W = 6.8, D = 11.5, H = 5.6, th = 0.45, wall = '#f4eee2', stone = '#d6ccb8', stoneD = '#c4b89f';
+  const b = CHAPEL_B = bNew({ x: s.x, z: s.z, ry, W, D, camD: 22, apse: 2.6 });
+  // vue en coupe : chaque mur est une partie à part ; dedans, on ne cache que ceux tournés vers la caméra
+  // (les autres restent entiers, on voit leurs vitraux de l'intérieur)
+  bAdd(b, 'low', box(W + 0.6, -b.low0, D + 0.6), '#c8bca4', 0, b.low0 / 2 - 0.02, 0);
+  bAdd(b, 'low', cyl(3.0, 3.0, -b.low0, 20), '#c8bca4', 0, b.low0 / 2 - 0.02, -D / 2);
+  // dallage : calcaire clair, allée centrale plus ocre
+  const ni = Math.floor((W - 0.2) / 0.6), nj = Math.floor((D - 0.1) / 0.5);
+  for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) bAdd(b, 'inside', box(0.58, 0.04, 0.48), tone(i === (ni >> 1) ? '#c9b48e' : '#ddd3c0', 0.05), -(ni - 1) * 0.3 + i * 0.6, 0.0, -D / 2 + 0.3 + j * 0.5);
   for (let k = 0; k < 9; k++) for (let j = 0; j < 5; j++) { const a = Math.PI + k / 8 * Math.PI, r = 0.4 + j * 0.45; bAdd(b, 'inside', box(0.42, 0.04, 0.42), tone('#d6ccb8', 0.05), Math.cos(a) * r, 0, -D / 2 + Math.sin(a) * r); }
-  // murs : porte, fenêtres hautes, grande arcade vers l'abside
-  bWall(b, -W / 2, D / 2 - th / 2, W / 2, D / 2 - th / 2, H, th, wall, [{ c: W / 2, w: 1.5, y0: 0, y1: 2.8 }]);
-  for (const sx of [-1, 1]) { bWall(b, sx * (W / 2 - th / 2), -D / 2 + th, sx * (W / 2 - th / 2), D / 2 - th, H, th, wall, [2, 5, 8].map(c => ({ c: c - th, w: 0.5, y0: 1.6, y1: 3.5 })));
-    [2, 5, 8].forEach((c, i) => bGlass(b, sx * (W / 2 - th / 2), -D / 2 + c, Math.PI / 2, 0.5, 1.6, 3.5, vitrailMat(i + (sx > 0 ? 3 : 0)))); }   // vitraux
-  bWall(b, -W / 2, -D / 2 + th / 2, W / 2, -D / 2 + th / 2, H, th, wall, [{ c: W / 2, w: 4.4, y0: 0, y1: 4.0 }]);
-  // abside : hémicycle de murs + demi-coupole
-  const AR = 2.6, NS = 12;
+  // ── murs. Façade : porte en plein cintre, rosace percée
+  const WZ = [-3.5, 0, 3.5], wy0 = 1.4, wy1 = 4.25, ww = 1.05, ROY = 4.85, ROR = 0.62;
+  b.upPart = 'upF';
+  // (une seule ouverture haute : bWall ne sait pas empiler deux trous au même endroit ; on rebouche entre porte et rosace)
+  bWall(b, -W / 2, D / 2 - th / 2, W / 2, D / 2 - th / 2, H, th, wall, [{ c: W / 2, w: 1.5, y0: 0, y1: ROY + ROR }]);
+  bBox(b, 1.5, ROY - ROR - 2.9, th, 0, 2.9, D / 2 - th / 2, 0, wall);
+  for (const sx of [-1, 1]) bBox(b, (1.5 - ROR * 2) / 2 + 0.01, ROR * 2, th, sx * (ROR + (1.5 - ROR * 2) / 4), ROY - ROR, D / 2 - th / 2, 0, wall);
+  { const ro = new THREE.Mesh(new THREE.PlaneGeometry(ROR * 2, ROR * 2), vitrailMat(11, 'rose')); ro.position.set(0, ROY, D / 2 - th / 2); b.X.upF.push(ro); }
+  // côtés : trois grands vitraux en plein cintre, encadrés de pierre dedans et dehors
+  for (const sx of [-1, 1]) {
+    const k = sx < 0 ? 'upL' : 'upR', xw = sx * (W / 2 - th / 2); b.upPart = k;
+    bWall(b, xw, -D / 2 + th, xw, D / 2 - th, H, th, wall, WZ.map(z => ({ c: z + D / 2 - th, w: ww, y0: wy0, y1: wy1 })));
+    WZ.forEach((z, i) => {
+      bGlass(b, xw, z, Math.PI / 2, ww, wy0, wy1, vitrailMat(i + (sx > 0 ? 3 : 0)), k);
+      for (const o of [-1, 1]) {
+        const x = xw + o * (th / 2 + 0.03);
+        for (const e of [-1, 1]) bAdd(b, k, box(0.06, wy1 - wy0 + 0.1, 0.16), stone, x, (wy0 + wy1) / 2, z + e * (ww / 2 + 0.08));
+        bAdd(b, k, box(o * sx > 0 ? 0.2 : 0.08, 0.1, ww + 0.36), stone, x + o * (o * sx > 0 ? 0.07 : 0), wy0 - 0.05, z);   // appui
+        bAdd(b, k, box(0.08, 0.2, ww + 0.36), stone, x, wy1 + 0.1, z);   // linteau
+        bAdd(b, k, box(0.1, 0.32, 0.22), stoneD, x + o * 0.02, wy1 + 0.16, z);   // clé
+      }
+      // tache de lumière colorée au sol, sous le vitrail
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(ww * 1.1, 2.2).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), poolMat(i + (sx > 0 ? 3 : 0)));
+      pool.position.set(sx * (W / 2 - th - 1.25), 0.035, z + 0.25); pool.renderOrder = 1; b.X.inside.push(pool);
+    });
+    // contreforts à ressaut entre les vitraux et aux angles
+    for (const z of [-D / 2 + 0.4, -1.75, 1.75, D / 2 - 0.4]) { bBox(b, 0.55, 2.4, 0.65, sx * (W / 2 + 0.22), 0, z, 0, stone); bBox(b, 0.4, 1.5, 0.55, sx * (W / 2 + 0.15), 2.4, z, 0, stone); bAdd(b, k, box(0.46, 0.12, 0.6), stoneD, sx * (W / 2 + 0.16), 3.95, z); }
+    // génoise sous l'avant-toit (deux rangs de tuiles)
+    bAdd(b, 'roof', box(0.3, 0.1, D + 0.3), '#b8603e', sx * (W / 2 + 0.1), H - 0.2, 0); bAdd(b, 'roof', box(0.42, 0.1, D + 0.4), '#c46a45', sx * (W / 2 + 0.16), H - 0.06, 0);
+  }
+  // fond de nef : grande arcade vers l'abside
+  b.upPart = 'upB';
+  bWall(b, -W / 2, -D / 2 + th / 2, W / 2, -D / 2 + th / 2, H, th, wall, [{ c: W / 2, w: 4.4, y0: 0, y1: 4.1 }]);
+  bAdd(b, 'upB', box(4.7, 0.3, th + 0.12), stone, 0, 4.25, -D / 2 + th / 2);
+  // abside : hémicycle de murs, deux vitraux étroits, toit en demi-cône de tuiles
+  const AR = 2.7, NS = 12;
   for (let k = 0; k < NS; k++) {
     const a0 = Math.PI + k / NS * Math.PI, a1 = Math.PI + (k + 1) / NS * Math.PI;
-    const x0 = Math.cos(a0) * AR, z0 = -D / 2 + Math.sin(a0) * AR, x1 = Math.cos(a1) * AR, z1 = -D / 2 + Math.sin(a1) * AR;
-    bWall(b, x0, z0, x1, z1, 3.8, 0.4, wall, k === 6 ? [{ c: Math.hypot(x1 - x0, z1 - z0) / 2, w: 0.42, y0: 1.8, y1: 3.1 }] : []);
-    if (k === 6) bGlass(b, (x0 + x1) / 2, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0), 0.42, 1.8, 3.1, vitrailMat(7));
+    const x0 = Math.cos(a0) * AR, z0 = -D / 2 + Math.sin(a0) * AR, x1 = Math.cos(a1) * AR, z1 = -D / 2 + Math.sin(a1) * AR, L = Math.hypot(x1 - x0, z1 - z0);
+    const win = k === 3 || k === 8;
+    bWall(b, x0, z0, x1, z1, 4.2, 0.42, wall, win ? [{ c: L / 2, w: 0.5, y0: 1.5, y1: 3.5 }] : []);
+    if (win) bGlass(b, (x0 + x1) / 2, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0), 0.5, 1.5, 3.5, vitrailMat(7 + k), 'upB');
   }
-  bAdd(b, 'roof', new THREE.SphereGeometry(AR + 0.25, 18, 8, Math.PI, Math.PI, 0, Math.PI / 2), '#c97250', 0, 3.75, -D / 2);
-  // contreforts
-  for (const sx of [-1, 1]) for (const z of [-D / 2 + 0.4, -0.2, D / 2 - 0.4]) bBox(b, 0.5, 3.6, 0.6, sx * (W / 2 + 0.2), 0, z, 0, stone);
-  // toit, bandeau, clocher-mur, croix
-  bAdd(b, 'roof', roof(W + 0.7, D + 0.5, 2.1, '#c97250'), '#c97250', 0, H - 0.05, 0);
-  bAdd(b, 'roof', box(2.6, 2.3, 0.5), wall, 0, H + 2.6, D / 2 - 0.25);
-  bAdd(b, 'roof', box(1.1, 1.2, 0.56), '#5e5446', 0, H + 2.75, D / 2 - 0.25);
-  bAdd(b, 'roof', new THREE.SphereGeometry(0.4, 12, 8, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI), '#b08a3e', 0, H + 3.25, D / 2 - 0.25);
-  bAdd(b, 'roof', box(2.9, 0.14, 0.62), stone, 0, H + 3.8, D / 2 - 0.25);
-  bAdd(b, 'roof', box(0.12, 1.0, 0.12), '#e8e2d6', 0, H + 4.35, D / 2 - 0.25); bAdd(b, 'roof', box(0.6, 0.12, 0.12), '#e8e2d6', 0, H + 4.55, D / 2 - 0.25);
-  // façade : encadrement de porte, oculus, plaque, marches
-  for (const sx of [-1, 1]) bBox(b, 0.3, 3.0, 0.12, sx * 0.9, 0, D / 2 + 0.02, 0, stone);
-  bAdd(b, 'up', box(2.1, 0.32, 0.14), stone, 0, 3.0, D / 2 + 0.02);
-  bAdd(b, 'up', new THREE.TorusGeometry(0.55, 0.12, 6, 20), stone, 0, 4.25, D / 2 + 0.02); { const ro = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), vitrailMat(11, true)); ro.position.set(0, 4.25, D / 2 + 0.03); b.X.up.push(ro); }   // rosace
-  const plaque = textMesh('NOTRE-DAME-DE-LA-MER', 2.6, 0.36); plaque.position.set(0, 3.45, D / 2 + 0.1); b.X.up.push(plaque);
+  bAdd(b, 'roof', new THREE.ConeGeometry(AR + 0.45, 1.6, 18, 1, false, Math.PI / 2, Math.PI), '#c97250', 0, 4.2 + 0.78, -D / 2);
+  b.upPart = null;
+  // toit, clocher-mur à deux cloches, croix
+  bAdd(b, 'roof', roof(W + 0.8, D + 0.5, 2.3, '#c97250'), '#c97250', 0, H - 0.05, 0);
+  const cz = D / 2 - 0.25;
+  bAdd(b, 'roof', box(3.2, 2.6, 0.5), wall, 0, H + 2.5, cz);
+  bAdd(b, 'roof', new THREE.CylinderGeometry(1.6, 1.6, 0.5, 20, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), wall, 0, H + 3.8, cz);
+  for (const sx of [-0.75, 0.75]) {
+    bAdd(b, 'roof', box(0.7, 1.0, 0.56), '#5e5446', sx, H + 2.75, cz); bAdd(b, 'roof', new THREE.CylinderGeometry(0.35, 0.35, 0.56, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), '#5e5446', sx, H + 3.25, cz);
+    bAdd(b, 'roof', new THREE.SphereGeometry(0.28, 12, 8, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI), '#b08a3e', sx, H + 3.2, cz);
+  }
+  bAdd(b, 'roof', box(3.5, 0.14, 0.62), stone, 0, H + 1.2, cz);
+  bAdd(b, 'roof', box(0.12, 1.0, 0.12), '#e8e2d6', 0, H + 5.85, cz); bAdd(b, 'roof', box(0.6, 0.12, 0.12), '#e8e2d6', 0, H + 6.05, cz);
+  // façade : soubassement, chaînes d'angle, porte en plein cintre (tympan), plaque, marches
+  for (const sx of [-1, 1]) for (let k = 0; k < 9; k++) bBox(b, 0.34 + (k % 2) * 0.14, 0.55, 0.1, sx * (W / 2 - 0.24 - (k % 2) * 0.07), k * 0.6, D / 2 + 0.01, 0, tone(stone, 0.04));
+  b.upPart = 'upF';
+  for (const sx of [-1, 1]) bBox(b, 0.3, 2.9, 0.14, sx * 0.9, 0, D / 2 + 0.02, 0, stone);
+  b.upPart = null;
+  bAdd(b, 'upF', new THREE.TorusGeometry(0.9, 0.15, 6, 18, Math.PI), stone, 0, 2.9, D / 2 + 0.03);
+  bAdd(b, 'upF', new THREE.CircleGeometry(0.75, 18, 0, Math.PI), '#e6dcc8', 0, 2.9, D / 2 + 0.01);
+  bAdd(b, 'upF', new THREE.TorusGeometry(ROR + 0.08, 0.12, 6, 24), stone, 0, ROY, D / 2 + 0.03);
+  const plaque = textMesh('NOTRE-DAME-DE-LA-MER', 2.6, 0.34); plaque.position.set(0, 3.98, D / 2 + 0.03); b.X.upF.push(plaque);
   for (let k = 0; k < 3; k++) bAdd(b, 'low', box(2.6 - k * 0.2, 0.16, 0.45), stone, 0, -0.08 - k * 0.16, D / 2 + 0.3 + k * 0.42);
-  bDoorGlow(b, 0, D / 2 - th - 0.02, 1.48, 2.78);
+  bDoorGlow(b, 0, D / 2 - th - 0.02, 1.48, 2.88);
   // vantaux ouverts
-  for (const sx of [-1, 1]) bAdd(b, 'inside', box(0.72, 2.7, 0.07), '#6a4a30', sx * (0.75 - Math.cos(1.3) * 0.36), 1.35, D / 2 - th - Math.sin(1.3) * 0.36, -sx * 1.3);
+  // la porte : deux battants de planches cloutées, pentures de fer, anneau ; entrouverts vers l'intérieur
+  for (const sx of [-1, 1]) {
+    const a = 0.75, hx = sx * 0.74, hz = D / 2 - th + 0.04, ux = -sx * Math.cos(a), uz = -Math.sin(a), ry = sx > 0 ? Math.PI - a : a;
+    const at = (u, y, n, w, h, d, c) => bAdd(b, 'inside', box(w, h, d), c, hx + ux * u - uz * n * sx, y, hz + uz * u + ux * n * sx, ry);
+    for (let k = 0; k < 4; k++) at(0.09 + k * 0.18, 1.42, 0, 0.17, 2.84, 0.07, tone('#7a5232', 0.08));   // planches
+    for (const y of [0.45, 1.45, 2.45]) { at(0.36, y, 0.05, 0.7, 0.11, 0.03, '#5a3e26'); at(0.22, y, -0.05, 0.42, 0.06, 0.02, '#2e2a26'); }   // traverses + pentures
+    at(0.62, 1.15, -0.06, 0.05, 0.12, 0.05, '#2e2a26');   // anneau
+  }
   // ── intérieur : bancs de part et d'autre de l'allée
   for (let r = 0; r < 6; r++) for (const sx of [-1, 1]) {
-    const x = sx * 1.75, z = D / 2 - 2.3 - r * 1.15;
+    const x = sx * 1.75, z = D / 2 - 2.4 - r * 1.15;
     bAdd(b, 'inside', box(2.1, 0.06, 0.42), '#7a5636', x, 0.45, z); bAdd(b, 'inside', box(2.1, 0.5, 0.05), '#6a4a2e', x, 0.75, z + 0.22);
     for (const e of [-1, 1]) bAdd(b, 'inside', box(0.06, 0.95, 0.5), '#6a4a2e', x + e * 1.02, 0.47, z + 0.03);
     bColl(b, x - 0.6, z, 0.32); bColl(b, x + 0.6, z, 0.32);
@@ -2668,8 +3128,8 @@ function buildChapel() {
   for (const sx of [-0.7, 0.7]) { bAdd(b, 'inside', cyl(0.04, 0.04, 0.35, 8), '#f6f0e0', sx, 1.3, -D / 2 - 0.3); bAdd(b, 'inside', cyl(0.07, 0.05, 0.06, 8), '#b08a3e', sx, 1.14, -D / 2 - 0.3); { const f = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), lampMat); f.position.set(sx, 1.5, -D / 2 - 0.3); b.X.inside.push(f); } }
   bPot(b, 'inside', -0.25, 1.13, -D / 2 - 0.35, 0.6, '#f4f0ff'); bPot(b, 'inside', 0.25, 1.13, -D / 2 - 0.35, 0.6, '#e8b0c0');
   bColl(b, 0, -D / 2 - 0.3, 0.9);
-  // lampions le long des murs (veilleuses de marins)
-  for (const sx of [-1, 1]) for (const z of [-3.8, -1, 2]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.14, 8), lampMat); f.position.set(sx * (W / 2 - th - 0.12), 1.05, z); b.X.inside.push(f); }
+  // lampions entre les vitraux (veilleuses de marins)
+  for (const sx of [-1, 1]) for (const z of [-1.75, 1.75]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.14, 8), lampMat); f.position.set(sx * (W / 2 - th - 0.12), 1.05, z); b.X.inside.push(f); }
   bLamp(b, 0, 2.2, -1.5, 1.5);
   // la Vierge : socle, robe bleue, voile blanc, auréole dorée, l'Enfant dans les bras
   const vz = -D / 2 - 2.0;
@@ -2677,25 +3137,49 @@ function buildChapel() {
   bAdd(b, 'inside', new THREE.SphereGeometry(0.14, 12, 8), '#f0d6c0', 0, 2.03, vz); bAdd(b, 'inside', new THREE.SphereGeometry(0.17, 12, 8, 0, TAU, 0, Math.PI * 0.6), '#f6f2ea', 0, 2.06, vz - 0.02);
   bAdd(b, 'inside', new THREE.TorusGeometry(0.22, 0.02, 6, 20), '#e0b84a', 0, 2.12, vz - 0.12); bAdd(b, 'inside', new THREE.SphereGeometry(0.08, 10, 8), '#f0d6c0', 0.13, 1.72, vz + 0.18);
   bColl(b, 0, vz, 0.45);
-  // ex-voto : petits bateaux sur une console le long des murs, et une maquette suspendue au-dessus de la nef
-  for (const sx of [-1, 1]) for (const z of [-2.5, 0.5, 3.5]) {
+  // ex-voto : petits bateaux sur une console sous chaque vitrail, et une maquette suspendue au-dessus de la nef
+  for (const sx of [-1, 1]) for (const z of WZ) {
     bAdd(b, 'inside', box(0.25, 0.04, 0.8), '#8a6a48', sx * (W / 2 - th - 0.12), 0.95, z);
     bAdd(b, 'inside', hullGeo(0.7, 0.22, 0.14, '#f4f1ea', z > 0 ? '#c0453a' : '#2f6fa8', '#3a3530', 0.1), '#ffffff', sx * (W / 2 - th - 0.12), 1.0, z, Math.PI / 2 * sx);
   }
   const ship = new THREE.Group(), hm = new THREE.Mesh(hullGeo(1.5, 0.45, 0.32, '#3a2c22', '#c8a050', '#2a2420', 0.25), lam({ vertexColors: true, side: THREE.DoubleSide })); ship.add(hm);
   for (const [z, h] of [[-0.35, 1.0], [0.25, 1.2]]) { const m = new THREE.Mesh(cyl(0.015, 0.02, h, 5), lam({ color: 0x5a4636 })); m.position.set(0, h / 2 + 0.2, z); ship.add(m); const sl = new THREE.Mesh(box(0.02, h * 0.55, 0.42), lam({ color: 0xf2ead8 })); sl.position.set(0, h * 0.55 + 0.2, z); ship.add(sl); }
   const cord = new THREE.Mesh(cyl(0.006, 0.006, 1.6, 3), lam({ color: 0x555049 })); cord.position.set(0, 2.0, 0); ship.add(cord);
-  ship.position.set(0, 2.7, 0.8); ship.rotation.y = 0.4; ship.traverse(o => { if (o.isMesh) o.castShadow = true; }); b.X.inside.push(ship);
+  ship.position.set(0, 2.9, 0.8); ship.rotation.y = 0.4; ship.traverse(o => { if (o.isMesh) o.castShadow = true; }); b.X.inside.push(ship);
   bFinish(b);
   // abside et parvis praticables
   addDeck(bW(b, 0, -D / 2 + 0.3), bW(b, 0, -D / 2 - AR + 0.2), AR - 0.2, b.fy);
   const a = bW(b, 0, D / 2 + 2.2), e = bW(b, 0, D / 2 + 0.05);
   addDeck(a, e, 1.25, b.fy, terrainH(a.x, a.z) + 0.03, 1.4);
-  // muret de pierres sèches autour du parvis (ouvert côté sentier)
-  for (let a2 = 0; a2 < TAU; a2 += 0.07) {
-    if (Math.abs(angDiff(a2, Math.atan2(SITE.beach.z - s.z, SITE.beach.x - s.x))) < 0.22) continue;
-    const x = s.x + Math.cos(a2) * 13, z = s.z + Math.sin(a2) * 13;
-    put(jitter(box(0.95, 0.6, 0.6), 0.06, a2 * 9).translate(0, 0.25, 0), mat4(x, terrainH(x, z), z, 0, -a2), tone('#cfc6b4', 0.1), { flat: true });
+  pathDetails();
+}
+// ── le sentier de la crique à la chapelle : pierres de bordure, marches de rondins dans les raidillons
+function pathDetails() {
+  const P = SITE.path; let acc = 0, nextStone = 0, nextStep = 0;
+  for (let s = 0; s < P.length - 1; s++) {
+    const a = P[s], c = P[s + 1], L = Math.hypot(c.x - a.x, c.z - a.z); if (L < 1e-3) continue;
+    const ux = (c.x - a.x) / L, uz = (c.z - a.z) / L, ang = Math.atan2(-uz, ux);
+    for (let t = 0; t < L; t += 0.25) {
+      const d = acc + t, x = a.x + ux * t, z = a.z + uz * t;
+      if (terrainH(x, z) < 1.2) continue;   // pas sur la plage
+      if (d >= nextStone) {   // pierres plates à demi enterrées sur les bords, irrégulières
+        nextStone = d + R(0.7, 1.6);
+        for (const sd of [-1, 1]) {
+          if (rnd() < 0.3) continue;
+          const o = R(0.85, 1.05), px = x - uz * o * sd, pz = z + ux * o * sd, sc = R(0.7, 1.3);
+          put(jitter(new THREE.IcosahedronGeometry(0.22, 0).scale(1.4 * sc, 0.55 * sc, sc), 0.03, d * 3 + sd), mat4(px, terrainH(px, pz) - 0.04, pz, 0, R(0, TAU)), tone('#cfc6b4', 0.12), { flat: true, shadow: false });
+        }
+      }
+      // marches de rondins là où ça grimpe
+      const sl = Math.abs(terrainH(x + ux * 0.8, z + uz * 0.8) - terrainH(x - ux * 0.8, z - uz * 0.8)) / 1.6;
+      if (sl > 0.17 && d >= nextStep) {
+        nextStep = d + clamp(0.22 / sl, 0.9, 1.8);
+        const h = terrainH(x, z);
+        put(new THREE.CylinderGeometry(0.09, 0.09, 1.6, 7).rotateX(Math.PI / 2), mat4(x, h + 0.03, z, 0, ang), tone("#7a5a3a", 0.1), { shadow: false });
+        for (const sd of [-1, 1]) put(cyl(0.035, 0.035, 0.3, 5), mat4(x - uz * 0.8 * sd + ux * 0.1, h, z + ux * 0.8 * sd + uz * 0.1), '#5a4430', { shadow: false });
+      }
+    }
+    acc += L;
   }
 }
 
@@ -2705,40 +3189,82 @@ function buildChapel() {
 const NIGHT_MATS = [];   // matériaux émissifs : { m, day, night } — réglés par updateLight selon LIGHT.night
 const winGlass = lam({ color: 0x33414c, emissive: 0xffbf6a, emissiveIntensity: 0, side: THREE.DoubleSide }, { caus: false });
 NIGHT_MATS.push({ m: winGlass, day: 0.02, night: 1.5 });
-function vitrailTex(seed, round = false) {
-  return canvasTex(64, round ? 64 : 160, (g, w, h) => {
-    const r = mulberry32(seed), C2 = ['#1f4fa8', '#2a6cc8', '#c8322c', '#e8b030', '#2f8a4a', '#7a3a9a', '#e8e0c0'];
-    g.fillStyle = '#1a1a1a'; g.fillRect(0, 0, w, h);
-    if (round) {   // rosace : pétales autour d'un cœur
-      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; g.fillStyle = C2[k % 2 ? 0 : 2]; g.beginPath(); g.ellipse(32 + Math.cos(a) * 16, 32 + Math.sin(a) * 16, 9, 6, a, 0, Math.PI * 2); g.fill(); }
-      g.fillStyle = '#e8b030'; g.beginPath(); g.arc(32, 32, 8, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#1a1a1a'; g.lineWidth = 2; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; g.beginPath(); g.moveTo(32, 32); g.lineTo(32 + Math.cos(a) * 30, 32 + Math.sin(a) * 30); g.stroke(); }
-      return;
-    }
-    // vitrail en losanges, bordure colorée, une étoile (Stella Maris) ou une barque au milieu
-    const cs = 13;
+// vitrail en plein cintre (ou rosace) : losanges de bleus, bordure perlée rouge et or, médaillon au centre
+// (étoile de la mer, barque, poisson, ancre, soleil sur les vagues, colombe). Deux textures : la couleur,
+// et la lumière (les écoinçons de pierre autour de l'arc ne s'allument pas).
+const VCOL = ['#1f4fa8', '#2a6cc8', '#c8322c', '#e8b030', '#2f8a4a', '#7a3a9a', '#e8e0c0', '#3aa0b8'];
+function vitrailDraw(g, w, h, seed, kind, em) {
+  const r = mulberry32(seed * 7 + 3), lead = '#1a1a1a';
+  g.fillStyle = lead; g.fillRect(0, 0, w, h);
+  g.save(); g.beginPath();
+  if (kind === 'rose') g.arc(w / 2, h / 2, w / 2 - 1, 0, TAU); else { g.moveTo(0, h); g.lineTo(0, w / 2); g.arc(w / 2, w / 2, w / 2, Math.PI, 0); g.lineTo(w, h); g.closePath(); }
+  g.clip();
+  if (kind === 'rose') {   // rosace : deux couronnes de pétales, cœur d'or, rayons de plomb
+    const cx = w / 2, cy = h / 2, R0 = w / 2;
+    g.fillStyle = VCOL[0]; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; g.fillStyle = VCOL[k % 2 ? 1 : 7]; g.beginPath(); g.ellipse(cx + Math.cos(a) * R0 * 0.72, cy + Math.sin(a) * R0 * 0.72, R0 * 0.2, R0 * 0.13, a, 0, TAU); g.fill(); }
+    for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * TAU; g.fillStyle = VCOL[k % 2 ? 2 : 5]; g.beginPath(); g.ellipse(cx + Math.cos(a) * R0 * 0.38, cy + Math.sin(a) * R0 * 0.38, R0 * 0.2, R0 * 0.12, a, 0, TAU); g.fill(); }
+    g.strokeStyle = lead; g.lineWidth = 2.5; for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R0, cy + Math.sin(a) * R0); g.stroke(); }
+    for (const rr of [0.55, 0.92]) { g.beginPath(); g.arc(cx, cy, R0 * rr, 0, TAU); g.stroke(); }
+    g.fillStyle = VCOL[3]; g.beginPath(); g.arc(cx, cy, R0 * 0.17, 0, TAU); g.fill(); g.stroke();
+  } else {
+    // fond : losanges, du bleu profond (haut) au bleu-vert (bas)
+    const cs = w / 6;
     for (let y = -cs; y < h + cs; y += cs) for (let x = -cs; x < w + cs; x += cs) {
-      g.fillStyle = r() < 0.6 ? C2[0] : C2[Math.floor(r() * C2.length)]; g.beginPath(); g.moveTo(x + cs / 2, y); g.lineTo(x + cs, y + cs / 2); g.lineTo(x + cs / 2, y + cs); g.lineTo(x, y + cs / 2); g.closePath(); g.fill();
-      g.strokeStyle = '#1a1a1a'; g.lineWidth = 1.6; g.stroke();
+      const t = y / h, q = r();
+      g.fillStyle = q < 0.12 ? VCOL[3] : q < 0.2 ? VCOL[2] : q < 0.26 ? VCOL[6] : t < 0.5 ? (q < 0.6 ? VCOL[0] : VCOL[1]) : (q < 0.6 ? VCOL[1] : VCOL[7]);
+      g.beginPath(); g.moveTo(x + cs / 2, y); g.lineTo(x + cs, y + cs / 2); g.lineTo(x + cs / 2, y + cs); g.lineTo(x, y + cs / 2); g.closePath(); g.fill();
+      g.strokeStyle = lead; g.lineWidth = 1.6; g.stroke();
     }
-    g.fillStyle = '#e8b030'; g.strokeStyle = '#1a1a1a'; g.lineWidth = 2;
-    if (seed % 2) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k / 10 * Math.PI * 2, rr = k % 2 ? 7 : 16; g.lineTo(32 + Math.cos(a) * rr, 80 + Math.sin(a) * rr); } g.closePath(); g.fill(); g.stroke(); }
-    else { g.fillStyle = '#8a4a2a'; g.beginPath(); g.moveTo(14, 86); g.lineTo(50, 86); g.lineTo(44, 96); g.lineTo(20, 96); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#e8e0c0'; g.beginPath(); g.moveTo(32, 50); g.lineTo(32, 84); g.lineTo(48, 84); g.closePath(); g.fill(); g.stroke(); }
-    g.strokeStyle = '#c8322c'; g.lineWidth = 5; g.strokeRect(2.5, 2.5, w - 5, h - 5); g.strokeStyle = '#1a1a1a'; g.lineWidth = 2; g.strokeRect(0, 0, w, h);
-  }, { mip: true });
+    // bordure perlée
+    const bw = w * 0.1; g.lineWidth = bw; g.strokeStyle = VCOL[2];
+    g.beginPath(); g.moveTo(bw / 2, h); g.lineTo(bw / 2, w / 2); g.arc(w / 2, w / 2, w / 2 - bw / 2, Math.PI, 0); g.lineTo(w - bw / 2, h); g.stroke();
+    g.fillStyle = VCOL[3]; for (let y = w / 2; y < h; y += bw * 1.6) for (const x of [bw / 2, w - bw / 2]) { g.beginPath(); g.arc(x, y, bw * 0.28, 0, TAU); g.fill(); }
+    for (let k = 1; k < 8; k++) { const a = Math.PI + k / 8 * Math.PI; g.beginPath(); g.arc(w / 2 + Math.cos(a) * (w / 2 - bw / 2), w / 2 + Math.sin(a) * (w / 2 - bw / 2), bw * 0.28, 0, TAU); g.fill(); }
+    g.lineWidth = 2; g.strokeStyle = lead; for (const o of [0, bw]) { g.beginPath(); g.moveTo(o, h); g.lineTo(o, w / 2); g.arc(w / 2, w / 2, w / 2 - o, Math.PI, 0); g.lineTo(w - o, h); g.stroke(); }
+    // médaillon
+    const mx = w / 2, my = h * 0.5, mr = w * 0.3;
+    g.fillStyle = VCOL[6]; g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill();
+    g.lineWidth = 3; g.strokeStyle = VCOL[3]; g.stroke(); g.lineWidth = 1.5; g.strokeStyle = lead; g.beginPath(); g.arc(mx, my, mr + 2, 0, TAU); g.stroke();
+    g.fillStyle = VCOL[3]; g.strokeStyle = lead; g.lineWidth = 2; const m = seed % 6, u = mr / 16;
+    if (m === 0) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k / 10 * TAU, rr = (k % 2 ? 5 : 12) * u; g.lineTo(mx + Math.cos(a) * rr, my + Math.sin(a) * rr); } g.closePath(); g.fill(); g.stroke(); }
+    else if (m === 1) { g.fillStyle = '#8a4a2a'; g.beginPath(); g.moveTo(mx - 11 * u, my + 5 * u); g.lineTo(mx + 11 * u, my + 5 * u); g.lineTo(mx + 7 * u, my + 10 * u); g.lineTo(mx - 7 * u, my + 10 * u); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#f4f0e0'; g.beginPath(); g.moveTo(mx, my - 11 * u); g.lineTo(mx, my + 4 * u); g.lineTo(mx + 9 * u, my + 4 * u); g.closePath(); g.fill(); g.stroke(); g.fillStyle = VCOL[1]; g.fillRect(mx - mr, my + 10 * u, mr * 2, mr); }
+    else if (m === 2) { g.fillStyle = VCOL[7]; g.beginPath(); g.ellipse(mx - 2 * u, my, 10 * u, 5 * u, 0, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(mx + 7 * u, my); g.lineTo(mx + 13 * u, my - 5 * u); g.lineTo(mx + 13 * u, my + 5 * u); g.closePath(); g.fill(); g.stroke(); g.fillStyle = lead; g.beginPath(); g.arc(mx - 8 * u, my - u, u, 0, TAU); g.fill(); }
+    else if (m === 3) { g.lineWidth = 3 * u; g.strokeStyle = '#3a3a48'; g.beginPath(); g.moveTo(mx, my - 10 * u); g.lineTo(mx, my + 9 * u); g.moveTo(mx - 6 * u, my - 5 * u); g.lineTo(mx + 6 * u, my - 5 * u); g.stroke(); g.beginPath(); g.arc(mx, my + 2 * u, 8 * u, 0.2, Math.PI - 0.2); g.stroke(); g.beginPath(); g.arc(mx, my - 12 * u, 2.5 * u, 0, TAU); g.stroke(); }
+    else if (m === 4) { g.beginPath(); g.arc(mx, my, 6 * u, Math.PI, 0); g.fill(); g.stroke(); g.fillStyle = VCOL[1]; for (let k = 0; k < 2; k++) { g.beginPath(); g.moveTo(mx - mr, my + (2 + k * 5) * u); for (let x = -16; x <= 16; x += 4) g.quadraticCurveTo(mx + (x - 2) * u, my + (k * 5 - 1) * u, mx + x * u, my + (2 + k * 5) * u); g.lineTo(mx + mr, my + mr); g.lineTo(mx - mr, my + mr); g.fill(); g.stroke(); } }
+    else { g.fillStyle = '#f8f6f0'; g.beginPath(); g.ellipse(mx, my, 7 * u, 4 * u, -0.3, 0, TAU); g.fill(); g.stroke(); for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(mx, my - u); g.quadraticCurveTo(mx + sd * 6 * u, my - 14 * u, mx + sd * 13 * u, my - 8 * u); g.lineTo(mx + sd * 2 * u, my + u); g.closePath(); g.fill(); g.stroke(); } }
+    // petits médaillons en haut et en bas
+    for (const [yy, c] of [[w * 0.55, VCOL[2]], [h * 0.84, VCOL[4]]]) { g.fillStyle = c; g.beginPath(); g.arc(mx, yy, w * 0.12, 0, TAU); g.fill(); g.strokeStyle = lead; g.lineWidth = 2; g.stroke(); g.fillStyle = VCOL[3]; g.beginPath(); g.arc(mx, yy, w * 0.045, 0, TAU); g.fill(); }
+  }
+  g.restore();
+  // hors de l'arc : pierre (couleur) ou noir (lumière)
+  g.save(); g.beginPath(); g.rect(0, 0, w, h);
+  if (kind === 'rose') g.arc(w / 2, h / 2, w / 2 - 1, 0, TAU, true); else { g.moveTo(0, h); g.lineTo(w, h); g.lineTo(w, w / 2); g.arc(w / 2, w / 2, w / 2, 0, Math.PI, true); g.closePath(); }
+  g.clip('evenodd'); g.fillStyle = em ? '#000' : '#e4dccb'; g.fillRect(0, 0, w, h); g.restore();
+  if (em) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ddd'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
 }
-function vitrailMat(seed, round) {
-  const t = vitrailTex(seed, round), m = lam({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.25, side: THREE.DoubleSide }, { caus: false });
-  NIGHT_MATS.push({ m, day: 0.3, night: 1.3 }); return m;
+function vitrailMat(seed, kind) {
+  const w = kind === 'rose' ? 128 : 96, h = kind === 'rose' ? 128 : 256;
+  const t = canvasTex(w, h, (g, W, H) => vitrailDraw(g, W, H, seed, kind, false)), te = canvasTex(w, h, (g, W, H) => vitrailDraw(g, W, H, seed, kind, true));
+  const m = lam({ map: t, emissive: 0xffffff, emissiveMap: te, emissiveIntensity: 0.4, side: THREE.DoubleSide }, { caus: false });
+  NIGHT_MATS.push({ m, day: 0.45, night: 1.4 }); return m;
+}
+// lumière colorée projetée au sol par un vitrail (le jour seulement)
+const POOLS = [];
+function poolMat(seed) {
+  const t = canvasTex(96, 256, (g, W, H) => { vitrailDraw(g, W, H, seed, 'arc', true); });
+  const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.3, fog: false });
+  POOLS.push(m); return m;
 }
 // vitre dans un trou de mur : plan au milieu de l'épaisseur (repère local du bâtiment)
 function bGlass(b, x, z, ry, w, y0, y1, mat = winGlass, part = 'up') {
+  if (part === 'up' && b.sides) part = sideKey(b, x, z);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, y1 - y0), mat); m.position.set(x, (y0 + y1) / 2, z); m.rotation.y = ry; b.X[part].push(m); return m;
 }
 const doorGlow = new THREE.MeshBasicMaterial({ color: 0xffb860, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false });
 // lueur chaude dans l'embrasure d'une porte (la nuit seulement)
-function bDoorGlow(b, x, z, w, h) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), doorGlow); m.position.set(x, h / 2, z); m.renderOrder = 2; b.X.up.push(m); }
-function updateNightGlass() { lampMat.emissiveIntensity = lerp(0.1, 2.2, LIGHT.night); for (const o of NIGHT_MATS) o.m.emissiveIntensity = lerp(o.day, o.night, LIGHT.night); doorGlow.opacity = smooth(0.35, 0.9, LIGHT.night) * 0.55; doorGlow.visible = doorGlow.opacity > 0.01; }
+function bDoorGlow(b, x, z, w, h) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), doorGlow); m.position.set(x, h / 2, z); m.renderOrder = 2; b.X[b.sides ? sideKey(b, x, z) : 'up'].push(m); }
+function updateNightGlass() { lampMat.emissiveIntensity = lerp(0.1, 2.2, LIGHT.night); for (const o of NIGHT_MATS) o.m.emissiveIntensity = lerp(o.day, o.night, LIGHT.night); for (const m of POOLS) m.opacity = 0.32 * (1 - smooth(0.1, 0.6, LIGHT.night)); doorGlow.opacity = smooth(0.35, 0.9, LIGHT.night) * 0.55; doorGlow.visible = doorGlow.opacity > 0.01; }
 
 // ════════════════════════════════════════════════════════════════════
 //  Le phare de l'îlot : tour blanche à fût conique sur un socle de pierre, escalier en colimaçon intérieur
@@ -2755,10 +3281,15 @@ function buildLighthouse() {
   const s = SITE.lighthouse, TH = LH.TH, wl = LH.wall;
   let fy = -99; for (let a = 0; a < TAU; a += 0.4) for (const r of [0, 1.5, 2.8]) fy = Math.max(fy, terrainH(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r)); fy += 0.15;
   LH.x = s.x; LH.z = s.z; LH.fy = fy;
-  // maison du gardien : du côté le plus plat, porte de la tour tournée vers elle
-  const ha = 0.5, hx = s.x + Math.cos(ha) * 7.2, hz = s.z + Math.sin(ha) * 7.2;
-  const dx = Math.cos(ha), dz = Math.sin(ha), thD = Math.atan2(dx, dz);   // angle « three » (x = sin, z = cos) de la porte
-  LH.doorA = ha;
+  // porte de la tour à l'est-sud-est (côté d'où l'on arrive par la pointe) ; maison du gardien collée par son
+  // pignon contre la tour, à 90° de la porte, sa propre entrée tournée du même côté
+  const doorA = -0.32, dx = Math.cos(doorA), dz = Math.sin(doorA), thD = Math.atan2(dx, dz);   // angle « three » (x = sin, z = cos) de la porte
+  const hA = doorA + Math.PI / 2, HR = LH.Rb + 0.45 + 2.8;
+  const hx = s.x + Math.cos(hA) * HR - dx * 0.6, hz = s.z + Math.sin(hA) * HR - dz * 0.6;
+  LH.doorA = doorA;
+  if (SITE.lhStairs) { const S = SITE.lhStairs, n = Math.ceil(S.L * 0.7 / 0.45), ry = Math.atan2(S.ux, S.uz);   // marches de pierre de l'escalier taillé
+    for (let k = 1; k <= n; k++) { const a = (k - 0.5) * 0.643, y = Math.max(0.45, S.h - k * 0.45);
+      put(box(2.1 + R(-0.1, 0.1), 0.5, 0.72), mat4(S.x + S.ux * a, y - 0.24, S.z + S.uz * a, 0, ry + R(-0.03, 0.03)), tone('#cfc2a6', 0.06)); } }
   const g0 = new THREE.Group(); g0.position.set(s.x, fy, s.z); scene.add(g0);
   const white = C('#f4f0e8'), stone = C('#cfc4ae');
   // anneaux de la tour (extérieur + intérieur + dessus), porte percée dans les deux premiers
@@ -2772,9 +3303,9 @@ function buildLighthouse() {
   // socle, encadrement de porte, petites fenêtres le long de l'escalier (vitres éclairées la nuit)
   const base = new THREE.Mesh(colorGeo(new THREE.CylinderGeometry(LH.Rb + 0.35, LH.Rb + 0.55, 1.2, 28).translate(0, -0.45, 0), stone), propMat); base.receiveShadow = true; g0.add(base);
   const deco = [];
-  for (const sd of [-1, 1]) { const a = ha + sd * 0.56 / LH.Rb; deco.push(colorGeo(box(0.22, 2.2, 0.2).translate(0, 1.1, 0).applyMatrix4(mat4(Math.cos(a) * (LH.Rb + 0.03), 0, Math.sin(a) * (LH.Rb + 0.03), 0, thD)), stone)); }
+  for (const sd of [-1, 1]) { const a = doorA + sd * 0.56 / LH.Rb; deco.push(colorGeo(box(0.22, 2.2, 0.2).translate(0, 1.1, 0).applyMatrix4(mat4(Math.cos(a) * (LH.Rb + 0.03), 0, Math.sin(a) * (LH.Rb + 0.03), 0, thD)), stone)); }
   deco.push(colorGeo(box(1.35, 0.25, 0.22).applyMatrix4(mat4(dx * (LH.Rb + 0.03), 2.15, dz * (LH.Rb + 0.03), 0, thD)), stone));
-  const winA = [ha + 2.2, ha + 3.9, ha + 5.6, ha + 1.2], winY = [3.6, 6.8, 9.8, 12.3];
+  const winA = [doorA + 2.2, doorA + 3.9, doorA + 5.6, doorA + 1.2], winY = [3.6, 6.8, 9.8, 12.3];
   winA.forEach((a, i) => {
     const y = winY[i], r = lhR(y), ta = Math.atan2(Math.cos(a), Math.sin(a));
     deco.push(colorGeo(box(0.55, 0.95, 0.14).applyMatrix4(mat4(Math.cos(a) * (r + 0.02), y, Math.sin(a) * (r + 0.02), 0, ta)), C('#3f73a4')));
@@ -2782,7 +3313,7 @@ function buildLighthouse() {
   });
   { const m = new THREE.Mesh(mergeGeometries(deco), propMat); m.castShadow = true; g0.add(m); }
   // escalier en colimaçon : marches, noyau central, rampe ; chaque marche est une surface praticable
-  const turns = TH / 3.3, N = Math.round(turns * 16), dA = turns * TAU / N, a0 = ha + 1.0, steps = [], SB = [...Array(TH)].map(() => []);   // marches rangées par anneau
+  const turns = TH / 3.3, N = Math.round(turns * 16), dA = turns * TAU / N, a0 = doorA + 1.0, steps = [], SB = [...Array(TH)].map(() => []);   // marches rangées par anneau
   for (let k = 0; k < TH; k++) SB[k].push(colorGeo(new THREE.CylinderGeometry(0.24, 0.24, 1, 10).translate(0, k + 0.5, 0), stone));
   steps.push(colorGeo(new THREE.CylinderGeometry(LH.Rb - wl, LH.Rb - wl, 0.1, 28).translate(0, -0.05, 0), C('#c9b896')));   // dallage du bas
   for (let k = 0; k < N; k++) {
@@ -2821,13 +3352,13 @@ function buildLighthouse() {
   // collisions par hauteur : mur de la tour (porte libre en bas), noyau, balustrade de la galerie
   for (let a = 0; a < TAU; a += 0.13) for (let L = 0; L < 4; L++) {
     const y0 = L * 3.5, r = lhR(y0 + 1.7) - wl / 2;
-    if (L === 0 && Math.abs(angDiff(a, ha)) < 0.5 / LH.Rb + 0.12) continue;
+    if (L === 0 && Math.abs(angDiff(a, doorA)) < 0.5 / LH.Rb + 0.12) continue;
     addColl(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, 0.24, L ? fy + y0 : -1e9, L === 3 ? fy + TH - 0.3 : fy + y0 + 3.5);
   }
   addColl(s.x, s.z, 0.32, -1e9, fy + TH - 0.2);
   for (let a = 0; a < TAU; a += 0.12) addColl(s.x + Math.cos(a) * (GR + 0.05), s.z + Math.sin(a) * (GR + 0.05), 0.2, fy + TH - 0.2, 1e9);
   // ── maison du gardien
-  buildKeeperHouse(hx, hz, Math.atan2(-dx, -dz) + Math.PI);
+  buildKeeperHouse(hx, hz, thD);   // façade (+z) du même côté que la porte du phare, pignon droit (+x) contre la tour
 }
 // dans la tour : les anneaux au-dessus de la tête et le sommet disparaissent ; la caméra plonge dans la tour
 function updateLighthouse() {
@@ -2856,17 +3387,17 @@ function buildKeeperHouse(x, z, ry) {
   for (let i = 0; i < 11; i++) for (let j = 0; j < 9; j++) bAdd(b, 'inside', box(0.47, 0.04, 0.47), tone((i + j) % 2 ? '#d8cdb8' : '#b8a888', 0.05), -W / 2 + 0.3 + i * 0.48, 0, -D / 2 + 0.3 + j * 0.48);
   const doorX = 1.2;
   bWall(b, -W / 2, D / 2 - th / 2, W / 2, D / 2 - th / 2, H, th, wall, [{ c: W / 2 + doorX, w: 0.95, y0: 0, y1: 2.1 }, { c: W / 2 - 1.2, w: 0.9, y0: 1.0, y1: 1.9 }]);
-  bWall(b, -W / 2, -D / 2 + th / 2, W / 2, -D / 2 + th / 2, H, th, wall, [{ c: W / 2 + 0.6, w: 0.9, y0: 1.0, y1: 1.9 }]);
+  bWall(b, -W / 2, -D / 2 + th / 2, W / 2, -D / 2 + th / 2, H, th, wall, [{ c: W / 2 - 0.9, w: 0.8, y0: 1.0, y1: 1.85 }]);
   bWall(b, -W / 2 + th / 2, -D / 2 + th, -W / 2 + th / 2, D / 2 - th, H, th, wall, [{ c: (D - 2 * th) / 2, w: 0.8, y0: 1.0, y1: 1.85 }]);
-  bWall(b, W / 2 - th / 2, -D / 2 + th, W / 2 - th / 2, D / 2 - th, H, th, wall, []);
+  bWall(b, W / 2 - th / 2, -D / 2 + th, W / 2 - th / 2, D / 2 - th, H, th, wall, []);   // pignon contre la tour : aveugle
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let k = 0; k < 6; k++) bBox(b, 0.34 + (k % 2) * 0.1, 0.42, 0.34 + ((k + 1) % 2) * 0.1, sx * (W / 2 - 0.12), k * 0.45, sz * (D / 2 - 0.12), 0, tone('#d6ccb8', 0.05));
   bAdd(b, 'up', box(1.2, 0.2, th + 0.04), '#cfc3aa', doorX, 2.2, D / 2 - th / 2);
   bAdd(b, 'inside', box(0.9, 2.04, 0.05), '#4a7a5a', doorX - 0.47 + Math.cos(1.35) * 0.45, 1.03, D / 2 - th - Math.sin(1.35) * 0.45, 1.35);
   bAdd(b, 'low', box(1.1, 0.12, 0.5), '#cfc3aa', doorX, -0.05, D / 2 + 0.1);
   bDoorGlow(b, doorX, D / 2 - th - 0.02, 0.93, 2.08);
   bWindow(b, -1.2, D / 2 - th / 2, 0, 0.9, 1.0, 1.9, 1, '#4a7a5a', '#5e9a6e'); bGlass(b, -1.2, D / 2 - th / 2, 0, 0.9, 1.0, 1.9);
-  bWindow(b, 0.6, -D / 2 + th / 2, Math.PI, 0.9, 1.0, 1.9, 1, '#4a7a5a', '#5e9a6e'); bGlass(b, 0.6, -D / 2 + th / 2, Math.PI, 0.9, 1.0, 1.9);
   bWindow(b, -W / 2 + th / 2, 0, -Math.PI / 2, 0.8, 1.0, 1.85, 1, '#4a7a5a', '#5e9a6e'); bGlass(b, -W / 2 + th / 2, 0, -Math.PI / 2, 0.8, 1.0, 1.85);
+  bWindow(b, -0.9, -D / 2 + th / 2, Math.PI, 0.8, 1.0, 1.85, 1, '#4a7a5a', '#5e9a6e'); bGlass(b, -0.9, -D / 2 + th / 2, Math.PI, 0.8, 1.0, 1.85);
   bAdd(b, 'roof', roof(D + 0.5, W + 0.6, 1.2, '#c46a45'), '#c46a45', 0, H - 0.05, 0, Math.PI / 2);
   for (const sz of [-1, 1]) bAdd(b, 'roof', box(W + 0.5, 0.1, 0.3), '#c97a52', 0, H - 0.08, sz * (D / 2 + 0.12));
   bAdd(b, 'roof', box(0.5, 1.3, 0.5), '#e9dcc4', -1.8, H + 0.5, -0.9);
@@ -2911,7 +3442,9 @@ function agave() {
 }
 const vegMat = lam({ vertexColors: true, flatShading: true }, { lw: 0.004 });
 const seaFlatMat = lam({ vertexColors: true, flatShading: true }, {});
-function freeSpot(x, z, m = 1) { return !collides(x, z, m) && !nearSite(x, z, 7) && maskAt(PATH, x, z) < 0.15; }
+function freeSpot(x, z, m = 1) { return !collides(x, z, m) && !nearSite(x, z, 7) && maskAt(PATH, x, z) < 0.15 && pathClear(x, z, 1.5); }
+// rien sur le sentier ni juste au bord (le masque est échantillonné autour du point)
+function pathClear(x, z, r) { for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; if (maskAt(PATH, x + Math.cos(a) * r, z + Math.sin(a) * r) > 0.08) return false; } return true; }
 // masque de végétation (512², même emprise que la carte) : R = litière et ombre douce sous les arbres, G = arbuste
 const VN = 512, VEG = new Uint8Array(VN * VN * 4);
 let tVeg = null;
@@ -2933,6 +3466,25 @@ function buildVegetation() {
   const tufts = [], agaves = [];
   const add = (k, o, r = 3.2) => { const i = RI(0, kinds[k].length - 1); L[k][i].push(o); vegSplat(o.x, o.z, r * o.s, 0.55); };
   const addB = (k, o) => { const i = RI(0, bushes[k].length - 1); LB[k][i].push(o); vegSplat(o.x, o.z, 1.4 * o.s, 0.35, 1); };
+  // allée de cyprès : par paires, régulières, de part et d'autre de la dernière montée vers la chapelle
+  // (placée avant le reste pour que les arbres au hasard s'en écartent)
+  { const P = SITE.path; let d = 0, next = 1.5, pairs = 0, a0 = null;
+    for (let i = P.length - 1; i > 0 && pairs < 7; i--) {
+      const p = P[i], q = P[i - 1], l = Math.hypot(q.x - p.x, q.z - p.z); if (l < 1e-3) continue;
+      const ux = (q.x - p.x) / l, uz = (q.z - p.z) / l; if (a0 === null) a0 = Math.atan2(uz, ux); else if (Math.abs(angDiff(Math.atan2(uz, ux), a0)) > 1.6) break;   // l'allée s'arrête au premier vrai virage
+      while (next <= d + l) {
+        const t = next - d, cx = p.x + ux * t, cz = p.z + uz * t; next += 5.2;
+        let ok = 0;
+        for (const s of [-1, 1]) {
+          const x = cx - uz * 3.0 * s, z = cz + ux * 3.0 * s, h = terrainH(x, z);
+          if (h < 1.5 || normalAt(x, z, 1).y < 0.7 || maskAt(PATH, x, z) > 0.05 || collides(x, z, 0.8) || Math.hypot(x - SITE.chapel.x, z - SITE.chapel.z) < 11) continue;
+          add('cypres', { x, y: h - 0.05, z, s: 0.95 + (pairs % 2) * 0.08 + R(-0.03, 0.03), ry: R(0, TAU), c: tone('#fff', 0.04) }, 1.2); addColl(x, z, 0.45); ok++;
+        }
+        if (ok) pairs++;
+      }
+      d += l;
+    }
+  }
   for (let n = 0; n < 90000; n++) {
     const x = R(-300, 300), z = R(-200, 200), h = terrainH(x, z);
     if (h < 1.1) continue;
@@ -2941,16 +3493,12 @@ function buildVegetation() {
     const forest = smooth(-0.05, 0.35, fbm(x * 0.012 + 5, z * 0.012 - 8, 3)) * smooth(1.5, 6, h);
     const maquis = smooth(-0.2, 0.3, fbm(x * 0.03 - 2, z * 0.03 + 4, 2));
     const r = rnd();
-    if (r < 0.013 * forest) { add(rnd() < 0.82 ? 'alep' : 'parasol', { x, y: h, z, s: R(0.85, 1.15), ry: R(0, TAU), c: tone('#ffffff', 0.08) }); addColl(x, z, 0.5); }
+    const wood = smooth(58, 22, Math.hypot(x + 104, z + 24) + (fbm(x * 0.05, z * 0.05, 2) - 0.5) * 20);   // bois plus dense à l'ouest de l'île (demande)
+    if (r < 0.013 * forest + 0.05 * wood && pathClear(x, z, 3.2)) { add(rnd() < 0.85 ? 'alep' : 'parasol', { x, y: h, z, s: R(0.85, 1.15), ry: R(0, TAU), c: tone('#ffffff', 0.08) }); addColl(x, z, 0.5); }
     else if (r < 0.085 * maquis + 0.01) { const k = pick(['lent', 'lent', 'lent', 'ciste', 'genet', 'romarin', 'sauge']); addB(k, { x, y: h - 0.15, z, s: R(0.7, 1.3), ry: R(0, TAU), c: tone('#ffffff', 0.1) }); }
     else if (r < 0.2 && h > 1.4) tufts.push({ x, y: h - 0.05, z, s: R(0.7, 1.4), ry: R(0, TAU), c: _c.set('#d6c27a').lerp(C('#9aa456'), rnd() * 0.75).clone() });
   }
   for (let i = 0; i < 4; i++) { const a = R(0, TAU), x = SITE.house.x + Math.cos(a) * R(9, 16), z = SITE.house.z + Math.sin(a) * R(9, 16), h = terrainH(x, z); if (h > 1.2 && freeSpot(x, z, 2)) { add('parasol', { x, y: h, z, s: R(0.9, 1.1), ry: R(0, TAU), c: tone('#fff', 0.05) }, 4); addColl(x, z, 0.6); } }
-  const P = SITE.path;
-  for (let i = Math.floor(P.length * 0.6); i < P.length - 2; i += 2) {
-    const p = P[i], q = P[i + 1], dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1;
-    for (const s of [-1, 1]) { const x = p.x - dz / l * 3.2 * s, z = p.z + dx / l * 3.2 * s, h = terrainH(x, z); if (!collides(x, z, 1) && Math.hypot(x - SITE.chapel.x, z - SITE.chapel.z) > 17) { add('cypres', { x, y: h, z, s: R(0.85, 1.1), ry: R(0, TAU), c: tone('#fff', 0.06) }, 1.5); addColl(x, z, 0.5); } }
-  }
   for (let i = 0; i < 40; i++) { const x = SITE.house.x + R(-40, 40), z = SITE.house.z + R(-10, 50), h = terrainH(x, z); if (h > 2 && normalAt(x, z).y > 0.85 && freeSpot(x, z, 2)) { add('olivier', { x, y: h, z, s: R(0.8, 1.1), ry: R(0, TAU), c: tone('#fff', 0.06) }, 2.6); addColl(x, z, 0.5); } }
   { const it = ISLETS[3]; add('parasol', { x: it.x + 2, y: terrainH(it.x + 2, it.z), z: it.z, s: 1.05, ry: 1, c: tone('#fff', 0) }, 4); addColl(it.x + 2, it.z, 0.6); }
   for (const k in kinds) kinds[k].forEach((t, i) => {
@@ -3026,6 +3574,8 @@ function buildDeco(ci, cj) {
     if (p.bt + p.bm + p.bj > 0.5) { bioDeco(BL, p, x, z, r, first, n); continue; }
     if (h > 0.5) {
       if (n > 520) continue;
+      if (SITE.cabin && Math.hypot(x - SITE.cabin.x, z - SITE.cabin.z) < 5.5) continue;   // dégagé autour de la cabane
+      if (ISLETS.some(it => it.peak && Math.hypot(x - it.x, z - it.z) < it.r * 1.6)) continue;   // les deux frères : roche nue
       const nn = normalAt(x, z, 1), slope = 1 - nn.y, forest = smooth(-0.1, 0.35, pfbm(x * 0.015 + 5, z * 0.015 - 8, 2)) * smooth(1, 5, h);
       const q = r();
       if (slope > 0.4 || (p.cliff > 0.5 && slope > 0.3)) continue;   // falaises : pas de rochers posés dessus
@@ -3117,7 +3667,7 @@ function disposeDeco(g) { scene.remove(g); g.traverse(o => { if (o.isInstancedMe
 
 // ──── 07-faune.js
 // ════════════════════════════════════════════════════════════════════
-//  Faune : bancs de poissons (saupes, castagnoles, sars, barracudas, girelles), mérous solitaires, goélands.
+//  Faune : bancs de poissons (saupes, castagnoles, sars, barracudas, girelles), mérous solitaires, gabians.
 //  Chaque banc suit un centre qui se promène autour de son coin ; chaque poisson rejoint sa place dans le banc
 //  avec de l'inertie et s'écarte du plongeur qui approche.
 // ════════════════════════════════════════════════════════════════════
@@ -3224,35 +3774,131 @@ function updateFauna(dt, t, diver) {
     S.im.instanceMatrix.needsUpdate = true;
   }
 }
-// ── goélands : tournent au-dessus des falaises en planant, battent des ailes de temps en temps
+// ── gabians (goélands leucophées) : corps blanc, manteau gris, bouts d'ailes noirs à miroirs blancs,
+//  bec jaune à tache rouge, pattes jaunes. Ils volent (plané + battements), choisissent un endroit où se poser
+//  (rocher, plage, prairie ou l'eau), s'y posent en freinant, marchent un peu, se lissent les plumes ou flottent
+//  sur la houle, puis repartent. Si le joueur (ou le bateau) approche à moins de ~9 m, ils s'envolent en criant.
 const GULLS = [];
-function buildGulls() {
-  const white = lam({ color: 0xf4f4f0 }, { caus: false }), grey = lam({ color: 0x9aa3ad }, { caus: false }), yellow = lam({ color: 0xe6b83a }, { caus: false });
-  for (let i = 0; i < 9; i++) {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6).scale(1, 0.9, 2.6), white); g.add(body);
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 4).rotateX(Math.PI / 2).translate(0, 0, 0.5), yellow); g.add(beak);
-    const wings = [];
-    for (const s of [-1, 1]) {
-      const w = new THREE.Group(); g.add(w);
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.025, 0.26).translate(s * 0.38, 0, 0), grey); w.add(m);
-      const tip = new THREE.Group(); tip.position.x = s * 0.75; w.add(tip);
-      tip.add(new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.02, 0.18).translate(s * 0.27, 0, -0.03), white));
-      wings.push([w, tip, s]);
-    }
-    g.castShadow = true; g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    scene.add(g);
-    GULLS.push({ g, wings, cx: R(-200, 260), cz: R(-160, 160), r: R(14, 40), h: R(22, 45), sp: R(0.12, 0.25) * (rnd() < 0.5 ? -1 : 1), ph: R(0, TAU) });
+function gabianModel() {
+  // low poly : facettes nettes (ombrage plat), peu de sommets, aplats de couleur du goéland leucophée
+  const F = (c, side) => lam({ color: c, flatShading: true, ...(side ? { side: THREE.DoubleSide } : {}) }, { caus: false });
+  const white = F(0xf7f5ef), grey = F(0x9aa5b1), greyW = F(0x9aa5b1, 1), whiteW = F(0xf7f5ef, 1), black = F(0x1c1e22, 1), yellow = F(0xf2c230), pink = F(0xe8b25a);
+  const g = new THREE.Group(), M = (geo, m, x = 0, y = 0, z = 0, par = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); par.add(o); return o; };
+  const poly = (pts, s) => { const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(s * x, -z))); return new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2); };
+  const body = new THREE.Group(); g.add(body);
+  // corps en fuseau à 6 pans : poitrail rond devant, effilé vers la queue
+  const prof = [[0, -0.3], [0.045, -0.24], [0.1, -0.1], [0.125, 0.03], [0.11, 0.14], [0.06, 0.23], [0, 0.26]].map(([r, z]) => new THREE.Vector2(r, z));
+  M(new THREE.LatheGeometry(prof, 6).rotateX(Math.PI / 2).rotateZ(Math.PI / 6).scale(1, 0.85, 1), white, 0, 0, 0, body);
+  M(new THREE.LatheGeometry(prof.slice(1, 6).map(v => new THREE.Vector2(v.x * 0.8, v.y * 0.95)), 5, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2).scale(1, 0.55, 1), grey, 0, 0.035, -0.04, body);   // manteau gris
+  M(poly([[-0.07, 0], [0.07, 0], [0.06, -0.13], [-0.06, -0.13]], 1), whiteW, 0, 0.015, -0.26, body);   // queue carrée
+  M(poly([[-0.06, -0.1], [0.06, -0.1], [0.055, -0.135], [-0.055, -0.135]], 1), black, 0, 0.018, -0.26, body);   // liseré
+  const head = new THREE.Group(); head.position.set(0, 0.065, 0.2); body.add(head);
+  M(new THREE.CylinderGeometry(0.05, 0.075, 0.1, 6).rotateX(-0.5), white, 0, 0.06, 0.17, body);   // cou
+  M(new THREE.IcosahedronGeometry(0.078, 0).scale(0.85, 0.95, 1.15), white, 0, 0.045, 0.03, head);
+  M(new THREE.ConeGeometry(0.024, 0.13, 4).rotateY(Math.PI / 4).rotateX(Math.PI / 2).scale(0.75, 1, 1), yellow, 0, 0.03, 0.15, head);
+  for (const s of [-1, 1]) { M(new THREE.OctahedronGeometry(0.012, 0), black, s * 0.052, 0.07, 0.07, head); }
+  const wings = [];
+  for (const s of [-1, 1]) {
+    const w = new THREE.Group(); w.position.set(s * 0.09, 0.07, 0.06); body.add(w);
+    M(poly([[0, 0.07], [0.37, 0.05], [0.37, -0.09], [0.2, -0.11], [0, -0.12]], s), greyW, 0, 0, 0, w);              // bras
+    M(poly([[0, -0.12], [0.2, -0.11], [0.37, -0.09], [0.37, -0.115], [0.2, -0.14], [0, -0.15]], s), whiteW, 0, -0.002, 0, w);   // bord de fuite blanc
+    const tip = new THREE.Group(); tip.position.x = s * 0.37; w.add(tip);
+    M(poly([[0, 0.05], [0.15, 0.03], [0.15, -0.08], [0, -0.115]], s), greyW, 0, 0, 0, tip);
+    M(poly([[0.15, 0.03], [0.37, -0.03], [0.31, -0.07], [0.15, -0.08]], s), black, 0, 0, 0, tip);                    // pointe noire
+    M(poly([[0.27, -0.02], [0.32, -0.035], [0.28, -0.055]], s), whiteW, 0, 0.003, 0, tip);                           // miroir
+    wings.push({ w, tip, s });
   }
+  const legs = new THREE.Group(); body.add(legs);
+  for (const s of [-1, 1]) { M(new THREE.CylinderGeometry(0.009, 0.009, 0.16, 3).translate(0, -0.08, 0), pink, s * 0.045, -0.07, 0.02, legs); M(new THREE.ConeGeometry(0.04, 0.07, 3).rotateX(Math.PI / 2).scale(1, 0.15, 1), pink, s * 0.045, -0.23, 0.05, legs); }
+  // ailes repliées : plaquées contre le flanc, bras raccourci pour que les rémiges noires croisent juste au-dessus de la queue
+  const foldWings = on => { for (const { w, tip, s } of wings) {
+    w.position.set(s * (on ? 0.1 : 0.09), on ? 0.045 : 0.07, 0.06); w.scale.x = on ? 0.5 : 1; tip.scale.x = on ? 2 : 1;
+    if (on) { w.rotation.set(-1.3, s * 1.52, 0, 'YXZ'); tip.rotation.set(0, 0, 0); } } };
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return { g, body, head, wings, legs, foldWings };
 }
+// endroit où se poser autour de (cx, cz) : terre peu pentue (pas dans les bâtiments) ou eau calme près de la côte
+function gabianSpot(cx, cz) {
+  for (let k = 0; k < 30; k++) {
+    const x = cx + R(-70, 70), z = cz + R(-70, 70), h = terrainH(x, z);
+    if (h > 0.6) { if (normalAt(x, z, 1).y > 0.85 && !collides(x, z, 0.6) && !nearSite(x, z, 4)) return { x, z, water: false }; }
+    else if (h < -0.8 && h > -30) return { x, z, water: true };
+  }
+  return null;
+}
+function buildGulls() {
+  for (let i = 0; i < 12; i++) {
+    const m = gabianModel(); scene.add(m.g);
+    const cx = R(-170, 200), cz = R(-130, 130);
+    GULLS.push({ ...m, st: 'fly', cx, cz, x: cx, z: cz, y: R(20, 35), yaw: R(0, TAU), v: 7, bank: 0, wp: null, T: R(10, 40), fl: R(0, TAU), flapK: 0, tgt: null, sp: R(0, 9), pitch: 0 });
+    m.g.scale.setScalar(0.8);
+  }
+  // un gabian posé au bout du ponton, face au large, qui attend qu'on s'approche
+  const J = SITE.jetty; if (J) { const b = GULLS[0], x = J.b.x - J.dir.x * 0.6, z = J.b.z - J.dir.z * 0.6;
+    Object.assign(b, { st: 'ground', x, z, cx: x, cz: z, y: groundAt(x, z, 2), perchY: groundAt(x, z, 2), yaw: Math.atan2(J.dir.x, J.dir.z), T: 1e9 }); }
+}
+const _gTo = (b, x, y, z, k, dt) => { b.x += (x - b.x) * Math.min(1, k * dt); b.y += (y - b.y) * Math.min(1, k * dt); b.z += (z - b.z) * Math.min(1, k * dt); };
 function updateGulls(dt, t) {
+  dt = Math.min(dt, 0.05);
+  const px = P.x, pz = P.z, py = P.y;
   for (const b of GULLS) {
-    const a = t * b.sp + b.ph, x = b.cx + Math.cos(a) * b.r, z = b.cz + Math.sin(a) * b.r;
-    const y = Math.max(b.h + Math.sin(a * 2) * 3, terrainH(x, z) + 10);
-    b.g.position.set(x, y, z);
-    const sg = Math.sign(b.sp); b.g.rotation.set(0, Math.atan2(-Math.sin(a) * sg, Math.cos(a) * sg), -sg * 0.35, 'YXZ');
-    const flap = Math.max(0, Math.sin(t * 0.7 + b.ph * 3)) > 0.8 ? Math.sin(t * 9) * 0.6 : Math.sin(t * 1.3 + b.ph) * 0.06;
-    for (const [w, tip, s] of b.wings) { w.rotation.z = s * (flap + 0.12); tip.rotation.z = s * (-flap * 0.6 - 0.15); }
+    const dP = Math.hypot(b.x - px, b.z - pz), near = dP < 9 && Math.abs(b.y - py) < 6, nearBoat = Math.hypot(b.x - BOAT.x, b.z - BOAT.z) < 7 && BOAT.speed > 0.8;
+    let flap = 0, glide = 1, fold = 0, legsOut = 0, headNod = 0;
+    if (b.st === 'fly' || b.st === 'land' || b.st === 'up') {
+      // cap vers le point visé (planer en cercles, ou approche), virages inclinés
+      if (b.st === 'fly') {
+        if (!b.wp || Math.hypot(b.wp.x - b.x, b.wp.z - b.z) < 8) { const a = R(0, TAU), r = R(15, 60); b.wp = { x: b.cx + Math.cos(a) * r, z: b.cz + Math.sin(a) * r }; b.wp.y = Math.max(terrainH(b.wp.x, b.wp.z), 0) + R(12, 34); }
+        if ((b.T -= dt) < 0) { const s = gabianSpot(b.cx, b.cz); if (s) { b.tgt = s; b.st = 'land'; } else b.T = 10; }
+      }
+      if (!b.wp) b.wp = { x: b.cx + R(-30, 30), z: b.cz + R(-30, 30), y: b.y + 10 };   // garde-fou : jamais sans cap
+      const tg = b.st === 'land' ? b.tgt : b.wp;
+      let ty = tg.y;
+      if (b.st === 'land') { tg.y = tg.water ? waterH(tg.x, tg.z) : terrainH(tg.x, tg.z); const dh = Math.hypot(tg.x - b.x, tg.z - b.z); ty = tg.y + Math.min(30, dh * 0.35); }
+      if (b.st === 'up') { ty = b.y + 6; if ((b.T -= dt) < 0) { b.st = 'fly'; b.T = R(15, 45); b.wp = null; } }
+      const want = Math.atan2(tg.x - b.x, tg.z - b.z), turn = clamp(angDiff(want, b.yaw), -1, 1);
+      b.yaw += turn * dt * (b.st === 'up' ? 1.2 : 0.8); b.bank = lerp(b.bank, -turn * 0.9, Math.min(1, dt * 2));
+      const dh = Math.hypot(tg.x - b.x, tg.z - b.z);
+      let v = b.st === 'up' ? 9 : b.st === 'land' ? clamp(dh * 0.5, 2.5, 8) : 7.5;
+      b.v = lerp(b.v, v, Math.min(1, dt));
+      b.x += Math.sin(b.yaw) * b.v * dt; b.z += Math.cos(b.yaw) * b.v * dt;
+      const vy = clamp((ty - b.y) * 0.8, -3, b.st === 'up' ? 4 : 2.5); b.y += vy * dt;
+      b.y = Math.max(b.y, (b.st === 'land' && dh < 3 ? -99 : Math.max(terrainH(b.x, b.z), waterH(b.x, b.z)) + (b.st === 'land' ? 0.3 : 3)));
+      b.pitch = lerp(b.pitch, -vy * 0.08 + (b.st === 'land' && dh < 6 ? -0.5 : 0), Math.min(1, dt * 3));
+      // battements : en montée, en approche finale, et par moments en vol
+      const flapping = b.st === 'up' || (b.st === 'land' && dh < 7) || vy > 0.8 || Math.sin(t * 0.35 + b.sp) > 0.75;
+      b.flapK = lerp(b.flapK, flapping ? 1 : 0, Math.min(1, dt * 4));
+      b.fl += dt * (b.st === 'up' ? 13 : b.st === 'land' ? 11 : 8);
+      flap = Math.sin(b.fl) * b.flapK; legsOut = b.st === 'land' && dh < 10 ? 1 : 0;
+      if (b.st === 'land' && dh < 0.6) { b.st = b.tgt.water ? 'swim' : 'ground'; b.x = b.tgt.x; b.z = b.tgt.z; b.T = R(12, 45); b.pitch = 0; b.bank = 0; }
+    } else {
+      // posé : marche à petits pas sur terre, dérive sur l'eau ; tête qui pique, lissage des plumes
+      fold = 1; glide = 0; legsOut = b.st === 'ground' ? 1 : 0;
+      if (b.st === 'ground') {
+        if (b.perchY == null && Math.sin(t * 0.5 + b.sp) > 0.85) { const nx = b.x + Math.sin(b.yaw) * 0.35 * dt, nz = b.z + Math.cos(b.yaw) * 0.35 * dt; if (normalAt(nx, nz, 1).y > 0.8 && terrainH(nx, nz) > 0.4) { b.x = nx; b.z = nz; } else b.yaw += 1.5 * dt; }
+        if (Math.sin(t * 0.21 + b.sp * 2) > 0.9) b.yaw += dt * 0.8;
+        b.y = b.perchY ?? terrainH(b.x, b.z);
+        headNod = Math.max(0, Math.sin(t * 1.7 + b.sp)) > 0.9 ? 0.6 : 0;
+      } else {
+        b.x += Math.cos(WIND.a) * 0.08 * dt; b.z += Math.sin(WIND.a) * 0.08 * dt; b.yaw += angDiff(Math.atan2(-Math.cos(WIND.a), -Math.sin(WIND.a)), b.yaw) * dt * 0.3;
+        b.y = waterH(b.x, b.z) - 0.04;
+        if (terrainH(b.x, b.z) > -0.4) b.T = 0;   // dérivé à la côte : repart
+      }
+      if ((b.T -= dt) < 0 || near || nearBoat) {
+        b.st = 'up'; b.T = R(3, 5); b.v = 3; b.y += 0.2; b.perchY = null;
+        if (near || nearBoat) { b.yaw = Math.atan2(b.x - (near ? px : BOAT.x), b.z - (near ? pz : BOAT.z)) + R(-0.5, 0.5); if (typeof audio !== 'undefined' && audio.gull && dP < 40) audio.gull(); }
+        b.wp = { x: b.x + Math.sin(b.yaw) * 50, z: b.z + Math.cos(b.yaw) * 50, y: b.y + 18 };   // file droit devant en montant, puis reprend ses ronds
+      }
+    }
+    // pose
+    b.g.position.set(b.x, b.y + (fold ? (b.st === 'swim' ? 0.05 : 0.26) : 0), b.z);
+    const wob = b.st === 'swim' ? (waterH(b.x + 0.3, b.z) - waterH(b.x - 0.3, b.z)) * 0.8 : 0;
+    b.g.rotation.set(fold ? (b.st === 'swim' ? 0 : -0.15) : b.pitch, b.yaw, fold ? wob : b.bank, 'YXZ');
+    b.head.rotation.x = lerp(b.head.rotation.x, headNod, Math.min(1, dt * 6)); b.head.rotation.y = fold ? Math.sin(t * 0.6 + b.sp) * 0.5 : 0;
+    b.legs.visible = legsOut > 0; b.legs.rotation.x = fold ? 0 : 0.9;
+    for (const { w, tip, s } of b.wings) {
+      if (fold) { if (!b.folded) { b.foldWings(true); b.folded = true; } }   // repliée à plat contre le flanc
+      else { if (b.folded) { b.foldWings(false); b.folded = false; } w.rotation.set(0, 0, s * (flap * 0.75 + 0.12 * glide), 'XYZ'); tip.rotation.set(0, s * 0.12 * glide, s * (-flap * 0.45 - 0.22 * glide * (1 - b.flapK))); }
+    }
   }
 }
 
@@ -3346,8 +3992,8 @@ function makeDiver() {
       const s = Math.sin(st.kickPh);
       bodyPitch = -1.45; headX = 0.9 * (1 - v * 0.6) - 0.1;   // le visage dans l'eau quand on avance, la tête relevée à l'arrêt
       hipX = [s * 0.35 * (0.3 + v), -s * 0.35 * (0.3 + v)]; knee = [-0.15, -0.15];
-      armX = [-2.6 + Math.sin(t * 0.7) * 0.1, -2.6 + Math.cos(t * 0.7) * 0.1]; armZ = [0.5, 0.5]; elb = [-0.2, -0.2];
-      if (v < 0.15) { armX = [-1.2 + Math.sin(t * 1.4) * 0.3, -1.2 - Math.sin(t * 1.4) * 0.3]; armZ = [0.9, 0.9]; elb = [-0.6, -0.6]; hipX = [0.3 + Math.sin(t) * 0.15, 0.3 - Math.sin(t) * 0.15]; knee = [-0.6, -0.6]; bodyPitch = -0.55; }
+      armX = [-0.1, -0.1]; armZ = [0.07, 0.07]; elb = [0, 0];   // bras le long du corps, comme en apnée (on nage aux palmes)
+      if (v < 0.15) { armX = [0.65 + Math.sin(t * 0.9) * 0.1, 0.65 + Math.sin(t * 0.9 + 1.3) * 0.1]; armZ = [1.15 + Math.sin(t * 0.7) * 0.1, 1.15 + Math.sin(t * 0.7 + 2) * 0.1]; elb = [0.75, 0.75]; hipX = [0.3 + Math.sin(t) * 0.15, 0.3 - Math.sin(t) * 0.15]; knee = [-0.6, -0.6]; bodyPitch = -0.55; }
       footX = [-0.9, -0.9];
     } else if (mode === 'dive') {
       st.kickPh += dt * (1.2 + kick * 3.2);
@@ -3623,23 +4269,88 @@ function shapeSail(mesh, boom, luff, t, depth) {
   }
   P.needsUpdate = true; g.computeVertexNormals();
 }
-// ── épave d'un pointu, couchée sur le sable
+// ancre à jas (type amirauté) : verge, organeau, jas perpendiculaire aux bras, bras courbes et pattes,
+// rouille et concrétions. Origine au milieu de la verge, verge selon y. (épave + page des assets)
+function makeAnchor() {
+  const an = new THREE.Group(), am = lam({ color: 0x5a4a40 }, { vary: 0.35 }), rust = lam({ color: 0x8a4a2a }, { vary: 0.3 });
+  const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); an.add(o); return o; };
+  add(new THREE.CylinderGeometry(0.07, 0.09, 1.9, 7), am, 0, 0, 0);                                                     // verge
+  add(new THREE.TorusGeometry(0.16, 0.035, 5, 12), rust, 0, 1.08, 0, 0, Math.PI / 2, 0);                              // organeau
+  add(new THREE.CylinderGeometry(0.045, 0.06, 1.5, 6), am, 0, 0.82, 0, Math.PI / 2, 0, 0);                             // jas
+  for (const e of [-1, 1]) add(new THREE.SphereGeometry(0.07, 6, 5), am, 0, 0.82, e * 0.75);
+  add(new THREE.TorusGeometry(0.62, 0.075, 6, 14, Math.PI * 0.8).rotateZ(Math.PI + Math.PI * 0.1), am, 0, -0.32, 0);  // bras
+  for (const e of [-1, 1]) { const a = Math.PI + (e < 0 ? 0.1 : 0.9) * Math.PI, fx = Math.cos(a) * 0.62, fy = -0.32 + Math.sin(a) * 0.62;
+    const f = add(new THREE.ConeGeometry(0.2, 0.42, 3), rust, fx + e * 0.04, fy + 0.18, 0, 0, 0, -e * 0.5); f.scale.z = 0.35; }   // pattes
+  for (let k = 0; k < 6; k++) add(jitter(new THREE.IcosahedronGeometry(0.05 + (k % 3) * 0.02, 0), 0.02, k), lam({ color: C(['#e8e2d4', '#c8643a', '#d8b040'][k % 3]) }), ((k * 37) % 10 - 5) * 0.01, -0.8 + k * 0.3, 0.07);   // concrétions
+  an.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  // posée : bras à plat sur le fond, jas dressé (un quart de tour autour de la verge)
+  const w = new THREE.Group(); an.rotation.y = Math.PI / 2; w.add(an); return w;
+}
+// ── épave d'un chalutier en bois, cassée en deux, couchée sur le sable
+//  Partie avant : coque entière, pont troué, timonerie effondrée. À la cassure : membrures et quille à nu,
+//  quelques bordages. Le tableau arrière avec son gouvernail a roulé plus loin. Autour : mât couché, filet,
+//  caisses, bidon, ancre et chaîne. Le tout colonisé : algues, éponges, gorgones, concrétions.
 function buildWreck() {
   const s = SITE.wreck, g = new THREE.Group();
-  const hull = new THREE.Mesh(hullGeo(7, 2.4, 1.1, '#6e5440', '#4d3b2d', '#3f3328'), lam({ vertexColors: true, side: THREE.DoubleSide }, { vary: 0.3 }));
-  g.add(hull);
-  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.25), lam({ color: 0x5c4634 })); m.position.set(R(-0.3, 0.3), 0.55, -2.8 + i * 0.7); m.rotation.y = R(-0.1, 0.1); if (rnd() < 0.3) continue; g.add(m); }
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 5, 6), lam({ color: 0x5a4636 })); mast.position.set(2.6, -0.2, -0.8); mast.rotation.set(Math.PI / 2, 0.4, 0); g.add(mast);
-  g.position.set(s.x, s.y + 0.35, s.z); g.rotation.set(0.05, R(0, TAU), 0.42, 'YXZ');
+  const wood = c => lam({ color: c }, { vary: 0.25 }), dark = wood(0x3a2e24), mid = wood(0x5c4634), pale = wood(0x7a6650);
+  const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0, par = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); par.add(o); return o; };
+  const L = 8.5, B = 3.0, D = 1.5, SH = 0.6;
+  // coque avant (étrave en −z, cassure en +z)
+  add(hullGeo(L, B, D, '#6a5644', '#3f5560', '#4a3a2c', SH), lam({ vertexColors: true, side: THREE.DoubleSide }, { vary: 0.3 }), 0, 0, 0);
+  // pont : bordages avec des trous
+  for (let i = 0; i < 16; i++) { if ([3, 4, 9, 13].includes(i) || rnd() < 0.15) continue; const z = -L / 2 + 1.2 + i * 0.45, w = B * (z < -1.5 ? 0.55 + (z + L / 2) * 0.12 : 0.95); add(new THREE.BoxGeometry(w, 0.06, 0.4), i % 2 ? mid : pale, R(-0.05, 0.05), SH + 0.02, z, 0, R(-0.04, 0.04), R(-0.03, 0.03)); }
+  for (const [z, w] of [[-L / 2 + 2.6, 0.8], [-L / 2 + 5.4, 0.6]]) add(new THREE.BoxGeometry(w, 0.02, 0.5), wood(0x120e0b), 0.2, SH + 0.01, z);   // trous sombres
+  // plat-bord et chandeliers cassés
+  for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(0.1, 0.12, L * 0.8), dark, sx * B * 0.47, SH + 0.12, 0.3); for (let k = 0; k < 6; k++) if (rnd() < 0.7) add(new THREE.CylinderGeometry(0.03, 0.03, R(0.2, 0.5), 5), dark, sx * B * 0.47, SH + 0.3, -2 + k * 1.1, R(-0.4, 0.4), 0, R(-0.4, 0.4)); }
+  // timonerie effondrée : trois murs, toit glissé, fenêtres vides
+  { const t = new THREE.Group(); t.position.set(0, SH + 0.05, 1.8); t.rotation.set(0, 0, -0.12); g.add(t);
+    const wm = lam({ color: 0xb8ab90 }, { vary: 0.3 });
+    add(new THREE.BoxGeometry(1.8, 1.3, 0.08), wm, 0, 0.65, -0.8, 0, 0, 0, t);
+    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.08, sx < 0 ? 1.3 : 0.8, 1.6), wm, sx * 0.9, sx < 0 ? 0.65 : 0.4, 0, 0, 0, sx > 0 ? 0.15 : 0, t);
+    for (const x of [-0.45, 0.45]) add(new THREE.BoxGeometry(0.5, 0.4, 0.1), wood(0x101418), x, 0.9, -0.82, 0, 0, 0, t);   // fenêtres
+    add(new THREE.BoxGeometry(2.0, 0.08, 1.8), pale, 0.5, 1.15, 0.3, 0.25, 0, -0.35, t);   // toit glissé
+    add(new THREE.TorusGeometry(0.28, 0.04, 5, 14), dark, -0.2, 0.75, -0.6, 0.3, 0, 0, t);   // barre à roue
+    for (let k = 0; k < 6; k++) add(new THREE.BoxGeometry(0.03, 0.03, 0.55), dark, -0.2, 0.75, -0.6, 0.3, 0, k / 6 * Math.PI, t); }
+  // à la cassure : quille, membrures (demi-cercles), quelques bordages qui pendent
+  const z0 = L / 2;
+  add(new THREE.BoxGeometry(0.22, 0.25, 3.6), dark, 0, -D * 0.9, z0 + 1.6, 0.08, 0, 0);
+  for (let k = 0; k < 6; k++) { if (k === 4) continue; const z = z0 + 0.15 + k * 0.55, r = B / 2 * (1 - k * 0.04), h = 1 - (k > 2 ? (k - 2) * 0.18 : 0);
+    const rib = add(new THREE.TorusGeometry(r, 0.07, 4, 12, Math.PI * h), mid, 0, SH - 0.1 - k * 0.05, z, 0, 0, Math.PI + (1 - h) * Math.PI / 2); rib.scale.y = (D + SH) / r * 0.85; }
+  for (const [sx, a, len] of [[-1, 0.5, 2.2], [-1, 1.0, 1.6], [1, 0.7, 1.9]]) add(new THREE.BoxGeometry(0.06, 0.28, len), pale, sx * Math.cos(a) * B * 0.5, SH - Math.sin(a) * (D + SH) * 0.85, z0 + len / 2 - 0.1, R(-0.2, 0.1), 0, sx * a);
+  g.position.set(s.x, s.y + 0.55, s.z); g.rotation.set(0.04, R(0, TAU), 0.38, 'YXZ');
   g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g);
-  // dans la coque : collision pour le plongeur
   g.updateMatrixWorld();
-  for (let z = -3; z <= 3; z += 1.5) { const p = g.localToWorld(V(0, -0.2, z)); SPH.push({ x: p.x, y: p.y, z: p.z, r: 1.1 }); }
-  // une vieille ancre
-  const an = new THREE.Group();
-  an.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 6), lam({ color: 0x5f4a3c })));
-  const arm = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 5, 10, Math.PI), lam({ color: 0x5f4a3c })); arm.rotation.z = Math.PI; arm.position.y = -0.3; an.add(arm);
-  an.position.set(s.x + 5, terrainH(s.x + 5, s.z + 2) + 0.12, s.z + 2); an.rotation.set(Math.PI / 2, 0.7, 0.2); scene.add(an);
+  for (let z = -3.5; z <= 3.5; z += 1.4) { const p = g.localToWorld(V(0, -0.3, z)); SPH.push({ x: p.x, y: p.y, z: p.z, r: 1.4 }); }
+  // concrétions sur la coque : éponges, gorgones, algues (posées sur le dessus du flanc, en coordonnées locales)
+  const enc = (x, y, z, k) => {
+    if (k === 0) { const c = C(pick(CORAL_MED.eponge)); add(jitter(new THREE.IcosahedronGeometry(R(0.12, 0.25), 1), 0.04, rnd() * 9), lam({ color: c }), x, y, z); }
+    else if (k === 1) { const f = add(new THREE.CircleGeometry(R(0.25, 0.45), 7, 0, Math.PI), lam({ color: C(pick(CORAL_MED.gorgone)), side: THREE.DoubleSide }), x, y, z, 0, R(0, TAU), 0); f.scale.y = 1.3; }
+    else { for (let q = 0; q < 4; q++) add(new THREE.ConeGeometry(0.04, R(0.25, 0.55), 4), lam({ color: C(pick(['#4f7a3a', '#6a8a3a', '#3f6a4a'])) }), x + R(-0.15, 0.15), y + 0.15, z + R(-0.15, 0.15), R(-0.3, 0.3), 0, R(-0.3, 0.3)); }
+  };
+  for (let n = 0; n < 46; n++) { const z = R(-L / 2 + 0.8, L / 2 + 0.4), on = rnd(); if (on < 0.55) enc(R(-B * 0.45, B * 0.45), SH + 0.06, z, RI(0, 2)); else enc(-B * 0.48, SH * R(-0.6, 0.9), z, RI(0, 2)); }
+  // le tableau arrière, avec gouvernail, a roulé à quelques mètres
+  const st = new THREE.Group(), sp = g.localToWorld(V(-1.5, 0, L / 2 + 4.6)); st.position.set(sp.x, terrainH(sp.x, sp.z) + 0.45, sp.z); st.rotation.set(0.3, g.rotation.y + 0.6, 1.1); scene.add(st);
+  add(new THREE.CylinderGeometry(1.2, 1.2, 0.12, 12, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), mid, 0, 0, 0, 0, 0, 0, st);
+  add(new THREE.BoxGeometry(0.1, 1.6, 0.7), dark, 0, -0.7, 0.25, 0, 0, 0, st);   // gouvernail
+  // mât couché avec ses haubans, filet de pêche drapé sur le sable
+  const mp = g.localToWorld(V(3.2, 0, -0.6)), mh = terrainH(mp.x, mp.z);
+  const mast = add(new THREE.CylinderGeometry(0.1, 0.13, 7, 7), mid, mp.x, mh + 0.15, mp.z, Math.PI / 2, g.rotation.y + 0.5, 0, scene);
+  const net = new THREE.PlaneGeometry(4, 3, 8, 6), np = net.attributes.position; for (let i = 0; i < np.count; i++) np.setZ(i, Math.sin(np.getX(i) * 2.1) * 0.15 + Math.cos(np.getY(i) * 2.7) * 0.12);
+  net.computeVertexNormals();
+  const ntx = canvasTex(64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#4a5a52'; c.lineWidth = 2; for (let k = -64; k < 128; k += 10) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + 64, 64); c.stroke(); c.beginPath(); c.moveTo(k, 64); c.lineTo(k + 64, 0); c.stroke(); } });
+  ntx.wrapS = ntx.wrapT = THREE.RepeatWrapping; ntx.repeat.set(4, 3);
+  const np2 = g.localToWorld(V(2.8, 0, 2.5)); add(net, lam({ map: ntx, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }), np2.x, terrainH(np2.x, np2.z) + 0.25, np2.z, -Math.PI / 2 + 0.15, 0, R(0, TAU), scene);
+  // flotteurs du filet, caisses, bidon
+  for (let k = 0; k < 5; k++) { const p = g.localToWorld(V(R(1.5, 4.2), 0, R(1, 4))); add(new THREE.SphereGeometry(0.13, 8, 6), lam({ color: k % 2 ? 0xc8643a : 0xd8b040 }), p.x, terrainH(p.x, p.z) + 0.12, p.z, 0, 0, 0, scene); }
+  for (let k = 0; k < 3; k++) { const p = g.localToWorld(V(R(-4, -2), 0, R(-2, 3))); add(new THREE.BoxGeometry(0.6, 0.35, 0.45), pale, p.x, terrainH(p.x, p.z) + 0.12, p.z, R(-0.3, 0.3), R(0, TAU), R(-0.3, 0.3), scene); }
+  { const p = g.localToWorld(V(-3, 0, -3)); add(new THREE.CylinderGeometry(0.3, 0.3, 0.85, 12), lam({ color: 0x6a4a3a }, { vary: 0.3 }), p.x, terrainH(p.x, p.z) + 0.3, p.z, Math.PI / 2, R(0, TAU), 0, scene); }
+  // ancre à jas (type amirauté) : verge, organeau, jas perpendiculaire, bras courbes terminés par des pattes,
+  // rouille et concrétions ; couchée sur un bras, une patte plantée dans le sable
+  const ap = { x: s.x + 6, z: s.z + 2.5 }, am = lam({ color: 0x5a4a40 }, { vary: 0.35 }), an = makeAnchor();
+  an.position.set(ap.x, terrainH(ap.x, ap.z) + 0.14, ap.z); an.rotation.set(Math.PI / 2, 0.7, 0.2); scene.add(an);
+  const bow = g.localToWorld(V(0, SH, -L / 2 + 0.3));
+  for (let k = 0; k < 22; k++) { const t = k / 21, x = lerp(bow.x, ap.x, t) + Math.sin(t * 9) * 0.3, z = lerp(bow.z, ap.z, t) + Math.cos(t * 7) * 0.3, y = Math.max(terrainH(x, z) + 0.05, lerp(bow.y, 0, Math.min(1, t * 3)) + terrainH(x, z) * Math.min(1, t * 3));
+    add(new THREE.TorusGeometry(0.09, 0.025, 4, 8), am, x, y, z, k % 2 ? Math.PI / 2 : 0, t * 3, 0, scene); }
 }
 
 // ──── 10-joueur.js
@@ -3728,6 +4439,56 @@ function leaveBoat(dock) {
   }
 }
 function splash(x, z, k = 1) { for (let i = 0; i < 3; i++) setTimeout(() => spawnRing(x + R(-0.3, 0.3), z + R(-0.3, 0.3), 1.6 * k, 1.8), i * 120); spawnBubbles(x, seaLevel(x, z) - 0.4, z, 10 * k, 0.4); audio.splash(k); }
+// ── itinéraire à pied (A* sur une grille de 0,5 m autour du trajet) : contourne rochers, arbres, murs, meubles
+//  et marches trop hautes ; l'eau est praticable (on s'y met à nager). Renvoie des points de passage, ou null
+//  si la ligne droite est libre ou s'il n'y a pas de chemin (on va alors tout droit, comme avant).
+function walkPath(tx, tz) {
+  const G = Math.hypot(tx - P.x, tz - P.z) < 25 ? 0.25 : 0.5, M = 6, x0 = Math.min(P.x, tx) - M, z0 = Math.min(P.z, tz) - M;   // plus fin sur les courts trajets (portes)
+  const nx = Math.ceil((Math.abs(P.x - tx) + 2 * M) / G), nz = Math.ceil((Math.abs(P.z - tz) + 2 * M) / G);
+  if (nx * nz > 90000) return null;
+  const N = nx * nz, H = new Float32Array(N), B = new Uint8Array(N);   // B : 1 = bloqué, 2 = eau profonde
+  let yRef = P.gY;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 + i * G, z = z0 + j * G, k = j * nx + i, g = groundAt(x, z, yRef + 1);
+    H[k] = g; if (g - seaLevel(x, z) < WADE) B[k] = 2; else if (collides(x, z, 0.3, g)) B[k] = 1;
+  }
+  const step = (a, b, L) => B[b] === 2 || (B[b] === 0 && H[b] - H[a] <= 0.42 * L / G && H[a] - H[b] <= 1.2);
+  // la ligne droite passe-t-elle ? (échantillons tous les 0,25 m)
+  const free = (ax, az, bx, bz) => {
+    const L = Math.hypot(bx - ax, bz - az); let pk = -1;
+    for (let t = 0; t <= L; t += 0.25) {
+      const i = Math.round((ax + (bx - ax) * t / L - x0) / G), j = Math.round((az + (bz - az) * t / L - z0) / G), k = j * nx + i;
+      if (i < 0 || j < 0 || i >= nx || j >= nz) return false;
+      if (pk >= 0 && k !== pk && !step(pk, k, G)) return false; pk = k;
+    }
+    return true;
+  };
+  if (free(P.x, P.z, tx, tz)) return null;
+  const id = (x, z) => clamp(Math.round((z - z0) / G), 0, nz - 1) * nx + clamp(Math.round((x - x0) / G), 0, nx - 1);
+  const s = id(P.x, P.z), e = id(tx, tz), ex = e % nx, ez = (e / nx) | 0;
+  const cost = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [];
+  const push = (k, f) => { heap.push([f, k]); let n = heap.length - 1; while (n) { const q = (n - 1) >> 1; if (heap[q][0] <= heap[n][0]) break; [heap[q], heap[n]] = [heap[n], heap[q]]; n = q; } };
+  const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let n = 0; for (;;) { const a = 2 * n + 1, c = a + 1; let m = n; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (c < heap.length && heap[c][0] < heap[m][0]) m = c; if (m === n) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } } return t; };
+  cost[s] = 0; push(s, 0); B[s] = B[s] === 1 ? 0 : B[s];
+  let found = false, it = 0;
+  while (heap.length && it++ < 60000) {
+    const [, k] = pop(); if (done[k]) continue; done[k] = 1; if (k === e) { found = true; break; }
+    const i = k % nx, j = (k / nx) | 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      if (!di && !dj) continue; const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
+      const n = jj * nx + ii, L = di && dj ? 1.414 : 1; if (!step(k, n, G * L)) continue;
+      if (di && dj && (B[j * nx + ii] === 1 || B[jj * nx + i] === 1)) continue;   // pas de coin coupé contre un obstacle
+      const c = cost[k] + L * (B[n] === 2 ? 1.6 : 1); if (c < cost[n]) { cost[n] = c; from[n] = k; push(n, c + Math.hypot(ii - ex, jj - ez)); }
+    }
+  }
+  if (!found) return null;
+  const pts = []; for (let k = e; k >= 0 && k !== s; k = from[k]) pts.push({ x: x0 + (k % nx) * G, z: z0 + ((k / nx) | 0) * G });
+  pts.reverse();
+  // on tend la ficelle : on ne garde que les points nécessaires pour contourner
+  const out = []; let ax = P.x, az = P.z, i = 0;
+  while (i < pts.length) { let j = pts.length - 1; while (j > i && !free(ax, az, pts[j].x, pts[j].z)) j--; out.push(pts[j]); ax = pts[j].x; az = pts[j].z; i = j + 1; }
+  return out;
+}
 // ── peut-on se tenir là ?
 function canStand(x, z, fromY, step) {
   const g = groundAt(x, z, fromY);
@@ -3742,8 +4503,11 @@ function updateWalk(dt) {
   const run = K('ShiftLeft', 'ShiftRight');
   if (inp) { moveTo = null; mx = inp.x; mz = inp.z; want = inp.l; }
   else if (moveTo) {
-    const dx = moveTo.x - P.x, dz = moveTo.z - P.z, d = Math.hypot(dx, dz);
-    if (d < 0.3) moveTo = null; else { mx = dx / d; mz = dz / d; want = Math.min(1, d / 0.8); }
+    // itinéraire calculé au clic : on suit les points de passage, puis la cible
+    const pth = moveTo.path; while (pth && pth.length && Math.hypot(pth[0].x - P.x, pth[0].z - P.z) < 0.45) pth.shift();
+    const tg = pth && pth.length ? pth[0] : moveTo, last = !(pth && pth.length);
+    const dx = tg.x - P.x, dz = tg.z - P.z, d = Math.hypot(dx, dz);
+    if (last && d < 0.3) moveTo = null; else { mx = dx / d; mz = dz / d; want = last ? Math.min(1, d / 0.8) : 1; }
   }
   const wl = waterH(P.x, P.z), wet = clamp((wl - P.gY) / 0.9);
   const spd = (run || (moveTo && moveTo.run) ? 6.2 : 3.2) * want * (1 - wet * 0.55);
@@ -3895,7 +4659,30 @@ function updateBlack(dt) {
     toast('Tu as perdu connaissance… et tu te réveilles sur la plage. Ne plonge jamais seul.', 6);
   }
 }
+// repère discret là où l'on a cliqué : un petit anneau clair qui épouse le relief (chaque sommet est posé sur
+// le sol ou sur l'eau) et respire doucement ; il s'efface à l'arrivée
+const moveMark = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.23, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+moveMark.renderOrder = 3; moveMark.frustumCulled = false; scene.add(moveMark);
+const markBase = moveMark.geometry.attributes.position.array.slice();
+let markA = 0, markKey = null;
+function updateMoveMark(dt) {
+  const on = !!moveTo && (P.mode === 'walk' || P.mode === 'swim');
+  if (on && moveTo !== markKey) { markKey = moveTo; markA = 0; }
+  markA = on ? Math.min(1, markA + dt * 4) : Math.max(0, markA - dt * 3);
+  moveMark.visible = markA > 0.01; if (!moveMark.visible) return;
+  const t = U.wfTime.value;
+  if (moveTo) moveMark.position.set(moveTo.x, 0, moveTo.z);
+  const k = clamp(camera.position.distanceTo(V(moveMark.position.x, P.y, moveMark.position.z)) / 14, 1, 4.5) * (1 + Math.sin(t * 4) * 0.08);   // même taille à l'écran de près comme de loin
+  const pa = moveMark.geometry.attributes.position, A = pa.array, cx = moveMark.position.x, cz = moveMark.position.z, yr = P.gY + 1;
+  for (let i = 0; i < A.length; i += 3) {
+    const x = markBase[i] * k, z = markBase[i + 2] * k, wx = cx + x, wz = cz + z;
+    A[i] = x; A[i + 2] = z; A[i + 1] = Math.max(groundAt(wx, wz, yr), waterH(wx, wz)) + 0.06;
+  }
+  pa.needsUpdate = true;
+  moveMark.material.opacity = markA * 0.55;
+}
 function updatePlayer(dt) {
+  updateMoveMark(dt);
   if (P.wake > 0) P.wake -= dt;
   if (P.mode === 'walk') updateWalk(dt);
   else if (P.mode === 'swim') updateSwim(dt);
@@ -3939,6 +4726,11 @@ const CAMLIM = { min: 10, max: 90 };   // zoom (le panneau peut lever la limite)
 const _ct = V();
 function placeCamera(dt, snap = false) {
   const k = snap ? 1 : 1 - Math.pow(0.0015, dt);
+  // option : la caméra se replace peu à peu derrière le perso (ou le voilier) quand il avance, toujours en vue 3e personne
+  if (DBG.follow && !DBG.free && !snap) {
+    const boat = P.mode === 'boat', ref = boat ? BOAT.yaw : P.yaw, sp = boat ? BOAT.speed : P.mode === 'walk' ? speedNow : Math.hypot(P.vx || 0, P.vz || 0);
+    camYawT += angDiff(ref, camYawT) * Math.min(1, dt * 1.6 * Math.min(1, sp / 1.2));
+  }
   camYaw += angDiff(camYawT, camYaw) * k; camPitch += (camPitchT - camPitch) * k; camDist += (camDistT - camDist) * k;
   const free = DBG.free, diving = free ? FREECAM.y < waterH(FREECAM.x, FREECAM.z) - 0.3 : P.mode === 'dive' || (P.mode === 'black');
   camUnder += ((diving ? 1 : 0) - camUnder) * (snap ? 1 : Math.min(1, dt * 2.2));
@@ -4008,7 +4800,7 @@ function endPtr(e) {
       const hit = ray.intersectObjects([...TERRAIN], false)[0];
       let p = hit ? hit.point : null;
       if (ray.ray.direction.y < 0) { const t = -ray.ray.origin.y / ray.ray.direction.y; const w = ray.ray.at(t, V()); if (!p || p.y < 0) p = w; }
-      if (p) { moveTo = { x: p.x, z: p.z, run: Math.hypot(p.x - P.x, p.z - P.z) > 14 }; stuckT = 0; }
+      if (p) { moveTo = { x: p.x, z: p.z, run: Math.hypot(p.x - P.x, p.z - P.z) > 14, path: P.mode === 'walk' ? walkPath(p.x, p.z) : null }; stuckT = 0; }
     }
     drag = null; canvas.style.cursor = '';
   }
@@ -4090,7 +4882,7 @@ function updateLight(dt) {
 const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; postScene.add(quad);
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-const S = { pixel: 1, tilt: 0.45, rays: 1, outline: 0.35, quality: 1, sat: 1.08 };
+const S = { pixel: 1, tilt: 1, rays: 0.9, outline: 0.35, quality: 1, sat: 1.08 };
 const copyMat = new THREE.ShaderMaterial({
   uniforms: { tCol: { value: null }, tDepth: { value: null } }, vertexShader: VS, depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth,
   fragmentShader: `uniform sampler2D tCol, tDepth; varying vec2 vUv;
@@ -4147,7 +4939,7 @@ const raysMat = new THREE.ShaderMaterial({
 const gradeMat = new THREE.ShaderMaterial({
   uniforms: {
     tCol: { value: null }, tDepth: { value: null }, tRays: { value: null }, res: { value: new THREE.Vector2() }, near: { value: 0.3 }, far: { value: 1400 },
-    exposure: { value: 1 }, sat: { value: 1.08 }, outline: { value: 0.35 }, rays: { value: 1 }, rayCol: { value: new THREE.Color() }, tint: { value: new THREE.Color() },
+    exposure: { value: 1 }, sat: { value: 1.08 }, outline: { value: 0.35 }, rays: { value: 0.9 }, rayCol: { value: new THREE.Color() }, tint: { value: new THREE.Color() },
     under: U.wfUnder, hyp: { value: 0 }, black: { value: 0 }, uTime: U.wfTime,
   },
   vertexShader: VS, depthTest: false, depthWrite: false,
@@ -4226,6 +5018,7 @@ function targets(w, h) {
 }
 let frameN = 0, shadowPos = V(), hypNow = 0;
 const _pv = new THREE.Matrix4(), _ipv = new THREE.Matrix4(), _fp = V();
+const _bioClk = new THREE.Clock();
 function renderFrame(W = innerWidth, H = innerHeight) {
   frameN++;
   const sc = S.quality / S.pixel;
@@ -4241,7 +5034,7 @@ function renderFrame(W = innerWidth, H = innerHeight) {
   _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _ipv.copy(_pv).invert();
   const Wu = waterU; Wu.tScene.value = T.scene.texture; Wu.tDepth.value = T.scene.depthTexture; Wu.uRes.value.set(lw, lh);
   Wu.uNear.value = camera.near; Wu.uFar.value = camera.far; Wu.uVP.value.copy(_pv); Wu.uInvVP.value.copy(_ipv);
-  updateSnow(Math.min(lw / 900, 1.6)); renderer.render(waterScene, camera);
+  updateSnow(Math.min(lw / 900, 1.6)); updateBio(Math.min(0.05, _bioClk.getDelta()), Math.min(lw / 900, 1.6)); renderer.render(waterScene, camera);
   // rayons
   const Ru = raysMat.uniforms;
   if (S.rays > 0 && sun.shadow.map) {
@@ -4436,7 +5229,7 @@ function drawMap(cv, big) {
       g.font = `500 ${S * 0.014}px Georgia, serif`; g.fillText('500 m', S / 2, y0 - S * 0.014);
     }
   }
-  if (big) drawPlaceNames(g, S, w2m, M.chart);
+  // (lieux non signalés sur la carte : ni noms ni icônes)
   { const [bx, bz] = w2m(BOAT.x, BOAT.z); g.save(); g.translate(bx, bz); g.rotate(-BOAT.yaw); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -S * 0.022); g.lineTo(S * 0.009, S * 0.012); g.lineTo(-S * 0.009, S * 0.012); g.closePath(); g.fill(); g.restore(); }
   const [px, pz] = w2m(P.x, P.z);
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = S * 0.006; g.beginPath(); g.moveTo(px, pz); g.lineTo(px - Math.sin(camYaw) * S * 0.07, pz - Math.cos(camYaw) * S * 0.07); g.stroke();
@@ -4473,7 +5266,7 @@ function drawPlaceNames(g, S, w2m, chart) {
   };
   for (const [n, k, s2, sea] of [['Crique', 'crique', SITE.beach, false], ['Chapelle', 'chapelle', SITE.chapel, false], ['Phare', 'phare', SITE.lighthouse, false], ['Épave', 'epave', SITE.wreck, true], ['Arche', 'arche', SITE.arch, true]]) {
     if (!s2) continue; const [mx, mz] = w2m(s2.x, s2.z);
-    sym(k, mx, mz); label(n, mx, mz - S * 0.022, sea);
+    sym(k, mx, mz);   // icônes seules, sans nom
   }
 }
 function toggleBigMap() { $('bigmap').classList.toggle('on'); if ($('bigmap').classList.contains('on')) { MAPS.big = null; startMapJob('big', Math.round(P.x), Math.round(P.z), BIGMAP_HALF, 480); $('seedLbl').textContent = 'Graine ' + SEED; } }
@@ -4498,6 +5291,7 @@ function setupUI() {
   check('sO2', () => DBG.o2, v => DBG.o2 = v);
   check('sFree', () => DBG.free, v => setFreeCam(v));
   bind('sFreeV', () => DBG.freeV, v => DBG.freeV = v, v => `×${v}`);
+  check('sFollow', () => !!DBG.follow, v => { DBG.follow = v; });
   check('sZoom', () => DBG.zoom, v => { DBG.zoom = v; CAMLIM.min = v ? 1.5 : 10; CAMLIM.max = v ? 600 : 90; camDistT = clamp(camDistT, CAMLIM.min, CAMLIM.max); });
   bind('sFov', () => camera.fov, v => { camera.fov = v; camera.updateProjectionMatrix(); }, v => `${v}°`);
   check('sStats', () => DBG.stats, v => { DBG.stats = v; renderer.info.autoReset = !v; $('stats').classList.toggle('on', v); });
@@ -4561,7 +5355,6 @@ function updateWx() {
   if (TIME.h < WX.lastH - 12) WX.day++; WX.lastH = TIME.h;
   const d = new Date(WX.t0 + WX.day * 864e5);
   $('wxH').textContent = `${Math.floor(TIME.h)}h${String(Math.floor((TIME.h % 1) * 60)).padStart(2, '0')}`;
-  $('wxD').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const kn = WIND.base * 1.94, bf = BEAUFORT.findIndex(v => kn < v), f = bf < 0 ? 12 : bf, from = windFrom();
   $('wxKn').textContent = Math.round(kn); $('wxDir').textContent = 'nds ' + compass(from);
   $('wxArrow').style.transform = `rotate(${from + 180}deg)`;   // la flèche va dans le sens du vent (nord en haut)
@@ -4591,7 +5384,11 @@ function updateHUD(dt) {
   const m = P.mode;
   if (m !== lastMode) { lastMode = m; document.body.dataset.mode = m; }
   { const nt = LIGHT.night > 0.5; if (nt !== document.body.classList.contains('night')) document.body.classList.toggle('night', nt); }
-  if (m === 'walk' && (wxT -= dt) <= 0) { wxT = 0.5; updateWx(); }
+  if (m !== 'swim' && m !== 'dive' && m !== 'black' && (wxT -= dt) <= 0) { wxT = 0.5; updateWx(); }
+  // rose : en haut = devant la caméra ; à pied la flèche montre d'où vient le vent, à la barre le vent apparent sur l'étrave
+  if (m !== 'boat') { const up = Math.atan2(-Math.sin(camYaw), Math.cos(camYaw)) * 180 / Math.PI;
+    $('windArrow').style.transform = `rotate(${windFrom() - up}deg)`; $('roseN').style.transform = `rotate(${-up}deg)`; }
+  else $('roseN').style.transform = `rotate(${-(Math.atan2(-Math.sin(BOAT.yaw), Math.cos(BOAT.yaw)) * 180 / Math.PI)}deg)`;
   const a = actionLabel(); const act = $('act');
   if (a) { act.style.display = 'block'; act.innerHTML = `<kbd>Entrée</kbd> ${a}`; } else act.style.display = 'none';
   // ordinateur d'apnée
@@ -4709,7 +5506,8 @@ function setupAdmin() {
   for (const [n, s] of places) { if (!s) continue; const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', () => go(s.x, s.z)); $('tpBtns').appendChild(b); }
   { const b = document.createElement('button'); b.textContent = 'Bateau'; b.addEventListener('click', () => { if (P.mode !== 'boat') { teleport(BOAT.x, BOAT.z); placeCamera(0, true); } }); $('tpBtns').appendChild(b); }
   $('bBoatHere').addEventListener('click', boatHere);
-  for (const [n, k] of [['Tropicale', 'tropicale'], ['Montagne', 'montagne'], ['Jungle', 'jungle']]) {
+  if (!PROC_ISLANDS) { $("bioBtns").remove(); document.getElementById("bioLbl")?.remove(); }
+  if (PROC_ISLANDS) for (const [n, k] of [['Tropicale', 'tropicale'], ['Montagne', 'montagne'], ['Jungle', 'jungle']]) {
     const b = document.createElement('button'); b.textContent = n; $('bioBtns').appendChild(b);
     b.addEventListener('click', () => {
       const it = findBiome(k); if (!it) { toast('Aucune île de ce type par ici.'); return; }
@@ -4794,12 +5592,12 @@ function setupLog() {
 
 // ──── 14-son.js
 // ════════════════════════════════════════════════════════════════════
-//  Son (Web Audio, tout synthétisé) : ressac, vent et voile qui faseye, cigales l'après-midi, goélands ;
+//  Son (Web Audio, tout synthétisé) : ressac, vent et voile qui faseye, cigales l'après-midi, gabians ;
 //  sous l'eau tout s'étouffe (passe-bas), bulles, souffle à la remontée, cœur qui bat en hypoxie.
 // ════════════════════════════════════════════════════════════════════
 const audio = (() => {
   let ctx = null, master, lp, surf, surfG, wind, windG, cic, cicG, cicLfo, under, underG, ok = false, hbT = 0, gullT = 6;
-  const A = { vol: 0.6, start, setVol, update, splash, breath, blackout, bubble };
+  const A = { vol: 0.6, start, setVol, update, splash, breath, blackout, bubble, gull };
   function noiseBuf(kind) {
     const n = ctx.sampleRate * 3, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let last = 0, p0 = 0, p1 = 0, p2 = 0;
     for (let i = 0; i < n; i++) {
@@ -4846,6 +5644,8 @@ const audio = (() => {
   function bubble() { blip(R(300, 600), R(900, 1600), R(0.05, 0.12), 0.08); }
   function breath() { noiseHit(1400, 0.5, 0.9, 0.35); setTimeout(() => noiseHit(700, 0.6, 1.4, 0.25), 900); }
   function blackout() { blip(220, 60, 2.2, 0.3, 'sine', master); }
+  // cri du gabian qui s'envole
+  function gull() { if (!ok) return; const f = R(1150, 1450); blip(f, f * 0.65, 0.22, 0.06, 'triangle'); setTimeout(() => blip(f * 1.08, f * 0.6, 0.3, 0.05, 'triangle'), 220); }
   function update(dt) {
     if (!ok) return;
     const t = ctx.currentTime, k = 1 - Math.exp(-dt * 3);
@@ -4859,7 +5659,7 @@ const audio = (() => {
     const day = smooth(8, 25, LIGHT.elev), cv = underW ? 0 : day * (onLand ? 0.05 : 0.012) * (0.6 + 0.4 * Math.sin(t * 0.13));
     cicG.gain.value += (cv - cicG.gain.value) * k;
     underG.gain.value += ((underW ? 0.5 : 0) - underG.gain.value) * k;
-    // goélands
+    // gabians
     if (!underW && (gullT -= dt) < 0) { gullT = R(8, 22); const f = R(1100, 1500); blip(f, f * 0.7, 0.25, 0.05, 'triangle'); setTimeout(() => blip(f * 1.05, f * 0.6, 0.35, 0.045, 'triangle'), 300); }
     // cœur en hypoxie
     if (P.mode === 'dive' && P.o2 < 0.3) { hbT -= dt; if (hbT < 0) { hbT = 0.55 + P.o2 * 2; blip(70, 40, 0.18, 0.4, 'sine', master); setTimeout(() => blip(60, 35, 0.15, 0.3, 'sine', master), 180); } }
@@ -4879,7 +5679,7 @@ async function generate() {
   const t0 = performance.now();
   await step('le relief de l’île…'); generateWorld();
   await step('les fonds…'); buildWater();
-  await step('les rochers et les maisons…'); buildRocks(); buildHouse(); buildJetty(); buildChapel(); buildLighthouse(); buildArch(); buildAmphoras(); buildBuoys();
+  await step('les rochers et les maisons…'); buildRocks(); buildHouse(); buildCabin(); buildCampfire(); buildJetty(); buildChapel(); buildChapelSign(); buildLighthouse(); buildArch(); buildAmphoras(); buildBuoys();
   await step('les pins et la posidonie…'); buildVegetation(); buildCliffs();
   await step('les poissons…'); buildFauna(); buildBoat(); buildWreck(); flushBatches();
   // départ : sur la plage de la crique, le bateau au ponton
@@ -4906,7 +5706,7 @@ function frame() {
     updateWind(dt, t); updateCamKeys(dt); updateAdmin(dt); if (DBG.free) updateFreeCam(dt); else updatePlayer(dt);
     updateBuildings(); updateLighthouse();
     updateLight(dt); placeCamera(dt);
-    updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateBuoys(t);
+    updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCampfire(t); updateBuoys(t);
     updateHUD(dt); audio.update(dt);
     updateMaps();
     if ((mapT -= dt) <= 0) { mapT = 0.2; drawMap($('minimap'), false); if ($('bigmap').classList.contains('on')) drawMap($('bigcv'), true); }
@@ -4922,7 +5722,7 @@ function frame() {
 }
 setTimeout(() => generate().catch(e => { $('loadmsg').textContent = 'Erreur : ' + e.message; console.error(e); }), 30);
 frame();
-window.escale = { biomeCell, CB, MAPS, DBG, FREECAM, P, BOAT, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, dbg: () => ({ pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
+window.escale = { biomeCell, CB, MAPS, DBG, FREECAM, P, BOAT, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ GULLS, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
 
 // ──── 16-assets.js
 // ════════════════════════════════════════════════════════════════════
@@ -4966,13 +5766,6 @@ function tree(g, t, list, shadow = true) {
   decoInst(g, t.leaves, t.needles ? LM.needles : LM.leaves, list, { shadow, depth: t.needles ? LDM.needles : LDM.leaves });
 }
 function scatterAround(n, r, f) { const out = []; for (let i = 0; i < n; i++) { const a = R(0, TAU), d = r * Math.sqrt(rnd()); out.push(f(Math.cos(a) * d, Math.sin(a) * d, i)); } return out; }
-function makeAnchor() {
-  const an = new THREE.Group(), m = lam({ color: 0x5f4a3c });
-  an.add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 6), m));
-  const arm = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.06, 5, 10, Math.PI), m); arm.rotation.z = Math.PI; arm.position.y = -0.3; an.add(arm);
-  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 5), m); bar.rotation.x = Math.PI / 2; bar.position.y = 0.6; an.add(bar);
-  an.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return an;
-}
 function makeStudioDiver(mode) {
   const d = makeDiver(); d.setGear(mode !== 'walk');
   for (let i = 0; i < 40; i++) d.animate(mode, 0.05, i * 0.05, mode === 'walk' ? 0.5 : 0.6, 0.6);
@@ -4996,13 +5789,13 @@ function assetList() {
   site('Lieux', 'Phare', 'air', () => ({ x: SITE.lighthouse.x + 2, y: SITE.lighthouse.y + 6, z: SITE.lighthouse.z + 1 }), 42, { desc: 'Avec la maison du gardien' });
   site('Lieux', 'Ponton', 'air', () => jm, 38, { desc: 'Rampe depuis la plage, bitte et échelle de bain' });
   site('Lieux', 'Bouée d’amarrage', 'air', () => BUOYS[0] ? { x: BUOYS[0].x, y: 0, z: BUOYS[0].z } : jm, 9, { pitch: 0.45 });
-  site('Lieux', 'Épave', 'eau', () => ({ x: SITE.wreck.x, y: terrainH(SITE.wreck.x, SITE.wreck.z) + 1.5, z: SITE.wreck.z }), 15, { pitch: 0.35, desc: 'Un vieux pointu couché sur le sable, et son ancre' });
+  site('Lieux', 'Épave', 'eau', () => ({ x: SITE.wreck.x, y: terrainH(SITE.wreck.x, SITE.wreck.z) + 1.5, z: SITE.wreck.z }), 18, { pitch: 0.35, desc: 'Chalutier en bois cassé en deux, mât et filet au sol, ancre et chaîne' });
   site('Lieux', 'Arche', 'eau', () => ({ x: SITE.arch.x, y: terrainH(SITE.arch.x, SITE.arch.z) + 4, z: SITE.arch.z }), 20, { pitch: 0.2, yaw: (SITE.arch.ry || 0) + Math.PI / 2, desc: 'Un arc de roche qu’on traverse en apnée' });
   site('Lieux', 'Gisement d’amphores', 'eau', () => ({ x: SITE.amphoras.x, y: terrainH(SITE.amphoras.x, SITE.amphoras.z) + 1, z: SITE.amphoras.z }), 15, { pitch: 0.45 });
   // bateaux
   site('Bateaux', 'Dériveur au ponton', 'air', () => ({ x: BOAT.x, y: 1.2, z: BOAT.z }), 11, { desc: 'Le voilier de départ, amarré', pitch: 0.32, yaw: BOAT.yaw + 1.2 });
   studio('Bateaux', 'Dériveur', 'mer', g => { const b = boatG.clone(true); b.position.set(0, 0, 0); b.rotation.set(0, 0, 0.08); b.traverse(o => { if (o.isMesh && o.geometry === sailMesh.geometry) o.visible = true; if (o.isMesh && o.geometry === furl.geometry) o.visible = false; }); g.add(b); }, { desc: '3,7 m, un mât, une voile lattée', look: [0, 1.9, 0], d: 12, yaw: 1.9, pitch: 0.2 });
-  studio('Bateaux', 'Ancre', 'fond', g => { const a = makeAnchor(); a.position.set(0, -3.15, 0); a.rotation.set(Math.PI / 2, 0.7, 0.2); g.add(a); });
+  studio('Bateaux', 'Ancre', 'fond', g => { const a = makeAnchor(); a.position.set(0, -3.12, 0); a.rotation.set(Math.PI / 2, 0.7, 0.2); g.add(a); }, { desc: 'Ancre à jas rouillée, pattes et organeau' });
   // arbres
   studio('Arbres', 'Pin d’Alep', 'terre', g => tree(g, K.alep[0], [one()]), { variants: K.alep.length, vbuild: (g, i) => tree(g, K.alep[i], [one()]) });
   studio('Arbres', 'Pin parasol', 'terre', g => tree(g, K.parasol[0], [one()]), { variants: K.parasol.length, vbuild: (g, i) => tree(g, K.parasol[i], [one()]) });
@@ -5043,7 +5836,7 @@ function assetList() {
   }, { desc, fish: true, d, pitch: 0.18 });
   fish('Saupes', 'saupe', 9, 0.7, 'En banc dans la crique', 2.6); fish('Castagnoles', 'castagnole', 18, 0.5, 'Petits poissons noirs, les jeunes sont bleu électrique', 1.8);
   fish('Sars', 'sar', 4, 0.5, 'Sur les roches', 2.2); fish('Barracudas', 'barracuda', 5, 1.2, 'Au large du phare', 4.2); fish('Girelles', 'girelle', 3, 0.3, 'Vives, près du fond', 1.3); fish('Mérou', 'merou', 1, 0, 'Solitaire, à l’arche et à l’épave', 2.8);
-  studio('Faune', 'Goéland', 'terre', g => { const b = GULLS[0].g.clone(true); b.position.set(0, 3.2, 0); b.rotation.set(0, 0.5, -0.3, 'YXZ'); g.add(b); }, { look: [0, 3.2, 0], d: 8, pitch: 0.25, desc: 'Plane au-dessus des falaises' });
+  studio('Faune', 'Gabian', 'terre', g => { const b = gabianModel(); b.g.position.set(-0.5, 1.4, -0.2); b.g.rotation.set(0, 0.5, -0.3, 'YXZ'); b.legs.visible = false; for (const { w, tip, s } of b.wings) { w.rotation.z = s * 0.15; tip.rotation.z = -s * 0.2; } g.add(b.g); const c = gabianModel(); c.g.position.set(0.6, 0.27, 0.4); c.g.rotation.set(-0.15, -0.8, 0); c.foldWings(true); g.add(c.g); }, { look: [0, 0.75, 0.1], d: 3, pitch: 0.2, desc: 'Goéland leucophée : plane, se pose sur la terre ou l’eau, s’envole si on approche' });
   // personnage
   studio('Personnage', 'À terre', 'terre', g => { const d = makeStudioDiver('walk'); d.root.position.set(0, 0, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'walk', yaw: 3.7, look: [0, 0.85, 0], d: 5.5, desc: 'Marinière et bonnet rouge' });
   studio('Personnage', 'Nage en surface', 'mer', g => { const d = makeStudioDiver('surface'); d.root.position.set(0, -0.12, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'surface', yaw: 2.3, look: [0, -0.1, 0], d: 6, pitch: 0.55, desc: 'Masque, tuba, palmes longues' });

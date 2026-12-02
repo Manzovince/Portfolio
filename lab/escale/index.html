@@ -21,8 +21,10 @@
   #ui { min-height:0; flex:0 1 auto !important; background:var(--bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
         border:1px solid var(--line); border-radius:16px; padding:10px 12px; box-shadow:0 6px 24px rgba(20,60,90,.18); }
   #ui.closed .body { display:none; }
-  h1 { margin:0; font-size:15px; letter-spacing:.26em; font-weight:650; cursor:pointer; display:flex; justify-content:space-between; align-items:baseline; }
+  h1 { margin:0; font-size:15px; letter-spacing:.18em; text-transform:uppercase; font-weight:650; cursor:pointer; display:flex; justify-content:space-between; align-items:baseline; }
   h1 small { font-size:11px; letter-spacing:.04em; font-weight:500; opacity:.65; }
+  h1::after { content:''; width:7px; height:7px; border-right:1.8px solid currentColor; border-bottom:1.8px solid currentColor; transform:translateY(-3px) rotate(45deg); transition:transform .2s; align-self:center; margin-right:4px; }
+  #ui.closed h1::after { transform:rotate(-45deg); }
   .body { margin-top:8px; }
   .row { display:grid; grid-template-columns:62px 1fr 70px; align-items:center; gap:6px; font-size:11.5px; margin:2px 0; }
   .row span:last-child { text-align:right; opacity:.7; font-variant-numeric:tabular-nums; }
@@ -67,7 +69,16 @@
   #wx .bf i { width:2.5px; border-radius:1px; background:rgba(22,50,74,.18); }
   #wx .bf i.on { background:#2a7fb0; }
   body.night #wx .chip { background:rgba(255,255,255,.08); } body.night #wx .chip svg, body.night #wx .bf i.on { color:#8fc6ee; background-color:transparent; } body.night #wx .bf i.on { background:#8fc6ee; } body.night #wx .bf i { background:rgba(255,255,255,.18); }
-  body:not([data-mode=walk]) #wx { display:none; }
+  body[data-mode=swim] #wx, body[data-mode=dive] #wx, body[data-mode=black] #wx { display:none; }
+  #wx .top { gap:11px; } #wx .info { flex:1; min-width:0; } #wx .th { display:flex; align-items:center; gap:7px; }
+  #wxIco { width:26px !important; height:26px !important; }
+  #wx #rose { width:62px; height:62px; flex:none; }
+  #roseN, #roseHull, #roseMe { position:absolute; inset:0; transition:transform .25s; }
+  #roseHull { display:none; } body[data-mode=boat] #roseHull { display:block; } body[data-mode=boat] #roseMe { display:none; }
+  #wx .boat { display:none; margin-top:9px; padding-top:8px; border-top:1px solid var(--line); } body[data-mode=boat] #wx .boat { display:block; }
+  #wx .boat .big { font-size:24px; font-weight:650; line-height:1; display:flex; align-items:baseline; gap:3px; } #wx .boat .big small { font-size:11px; font-weight:500; opacity:.7; }
+  #wx .boat .pt { font-size:12px; font-weight:500; opacity:.75; margin-left:8px; } #wx .boat .sub { font-size:11px; opacity:.7; margin-top:4px; } #wx .sheet { width:100%; }
+  #wx .row { gap:4px; margin-top:6px; flex-wrap:wrap; }
   /* la nuit : récapitulatif, compas, messages et boutons passent en sombre */
   #wx, #helm, #toast, #act, #helpBtn { transition:background-color .8s, color .8s, border-color .8s; }
   body.night #wx, body.night #helm, body.night #toast, body.night #act, body.night #helpBtn { background:rgba(14,26,40,.8); color:#e2ecf4; border-color:rgba(255,255,255,.12); box-shadow:0 6px 22px rgba(0,0,0,.4); }
@@ -171,7 +182,7 @@
   #loading.gone { opacity:0; pointer-events:none; }
   #loading b { display:block; font-size:22px; letter-spacing:.5em; font-weight:600; text-shadow:0 2px 14px rgba(10,50,80,.4); }
   #loading span { display:block; margin-top:10px; font-size:12px; letter-spacing:.12em; opacity:.85; }
-  @media (max-width:700px) { #left { width:220px; } #helpBtn { top:112px; right:10px; } #stats { top:116px; right:10px; } #ui:not(.opened) .body { display:none; } #minimap { width:96px; height:96px; right:10px; top:10px; } }
+  @media (max-width:700px) { #left { width:220px; } #helpBtn { top:112px; right:10px; } #stats { top:116px; right:10px; } #ui:not(.opened) .body { display:none; } #ui:not(.opened) h1::after { transform:rotate(-45deg); } #ui.opened h1::after { transform:translateY(-3px) rotate(45deg); } #minimap { width:96px; height:96px; right:10px; top:10px; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -188,23 +199,28 @@
     <circle id="o2ring" cx="32" cy="32" r="26" fill="none" stroke="#7fe3e8" stroke-width="6" stroke-linecap="round" transform="rotate(-90 32 32)"/></svg><span>O₂</span></div>
   <div><div class="big"><span id="dDepth">0,0</span><small>m</small></div><div class="sub"><span id="dTime">0:00</span><span id="dMax">max 0 m</span><span id="dBuoy"></span></div></div>
 </div>
-<div id="helm">
-  <div id="rose"><svg viewBox="0 0 74 74"><path d="M37 12 C41 22 42 40 40 58 L34 58 C32 40 33 22 37 12Z" fill="#f4f1ea" stroke="#16324a" stroke-opacity=".35"/></svg>
-    <svg id="windArrow" viewBox="0 0 74 74"><path d="M37 3 L37 20" stroke="#2a7fb0" stroke-width="3" stroke-linecap="round"/><path d="M31 15 L37 23 L43 15" fill="none" stroke="#2a7fb0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
-  <div><div class="big"><span id="bSpeed">0</span><small>nds</small></div>
-    <div class="sub">vent <span id="bWind"></span> · <span id="bPoint"></span> <span id="bLuff">· faseye</span></div>
-    <div class="sub">écoute <span id="bAuto"></span></div><div class="sheet"><div id="bSheet"></div></div></div>
-</div>
-<div id="wx" title="Heure et météo">
-  <div class="top"><svg id="wxIco" viewBox="0 0 40 40"></svg><div><div class="t" id="wxH">10h30</div><div class="d" id="wxD"></div></div></div>
-  <div class="row">
-    <span class="chip" title="Vent"><svg id="wxArrow" viewBox="0 0 16 16"><path d="M8 1.5 L12 9.5 L8.9 8.4 L8.9 14.5 L7.1 14.5 L7.1 8.4 L4 9.5Z" fill="currentColor"/></svg><b id="wxKn">13</b><span class="u" id="wxDir">nds</span><span class="bf" id="wxBf"></span></span>
-    <span class="chip" title="Mer"><svg viewBox="0 0 16 16"><path d="M1 6 q3.5 -3 7 0 t7 0 M1 11 q3.5 -3 7 0 t7 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><b id="wxSea">belle</b></span>
-    <span class="chip" title="Température de l’eau"><svg viewBox="0 0 16 16"><path d="M6.5 2.5a1.5 1.5 0 0 1 3 0v6.2a3.2 3.2 0 1 1-3 0Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="11.5" r="1.8" fill="#4aa3d8"/><rect x="7.3" y="5" width="1.4" height="5" rx=".7" fill="#4aa3d8"/></svg><b id="wxT">15°</b></span>
+<div id="wx" title="Heure, météo et voilier">
+  <div class="top">
+    <div id="rose"><svg id="roseN" viewBox="0 0 74 74"><text x="37" y="13" text-anchor="middle" font-size="9" font-weight="700" fill="#16324a" fill-opacity=".45">N</text></svg>
+      <svg id="roseHull" viewBox="0 0 74 74"><path d="M37 14 C41 23 42 40 40 57 L34 57 C32 40 33 23 37 14Z" fill="#f4f1ea" stroke="#16324a" stroke-opacity=".35"/></svg>
+      <svg id="roseMe" viewBox="0 0 74 74"><circle cx="37" cy="37" r="3.2" fill="#c7372f"/></svg>
+      <svg id="windArrow" viewBox="0 0 74 74"><path d="M37 3 L37 20" stroke="#2a7fb0" stroke-width="3" stroke-linecap="round"/><path d="M31 15 L37 23 L43 15" fill="none" stroke="#2a7fb0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+    <div class="info">
+      <div class="th"><svg id="wxIco" viewBox="0 0 40 40"></svg><div class="t" id="wxH">10h30</div></div>
+      <div class="row">
+        <span class="chip" title="Vent"><svg id="wxArrow" viewBox="0 0 16 16"><path d="M8 1.5 L12 9.5 L8.9 8.4 L8.9 14.5 L7.1 14.5 L7.1 8.4 L4 9.5Z" fill="currentColor"/></svg><b id="wxKn">13</b><span class="u" id="wxDir">nds</span><span class="bf" id="wxBf"></span></span>
+        <span class="chip" title="Mer"><svg viewBox="0 0 16 16"><path d="M1 6 q3.5 -3 7 0 t7 0 M1 11 q3.5 -3 7 0 t7 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><b id="wxSea">belle</b></span>
+        <span class="chip" title="Température de l’eau"><b id="wxT">15°</b></span>
+      </div>
+    </div>
+  </div>
+  <div class="boat">
+    <div class="big"><span id="bSpeed">0</span><small>nds</small><span class="pt"><span id="bPoint"></span> <span id="bLuff">· faseye</span></span></div>
+    <div class="sub">vent apparent <span id="bWind"></span> · écoute <span id="bAuto"></span></div><div class="sheet"><div id="bSheet"></div></div>
   </div>
 </div>
 <div id="ui">
-  <h1 id="title">ESCALE</h1>
+  <h1 id="title">Paramètres</h1>
   <div class="body">
     <details class="sec" data-k="temps" open><summary>Temps et météo</summary>
       <label class="row"><span>Heure</span><input id="sHour" type="range" min="0" max="23.99" step="0.05"><span id="sHourv"></span></label>
@@ -225,7 +241,7 @@
       <div class="row seed"><span>Graine</span><input id="sSeed" type="number" min="0" max="99999"><button id="bNew" title="Un autre monde autour de l’île">Nouveau</button></div>
       <div class="sub">Aller à</div>
       <div class="btns" id="tpBtns"></div>
-      <div class="sub">Îles rares (la plus proche)</div>
+      <div id="bioLbl" class="sub">Îles rares (la plus proche)</div>
       <div class="btns" id="bioBtns"></div>
       <div class="btns"><button id="bBoatHere">Bateau ici</button><button id="bBoard">Monter à bord</button></div>
     </details>
@@ -233,6 +249,7 @@
       <label class="chk"><input id="sFree" type="checkbox"> caméra libre <kbd>F</kbd></label>
       <label class="row"><span>Vitesse</span><input id="sFreeV" type="range" min="0.25" max="4" step="0.25"><span id="sFreeVv"></span></label>
       <label class="chk"><input id="sZoom" type="checkbox"> zoom sans limite</label>
+      <label class="chk"><input id="sFollow" type="checkbox"> suivre la direction du perso</label>
       <label class="row"><span>Champ</span><input id="sFov" type="range" min="15" max="90" step="1"><span id="sFovv"></span></label>
     </details>
     <details class="sec" data-k="image"><summary>Image</summary>
@@ -283,6 +300,6 @@
 <div id="joy"><div id="knob"></div></div>
 <div id="tbtns"><button id="bUp" aria-label="Remonter">▲</button><button id="bDown" aria-label="Plonger">▼</button></div>
 <div id="loading"><div><b>ESCALE</b><span id="loadmsg">…</span></div></div>
-<script type="module" src="main.js?v=mx5sup89"></script>
+<script type="module" src="main.js?v=mx5ydmpq"></script>
 </body>
 </html>
