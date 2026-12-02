@@ -6103,13 +6103,13 @@ function walkPath(tx, tz) {
   const G = Math.hypot(tx - P.x, tz - P.z) < 25 ? 0.25 : 0.5, M = 6, x0 = Math.min(P.x, tx) - M, z0 = Math.min(P.z, tz) - M;   // plus fin sur les courts trajets (portes)
   const nx = Math.ceil((Math.abs(P.x - tx) + 2 * M) / G), nz = Math.ceil((Math.abs(P.z - tz) + 2 * M) / G);
   if (nx * nz > 90000) return null;
-  const N = nx * nz, H = new Float32Array(N), B = new Uint8Array(N);   // B : 1 = bloqué, 2 = eau profonde
+  const N = nx * nz, H = new Float32Array(N), B = new Uint8Array(N), D = new Uint8Array(N);   // B : 1 = bloqué, 2 = eau profonde ; D : ponton, escalier
   let yRef = P.gY;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + i * G, z = z0 + j * G, k = j * nx + i, g = groundAt(x, z, yRef + 1);
-    H[k] = g; if (g - seaLevel(x, z) < WADE) B[k] = 2; else if (collides(x, z, 0.3, g)) B[k] = 1;
+    H[k] = g; D[k] = onDeck(x, z, yRef) ? 1 : 0; if (g - seaLevel(x, z) < WADE) B[k] = 2; else if (collides(x, z, 0.3, g)) B[k] = 1;
   }
-  const step = (a, b, L) => B[b] === 2 || (B[b] === 0 && H[b] - H[a] <= 0.42 * L / G && H[a] - H[b] <= 1.2);
+  const step = (a, b, L) => B[b] === 2 || (B[b] === 0 && H[b] - H[a] <= (D[a] || D[b] ? 0.42 * L / G : MAX_GRADE * L * 0.95) && H[a] - H[b] <= 1.2);
   // la ligne droite passe-t-elle ? (échantillons tous les 0,25 m)
   const free = (ax, az, bx, bz) => {
     const L = Math.hypot(bx - ax, bz - az); let pk = -1;
@@ -6147,10 +6147,20 @@ function walkPath(tx, tz) {
   return out;
 }
 // ── peut-on se tenir là ?
+// pente maximale qu'on gravit à pied hors ponton / escaliers / rampes (0,8 ≈ 39°)
+const MAX_GRADE = 0.8;
+const onDeck = (x, z, y) => deckAt(x, z, y + 0.5) > -50;
+// la pente monte-t-elle trop devant nous (mesurée sur 35 cm au-delà du pas) ?
+function tooSteep(x0, z0, x, z, fromY) {
+  const dx = x - x0, dz = z - z0, l = Math.hypot(dx, dz) || 1, ax = x + dx / l * 0.35, az = z + dz / l * 0.35;
+  const ga = groundAt(ax, az, fromY + 0.5);
+  return (ga - fromY) / (l + 0.35) > MAX_GRADE && !onDeck(ax, az, fromY) && !onDeck(x0, z0, fromY);
+}
 function canStand(x, z, fromY, step) {
   const g = groundAt(x, z, fromY);
   if (g - seaLevel(x, z) < WADE) return { deep: true, g };
-  if (g - fromY > Math.max(0.42, step * 1.4)) return null;            // trop raide pour monter
+  if (g - fromY > Math.max(0.42, step * 1.4)) return null;            // marche trop haute
+  if (g > fromY && tooSteep(P.x, P.z, x, z, fromY)) return null;     // pente trop raide pour monter
   if (fromY - g > 2.5) return null;                                  // ne saute pas d'une falaise
   if (collides(x, z, 0.28, g)) return null;
   return { g };
@@ -6170,7 +6180,8 @@ function updateWalk(dt) {
   // pente dans le sens de la marche : on ralentit en montée, on va un peu plus vite en descente
   let grade = 0;
   if (mx || mz) { const l = Math.hypot(mx, mz), ux = mx / l * 0.6, uz = mz / l * 0.6; grade = (groundAt(P.x + ux, P.z + uz, P.gY + 0.4) - groundAt(P.x - ux, P.z - uz, P.gY + 0.4)) / 1.2; }
-  const slopeK = grade > 0 ? Math.max(0.45, 1 - grade * 1.1) : 1 + Math.min(-grade, 0.6) * 0.45;
+  // en montée : de plus en plus lent, très lent au-delà de 45 % (on grimpe presque à quatre pattes)
+  const slopeK = grade > 0 ? Math.max(0.18, 1 - grade * 1.0 - Math.max(0, grade - 0.45) * 1.4) : 1 + Math.min(-grade, 0.6) * 0.45;
   const spd = (run || (moveTo && moveTo.run) ? 6.2 : 3.2) * want * (1 - wet * 0.55) * slopeK;
   speedNow += (spd - speedNow) * Math.min(1, dt * 8);
   if (speedNow > 0.02 && (mx || mz)) {
