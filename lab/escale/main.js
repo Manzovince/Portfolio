@@ -157,7 +157,7 @@ const POSI = new Uint8Array(HN * HN);       // 0..255 : herbier de posidonie
 const PATH = new Uint8Array(HN * HN);       // 0..255 : sentier
 const COVE = { x: 64, z: -112, r: 34 };     // la crique de départ (nord-est)
 const ISLETS = [
-  { id: 'phare', x: 252, z: -26, r: 24, h: 10, cliff: 1 },
+  { id: 'phare', x: 252, z: -26, r: 24, h: 10, cliff: 1, rot: Math.PI },   // rot : l'îlot et tout ce qu'il porte pivotent autour de son centre
   { id: 'moine1', x: 57, z: 157, r: 9, h: 19, cliff: 1, peak: { e: 1.15, rot: 0.55, ax: -0.12, az: 0.05 } },   // les deux frères : pyramides de roche nue
   { id: 'moine2', x: 81, z: 172, r: 8.5, h: 15, cliff: 1, peak: { e: 1.45, rot: 0.55, ax: -0.3, az: -0.05 } },
   { id: 'sable', x: -238, z: -128, r: 30, h: 2.6, cliff: 0 },
@@ -245,6 +245,7 @@ function islandH(x, z) {
   return lerp(beachSea, cliffSea, cf);
 }
 function isletH(it, x, z) {
+  if (it.rot) { const c = Math.cos(it.rot), sn = Math.sin(it.rot), rx = x - it.x, rz = z - it.z; x = it.x + rx * c + rz * sn; z = it.z - rx * sn + rz * c; }   // forme lue dans le repère tourné
   const dx = x - it.x, dz = z - it.z, a = Math.atan2(dz, dx);
   const rr = it.r * (1 + 0.22 * noise(Math.cos(a) * 1.3 + it.x, Math.sin(a) * 1.3 + it.z) + 0.08 * noise(x * 0.15, z * 0.15));
   const d = Math.hypot(dx, dz) / rr;           // 1 = rivage
@@ -328,6 +329,7 @@ function flatten(cx, cz, r, y, edge = 4) {
 }
 // ── lieux : plage de la crique, ponton, cabanon, chapelle au sommet, phare, épave, arche
 const SITE = {};
+const LH_DOOR = () => -0.32 + (ISLETS[0].rot || 0);   // angle (x = cos, z = sin) de la porte du phare et de l'escalier de l'îlot
 function rayToLand(x0, z0, dx, dz, maxD = 200, minH = 0.25) {
   for (let t = 0; t < maxD; t += 0.5) { const x = x0 + dx * t, z = z0 + dz * t; if (terrainH(x, z) > minH) return { x, z, t }; }
   return null;
@@ -487,7 +489,7 @@ function planSites() {
   flatten(pb.x, pb.z, 9, pb.h, 4);   // phare + maison du gardien
   SITE.lighthouse = { x: pb.x, z: pb.z, y: terrainH(pb.x, pb.z) };
   // escalier taillé dans la falaise côté porte (est-sud-est) jusqu'à un petit palier au ras de l'eau, et sentier droit jusqu'à la porte
-  { const ux = Math.cos(-0.32), uz = Math.sin(-0.32); let tE = 4; while (tE < 40 && terrainH(pb.x + ux * tE, pb.z + uz * tE) > pb.h - 1.2) tE += 0.5;
+  { const ux = Math.cos(LH_DOOR()), uz = Math.sin(LH_DOOR()); let tE = 4; while (tE < 40 && terrainH(pb.x + ux * tE, pb.z + uz * tE) > pb.h - 1.2) tE += 0.5;
     const s0 = tE - 2.5, L = (pb.h - 0.45) / 0.7, s1 = s0 + L;
     for (let j = Math.floor(pb.z - 50 - HO); j <= Math.ceil(pb.z + 50 - HO); j++) for (let i = Math.floor(pb.x - 50 - HO); i <= Math.ceil(pb.x + 50 - HO); i++) {
       if (i < 0 || j < 0 || i >= HN || j >= HN) continue;
@@ -3283,7 +3285,7 @@ function buildLighthouse() {
   LH.x = s.x; LH.z = s.z; LH.fy = fy;
   // porte de la tour à l'est-sud-est (côté d'où l'on arrive par la pointe) ; maison du gardien collée par son
   // pignon contre la tour, à 90° de la porte, sa propre entrée tournée du même côté
-  const doorA = -0.32, dx = Math.cos(doorA), dz = Math.sin(doorA), thD = Math.atan2(dx, dz);   // angle « three » (x = sin, z = cos) de la porte
+  const doorA = LH_DOOR(), dx = Math.cos(doorA), dz = Math.sin(doorA), thD = Math.atan2(dx, dz);   // angle « three » (x = sin, z = cos) de la porte
   const hA = doorA + Math.PI / 2, HR = LH.Rb + 0.45 + 2.8;
   const hx = s.x + Math.cos(hA) * HR - dx * 0.6, hz = s.z + Math.sin(hA) * HR - dz * 0.6;
   LH.doorA = doorA;
@@ -3308,23 +3310,53 @@ function buildLighthouse() {
   const winA = [doorA + 2.2, doorA + 3.9, doorA + 5.6, doorA + 1.2], winY = [3.6, 6.8, 9.8, 12.3];
   winA.forEach((a, i) => {
     const y = winY[i], r = lhR(y), ta = Math.atan2(Math.cos(a), Math.sin(a));
-    deco.push(colorGeo(box(0.55, 0.95, 0.14).applyMatrix4(mat4(Math.cos(a) * (r + 0.02), y, Math.sin(a) * (r + 0.02), 0, ta)), C('#3f73a4')));
+    { const fr = new THREE.Mesh(colorGeo(box(0.55, 0.95, 0.14).applyMatrix4(mat4(Math.cos(a) * (r + 0.02), y, Math.sin(a) * (r + 0.02), 0, ta)), C('#3f73a4')), propMat); fr.castShadow = true; fr.position.sub(LH.bands[Math.floor(y)].position); LH.bands[Math.floor(y)].add(fr); }   // cadre rangé avec son anneau : caché avec lui vu de l'intérieur
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.75), winGlass); gl.position.set(Math.cos(a) * (r + 0.1), y, Math.sin(a) * (r + 0.1)); gl.rotation.y = ta; LH.bands[Math.floor(y)].add(gl); gl.position.y -= 0; gl.position.sub(LH.bands[Math.floor(y)].position);
   });
   { const m = new THREE.Mesh(mergeGeometries(deco), propMat); m.castShadow = true; g0.add(m); }
-  // escalier en colimaçon : marches, noyau central, rampe ; chaque marche est une surface praticable
-  const turns = TH / 3.3, N = Math.round(turns * 16), dA = turns * TAU / N, a0 = doorA + 1.0, steps = [], SB = [...Array(TH)].map(() => []);   // marches rangées par anneau
-  for (let k = 0; k < TH; k++) SB[k].push(colorGeo(new THREE.CylinderGeometry(0.24, 0.24, 1, 10).translate(0, k + 0.5, 0), stone));
-  steps.push(colorGeo(new THREE.CylinderGeometry(LH.Rb - wl, LH.Rb - wl, 0.1, 28).translate(0, -0.05, 0), C('#c9b896')));   // dallage du bas
-  for (let k = 0; k < N; k++) {
-    const TT = TH + 0.32, a = a0 + (k + 0.5) * dA, y = (k + 1) * TT / N, rr = lhR(Math.min(y, TH)) - wl;   // l'escalier arrive au niveau de la galerie
-    const sb = SB[Math.min(TH - 1, Math.floor(y - 0.08))];
-    sb.push(colorGeo(box(rr - 0.22, 0.14, 0.62).translate((rr + 0.22) / 2, 0, 0).applyMatrix4(mat4(0, y - 0.07, 0, 0, -a)), tone('#a8865e', 0.06)));
-    if (k % 2 === 0) sb.push(colorGeo(cyl(0.02, 0.02, 0.9, 4).translate(0, 0.45, 0).applyMatrix4(mat4(Math.cos(a) * 0.4, y, Math.sin(a) * 0.4)), C('#3a3d42')));
-    const p0 = { x: s.x + Math.cos(a0 + k * dA) * LH.rw, z: s.z + Math.sin(a0 + k * dA) * LH.rw }, p1 = { x: s.x + Math.cos(a0 + (k + 1) * dA) * LH.rw, z: s.z + Math.sin(a0 + (k + 1) * dA) * LH.rw };
-    addDeck(p0, p1, 0.5, fy + y, fy + k * TT / N, Math.hypot(p1.x - p0.x, p1.z - p0.z));
+  // intérieur : un bureau de gardien avec cartes marines, et le départ de l'escalier qui monte dans l'ombre
+  // (Entrée près des marches pour monter au sommet) ; plus de colimaçon praticable ni de noyau central
+  const steps = [], IR = LH.Rb - wl, SB = [...Array(TH)].map(() => []), wood = tone('#a8865e', 0.06);
+  steps.push(colorGeo(new THREE.CylinderGeometry(IR, IR, 0.1, 28).translate(0, -0.05, 0), C('#c9b896')));   // dallage du bas
+  const a0 = doorA + Math.PI * 0.55, NS = 9; LH.stairA = a0 + (NS * 0.24) / 2;
+  for (let k = 0; k < NS; k++) {   // marches scellées dans le mur, qui tournent et montent vers la trappe
+    const a = a0 + k * 0.24, y = (k + 1) * 0.24;
+    SB[Math.min(TH - 1, Math.floor(y))].push(colorGeo(box(0.95, 0.12, 0.5).translate(IR - 0.48, 0, 0).applyMatrix4(mat4(0, y - 0.06, 0, 0, -a)), wood));
+    SB[Math.min(TH - 1, Math.floor(y))].push(colorGeo(box(0.95, y, 0.5).translate(IR - 0.48, 0, 0).applyMatrix4(mat4(0, y / 2 - 0.06, 0, 0, -a)), tone('#e3dccb', 0.03)));   // maçonnerie dessous
+    if (k % 2 === 0) SB[Math.min(TH - 1, Math.floor(y))].push(colorGeo(cyl(0.02, 0.02, 0.9, 4).translate(0, 0.45, 0).applyMatrix4(mat4(Math.cos(a) * (IR - 0.93), y, Math.sin(a) * (IR - 0.93))), C('#3a3d42')));
+    addColl(s.x + Math.cos(a) * (IR - 0.45), s.z + Math.sin(a) * (IR - 0.45), 0.32, -1e9, fy + 3);
   }
-  { const m = new THREE.Mesh(mergeGeometries(steps), propMat); m.receiveShadow = true; g0.add(m); }
+  // bureau contre le mur, côté opposé à l'escalier : plateau, cartes marines étalées, règle, compas, lampe ; chaise, étagère de rouleaux
+  { const da = doorA - Math.PI * 0.6, dr = IR - 0.58, dx2 = Math.cos(da) * dr, dz2 = Math.sin(da) * dr, ry = -da + Math.PI / 2;
+    const P2 = (u, v) => [dx2 + Math.cos(da) * v - Math.sin(da) * u, dz2 + Math.sin(da) * v + Math.cos(da) * u];   // u le long du mur, v vers le mur
+    const put2 = (geo, col, u, y, v, rot = 0) => { const [x, z] = P2(u, v); steps.push(colorGeo(geo, col).applyMatrix4(mat4(x, y, z, 0, ry + rot))); };
+    put2(box(1.5, 0.06, 0.75), C('#8a6040'), 0, 0.78, 0);
+    for (const [u, v] of [[-0.68, -0.3], [0.68, -0.3], [-0.68, 0.3], [0.68, 0.3]]) put2(box(0.06, 0.76, 0.06), C('#5e4128'), u, 0.38, v);
+    put2(box(1.45, 0.5, 0.05), C('#7a5638'), 0, 0.5, 0.33);   // fond
+    put2(box(0.07, 0.04, 0.07), C('#b08a3e'), 0.55, 0.83, 0.15); put2(cyl(0.05, 0.06, 0.14, 8), C('#b08a3e'), 0.55, 0.88, 0.15);   // lampe
+    put2(box(0.42, 0.012, 0.03), C('#c9b07a'), -0.1, 0.82, -0.12, 0.4);   // règle de Cras
+    put2(cyl(0.004, 0.004, 0.16, 3), C('#3a3d42'), 0.18, 0.86, -0.18);   // compas à pointes
+    const lampF = new THREE.Mesh(cyl(0.05, 0.045, 0.16, 10), lampMat); { const [x, z] = P2(0.55, 0.15); lampF.position.set(s.x + x, fy + 1.0, s.z + z); scene.add(lampF); }
+    const chart = (w, h, seed) => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.round(256 * h / w); const g = cv.getContext('2d');
+      g.fillStyle = '#e8eedc'; g.fillRect(0, 0, cv.width, cv.height); const rr = mulberry32(seed);
+      for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(70,120,170,${0.25 + i * 0.12})`; g.lineWidth = 1.2; g.beginPath(); const cx = cv.width * (0.3 + rr() * 0.4), cy = cv.height * (0.3 + rr() * 0.4); g.ellipse(cx, cy, 30 + i * 22, 20 + i * 16, rr(), 0, TAU); g.stroke(); }
+      g.fillStyle = '#e2c98f'; g.beginPath(); g.ellipse(cv.width * 0.35, cv.height * 0.45, 34, 22, 0.4, 0, TAU); g.fill(); g.strokeStyle = '#8a6a3a'; g.stroke();
+      g.fillStyle = '#5a7fa8'; g.font = '9px Georgia'; for (let i = 0; i < 18; i++) g.fillText(String(5 + Math.floor(rr() * 40)), rr() * cv.width, rr() * cv.height);
+      g.strokeStyle = '#a0423a'; g.lineWidth = 1; g.beginPath(); g.arc(cv.width * 0.8, cv.height * 0.75, 18, 0, TAU); for (let i = 0; i < 8; i++) { const t = i * TAU / 8; g.moveTo(cv.width * 0.8, cv.height * 0.75); g.lineTo(cv.width * 0.8 + Math.cos(t) * (i % 2 ? 12 : 22), cv.height * 0.75 + Math.sin(t) * (i % 2 ? 12 : 22)); } g.stroke();
+      g.strokeStyle = '#2c3e5c'; g.lineWidth = 3; g.strokeRect(2, 2, cv.width - 4, cv.height - 4);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshLambertMaterial({ map: t }); };
+    for (const [u, v, w, h, rot, sd] of [[-0.25, -0.02, 0.62, 0.44, 0.08, 3], [0.12, 0.05, 0.5, 0.36, -0.15, 7]]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), chart(w, h, sd)); const [x, z] = P2(u, v);
+      m.position.set(s.x + x, fy + 0.815 + (sd === 7 ? 0.003 : 0), s.z + z); m.rotation.y = ry + rot; m.receiveShadow = true; scene.add(m); }
+    // chaise
+    put2(box(0.44, 0.05, 0.44), C('#7a5638'), 0, 0.46, -0.75); for (const [u, v] of [[-0.19, -0.56], [0.19, -0.56], [-0.19, -0.94], [0.19, -0.94]]) put2(box(0.04, 0.46, 0.04), C('#5e4128'), u, 0.23, v);
+    put2(box(0.44, 0.5, 0.04), C('#7a5638'), 0, 0.72, -0.96);
+    // étagère murale à côté, rouleaux de cartes
+    put2(box(0.8, 1.4, 0.3), C("#6e5236"), 1.0, 0.7, -0.05, 0.45);
+    for (let i = 0; i < 5; i++) put2(cyl(0.035, 0.035, 0.28, 8).rotateZ(Math.PI / 2), C(i % 2 ? '#efe6cf' : '#e2d6b4'), 0.87 + (i % 3) * 0.1, 0.95 + Math.floor(i / 3) * 0.3, -0.13 + (i % 2) * 0.05, 0.45);
+    for (const [u, v, r] of [[0, 0, 0.75], [1.0, -0.05, 0.45], [0, -0.75, 0.35]]) { const [x, z] = P2(u, v); addColl(s.x + x, s.z + z, r, -1e9, fy + 2); }
+  }
+  { const m = new THREE.Mesh(mergeGeometries(steps), propMat); m.receiveShadow = true; m.castShadow = true; g0.add(m); }
   SB.forEach((l, k) => { if (!l.length) return; const m = new THREE.Mesh(mergeGeometries(l), propMat); m.castShadow = m.receiveShadow = true; LH.bands[k].add(m); });
   // sol du bas
   addDeck({ x: s.x - LH.Rb, z: s.z }, { x: s.x + LH.Rb, z: s.z }, LH.Rb, fy);
@@ -3355,7 +3387,6 @@ function buildLighthouse() {
     if (L === 0 && Math.abs(angDiff(a, doorA)) < 0.5 / LH.Rb + 0.12) continue;
     addColl(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, 0.24, L ? fy + y0 : -1e9, L === 3 ? fy + TH - 0.3 : fy + y0 + 3.5);
   }
-  addColl(s.x, s.z, 0.32, -1e9, fy + TH - 0.2);
   for (let a = 0; a < TAU; a += 0.12) addColl(s.x + Math.cos(a) * (GR + 0.05), s.z + Math.sin(a) * (GR + 0.05), 0.2, fy + TH - 0.2, 1e9);
   // ── maison du gardien
   buildKeeperHouse(hx, hz, thD);   // façade (+z) du même côté que la porte du phare, pignon droit (+x) contre la tour
@@ -3375,7 +3406,8 @@ function updateLighthouse() {
 function lighthouseAction() {
   if (!LH.top || P.mode !== 'walk') return null;
   const r = Math.hypot(P.x - LH.x, P.z - LH.z), yl = P.y - LH.fy;
-  if (r < LH.Rb - 0.3 && yl < 1) return { label: 'Monter en haut du phare', run: () => { const a = LH.doorA; P.x = LH.x + Math.cos(a) * 2.3; P.z = LH.z + Math.sin(a) * 2.3; P.y = P.gY = LH.fy + LH.TH + 0.32; diver.root.position.set(P.x, P.y, P.z); toast('La galerie du phare. Entrée pour redescendre.'); } };
+  const nearStair = Math.hypot(P.x - (LH.x + Math.cos(LH.stairA) * 1.6), P.z - (LH.z + Math.sin(LH.stairA) * 1.6)) < 1.3;
+  if (r < LH.Rb - 0.3 && yl < 1 && nearStair) return { label: 'Monter en haut du phare', run: () => { const a = LH.doorA; P.x = LH.x + Math.cos(a) * 2.3; P.z = LH.z + Math.sin(a) * 2.3; P.y = P.gY = LH.fy + LH.TH + 0.32; diver.root.position.set(P.x, P.y, P.z); toast('La galerie du phare. Entrée pour redescendre.'); } };
   if (yl > LH.TH - 0.2 && r < 3.1) return { label: 'Redescendre', run: () => { const a = LH.doorA; P.x = LH.x + Math.cos(a) * 1.7; P.z = LH.z + Math.sin(a) * 1.7; P.y = P.gY = LH.fy; diver.root.position.set(P.x, P.y, P.z); } };
   return null;
 }
@@ -5230,7 +5262,14 @@ function drawMap(cv, big) {
     }
   }
   // (lieux non signalés sur la carte : ni noms ni icônes)
-  { const [bx, bz] = w2m(BOAT.x, BOAT.z); g.save(); g.translate(bx, bz); g.rotate(-BOAT.yaw); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -S * 0.022); g.lineTo(S * 0.009, S * 0.012); g.lineTo(-S * 0.009, S * 0.012); g.closePath(); g.fill(); g.restore(); }
+  { // voilier vu du dessus : coque effilée cerclée de sombre, sillage, mât et bôme orientée comme la voile
+    const [bx, bz] = w2m(BOAT.x, BOAT.z), u = S * 0.012; g.save(); g.translate(bx, bz); g.rotate(-BOAT.yaw); g.lineJoin = g.lineCap = 'round';
+    if (Math.abs(BOAT.speed) > 0.3) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = u * 0.35; g.beginPath(); g.moveTo(-u * 0.6, u * 1.5); g.lineTo(-u * 1.3, u * 3.4); g.moveTo(u * 0.6, u * 1.5); g.lineTo(u * 1.3, u * 3.4); g.stroke(); }
+    g.beginPath(); g.moveTo(0, -u * 2); g.bezierCurveTo(u * 1.05, -u * 0.9, u * 1.0, u * 0.9, u * 0.62, u * 1.55); g.lineTo(-u * 0.62, u * 1.55); g.bezierCurveTo(-u * 1.0, u * 0.9, -u * 1.05, -u * 0.9, 0, -u * 2); g.closePath();
+    g.fillStyle = '#fbf8f0'; g.fill(); g.strokeStyle = '#16324a'; g.lineWidth = u * 0.3; g.stroke();
+    g.strokeStyle = '#c7372f'; g.lineWidth = u * 0.28; g.beginPath(); g.moveTo(0, -u * 0.55); g.lineTo(Math.sin(BOAT.boom || 0) * u * 1.6, -u * 0.55 + Math.cos(BOAT.boom || 0) * u * 1.6); g.stroke();   // bôme
+    g.fillStyle = '#16324a'; g.beginPath(); g.arc(0, -u * 0.55, u * 0.28, 0, TAU); g.fill();   // mât
+    g.restore(); }
   const [px, pz] = w2m(P.x, P.z);
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = S * 0.006; g.beginPath(); g.moveTo(px, pz); g.lineTo(px - Math.sin(camYaw) * S * 0.07, pz - Math.cos(camYaw) * S * 0.07); g.stroke();
   g.fillStyle = '#e8463a'; g.beginPath(); g.arc(px, pz, S * (big ? 0.012 : 0.03), 0, TAU); g.fill();
