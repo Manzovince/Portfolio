@@ -6163,8 +6163,8 @@ function walkPath(tx, tz) {
   return out;
 }
 // ── peut-on se tenir là ?
-// pente maximale qu'on gravit à pied hors ponton / escaliers / rampes (0,8 ≈ 39°)
-const MAX_GRADE = 0.8;
+// pente maximale qu'on gravit à pied hors ponton / escaliers / rampes (1,05 ≈ 46°)
+const MAX_GRADE = 1.05;
 const onDeck = (x, z, y) => deckAt(x, z, y + 0.5) > -50;
 // la pente monte-t-elle trop devant nous (mesurée sur 35 cm au-delà du pas) ?
 function tooSteep(x0, z0, x, z, fromY) {
@@ -6177,7 +6177,7 @@ function canStand(x, z, fromY, step) {
   if (g - seaLevel(x, z) < WADE) return { deep: true, g };
   if (g - fromY > Math.max(0.42, step * 1.4)) return null;            // marche trop haute
   if (g > fromY && tooSteep(P.x, P.z, x, z, fromY)) return null;     // pente trop raide pour monter
-  if (fromY - g > 2.5) return null;                                  // ne saute pas d'une falaise
+  if (fromY - g > 2.5 && !P.air) return null;                        // on ne tombe pas d'une falaise en marchant ; en sautant, si
   if (collides(x, z, 0.28, g)) return null;
   return { g };
 }
