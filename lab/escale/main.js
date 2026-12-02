@@ -4100,6 +4100,7 @@ function buildVegetation() {
   for (let n = 0; n < 90000; n++) {
     const x = R(-300, 300), z = R(-200, 200), h = terrainH(x, z);
     if (h < 1.1) continue;
+    if (ISLETS.some(it => it.peak && Math.hypot(x - it.x, z - it.z) < it.r * 1.7)) continue;   // les deux frères : roche nue (pas même une touffe au sommet)
     const nn = normalAt(x, z, 1), slope = 1 - nn.y; if (slope > 0.34) { if (slope < 0.6 && rnd() < 0.004) agaves.push({ x, y: h - 0.1, z, s: R(0.8, 1.3), ry: R(0, TAU), c: tone('#ffffff', 0.08) }); continue; }
     if (!freeSpot(x, z, 0.8)) continue;
     const forest = smooth(-0.05, 0.35, fbm(x * 0.012 + 5, z * 0.012 - 8, 3)) * smooth(1.5, 6, h);
