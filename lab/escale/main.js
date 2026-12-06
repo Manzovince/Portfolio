@@ -309,7 +309,7 @@ function seaFloor(x, z) {
 //  des aiguilles près du tombant. Les tunnels, la grotte et l'arche naturelle (surplombs) sont des volumes : 05c-grottes.js
 const SEA_HOLES = [
   { x: -60, z: 240, r: 12, d: -39, name: 'le trou bleu' },
-  { x: 210, z: -150, r: 8.5, d: -30, name: 'le petit trou bleu' },
+  { x: 210, z: -150, r: 8.5, d: -54, name: 'le petit trou bleu' },
   { x: -300, z: 62, r: 6.5, d: -23 },
 ];
 const SEA_CANYON = { pts: [[112, 214], [140, 250], [176, 276], [206, 302], [240, 318], [290, 336]], w: [4, 6, 8, 9, 11, 13], f: [-16, -21, -26, -30, -35, -42], name: 'la fosse' };
@@ -328,6 +328,15 @@ function cityRelief(x, z, h) {
   const gate = smooth(9, 3, Math.abs(dx)) * smooth(-10, -25, dz);
   return lerp(f, h, smooth(1, 1.4 + gate * 0.25, e));
 }
+// Neptune (05e-neptune.js) : au nord-ouest, le colosse se dresse au milieu d'une large cuvette de sable à −29 m
+const NEPT = { x: -130, z: -250, r: 46, floor: -29.5 };
+function neptRelief(x, z, h) {
+  const dx = x - NEPT.x, dz = z - NEPT.z; if (Math.abs(dx) > NEPT.r * 1.6 || Math.abs(dz) > NEPT.r * 1.6) return h;
+  const a = Math.atan2(dz, dx), e = Math.hypot(dx, dz) / (NEPT.r * (1 + 0.12 * noise(Math.cos(a) * 1.4 + 20, Math.sin(a) * 1.4)));
+  const f = NEPT.floor + 0.5 * noise(x * 0.06, z * 0.06) + 0.15 * noise(x * 0.25 + 3, z * 0.25) + 3.5 * smooth(0.45, 1.05, e) ** 1.5;
+  return Math.min(h, lerp(f, h, smooth(0.95, 1.5, e)));
+}
+const neptIn = (x, z, k = 1.5) => Math.hypot(x - NEPT.x, z - NEPT.z) < NEPT.r * k;
 const cityIn = (x, z, k = 1.5) => Math.hypot((x - CITY.x) / CITY.rx, (z - CITY.z - 3) / CITY.rz) < k;
 const seaHash = (i, j, k) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function seaRelief(x, z, h, o) {
@@ -364,8 +373,8 @@ function seaRelief(x, z, h, o) {
     hn = Math.floor(hn / 2.2) * 2.2 + (hn % 2.2 + 2.2) % 2.2 * 0.5;   // strates
     if (hn > h) { h = hn; rk = 1; }
   }
-  h = cityRelief(x, z, h);
-  const r = Math.hypot(x, z), deepOK = h < -7 && r < 420 && !cityIn(x, z);
+  h = cityRelief(x, z, h); h = neptRelief(x, z, h);
+  const r = Math.hypot(x, z), deepOK = h < -7 && r < 420 && !cityIn(x, z) && !neptIn(x, z);
   // failles : fractures droites du calcaire (diaclases), un peu brisées, en familles parallèles par zone
   if (deepOK) {
     const S = 64, i = Math.floor(x / S), j = Math.floor(z / S);
@@ -962,6 +971,7 @@ function procSample(x, z, out = PS) {
     out.lake = _bo.lake;
   }
   h = Math.max(h, -80);
+  if (bi && bi.fixed) { h = tHoleCarve(x, z, h, _bo); if (_bo.hr) { rock = Math.max(rock, _bo.hr); cliff = 0; } }   // le Grand Trou Bleu (sous le plancher)
   // posidonie : prairies sur le sable entre −3 et −28 m
   const pm = pfbm(x * 0.025 + 11, z * 0.025 - 4, 3) + pfbm(x * 0.09, z * 0.09, 2) * 0.25;
   out.posi = h < -2.5 && h > -30 ? smooth(0.0, 0.14, pm) * smooth(-2.5, -5, h) * smooth(-30, -24, h) * (1 - rock) * (1 - out.bt) : 0;   // pas de posidonie sous les tropiques
@@ -1273,6 +1283,33 @@ function tropShape(x, z, o) {
     o.rep = smooth(170, 70, e);
   }
   return h;
+}
+// ── le Grand Trou Bleu : un aven effondré au milieu du lagon (côté Motu Iti), rond, 64 m de large, 236 m de fond.
+//  Un anneau de corail l'entoure à fleur d'eau ; dedans, la paroi tombe à pic, avec deux vires (−14 et −42 m),
+//  un talus d'éboulis vers −95 m, puis un entonnoir qui se resserre jusqu'au fond de vase (le noir complet).
+//  Appliqué après le plancher de −80 m du monde généré (procSample).
+const T_HOLE = (() => { const a = 0.35, rn = 1.5, [x, z] = tW(TROP.Au * rn * Math.cos(a), TROP.Aw * rn * Math.sin(a)); return { x, z, R: 32, bottom: -236, name: 'le Grand Trou Bleu' }; })();
+// profil (rayon relatif s → hauteur), du bord vers le centre
+const T_HOLE_PROF = [[1.0, -1.8], [0.975, -13.6], [0.905, -14.6], [0.87, -41], [0.79, -42.6], [0.745, -93], [0.63, -99], [0.35, -226], [0.2, -234], [0, -236]];
+const tHoleIn = (x, z, k = 1) => Math.abs(x - T_HOLE.x) < T_HOLE.R * k && Math.abs(z - T_HOLE.z) < T_HOLE.R * k && Math.hypot(x - T_HOLE.x, z - T_HOLE.z) < T_HOLE.R * k;
+function tHoleCarve(x, z, h, o) {
+  if (o) o.hr = 0;
+  const T = T_HOLE, dx = x - T.x, dz = z - T.z; if (Math.abs(dx) > T.R * 1.6 || Math.abs(dz) > T.R * 1.6) return h;
+  const D = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
+  const rr = T.R * (1 + 0.06 * noise(Math.cos(a) * 1.3 + 40, Math.sin(a) * 1.3 - 7) + 0.025 * noise(Math.cos(a) * 5 - 3, Math.sin(a) * 5 + 2)), s = D / rr;
+  if (s >= 1) {   // l'anneau de corail : il affleure presque, découpé en têtes
+    const k = smooth(1.5, 1.04, s), rim = -1.1 + 0.45 * noise(x * 0.18, z * 0.18) - 0.6 * Math.max(0, noise(x * 0.07 + 5, z * 0.07));
+    if (k > 0 && rim > h) h = lerp(h, rim, k);
+    if (o) o.hr = k * 0.9;
+    return h;
+  }
+  const Pf = T_HOLE_PROF; let y = Pf[Pf.length - 1][1];
+  for (let i = 1; i < Pf.length; i++) if (s >= Pf[i][0]) { const [s0, y0] = Pf[i - 1], [s1, y1] = Pf[i], t = (s0 - s) / (s0 - s1); y = lerp(y0, y1, t); break; }
+  // paroi : strates et bosses ; fond : vase à peine ondulée
+  if (s > 0.35) y += 0.9 * noise(x * 0.3 + y * 0.05, z * 0.3) + 0.5 * noise(a * 9, y * 0.12);
+  else y += 0.4 * noise(x * 0.08, z * 0.08);
+  if (o) o.hr = s > 0.33 ? 1 : 0.15;
+  return Math.min(h, y);
 }
 const angDiffW = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // ouvrier⟧
@@ -3393,7 +3430,7 @@ function addDeck(a, b, hw, y, y0 = y, ramp = 0) { const dx = b.x - a.x, dz = b.z
 const deckY = (d, al) => d.ramp > 0 && al < d.ramp ? lerp(d.y0, d.y, al / d.ramp) : d.y;
 // yRef : hauteur où l'on se trouve ; on ne prend alors que les surfaces atteignables (pas le palier du dessus d'un escalier)
 function deckAt(x, z, yRef) {
-  let by = -99;
+  let by = -1e4;
   for (const d of DECKS) {
     const px = x - d.a.x, pz = z - d.a.z, al = px * d.dir.x + pz * d.dir.z;
     if (al < -0.1 || al > d.L + 0.1 || Math.abs(-px * d.dir.z + pz * d.dir.x) > d.hw) continue;
@@ -3404,7 +3441,7 @@ function deckAt(x, z, yRef) {
   return by;
 }
 // dessus d'une grotte creusée dans le relief (la grille est en creux dessous) : on y marche quand on vient d'en haut
-function roofAt(x, z, yRef) { if (yRef === undefined) return -99; const r = tCaveRoof(x, z); return r !== null && yRef > r - 2.5 ? r : -99; }
+function roofAt(x, z, yRef) { if (yRef === undefined) return -1e4; const r = tCaveRoof(x, z); return r !== null && yRef > r - 2.5 ? r : -1e4; }
 // sous la montagne (grotte de la cascade) : le sol est celui de la salle, pas le relief au-dessus
 function groundAt(x, z, yRef) { const cf = tCaveFloorAt(x, z, yRef); if (cf !== null) return cf; return Math.max(terrainH(x, z), deckAt(x, z, yRef), roofAt(x, z, yRef)); }
 
@@ -4832,7 +4869,7 @@ function buildGrottes() { for (const o of GROT_DEFS) addGrot(o); }
 // lieux des fonds (admin, carnet) : trous bleus, fosse, volumes
 const SEA_PLACES = () => [
   CITY_PLACE(),
-  ...GROT.filter(V => V.name).map(V => ({ id: V.id, name: V.name, x: V.x + V.c * V.min[0] * 0.95, z: V.z + V.s * V.min[0] * 0.95, y: V.y0 + 3, look: { x: V.x, z: V.z } })),
+  ...GROT.filter(V => V.name).map(V => V.place ? V.place(V) : ({ id: V.id, name: V.name, x: V.x + V.c * V.min[0] * 0.95, z: V.z + V.s * V.min[0] * 0.95, y: V.y0 + 3, look: { x: V.x, z: V.z } })),
   ...SEA_HOLES.filter(T => T.name).map(T => ({ id: T.name, name: T.name, x: T.x + T.r * 1.3, z: T.z, y: terrainH(T.x + T.r * 1.3, T.z) + 2.5, look: { x: T.x, z: T.z } })),
   { id: 'fosse', name: SEA_CANYON.name, x: SEA_CANYON.pts[2][0], z: SEA_CANYON.pts[2][1], y: terrainH(SEA_CANYON.pts[2][0], SEA_CANYON.pts[2][1]) + 3, look: { x: SEA_CANYON.pts[4][0], z: SEA_CANYON.pts[4][1] } },
 ];
@@ -5308,6 +5345,206 @@ function cityCheck() {
     CITE.found = true; audio.secret && audio.secret();
     const first = !lsGet('escale.cite', false); lsSet('escale.cite', true);
     toast(first ? 'Une cité engloutie… « ΚΑΛΑΓΚΙΑ », dit l’inscription de la porte.' : 'Kalankia, la cité engloutie.', 7);
+  }
+}
+
+// ──── 05e-neptune.js
+// ════════════════════════════════════════════════════════════════════
+//  Neptune : un colosse de marbre de 18 m (26 m avec son trident), debout au milieu d’une cuvette de sable à −29 m,
+//  au nord-ouest de Calanquière (01-monde.js → NEPT, neptRelief). Le bout du trident arrive à deux mètres
+//  de la surface : on le devine depuis le bateau. Il regarde l'île, le bras gauche tendu au-dessus des flots,
+//  le trident dans la main droite levée, un dauphin plongeant contre sa jambe droite (le tenon de la statue),
+//  un drapé noué sur les hanches, une couronne à pointes.
+//  Une seule fonction de distance (repère « humain » : 1 = 1 m d'un homme de 1,8 m, × NEP_S), maillée comme
+//  les volumes des fonds (05c : grotVol / meshVol, collisions caveSDF). Couleurs par sommet : marbre,
+//  gazon d'algues sur tout ce qui regarde vers le haut, coralligène sous les bras et le menton.
+//  Dessus : les cystoseires des rochers (même modèle, même taille), étoiles de mer ; éponges et gorgones sur le socle.
+//  Autour : beaucoup de poissons (07-faune, bancs qui contournent le colosse : NEP_AVOID).
+// ════════════════════════════════════════════════════════════════════
+const NEP_S = 10, NEP_FOOT = 2.55;   // échelle (m de statue par m humain), hauteur des pieds au-dessus du sol local
+const NEP = { built: false, found: false, V: null };
+// le dessus du socle et le haut de la tête (monde), pour les poissons
+const NEP_AVOID = { x: NEPT.x, z: NEPT.z, y0: 0, yb: 0, yh: 0 };
+// segment conique et ellipsoïde dans le repère humain
+const nCap = (x, y, z, a, b, ra, rb) => sdSeg(x, y, z, a, b, ra, rb);
+const nEll = (x, y, z, c, r) => sdEll(x - c[0], y - c[1], z - c[2], r[0], r[1], r[2]);
+// distance à une boîte (borne basse d'un groupe de formes : on ne calcule le groupe que tout près)
+const nBox = (x, y, z, x0, x1, y0, y1, z0, z1) => Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(y0 - y, y - y1, 0), Math.max(z0 - z, z - z1, 0));
+const nAdd = (a, i, t) => [a[0] + (i[0] - a[0]) * t, a[1] + (i[1] - a[1]) * t, a[2] + (i[2] - a[2]) * t];
+// le corps (repère humain : pieds en y = 0, visage vers +z, sa droite vers −x)
+const NJ = {
+  rHip: [-0.095, 0.965, 0], rKnee: [-0.1, 0.52, 0.03], rAnk: [-0.095, 0.09, 0],
+  lHip: [0.095, 0.935, 0], lKnee: [0.14, 0.5, 0.09], lAnk: [0.2, 0.1, -0.06],
+  rSh: [-0.205, 1.455, 0], rElb: [-0.335, 1.665, 0.0], rWr: [-0.36, 1.905, 0.04],
+  lSh: [0.205, 1.45, 0], lElb: [0.3, 1.27, 0.13], lWr: [0.335, 1.17, 0.33],
+  head: [0.004, 1.7, 0.025], tx: -0.37, tz: 0.045,
+};
+function neptuneHuman(x, y, z) {
+  // boîte englobante (de quoi accélérer la grille et les collisions)
+  const bx = Math.max(-0.66 - x, x - 0.58, 0), by = Math.max(-0.05 - y, y - 2.5, 0), bz = Math.max(-0.42 - z, z - 0.58, 0);
+  if (bx + by + bz > 0.08) return Math.hypot(bx, by, bz);
+  const J = NJ, k = 0.035; let d = 9, b;
+  // jambes : cuisses, mollets, pieds (la droite porte, la gauche est relâchée, talon levé)
+  if ((b = nBox(x, y, z, -0.21, 0.31, -0.01, 1.1, -0.17, 0.26)) > 0.1) d = Math.min(d, b); else {
+  d = sminG(d, nCap(x, y, z, J.rHip, J.rKnee, 0.095, 0.056), k);
+  d = sminG(d, nEll(x, y, z, nAdd(J.rHip, J.rKnee, 0.38), [0.078, 0.17, 0.08]), k);
+  d = sminG(d, nCap(x, y, z, J.rKnee, J.rAnk, 0.054, 0.034), 0.02);
+  d = sminG(d, nEll(x, y, z, [-0.1, 0.38, 0.0], [0.055, 0.12, 0.058]), 0.03);
+  d = sminG(d, nEll(x, y, z, [-0.095, 0.035, 0.07], [0.047, 0.036, 0.12]), 0.03);
+  d = sminG(d, nCap(x, y, z, J.lHip, J.lKnee, 0.093, 0.055), k);
+  d = sminG(d, nEll(x, y, z, nAdd(J.lHip, J.lKnee, 0.38), [0.076, 0.17, 0.078]), k);
+  d = sminG(d, nCap(x, y, z, J.lKnee, J.lAnk, 0.053, 0.034), 0.02);
+  d = sminG(d, nEll(x, y, z, [0.17, 0.37, 0.05], [0.054, 0.12, 0.056]), 0.03);
+  d = sminG(d, nCap(x, y, z, [0.2, 0.085, -0.07], [0.215, 0.026, 0.11], 0.042, 0.03), 0.03);
+  }
+  if ((b = nBox(x, y, z, -0.3, 0.3, 0.78, 1.57, -0.16, 0.2)) > 0.1) d = Math.min(d, b); else {
+  // bassin, ventre, cage thoracique, pectoraux, épaules
+  d = sminG(d, nEll(x, y, z, [0, 0.94, -0.03], [0.17, 0.13, 0.12]), 0.05);
+  d = sminG(d, nEll(x, y, z, [0, 1.13, 0.012], [0.142, 0.16, 0.103]), 0.05);
+  d = sminG(d, nEll(x, y, z, [0, 1.33, 0], [0.172, 0.2, 0.115]), 0.05);
+  for (const s of [-1, 1]) {
+    d = sminG(d, nEll(x, y, z, [s * 0.08, 1.4, 0.066], [0.088, 0.062, 0.05]), 0.03);
+    d = sminG(d, nEll(x, y, z, [s * 0.205, 1.455, 0], [0.072, 0.082, 0.072]), 0.04);
+    d = sminG(d, nEll(x, y, z, [s * 0.115, 1.12, 0.07], [0.04, 0.12, 0.03]), 0.03);   // obliques
+  }
+  d = sminG(d, nEll(x, y, z, [0, 1.48, -0.025], [0.17, 0.055, 0.085]), 0.04);   // trapèzes
+  d = smaxG(d, -nEll(x, y, z, [0, 1.235, 0.125], [0.012, 0.07, 0.02]), 0.02);   // ligne blanche
+  }
+  if ((b = nBox(x, y, z, -0.45, 0.43, 1.03, 2.03, -0.11, 0.52)) > 0.1) d = Math.min(d, b); else {
+  // bras droit levé (le trident), bras gauche tendu
+  d = sminG(d, nCap(x, y, z, J.rSh, J.rElb, 0.055, 0.043), 0.03);
+  d = sminG(d, nEll(x, y, z, nAdd(J.rSh, J.rElb, 0.5), [0.05, 0.09, 0.052]), 0.03);
+  d = sminG(d, nCap(x, y, z, J.rElb, J.rWr, 0.044, 0.031), 0.02);
+  d = sminG(d, nEll(x, y, z, [J.tx + 0.004, 1.945, J.tz], [0.043, 0.058, 0.047]), 0.02);   // le poing
+  d = sminG(d, nCap(x, y, z, J.lSh, J.lElb, 0.054, 0.042), 0.03);
+  d = sminG(d, nEll(x, y, z, nAdd(J.lSh, J.lElb, 0.5), [0.05, 0.088, 0.054]), 0.03);
+  d = sminG(d, nCap(x, y, z, J.lElb, J.lWr, 0.043, 0.03), 0.02);
+  { // la main gauche, paume vers le bas, doigts serrés un peu écartés du pouce
+    const hx = x - 0.34, hy = y - 1.145, hz = z - 0.385;
+    d = sminG(d, sdEll(hx, hy, hz, 0.046, 0.021, 0.055), 0.02);
+    d = sminG(d, nCap(x, y, z, [0.34, 1.142, 0.41], [0.352, 1.1, 0.49], 0.03, 0.019), 0.012);
+    d = sminG(d, nCap(x, y, z, [0.31, 1.15, 0.37], [0.3, 1.13, 0.43], 0.016, 0.012), 0.01);   // pouce
+  }
+  }
+  if ((b = nBox(x, y, z, -0.13, 0.13, 1.45, 1.9, -0.13, 0.17)) > 0.1) d = Math.min(d, b); else {
+  // cou, tête, barbe, cheveux, couronne
+  d = sminG(d, nCap(x, y, z, [0, 1.49, -0.012], [0.003, 1.605, 0.012], 0.062, 0.055), 0.03);
+  { const H = J.head, hx = x - H[0], hy = y - H[1], hz = z - H[2];
+    let h = sdEll(hx, hy - 0.015, hz + 0.01, 0.083, 0.104, 0.098);                                       // crâne
+    h = sminG(h, sdEll(hx, hy + 0.06, hz - 0.055, 0.074, 0.088, 0.062) - 0.006 * Math.sin(Math.atan2(hx, hz - 0.05) * 14 + hy * 40), 0.025);   // barbe en mèches
+    h = sminG(h, sdEll(hx, hy + 0.012, hz - 0.074, 0.06, 0.02, 0.03), 0.012);                            // moustache
+    h = sminG(h, nCap(hx, hy, hz, [0, 0.012, 0.087], [0, -0.03, 0.104], 0.012, 0.019), 0.01);           // nez
+    h = sminG(h, sdEll(hx, hy - 0.033, hz - 0.074, 0.07, 0.018, 0.03), 0.015);                           // arcades
+    for (const s of [-1, 1]) h = smaxG(h, -sdEll(hx - s * 0.033, hy - 0.007, hz - 0.093, 0.019, 0.013, 0.014), 0.008);   // orbites
+    const hair = sdEll(hx, hy - 0.035, hz + 0.022, 0.094, 0.1, 0.1) - 0.007 * Math.sin(Math.atan2(hx, hz) * 11 + hy * 30);
+    h = sminG(h, Math.max(hair, -(hz - 0.045) - 0.0), 0.02);                                              // chevelure (pas sur le visage)
+    // couronne : un bandeau et sept pointes sur le devant
+    const cy = hy - 0.09, rr = Math.hypot(hx, hz + 0.01);
+    let cr = Math.max(Math.abs(rr - 0.096) - 0.011, Math.abs(cy) - 0.022);
+    for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.48, ax = Math.sin(a), az = Math.cos(a) - 0.1; cr = Math.min(cr, nCap(hx, cy, hz, [ax * 0.096, 0.01, az * 0.096], [ax * 0.104, 0.085, az * 0.104], 0.017, 0.004)); }
+    h = Math.min(h, cr);
+    d = sminG(d, h, 0.02);
+  }
+  }
+  if ((b = nBox(x, y, z, -0.25, 0.32, 0.38, 1.56, -0.2, 0.2)) > 0.1) d = Math.min(d, b); else {
+  // le drapé : noué sur les hanches, un pan qui tombe le long de la cuisse gauche, une écharpe en travers du dos
+  { const a = Math.atan2(x, z), fold = 0.011 * Math.sin(a * 11 + y * 18);
+    let c = sdEll(x, y - 0.9, z + 0.005, 0.192, 0.13, 0.152) + fold;
+    c = smaxG(c, Math.abs(y - 0.91) - 0.085 - 0.02 * Math.sin(a * 2 + 1), 0.02);
+    c = sminG(c, nCap(x, y, z, [0.17, 0.93, 0.03], [0.205, 0.44, 0.0], 0.055, 0.1) + 0.012 * Math.sin(Math.atan2(x - 0.19, z) * 7) + 0.006 * Math.sin(y * 40), 0.04);
+    c = sminG(c, sdEll(x - 0.135, y - 0.93, z - 0.1, 0.05, 0.05, 0.04) - 0.006, 0.02);   // le nœud
+    c = sminG(c, nCap(x, y, z, [0.17, 1.47, -0.07], [-0.13, 1.0, -0.12], 0.04, 0.05) + 0.006 * Math.sin(y * 50 + x * 30), 0.04);
+    d = sminG(d, c, 0.015);
+  }
+  }
+  if ((b = nBox(x, y, z, -0.37, -0.09, -0.01, 0.6, -0.29, 0.22)) > 0.1) d = Math.min(d, b); else {
+  // le dauphin, tête en bas contre la jambe droite (il porte la statue)
+  { const P = [[-0.245, 0.03, 0.17], [-0.255, 0.12, 0.13], [-0.265, 0.29, 0.03], [-0.245, 0.44, -0.08], [-0.215, 0.53, -0.18]], Rr = [0.02, 0.058, 0.082, 0.068, 0.032];
+    let f = sdTube(x, y, z, P, Rr);
+    f = sminG(f, sdEll(x + 0.21, y - 0.565, z + 0.215, 0.1, 0.022, 0.05), 0.02);              // nageoire caudale
+    f = sminG(f, nCap(x, y, z, [-0.265, 0.3, -0.04], [-0.27, 0.27, -0.13], 0.025, 0.006), 0.02);   // dorsale
+    f = sminG(f, nCap(x, y, z, [-0.28, 0.17, 0.12], [-0.33, 0.15, 0.08], 0.018, 0.005), 0.015);    // pectorale
+    d = sminG(d, f, 0.03);
+  }
+  }
+  if ((b = nBox(x, y, z, -0.56, -0.18, 0, 2.5, -0.06, 0.15)) > 0.1) d = Math.min(d, b); else {
+  // le trident : hampe dans le poing, fer à trois dents barbelées
+  { const tx = x - J.tx, tz = z - J.tz;
+    let t = nCap(tx, y, tz, [0, 0.015, 0], [0, 2.2, 0], 0.033, 0.03);
+    t = Math.min(t, sdEll(tx, y - 2.18, tz, 0.048, 0.05, 0.048));                                // virole
+    t = Math.min(t, nCap(tx, y, tz, [-0.12, 2.22, 0], [0.12, 2.22, 0], 0.03, 0.03));            // traverse
+    t = Math.min(t, nCap(tx, y, tz, [0, 2.2, 0], [0, 2.47, 0], 0.033, 0.016));                  // dent du milieu
+    for (const s of [-1, 1]) {
+      t = Math.min(t, nCap(tx, y, tz, [s * 0.12, 2.22, 0], [s * 0.13, 2.33, 0], 0.03, 0.026));
+      t = Math.min(t, nCap(tx, y, tz, [s * 0.13, 2.33, 0], [s * 0.11, 2.42, 0], 0.026, 0.016));
+      t = Math.min(t, nCap(tx, y, tz, [s * 0.112, 2.405, 0], [s * 0.15, 2.37, 0], 0.017, 0.012));   // barbillon
+      t = Math.min(t, nCap(tx, y, tz, [s * 0.012, 2.44, 0], [s * 0.045, 2.405, 0], 0.016, 0.011));
+    }
+    d = Math.min(d, t);
+  }
+  }
+  return d;
+}
+// le volume (repère local de grotVol : ly = hauteur au-dessus du sol au centre, en m)
+const NEP_DEF = { id: 'neptune', name: 'la statue de Neptune', x: NEPT.x, z: NEPT.z, ry: Math.atan2(NEPT.x, -NEPT.z),   // visage (+z local) tourné vers l'île
+  place: V => ({ id: V.id, name: V.name, x: V.x - V.s * 24, z: V.z + V.c * 24, y: V.y0 + 12, look: { x: V.x, z: V.z } }),   // arrivée : face à lui, à hauteur du torse
+  min: [-7.2, -1.6, -5.8], max: [6.6, NEP_FOOT + 25.4, 6.6], st: 0.24, open: 1,
+  pal: { a: '#ddd6c6', b: '#aaa395', alg: '#55703a', dark: '#3a4846' },
+  sdf(x, y, z) {
+    // le socle : un bloc de marbre taillé, arêtes émoussées, un angle cassé, posé sur un tas de roches
+    let s = y - 4.2;   // (loin au-dessus : borne basse, on s'épargne le bruit)
+    if (s < 1) {
+      s = sdRB(x, y - 0.75, z, 5.1, 1.8, 4.3, 0.55) + n3(x * 0.4, y * 0.4, z * 0.4) * 0.18;
+      s = smaxG(s, -sdEll(x - 5.3, y - 2.4, z - 4.5, 2.2, 1.5, 2.0), 0.4);
+      s = sminG(s, sdEll(x, y + 0.4, z, 7.2, 1.6, 6.2) + limeD(x, y, z, 0.8), 0.8);               // les roches dessous
+    }
+    // la statue, un peu penchée (le sol a bougé), et usée par la mer
+    const tl = 0.045, c = Math.cos(tl), sn = Math.sin(tl), hy = (y - NEP_FOOT) / NEP_S, hx0 = x / NEP_S, hz = z / NEP_S;
+    const hx = hx0 * c + hy * sn, hyy = -hx0 * sn + hy * c;
+    let d = neptuneHuman(hx, hyy, hz) * NEP_S;
+    if (d < 1.2) d += n3(x * 0.9, y * 0.9, z * 0.9) * 0.06 + n3(x * 0.3 + 5, y * 0.3, z * 0.3) * 0.05;
+    return Math.min(s, d);
+  } };
+function buildNeptune() {
+  const NV = addGrot(NEP_DEF); NEP.V = NV; NEP.built = true;
+  NEP_AVOID.y0 = NV.y0; NEP_AVOID.yb = NV.y0 + 2.7; NEP_AVOID.yh = NV.y0 + NEP_FOOT + 18.6;
+  // la vie posée dessus : on échantillonne la surface maillée (sommets dont la normale monte)
+  const mesh = scene.children[scene.children.length - 1]; mesh.updateMatrixWorld(true);
+  const p = mesh.geometry.attributes.position, n = mesh.geometry.attributes.normal, idx = mesh.geometry.index, used = new Set();
+  const r = mulberry32(4411), RR = (a, b) => a + r() * (b - a), v = V(), nv = V(), nm = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
+  const tufts = [], stars = [];
+  for (let t = 0; t < idx.count; t += 3) {
+    const q = idx.getX(t); if (used.has(q)) continue; used.add(q);
+    nv.set(n.getX(q), n.getY(q), n.getZ(q)).applyMatrix3(nm).normalize();
+    v.set(p.getX(q), p.getY(q), p.getZ(q)).applyMatrix4(mesh.matrixWorld);
+    const above = v.y - terrainH(v.x, v.z); if (above < 0.4) continue;
+    const up = nv.y, k = r();
+    const tilt = { rx: Math.atan2(nv.z, nv.y) * 0.8, rz: -Math.atan2(nv.x, nv.y) * 0.8 };
+    if (up > 0.45 && k < 0.32) tufts.push({ x: v.x, y: v.y - 0.05, z: v.z, s: RR(0.7, 1.2), ry: RR(0, TAU), ...tilt, c: tone('#ffffff', 0.15) });   // même taille que sur les rochers
+    else if (up < -0.2 && k < 0.012 && above > 2) life(r() < 0.5 ? 'fan' : 'coral', v.x + nv.x * 0.05, v.y, v.z + nv.z * 0.05, RR(0.7, 1.3), RR(0, TAU), Math.PI);   // sous les bras, le menton : coralligène
+    else if (up > 0.6 && k > 0.996) stars.push({ x: v.x, y: v.y + 0.02, z: v.z, s: RR(1.2, 2), ry: RR(0, TAU), ...tilt, c: tone('#ffffff', 0.1) });
+  }
+  scatter(makeKelp(7, 0.25, 0.6, 0.06, '#4a4a1e', '#a49440'), LM.algae, tufts);   // les cystoseires des rochers (06-vegetation)
+  scatter(makeStarfish(), LM.coral, stars);
+  // le socle et le sable autour : éponges, gorgones, quelques blocs tombés (un bout de la couronne, un doigt)
+  for (let i = 0; i < 40; i++) {
+    const a = RR(0, TAU), d = RR(5.5, 8.5), x = NV.x + Math.cos(a) * d, z = NV.z + Math.sin(a) * d, g = terrainH(x, z), kk = r();
+    life(kk < 0.35 ? 'fan' : kk < 0.7 ? 'tube' : kk < 0.9 ? 'branch' : 'coral', x, g + RR(0, 1.6), z, RR(0.9, 1.7), a + Math.PI / 2 + RR(-0.4, 0.4));
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = RR(0, TAU), d = RR(9, 20), x = NV.x + Math.cos(a) * d, z = NV.z + Math.sin(a) * d;
+    put(blockG(RR(0.6, 1.4), RR(0.4, 0.8), RR(0.6, 1.2), 0.08, i), mat4(x, terrainH(x, z) + 0.2, z, RR(-0.4, 0.4), RR(0, TAU), RR(-0.4, 0.4)), '#cfc8b6');
+    addSph({ x, y: terrainH(x, z) + 0.4, z, r: 0.8 });
+  }
+  console.log(`Neptune : ${p.count} sommets, ${tufts.length} touffes de cystoseires`);
+}
+// découverte : un message la première fois qu'on arrive près de lui en plongée
+function neptCheck() {
+  if (NEP.found || !NEP.built || !P.dive) return;
+  if (Math.hypot(P.x - NEPT.x, P.z - NEPT.z) < 26) {
+    NEP.found = true; audio.secret && audio.secret();
+    const first = !lsGet('escale.neptune', false); lsSet('escale.neptune', true);
+    toast(first ? 'Un colosse… Neptune, couronné, le trident levé. Les algues l’ont habillé.' : 'Neptune et son trident.', 7);
   }
 }
 
@@ -6213,13 +6450,14 @@ const tropAirT = (t0) => Math.round(lerp(t0, 29 + 2 * Math.sin((TIME.h - 9) / 24
 const TROP_PLACES = (() => {
   const at = (u, w) => { const [x, z] = tW(u, w); return { x, z }; };
   const cu = T_POOL.u + T_POOL.L * 0.8, fu = T_POOL.u - T_POOL.L;
-  return { grotte: { ...at(T_CAVE.tube[0][0] + 3.5, T_CAVE.wc + T_CAVE.tube[0][1]), look: at(T_CAVE.tube[0][0], T_CAVE.wc + T_CAVE.tube[0][1]) }, plage: at(232, -20), cascade: { ...at(cu, tValleyW(cu)), look: at(fu, tValleyW(fu)) }, passe: at(505, 9), campement: { x: T_CAMP.x, z: T_CAMP.z }, motu: at(Math.cos(-1.25) * TROP.Au * TROP.Rr, Math.sin(-1.25) * TROP.Aw * TROP.Rr), tombant: at(560, 90) };
+  return { grotte: { ...at(T_CAVE.tube[0][0] + 3.5, T_CAVE.wc + T_CAVE.tube[0][1]), look: at(T_CAVE.tube[0][0], T_CAVE.wc + T_CAVE.tube[0][1]) }, plage: at(232, -20), cascade: { ...at(cu, tValleyW(cu)), look: at(fu, tValleyW(fu)) }, passe: at(505, 9), campement: { x: T_CAMP.x, z: T_CAMP.z }, motu: at(Math.cos(-1.25) * TROP.Au * TROP.Rr, Math.sin(-1.25) * TROP.Aw * TROP.Rr), tombant: at(560, 90), trouBleu: { x: T_HOLE.x + T_HOLE.R * 0.8, z: T_HOLE.z, y: -8, look: { x: T_HOLE.x, z: T_HOLE.z } } };
 })();
 function TROPA_POOL() { return TROP.lakes[0]; }
 function tropPlaceName(x, z) {
   if (Math.hypot(x - TROP.x, z - TROP.z) > TROP.reach) return null;
   { const [u, w] = tLoc(x, z), wp = w - T_CAVE.wc; if (tCaveNear(u, w) && u < 40.5 && tHallPlan(u, wp) < 1) return 'Grotte de la cascade'; }
   const L = lakeAt(x, z, 1.1); if (L && L.trop) return 'Bassin de la cascade';
+  if (tHoleIn(x, z, 1.05)) return 'Le Grand Trou Bleu (île Émeraude)';
   const [u, w] = tLoc(x, z), h = procH(x, z), o = {}; tropShape(x, z, o);
   if (Math.abs(w - 9) < 40 && u > 280 && o.e > -80 && o.e < 60) return 'La passe (île Émeraude)';
   if (o.e > 25) return 'Le tombant (île Émeraude)';
@@ -6259,8 +6497,8 @@ function secretSpots() {
     for (let u = -470; u <= 470; u += 12) for (let w = -540; w <= 540; w += 12) {
       const rn = Math.hypot(u / TROP.Au, w / TROP.Aw); if (rn < 1.12 || rn > TROP.Rr * 0.86) continue;
       if (Math.abs(w - 9) < 40 && u > 200) continue;                 // pas dans le chenal de la passe
-      const [x, z] = tW(u, w), h = H(x, z); if (h < best) { best = h; bu = u; bw = w; } }
-    for (let du = -12; du <= 12; du += 1.5) for (let dw = -12; dw <= 12; dw += 1.5) { const [x, z] = tW(bu + du, bw + dw), h = H(x, z); if (h < best) { best = h; S.clam = { x, z, y: h }; } }
+      const [x, z] = tW(u, w); if (tHoleIn(x, z, 1.6)) continue; const h = H(x, z); if (h < best) { best = h; bu = u; bw = w; } }
+    for (let du = -12; du <= 12; du += 1.5) for (let dw = -12; dw <= 12; dw += 1.5) { const [x, z] = tW(bu + du, bw + dw); if (tHoleIn(x, z, 1.6)) continue; const h = H(x, z); if (h < best) { best = h; S.clam = { x, z, y: h }; } }
     if (!S.clam) { const [x, z] = tW(bu, bw); S.clam = { x, z, y: H(x, z) }; } }
   // cercle de pierres : sable plat du lagon, 3 à 6 m de fond
   { let best = 1e9; const [u0, w0] = tLoc(...tEll(-0.55, 1.42));
@@ -6466,7 +6704,7 @@ function buildFauna() {
     if (!home || (!opts.pool && waterH(home.x, home.z) - terrainH(home.x, home.z) < 1.2)) return null;   // jamais de banc posé sur la terre
     const S = SPECIES[sp], n = opts.n || S.n;
     const list = []; for (let i = 0; i < n; i++) list.push({ ox: R(-1, 1), oy: R(-0.5, 0.5), oz: R(-1, 1) });
-    const sch = { sp, S, home, n, fish: [], rad: opts.rad || S.rad || (sp === 'barracuda' ? 3 : sp === 'castagnole' ? 4 : 2.2) * Math.cbrt(n / 20 + 0.4), ph: R(0, TAU), roam: opts.roam || R(8, 18), c: V(home.x, 0, home.z), y: 0 };
+    const sch = { sp, S, home, n, avoid: !!opts.avoid, fish: [], rad: opts.rad || S.rad || (sp === 'barracuda' ? 3 : sp === 'castagnole' ? 4 : 2.2) * Math.cbrt(n / 20 + 0.4), ph: R(0, TAU), roam: opts.roam || R(8, 18), c: V(home.x, 0, home.z), y: 0 };
     for (const o of list) sch.fish.push({ o, p: V(home.x + o.ox * 3, (home.h ?? -6) + 2, home.z + o.oz * 3), v: V(), s: R(0.85, 1.15) });
     SCHOOLS.push(sch); return sch;
   };
@@ -6509,6 +6747,18 @@ function buildFauna() {
     for (let i = 0; i < 10; i++) cz('serran', R(-20, 20), R(-20, 20), { roam: 3, rad: 0.5 });
     for (let i = 0; i < 6; i++) cz('labre', R(-18, 18), R(-18, 18), { roam: 4, rad: 0.5 });
     for (let i = 0; i < 6; i++) cz('girelle', R(-16, 16), R(-16, 16), { roam: 5 }); }
+  // Neptune : le colosse attire les bancs (ils tournent autour de lui, de la base à la couronne), poissons de roche au socle
+  { const nz = (sp, a, d, o) => make(sp, { x: NEPT.x + Math.cos(a) * d, z: NEPT.z + Math.sin(a) * d, h: NEPT.floor }, { ...o, avoid: true });
+    nz('sardine', 0, 13, { roam: 12, n: 220 }); nz('sardine', 2.2, 15, { roam: 14, n: 180 }); nz('sardine', 4.1, 11, { roam: 10, n: 160 });
+    nz('castagnole', 0.6, 9, { roam: 6, n: 110 }); nz('castagnole', 2.9, 9, { roam: 6, n: 90 }); nz('castagnole', 5, 8, { roam: 5, n: 80 });
+    nz('bogue', 1.4, 16, { roam: 12, n: 60 }); nz('oblade', 3.6, 14, { roam: 10, n: 55 }); nz('saupe', 5.5, 15, { roam: 10, n: 45 });
+    nz('barracuda', 1, 20, { roam: 16, n: 26 }); nz('barracuda', 4.2, 22, { roam: 18, n: 20 }); nz('seriole', 2.5, 22, { roam: 22, n: 12 });
+    nz('thon', 3.3, 26, { roam: 28 }); nz('carangue', 0.2, 18, { roam: 16, n: 14 }); nz('denti', 5.8, 12, { roam: 12, rad: 0.5 }); nz('denti', 2.6, 10, { roam: 10, rad: 0.5 });
+    nz('sar', 0.9, 7, { roam: 5, n: 14 }); nz('sar', 3.9, 7, { roam: 5, n: 10 }); nz('dorade', 2, 9, { roam: 7, n: 9 });
+    nz('merou', 0.3, 6.5, { roam: 3, rad: 1 }); nz('merou', 3.4, 6.5, { roam: 3, rad: 1 }); nz('corb', 1.8, 6.2, { roam: 1.5, rad: 0.9, n: 8 }); nz('corb', 4.8, 6.2, { roam: 1.5, rad: 0.8, n: 6 });
+    nz('saintpierre', 5.2, 8, { roam: 1.5, rad: 0.5 }); nz('rouget', 1.2, 10, { roam: 5, rad: 1, n: 7 });
+    for (let i = 0; i < 8; i++) nz('serran', R(0, TAU), R(5.5, 8), { roam: 2.5, rad: 0.5 });
+    for (let i = 0; i < 5; i++) nz('labre', R(0, TAU), R(5.5, 8), { roam: 3, rad: 0.5 }); }
   // espèces ajoutées autour de Calanquière
   make('mulet', cove, { roam: 12 }); make('oblade', { x: COVE.x + 4, z: COVE.z - 12, h: terrainH(COVE.x + 4, COVE.z - 12) }, { roam: 9 });
   for (let i = 0; i < 12; i++) { const h = findHome(-10, -2, false); if (h) make('oblade', h, { roam: R(8, 14), n: RI(25, 55) }); }
@@ -6545,6 +6795,9 @@ function buildFauna() {
   for (let i = 0; i < 8; i++) { const h = findTrop(-11, -2); if (h) make('perroquet', h, { roam: 6, rad: 1.2, n: RI(2, 5) }); }
   for (let i = 0; i < 4; i++) { const h = findTrop(-28, -8); if (h) make('barracuda', h, { roam: 20, n: RI(12, 20) }); }
   { const p = TROP_PLACES.passe; make('carangue', { x: p.x, z: p.z, h: terrainH(p.x, p.z) }, { roam: 12, n: 30 }); make('fusilier', { x: p.x + 15, z: p.z - 10, h: terrainH(p.x + 15, p.z - 10) }, { roam: 16, n: 150 }); }
+  // le Grand Trou Bleu : chasseurs au bord du vide, fusiliers au-dessus de l'anneau de corail
+  { const hz = (sp, a, d, o) => { const x = T_HOLE.x + Math.cos(a) * d, z = T_HOLE.z + Math.sin(a) * d; make(sp, { x, z, h: Math.max(terrainH(x, z), -30) }, o); };
+    hz('carangue', 0, 30, { roam: 14, n: 20 }); hz('barracuda', 2.5, 28, { roam: 18, n: 24 }); hz('fusilier', 4, 42, { roam: 12, n: 140 }); hz('fusilier', 1.3, 44, { roam: 10, n: 110 }); }
   // un maillage instancié par espèce
   for (const sp in SPECIES) {
     const all = SCHOOLS.filter(s => s.sp === sp); const count = all.reduce((a, s) => a + s.n, 0); if (!count) continue;
@@ -6605,6 +6858,10 @@ function updateFauna(dt, t, diver) {
       // un minimum d'allure dans le sens de la promenade
       const sp = Math.hypot(f.v.x, f.v.z);
       f.p.addScaledVector(f.v, dt);
+      if (s.avoid) {   // autour de Neptune : on contourne le colosse (un cylindre pour le socle, un autre pour le corps)
+        const A = NEP_AVOID, dx = f.p.x - A.x, dz = f.p.z - A.z, dd = Math.hypot(dx, dz) || 1, rr = f.p.y < A.yb ? 7.2 : f.p.y < A.yh ? 3.6 : 0;
+        if (dd < rr) { f.p.x = A.x + dx / dd * rr; f.p.z = A.z + dz / dd * rr; f.v.x += dx / dd * 0.5; f.v.z += dz / dd * 0.5; }
+      }
       let fl2 = terrainH(f.p.x, f.p.z) + 0.25, sf2 = waterH(f.p.x, f.p.z) - 0.3;
       if (sf2 - fl2 < 0.3) { f.p.x = lerp(f.p.x, s.c.x, 0.5); f.p.z = lerp(f.p.z, s.c.z, 0.5); f.v.x *= -0.3; f.v.z *= -0.3; fl2 = terrainH(f.p.x, f.p.z) + 0.25; sf2 = waterH(f.p.x, f.p.z) - 0.3; }   // jamais sur la terre
       f.p.y = clamp(f.p.y, fl2, Math.max(fl2, sf2));
@@ -9102,7 +9359,7 @@ function updateDive(dt) {
     const d = caveSDF(nx, ny, nz), r = 0.45;
     if (d < r) { const [gx, gy, gz] = caveGrad(nx, ny, nz); nx += gx * (r - d); ny += gy * (r - d); nz += gz * (r - d); const vn = P.vx * gx + P.vy * gy + P.vz * gz; if (vn < 0) { P.vx -= gx * vn; P.vy -= gy * vn; P.vz -= gz * vn; } }
   }
-  cityCheck();
+  cityCheck(); neptCheck();
   if (inBoat(nx, nz) && ny > -0.9) { ny = -0.9; if (P.vy > 0) P.vy = 0; }
   P.x = nx; P.y = ny; P.z = nz;
   // orientation : le corps suit la direction de nage
@@ -10687,7 +10944,7 @@ function setupAdmin() {
   const places = [['Calanquière', SITE.beach], ['Ponton', SITE.jetty.a], ['Maison', SITE.house], ['Chapelle', SITE.chapel], ['Phare', SITE.lighthouse], ['Épave', SITE.wreck], ['Arche', SITE.arch], ['Amphores', SITE.amphoras]];
   for (const [n, s] of places) { if (!s) continue; const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', () => go(s.x, s.z)); $('tpBtns').appendChild(b); }
   { const b = document.createElement('button'); b.textContent = 'Bateau'; b.addEventListener('click', () => { if (P.mode !== 'boat') { teleport(BOAT.x, BOAT.z); placeCamera(0, true); } }); $('tpBtns').appendChild(b); }
-  for (const [n, s] of [['Île Émeraude', TROP_PLACES.plage], ['Cascade', TROP_PLACES.cascade], ['Grotte (cascade)', TROP_PLACES.grotte], ['Campement', TROP_PLACES.campement], ['Passe', TROP_PLACES.passe], ['Motu', TROP_PLACES.motu]]) { const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', () => go(s.x, s.z, s.look)); $('tpBtns').appendChild(b); }
+  for (const [n, s] of [['Île Émeraude', TROP_PLACES.plage], ['Cascade', TROP_PLACES.cascade], ['Grotte (cascade)', TROP_PLACES.grotte], ['Campement', TROP_PLACES.campement], ['Passe', TROP_PLACES.passe], ['Motu', TROP_PLACES.motu], ['Tombant', TROP_PLACES.tombant], ['Grand trou bleu', TROP_PLACES.trouBleu]]) { const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', () => { go(s.x, s.z, s.look); if (s.y !== undefined && P.mode === 'swim') { startDive(); P.y = s.y; P.vy = 0; placeCamera(0, true); } }); $('tpBtns').appendChild(b); }
   // secrets de l'île Émeraude : téléportation (sous l'eau : on arrive en apnée, juste au-dessus)
   { const names = { cairn: 'Cairn', glyph: 'Pierre gravée', bottle: 'Bouteille', figure: 'Figure de proue', clam: 'Bénitier', ring: 'Cercle', bell: 'Cloche', anchor: 'Ancre' };
     for (const id in names) {
@@ -10850,12 +11107,14 @@ function discPlaces() {
   for (const id in SECRET_NAME) L.push({ id: 'sec:' + id, n: SECRET_NAME[id], w: 'Île Émeraude · ' + (SECRET_R[id][1] === 'land' ? 'à terre' : SECRET_R[id][1] === 'dive' ? 'en plongée' : 'au bord de l’eau'), r: 0 });
   L.push({ id: 'grotteCascade', n: 'La grande salle sous la cascade', w: 'Île Émeraude · sous la montagne', r: 0 });
   L.push({ id: 'camp', n: 'Le vieux campement', w: 'Île Émeraude · à terre', r: 0 });
+  L.push({ id: 'trouBleu', n: 'Le Grand Trou Bleu', w: 'Île Émeraude · sous l’eau', x: T_HOLE.x, z: T_HOLE.z, r: T_HOLE.R * 0.9 });
   return L;
 }
 function placeFound(id) {
   if (DISC.pl.has(id)) return true;
   if (id.startsWith('sec:')) return SECRETS.found.has(id.slice(4));
   if (id === 'cite') return lsGet('escale.cite', false);
+  if (id === 'sea:neptune') return lsGet('escale.neptune', false);
   if (id === 'grotteCascade') return lsGet('escale.grotteCascade', false);
   return false;
 }
@@ -10924,7 +11183,7 @@ function renderDiscoveries(box) {
 function clearDiscoveries() {
   if (!confirm('Oublier toutes les espèces vues et les lieux trouvés ?')) return;
   DISC.sp.clear(); DISC.pl.clear(); saveDisc(); SECRETS.found.clear();
-  try { for (const k of ['escale.secrets', 'escale.cite', 'escale.grotteCascade']) localStorage.removeItem(k); } catch (e) {}
+  try { for (const k of ['escale.secrets', 'escale.cite', 'escale.neptune', 'escale.grotteCascade']) localStorage.removeItem(k); } catch (e) {}
   renderLog();
 }
 
@@ -11122,7 +11381,7 @@ async function generate() {
   const t0 = performance.now();
   await step('le relief de ' + START_NAME + '…'); await generateWorld();
   await step('les fonds…'); buildWater();
-  await step('les rochers et les maisons…'); buildRocks(); buildHouse(); buildCabin(); buildCampfire(); buildJetty(); buildChapel(); buildChapelSign(); buildLighthouse(); buildArch(); buildGrottes(); buildCity(); buildAmphoras(); buildBuoys();
+  await step('les rochers et les maisons…'); buildRocks(); buildHouse(); buildCabin(); buildCampfire(); buildJetty(); buildChapel(); buildChapelSign(); buildLighthouse(); buildArch(); buildGrottes(); buildCity(); buildNeptune(); buildAmphoras(); buildBuoys();
   await step('les pins et la posidonie…'); buildVegetation(); buildCliffs();
   await step('les poissons…'); buildFauna(); buildCritters(); buildOctopus(); buildBottomLife(); buildBoat(); buildWreck(); flushBatches();
   // départ : sur la plage de la crique, le bateau au ponton

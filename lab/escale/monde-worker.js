@@ -166,7 +166,7 @@ function seaFloor(x, z) {
 //  des aiguilles près du tombant. Les tunnels, la grotte et l'arche naturelle (surplombs) sont des volumes : 05c-grottes.js
 const SEA_HOLES = [
   { x: -60, z: 240, r: 12, d: -39, name: 'le trou bleu' },
-  { x: 210, z: -150, r: 8.5, d: -30, name: 'le petit trou bleu' },
+  { x: 210, z: -150, r: 8.5, d: -54, name: 'le petit trou bleu' },
   { x: -300, z: 62, r: 6.5, d: -23 },
 ];
 const SEA_CANYON = { pts: [[112, 214], [140, 250], [176, 276], [206, 302], [240, 318], [290, 336]], w: [4, 6, 8, 9, 11, 13], f: [-16, -21, -26, -30, -35, -42], name: 'la fosse' };
@@ -185,6 +185,15 @@ function cityRelief(x, z, h) {
   const gate = smooth(9, 3, Math.abs(dx)) * smooth(-10, -25, dz);
   return lerp(f, h, smooth(1, 1.4 + gate * 0.25, e));
 }
+// Neptune (05e-neptune.js) : au nord-ouest, le colosse se dresse au milieu d'une large cuvette de sable à −29 m
+const NEPT = { x: -130, z: -250, r: 46, floor: -29.5 };
+function neptRelief(x, z, h) {
+  const dx = x - NEPT.x, dz = z - NEPT.z; if (Math.abs(dx) > NEPT.r * 1.6 || Math.abs(dz) > NEPT.r * 1.6) return h;
+  const a = Math.atan2(dz, dx), e = Math.hypot(dx, dz) / (NEPT.r * (1 + 0.12 * noise(Math.cos(a) * 1.4 + 20, Math.sin(a) * 1.4)));
+  const f = NEPT.floor + 0.5 * noise(x * 0.06, z * 0.06) + 0.15 * noise(x * 0.25 + 3, z * 0.25) + 3.5 * smooth(0.45, 1.05, e) ** 1.5;
+  return Math.min(h, lerp(f, h, smooth(0.95, 1.5, e)));
+}
+const neptIn = (x, z, k = 1.5) => Math.hypot(x - NEPT.x, z - NEPT.z) < NEPT.r * k;
 const cityIn = (x, z, k = 1.5) => Math.hypot((x - CITY.x) / CITY.rx, (z - CITY.z - 3) / CITY.rz) < k;
 const seaHash = (i, j, k) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 function seaRelief(x, z, h, o) {
@@ -221,8 +230,8 @@ function seaRelief(x, z, h, o) {
     hn = Math.floor(hn / 2.2) * 2.2 + (hn % 2.2 + 2.2) % 2.2 * 0.5;   // strates
     if (hn > h) { h = hn; rk = 1; }
   }
-  h = cityRelief(x, z, h);
-  const r = Math.hypot(x, z), deepOK = h < -7 && r < 420 && !cityIn(x, z);
+  h = cityRelief(x, z, h); h = neptRelief(x, z, h);
+  const r = Math.hypot(x, z), deepOK = h < -7 && r < 420 && !cityIn(x, z) && !neptIn(x, z);
   // failles : fractures droites du calcaire (diaclases), un peu brisées, en familles parallèles par zone
   if (deepOK) {
     const S = 64, i = Math.floor(x / S), j = Math.floor(z / S);
@@ -551,6 +560,7 @@ function procSample(x, z, out = PS) {
     out.lake = _bo.lake;
   }
   h = Math.max(h, -80);
+  if (bi && bi.fixed) { h = tHoleCarve(x, z, h, _bo); if (_bo.hr) { rock = Math.max(rock, _bo.hr); cliff = 0; } }   // le Grand Trou Bleu (sous le plancher)
   // posidonie : prairies sur le sable entre −3 et −28 m
   const pm = pfbm(x * 0.025 + 11, z * 0.025 - 4, 3) + pfbm(x * 0.09, z * 0.09, 2) * 0.25;
   out.posi = h < -2.5 && h > -30 ? smooth(0.0, 0.14, pm) * smooth(-2.5, -5, h) * smooth(-30, -24, h) * (1 - rock) * (1 - out.bt) : 0;   // pas de posidonie sous les tropiques
@@ -801,6 +811,33 @@ function tropShape(x, z, o) {
     o.rep = smooth(170, 70, e);
   }
   return h;
+}
+// ── le Grand Trou Bleu : un aven effondré au milieu du lagon (côté Motu Iti), rond, 64 m de large, 236 m de fond.
+//  Un anneau de corail l'entoure à fleur d'eau ; dedans, la paroi tombe à pic, avec deux vires (−14 et −42 m),
+//  un talus d'éboulis vers −95 m, puis un entonnoir qui se resserre jusqu'au fond de vase (le noir complet).
+//  Appliqué après le plancher de −80 m du monde généré (procSample).
+const T_HOLE = (() => { const a = 0.35, rn = 1.5, [x, z] = tW(TROP.Au * rn * Math.cos(a), TROP.Aw * rn * Math.sin(a)); return { x, z, R: 32, bottom: -236, name: 'le Grand Trou Bleu' }; })();
+// profil (rayon relatif s → hauteur), du bord vers le centre
+const T_HOLE_PROF = [[1.0, -1.8], [0.975, -13.6], [0.905, -14.6], [0.87, -41], [0.79, -42.6], [0.745, -93], [0.63, -99], [0.35, -226], [0.2, -234], [0, -236]];
+const tHoleIn = (x, z, k = 1) => Math.abs(x - T_HOLE.x) < T_HOLE.R * k && Math.abs(z - T_HOLE.z) < T_HOLE.R * k && Math.hypot(x - T_HOLE.x, z - T_HOLE.z) < T_HOLE.R * k;
+function tHoleCarve(x, z, h, o) {
+  if (o) o.hr = 0;
+  const T = T_HOLE, dx = x - T.x, dz = z - T.z; if (Math.abs(dx) > T.R * 1.6 || Math.abs(dz) > T.R * 1.6) return h;
+  const D = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
+  const rr = T.R * (1 + 0.06 * noise(Math.cos(a) * 1.3 + 40, Math.sin(a) * 1.3 - 7) + 0.025 * noise(Math.cos(a) * 5 - 3, Math.sin(a) * 5 + 2)), s = D / rr;
+  if (s >= 1) {   // l'anneau de corail : il affleure presque, découpé en têtes
+    const k = smooth(1.5, 1.04, s), rim = -1.1 + 0.45 * noise(x * 0.18, z * 0.18) - 0.6 * Math.max(0, noise(x * 0.07 + 5, z * 0.07));
+    if (k > 0 && rim > h) h = lerp(h, rim, k);
+    if (o) o.hr = k * 0.9;
+    return h;
+  }
+  const Pf = T_HOLE_PROF; let y = Pf[Pf.length - 1][1];
+  for (let i = 1; i < Pf.length; i++) if (s >= Pf[i][0]) { const [s0, y0] = Pf[i - 1], [s1, y1] = Pf[i], t = (s0 - s) / (s0 - s1); y = lerp(y0, y1, t); break; }
+  // paroi : strates et bosses ; fond : vase à peine ondulée
+  if (s > 0.35) y += 0.9 * noise(x * 0.3 + y * 0.05, z * 0.3) + 0.5 * noise(a * 9, y * 0.12);
+  else y += 0.4 * noise(x * 0.08, z * 0.08);
+  if (o) o.hr = s > 0.33 ? 1 : 0.15;
+  return Math.min(h, y);
 }
 const angDiffW = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
