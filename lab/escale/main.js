@@ -5170,7 +5170,7 @@ function buildCity() {
     }
     for (const s of [-1, 1]) for (let y = 0; y < 3.3; y += 0.45) { cPut(blockG(0.8, 0.43, 2.4, 0.03, y + s), mat4(ax + s * 2.75, F - 0.2 + y + 0.225, az), CM.tuff); }   // piédroits
     // l'inscription : une plaque au-dessus de l'arc, côté extérieur (nord)
-    const tex = inscriptionTex(); tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = -1; tex.offset.x = 1;   // la face nord de la boîte lit le texte à l'envers
+    const tex = inscriptionTex();   // face −z de la boîte : vue du nord, la texture se lit déjà dans le bon sens
     const pm = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.9, 0.22), [lam({ color: '#d8cfbd' }), lam({ color: '#d8cfbd' }), lam({ color: '#d8cfbd' }), lam({ color: '#d8cfbd' }), lam({ color: '#d8cfbd' }), lam({ map: tex })]);
     pm.position.set(ax, spring + ro + 0.95, az - 0.6); pm.castShadow = pm.receiveShadow = true; scene.add(pm);
     cPut(blockG(4.2, 0.35, 1.2, 0.03), mat4(ax, spring + ro + 0.3, az - 0.6), CM.tuff);
@@ -6194,7 +6194,7 @@ function updateTropics(dt, t) {
   // la planche aux encoches
   if (TROPA.plank && P.mode === 'walk') {
     const dd = Math.hypot(P.x - TROPA.plank.x, P.z - TROPA.plank.z);
-    if (dd < 2.6 && !TROPA.campSeen) { TROPA.campSeen = true; toast('Des encoches gravées dans le bois, par paquets de cinq… quelqu’un a compté ses jours ici. Cinquante-sept.', 7); }
+    if (dd < 2.6 && !TROPA.campSeen) { TROPA.campSeen = true; discPlace('camp'); toast('Des encoches gravées dans le bois, par paquets de cinq… quelqu’un a compté ses jours ici. Cinquante-sept.', 7); }
     if (dd > 30) TROPA.campSeen = false;
   }
 }
@@ -6285,6 +6285,7 @@ const SECRET_TXT = {
   bell: 'Une cloche de navire, mangée par le corail. On devine encore quelques lettres : É M E R A U…',
   anchor: 'Une ancre coincée dans la passe. La même que celle du dériveur, au détail près : même rouille, même nœud sur l’organeau.',
 };
+const SECRET_NAME = { cairn: 'Le cairn du sommet', glyph: 'La pierre gravée', bottle: 'La bouteille à la mer', figure: 'La figure de proue', clam: 'Le bénitier à la perle', ring: 'Le cercle de pierres', bell: 'La cloche du navire', anchor: 'L’ancre de la passe' };
 // rayon de découverte (m, en 3D depuis le corps) et façon d'y être : à terre, dans l'eau, ou les deux
 const SECRET_R = { cairn: [3.2, 'land'], glyph: [3, 'land'], bottle: [2.6, 'any'], figure: [4, 'any'], clam: [5, 'dive'], ring: [6.5, 'water'], bell: [6, 'dive'], anchor: [6, 'dive'] };
 
@@ -6375,7 +6376,10 @@ function updateSecrets(dt, t) {
 // ════════════════════════════════════════════════════════════════════
 //  Faune : bancs de poissons (saupes, castagnoles, sars, barracudas, girelles, corbs, sardines, bogues, loups),
 //  mérous et serrans solitaires, gabians. Autour de l'île Émeraude : fusiliers, chirurgiens, carangues,
-//  poissons-papillons et perroquets.
+//  poissons-papillons et perroquets. Aussi : dorades, oblades, mulets, rougets, labres, dentis, sérioles,
+//  thons, saint-pierre et, rarement, un poisson-lune.
+//  En plus des bancs attachés à Calanquière, une réserve de bancs et de poissons seuls suit le joueur partout :
+//  quand l'un d'eux est loin derrière, il réapparaît plus loin devant, sur un fond qui convient à son espèce.
 //  Le serran écriture est curieux : il vient voir le plongeur au lieu de s'écarter.
 //  Chaque banc suit un centre qui se promène autour de son coin ; chaque poisson rejoint sa place dans le banc
 //  avec de l'inertie et s'écarte du plongeur qui approche.
@@ -6421,10 +6425,31 @@ const SPECIES = {
   papillon: { geo: () => fishGeo(0.13, 0.11, 0.02, (c, y, z) => { c.set('#f6d438'); if (z > 0.18 && z < 0.3) c.set('#1c1c22'); if (z < -0.3 && y > 0) c.set('#f2f0e6'); }), n: 3, speed: 0.4, depth: [-8, -1.5], bottom: true },
   // perroquets : turquoise et rose, broutent le corail
   perroquet: { geo: () => fishGeo(0.45, 0.17, 0.08, (c, y, z, x) => { c.set('#2fb3a4').lerp(C('#1f7f8a'), smooth(0, 0.45, y)); if (Math.sin(z * 26 + y * 12) > 0.6) c.lerp(C('#e88aa8'), 0.55); if (z > 0.35) c.lerp(C('#e88aa8'), 0.4); }), n: 4, speed: 0.35, depth: [-10, -2], bottom: true },
+  // ── espèces ajoutées
+  // dorade royale : argent, front doré entre les yeux, tache sombre à l'opercule ; petits groupes près du fond
+  dorade: { geo: () => fishGeo(0.4, 0.16, 0.06, (c, y, z) => { c.set('#d6dadb').lerp(C('#7d8a90'), smooth(0.05, 0.45, y)); if (Math.abs(Math.sin(y * 30)) > 0.9 && Math.abs(y) < 0.35) c.lerp(C('#a8b0b4'), 0.5); if (z > 0.36 && z < 0.42 && y > -0.05) c.set('#e8b838'); if (z > 0.26 && z < 0.3 && Math.abs(y) < 0.2) c.lerp(C('#2a2c30'), 0.7); }), n: 6, speed: 0.5, depth: [-20, -3], bottom: true },
+  // oblades : argentées, grosse tache noire bordée de blanc avant la queue ; bancs entre deux eaux
+  oblade: { geo: () => fishGeo(0.22, 0.08, 0.035, (c, y, z) => { c.set('#d8dcdc').lerp(C('#76848c'), smooth(0.05, 0.42, y)); if (z < -0.36 && z > -0.45) c.set(z < -0.37 && z > -0.44 ? '#15161a' : '#f2f2ee'); }, true), n: 40, speed: 0.7, depth: [-10, -2] },
+  // mulets : dos olive, flancs argent rayés de gris, juste sous la surface
+  mulet: { geo: () => fishGeo(0.45, 0.1, 0.07, (c, y) => { c.set('#d0d4d0').lerp(C('#5e6a58'), smooth(0, 0.4, y)); if (y > -0.1 && Math.abs(Math.sin(y * 45)) > 0.85) c.lerp(C('#6a7270'), 0.5); }), n: 14, speed: 0.6, depth: [-2.5, -0.8] },
+  // rougets : roses à ligne jaune, barbillons qui fouillent le sable
+  rouget: { geo: () => fishGeo(0.22, 0.07, 0.04, (c, y, z) => { c.set('#e89a8a').lerp(C('#c0504a'), smooth(0, 0.4, y)); if (Math.abs(y) < 0.06 && z < 0.35) c.lerp(C('#f0c840'), 0.75); if (y < -0.3) c.set('#f6e6dc'); }), n: 5, speed: 0.4, depth: [-25, -3], bottom: true, bh: 0.35 },
+  // labre merle : bleu-noir, seul, près des roches
+  labre: { geo: () => fishGeo(0.3, 0.1, 0.05, (c, y, z) => { c.set('#2a3c5a').lerp(C('#12182a'), smooth(-0.1, 0.4, y)); if (z > 0.3) c.lerp(C('#3a6aa8'), 0.35); }), n: 1, speed: 0.4, depth: [-15, -2], bottom: true },
+  // denti : grand, argent rosé semé de points bleus, chasse seul au bord des tombants
+  denti: { geo: () => fishGeo(0.75, 0.24, 0.09, (c, y, z, x) => { c.set('#dcc8c8').lerp(C('#8a7a88'), smooth(0.05, 0.45, y)); if (y > -0.1 && Math.sin(z * 70) * Math.sin(y * 60 + x * 20) > 0.7) c.set('#4a7ac8'); }), n: 1, speed: 0.6, depth: [-30, -8] },
+  // sérioles : dos olive, ligne jaune le long du flanc, ventre argent ; bancs rapides en pleine eau
+  seriole: { geo: () => fishGeo(1.0, 0.22, 0.12, (c, y) => { c.set('#e2e6e4').lerp(C('#5a6a58'), smooth(0.08, 0.4, y)); if (Math.abs(y - 0.05) < 0.04) c.set('#e8c038'); }), n: 10, speed: 1.0, depth: [-30, -6], rad: 3 },
+  // thons rouges : dos bleu nuit, ventre argent, pinnules jaunes ; au large, en bancs qui passent vite
+  thon: { geo: () => fishGeo(1.5, 0.38, 0.28, (c, y, z) => { c.set('#d8dee4').lerp(C('#14244a'), smooth(-0.05, 0.3, y)); if (z < -0.3 && z > -0.45 && Math.abs(y) > 0.3) c.set('#e8c040'); }), n: 16, speed: 1.4, depth: [-30, -5], rad: 4.5 },
+  // saint-pierre : haut et plat, olive, grosse tache noire cerclée au milieu du flanc ; immobile, seul
+  saintpierre: { geo: () => fishGeo(0.42, 0.32, 0.05, (c, y, z) => { c.set('#a8a078').lerp(C('#6a6448'), smooth(0, 0.45, y)); const r = Math.hypot(z * 1.2, y * 0.9); if (r < 0.09) c.set('#141410'); else if (r < 0.12) c.set('#e8e0c0'); }), n: 1, speed: 0.12, depth: [-30, -8], bottom: true, bh: 1.4 },
+  // poisson-lune : énorme disque gris, rare, flâne près de la surface
+  poissonlune: { geo: () => fishGeo(1.5, 1.7, 0.3, (c, y) => { c.set('#c8ccd0').lerp(C('#6a7480'), smooth(0, 0.45, y)); }), n: 1, speed: 0.2, depth: [-8, -1.5] },
   merou: { geo: () => fishGeo(0.9, 0.36, 0.22, (c, y, z, x) => { c.set('#6a4c3a').lerp(C('#3a2c26'), smooth(0, 0.45, y)); if (Math.sin(z * 30) * Math.sin(y * 25 + x * 10) > 0.5) c.lerp(C('#c9b48e'), 0.5); }), n: 1, speed: 0.25, depth: [-26, -8], bottom: true },
 };
 const fishMat = lam({ vertexColors: true }, { fish: 1 });
-const SCHOOLS = [];
+const SCHOOLS = [], POOL = [];
 function buildFauna() {
   const homes = [];
   // les bancs vivent là où il y a des rochers ou des herbiers, à bonne profondeur
@@ -6438,7 +6463,7 @@ function buildFauna() {
     return null;
   };
   const make = (sp, home, opts = {}) => {
-    if (!home || waterH(home.x, home.z) - terrainH(home.x, home.z) < 1.2) return null;   // jamais de banc posé sur la terre
+    if (!home || (!opts.pool && waterH(home.x, home.z) - terrainH(home.x, home.z) < 1.2)) return null;   // jamais de banc posé sur la terre
     const S = SPECIES[sp], n = opts.n || S.n;
     const list = []; for (let i = 0; i < n; i++) list.push({ ox: R(-1, 1), oy: R(-0.5, 0.5), oz: R(-1, 1) });
     const sch = { sp, S, home, n, fish: [], rad: opts.rad || S.rad || (sp === 'barracuda' ? 3 : sp === 'castagnole' ? 4 : 2.2) * Math.cbrt(n / 20 + 0.4), ph: R(0, TAU), roam: opts.roam || R(8, 18), c: V(home.x, 0, home.z), y: 0 };
@@ -6450,10 +6475,10 @@ function buildFauna() {
   make('saupe', cove, { roam: 10 });
   make('castagnole', { x: COVE.x + 14, z: COVE.z - 22, h: terrainH(COVE.x + 14, COVE.z - 22) }, { roam: 8, n: 50 });
   make('sar', { x: COVE.x - 16, z: COVE.z - 6, h: terrainH(COVE.x - 16, COVE.z - 6) }, { roam: 7 });
-  for (let i = 0; i < 8; i++) { const h = findHome(-9, -3, false); if (h) make('saupe', h); }
-  for (let i = 0; i < 9; i++) { const h = findHome(-20, -5, true); if (h) make('castagnole', h); }
-  for (let i = 0; i < 12; i++) { const h = findHome(-14, -3, true); if (h) make('sar', h); }
-  for (let i = 0; i < 22; i++) { const h = findHome(-10, -2, true); if (h) make('girelle', h, { roam: 6 }); }
+  for (let i = 0; i < 16; i++) { const h = findHome(-9, -3, false); if (h) make('saupe', h); }
+  for (let i = 0; i < 18; i++) { const h = findHome(-20, -5, true); if (h) make('castagnole', h); }
+  for (let i = 0; i < 22; i++) { const h = findHome(-14, -3, true); if (h) make('sar', h); }
+  for (let i = 0; i < 40; i++) { const h = findHome(-10, -2, true); if (h) make('girelle', h, { roam: 6 }); }
   // barracudas au large du phare, mérous à l'arche, à l'épave et sur quelques roches
   const ph = ISLETS[0]; make('barracuda', { x: ph.x - 40, z: ph.z + 30, h: terrainH(ph.x - 40, ph.z + 30) }, { roam: 22 });
   make('merou', { x: SITE.arch.x, z: SITE.arch.z, h: SITE.arch.y }, { roam: 4, rad: 1 });
@@ -6463,16 +6488,47 @@ function buildFauna() {
   // corbs sous l'arche et contre quelques roches, serrans un peu partout sur les roches
   make('corb', { x: SITE.arch.x, z: SITE.arch.z, h: SITE.arch.y }, { roam: 1.5, rad: 0.9, n: 8 });
   for (let i = 0; i < 16; i++) { const h = findHome(-22, -5, true); if (h) make('corb', h, { roam: 1.5, rad: 0.8, n: 4 + RI(0, 4) }); }
-  for (let i = 0; i < 40; i++) { const h = findHome(-16, -2, true); if (h) make('serran', h, { roam: 3, rad: 0.5 }); }
+  for (let i = 0; i < 70; i++) { const h = findHome(-16, -2, true); if (h) make('serran', h, { roam: 3, rad: 0.5 }); }
   // en pleine eau : grands bancs de sardines, bogues, loups, plus de barracudas au large
-  for (let i = 0; i < 10; i++) { const h = findHome(-30, -6, false); if (h) make('sardine', h, { roam: R(14, 26), n: RI(90, 180) }); }
-  for (let i = 0; i < 8; i++) { const h = findHome(-16, -4, false); if (h) make('bogue', h, { roam: R(10, 18) }); }
-  for (let i = 0; i < 7; i++) { const h = findHome(-18, -3, true); if (h) make('loup', h, { roam: R(10, 20), n: RI(3, 7) }); }
+  for (let i = 0; i < 16; i++) { const h = findHome(-30, -6, false); if (h) make('sardine', h, { roam: R(14, 26), n: RI(90, 180) }); }
+  for (let i = 0; i < 14; i++) { const h = findHome(-16, -4, false); if (h) make('bogue', h, { roam: R(10, 18) }); }
+  for (let i = 0; i < 12; i++) { const h = findHome(-18, -3, true); if (h) make('loup', h, { roam: R(10, 20), n: RI(3, 7) }); }
   for (let i = 0; i < 3; i++) { const h = findHome(-34, -16, false); if (h) make('barracuda', h, { roam: 20, n: RI(14, 26) }); }
   { const h = SITE.wreck; make('castagnole', { x: h.x - 4, z: h.z + 3, h: h.y }, { roam: 4, n: 70 }); make('sar', { x: h.x + 5, z: h.z - 2, h: h.y }, { roam: 5 }); }
   make('saupe', { x: SITE.arch.x + 6, z: SITE.arch.z - 5, h: SITE.arch.y }, { roam: 8 });
   make('sardine', { x: CITY.x, z: CITY.z - 20, h: CITY.floor }, { roam: 22, n: 160 });
   make('castagnole', { x: CITY.x + 8, z: CITY.z + 10, h: CITY.floor }, { roam: 6, n: 70 });
+  // Kalankia : la cité engloutie grouille de vie (ruines = abris) : bancs au-dessus des colonnades, poissons de roche dans les murs
+  { const cz = (sp, dx, dz, o) => make(sp, { x: CITY.x + dx, z: CITY.z + dz, h: CITY.floor }, o);
+    cz('sardine', 12, 8, { roam: 16, n: 140 }); cz('castagnole', -10, -6, { roam: 7, n: 80 }); cz('castagnole', 4, 22, { roam: 6, n: 60 });
+    cz('oblade', -14, 12, { roam: 10, n: 50 }); cz('saupe', 16, -10, { roam: 10, n: 40 }); cz('bogue', -4, -24, { roam: 14, n: 50 });
+    cz('sar', -6, 4, { roam: 6, n: 12 }); cz('sar', 10, -16, { roam: 6, n: 9 }); cz('dorade', 2, -8, { roam: 8, n: 8 });
+    cz('barracuda', -18, -18, { roam: 18, n: 20 }); cz('seriole', 20, 20, { roam: 22, n: 10 });
+    cz('merou', 6, 6, { roam: 4, rad: 1 }); cz('merou', -8, 16, { roam: 4, rad: 1 }); cz('corb', -2, 10, { roam: 1.5, rad: 0.9, n: 7 }); cz('corb', 12, -4, { roam: 1.5, rad: 0.8, n: 5 });
+    cz('denti', 0, 18, { roam: 14, rad: 0.5 }); cz('saintpierre', -12, -2, { roam: 1.5, rad: 0.5 }); cz('rouget', 8, -2, { roam: 5, rad: 1, n: 6 });
+    for (let i = 0; i < 10; i++) cz('serran', R(-20, 20), R(-20, 20), { roam: 3, rad: 0.5 });
+    for (let i = 0; i < 6; i++) cz('labre', R(-18, 18), R(-18, 18), { roam: 4, rad: 0.5 });
+    for (let i = 0; i < 6; i++) cz('girelle', R(-16, 16), R(-16, 16), { roam: 5 }); }
+  // espèces ajoutées autour de Calanquière
+  make('mulet', cove, { roam: 12 }); make('oblade', { x: COVE.x + 4, z: COVE.z - 12, h: terrainH(COVE.x + 4, COVE.z - 12) }, { roam: 9 });
+  for (let i = 0; i < 12; i++) { const h = findHome(-10, -2, false); if (h) make('oblade', h, { roam: R(8, 14), n: RI(25, 55) }); }
+  for (let i = 0; i < 8; i++) { const h = findHome(-4, -1.5, false); if (h) make('mulet', h, { roam: R(10, 18), n: RI(8, 18) }); }
+  for (let i = 0; i < 12; i++) { const h = findHome(-20, -3, false); if (h) make('dorade', h, { roam: R(6, 12), n: RI(3, 9) }); }
+  for (let i = 0; i < 14; i++) { const h = findHome(-22, -3, false); if (h) make('rouget', h, { roam: R(4, 8), rad: 1, n: RI(3, 7) }); }
+  for (let i = 0; i < 26; i++) { const h = findHome(-14, -2, true); if (h) make('labre', h, { roam: 4, rad: 0.5 }); }
+  for (let i = 0; i < 8; i++) { const h = findHome(-30, -10, true); if (h) make('denti', h, { roam: R(12, 20), rad: 0.5 }); }
+  for (let i = 0; i < 4; i++) { const h = findHome(-30, -10, false); if (h) make('seriole', h, { roam: R(18, 28), n: RI(6, 14) }); }
+  for (let i = 0; i < 6; i++) { const h = findHome(-30, -10, true); if (h) make('saintpierre', h, { roam: 2, rad: 0.5 }); }
+  { const h = findHome(-34, -20, false); if (h) make('thon', h, { roam: 30 }); }
+  { const h = findHome(-30, -10, false); if (h) make('poissonlune', h, { roam: 14, rad: 0.5 }); }
+  make('dorade', { x: SITE.wreck.x - 6, z: SITE.wreck.z - 4, h: SITE.wreck.y }, { roam: 6, n: 7 });
+  make('denti', { x: SITE.arch.x + 4, z: SITE.arch.z + 6, h: SITE.arch.y }, { roam: 10, rad: 0.5 });
+  make('saintpierre', { x: SITE.wreck.x + 2, z: SITE.wreck.z + 4, h: SITE.wreck.y }, { roam: 1.5, rad: 0.5 });
+  // réserve qui suit le joueur au large (voir roamPool) : bancs et poissons seuls, réinstallés devant lui
+  for (const [sp, n, k] of [['sardine', 150, 2], ['bogue', 45, 2], ['saupe', 40, 2], ['castagnole', 60, 2], ['oblade', 40, 2], ['mulet', 14, 1], ['dorade', 6, 2], ['rouget', 5, 2],
+    ['sar', 10, 2], ['seriole', 10, 1], ['thon', 16, 1], ['barracuda', 18, 1], ['loup', 5, 1], ['denti', 1, 2], ['merou', 1, 2], ['saintpierre', 1, 1], ['labre', 1, 3], ['serran', 1, 4],
+    ['corb', 5, 1], ['girelle', 5, 3], ['poissonlune', 1, 1]])
+    for (let i = 0; i < k; i++) { const sch = make(sp, { x: 0, z: 0, h: -10 }, { n, rad: n === 1 ? 0.5 : undefined, roam: n === 1 ? R(3, 10) : R(8, 20), pool: true }); if (sch) { sch.pool = true; sch.parked = true; POOL.push(sch); } }
   // île Émeraude : le lagon, le récif et le tombant
   const findTrop = (dmin, dmax) => {
     for (let k = 0; k < 300; k++) {
@@ -6499,8 +6555,31 @@ function buildFauna() {
   buildGulls();
 }
 const _fq = new THREE.Quaternion(), _fe = new THREE.Euler(), _fv = V(), _fs = V();
+// réserve : un banc à la fois, il se réinstalle 60 à 150 m autour du joueur quand il est à plus de 180 m
+// (ou pas encore placé), sur un fond à la bonne profondeur (rocheux pour les espèces de roche), hors de l'île Émeraude
+let poolI = 0;
+function roamPool() {
+  if (!POOL.length) return;
+  const s = POOL[poolI = (poolI + 1) % POOL.length], px = P.x, pz = P.z;
+  if (!s.parked && Math.hypot(s.home.x - px, s.home.z - pz) < 180) return;
+  const S = s.S, rocky = S.bottom && !['dorade', 'rouget'].includes(s.sp);
+  for (let k = 0; k < 14; k++) {
+    const a = R(0, TAU), r = R(60, 150), x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r, h = terrainH(x, z);
+    if (h > S.depth[1] - 1 || h < S.depth[0] - (S.bottom ? 2 : 14)) continue;
+    if (s.sp === 'thon' && h > -22) continue;
+    if (rocky && maskAt(ROCK, x, z) < 0.25 && normalAt(x, z, 1).y > 0.9) continue;   // (au large, pas de masque de roche : une pente suffit)
+    if (typeof TROP !== 'undefined' && Math.hypot(x - TROP.x, z - TROP.z) < TROP.Aw * TROP.Rr * 1.5) continue;
+    if (waterH(x, z) - h < 1.6) continue;
+    s.home = { x, z, h }; s.parked = false; s.init = false; s.ph = R(0, TAU);
+    for (const f of s.fish) { f.p.set(x + f.o.ox * s.rad, h + (S.bottom ? (S.bh ?? 1) : 3), z + f.o.oz * s.rad); f.v.set(0, 0, 0); }
+    return;
+  }
+}
 function updateFauna(dt, t, diver) {
+  for (let i = 0; i < 3; i++) roamPool();
   for (const s of SCHOOLS) {
+    if (s.parked) { if (!s.hid) { s.hid = true; for (const f of s.fish) { _m4.makeScale(0, 0, 0); f.im.setMatrixAt(f.i, _m4); } s.S.im.instanceMatrix.needsUpdate = true; } continue; }
+    s.hid = false;
     const S = s.S, near = Math.hypot(s.home.x - camera.position.x, s.home.z - camera.position.z) < 140;
     if (!near && s.init) continue;
     s.init = true;
@@ -6510,7 +6589,7 @@ function updateFauna(dt, t, diver) {
     let ox = Math.cos(a) * s.roam, oz = Math.sin(a * 1.3) * s.roam * 0.7, cx = s.home.x, cz = s.home.z;
     for (const k of [1, 0.75, 0.5, 0.25, 0]) { const x = s.home.x + ox * k, z = s.home.z + oz * k; if (waterH(x, z) - terrainH(x, z) > 1.6 + s.rad * 0.5 || k === 0) { cx = x; cz = z; break; } }
     const fl = terrainH(cx, cz), sf = waterH(cx, cz);
-    let cy = S.bottom ? fl + 1 + Math.sin(a * 2) * 0.4 : lerp(Math.max(fl + 2, S.depth[0]), Math.min(sf - 1.2, S.depth[1]), 0.5 + 0.35 * Math.sin(a * 0.7));
+    let cy = S.bottom ? fl + (S.bh ?? 1) + Math.sin(a * 2) * 0.4 * Math.min(1, S.bh ?? 1) : lerp(Math.max(fl + 2, S.depth[0]), Math.min(sf - 1.2, S.depth[1]), 0.5 + 0.35 * Math.sin(a * 0.7));
     cy = clamp(cy, fl + 0.6, sf - 0.8);
     s.c.set(cx, cy, cz);
     // le plongeur fait s'écarter le banc
@@ -7503,27 +7582,31 @@ function jellyAnim(m, t, dt, lag) {
   return c;
 }
 
-// ── le trou de la murène : une faille entre deux gros blocs sous une dalle, adossée au rocher ;
-//    un boyau sombre s'enfonce derrière l'entrée, si bien que la murène sort d'un trou noir et non de la roche.
-//    Renvoie le plancher de l'entrée (la murène s'y pose).
-function murenDen(x, z, yaw, k, col) {
+// ── le trou de la murène : une faille étroite, juste à la taille de sa tête, dans un tas de blocs
+//    (deux joues, un linteau, une grosse masse derrière, un chapeau et deux blocs d'épaule).
+//    Un boyau noir, aux faces tournées vers l'intérieur, s'enfonce derrière l'entrée : la murène sort d'un trou
+//    noir et peut s'y retirer d'un bon demi-mètre. Renvoie le plancher de l'entrée (la murène s'y pose).
+//    gh : hauteur du sol ; out : où poser les pièces (put dans le jeu, un groupe dans la page assets).
+function murenDen(x, z, yaw, k, col, gh = terrainH, out = put) {
   const c = Math.cos(yaw), sn = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * sn, z - lx * sn + lz * c];
-  const g0 = Math.max(...[[0, 0], [-0.3, -0.3], [0.3, -0.3], [0, -0.7]].map(([a, b]) => { const [qx, qz] = W(a * k, b * k); return terrainH(qx, qz); }));
-  const block = (lx, ly, lz, sx, sy, sz, ry = 0, rx = 0, rz = 0) => { const [px, pz] = W(lx * k, lz * k); put(jitter(new THREE.IcosahedronGeometry(1, 1), 0.12, px * 3.1 + pz), mat4(px, g0 + ly * k, pz, rx, yaw + ry, rz, sx * k, sy * k, sz * k), tone(col, 0.1), { shadow: true, flat: true }); };
-  // joues de la faille, plantées dans le sol, et le fond
-  for (const sd of [-1, 1]) block(sd * 0.36, 0.12, -0.34, 0.2, 0.3, 0.5, sd * 0.12, 0, sd * 0.08);
-  block(0, 0.1, -0.98, 0.42, 0.34, 0.2);
-  // dalle en linteau, un peu penchée vers l'avant, puis une seconde par-dessus pour épaissir la masse
-  block(0, 0.42, -0.42, 0.56, 0.11, 0.6, R(-0.15, 0.15), 0.06);
-  block(R(-0.1, 0.1), 0.6, -0.62, 0.44, 0.16, 0.44, R(-0.4, 0.4), -0.05);
-  // le boyau : un tube ovale sombre qui part de l'entrée vers l'intérieur (on n'en voit que la gueule noire)
-  { const [px, pz] = W(0, -0.45 * k);
-    const tube = new THREE.CylinderGeometry(1, 1, 0.9, 10, 1, true).rotateX(Math.PI / 2).toNonIndexed();
-    put(tube, mat4(px, g0 + 0.16 * k, pz, 0, yaw, 0, 0.2 * k, 0.15 * k, k), C('#0b0907'), { shadow: false, flat: true });
-    const [bx, bz] = W(0, -0.88 * k);
-    put(new THREE.CircleGeometry(1, 10), mat4(bx, g0 + 0.16 * k, bz, 0, yaw, 0, 0.21 * k, 0.16 * k, 1), C('#070605'), { shadow: false, flat: true }); }
+  const g0 = Math.max(...[[0, 0], [-0.3, -0.3], [0.3, -0.3], [0, -0.7]].map(([a, b]) => { const [qx, qz] = W(a * k, b * k); return gh(qx, qz); }));
+  const block = (lx, ly, lz, sx, sy, sz, ry = 0, rx = 0, rz = 0, det = 1) => { const [px, pz] = W(lx * k, lz * k); out(jitter(new THREE.IcosahedronGeometry(1, det), 0.13, px * 3.1 + pz + ly), mat4(px, g0 + ly * k, pz, rx, yaw + ry, rz, sx * k, sy * k, sz * k), tone(col, 0.12), { shadow: true, flat: true }); };
+  // la grosse masse derrière (elle cache le corps quand la murène se retire), un chapeau et deux épaules
+  block(0, 0.26, -0.95, 0.62, 0.5, 0.6, R(-0.3, 0.3), 0, 0, 2);
+  block(R(-0.08, 0.08), 0.5, -0.5, 0.42, 0.24, 0.42, R(0, 3), 0.1);
+  for (const sd of [-1, 1]) block(sd * 0.62, 0.04, -0.5, 0.3, 0.26, 0.38, R(0, 3));
+  // les joues de la faille, un peu penchées l'une vers l'autre, et le linteau : l'ouverture fait ~15 cm sur 25
+  for (const sd of [-1, 1]) block(sd * 0.27, 0.11, -0.3, 0.2, 0.27, 0.33, sd * 0.1, 0, -sd * 0.1);
+  block(0, 0.37, -0.27, 0.4, 0.15, 0.34, R(-0.2, 0.2), 0.08);
+  // le boyau : faces tournées vers l'intérieur (échelle x négative), et un fond noir
+  { const [px, pz] = W(0, -0.56 * k);
+    out(new THREE.CylinderGeometry(1, 1, 1.1, 10, 1, true).rotateX(Math.PI / 2), mat4(px, g0 + 0.15 * k, pz, 0, yaw, 0, -0.09 * k, 0.09 * k, k), C('#0b0907'), { shadow: false, flat: true });
+    const [ax, az] = W(0, -0.07 * k);   // un collier noir à l'entrée : bouche les jours entre le boyau et les blocs
+    out(new THREE.RingGeometry(0.98, 2.6, 12, 1), mat4(ax, g0 + 0.15 * k, az, 0, yaw, 0, 0.09 * k, 0.09 * k, 1), C('#0b0907'), { shadow: false, flat: true });
+    const [bx, bz] = W(0, -1.1 * k);
+    out(new THREE.CircleGeometry(1, 10), mat4(bx, g0 + 0.15 * k, bz, 0, yaw, 0, 0.1 * k, 0.1 * k, 1), C('#070605'), { shadow: false, flat: true }); }
   // quelques galets roulés devant
-  for (let i = 0; i < 3; i++) { const a = yaw + R(-1, 1), d = R(0.3, 0.55) * k, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; put(jitter(new THREE.IcosahedronGeometry(R(0.05, 0.1), 0), 0.015, px), mat4(px, terrainH(px, pz) + 0.02, pz, R(0, 3), R(0, 3), 0, 1, 0.7, 1), tone(col, 0.15), { shadow: true, flat: true }); }
+  for (let i = 0; i < 3; i++) { const a = yaw + R(-1, 1), d = R(0.3, 0.55) * k, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; out(jitter(new THREE.IcosahedronGeometry(R(0.05, 0.1), 0), 0.015, px), mat4(px, gh(px, pz) + 0.02, pz, R(0, 3), R(0, 3), 0, 1, 0.7, 1), tone(col, 0.15), { shadow: true, flat: true }); }
   return g0 + 0.05 * k;
 }
 // ── mise en place
@@ -7538,7 +7621,7 @@ function buildBottomLife() {
     const a = R(0, TAU), d = R(0, T.o.s * 0.25), x = T.x + Math.cos(a) * d, z = T.z + Math.sin(a) * d, y = rockTopAt(T.geo, T.o, x, z);
     if (y == null || waterH(x, z) - y < 2) continue;
     const red = rnd() < 0.25, m = rascasseModel(red); scene.add(m.g);
-    const r = { m, T, x, y, z, yaw: R(0, TAU), hop: null, cool: 0, sp: rnd() * 9 };
+    const r = { m, T, x, y, z, red, yaw: R(0, TAU), hop: null, cool: 0, sp: rnd() * 9 };
     m.g.position.set(x, y, z); m.g.rotation.y = r.yaw; RASC.push(r);
   }
   // murènes dans une faille entre des blocs, au pied des rochers (loin des poulpes)
@@ -7656,6 +7739,16 @@ function updateBottomLife(dt, t, who) {
 // ════════════════════════════════════════════════════════════════════
 const BIGF = { on: false, turtles: [], mantas: [], dolphins: [], pod: null, whale: null, clowns: [], spray: null, songT: 6, clickT: 3 };
 const flatShape = (pts, rotX = -Math.PI / 2) => new THREE.ShapeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b)))).rotateX(rotX);
+// nageoire en volume : le contour (a, b) extrudé avec un bord arrondi, épaisseur th au centre ; taper(a, b) l'amincit
+// vers les pointes. thickFlat se pose à plat comme flatShape (épaisseur en y) ; thickYZ debout comme finYZ (épaisseur en x)
+function thickShape(pts, th, edge, taper) {
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), { depth: th * 0.4, bevelEnabled: true, bevelThickness: th * 0.3, bevelSize: edge, bevelSegments: 2, curveSegments: 1 });
+  geo.translate(0, 0, -th * 0.2);
+  if (taper) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) * taper(p.getX(i), p.getY(i))); }
+  return geo;
+}
+const thickFlat = (pts, th, edge, taper) => thickShape(pts, th, edge, taper).rotateX(-Math.PI / 2);
+const thickYZ = (pts, th, edge, taper) => thickShape(pts, th, edge, taper).rotateY(-Math.PI / 2);
 
 // ── tortue verte (Chelonia mydas) : carapace en écailles brunes rayonnées, plastron crème, tête à écailles claires
 function turtleModel() {
@@ -7729,60 +7822,93 @@ function mantaFlap(m, dt, sp) {
   for (let i = 0; i < P.count; i++) { const a = B[i * 4 + 3], s = Math.sin(m.ph - a * 1.1); P.setY(i, B[i * 4 + 1] + 0.34 * s * Math.pow(a / 2.1, 1.5) * 2.1 + 0.03 * Math.cos(m.ph * 2 - B[i * 4 + 2] * 2) * a); }
   P.needsUpdate = true;
 }
-// ── dauphin : corps fuselé gris, flanc clair, rostre, dorsale en faucille ; l'arrière (queue + caudale) bat
+// ── courbure continue des cétacés : un seul maillage, plié le long de sa colonne à chaque image (plus de pivot
+//    rigide entre le corps et la queue, donc plus de cassure visible au pédoncule). spec : une rampe [zCentre, demi-largeur]
+//    par articulation ; angles() rend les angles de chaque articulation (ceux des pivots vides tail / fluke).
+function cetBend(geo, mat, parent, spec, angles) {
+  const g = geo.clone(), mesh = crMesh(g, mat, parent, 0, 0, 0, true); mesh.frustumCulled = false;
+  const P = g.attributes.position, base = Float32Array.from(P.array), N = 40;
+  let zMin = 0; for (let i = 2; i < base.length; i += 3) zMin = Math.min(zMin, base[i]);
+  const z0 = Math.max(...spec.map(([c, h]) => c + h)), ds = (z0 - zMin) / N;
+  const cy = new Float32Array(N + 1), cz = new Float32Array(N + 1), ph = new Float32Array(N + 1), last = [NaN, NaN];
+  const ramp = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  mesh.onBeforeRender = () => {
+    const a = angles(); if (a[0] === last[0] && a[1] === last[1]) return; last[0] = a[0]; last[1] = a[1];
+    for (let i = 0; i <= N; i++) { const zr = z0 - i * ds; let p = 0; for (let j = 0; j < spec.length; j++) { const [c, h] = spec[j]; p += a[j] * ramp((c + h - zr) / (2 * h)); } ph[i] = p; }
+    cy[0] = 0; cz[0] = z0;
+    for (let i = 1; i <= N; i++) { const pm = (ph[i - 1] + ph[i]) / 2; cy[i] = cy[i - 1] + Math.sin(pm) * ds; cz[i] = cz[i - 1] - Math.cos(pm) * ds; }
+    const A = P.array;
+    for (let k = 0; k < base.length; k += 3) {
+      const y = base[k + 1], z = base[k + 2], sd = z0 - z;
+      if (sd <= 0) { A[k + 1] = y; A[k + 2] = z; continue; }
+      const f = sd / ds, i = Math.min(Math.floor(f), N - 1), u = f - i;
+      const sy = cy[i] + (cy[i + 1] - cy[i]) * u, sz = cz[i] + (cz[i + 1] - cz[i]) * u, q = ph[i] + (ph[i + 1] - ph[i]) * u;
+      A[k + 1] = sy + y * Math.cos(q); A[k + 2] = sz + y * Math.sin(q);
+    }
+    P.needsUpdate = true;
+  };
+  return mesh;
+}
+// ── dauphin : corps fuselé gris, flanc clair, rostre, dorsale en faucille ; la queue se plie (tail.rotation.x = angle)
 function dolphinModel() {
   const g = new THREE.Group(), body = crPiv(g), tail = crPiv(body, 0, 0, -0.35);
-  const front = crGeo('dfFront', () => {
-    const l = crLoft([{ z: -0.4, w: 0.15, ht: 0.18, hb: 0.17, y: 0 }, { z: -0.05, w: 0.21, ht: 0.24, hb: 0.22, y: 0.01 }, { z: 0.35, w: 0.21, ht: 0.23, hb: 0.2, y: 0.01 }, { z: 0.65, w: 0.15, ht: 0.17, hb: 0.13, y: 0.01 },
+  const geo = crGeo('dfBody', () => {
+    // un seul corps continu, de la pointe de la queue au rostre (z croissants)
+    const l = crLoft([{ z: -1.15, w: 0.025, h: 0.035, y: 0 }, { z: -1.05, w: 0.04, ht: 0.07, hb: 0.06, y: 0.0 }, { z: -0.7, w: 0.09, ht: 0.14, hb: 0.12, y: 0.01 },
+      { z: -0.4, w: 0.15, ht: 0.18, hb: 0.17, y: 0 }, { z: -0.05, w: 0.21, ht: 0.24, hb: 0.22, y: 0.01 }, { z: 0.35, w: 0.21, ht: 0.23, hb: 0.2, y: 0.01 }, { z: 0.65, w: 0.15, ht: 0.17, hb: 0.13, y: 0.01 },
       { z: 0.82, w: 0.1, ht: 0.12, hb: 0.08, y: 0.0 }, { z: 0.92, w: 0.05, ht: 0.035, hb: 0.04, y: -0.04 }, { z: 1.08, w: 0.025, h: 0.018, y: -0.05 }], 10, '#4a5560', '#d4dadc');
-    crShade(l, (x, y, z, k) => { if (y > -0.02 && y < 0.1 && Math.abs(x) > 0.12) k.lerp(crC('#8a96a0'), 0.5); });
-    const dor = crPart(finYZ([[-0.15, 0.18], [0.05, 0.46], [0.1, 0.44], [0.2, 0.22]]), '#3e4852');
+    crShade(l, (x, y, z, k) => { if (y > -0.02 && y < 0.1 && Math.abs(x) > 0.12 && z > -0.3) k.lerp(crC('#8a96a0'), 0.5); });
+    const dor = crPart(thickYZ([[-0.15, 0.18], [0.05, 0.46], [0.1, 0.44], [0.2, 0.22]], 0.045, 0.006, (z, y) => 1 - 0.6 * smooth(0.2, 0.46, y)), '#3e4852');
     const parts = [l, dor];
-    for (const s of [-1, 1]) { parts.push(crPart(crEll(0.016, 0.016, 0.016, 1), '#0a0a0a', s * 0.11, 0.03, 0.76)); parts.push(crPart(flatShape([[0, 0.05], [0.25, -0.05], [0.28, -0.1], [0, -0.04]]).scale(s, 1, 1), '#46505a', s * 0.17, -0.12, 0.42, 0, 0, -s * 0.45)); }
+    for (const s of [-1, 1]) { parts.push(crPart(crEll(0.016, 0.016, 0.016, 1), '#0a0a0a', s * 0.11, 0.03, 0.76)); parts.push(crPart(thickFlat([[0, 0.05], [0.25, -0.05], [0.28, -0.1], [0, -0.04]].map(([a, b]) => [a * s, b]), 0.035, 0.005, a => 1 - 0.6 * Math.abs(a) / 0.28), '#46505a', s * 0.17, -0.12, 0.42, 0, 0, -s * 0.45)); }
     return crMerge(parts);
   });
-  crMesh(front, CRM.solid, body, 0, 0, 0, true);
-  const back = crGeo('dfBack', () => {
-    const l = crLoft([{ z: 0, w: 0.15, ht: 0.18, hb: 0.17, y: 0 }, { z: -0.35, w: 0.09, ht: 0.14, hb: 0.12, y: 0.01 }, { z: -0.7, w: 0.04, ht: 0.07, hb: 0.06, y: 0.0 }, { z: -0.8, w: 0.025, h: 0.035, y: 0 }], 8, '#4a5560', '#c8d0d4');
-    const fl = crPart(flatShape([[0, -0.72], [0.32, -0.95], [0.26, -0.82], [0.0, -0.78], [-0.26, -0.82], [-0.32, -0.95]]), '#3e4852');
-    return crMerge([l, fl]);
+  const fg = crGeo('dfFluke', () => {
+    // caudale : contour simple (x, z) au bout de la queue ; flatShape inverse le second axe
+    const fp = [[0, -0.73], [0.2, -0.82], [0.34, -0.96], [0.24, -0.95], [0.1, -0.9], [0, -0.86], [-0.1, -0.9], [-0.24, -0.95], [-0.34, -0.96], [-0.2, -0.82]];
+    const geo = crPart(thickFlat(fp.map(([x, z]) => [x, 0.35 - z]), 0.045, 0.006, a => 1 - 0.65 * Math.min(1, Math.abs(a) / 0.34)), '#3e4852');
+    return crShade(geo, (x, y, z, k) => { if (y < 0) k.lerp(crC('#9aa6ae'), 0.45); });   // dessous plus clair
   });
-  crMesh(back, CRM.thin, tail, 0, 0, 0, true);
+  const spec = [[-0.4, 0.3], [-1.0, 0.15]], ang = () => [tail.rotation.x, tail.rotation.x * 0.6];
+  cetBend(geo, CRM.solid, body, spec, ang); cetBend(fg, CRM.solid, body, spec, ang);
   return { g, body, tail };
 }
 // ── baleine à bosse (Megaptera) : longue silhouette sombre, tête plate semée de tubercules, très longues
-//    pectorales blanches, petite dorsale sur une bosse, caudale large au bord dentelé et dessous tacheté de blanc
+//    pectorales blanches, petite dorsale sur une bosse, caudale large au bord dentelé et dessous tacheté de blanc.
+//    tail / fluke sont des pivots vides : leurs rotation.x donnent la courbure du corps (cetBend)
 function whaleModel() {
   const g = new THREE.Group(), body = crPiv(g), tail = crPiv(body, 0, 0, -2.2), fluke = crPiv(tail, 0, 0, -3.6);
-  const front = crGeo('whFront', () => {
-    const l = crLoft([{ z: -2.3, w: 1.0, ht: 1.15, hb: 1.05, y: 0 }, { z: -0.5, w: 1.3, ht: 1.35, hb: 1.35, y: 0 }, { z: 1.5, w: 1.35, ht: 1.3, hb: 1.4, y: -0.05 }, { z: 3.2, w: 1.15, ht: 0.95, hb: 1.25, y: -0.15 },
+  const geo = crGeo('whBody', () => {
+    const l = crLoft([{ z: -5.9, w: 0.18, ht: 0.25, hb: 0.2, y: 0.1 }, { z: -5.2, w: 0.35, ht: 0.55, hb: 0.35, y: 0.1 }, { z: -4.0, w: 0.7, ht: 0.9, hb: 0.75, y: 0.05 }, { z: -2.3, w: 1.0, ht: 1.15, hb: 1.05, y: 0 },
+      { z: -0.5, w: 1.3, ht: 1.35, hb: 1.35, y: 0 }, { z: 1.5, w: 1.35, ht: 1.3, hb: 1.4, y: -0.05 }, { z: 3.2, w: 1.15, ht: 0.95, hb: 1.25, y: -0.15 },
       { z: 4.6, w: 0.85, ht: 0.55, hb: 0.85, y: -0.3 }, { z: 5.6, w: 0.5, ht: 0.25, hb: 0.5, y: -0.45 }, { z: 6.1, w: 0.18, ht: 0.1, hb: 0.2, y: -0.5 }], 14, '#22262c', '#d8dcdc');
     crShade(l, (x, y, z, k) => { if (y < -0.4 && z > 1) k.multiplyScalar(0.75 + 0.3 * Math.abs(Math.sin(x * 9))); if (y > 0 && noise(x * 2, z * 2) > 0.45) k.lerp(crC('#4a5058'), 0.4); });
     const parts = [l];
     for (let i = 0; i < 22; i++) { const z = 4.3 + (i % 6) * 0.3, x = ((i % 2) ? 1 : -1) * (0.15 + Math.floor(i / 6) * 0.14); parts.push(crPart(crEll(0.08, 0.06, 0.08, 0), '#2a2e34', x, 0.05 + 0.55 * (1 - (z - 4.3) / 1.6) - 0.2, z)); }   // tubercules
-    parts.push(crPart(finYZ([[-1.9, 1.0], [-1.6, 1.45], [-1.3, 1.5], [-1.0, 1.25]]), '#22262c'));   // dorsale sur la bosse
+    parts.push(crPart(thickYZ([[-1.9, 1.0], [-1.6, 1.45], [-1.3, 1.5], [-1.0, 1.25]], 0.22, 0.03, (z, y) => 1 - 0.6 * smooth(1.1, 1.5, y)), '#22262c'));   // dorsale sur la bosse
     for (const s of [-1, 1]) parts.push(crPart(crEll(0.07, 0.07, 0.07, 1), '#0a0a0a', s * 0.95, -0.2, 4.0));
     return crMerge(parts);
   });
-  crMesh(front, CRM.solid, body, 0, 0, 0, true);
-  const back = crGeo('whBack', () => crMerge([crLoft([{ z: 0, w: 1.0, ht: 1.15, hb: 1.05, y: 0 }, { z: -1.8, w: 0.7, ht: 0.9, hb: 0.75, y: 0.05 }, { z: -3.0, w: 0.35, ht: 0.55, hb: 0.35, y: 0.1 }, { z: -3.7, w: 0.18, ht: 0.25, hb: 0.2, y: 0.1 }], 10, '#22262c', '#9aa0a4')]));
-  crMesh(back, CRM.solid, tail, 0, 0, 0, true);
   const fg = crGeo('whFluke', () => {
-    const pts = [[0, 0.2]]; for (let i = 0; i <= 10; i++) { const f = i / 10, x = f * 2.1; pts.push([x, -0.35 - f * f * 0.9 - (i % 2) * 0.1]); }
-    pts.push([2.15, -1.2], [1.5, -0.4], [0.6, 0.1]);
-    const half = pts.map(([x, z]) => [x, z]), all = [...half, ...half.slice().reverse().map(([x, z]) => [-x, z])];
-    const geo = flatShape(all.map(([x, z]) => [x, -z])).toNonIndexed(); colorize(geo, crC('#22262c'));
-    return crShade(geo, (x, y, z, k) => { if (noise(x * 2.5, z * 2.5) > 0.15) k.lerp(crC('#e8ecec'), 0.75); });
+    // contour simple (sans croisement) : bord de fuite depuis l'encoche, pointe, bord d'attaque, pédoncule, puis le côté gauche en miroir
+    const half = []; for (let i = 0; i <= 10; i++) { const f = i / 10, x = f * 2.1; half.push([x, -0.35 - f * f * 0.9 - (i % 2) * 0.1]); }
+    half.push([2.15, -1.2], [1.5, -0.4], [0.6, 0.1]);
+    const all = [...half, [0, 0.2], ...half.slice(1).reverse().map(([x, z]) => [-x, z])];
+    const geo = thickFlat(all.map(([x, z]) => [x, -z]), 0.26, 0.03, a => 1 - 0.7 * Math.min(1, Math.abs(a) / 2.15)); colorize(geo, crC('#22262c'));
+    // dessus sombre ; dessous blanc tacheté de noir (le « motif » qui sert à reconnaître chaque baleine)
+    crShade(geo, (x, y, z, k) => { if (y < -0.01) { k.set('#d8dcdc'); if (noise(x * 2.5 + 7, z * 2.5) > 0.25) k.lerp(crC('#2a2e34'), 0.8); } });
+    return geo.translate(0, 0.1, -5.8);
   });
-  crMesh(fg, CRM.thin, fluke, 0, 0.1, 0, true);
+  const spec = [[-2.6, 1.6], [-5.8, 0.6]], ang = () => [tail.rotation.x, fluke.rotation.x];
+  cetBend(geo, CRM.solid, body, spec, ang); cetBend(fg, CRM.solid, body, spec, ang);
   const pec = crGeo('whPec', () => {
     const pts = [[0, 0.25]]; for (let i = 0; i <= 8; i++) { const f = i / 8; pts.push([f * 3.9, 0.25 - f * 0.1 + (i % 2) * 0.08]); }
     pts.push([3.9, -0.05], [2, -0.3], [0, -0.35]);
-    const geo = flatShape(pts).toNonIndexed(); colorize(geo, crC('#e4e8e8'));
+    const geo = thickFlat(pts, 0.2, 0.03, a => 1 - 0.65 * Math.min(1, a / 3.9)); colorize(geo, crC('#e4e8e8'));
     return crShade(geo, (x, y, z, k) => { if (noise(x * 3, z * 3) > 0.3) k.lerp(crC('#2a2e34'), 0.6); });
   });
   const pl = crPiv(body, -1.2, -0.7, 2.6), pr = crPiv(body, 1.2, -0.7, 2.6);
-  crMesh(pec, CRM.thin, pr).rotation.y = -0.5; const ml = crMesh(pec, CRM.thin, pl); ml.scale.x = -1; ml.rotation.y = 0.5;
+  crMesh(pec, CRM.solid, pr).rotation.y = -0.5; const ml = crMesh(pec, CRM.solid, pl); ml.scale.x = -1; ml.rotation.y = 0.5;
   return { g, body, tail, fluke, pl, pr };
 }
 // ── poisson-clown : orange vif, trois bandes blanches liserées de noir
@@ -7917,8 +8043,9 @@ function updateMantas(dt, t) {
   }
 }
 // ── dauphins
-function updateDolphins(dt, t, who) {
-  const Pd = BIGF.pod, R1 = R0T() + 140, bx = BOAT.x, bz = BOAT.z, fw = bFwd();
+// (aussi utilisé pour les grands dauphins de Méditerranée, 07f : autre banc, autre centre)
+function updateDolphins(dt, t, who, Pd = BIGF.pod, list = BIGF.dolphins, cx = TROP.x, cz = TROP.z, R1 = R0T() + 140) {
+  const bx = BOAT.x, bz = BOAT.z, fw = bFwd();
   const boatNear = P.mode === 'boat' && Math.abs(BOAT.speed) > 1.3 && Math.hypot(bx - Pd.x, bz - Pd.z) < 220;
   const diverNear = who && P.mode === 'dive' && Math.hypot(who.x - Pd.x, who.z - Pd.z) < 140;
   Pd.mode = boatNear ? 'etrave' : diverNear ? 'curieux' : (Pd.mode === 'etrave' && (Pd.t -= dt) > 0) ? 'etrave' : 'tour';
@@ -7926,12 +8053,12 @@ function updateDolphins(dt, t, who) {
   let tx, tz;
   if (Pd.mode === 'etrave') { tx = bx + fw.x * 6; tz = bz + fw.z * 6; }
   else if (Pd.mode === 'curieux') { const a = t * 0.25; tx = who.x + Math.cos(a) * 7; tz = who.z + Math.sin(a) * 7; }
-  else { Pd.a += dt * Pd.sp / R1; tx = TROP.x + Math.cos(Pd.a) * R1; tz = TROP.z + Math.sin(Pd.a) * R1; }
+  else { Pd.a += dt * Pd.sp / R1; tx = cx + Math.cos(Pd.a) * R1; tz = cz + Math.sin(Pd.a) * R1; }
   if (!Pd.init) { Pd.x = tx; Pd.z = tz; Pd.init = true; }
   const dx = tx - Pd.x, dz = tz - Pd.z, dd = Math.hypot(dx, dz), spd = Pd.mode === 'etrave' ? Math.max(3, Math.abs(BOAT.speed) + dd * 0.5) : Pd.mode === 'curieux' ? 2.2 : 3.2;
   if (dd > 0.01) { const k = Math.min(dd, spd * dt); Pd.x += dx / dd * k; Pd.z += dz / dd * k; Pd.yaw = Math.atan2(dx, dz); }
   const vis = Math.hypot(Pd.x - camTarget.x, Pd.z - camTarget.z) < 300;
-  for (const D of BIGF.dolphins) {
+  for (const D of list) {
     D.m.g.visible = vis; if (!vis) continue;
     const ca = Math.cos(Pd.yaw), sa = Math.sin(Pd.yaw), sc = Pd.mode === 'etrave' ? 0.45 : 1;
     const ox = (D.off.x * ca + D.off.z * sa) * sc, oz = (-D.off.x * sa + D.off.z * ca) * sc;
@@ -7958,15 +8085,16 @@ function updateDolphins(dt, t, who) {
 }
 const lerpAng = (a, b, k) => a + angDiff(b, a) * Math.min(1, k);
 // ── baleine à bosse
-function updateWhale(dt, t) {
-  const W = BIGF.whale; if (!W) return;
-  const R1 = R0T() + 380; W.a += dt * 1.4 / R1;
-  W.x = TROP.x + Math.cos(W.a) * R1; W.z = TROP.z + Math.sin(W.a) * R1;
+// (aussi le rorqual commun de Méditerranée, 07f : W.breachP plus faible, W.song faux)
+function updateWhale(dt, t, W = BIGF.whale, cx = TROP.x, cz = TROP.z, R1 = R0T() + 380) {
+  if (!W) return;
+  W.a += dt * (W.sp || 1.4) / R1;
+  W.x = cx + Math.cos(W.a) * R1; W.z = cz + Math.sin(W.a) * R1;
   W.yaw = Math.atan2(-Math.sin(W.a), Math.cos(W.a));
   const sf = waterH(W.x, W.z), m = W.m; W.t -= dt;
   let ty = W.y, tp = 0, tail = 0;
   if (W.st === 'deep') { ty = -28; if (W.t < 0) { W.st = 'rise'; W.t = 14; } }
-  else if (W.st === 'rise') { ty = sf - 1.6; tp = 0.15; if (W.t < 0) { W.st = rnd() < 0.3 ? 'breach' : 'surface'; W.t = W.st === 'breach' ? 6 : 9; W.breaths = RI(3, 5); W.y0 = W.y; } }
+  else if (W.st === 'rise') { ty = sf - 1.6; tp = 0.15; if (W.t < 0) { W.st = rnd() < (W.breachP ?? 0.3) ? 'breach' : 'surface'; W.t = W.st === 'breach' ? 6 : 9; W.breaths = RI(3, 5); W.y0 = W.y; } }
   else if (W.st === 'surface') {
     const k = (W.t % 9) / 9; ty = sf - 1.15 + Math.sin(k * Math.PI) * 0.75; tp = Math.cos(k * Math.PI) * 0.06;
     if (k > 0.45 && !W.blown) { W.blown = true; const h = m.body.localToWorld(V(0, 1.2, 3.6)); sprayEmit(h.x, sf + 0.2, h.z, 40, 0.5, 7.5, 2.6, 1.3, 0.25); const d = Math.hypot(camera.position.x - W.x, camera.position.z - W.z); if (d < 500) audio.blow(smooth(500, 30, d)); }
@@ -7991,7 +8119,7 @@ function updateWhale(dt, t) {
   m.tail.rotation.x = Math.sin(t * 0.7) * 0.12 * (1 - W.tailK) - W.tailK * 0.6; m.fluke.rotation.x = Math.sin(t * 0.7 - 0.6) * 0.18 * (1 - W.tailK) - W.tailK * 0.9;
   m.pl.rotation.z = -0.25 + Math.sin(t * 0.3) * 0.15; m.pr.rotation.z = 0.25 - Math.sin(t * 0.3) * 0.15;
   // le chant, sous l'eau, quand elle n'est pas trop loin
-  if (U.wfUnder.value > 0.5 && (BIGF.songT -= dt) < 0) { BIGF.songT = R(7, 18); const d = Math.hypot(camera.position.x - W.x, camera.position.z - W.z); if (d < 1400) audio.whale(smooth(1400, 100, d)); }
+  if (W.song !== false && U.wfUnder.value > 0.5 && (BIGF.songT -= dt) < 0) { BIGF.songT = R(7, 18); const d = Math.hypot(camera.position.x - W.x, camera.position.z - W.z); if (d < 1400) audio.whale(smooth(1400, 100, d)); }
 }
 // ── poissons-clowns : chacun garde son anémone, tourne au-dessus des tentacules et s'y cache quand on approche
 function updateClowns(dt, t, who) {
@@ -8013,6 +8141,7 @@ function updateClowns(dt, t, who) {
 }
 function updateBigFauna(dt, t, who) {
   dt = Math.min(dt, 0.05);
+  if (TROPA.near) hideCetaces(); else updateCetaces(dt, t, who);   // dauphins et rorqual de Méditerranée (07f)
   if (!BIGF.on) { if (TROPA.near) buildBigFauna(); else return; }
   const active = TROPA.near;
   for (const T of BIGF.turtles) if (!active) { T.on = false; T.m.g.visible = false; }
@@ -8020,6 +8149,61 @@ function updateBigFauna(dt, t, who) {
   updateTurtles(dt, t, who); updateMantas(dt, t); updateDolphins(dt, t, who); updateWhale(dt, t); updateClowns(dt, t, who); updateSpray(dt);
   // clics et sifflements des dauphins, sous l'eau
   if (U.wfUnder.value > 0.5 && (BIGF.clickT -= dt) < 0) { BIGF.clickT = R(2, 6); const d = Math.hypot(camera.position.x - BIGF.pod.x, camera.position.z - BIGF.pod.z); if (d < 150) audio.dolphin(smooth(150, 10, d)); }
+}
+
+// ──── 07f-cetaces.js
+// ════════════════════════════════════════════════════════════════════
+//  Cétacés de Méditerranée, partout sauf près de l'île Émeraude (qui a déjà sa faune) :
+//  • un banc de grands dauphins (Tursiops) : il tourne au large en sautant, vient jouer à l'étrave quand le
+//    voilier file, et tourne autour du plongeur qui descend près de lui ;
+//  • un rorqual commun (Balaenoptera physalus) : long et fin, gris ardoise, petite dorsale en faucille,
+//    pectorales courtes. Longues apnées, trois à cinq souffles hauts et droits, dos qui roule, et rarement
+//    un saut. Il ne chante pas (ses appels sont trop graves pour l'oreille).
+//  Les deux suivent le joueur de loin : quand on s'éloigne, leur coin de mer se réinstalle plus loin, en eau
+//  profonde. Comportements partagés avec 07e (updateDolphins, updateWhale).
+// ════════════════════════════════════════════════════════════════════
+const CET = { built: false, pod: null, dolphins: [], whale: null, pc: null, wc: null, clickT: 4, findT: 0 };
+const POD_R = 45, FIN_R = 130;
+function buildCetaces() {
+  CET.built = true; if (!BIGF.spray) buildSpray();
+  CET.pod = { a: R(0, TAU), x: 0, z: 0, yaw: 0, sp: 3.2, mode: 'tour', t: 0 };
+  for (let i = 0; i < 7; i++) {
+    const m = dolphinModel(); m.g.scale.setScalar(R(1.1, 1.3)); m.g.visible = false; scene.add(m.g);   // le grand dauphin est plus massif
+    CET.dolphins.push({ m, off: V(R(-6, 6), 0, R(-7, 7)), ph: R(0, 10), per: R(4, 7.5), x: 0, y: -1, z: 0, yaw: 0, pitch: 0, roll: 0, leap: null, spin: 0 });
+  }
+  // rorqual : le modèle de la baleine, allongé et affiné, pectorales courtes ; ~1,5× plus long que la baleine à bosse
+  const m = whaleModel(); m.g.scale.set(0.85, 0.8, 1.55); m.pl.scale.set(0.28, 1, 0.5); m.pr.scale.set(0.28, 1, 0.5); m.g.visible = false; scene.add(m.g);
+  CET.whale = { m, a: R(0, TAU), st: 'deep', t: R(15, 40), y: -25, pitch: 0, roll: 0, yaw: 0, breaths: 0, x: 0, z: 0, blowT: 0, tailK: 0, sp: 2.2, breachP: 0.06, song: false };
+}
+// un coin de mer assez profond tout autour (le cercle que suivent les bêtes ne doit pas toucher le fond)
+function cetSpot(rMin, rMax, depth, ring) {
+  for (let k = 0; k < 24; k++) {
+    const a = R(0, TAU), r = R(rMin, rMax), x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
+    if (terrainH(x, z) > depth) continue;
+    if (typeof TROP !== 'undefined' && Math.hypot(x - TROP.x, z - TROP.z) < TROP.Aw * TROP.Rr + 700) continue;
+    let ok = true; for (let i = 0; i < 10 && ok; i++) { const b = i / 10 * TAU; if (terrainH(x + Math.cos(b) * ring, z + Math.sin(b) * ring) > depth * 0.6) ok = false; }
+    if (ok) return { x, z };
+  }
+  return null;
+}
+function hideCetaces() {
+  if (!CET.built) return;
+  for (const D of CET.dolphins) D.m.g.visible = false; CET.whale.m.g.visible = false;
+}
+function updateCetaces(dt, t, who) {
+  if (!CET.built) buildCetaces();
+  // réinstallation quand on s'est éloigné (une recherche à la fois, pas à chaque image)
+  if ((CET.findT -= dt) <= 0) {
+    CET.findT = 1.5;
+    if (!CET.pc || Math.hypot(P.x - CET.pc.x, P.z - CET.pc.z) > 380) { const s = cetSpot(110, 240, -9, POD_R + 12); if (s || !CET.pc) { CET.pc = s; CET.pod.init = false; } }
+    else if (!CET.wc || Math.hypot(P.x - CET.wc.x, P.z - CET.wc.z) > 900) { const s = cetSpot(260, 480, -28, FIN_R + 30); if (s || !CET.wc) CET.wc = s; }
+  }
+  if (CET.pc) {
+    updateDolphins(dt, t, who, CET.pod, CET.dolphins, CET.pc.x, CET.pc.z, POD_R);
+    if (U.wfUnder.value > 0.5 && (CET.clickT -= dt) < 0) { CET.clickT = R(2, 6); const d = Math.hypot(camera.position.x - CET.pod.x, camera.position.z - CET.pod.z); if (d < 150) audio.dolphin(smooth(150, 10, d)); }
+  } else for (const D of CET.dolphins) D.m.g.visible = false;
+  if (CET.wc) updateWhale(dt, t, CET.whale, CET.wc.x, CET.wc.z, FIN_R); else CET.whale.m.g.visible = false;
+  updateSpray(dt);
 }
 
 // ──── 08-personnage.js
@@ -8297,6 +8481,7 @@ function hullGeo(L = 5.5, B = 2, D = 0.95, col = '#f4f1ea', stripe = '#2f5f9a', 
   g.computeVertexNormals(); return g;
 }
 const BOAT = { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, rot: 0, heel: 0, heelV: 0, pitch: 0, roll: 0, y: 0, vy: 0, sheet: 0.55, rudder: 0, boom: 0.3, luff: 0, anchored: true, moored: true, speed: 0 };
+const RODE_N = 40, _rM = new THREE.Matrix4(), _rQ = new THREE.Quaternion(), _rA = V(), _rB = V(), _rD = V(), _rS = V(), _rUp = V(0, 1, 0);
 let boatG = null, sailMesh = null, boomG = null, tillerG = null, flagG = null;
 // voile : laizes cousues, lattes, bande de renfort, deux bandes de couleur près de la bordure, un emblème (soleil sur la vague)
 const sailTex = canvasTex(256, 512, (g, w, h) => {
@@ -8360,7 +8545,12 @@ function buildBoat() {
   { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.8, 3), lam({ color: 0x3a3d42 }, { caus: false })); v.position.set(0, -0.3, 0.28); v.rotation.x = 0.85; boomG.add(v); }   // hale-bas
   flagG = new THREE.Group(); flagG.position.set(0, D.deck + 4.95, D.mastZ); boatG.add(flagG);
   add(new THREE.PlaneGeometry(0.3, 0.07).translate(0.15, 0, 0), 0xd23a2c, 0, 0, 0, flagG).material.side = THREE.DoubleSide;
-  BOAT.chain = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1, 4).translate(0, -0.5, 0), lam({ color: 0x55504a })); scene.add(BOAT.chain);
+  // mouillage : ancre posée au fond (la même ancre à jas que celle de la passe, en petit) et son câblot :
+  // un bout qui descend de l'étrave en courbe jusqu'au fond, puis quelques mètres de chaîne couchés vers l'ancre
+  BOAT.chain = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 5).translate(0, 0.5, 0), lam({ color: 0x4a4640 }), RODE_N);
+  BOAT.chain.frustumCulled = false; BOAT.chain.castShadow = true; scene.add(BOAT.chain);
+  BOAT.anchorG = new THREE.Group(); { const an = makeAnchor(); an.scale.setScalar(0.4); an.rotation.x = -Math.PI / 2 + 0.12; BOAT.anchorG.add(an); }
+  BOAT.anchorG.visible = false; scene.add(BOAT.anchorG);
   // amarré le long du ponton, près du bout, l'étrave vers le large
   const j = SITE.jetty, px = -j.dir.z, pz = j.dir.x, off = 1.25 + D.B / 2 + 0.12;
   let side = 1; const tx = j.b.x - j.dir.x * 3.5, tz = j.b.z - j.dir.z * 3.5;
@@ -8480,8 +8670,34 @@ function updateBoatPose(dt, t) {
   const W = windVec(), ax = W.x - BOAT.vx, az = W.z - BOAT.vz, la = Math.atan2(-az, ax) - BOAT.yaw;
   flagG.rotation.y = la + Math.sin(t * 9) * 0.1;
   // chaîne d'ancre
-  const ch = BOAT.chain; ch.visible = BOAT.anchored && !BOAT.moored;
-  if (ch.visible) { const bow = boatLocal(0, DINGHY.deck, -DINGHY.L / 2), bot = V(BOAT.anchorX, terrainH(BOAT.anchorX, BOAT.anchorZ), BOAT.anchorZ); ch.position.copy(bow); ch.scale.set(1, bow.distanceTo(bot), 1); ch.lookAt(bot); ch.rotateX(-Math.PI / 2); }
+  updateRode();
+}
+// ── ancre au fond et câblot
+function updateRode() {
+  const ch = BOAT.chain, ag = BOAT.anchorG, on = BOAT.anchored && !BOAT.moored;
+  ch.visible = ag.visible = on; if (!on) { BOAT.anchorYaw = null; return; }
+  const ax = BOAT.anchorX, az = BOAT.anchorZ, gy = terrainH(ax, az);
+  // l'ancre se pose verge vers le bateau (cap retenu au mouillage), un peu enfoncée côté pattes
+  if (BOAT.anchorYaw == null) BOAT.anchorYaw = Math.atan2(-(BOAT.x - ax), -(BOAT.z - az));
+  const ya = BOAT.anchorYaw, fx = -Math.sin(ya), fz = -Math.cos(ya);
+  ag.position.set(ax, gy + 0.07, az); ag.rotation.set(0, ya, 0);
+  const ring = V(ax + fx * 0.45, gy + 0.13, az + fz * 0.45);
+  const bow = boatLocal(0, DINGHY.deck, -DINGHY.L / 2);
+  // forme : la chaîne repose sur le fond depuis l'organeau jusqu'au point de contact, puis le bout remonte en
+  // parabole tangente au fond jusqu'à l'étrave (plus le bateau tire, plus la partie couchée raccourcit)
+  const hx = bow.x - ring.x, hz = bow.z - ring.z, h = Math.hypot(hx, hz) || 1e-3, dep = Math.max(0.2, bow.y - ring.y);
+  const lie = clamp(h - dep * 1.1, 0, h * 0.7), tx = ring.x + hx / h * lie, tz = ring.z + hz / h * lie;
+  const pts = [];
+  const nLie = lie > 0.3 ? 12 : 0, nUp = RODE_N + 1 - nLie;
+  for (let i = 0; i < nLie; i++) { const u = i / nLie, x = ring.x + (tx - ring.x) * u, z = ring.z + (tz - ring.z) * u; pts.push(V(x, Math.max(terrainH(x, z), ring.y - 0.1) + 0.04, z)); }
+  for (let i = 0; i < nUp; i++) { const u = i / (nUp - 1), x = tx + (bow.x - tx) * u, z = tz + (bow.z - tz) * u, y0 = nLie ? terrainH(tx, tz) + 0.04 : ring.y;
+    pts.push(V(x, Math.max(y0 + (bow.y - y0) * u * u, terrainH(x, z) + 0.04), z)); }
+  for (let i = 0; i < RODE_N; i++) {
+    _rA.copy(pts[i]); _rB.copy(pts[i + 1]); _rD.subVectors(_rB, _rA); const L = _rD.length() || 1e-4;
+    const chain = i < nLie, r = chain ? 0.022 : 0.012;   // chaîne plus épaisse que le bout
+    _rQ.setFromUnitVectors(_rUp, _rD.divideScalar(L)); _rS.set(r, L, r * (chain ? 0.6 : 1)); _rM.compose(_rA, _rQ, _rS); ch.setMatrixAt(i, _rM);
+  }
+  ch.instanceMatrix.needsUpdate = true;
 }
 // la voile se creuse sous le vent (creux ∝ incidence), faseye quand elle prend le vent par le guindant
 function shapeSail(mesh, boom, luff, t, depth) {
@@ -10472,24 +10688,20 @@ function setupAdmin() {
   for (const [n, s] of places) { if (!s) continue; const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', () => go(s.x, s.z)); $('tpBtns').appendChild(b); }
   { const b = document.createElement('button'); b.textContent = 'Bateau'; b.addEventListener('click', () => { if (P.mode !== 'boat') { teleport(BOAT.x, BOAT.z); placeCamera(0, true); } }); $('tpBtns').appendChild(b); }
   for (const [n, s] of [['Île Émeraude', TROP_PLACES.plage], ['Cascade', TROP_PLACES.cascade], ['Grotte (cascade)', TROP_PLACES.grotte], ['Campement', TROP_PLACES.campement], ['Passe', TROP_PLACES.passe], ['Motu', TROP_PLACES.motu]]) { const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', () => go(s.x, s.z, s.look)); $('tpBtns').appendChild(b); }
-  // secrets de l'île Émeraude : téléportation (sous l'eau : on arrive en apnée, juste au-dessus), ✦ quand trouvé, et « Oublier »
-  { const names = { cairn: 'Cairn', glyph: 'Pierre gravée', bottle: 'Bouteille', figure: 'Figure de proue', clam: 'Bénitier', ring: 'Cercle', bell: 'Cloche', anchor: 'Ancre' }, btns = {};
-    const label = () => { for (const id in btns) btns[id].textContent = (SECRETS.found.has(id) ? '✦ ' : '') + names[id]; };
+  // secrets de l'île Émeraude : téléportation (sous l'eau : on arrive en apnée, juste au-dessus)
+  { const names = { cairn: 'Cairn', glyph: 'Pierre gravée', bottle: 'Bouteille', figure: 'Figure de proue', clam: 'Bénitier', ring: 'Cercle', bell: 'Cloche', anchor: 'Ancre' };
     for (const id in names) {
-      const b = btns[id] = document.createElement('button');
+      const b = document.createElement('button'); b.textContent = names[id];
       b.addEventListener('click', () => {
         if (!SECRETS.built) buildSecrets();
         const s = SECRETS.list.find(q => q.id === id), wet = SECRET_R[id][1] === 'dive' || SECRET_R[id][1] === 'water';
         if (DBG.free) setFreeCam(false);
         if (wet) { teleport(s.x + 3, s.z); if (P.mode === 'swim') { startDive(); P.y = Math.min(waterH(P.x, P.z) - 1, s.y + 2.5); } }
         else teleport(s.x + 2.5, s.z);
-        camYaw = camYawT = Math.atan2(P.x - s.x, P.z - s.z); placeCamera(0, true); setTimeout(label, 1500);
+        camYaw = camYawT = Math.atan2(P.x - s.x, P.z - s.z); placeCamera(0, true);
       });
       $('secBtns').appendChild(b);
-    }
-    const f = document.createElement('button'); f.textContent = 'Oublier'; f.title = 'Remet les secrets à zéro (non trouvés)';
-    f.addEventListener('click', () => { SECRETS.found.clear(); try { localStorage.removeItem('escale.secrets'); } catch (e) {} label(); }); $('secBtns').appendChild(f);
-    label(); }
+    } }
   // fonds de Calanquière : on arrive en apnée devant l'entrée, tourné vers le lieu
   for (const s of SEA_PLACES()) {
     const b = document.createElement('button'); b.textContent = s.name[0].toUpperCase() + s.name.slice(1).replace('le petit ', 'petit ');
@@ -10566,6 +10778,8 @@ const NOTE_TXT = { accident: ['accident de décompression', 'bad'], deco: ['pali
 function renderLog() {
   const box = $('logList'), sc = logTab === 'scuba', L = LOG.filter(e => (e.kind === 'scuba') === sc);
   for (const b of document.querySelectorAll('#logTabs button')) b.classList.toggle('on', b.dataset.t === logTab);
+  $('logClear').textContent = logTab === 'decouv' ? 'Oublier les découvertes' : 'Effacer le carnet';
+  if (logTab === 'decouv') return renderDiscoveries(box);   // 13d
   if (!L.length) { box.innerHTML = sc ? '<p class="empty">Pas encore de plongée bouteille. Au mouillage, B pour s’équiper, puis Entrée pour la bascule arrière.</p>' : '<p class="empty">Pas encore de plongée. Nage, puis Espace pour faire un canard.</p>'; $('logSum').textContent = ''; return; }
   const best = L.reduce((a, e) => Math.max(a, e.max), 0), longest = L.reduce((a, e) => Math.max(a, e.t), 0);
   $('logSum').textContent = sc ? `${L.length} plongée${L.length > 1 ? 's' : ''} · record −${fmtM(best)} m · ${Math.round(L.reduce((a, e) => a + e.t, 0) / 60)} min sous l’eau`
@@ -10589,7 +10803,129 @@ function setupLog() {
     const go = e.target.dataset && e.target.dataset.go;
     if (go) { const [x, z] = go.split(',').map(Number); closeLog(); teleport(x, z); placeCamera(0, true); }
   });
-  $('logClear').addEventListener('click', () => { if (!LOG.length || !confirm('Effacer tout le carnet de plongée ?')) return; LOG.length = 0; saveLog(); renderLog(); });
+  $('logClear').addEventListener('click', () => { if (logTab === 'decouv') return clearDiscoveries(); if (!LOG.length || !confirm('Effacer tout le carnet de plongée ?')) return; LOG.length = 0; saveLog(); renderLog(); });
+}
+
+// ──── 13d-decouvertes.js
+// ════════════════════════════════════════════════════════════════════
+//  Découvertes (onglet du carnet de plongée) : les espèces qu'on a vues et les lieux cachés qu'on a trouvés.
+//  • Une espèce compte comme vue quand une bête est assez près de la caméra et devant elle (sous l'eau pour
+//    la faune marine ; à la surface aussi pour les cétacés, les tortues et les gabians).
+//  • Lieux : fonds de Calanquière (en plongée, à proximité), cité engloutie, et les secrets de l'île Émeraude
+//    (ceux de 06c, la grande salle sous la cascade, le campement).
+//  Gardé dans localStorage (escale.decouvertes) ; les secrets gardent leur propre clé.
+// ════════════════════════════════════════════════════════════════════
+const DISC_KEY = 'escale.decouvertes';
+const DISC = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(DISC_KEY) || '{}') || {}; } catch (e) {} return { sp: new Set(o.sp || []), pl: new Set(o.pl || []), t: 0, fresh: [] }; })();
+const saveDisc = () => { try { localStorage.setItem(DISC_KEY, JSON.stringify({ sp: [...DISC.sp], pl: [...DISC.pl] })); } catch (e) {} };
+
+// id, nom, nom latin, groupe ; r = distance (m) à laquelle on la reconnaît
+const DISC_GROUPS = [['med', 'Poissons de Méditerranée'], ['fond', 'Autres habitants des fonds'], ['trop', 'Île Émeraude'], ['ceta', 'Cétacés'], ['terre', 'À terre et dans les airs']];
+const DISC_SP = [
+  ['saupe', 'Saupe', 'Sarpa salpa', 'med'], ['castagnole', 'Castagnole', 'Chromis chromis', 'med'], ['sar', 'Sar commun', 'Diplodus sargus', 'med'],
+  ['girelle', 'Girelle', 'Coris julis', 'med'], ['serran', 'Serran écriture', 'Serranus scriba', 'med'], ['sardine', 'Sardine', 'Sardina pilchardus', 'med'],
+  ['bogue', 'Bogue', 'Boops boops', 'med'], ['oblade', 'Oblade', 'Oblada melanura', 'med'], ['mulet', 'Mulet', 'Chelon labrosus', 'med'],
+  ['dorade', 'Dorade royale', 'Sparus aurata', 'med'], ['rouget', 'Rouget de roche', 'Mullus surmuletus', 'med'], ['labre', 'Merle', 'Labrus merula', 'med'],
+  ['corb', 'Corb', 'Sciaena umbra', 'med'], ['loup', 'Loup', 'Dicentrarchus labrax', 'med'], ['barracuda', 'Barracuda', 'Sphyraena viridensis', 'med'],
+  ['denti', 'Denti', 'Dentex dentex', 'med'], ['seriole', 'Sériole', 'Seriola dumerili', 'med'], ['thon', 'Thon rouge', 'Thunnus thynnus', 'med'],
+  ['saintpierre', 'Saint-pierre', 'Zeus faber', 'med'], ['merou', 'Mérou brun', 'Epinephelus marginatus', 'med'], ['poissonlune', 'Poisson-lune', 'Mola mola', 'med'],
+  ['poulpe', 'Poulpe', 'Octopus vulgaris', 'fond'], ['rascasse', 'Rascasse brune', 'Scorpaena porcus', 'fond'], ['rascasseR', 'Rascasse rouge', 'Scorpaena scrofa', 'fond'],
+  ['murene', 'Murène', 'Muraena helena', 'fond'], ['crabSea', 'Crabe des fonds', '', 'fond'], ['j_pelagie', 'Pélagie', 'Pelagia noctiluca', 'fond'],
+  ['j_cotylo', 'Méduse œuf au plat', 'Cotylorhiza tuberculata', 'fond'], ['j_rhizo', 'Rhizostome', 'Rhizostoma pulmo', 'fond'],
+  ['papillon', 'Poisson-papillon', 'Chaetodon', 'trop'], ['chirurgien', 'Poisson-chirurgien', 'Acanthuridae', 'trop'], ['perroquet', 'Poisson-perroquet', 'Scarus', 'trop'],
+  ['clown', 'Poisson-clown', 'Amphiprion', 'trop'], ['fusilier', 'Fusilier', 'Caesio', 'trop'], ['carangue', 'Carangue', 'Caranx', 'trop'],
+  ['tortue', 'Tortue verte', 'Chelonia mydas', 'trop'], ['manta', 'Raie manta', 'Mobula birostris', 'trop'],
+  ['dauphin', 'Grand dauphin', 'Tursiops truncatus', 'ceta'], ['rorqual', 'Rorqual commun', 'Balaenoptera physalus', 'ceta'], ['bosse', 'Baleine à bosse', 'Megaptera novaeangliae', 'ceta'],
+  ['gabian', 'Goéland leucophée', 'Larus michahellis', 'terre'], ['crab', 'Crabe marbré', 'Pachygrapsus marmoratus', 'terre'], ['lizard', 'Lézard', 'Podarcis, Timon', 'terre'],
+  ['cicada', 'Cigale grise', 'Cicada orni', 'terre'], ['butterfly', 'Papillons', 'Lepidoptera', 'terre'], ['dragonfly', 'Libellules', 'Odonata', 'terre'],
+].map(([id, n, l, g]) => ({ id, n, l, g }));
+const DISC_BIGFISH = { barracuda: 1, denti: 1, seriole: 1, thon: 1, poissonlune: 1, merou: 1, carangue: 1, loup: 1, corb: 1 };
+
+// lieux cachés : id, nom, indice ; trouvé si l'id est noté (ou par l'ancienne clé, ou un secret de 06c)
+function discPlaces() {
+  const L = [];
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  for (const [id, s, n] of [['epave', SITE.wreck, 'L’épave'], ['arche', SITE.arch, 'L’arche'], ['amphores', SITE.amphoras, 'Les amphores']]) if (s) L.push({ id, n, w: START_NAME + ' · sous l’eau', x: s.x, z: s.z, r: 16 });
+  for (const s of SEA_PLACES()) L.push({ id: s.id === 'cite' ? 'cite' : 'sea:' + s.id, n: s.id === 'cite' ? 'Kalankia, la cité engloutie' : cap(s.name), w: START_NAME + ' · sous l’eau', x: s.look.x, z: s.look.z, r: s.id === 'cite' ? 0 : 22 });
+  for (const id in SECRET_NAME) L.push({ id: 'sec:' + id, n: SECRET_NAME[id], w: 'Île Émeraude · ' + (SECRET_R[id][1] === 'land' ? 'à terre' : SECRET_R[id][1] === 'dive' ? 'en plongée' : 'au bord de l’eau'), r: 0 });
+  L.push({ id: 'grotteCascade', n: 'La grande salle sous la cascade', w: 'Île Émeraude · sous la montagne', r: 0 });
+  L.push({ id: 'camp', n: 'Le vieux campement', w: 'Île Émeraude · à terre', r: 0 });
+  return L;
+}
+function placeFound(id) {
+  if (DISC.pl.has(id)) return true;
+  if (id.startsWith('sec:')) return SECRETS.found.has(id.slice(4));
+  if (id === 'cite') return lsGet('escale.cite', false);
+  if (id === 'grotteCascade') return lsGet('escale.grotteCascade', false);
+  return false;
+}
+function discPlace(id) { if (DISC.pl.has(id)) return; DISC.pl.add(id); saveDisc(); if ($('log').classList.contains('on') && logTab === 'decouv') renderLog(); }
+
+// ── repérage : quelques fois par seconde
+const _dcF = V(), _dcP = V();
+function discSpecies(id) {
+  if (DISC.sp.has(id)) return; DISC.sp.add(id); saveDisc(); DISC.fresh.push(id);
+  if ($('log').classList.contains('on') && logTab === 'decouv') renderLog();
+}
+function updateDiscoveries(dt) {
+  if ((DISC.t -= dt) > 0) return; DISC.t = 0.4;
+  const cam = camera.position, under = cam.y < waterH(cam.x, cam.z), wet = under || P.mode === 'swim' || P.mode === 'dive', wetCam = under || P.mode === 'dive';
+  camera.getWorldDirection(_dcF);
+  const B = P.mode === 'dive' || P.mode === 'black' ? diver.root.position : P;
+  // une bête : assez près et devant la caméra ; sea = seulement en voyant sous l'eau, land = seulement hors de l'eau
+  const see = (id, x, y, z, r, how) => {
+    if (DISC.sp.has(id)) return;
+    if (how === 'sea' && !wet || how === 'land' && under) return;
+    if (how === 'surf' && !under && y < waterH(x, z) - 2.5) return;   // depuis la surface on ne voit que ce qui affleure
+    _dcP.set(x - cam.x, y - cam.y, z - cam.z); const d = _dcP.length(), dn = Math.min(d, Math.hypot(x - B.x, y - B.y, z - B.z));   // la caméra suit derrière : on compte aussi depuis le corps
+    if (dn > r * (how === 'sea' && !wetCam ? 0.6 : 1) || d > 1 && _dcP.dot(_dcF) / d < 0.45) return;
+    discSpecies(id);
+  };
+  if (wet) {
+    for (const s of SCHOOLS) { if (s.parked || !s.init || DISC.sp.has(s.sp)) continue; const f = s.fish[0].p; see(s.sp, f.x, f.y, f.z, DISC_BIGFISH[s.sp] ? 22 : 15, 'sea'); }
+    for (const o of OCTO) see('poulpe', o.x, o.y, o.z, 9, 'sea');
+    for (const r of RASC) see(r.red ? 'rascasseR' : 'rascasse', r.x, r.y, r.z, 6, 'sea');
+    for (const m of MUREN) see('murene', m.x, m.y, m.z, 8, 'sea');
+    for (const j of JELLY) if (j.on) { const p = j.m.g.position; see('j_' + j.k, p.x, p.y, p.z, 12, 'sea'); }
+    for (const c of BIGF.clowns) if (c.g.visible) see('clown', c.x, c.y, c.z, 8, 'sea');
+    for (const m of BIGF.mantas) if (m.m.g.visible) { const p = m.m.g.position; see('manta', p.x, p.y, p.z, 26, 'sea'); }
+  }
+  for (const T of BIGF.turtles) if (T.m.g.visible) { const p = T.m.g.position; see('tortue', p.x, p.y, p.z, 22, 'surf'); }
+  for (const D of BIGF.dolphins.concat(CET.dolphins)) if (D.m.g.visible) { const p = D.m.g.position; see('dauphin', p.x, p.y, p.z, 45, 'surf'); }
+  if (BIGF.whale && BIGF.whale.m.g.visible) { const p = BIGF.whale.m.g.position; see('bosse', p.x, p.y, p.z, 90, 'surf'); }
+  if (CET.whale && CET.whale.m.g.visible) { const p = CET.whale.m.g.position; see('rorqual', p.x, p.y, p.z, 90, 'surf'); }
+  for (const G of CRITS) for (const a of G.list) if (a.use && a.m.g.visible) see(G.id, a.x, a.y, a.z, G.id === 'cicada' ? 9 : 7, G.sp.sea ? 'sea' : 'land');
+  if (!under) for (const g of GULLS) see('gabian', g.x, g.y, g.z, 45, 'land');
+  // lieux des fonds : en plongée, à proximité
+  if (P.mode === 'dive') { if (!DISC.places) DISC.places = discPlaces(); for (const L of DISC.places) if (L.r && !DISC.pl.has(L.id) && Math.hypot(P.x - L.x, P.z - L.z) < L.r) discPlace(L.id); }
+  // annonce discrète (sans écraser un message en cours)
+  if (DISC.fresh.length && !$('toast').classList.contains('on')) {
+    const names = DISC.fresh.map(id => DISC_SP.find(s => s.id === id).n); DISC.fresh.length = 0;
+    toast((names.length > 1 ? 'Nouvelles espèces au carnet : ' : 'Nouvelle espèce au carnet : ') + names.join(', '), 3.5);
+  }
+}
+
+// ── l'onglet
+function renderDiscoveries(box) {
+  if (!DISC.places) DISC.places = discPlaces();
+  const nSp = DISC_SP.filter(s => DISC.sp.has(s.id)).length, nPl = DISC.places.filter(L => placeFound(L.id)).length;
+  $('logSum').textContent = `${nSp}/${DISC_SP.length} espèces · ${nPl}/${DISC.places.length} lieux cachés`;
+  let h = '';
+  for (const [g, title] of DISC_GROUPS) {
+    const L = DISC_SP.filter(s => s.g === g), n = L.filter(s => DISC.sp.has(s.id)).length;
+    h += `<section class="dc"><h4>${title}<span>${n}/${L.length}</span></h4><ul>` + L.map(s => DISC.sp.has(s.id)
+      ? `<li class="on"><b>${s.n}</b><i>${s.l || '&nbsp;'}</i></li>` : `<li><b>${s.n}</b><i>pas encore vu</i></li>`).join('') + '</ul></section>';
+  }
+  const PL = DISC.places, nP = PL.filter(L => placeFound(L.id)).length;
+  h += `<section class="dc"><h4>Lieux cachés<span>${nP}/${PL.length}</span></h4><ul>` + PL.map(L => placeFound(L.id)
+    ? `<li class="on"><b>${L.n}</b><i>${L.w}</i></li>` : `<li><b>???</b><i>${L.w}</i></li>`).join('') + '</ul></section>';
+  box.innerHTML = h;
+}
+function clearDiscoveries() {
+  if (!confirm('Oublier toutes les espèces vues et les lieux trouvés ?')) return;
+  DISC.sp.clear(); DISC.pl.clear(); saveDisc(); SECRETS.found.clear();
+  try { for (const k of ['escale.secrets', 'escale.cite', 'escale.grotteCascade']) localStorage.removeItem(k); } catch (e) {}
+  renderLog();
 }
 
 // ──── 14-son.js
@@ -10812,7 +11148,7 @@ function frame() {
     updateWind(dt, t); updateCamKeys(dt); updateAdmin(dt); if (TITLE.on) {} else if (DBG.free) updateFreeCam(dt); else updatePlayer(dt);
     updateBuildings(); updateLighthouse();
     updateLight(dt); placeCamera(dt);
-    updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateCampfire(t); updateBuoys(t);
+    updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateDiscoveries(dt); updateCampfire(t); updateBuoys(t);
     updateHUD(dt); audio.update(dt);
     updateMaps();
     if ((mapT -= dt) <= 0) { mapT = 0.2; drawMap($('minimap'), false); if ($('bigmap').classList.contains('on')) drawMap($('bigcv'), true); }
@@ -10828,7 +11164,7 @@ function frame() {
 }
 setTimeout(() => generate().catch(e => { $('loadmsg').textContent = 'Erreur : ' + e.message; console.error(e); }), 30);
 frame();
-window.escale = { biomeCell, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
+window.escale = { biomeCell, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, fauna: { POOL, roamPool, updateFauna, CET, updateCetaces }, disc: { DISC, updateDiscoveries, renderLog, toggleLog }, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
 
 // ──── 16-assets.js
 // ════════════════════════════════════════════════════════════════════
@@ -10898,6 +11234,7 @@ function assetList() {
   site('Lieux', 'Épave', 'eau', () => ({ x: SITE.wreck.x, y: terrainH(SITE.wreck.x, SITE.wreck.z) + 1.5, z: SITE.wreck.z }), 18, { pitch: 0.35, desc: 'Chalutier en bois cassé en deux, mât et filet au sol, ancre et chaîne' });
   site('Lieux', 'Arche', 'eau', () => ({ x: SITE.arch.x, y: terrainH(SITE.arch.x, SITE.arch.z) + 4, z: SITE.arch.z }), 20, { pitch: 0.2, yaw: (SITE.arch.ry || 0) + Math.PI / 2, desc: 'Un arc de roche qu’on traverse en apnée' });
   site('Lieux', 'Gisement d’amphores', 'eau', () => ({ x: SITE.amphoras.x, y: terrainH(SITE.amphoras.x, SITE.amphoras.z) + 1, z: SITE.amphoras.z }), 15, { pitch: 0.45 });
+  site('Lieux', 'Kalankia, la cité engloutie', 'eau', () => ({ x: CITY.x, y: CITY.floor + 5, z: CITY.z }), 62, { pitch: 0.55, yaw: Math.PI, desc: 'Par 26 m de fond : porte gravée, rues, temple sur son podium' });
   // bateaux
   site('Bateaux', 'Dériveur au ponton', 'air', () => ({ x: BOAT.x, y: 1.2, z: BOAT.z }), 11, { desc: 'Le voilier de départ, amarré', pitch: 0.32, yaw: BOAT.yaw + 1.2 });
   studio('Bateaux', 'Dériveur', 'mer', g => { const b = boatG.clone(true); b.position.set(0, 0, 0); b.rotation.set(0, 0, 0.08); b.traverse(o => { if (o.isMesh && o.geometry === sailMesh.geometry) o.visible = true; if (o.isMesh && o.geometry === furl.geometry) o.visible = false; }); g.add(b); }, { desc: '3,7 m, un mât, une voile lattée', look: [0, 1.9, 0], d: 12, yaw: 1.9, pitch: 0.2 });
@@ -10944,13 +11281,40 @@ function assetList() {
   fish('Saupes', 'saupe', 9, 0.7, 'En banc dans la crique', 2.6); fish('Castagnoles', 'castagnole', 18, 0.5, 'Petits poissons noirs, les jeunes sont bleu électrique', 1.8);
   fish('Sars', 'sar', 4, 0.5, 'Sur les roches', 2.2); fish('Barracudas', 'barracuda', 5, 1.2, 'Au large du phare', 4.2); fish('Girelles', 'girelle', 3, 0.3, 'Vives, près du fond', 1.3); fish('Mérou', 'merou', 1, 0, 'Solitaire, à l’arche et à l’épave', 2.8);
   fish('Corbs', 'corb', 5, 0.5, 'En petits groupes presque immobiles, sous l’arche et dans l’ombre des roches', 2.4); fish('Serran écriture', 'serran', 1, 0, 'Solitaire et curieux : il vient voir le plongeur', 1.2);
+  fish('Dorades royales', 'dorade', 4, 0.6, 'Bandeau doré entre les yeux, près du fond', 2.4); fish('Oblades', 'oblade', 12, 0.6, 'En banc entre deux eaux, tache noire cerclée de blanc sur la queue', 2.2);
+  fish('Mulets', 'mulet', 6, 0.7, 'Juste sous la surface, le long des rochers et du ponton', 2.6); fish('Rougets de roche', 'rouget', 4, 0.4, 'Fouillent le sable avec leurs barbillons', 1.6);
+  fish('Merle', 'labre', 1, 0, 'Labre bleu-noir, solitaire dans les rochers', 1.4); fish('Denti', 'denti', 1, 0, 'Grand prédateur à points bleus, au large des tombants', 3);
+  fish('Sérioles', 'seriole', 4, 1, 'En patrouille au large, bande jaune le long du flanc', 4.2); fish('Thons rouges', 'thon', 4, 1.4, 'En banc rapide au large, en eau profonde', 6);
+  fish('Saint-pierre', 'saintpierre', 1, 0, 'Plat, une tache noire cerclée sur le flanc ; immobile au-dessus du fond', 1.8); fish('Poisson-lune', 'poissonlune', 1, 0, 'Énorme disque argenté qui dérive près de la surface', 5);
+  // île Émeraude
+  fish('Poissons-papillons', 'papillon', 3, 0.3, 'Île Émeraude : par deux, autour des coraux', 1.2); fish('Poissons-chirurgiens', 'chirurgien', 6, 0.5, 'Île Émeraude : en petits groupes sur le récif', 1.8);
+  fish('Poissons-perroquets', 'perroquet', 2, 0.5, 'Île Émeraude : broutent le corail', 2.2); fish('Fusiliers', 'fusilier', 16, 0.6, 'Île Émeraude : grands bancs bleus et jaunes au bord du récif', 2.2);
+  fish('Carangues', 'carangue', 5, 1, 'Île Émeraude : chassent en bande le long du tombant', 3.6);
+  studio('Faune', 'Poissons-clowns', 'fond', g => { const TM = getTropModels(); decoInst(g, TM.anemone, LM.coral, [one({ y: fy - 0.02, s: 0.55, c: C(ANEM_COL[1]) })]);
+    [0, 1, 2].forEach(i => { const c = clownModel(); g.add(c); CR_STUDIO.push(t => { const a = t * 0.8 + i * 2.1; c.position.set(Math.cos(a) * 0.32, fy + 0.3 + Math.sin(t * 1.7 + i) * 0.04, Math.sin(a) * 0.32); c.rotation.y = -a; }); }); },
+    { look: [0, fy + 0.25, 0], d: 1.5, pitch: 0.4, desc: 'Île Émeraude : chacun garde son anémone et s’y cache quand on approche' });
+  studio('Faune', 'Tortue verte', 'fond', g => { const m = turtleModel(); m.g.position.set(0, fy + 1, 0); m.g.rotation.y = 0.4; g.add(m.g);
+    CR_STUDIO.push(t => { const s2 = Math.sin(t * 1.6), c2 = Math.cos(t * 1.6); m.fl.rotation.set(c2 * 0.35, -0.5 - s2 * 0.25, -s2); m.fr.rotation.set(c2 * 0.35, 0.5 + s2 * 0.25, s2); m.g.position.y = fy + 1 + s2 * 0.05; }); },
+    { look: [0, fy + 1, 0], d: 3.2, pitch: 0.25, desc: 'Île Émeraude : « vole » à grands battements, broute au fond, monte respirer' });
+  studio('Faune', 'Raie manta', 'fond', g => { const m = mantaModel(); m.g.position.set(0, fy + 1.6, 0); m.g.rotation.y = 0.5; g.add(m.g); }, { look: [0, fy + 1.6, 0], d: 8, pitch: 0.9, desc: 'Île Émeraude : deux, en grands cercles à la passe' });
+  studio('Faune', 'Grands dauphins', 'fond', g => { [[-1.4, 0.3, 0.2], [1.2, -0.2, -0.9], [0.2, 0.8, 1.4]].forEach(([x, y, z], i) => { const m = dolphinModel(); m.g.scale.setScalar(1.2); m.g.position.set(x, fy + 1.8 + y, z); m.g.rotation.y = 2.2 + i * 0.15; g.add(m.g);
+    CR_STUDIO.push(t => { m.tail.rotation.x = Math.sin(t * 6 + i * 2) * 0.32; m.g.position.y = fy + 1.8 + y + Math.sin(t * 6 + i * 2 - 1) * 0.04; }); }); },
+    { look: [0, fy + 2, 0], d: 9, pitch: 0.2, desc: 'Un banc partout au large : sauts, jeux à l’étrave, tours autour du plongeur ; un autre banc à l’île Émeraude' });
+  const whale = (name, fin, desc) => studio('Faune', name, 'fond', g => { const m = whaleModel(); if (fin) { m.g.scale.set(0.85, 0.8, 1.55); m.pl.scale.set(0.28, 1, 0.5); m.pr.scale.set(0.28, 1, 0.5); } m.g.position.set(0, fy + 1.4, 0); m.g.rotation.y = 2.1; g.add(m.g);
+    CR_STUDIO.push(t => { m.tail.rotation.x = Math.sin(t * 0.7) * 0.12; m.fluke.rotation.x = Math.sin(t * 0.7 - 0.6) * 0.18; m.pl.rotation.z = -0.25 + Math.sin(t * 0.3) * 0.15; m.pr.rotation.z = 0.25 - Math.sin(t * 0.3) * 0.15; }); },
+    { look: [0, fy + 1.2, -1.5], d: fin ? 30 : 24, pitch: 0.5, desc });
+  whale('Baleine à bosse', false, 'Île Émeraude, au large : longues apnées, souffles, saut ; on l’entend chanter sous l’eau');
+  whale('Rorqual commun', true, 'Partout au large en eau profonde : long et fin, petite dorsale, trois à cinq souffles avant de sonder');
   studio('Faune', 'Gabian', 'terre', g => { const b = gabianModel(); b.g.position.set(-0.5, 1.4, -0.2); b.g.rotation.set(0, 0.5, -0.3, 'YXZ'); b.legs.visible = false; for (const { w, tip, s } of b.wings) { w.rotation.z = s * 0.15; tip.rotation.z = -s * 0.2; } g.add(b.g); const c = gabianModel(); c.g.position.set(0.6, 0.27, 0.4); c.g.rotation.set(-0.15, -0.8, 0); c.foldWings(true); g.add(c.g); }, { look: [0, 0.75, 0.1], d: 3, pitch: 0.2, desc: 'Goéland leucophée : plane, se pose sur la terre ou l’eau, s’envole si on approche' });
   studio('Faune', 'Poulpe', 'fond', g => { const m = octoModel(7), P = { ...OC_POSE.look }; m.g.position.set(0, fy, 0); m.g.rotation.y = 0.5; m.g.scale.setScalar(1.6); m.mantle.rotation.x = 0.8; g.add(m.g);
     CR_STUDIO.push(t => { octoArms(m, P, t); const b = 1 + 0.045 * Math.sin(t * 1.7); m.mMesh.scale.set(b, b, 1 + (b - 1) * 0.5); m.mat.color.copy(OC_COL.calm).lerp(OC_COL.dark, 0.35 * smooth(0.3, 1, Math.sin(t * 1.3))); }); },
     { look: [0, fy + 0.2, 0], d: 2.6, pitch: 0.45, desc: 'Poulpe commun : vit dans un trou au pied des rochers, change de couleur, file en lâchant de l’encre si on approche trop' });
   studio('Faune', 'Rascasses', 'fond', g => { const a = rascasseModel(false), b = rascasseModel(true); a.g.position.set(-0.25, fy, 0.1); a.g.rotation.y = 0.9; b.g.position.set(0.25, fy, -0.1); b.g.rotation.y = -0.5; g.add(a.g, b.g); }, { look: [0, fy + 0.08, 0], d: 1.4, pitch: 0.4, desc: 'Rascasse brune et rascasse rouge : immobiles sur les rochers, elles bondissent un peu plus loin si on les frôle' });
-  studio('Faune', 'Murène', 'fond', g => { decoInst(g, ROCKG.sea[0], LM.stone, [one({ y: fy - 0.2, z: -0.9, s: 1.3 })], { shadow: true }); const m = mureneModel(); m.g.position.set(0, fy + 0.12, -0.2); m.g.rotation.set(-0.2, 0, 0, 'YXZ'); m.g.scale.setScalar(1.2); g.add(m.g);
-    CR_STUDIO.push(t => { m.jaw.rotation.x = 0.18 + 0.25 * Math.max(0, Math.sin(t * 2.4)); m.neck.rotation.y = Math.sin(t * 0.4) * 0.3; }); }, { look: [0, fy + 0.15, 0], d: 1.6, pitch: 0.25, yaw: 0.6, desc: 'Murène de Méditerranée : la tête sort d’une faille entre des blocs ; curieuse, elle rentre d’un coup si on vient trop près' });
+  studio('Faune', 'Murène', 'fond', g => { const parts = [], r0 = rnd; rnd = mulberry32(31);
+    const y0 = murenDen(0, 0, 0.5, 1.2, '#6f6a5e', () => fy, (geo, m, color) => { const q = geo.attributes.color ? geo.toNonIndexed() : colorGeo(geo, color); if (q.attributes.uv) q.deleteAttribute('uv'); q.applyMatrix4(m); parts.push(q); });
+    rnd = r0; const den = new THREE.Mesh(mergeGeometries(parts), flatMat); den.castShadow = den.receiveShadow = true; g.add(den);
+    const m = mureneModel(); m.g.position.set(Math.sin(0.5) * 0.16, y0 + 0.13, Math.cos(0.5) * 0.16); m.g.rotation.set(-0.2, 0.5, 0, 'YXZ'); m.g.scale.setScalar(1.2); g.add(m.g);
+    CR_STUDIO.push(t => { m.jaw.rotation.x = 0.18 + 0.25 * Math.max(0, Math.sin(t * 2.4)); m.neck.rotation.y = Math.sin(t * 0.4) * 0.3; }); }, { look: [0, fy + 0.3, -0.2], d: 2.4, pitch: 0.3, yaw: 0.9, desc: 'Murène de Méditerranée : la tête sort d’une faille entre des blocs ; curieuse, elle rentre d’un coup si on vient trop près' });
   studio('Faune', 'Méduses', 'fond', g => { [['pelagie', -0.55, 0.1], ['cotylo', 0, -0.2], ['rhizo', 0.6, 0.15]].forEach(([k, x, z], i) => { const m = jellyModel(k); m.g.position.set(x, fy + 1.1 + i * 0.1, z); g.add(m.g); CR_STUDIO.push(t => jellyAnim(m, t, 1 / 60, null)); }); }, { look: [0, fy + 1, 0], d: 3, pitch: 0.1, desc: 'Pélagie (pique, luit la nuit), Cotylorhiza « œuf au plat », rhizostome : dérivent entre deux eaux' });
   // personnage
   // petites bêtes (reprises de Lisière) : posées, ailes et pattes animées
@@ -10964,6 +11328,7 @@ function assetList() {
   studio('Personnage', 'À terre', 'terre', g => { const d = makeStudioDiver('walk'); d.root.position.set(0, 0, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'walk', yaw: 3.7, look: [0, 0.85, 0], d: 5.5, desc: 'Marinière et bonnet rouge' });
   studio('Personnage', 'Nage en surface', 'mer', g => { const d = makeStudioDiver('surface'); d.root.position.set(0, -0.12, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'surface', yaw: 2.3, look: [0, -0.1, 0], d: 6, pitch: 0.55, desc: 'Masque, tuba, palmes longues' });
   studio('Personnage', 'En apnée', 'fond', g => { const d = makeStudioDiver('dive'); d.root.position.set(0, -1.9, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'dive', yaw: 2.1, look: [0, -1.9, 0], d: 5, pitch: 0.12 });
+  studio('Personnage', 'En bouteille', 'fond', g => { const d = makeStudioDiver('dive'); d.setScuba(true); d.root.position.set(0, -1.9, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'dive', yaw: 2.6, look: [0, -1.9, 0], d: 5, pitch: 0.2, desc: 'Bloc, stab, détendeur et octopus ; s’équipe au mouillage, depuis le voilier' });
   return L;
 }
 

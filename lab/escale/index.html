@@ -59,19 +59,19 @@
   /* récapitulatif : date, heure, météo (à pied ; remplacé par l'ordinateur d'apnée ou le compas) */
   #wx { padding:7px 8px 7px 7px; border-radius:14px; background:rgba(250,247,240,.3); border:1px solid var(--line); box-shadow:0 6px 22px rgba(20,60,90,.1);
         backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); font-variant-numeric:tabular-nums; width:max-content; max-width:calc(100vw - 24px); box-sizing:border-box; }
-  #wx .top { display:flex; align-items:center; gap:9px; }
-  #wx #rose { width:46px; height:46px; flex:none; }
+  #wx .top { display:flex; align-items:center; gap:11px; }
+  #wx #rose { width:52px; height:52px; flex:none; }
   #roseN, #roseHull, #roseMe { position:absolute; inset:0; transition:transform .25s; }
   #roseHull { display:none; } body[data-mode=boat] #roseHull { display:block; } body[data-mode=boat] #roseMe { display:none; }
   #windArrow { display:none; } body[data-mode=boat] #windArrow { display:block; }
-  #wx .when { display:flex; flex-direction:column; gap:2px; }
-  #wx .when .d { font-size:9.5px; font-weight:550; opacity:.55; letter-spacing:.02em; }
-  #wx .when .t { font-size:21px; font-weight:650; line-height:1; letter-spacing:.01em; }
-  #wx .chips { display:flex; flex-direction:column; gap:1px; }
-  #wx .chip { display:flex; align-items:center; gap:4px; padding:0; font-size:10px; line-height:14px; white-space:nowrap; }
-  #wx .chip svg { width:12px; height:12px; flex:none; color:#2a7fb0; }
+  #wx .when { display:flex; flex-direction:column; gap:3px; }
+  #wx .when .d { font-size:11px; font-weight:550; opacity:.55; letter-spacing:.02em; }
+  #wx .when .t { font-size:25px; font-weight:650; line-height:1; letter-spacing:.01em; }
+  #wx .chips { display:flex; flex-direction:column; gap:2px; }
+  #wx .chip { display:flex; align-items:center; gap:5px; padding:0; font-size:12px; line-height:17px; white-space:nowrap; }
+  #wx .chip svg { width:15px; height:15px; flex:none; color:#2a7fb0; }
   #wxArrow { transition:transform .25s; }
-  #wx .chip b { font-weight:650; font-size:11px; }
+  #wx .chip b { font-weight:650; font-size:13.5px; }
   #wx .chip .u { opacity:.6; margin-left:-2px; }
   body.night #wx .chip svg { color:#8fc6ee; }
   body.night #rose { background:radial-gradient(circle, rgba(60,82,104,.9), rgba(28,44,62,.9)); }
@@ -217,6 +217,15 @@
   #logTabs { display:flex; gap:6px; padding:8px 14px 0; }
   #logTabs button { font:inherit; font-size:12px; padding:4px 12px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
   #logTabs button.on { background:#16324a; color:#fff; border-color:#16324a; }
+  .dc h4 { margin:2px 0 6px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; opacity:.7; display:flex; gap:8px; }
+  .dc h4 span { margin-left:auto; letter-spacing:0; font-variant-numeric:tabular-nums; opacity:.8; }
+  .dc ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:6px; }
+  .dc li { background:#fff; border:1px dashed var(--line); border-radius:10px; padding:6px 9px; opacity:.55; }
+  .dc li.on { border-style:solid; opacity:1; }
+  .dc li b { display:block; font-size:12.5px; font-weight:600; }
+  .dc li.on b::before { content:'✓ '; color:#2f8a5a; }
+  .dc li i { display:block; font-size:10.5px; opacity:.65; }
+  .dc li.on i { font-style:italic; }
   .dv .notes { display:flex; flex-wrap:wrap; gap:6px; margin:-1px 0 6px; }
   .dv .notes span { font-size:10.5px; border-radius:999px; padding:1px 8px; background:#e4f1f8; color:#16324a; }
   .dv .notes .warn { background:#fbe7b8; color:#5b4310; } .dv .notes .bad { background:#c0453a; color:#fff; } .dv .notes .ok { background:#d6efdf; color:#1d5a35; }
@@ -269,7 +278,7 @@
   #loading b { display:block; font-size:22px; letter-spacing:.5em; font-weight:600; text-shadow:0 2px 14px rgba(10,50,80,.4); }
   #loading span { display:block; margin-top:10px; font-size:12px; letter-spacing:.12em; opacity:.85; }
   @media (max-width:700px) { #left { width:220px; } #stats { top:116px; right:10px; } #minimap { width:96px; height:96px; right:10px; top:10px; }
-    #wx #rose { width:40px; height:40px; } #wx .top { gap:7px; } #wx .when .t { font-size:18px; }
+    #wx #rose { width:46px; height:46px; } #wx .top { gap:8px; } #wx .when .t { font-size:21px; }
      }
 </style>
 <script type="importmap">
@@ -332,7 +341,7 @@
       <div class="row seed"><span>Graine</span><input id="sSeed" type="number" min="0" max="99999"><button id="bNew" title="Un autre monde autour de Calanquière">Nouveau</button></div>
       <div class="sub">Aller à</div>
       <div class="btns" id="tpBtns"></div>
-      <div class="sub">Secrets de l’île Émeraude (✦ = trouvé)</div>
+      <div class="sub">Secrets de l’île Émeraude</div>
       <div class="btns" id="secBtns"></div>
       <div class="sub">Fonds de Calanquière</div><div class="btns" id="seaBtns"></div>
       <div id="bioLbl" class="sub">Îles rares (la plus proche)</div>
@@ -377,7 +386,7 @@
 <div id="bigmap"><div class="wrap"><canvas id="bigcv" width="1000" height="1000"></canvas><p><span id="seedLbl"></span> · Double-clic pour s’y rendre · Échap pour fermer</p></div></div>
 <div id="log"><div class="logbox">
   <header class="lh"><div><b>Carnet de plongée</b><span id="logSum"></span></div><button id="logClose" aria-label="Fermer">✕</button></header>
-  <div id="logTabs"><button data-t="apnee" class="on">Apnée</button><button data-t="scuba">Bouteille</button></div>
+  <div id="logTabs"><button data-t="apnee" class="on">Apnée</button><button data-t="scuba">Bouteille</button><button data-t="decouv">Découvertes</button></div>
   <div id="logList"></div>
   <footer class="lf"><button id="logClear">Effacer le carnet</button><span>L ou Échap pour fermer</span></footer>
 </div></div>
@@ -421,6 +430,6 @@
 <div id="titre"><div class="mid"><h1>ESCALE</h1><div class="sub">à pied, à la voile ou en apnée</div></div>
   <div class="bot"><div class="btns"><button class="pri" id="tGo">Débarquer</button><button id="tHelp">Commandes</button></div><div class="hint">Entrée pour commencer</div></div></div>
 <div id="loading"><div><b>ESCALE</b><span id="loadmsg">…</span></div></div>
-<script type="module" src="main.js?v=mxc4cfm7"></script>
+<script type="module" src="main.js?v=mxc6ve8m"></script>
 </body>
 </html>
