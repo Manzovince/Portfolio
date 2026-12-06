@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#2a6f97">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Escale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -25,7 +27,7 @@
   h1 small { font-size:11px; letter-spacing:.04em; font-weight:500; opacity:.65; }
   h1::after { content:'−'; font-size:20px; font-weight:400; line-height:1; letter-spacing:0; align-self:center; margin-right:2px; opacity:.8; }
   #ui.closed h1::after { content:'+'; }
-  .body { margin-top:8px; }
+  .body { margin-top:0; }
   .row { display:grid; grid-template-columns:62px 1fr 70px; align-items:center; gap:6px; font-size:11.5px; margin:2px 0; }
   .row span:last-child { text-align:right; opacity:.7; font-variant-numeric:tabular-nums; }
   input[type=range] { width:100%; accent-color:var(--acc); height:16px; margin:0; }
@@ -55,23 +57,23 @@
   #stats { display:none; position:fixed; right:12px; top:156px; padding:7px 10px; border-radius:10px; background:rgba(12,32,46,.72); color:#e6f6f8; font:11px/1.5 ui-monospace, Menlo, monospace; white-space:pre; pointer-events:none; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
   #stats.on { display:block; }
   /* récapitulatif : date, heure, météo (à pied ; remplacé par l'ordinateur d'apnée ou le compas) */
-  #wx { padding:9px 10px 9px 9px; border-radius:16px; background:rgba(250,247,240,.55); border:1px solid var(--line); box-shadow:0 6px 22px rgba(20,60,90,.16);
-        backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); font-variant-numeric:tabular-nums; width:max-content; max-width:calc(100vw - 24px); box-sizing:border-box; }
-  #wx .top { display:flex; align-items:center; gap:11px; }
-  #wx #rose { width:66px; height:66px; flex:none; }
+  #wx { padding:7px 8px 7px 7px; border-radius:14px; background:rgba(250,247,240,.3); border:1px solid var(--line); box-shadow:0 6px 22px rgba(20,60,90,.1);
+        backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); font-variant-numeric:tabular-nums; width:max-content; max-width:calc(100vw - 24px); box-sizing:border-box; }
+  #wx .top { display:flex; align-items:center; gap:9px; }
+  #wx #rose { width:46px; height:46px; flex:none; }
   #roseN, #roseHull, #roseMe { position:absolute; inset:0; transition:transform .25s; }
   #roseHull { display:none; } body[data-mode=boat] #roseHull { display:block; } body[data-mode=boat] #roseMe { display:none; }
   #windArrow { display:none; } body[data-mode=boat] #windArrow { display:block; }
-  #wx .when { display:flex; flex-direction:column; gap:3px; padding-right:2px; }
-  #wx .when .d { font-size:11.5px; font-weight:550; opacity:.6; letter-spacing:.02em; }
-  #wx .when .t { font-size:28px; font-weight:650; line-height:1; letter-spacing:.01em; }
-  #wx .chips { display:flex; flex-direction:column; gap:4px; }
-  #wx .chip { display:flex; align-items:center; gap:5px; padding:3px 8px 3px 5px; border-radius:8px; background:rgba(22,50,74,.06); font-size:11px; white-space:nowrap; }
-  #wx .chip svg { width:15px; height:15px; flex:none; color:#2a7fb0; }
+  #wx .when { display:flex; flex-direction:column; gap:2px; }
+  #wx .when .d { font-size:9.5px; font-weight:550; opacity:.55; letter-spacing:.02em; }
+  #wx .when .t { font-size:21px; font-weight:650; line-height:1; letter-spacing:.01em; }
+  #wx .chips { display:flex; flex-direction:column; gap:1px; }
+  #wx .chip { display:flex; align-items:center; gap:4px; padding:0; font-size:10px; line-height:14px; white-space:nowrap; }
+  #wx .chip svg { width:12px; height:12px; flex:none; color:#2a7fb0; }
   #wxArrow { transition:transform .25s; }
-  #wx .chip b { font-weight:650; font-size:12px; }
+  #wx .chip b { font-weight:650; font-size:11px; }
   #wx .chip .u { opacity:.6; margin-left:-2px; }
-  body.night #wx .chip { background:rgba(255,255,255,.08); } body.night #wx .chip svg { color:#8fc6ee; }
+  body.night #wx .chip svg { color:#8fc6ee; }
   body.night #rose { background:radial-gradient(circle, rgba(60,82,104,.9), rgba(28,44,62,.9)); }
   body.night #roseN g[stroke] { stroke:#e2ecf4; } body.night #roseN g[fill] { fill:#e2ecf4; }
   body[data-mode=swim] #wx, body[data-mode=dive] #wx, body[data-mode=black] #wx { display:none; }
@@ -79,7 +81,8 @@
   #wx .boat .big { font-size:24px; font-weight:650; line-height:1; display:flex; align-items:baseline; gap:3px; } #wx .boat .big small { font-size:11px; font-weight:500; opacity:.7; }
   #wx .boat .pt { font-size:12px; font-weight:500; opacity:.75; margin-left:8px; } #wx .boat .sub { font-size:11px; opacity:.7; margin-top:4px; } #wx .sheet { width:100%; }
   #wx, #helm, #toast, #act button, #setp { transition:background-color .8s, color .8s, border-color .8s; }
-  body.night #wx, body.night #helm, body.night #toast, body.night #act button, body.night #setp { background:rgba(14,26,40,.8); color:#e2ecf4; border-color:rgba(255,255,255,.12); box-shadow:0 6px 22px rgba(0,0,0,.4); }
+  body.night #helm, body.night #toast, body.night #act button, body.night #setp { background:rgba(14,26,40,.8); color:#e2ecf4; border-color:rgba(255,255,255,.12); box-shadow:0 6px 22px rgba(0,0,0,.4); }
+  body.night #wx { background:rgba(14,26,40,.5); color:#e2ecf4; border-color:rgba(255,255,255,.12); box-shadow:0 6px 22px rgba(0,0,0,.3); }
   body.night kbd { background:rgba(255,255,255,.12); color:#e2ecf4; border-color:rgba(255,255,255,.18); }
   body.night #minimap { box-shadow:0 6px 22px rgba(0,0,0,.4); }
   body.night .sheet { background:rgba(255,255,255,.15); }
@@ -96,13 +99,16 @@
   #fade { position:fixed; inset:0; z-index:45; background:#05080d; opacity:0; pointer-events:none; transition:opacity 1s; }
   #fade.on { opacity:1; }
   /* roue crantée (coin haut droit de la carte infos) + panneau de réglages */
-  #gear { position:absolute; top:7px; right:7px; width:26px; height:26px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--ink); opacity:.5; cursor:pointer; display:grid; place-items:center; z-index:2; transition:opacity .2s, transform .35s, background-color .2s; }
-  body:not([data-mode=swim]):not([data-mode=dive]):not([data-mode=black]) #gear { right:auto; left:var(--wxw, 300px); margin-left:6px; top:4px; background:var(--bg); box-shadow:inset 0 0 0 1px var(--line); }
-  body.night:not([data-mode=swim]):not([data-mode=dive]):not([data-mode=black]) #gear { background:rgba(14,26,40,.8); }
-  #gear svg { width:17px; height:17px; }
-  #gear:hover, #gear.on { opacity:.95; background:rgba(22,50,74,.08); } #gear.on { transform:rotate(60deg); }
-  body.night #gear, body[data-mode=swim] #gear, body[data-mode=dive] #gear, body[data-mode=black] #gear { color:#e6f6f8; }
-  body.night #gear:hover, body.night #gear.on, body[data-mode=swim] #gear:hover, body[data-mode=dive] #gear:hover { background:rgba(255,255,255,.12); }
+  /* barre d'outils de la carte infos (ou de l'ordinateur d'apnée) : réglages, carnet, debug */
+  #tools { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:2px; padding-left:6px; margin-left:1px; border-left:1px solid var(--line); align-self:stretch; }
+  #comp #tools { margin-left:4px; border-left-color:rgba(255,255,255,.18); }
+  .tb { width:26px; height:26px; padding:0; border:0; border-radius:6px; background:transparent; color:inherit; opacity:.55; cursor:pointer; display:grid; place-items:center; transition:opacity .2s, transform .35s, background-color .2s; }
+  .tb svg { width:18px; height:18px; }
+  .tb:hover, .tb.on { opacity:.95; background:rgba(22,50,74,.08); }
+  #gear.on { transform:rotate(60deg); }
+  body.night .tb:hover, body.night .tb.on, #comp .tb:hover, #comp .tb.on { background:rgba(255,255,255,.12); }
+  body:not(.admin) #tDbg { display:none; }
+  body.admin:not(.dbg) #ui { display:none; }
   #setp { position:fixed; left:12px; top:0; width:236px; box-sizing:border-box; z-index:30; display:none; padding:12px 13px; border-radius:16px; background:rgba(250,247,240,.94); border:1px solid var(--line);
           box-shadow:0 10px 30px rgba(20,60,90,.22); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
   #setp.on { display:block; }
@@ -188,6 +194,32 @@
   #comp .big { font-size:30px; font-weight:650; line-height:1; }
   #comp .big small { font-size:13px; font-weight:500; opacity:.75; margin-left:2px; }
   #comp .sub { font-size:11.5px; opacity:.8; margin-top:3px; display:flex; gap:10px; }
+  /* ordinateur de plongée bouteille : pression du bloc dans l'anneau, NDL / paliers, vitesse de remontée, stab */
+  #comp .sub2 { display:none; font-size:11px; margin-top:4px; gap:10px; align-items:center; letter-spacing:.02em; }
+  body.scuba #comp .sub2 { display:flex; }
+  /* pression : chiffre et unité serrés au centre de l'anneau (pas en grille, qui les écartait) */
+  body.scuba #ringL { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; letter-spacing:0; }
+  #ringL b { display:block; font-size:15px; font-weight:650; letter-spacing:0; line-height:1; white-space:nowrap; }
+  #ringL i { display:block; font-style:normal; font-size:8.5px; letter-spacing:.12em; line-height:1; opacity:.75; padding-left:.12em; }
+  body.scuba #comp .ring span { opacity:1; }
+  #sNdl { padding:1px 7px; border-radius:999px; background:rgba(255,255,255,.1); font-weight:600; }
+  #sNdl.warn { background:#ffc65a; color:#1d2026; } #sNdl.bad { background:#ff6a4f; color:#fff; animation:blinkA .6s steps(2) infinite; }
+  #sAsc { font-size:9px; letter-spacing:-1px; color:#7fe3e8; } #sAsc span { opacity:.2; color:#e6f6f8; }
+  #sAsc.warn { color:#ffc65a; } #sAsc.bad { color:#ff6a4f; }
+  #sBcd { position:relative; width:42px; height:7px; border-radius:4px; background:rgba(255,255,255,.15); overflow:hidden; }
+  #sBcd i { position:absolute; left:0; top:0; bottom:0; background:#cfe6ef; border-radius:4px; transition:width .15s; }
+  #sBcd.inf i { background:#7fe3e8; }
+  #sBcdL { opacity:.6; font-size:9.5px; letter-spacing:.12em; margin-right:-6px; }
+  @keyframes blinkA { 50% { opacity:.55; } }
+  #tbtns #bInf, #tbtns #bDef { display:none; font-size:15px; }
+  body.scuba[data-mode=dive] #tbtns #bInf, body.scuba[data-mode=dive] #tbtns #bDef, body.scuba[data-mode=swim] #tbtns #bDef { display:block; }
+  /* carnet : onglets apnée / bouteille, remarques */
+  #logTabs { display:flex; gap:6px; padding:8px 14px 0; }
+  #logTabs button { font:inherit; font-size:12px; padding:4px 12px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  #logTabs button.on { background:#16324a; color:#fff; border-color:#16324a; }
+  .dv .notes { display:flex; flex-wrap:wrap; gap:6px; margin:-1px 0 6px; }
+  .dv .notes span { font-size:10.5px; border-radius:999px; padding:1px 8px; background:#e4f1f8; color:#16324a; }
+  .dv .notes .warn { background:#fbe7b8; color:#5b4310; } .dv .notes .bad { background:#c0453a; color:#fff; } .dv .notes .ok { background:#d6efdf; color:#1d5a35; }
   /* compas du voilier */
   #helm { display:none; align-items:center; gap:14px; padding:10px 16px 10px 10px; border-radius:22px;
           background:var(--bg); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 8px 26px rgba(20,60,90,.25); font-variant-numeric:tabular-nums; }
@@ -213,8 +245,13 @@
     background:radial-gradient(120% 70% at 50% 0%, rgba(10,40,62,.34), rgba(10,40,62,0) 60%), linear-gradient(rgba(10,40,62,0) 62%, rgba(10,40,62,.42)); transition:opacity 1.2s ease; }
   body.titre #titre { display:flex; }
   #titre.out { opacity:0; }
-  #titre h1 { margin:0; font-size:clamp(44px, 9vw, 92px); font-weight:600; letter-spacing:.42em; margin-right:-.42em; text-shadow:0 4px 30px rgba(6,30,50,.45); animation:tIn 2.4s ease both; }
-  #titre .sub { margin-top:14px; font-size:clamp(13px, 1.7vw, 16px); letter-spacing:.16em; opacity:.92; text-shadow:0 2px 12px rgba(6,30,50,.5); animation:tIn 2.4s .5s ease both; }
+  /* titre au centre de l'écran (la rangée de boutons reste en bas) ; Italiana : capitales fines, à l'antique, comme gravées sur un fronton */
+  #titre .mid { position:absolute; left:0; right:0; top:50%; transform:translateY(-58%); pointer-events:none; padding:6vh 0; background:radial-gradient(50% 50% at 50% 50%, rgba(8,32,52,.32), rgba(8,32,52,0) 100%); }
+  #titre h1 { display:block; margin:0; font-family:'Italiana', 'Didot', 'Bodoni 72', Georgia, serif; font-size:clamp(56px, 12vw, 150px); font-weight:400; line-height:1; letter-spacing:.3em; margin-right:-.3em; text-shadow:0 1px 3px rgba(6,30,50,.45), 0 4px 40px rgba(6,30,50,.6); animation:tIn 2.4s ease both; }
+  #titre h1::after { content:none; }
+  #titre .sub { margin-top:18px; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:clamp(19px, 2.6vw, 28px); letter-spacing:.06em; text-shadow:0 1px 3px rgba(6,30,50,.5), 0 2px 16px rgba(6,30,50,.6); animation:tIn 2.4s .5s ease both; }
+  #titre .sub::before, #titre .sub::after { content:''; display:inline-block; width:2.2em; height:1px; background:currentColor; opacity:.6; vertical-align:middle; margin:0 .8em; }
+  #titre .bot { margin-top:auto; }
   #titre .bot { display:flex; flex-direction:column; align-items:center; gap:14px; pointer-events:auto; animation:tIn 1.6s 1.1s ease both; }
   #titre .btns { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
   #titre button { font:inherit; font-size:15px; font-weight:600; letter-spacing:.04em; border-radius:999px; padding:12px 30px; cursor:pointer; border:1px solid rgba(255,255,255,.6); color:#fff; background:rgba(255,255,255,.12); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); transition:background .2s, transform .2s; }
@@ -231,9 +268,9 @@
   #loading.gone { opacity:0; pointer-events:none; }
   #loading b { display:block; font-size:22px; letter-spacing:.5em; font-weight:600; text-shadow:0 2px 14px rgba(10,50,80,.4); }
   #loading span { display:block; margin-top:10px; font-size:12px; letter-spacing:.12em; opacity:.85; }
-  @media (max-width:700px) { #left { width:220px; } #stats { top:116px; right:10px; } #ui:not(.opened) .body { display:none; } #ui:not(.opened) h1::after { content:'+'; } #ui.opened h1::after { content:'−'; } #minimap { width:96px; height:96px; right:10px; top:10px; }
-    #wx #rose { width:52px; height:52px; } #wx .top { gap:8px; } #wx .when .t { font-size:22px; } #wx .when .d { font-size:10.5px; } #wx .chip { padding:2px 6px 2px 4px; } #wx .chip b { font-size:11px; }
-    body:not([data-mode=swim]):not([data-mode=dive]):not([data-mode=black]) #gear { left:0; margin-left:0; top:calc(var(--wxh, 80px) + 6px); } }
+  @media (max-width:700px) { #left { width:220px; } #stats { top:116px; right:10px; } #minimap { width:96px; height:96px; right:10px; top:10px; }
+    #wx #rose { width:40px; height:40px; } #wx .top { gap:7px; } #wx .when .t { font-size:18px; }
+     }
 </style>
 <script type="importmap">
 { "imports": {
@@ -245,11 +282,11 @@
 <body data-mode="walk" class="titre">
 <canvas id="c"></canvas>
 <div id="left">
-<button id="gear" title="Réglages" aria-label="Réglages" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 <div id="comp">
   <div class="ring"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="6"/>
-    <circle id="o2ring" cx="32" cy="32" r="26" fill="none" stroke="#7fe3e8" stroke-width="6" stroke-linecap="round" transform="rotate(-90 32 32)"/></svg><span>O₂</span></div>
-  <div><div class="big"><span id="dDepth">0,0</span><small>m</small></div><div class="sub"><span id="dTime">0:00</span><span id="dMax">max 0 m</span><span id="dBuoy"></span></div></div>
+    <circle id="o2ring" cx="32" cy="32" r="26" fill="none" stroke="#7fe3e8" stroke-width="6" stroke-linecap="round" transform="rotate(-90 32 32)"/></svg><span id="ringL">O₂</span></div>
+  <div><div class="big"><span id="dDepth">0,0</span><small>m</small></div><div class="sub"><span id="dTime">0:00</span><span id="dMax">max 0 m</span><span id="dBuoy"></span></div>
+    <div class="sub2"><span id="sNdl">NDL</span><span id="sAsc"></span><span id="sBcdL">STAB</span><span id="sBcd"><i></i></span></div></div>
 </div>
 <div id="wx" title="Date, heure, météo et voilier">
   <div class="top">
@@ -260,12 +297,13 @@
       <svg id="roseHull" viewBox="0 0 74 74"><path d="M37 14 C41 23 42 40 40 57 L34 57 C32 40 33 23 37 14Z" fill="#f4f1ea" stroke="#16324a" stroke-opacity=".35"/></svg>
       <svg id="roseMe" viewBox="0 0 74 74"><circle cx="37" cy="37" r="2.6" fill="#f4f1ea" stroke="#16324a" stroke-opacity=".5"/></svg>
       <svg id="windArrow" viewBox="0 0 74 74"><path d="M37 3 L37 20" stroke="#2a7fb0" stroke-width="3" stroke-linecap="round"/><path d="M31 15 L37 23 L43 15" fill="none" stroke="#2a7fb0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
-    <div class="when"><div class="d" id="wxD">02/12/2026</div><div class="t" id="wxH">10:30</div></div>
+    <div class="when"><div class="t" id="wxH">10:30</div><div class="d" id="wxD">02/12/2026</div></div>
     <div class="chips">
       <span class="chip" id="cAir" title="Météo"><svg id="wxIco" viewBox="0 0 40 40"></svg><b id="wxAir">20°</b></span>
       <span class="chip" id="cWind" title="Vent"><svg id="wxArrow" viewBox="0 0 16 16"><path d="M8 1.5 L12 9.5 L8.9 8.4 L8.9 14.5 L7.1 14.5 L7.1 8.4 L4 9.5Z" fill="currentColor"/></svg><b id="wxKn">13</b><span class="u">nds</span></span>
       <span class="chip" id="cSea" title="Mer"><svg id="wxSeaIco" viewBox="0 0 16 16"></svg><b id="wxT">15°</b></span>
     </div>
+    <div id="tools"><button id="gear" class="tb" title="Réglages" aria-label="Réglages" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="tLog" class="tb" title="Carnet de plongée (L)" aria-label="Carnet de plongée"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8.5c1.2-1 2.4-1 3.5 0s2.3 1 3.5 0M9 12c1.2-1 2.4-1 3.5 0s2.3 1 3.5 0"/></svg></button><button id="tDbg" class="tb" title="Panneau de debug" aria-label="Panneau de debug" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
   </div>
   <div class="boat">
     <div class="big"><span id="bSpeed">0</span><small>nds</small><span class="pt"><span id="bPoint"></span> <span id="bLuff">· faseye</span></span></div>
@@ -273,7 +311,6 @@
   </div>
 </div>
 <div id="ui">
-  <h1 id="title">Paramètres</h1>
   <div class="body">
     <details class="sec" data-k="temps" open><summary>Temps et météo</summary>
       <label class="row"><span>Heure</span><input id="sHour" type="range" min="0" max="23.99" step="0.05"><span id="sHourv"></span></label>
@@ -292,9 +329,12 @@
       <div class="btns"><button id="bO2">Remplir l’O₂</button><button id="bDive">Plonger ici</button></div>
     </details>
     <details class="sec" data-k="monde"><summary>Monde</summary>
-      <div class="row seed"><span>Graine</span><input id="sSeed" type="number" min="0" max="99999"><button id="bNew" title="Un autre monde autour de l’île">Nouveau</button></div>
+      <div class="row seed"><span>Graine</span><input id="sSeed" type="number" min="0" max="99999"><button id="bNew" title="Un autre monde autour de Calanquière">Nouveau</button></div>
       <div class="sub">Aller à</div>
       <div class="btns" id="tpBtns"></div>
+      <div class="sub">Secrets de l’île Émeraude (✦ = trouvé)</div>
+      <div class="btns" id="secBtns"></div>
+      <div class="sub">Fonds de Calanquière</div><div class="btns" id="seaBtns"></div>
       <div id="bioLbl" class="sub">Îles rares (la plus proche)</div>
       <div class="btns" id="bioBtns"></div>
       <div class="btns"><button id="bBoatHere">Bateau ici</button><button id="bBoard">Monter à bord</button></div>
@@ -310,12 +350,20 @@
       <label class="row"><span>Pixel</span><input id="sPixel" type="range" min="1" max="4" step="1"><span id="sPixelv"></span></label>
       <label class="row"><span>Maquette</span><input id="sTilt" type="range" min="0" max="1" step="0.05"><span id="sTiltv"></span></label>
       <label class="row"><span>Rayons</span><input id="sRays" type="range" min="0" max="2" step="0.1"><span id="sRaysv"></span></label>
+      <label class="row"><span>Sous l’eau</span><input id="sRaysU" type="range" min="0" max="1.5" step="0.05" title="Intensité des rayons de lumière sous l’eau"><span id="sRaysUv"></span></label>
       <label class="row"><span>Contours</span><input id="sOutline" type="range" min="0" max="1" step="0.05"><span id="sOutlinev"></span></label>
       <label class="row"><span>Couleurs</span><input id="sSat" type="range" min="0.5" max="1.6" step="0.02"><span id="sSatv"></span></label>
       <label class="row"><span>Carte</span><select id="sChart"><option value="relief">relief</option><option value="marine">carte marine</option></select><span></span></label>
     </details>
     <details class="sec" data-k="son"><summary>Son</summary>
       <label class="row"><span>Volume</span><input id="sVol" type="range" min="0" max="1" step="0.05"><span id="sVolv"></span></label>
+      <label class="row"><span>Mer</span><input id="sMix_mer" type="range" min="0" max="2" step="0.05"><span id="sMix_merv"></span></label>
+      <label class="row"><span>Vent</span><input id="sMix_vent" type="range" min="0" max="2" step="0.05"><span id="sMix_ventv"></span></label>
+      <label class="row"><span>Cigales</span><input id="sMix_cigales" type="range" min="0" max="2" step="0.05"><span id="sMix_cigalesv"></span></label>
+      <label class="row"><span>Pluie</span><input id="sMix_pluie" type="range" min="0" max="2" step="0.05"><span id="sMix_pluiev"></span></label>
+      <label class="row"><span>Cascade</span><input id="sMix_cascade" type="range" min="0" max="2" step="0.05"><span id="sMix_cascadev"></span></label>
+      <label class="row"><span>Sous l’eau</span><input id="sMix_sousleau" type="range" min="0" max="2" step="0.05"><span id="sMix_sousleauv"></span></label>
+      <label class="row"><span>Gabians</span><input id="sMix_gabians" type="range" min="0" max="2" step="0.05"><span id="sMix_gabiansv"></span></label>
     </details>
     <details class="sec" data-k="debug"><summary>Debug</summary>
       <label class="chk"><input id="sStats" type="checkbox"> afficher les infos</label>
@@ -329,6 +377,7 @@
 <div id="bigmap"><div class="wrap"><canvas id="bigcv" width="1000" height="1000"></canvas><p><span id="seedLbl"></span> · Double-clic pour s’y rendre · Échap pour fermer</p></div></div>
 <div id="log"><div class="logbox">
   <header class="lh"><div><b>Carnet de plongée</b><span id="logSum"></span></div><button id="logClose" aria-label="Fermer">✕</button></header>
+  <div id="logTabs"><button data-t="apnee" class="on">Apnée</button><button data-t="scuba">Bouteille</button></div>
   <div id="logList"></div>
   <footer class="lf"><button id="logClear">Effacer le carnet</button><span>L ou Échap pour fermer</span></footer>
 </div></div>
@@ -355,6 +404,7 @@
     <section><b>À pied</b><p><span class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> marcher · <kbd>Maj</kbd> courir · <kbd>Espace</kbd> sauter<br>clic sur le sol : y aller</span><span class="touchonly">joystick : marcher · toucher le sol : y aller</span><br>on entre dans la maison et la chapelle par la porte</p></section>
     <section><b>Dans l’eau</b><p><span class="keys">flèches : nager · <kbd>Espace</kbd> : plonger, descendre<br><kbd>Maj</kbd> : remonter</span><span class="touchonly">▼ plonger · ▲ remonter</span><br>on flotte jusqu’à ~12 m, on coule au-delà : surveille l’oxygène</p></section>
     <section><b>En dériveur</b><p><span class="keys"><kbd>Entrée</kbd> près du bateau : monter à bord<br><kbd>←</kbd><kbd>→</kbd> barrer · <kbd>↑</kbd><kbd>↓</kbd> border, choquer · <kbd>C</kbd> écoute auto</span><span class="touchonly">bouton d’action : monter à bord · joystick : barrer et régler l’écoute</span><br><kbd>Entrée</kbd> mouiller, puis se mettre à l’eau · <kbd>R</kbd> lever l’ancre</p></section>
+    <section><b>En bouteille</b><p>au mouillage, <span class="keys"><kbd>B</kbd></span><span class="touchonly">le bouton</span> « S’équiper », puis <span class="keys"><kbd>Entrée</kbd></span> : bascule arrière<br><span class="keys"><kbd>G</kbd> gonfler la stab · <kbd>V</kbd> purger</span><span class="touchonly">＋ gonfler la stab · − purger</span><br>surveille le bloc, le NDL et les paliers ; on se déséquipe à bord</p></section>
     <section><b>Caméra et outils</b><p><span class="keys">glisser : tourner · molette : zoom · <kbd>Z</kbd><kbd>S</kbd> incliner<br><kbd>M</kbd> carte (double-clic : s’y rendre) · <kbd>L</kbd> carnet de plongée</span><span class="touchonly">glisser : tourner · pincer : zoom · toucher la carte : grande carte</span><br><kbd>H</kbd> ou la roue crantée : revoir cette aide</p></section>
   </div>
   <p class="tip">Le voilier attend au bout du ponton de la crique. Plus loin, des îles rares : un lagon tropical, des lacs de montagne, une jungle de mangrove.</p>
@@ -367,10 +417,10 @@
 <div id="toast"></div>
 <div id="act"></div>
 <div id="joy"><div id="knob"></div></div>
-<div id="tbtns"><button id="bUp" aria-label="Remonter">▲</button><button id="bDown" aria-label="Plonger">▼</button></div>
-<div id="titre"><div><h1>ESCALE</h1><div class="sub">une île de Méditerranée, la mer tout autour</div></div>
+<div id="tbtns"><button id="bUp" aria-label="Remonter">▲</button><button id="bDown" aria-label="Plonger">▼</button><button id="bInf" aria-label="Gonfler la stab">＋</button><button id="bDef" aria-label="Purger la stab">−</button></div>
+<div id="titre"><div class="mid"><h1>ESCALE</h1><div class="sub">à pied, à la voile ou en apnée</div></div>
   <div class="bot"><div class="btns"><button class="pri" id="tGo">Débarquer</button><button id="tHelp">Commandes</button></div><div class="hint">Entrée pour commencer</div></div></div>
 <div id="loading"><div><b>ESCALE</b><span id="loadmsg">…</span></div></div>
-<script type="module" src="main.js?v=mx6e6bpt"></script>
+<script type="module" src="main.js?v=mxc4cfm7"></script>
 </body>
 </html>

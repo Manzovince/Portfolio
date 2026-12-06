@@ -11,7 +11,10 @@ function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; le
 let rnd = mulberry32(1937);
 // ouvrier⟧
 const ASSETS = document.body.dataset.mode === 'assets';
-const ADMIN = new URLSearchParams(location.search).has('admin');   // panneau de réglages / debug : seulement avec ?admin dans l'adresse   // page assets.html : même moteur, galerie au lieu du jeu
+const ADMIN = new URLSearchParams(location.search).has('admin');   // panneau de réglages / debug : seulement avec ?admin dans l'adresse
+const SKIP = /[?&]skip\b/.test(location.search);   // ?skip : pas d'écran titre, on commence directement à terre (pratique pour tester)
+if (SKIP) document.body.classList.remove('titre');
+// page assets.html : même moteur, galerie au lieu du jeu
 const R = (a = 0, b = 1) => a + (b - a) * rnd();
 const RI = (a, b) => Math.floor(R(a, b + 1));
 const pick = arr => arr[Math.floor(rnd() * arr.length)];
@@ -52,13 +55,16 @@ const U = {
   wfTime: { value: 0 }, wfSun: { value: new THREE.Vector3(0.4, 0.7, 0.3) }, wfSunCol: { value: new THREE.Color(1, 1, 1) },
   wfWindK: { value: 1 }, wfUnder: { value: 0 }, wfDeep: { value: new THREE.Color(0.02, 0.15, 0.25) }, wfWind: { value: new THREE.Vector2(1, 0) },
   wfDry: { value: 0 }, wfCloud: { value: new THREE.Vector4(0, 0, 0.1, 0) },   // ombres des nuages au sol : décalage (vent), couverture, force
+  wfTropK: { value: 0 },   // microclimat de l'île tropicale (0 en Méditerranée, 1 près de l'île)
   wfLake: { value: new THREE.Vector4(0, 0, 0, 0) }, wfLakeR: { value: new Float32Array(72) }, wfCamLvl: { value: 0 },   // lac proche de la caméra (x, z, rayon, niveau) ; niveau de l'eau où est la caméra   // page assets : fonds marins vus « à sec » (ni absorption ni diffusion)
 };
 // Coefficients de l'eau de Méditerranée (par mètre) : le rouge disparaît vite, le bleu porte loin.
 // WABS : lumière du soleil qui descend · WEXT : extinction le long du regard sous l'eau
+// Près de l'île tropicale (wfTropK → 1), l'eau devient une eau océanique très claire : le bleu et le vert portent plus loin.
 const WATER_GLSL = /* glsl */`
-const vec3 WABS = vec3(0.30, 0.060, 0.032);
-const vec3 WEXT = vec3(0.30, 0.052, 0.038);
+uniform float wfTropK;
+#define WABS mix(vec3(0.30, 0.060, 0.032), vec3(0.27, 0.042, 0.019), wfTropK)
+#define WEXT mix(vec3(0.30, 0.052, 0.038), vec3(0.27, 0.034, 0.022), wfTropK)
 float wHash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
 // caustiques : motif itératif tuilable (période 4π/s), deux couches pour casser la répétition
 float causL(vec2 p, float t){
@@ -293,11 +299,105 @@ function seaFloor(x, z) {
   // plateau entre −13 et −24 m, ondulé ; tombant vers le large
   const r = Math.hypot(x / 1.25, z);
   let f = -15 - fbm(x * 0.008, z * 0.008, 3) * 6;
-  f -= smooth(230, 360, r + fbm(x * 0.01, z * 0.01, 2) * 40) * 10;
+  // le tombant descend par gradins : vires de sable entre des ressauts rocheux
+  const dq = smooth(230, 360, r + fbm(x * 0.01, z * 0.01, 2) * 40) * 10 / 2.6 + noise(x * 0.04, z * 0.04) * 0.2, df = Math.floor(dq);
+  f -= (df + smooth(0.6, 0.95, dq - df)) * 2.6;
   return Math.max(f, DEEP);
+}
+// ── les fonds de Calanquière : reliefs creusés dans le plateau (fixes, les mêmes quelle que soit la graine)
+//  trous bleus (dolines effondrées), une fosse en canyon qui file vers le large, des failles, des marmites,
+//  des aiguilles près du tombant. Les tunnels, la grotte et l'arche naturelle (surplombs) sont des volumes : 05c-grottes.js
+const SEA_HOLES = [
+  { x: -60, z: 240, r: 12, d: -39, name: 'le trou bleu' },
+  { x: 210, z: -150, r: 8.5, d: -30, name: 'le petit trou bleu' },
+  { x: -300, z: 62, r: 6.5, d: -23 },
+];
+const SEA_CANYON = { pts: [[112, 214], [140, 250], [176, 276], [206, 302], [240, 318], [290, 336]], w: [4, 6, 8, 9, 11, 13], f: [-16, -21, -26, -30, -35, -42], name: 'la fosse' };
+const SEA_NEEDLES = [{ x: 262, z: 168, r: 6.5, top: -8 }, { x: 274, z: 184, r: 4.5, top: -13 }, { x: -282, z: 158, r: 7, top: -10 }, { x: 232, z: -200, r: 5.5, top: -11 }, { x: -150, z: 282, r: 6, top: -9.5 }];
+// la cité engloutie (05d-cite.js) : une cuvette au sud, à −26 m, qu'on ne voit qu'en arrivant au bord ;
+//  au fond, une butte rocheuse porte le temple (le soubassement du temple est aussi dans la grille : on s'y pose)
+const CITY = { x: 30, z: 282, rx: 31, rz: 44, floor: -26, mound: { z: 27, hx: 13, hz: 15, h: 2.5 }, podium: { z: 27, hx: 6.9, hz: 10.7, h: 1.35 } };
+function cityRelief(x, z, h) {
+  const dx = x - CITY.x, dz = z - CITY.z, e = Math.hypot(dx / CITY.rx, (dz - 3) / CITY.rz);
+  if (e > 1.45) return h;
+  let f = CITY.floor + noise(x * 0.08, z * 0.08) * 0.35 + noise(x * 0.3 + 4, z * 0.3) * 0.08;
+  const M = CITY.mound, mx = Math.max(0, Math.abs(dx) - M.hx), mz = Math.max(0, Math.abs(dz - M.z) - M.hz), md = Math.hypot(mx, mz);
+  f += M.h * smooth(6, 0, md) + Math.max(0, noise(x * 0.15, z * 0.15)) * 0.8 * smooth(3, 0, md) * smooth(0, 3, Math.abs(dz - M.z) - 5);
+  const Q = CITY.podium; if (Math.abs(dx) < Q.hx - 0.5 && Math.abs(dz - Q.z) < Q.hz - 0.5) f = CITY.floor + M.h + Q.h;
+  // paroi de la cuvette : un talus rocheux, plus raide au nord (on y arrive par la porte, au fond d'un col)
+  const gate = smooth(9, 3, Math.abs(dx)) * smooth(-10, -25, dz);
+  return lerp(f, h, smooth(1, 1.4 + gate * 0.25, e));
+}
+const cityIn = (x, z, k = 1.5) => Math.hypot((x - CITY.x) / CITY.rx, (z - CITY.z - 3) / CITY.rz) < k;
+const seaHash = (i, j, k) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function seaRelief(x, z, h, o) {
+  let rk = 0;
+  // la fosse : un canyon aux parois en gradins, qui se creuse vers le large
+  { const C = SEA_CANYON, mx = x + noise(x * 0.04 + 2, z * 0.04) * 4, mz = z + noise(x * 0.04, z * 0.04 - 6) * 4; let bd = 1e9, bw = 0, bf = 0;
+    for (let s = 0; s < C.pts.length - 1; s++) {
+      const [ax, az] = C.pts[s], [bx, bz] = C.pts[s + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = clamp(((mx - ax) * dx + (mz - az) * dz) / l2);
+      const d = Math.hypot(mx - ax - dx * t, mz - az - dz * t); if (d < bd) { bd = d; bw = lerp(C.w[s], C.w[s + 1], t); bf = lerp(C.f[s], C.f[s + 1], t); }
+    }
+    bw *= 1 + 0.25 * noise(x * 0.06 + 9, z * 0.06);
+    if (bd < bw + 9) {
+      const W = 4.5, u = clamp((bd - bw) / W), st = 3, uu = u * st + noise(x * 0.15, z * 0.15) * 0.3, fl = Math.floor(uu);
+      const prof = clamp((fl + smooth(0.55, 1, uu - fl)) / st);   // parois en marches : vires et ressauts
+      const base = Math.min(bf, h - 9), floor = base + 1.2 * (bd / bw) ** 2 * (bd < bw ? 1 : 0) + noise(x * 0.2, z * 0.2) * 0.6;
+      const hc = bd < bw ? floor : lerp(base + 1.2, h, prof);
+      if (hc < h) { rk = Math.max(rk, smooth(0, 0.3, u) * smooth(1, 0.7, u)); h = hc; }
+    }
+  }
+  // trous bleus : parois presque verticales, une lèvre rocheuse, un fond en cuvette (sable)
+  for (const T of SEA_HOLES) {
+    const dx = x - T.x, dz = z - T.z, D = Math.hypot(dx, dz); if (D > T.r * 2.2) continue;
+    const a = Math.atan2(dz, dx), rr = T.r * (1 + 0.14 * noise(Math.cos(a) * 1.5 + T.x, Math.sin(a) * 1.5) + 0.05 * noise(x * 0.3, z * 0.3)), s = D / rr;
+    const bowl = T.d + 5 * s * s;
+    if (s < 1) { const hh = lerp(bowl, h, smooth(0.86, 1, s) ** 0.6); if (hh < h) h = hh; }
+    rk = Math.max(rk, smooth(0.7, 0.95, s) * smooth(1.6, 1.0, s));
+    if (s > 0.95 && s < 1.5) h += 0.9 * smooth(1.5, 1.1, s) * smooth(0.95, 1.1, s);   // lèvre
+  }
+  // aiguilles : pitons rocheux qui montent du fond près du tombant
+  for (const N of SEA_NEEDLES) {
+    const dx = x - N.x, dz = z - N.z; if (Math.abs(dx) > N.r * 4 || Math.abs(dz) > N.r * 4) continue;
+    const a = Math.atan2(dz, dx), d = Math.hypot(dx, dz) / (N.r * (1 + 0.25 * noise(Math.cos(a) * 2 + N.x, Math.sin(a) * 2) + 0.1 * noise(x * 0.4, z * 0.4)));
+    let hn = N.top + noise(x * 0.5, z * 0.5) * 0.8 - Math.pow(d, 2.2) * N.r * 1.1;
+    hn = Math.floor(hn / 2.2) * 2.2 + (hn % 2.2 + 2.2) % 2.2 * 0.5;   // strates
+    if (hn > h) { h = hn; rk = 1; }
+  }
+  h = cityRelief(x, z, h);
+  const r = Math.hypot(x, z), deepOK = h < -7 && r < 420 && !cityIn(x, z);
+  // failles : fractures droites du calcaire (diaclases), un peu brisées, en familles parallèles par zone
+  if (deepOK) {
+    const S = 64, i = Math.floor(x / S), j = Math.floor(z / S);
+    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
+      if (seaHash(a, b, 11) > 0.42) continue;
+      const fam = Math.floor(a / 3) * 7 + Math.floor(b / 3), ang = seaHash(fam, 3, 12) * Math.PI + (seaHash(a, b, 13) - 0.5) * 0.5;
+      const cx = (a + 0.5) * S + (seaHash(a, b, 14) - 0.5) * 30, cz = (b + 0.5) * S + (seaHash(a, b, 15) - 0.5) * 30, L = 16 + seaHash(a, b, 16) * 30;
+      const ux = Math.cos(ang), uz = Math.sin(ang), px = x - cx, pz = z - cz, al = px * ux + pz * uz;
+      if (Math.abs(al) > L + 3) continue;
+      const kink = Math.abs(al) * 0.12 * (seaHash(a, b, 17) - 0.5) + noise(al * 0.18 + a, b) * 0.9;   // tracé brisé
+      const lat = Math.abs(-px * uz + pz * ux - kink), w = (0.9 + seaHash(a, b, 18) * 1.1) * smooth(L + 2, L - 6, Math.abs(al));
+      if (lat < w + 1.2 && w > 0.05) {
+        const k = smooth(w + 1.0, w * 0.6, lat), dep = (3 + seaHash(a, b, 19) * 4) * smooth(L + 2, L - 10, Math.abs(al));
+        h -= k * dep; rk = Math.max(rk, smooth(w + 1.4, w, lat));
+      }
+    }
+  }
+  // marmites : petits trous ronds creusés dans la roche
+  if (deepOK) {
+    const S = 26, i = Math.floor(x / S), j = Math.floor(z / S);
+    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
+      if (seaHash(a, b, 1) > 0.13) continue;
+      const px = (a + 0.2 + seaHash(a, b, 2) * 0.6) * S, pz = (b + 0.2 + seaHash(a, b, 3) * 0.6) * S, pr = 1.6 + seaHash(a, b, 4) * 2.4, s = Math.hypot(x - px, z - pz) / pr;
+      if (s < 1.35) { h -= (2 + seaHash(a, b, 5) * 2.5) * smooth(1, 0.65, s); h += 0.35 * smooth(1, 1.15, s) * smooth(1.35, 1.15, s); rk = Math.max(rk, smooth(1.3, 0.8, s) * smooth(0.2, 0.75, s)); }
+    }
+  }
+  if (o) o.rock = rk;
+  return h;
 }
 // lignes j0..j1 de la grille (hauteur, roche, posidonie) : calculées en parallèle dans des Workers (monde-worker.js),
 // ou ici même si les Workers ne sont pas disponibles
+const _sr = {};
 function genRows(j0, j1, H, Rk, Po) {
   for (let j = j0; j < j1; j++) for (let i = 0; i < HN; i++) {
     const x = HO + (i + 0.5) * HC, z = HO + (j + 0.5) * HC, k = (j - j0) * HN + i, r = Math.hypot(x, z);
@@ -315,6 +415,7 @@ function genRows(j0, j1, H, Rk, Po) {
       h = Math.max(h, floor) + bump;
       rock = clamp(bump * 0.6 + patch * 0.15);
     } else h = Math.max(h, floor);
+    if (h < -2) { h = seaRelief(x, z, h, _sr); rock = Math.max(rock, _sr.rock); }
     // pied des falaises sous l'eau : éboulis rocheux
     if (h < 0 && h > -20) rock = Math.max(rock, cliffAt(x, z) * smooth(0, -6, h) * smooth(-30, -8, h));
     for (const it of ISLETS) if (it.peak && h > -3 && Math.hypot(x - it.x, z - it.z) < it.r * 1.8) rock = 1;   // les deux frères : roche nue jusqu'au socle
@@ -610,6 +711,7 @@ function pn(x, y) {
 function pfbm(x, y, o = 4) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * pn(x * f, y * f); f *= 2.03; a *= 0.5; } return s * 1.6; }
 function pridged(x, y, o = 3) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * (1 - Math.abs(pn(x * f, y * f) * 1.6)); f *= 2.03; a *= 0.5; } return s; }
 const hashI = (i, j, k = 0) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k + SEED | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
+const START_NAME = 'Calanquière';        // nom de l'île de départ
 const START_R0 = 330, START_R1 = 480;     // fondu entre l'île de départ et le monde généré
 
 // ── îles (une par cellule au plus, plus ses îlots satellites)
@@ -672,6 +774,7 @@ function islandAt(it, x, z) {
 const CB = 1700, BCELLS = new Map(), BIOMES = ['tropicale', 'montagne', 'jungle'];
 function biomeCell(i, j) {
   const k = i * 65536 + j; if (BCELLS.has(k)) return BCELLS.get(k);
+  if (Math.floor(TROP.x / CB) === i && Math.floor(TROP.z / CB) === j) { BCELLS.set(k, TROP); return TROP; }   // l'île tropicale (fixe, 01c)
   if (!PROC_ISLANDS) { BCELLS.set(k, null); return null; }
   let it = null; const r = mulberry32(hashI(i, j, 9));
   const x = (i + 0.3 + r() * 0.4) * CB, z = (j + 0.3 + r() * 0.4) * CB;
@@ -751,7 +854,7 @@ function bShape(it, x, z, o, noLake = false) {
 const _bo = { rock: 0, cliff: 0, lake: 0, w: 0 };
 // lac d'eau douce en (x, z) (disque d'eau), sinon null ; seaLevel : niveau d'eau calme (lac ou mer)
 // forme d'un lac : ellipse tournée, bord lobé (anses, presqu'îles) ; lakeS < 1 dans l'eau
-function lakeF(L, a) { return clamp(1 + 0.3 * pn(Math.cos(a) * 1.1 + L.sd, Math.sin(a) * 1.1 - L.sd) + 0.14 * pn(Math.cos(a) * 2.6 - L.sd, Math.sin(a) * 2.6 + L.sd) + 0.05 * pn(Math.cos(a) * 6 + L.sd, Math.sin(a) * 6), 0.55, 1.6); }
+function lakeF(L, a) { if (L.round) return 1; const n = L.trop ? noise : pn; return clamp(1 + 0.3 * n(Math.cos(a) * 1.1 + L.sd, Math.sin(a) * 1.1 - L.sd) + 0.14 * n(Math.cos(a) * 2.6 - L.sd, Math.sin(a) * 2.6 + L.sd) + 0.05 * n(Math.cos(a) * 6 + L.sd, Math.sin(a) * 6), 0.55, 1.6); }
 function lakeS(L, x, z) {
   const ux = x - L.x, uz = z - L.z, lx = ux * L.ca + uz * L.sa, lz = (-ux * L.sa + uz * L.ca) / L.e;
   return Math.hypot(lx, lz) / (L.r * lakeF(L, Math.atan2(lz, lx)));
@@ -783,12 +886,14 @@ function lakeAt(x, z, m = 1) {
   for (const L of it.lakes) if ((x - L.x) ** 2 + (z - L.z) ** 2 < (L.r * 1.7 * m) ** 2 && lakeS(L, x, z) < m) return L;
   return null;
 }
+// lac à ciel ouvert (pas celui de la grotte, caché sous la montagne) : pour les décors et la faune
+const openLakeAt = (x, z, m) => { const L = lakeAt(x, z, m); return L && !L.cave ? L : null; };
 const seaLevel = (x, z) => { const L = lakeAt(x, z); return L ? L.L : 0; };
 // lacs dont le disque touche une zone carrée (pour les cartes)
 function lakesIn(cx, cz, half) {
   const out = [];
   for (let i = Math.floor((cx - half) / CB) - 1; i <= Math.floor((cx + half) / CB) + 1; i++) for (let j = Math.floor((cz - half) / CB) - 1; j <= Math.floor((cz + half) / CB) + 1; j++) {
-    const it = biomeCell(i, j); if (it) for (const L of it.lakes) if (Math.abs(L.x - cx) < half + L.r * 1.7 && Math.abs(L.z - cz) < half + L.r * 1.7) out.push(L);
+    const it = biomeCell(i, j); if (it) for (const L of it.lakes) if (!L.cave && Math.abs(L.x - cx) < half + L.r * 1.7 && Math.abs(L.z - cz) < half + L.r * 1.7) out.push(L);
   }
   return out;
 }
@@ -846,7 +951,11 @@ function procSample(x, z, out = PS) {
   // grande île à biome
   out.bt = out.bm = out.bj = out.lake = 0;
   const bi = biomeNear(x, z, 0);
-  if (bi) {
+  if (bi && bi.fixed) {   // l'île tropicale remplace le fond généré (son tombant doit rester profond)
+    const bh = tropShape(x, z, _bo), k = _bo.rep;
+    h = lerp(h, bh, k); rock = lerp(rock, _bo.rock, k); cliff *= 1 - k;
+    out.bt = _bo.w; out.lake = _bo.lake;
+  } else if (bi) {
     const bh = bShape(bi, x, z, _bo);
     if (bh > h) { h = bh; cliff = _bo.cliff; rock = Math.max(rock * (1 - _bo.w), _bo.rock); }
     const w = _bo.w; if (bi.bi === 0) out.bt = w; else if (bi.bi === 1) out.bm = w; else out.bj = w;
@@ -912,6 +1021,261 @@ function terrainH(x, z) {
   return procH(x, z);
 }
 function shoreDist(x, z) { return winHas(x, z) ? winSample(WIN_S, x, z) : 64; }
+
+// ──── 01c-tropique.js
+// ════════════════════════════════════════════════════════════════════
+//  L'île tropicale (fixe, la même quelle que soit la graine) : à 2 km à l'ENE de l'île de départ.
+//  Île haute de basalte : pitons et crêtes cannelées couverts de forêt, une grande vallée en amphithéâtre
+//  avec une cascade de 30 m qui tombe dans un bassin d'eau douce, puis une rivière qui descend jusqu'au lagon.
+//  Plaine côtière à cocotiers, plages blanches, lagon turquoise semé de patates de corail, récif-barrière
+//  avec des motus, une passe face à l'île de départ (en face de l'embouchure : l'eau douce empêche le corail),
+//  et dehors un tombant qui plonge vers le bleu.
+//  Repère local : u = vers l'île de départ (la passe, l'embouchure), w = en travers. Bruit : celui de 00-base
+//  (graine fixe), pour que l'île ne change jamais.
+// ════════════════════════════════════════════════════════════════════
+// ⟦ouvrier
+const TROP = (() => {
+  const x = 1820, z = -820, l = Math.hypot(x, z), ux = -x / l, uz = -z / l;   // u : vers le départ
+  const T = { x, z, type: 'tropicale', bi: 0, fixed: true, name: 'Île Émeraude', ux, uz, wx: -uz, wz: ux,
+    Au: 250, Aw: 285, Rr: 1.8, H: 128, s: 0, asp: 1, ca: 1, sa: 0, lakes: [] };
+  T.reach = T.Aw * T.Rr * 1.3 + 230;   // au-delà du tombant, le fond rejoint celui du monde généré
+  return T;
+})();
+const tLoc = (x, z) => { const dx = x - TROP.x, dz = z - TROP.z; return [dx * TROP.ux + dz * TROP.uz, dx * TROP.wx + dz * TROP.wz]; };
+const tW = (u, w) => [TROP.x + u * TROP.ux + w * TROP.wx, TROP.z + u * TROP.uz + w * TROP.wz];
+// pitons (u, w, hauteur, rayon, exposant) : le grand piton derrière la cascade, un second au sud, des épaulements
+const T_PEAKS = [
+  { u: -45, w: 55, h: 128, r: 215, e: 1.35, name: 'Mont Hiva' }, { u: -62, w: -132, h: 98, r: 150, e: 1.4, name: 'Pic du Sud' },
+  { u: 2, w: 16, h: 95, r: 165, e: 1.15 }, { u: 38, w: 178, h: 62, r: 112, e: 1.3 }, { u: 85, w: -74, h: 58, r: 110, e: 1.3 },
+  { u: -140, w: 40, h: 70, r: 120, e: 1.3 },
+];
+// ── la vallée : axe (u → w), fond, largeur, raideur des parois
+const T_AXIS = [[-30, 30], [-10, 24], [10, 18], [30, 13], [45, 12], [53, 11], [70, 14], [90, 18], [110, 12], [130, 5], [150, -4], [170, -10], [190, -9], [210, -4], [230, 3], [250, 8], [275, 10], [300, 10]];
+function tInterp(K, u) {
+  if (u <= K[0][0]) return K[0][1];
+  for (let i = 1; i < K.length; i++) if (u <= K[i][0]) { const a = K[i - 1], b = K[i], t = (u - a[0]) / (b[0] - a[0]); return lerp(a[1], b[1], t * t * (3 - 2 * t) * 0.35 + t * 0.65); }
+  return K[K.length - 1][1];
+}
+const T_LIP = 40, T_CLIFF = 3.2, T_UP0 = 44;          // rebord de la cascade (u), largeur de la chute de la paroi, altitude du rebord
+const T_POOL = { u: 51, r: 10.5, L: 14.3, d: 3.4 };   // bassin au pied de la cascade (sa rive amont mord dans la falaise)
+// surface de la rivière (u → m) : rapides entre 80 et 115
+const T_RIV = [[62, 14.25], [72, 13.9], [82, 12.9], [92, 10.9], [102, 9.6], [115, 8.1], [140, 5.7], [175, 3.2], [210, 1.55], [238, 0.45], [252, -0.1], [290, -0.4]];
+const tValleyW = u => tInterp(T_AXIS, u);
+const tUpper = u => T_UP0 + (T_LIP - u) * 0.52;                              // fond de la haute vallée (au-dessus de la cascade)
+const tRivS = u => tInterp(T_RIV, u);
+// point d'impact de la chute (parabole : vitesse au rebord 2,2 m/s)
+const T_FALL_U = T_LIP - 0.3 + 2.2 * Math.sqrt(2 * (T_UP0 - 0.2 - T_POOL.L) / 9.81);
+// ── la grotte sous la cascade : repère (u, w' = w − axe de la vallée au pied de la chute, y)
+//    On n'y entre qu'en plongée : un puits s'ouvre au fond du bassin, près du pied de la chute ; il descend
+//    à ~8 m, file sous la falaise (intacte : rien ne se voit d'en haut) et remonte dans une immense salle
+//    creusée sous la montagne, autour d'un lac intérieur (même niveau que le bassin). La grille n'est creusée
+//    qu'au puits ; tout le reste est un volume de roche enfoui (06b).
+const T_CAVE = { wc: 0, L: T_POOL.L,
+  tube: [[49.5, -4, -4.6], [49.5, -4, -8], [44.5, -3.6, -8.4], [40.5, -3.2, -7.9], [36.5, -2.9, -6.4], [33.5, -2.6, -4.6], [31, -2.2, -2.6]],   // (u, w', y − L) ; le 1er tronçon est le puits
+  tR: 1.9, tRy: 1.6, shR: 3.6, pitR: 4.6,   // siphon (rayons), puits (rayon), entonnoir dans la grille
+  // salle : plusieurs chambres fondues (ellipsoïdes, y − L) — la nef, le fond haut, la galerie latérale
+  halls: [{ u: 17, w: -3, rU: 17, rW: 13, y: 4, rY: 12 }, { u: 1, w: 2, rU: 10, rW: 10, y: 6, rY: 13 }, { u: 21, w: -16.5, rU: 12, rW: 6, y: 2, rY: 6.5 }],
+  lake: { u: 21, w: -3, rU: 12.5, rW: 8 },                    // lac intérieur (le reste : grèves de galets, gours)
+  pil: [[11, -11, 1.6], [6.5, 3.5, 1.2], [27.5, 5.5, 1], [16.5, 6.5, 0.8], [29, -12.5, 0.9], [-4, -4, 1.4]] };   // piliers (u, w', r)
+T_CAVE.wc = tInterp(T_AXIS, T_FALL_U);
+const tSegD = (u, w, a) => { const [u0, w0, u1, w1] = a, du = u1 - u0, dw = w1 - w0, l2 = du * du + dw * dw, t = l2 > 1e-6 ? clamp(((u - u0) * du + (w - w0) * dw) / l2) : 1; return [Math.hypot(u - u0 - du * t, w - w0 - dw * t), t]; };
+// siphon : distance en plan à son axe (− rayon) et hauteur de son plancher au plus près (le plus bas à égalité : le puits)
+function tTubePlan(u, wp) {
+  const T = T_CAVE.tube; let best = 99, fy = 0;
+  for (let k = 0; k < T.length - 1; k++) { const a = T[k], b = T[k + 1], [d, t] = tSegD(u, wp, [a[0], a[1], b[0], b[1]]), y = lerp(a[2], b[2], t); if (d < best - 0.01 || (d < best + 0.01 && y < fy)) { best = Math.min(best, d); fy = y; } }
+  return [best - T_CAVE.tR, T_CAVE.L + fy - T_CAVE.tRy];
+}
+// siphon : distance 3D (y aplati : section ovale)
+function tTubeD(u, wp, y) {
+  const T = T_CAVE.tube, ky = T_CAVE.tR / T_CAVE.tRy, yy = (y - T_CAVE.L) * ky; let best = 99;
+  for (let k = 0; k < T.length - 1; k++) {
+    const a = T[k], b = T[k + 1], du = b[0] - a[0], dw = b[1] - a[1], dy = (b[2] - a[2]) * ky;
+    const t = clamp(((u - a[0]) * du + (wp - a[1]) * dw + (yy - a[2] * ky) * dy) / (du * du + dw * dw + dy * dy));
+    best = Math.min(best, Math.hypot(u - a[0] - du * t, wp - a[1] - dw * t, yy - a[2] * ky - dy * t));
+  }
+  return best - T_CAVE.tR;
+}
+// en plan : < 1 dans une des chambres
+const tHallPlan = (u, wp) => { let m = 99; for (const H of T_CAVE.halls) m = Math.min(m, Math.hypot((u - H.u) / H.rU, (wp - H.w) / H.rW)); return m; };
+// sol de la salle : fond du lac (−4,4 m), grèves de galets qui remontent vers les parois, gradins de gours au bord de l'eau
+function tHallFloor(u, wp) {
+  const K = T_CAVE.lake, d = Math.hypot((u - K.u) / K.rU, (wp - K.w) / K.rW) + noise(u * 0.11 - 3, wp * 0.11) * 0.12, k = smooth(0.55, 1.3, d);
+  const gours = k > 0.85 && k < 0.999 ? (Math.floor(k * 9) / 9 - k) * 0.5 : 0;   // petits ressauts concentriques
+  return T_CAVE.L + lerp(-4.4, 0.75, k) + gours + 0.25 * noise(u * 0.3 + 7, wp * 0.3) + 0.12 * noise(u * 1.1, wp * 1.1 - 4) + 0.45 * smooth(1.3, 2.3, d);
+}
+// le puits : distance en plan à son bord (99 loin), pour la grille (creux) et les décors (rien au-dessus)
+const tCavePD = (u, w) => { const P = T_CAVE.tube[0]; return Math.abs(u - P[0]) < 8 ? Math.hypot(u - P[0], w - T_CAVE.wc - P[1]) - T_CAVE.pitR : 99; };
+const tCaveNear = (u, w) => u > -15 && u < 57 && Math.abs(w - T_CAVE.wc + 5) < 22;
+// sol sous la montagne (salle, siphon) pour qui s'y trouve (y sous la voûte) ; null ailleurs
+function tCaveFloorAt(x, z, y) {
+  if (Math.abs(x - TROP.x) > 400 || Math.abs(z - TROP.z) > 400) return null;
+  if (y === undefined || y > T_CAVE.L + 22) return null;   // sans hauteur : la surface (décors, bateau)
+  const [u, w] = tLoc(x, z); if (!tCaveNear(u, w)) return null;
+  const wp = w - T_CAVE.wc;
+  // large (la roche, c'est caveSDF) ; là où le siphon passe sous la salle ou le bassin, son plancher pour qui est dedans
+  let f = tHallPlan(u, wp) < 1.12 ? tHallFloor(u, wp) : null;
+  const [d, fy] = tTubePlan(u, wp);
+  if (d < 1.5 && y < fy + 2 * T_CAVE.tRy + 0.2) f = f === null ? fy : Math.min(f, fy);
+  const S = T_CAVE.tube[0]; if (Math.hypot(u - S[0], wp - S[1]) < T_CAVE.shR + 1.5 && y < T_CAVE.L - 1.5) f = f === null ? T_CAVE.L - 9.4 : Math.min(f, T_CAVE.L - 9.4);   // fond du puits
+  return f;
+}
+// sol « d'avant le puits », pour le volume de roche
+const _tnc = { noCave: true };
+const tCaveH0 = (x, z) => tropShape(x, z, _tnc);
+const tCaveRoof = () => null;   // (plus de dessus de grotte où marcher : la falaise est intacte)
+function tFloor(u) {
+  if (u < T_LIP) return tUpper(u) + Math.max(0, -12 - u) * 1.6;            // tête de la haute vallée : elle remonte
+  if (u < T_LIP + T_CLIFF) { const k = (u - T_LIP) / T_CLIFF; return lerp(T_UP0, T_POOL.L + 0.45, k * k * (3 - 2 * k)); }   // paroi de la cascade
+  if (u < 62) return T_POOL.L + 0.45;
+  return tRivS(u) + lerp(1.25, 0.55, smooth(110, 250, u));
+}
+const tFw = u => u < T_LIP ? 8 : u < 66 ? 15 : lerp(11, 30, smooth(80, 245, u));                     // demi-largeur du fond
+const tWallK = u => u < T_LIP ? 1.05 : u < 70 ? 2.3 : lerp(1.25, 0.32, smooth(90, 240, u));          // raideur des parois
+// le bassin = un lac d'eau douce (même machinerie que les lacs de montagne : lakeAt, seaLevel, brouillard sous l'eau)
+{
+  const [px, pz] = tW(T_POOL.u, tValleyW(T_POOL.u)), rot = Math.atan2(TROP.uz, TROP.ux);
+  TROP.lakes.push({ x: px, z: pz, r: T_POOL.r, L: T_POOL.L, d: T_POOL.d, e: 0.82, ca: Math.cos(rot), sa: Math.sin(rot), sd: 17.3, trop: true });
+  // lac de la grotte (sous la montagne) : même niveau ; ellipse ronde qui couvre la salle et le siphon.
+  // Elle déborde sous le relief : sans effet en surface (le sol y est bien plus haut), jamais sur les cartes.
+  const cu = 18, cr = 32, [cx, cz] = tW(cu, T_CAVE.wc - 5);   // couvre salle et siphon (u −14..50)
+  TROP.lakes.push({ x: cx, z: cz, r: cr, L: T_POOL.L, d: 0, e: 15 / cr, ca: Math.cos(rot), sa: Math.sin(rot), sd: 0, trop: true, cave: true, round: true });
+}
+const T_CAMP = { u: 226, w: 44 };                     // le vieux campement, sur la plaine près de l'embouchure
+{ const [x, z] = tW(T_CAMP.u, T_CAMP.w); T_CAMP.x = x; T_CAMP.z = z; }
+// motus : îlots de sable sur le récif (angle dans l'ellipse du récif, demi-étendue angulaire, hauteur)
+const T_MOTU = [{ a: 0.95, s: 0.17, h: 1.9, name: 'Motu Iti' }, { a: 1.95, s: 0.34, h: 2.4, name: 'Motu Roa' }, { a: 2.95, s: 0.12, h: 1.6 }, { a: -1.25, s: 0.38, h: 2.6, name: 'Motu Tahi' }, { a: -2.35, s: 0.15, h: 1.8 }];
+// baies (angle, demi-étendue, profondeur) et caps : la côte n'est pas un ovale
+const T_BAYS = [{ a: 1.45, s: 0.3, k: 0.2, name: 'Baie des Tortues' }, { a: -2.2, s: 0.22, k: 0.17 }, { a: 2.75, s: 0.16, k: 0.12 }, { a: -0.75, s: 0.14, k: 0.1 }];
+const T_CAPES = [{ a: 0.62, s: 0.1, k: 0.13 }, { a: 2.25, s: 0.12, k: 0.15, name: 'Pointe Noire' }, { a: -1.55, s: 0.11, k: 0.14 }, { a: -2.85, s: 0.1, k: 0.1 }];
+const tBump = (a, B) => { let k = 0; for (const b of B) { const d = Math.abs(angDiffW(a, b.a)) / b.s; if (d < 1) k += b.k * (1 - d * d) ** 2; } return k; };
+const tCoastF = a => 1 + ((0.13 * noise(Math.cos(a) * 1.7 + 3.1, Math.sin(a) * 1.7 - 1.3) + 0.07 * noise(Math.cos(a) * 4.1 - 2, Math.sin(a) * 4.1 + 7) + 0.03 * noise(Math.cos(a) * 9 + 5, Math.sin(a) * 9))
+  - tBump(a, T_BAYS) + tBump(a, T_CAPES)) * smooth(0.06, 0.4, Math.abs(a));
+// le récif : plus loin sous le vent (au sud-ouest), plus près au vent
+const tReefF = a => 1 + 0.11 * noise(Math.cos(a) * 1.6 + 11, Math.sin(a) * 1.6 + 4) + 0.04 * noise(Math.cos(a) * 5 - 5, Math.sin(a) * 5) + 0.1 * Math.cos(a - 0.35) + 0.035 * Math.cos(2 * a + 1.1) - 0.3 * tBump(a, T_CAPES);
+// distance (m, signée) à l'axe de la rivière et infos du cours d'eau en (u, w) ; null hors du lit
+function tRiver(u, w) {
+  if (u < -8 || u > 300) return null;
+  const d = Math.abs(w - tValleyW(u));
+  if (u < T_LIP) { const rw = 1.15; return d < rw + 4 ? { d, rw, S: tUpper(u) - 0.22, dp: 0.42, up: true } : null; }
+  if (u < 62) return null;
+  const rw = lerp(1.7, 4.6, smooth(64, 250, u));
+  return d < rw + 6 ? { d, rw, S: tRivS(u), dp: lerp(0.55, 0.95, smooth(64, 250, u)), up: false } : null;
+}
+// creuse un lac (bassin) : copie de la cuvette / rive des lacs de montagne
+function lakeCarve(L, h, x, z) {
+  if ((x - L.x) ** 2 + (z - L.z) ** 2 > (L.r * 4.2) ** 2) return [h, 0];
+  const sl = lakeS(L, x, z); if (sl > 2.9) return [h, 0];
+  if (sl < 1) { const k = 0.8 + 0.25 * fbm(x * 0.04 + L.sd, z * 0.04 - L.sd, 2); h = L.L - 0.15 - L.d * (1 - Math.pow(sl, 1.6)) * k; }
+  else { const bank = L.L + 0.05 + (sl - 1) * L.r * 0.08; h = h > bank ? bank + (h - bank) * smooth(1.0, 2.3, sl) : lerp(bank, h, smooth(1.5, 2.9, sl)); }
+  return [h, smooth(1.25, 0.95, sl)];
+}
+// le bassin de la cascade : fosse d'érosion sous la chute, gradins de basalte, rive amont = la falaise
+// (on n'adoucit que les rives basses : la falaise tombe droit dans l'eau)
+function tPoolCarve(L, h, x, z, u, w) {
+  if ((x - L.x) ** 2 + (z - L.z) ** 2 > (L.r * 3.4) ** 2) return [h, 0];
+  const sl = lakeS(L, x, z); if (sl > 2.6) return [h, 0];
+  if (sl < 1) {
+    const pi = Math.hypot(u - T_FALL_U, w - T_CAVE.wc);
+    let dq = L.d * (1 - Math.pow(sl, 2.2)) * (0.85 + 0.3 * fbm(x * 0.05 + 3, z * 0.05, 2)) + 3.4 * smooth(7.5, 0.5, pi) * smooth(1, 0.72, sl);
+    const st = 0.7, f = dq / st, k = Math.floor(f);
+    dq = lerp(dq, (k + smooth(0.55, 0.95, f - k)) * st, 0.7 * smooth(0.3, 1.4, dq));   // gradins
+    return [L.L - 0.12 - dq, 1];
+  }
+  const low = smooth(L.L + 5, L.L + 2, h), bank = L.L + 0.05 + (sl - 1) * L.r * 0.08;
+  const hb = h > bank ? bank + (h - bank) * smooth(1.0, 2.3, sl) : lerp(bank, h, smooth(1.5, 2.6, sl));
+  return [lerp(h, hb, low), smooth(1.25, 0.95, sl)];
+}
+// ── le relief ; o reçoit rock (corail / récif), w (poids du biome), rep (part de l'île face au fond généré), lake, et e (m depuis le récif)
+function tropShape(x, z, o) {
+  const [u, w] = tLoc(x, z);
+  const ar = Math.atan2(w / TROP.Aw, u / TROP.Au), rn = Math.hypot(u / TROP.Au, w / TROP.Aw);
+  // ── la terre : plaine côtière, puis le massif
+  const t = rn / tCoastF(ar);
+  let land = t < 1 ? 0.35 + 2.6 * smooth(1, 0.82, t) + 0.9 * fbm(x * 0.03, z * 0.03, 2) * smooth(0.97, 0.84, t) : 0.35 - (t - 1) * TROP.Au * 0.085;
+  let m = 50 * Math.pow(smooth(0.86, 0.12, t), 1.2);
+  // pitons : sommet arrondi (rayon de courbure ~20 % du rayon), réunis par un max doux (cols arrondis, pas d'arêtes vives)
+  for (const p of T_PEAKS) {
+    const c = p.r * 0.2, d = Math.hypot(Math.hypot(u - p.u, w - p.w), c) - c, R = p.r * 1.04 - c;
+    if (d < R) { const v = p.h * Math.pow(1 - d / R, p.e), kk = 14, hh = clamp(0.5 + 0.5 * (v - m) / kk); m = lerp(m, v, hh) + kk * hh * (1 - hh); }
+  }
+  if (m > 0.5) {
+    // crêtes cannelées : sillons qui rayonnent autour du massif (moins marqués au-dessus de la cascade)
+    const cu = u + 30, cw = w - 20, ang = Math.atan2(cw, cu), rr = Math.hypot(cu, cw);
+    const fl = ridged(ang * 4.4 + fbm(x * 0.006, z * 0.006, 2) * 1.2, rr * 0.01 + 3.3, 2);
+    const keep = smooth(25, 85, Math.hypot(u - 38, w - 12));
+    m *= 1 + (fl - 0.62) * 0.38 * smooth(0.1, 0.5, t) * keep * smooth(0, 40, m) * smooth(125, 70, m);   // sillons doux, pas sur les sommets
+    m += fbm(x * 0.035 + 4, z * 0.035, 2) * 1.3 * smooth(2, 15, m);
+    const edge = 0.76 + 0.2 * noise(Math.cos(ar) * 1.3 + 9, Math.sin(ar) * 1.3 - 2) - 0.25 * smooth(0.5, 0.05, Math.abs(ar));   // promontoires ; pas au bout de la vallée
+    m *= smooth(edge + 0.2, edge - 0.14, t);
+  }
+  land += m;
+  // ── la vallée de la cascade
+  let lake = 0, rock = 0;
+  if (u > -60 && u < 300) {
+    const vd = Math.abs(w - tValleyW(u)), hv = tFloor(u) + tWallK(u) * Math.pow(Math.max(0, vd - tFw(u)), 1.22);
+    if (hv < land) land = hv;
+    const P = TROP.lakes[0]; const [lh, lk] = tPoolCarve(P, land, x, z, u, w); land = lh; lake = lk;
+    const rv = tRiver(u, w);
+    if (rv) {   // lit de la rivière : creux sous la surface, berges qui remontent
+      const bed = rv.d < rv.rw ? rv.S - rv.dp * (1 - (rv.d / rv.rw) ** 2) - 0.05 : rv.S + 0.18 + (rv.d - rv.rw) * (rv.up ? 0.5 : 0.32);
+      if (bed < land) land = bed;
+      lake = Math.max(lake, smooth(rv.rw + 0.6, rv.rw - 0.4, rv.d) * (rv.S > 0.3 ? 1 : 0));
+    }
+  }
+  // le puits de la grotte, au fond du bassin : un entonnoir (la roche du volume enfoui en fait les parois, 06b)
+  let caveRock = 0;
+  if (!(o && o.noCave) && tCaveNear(u, w)) { const pd = tCavePD(u, w); if (pd < 0.8) { land = Math.min(land, lerp(T_CAVE.L - 9.8, land, smooth(-1.2, 0.8, pd))); caveRock = 1; } }
+  // le campement : un replat
+  { const d = Math.hypot(x - T_CAMP.x, z - T_CAMP.z); if (d < 11) land = lerp(land, 1.75 + 0.1 * noise(x * 0.3, z * 0.3), smooth(11, 6, d)); }
+  // ── le lagon : sable corallien, trous bleus, patates de corail
+  const lf0 = -3.3 + 1.0 * fbm(x * 0.012 + 2, z * 0.012, 3) - 2.8 * smooth(0.15, 0.55, fbm(x * 0.0045 + 5, z * 0.0045 - 3, 2));
+  const bz = smooth(0.0, 0.35, fbm(x * 0.007 - 8, z * 0.007 + 1, 2)), bb = Math.max(0, ridged(x * 0.036 + 3, z * 0.036 - 1, 3) - 0.6) / 0.27;
+  const bom = Math.min(Math.pow(bb, 0.7) * 3.4 * bz, -0.7 - lf0);
+  const lf = lf0 + Math.max(0, bom);
+  rock = smooth(0.15, 0.6, bb * bz) * smooth(0.3, 1.2, bom);
+  // ── le récif-barrière
+  const tr = rn / (TROP.Rr * tReefF(ar)), e = (tr - 1) * TROP.Rr * lerp(TROP.Au, TROP.Aw, Math.abs(Math.sin(ar)));
+  const top = -0.5 + 0.3 * noise(x * 0.06, z * 0.06) + 0.15 * noise(x * 0.21 + 3, z * 0.21);
+  let h;
+  if (e > 12) {
+    // dehors : pente à éperons et sillons, puis le tombant
+    const groove = Math.sin(ar * 95 + noise(x * 0.02, z * 0.02) * 3) * 1.3 * smooth(12, 22, e) * smooth(44, 32, e);
+    h = top - (e - 12) * 0.42 + groove;
+    if (e > 37) h = Math.min(h, top - 10.5 - (e - 37) * 2.9 + noise(x * 0.04, z * 0.04) * 3);
+    rock = Math.max(rock, smooth(10, 18, e) * smooth(140, 90, e));
+  } else {
+    const inner = Math.max(lf, land);
+    const rs = e < -36 ? -99 : e < -12 ? lerp(lf, top, smooth(-36, -12, e)) : top;
+    h = Math.max(inner, rs);
+    rock = Math.max(rock, smooth(-30, -12, e) * (land < -0.2 ? 1 : 0));
+  }
+  // motus de sable sur le récif
+  let motu = 0;
+  for (const M of T_MOTU) {
+    const k = smooth(M.s, M.s * 0.4, Math.abs(angDiffW(ar, M.a))); if (k <= 0) continue;
+    const half = (12 + 14 * k) * (0.75 + 0.5 * noise(ar * 18 + M.a * 7, 3.7)), b = Math.max(0, 1 - ((e - 3) / half) ** 2);
+    if (b > 0) { h = Math.max(h, -0.6 + (M.h + 0.6) * Math.pow(b, 0.55) * k + fbm(x * 0.05, z * 0.05, 2) * 0.3 * k); motu = Math.max(motu, k * b); }
+  }
+  rock *= 1 - smooth(0.05, 0.4, motu);
+  // la passe : une brèche dans le récif face au départ, un chenal qui rejoint l'embouchure
+  const pf = smooth(34, 17, Math.abs(w - 9)) * smooth(262, 300, u);
+  if (pf > 0) {
+    const ph = e < -12 ? lerp(-6.5, -14.5, smooth(-110, -12, e)) : -14.5 - (e + 12) * 0.2 + noise(x * 0.05, z * 0.05) * 1.5;
+    const ph2 = e > 37 ? Math.min(ph, top - 10.5 - (e - 37) * 2.9) : ph;
+    h = e < -12 ? Math.min(h, lerp(h, ph2, pf)) : lerp(h, ph2, pf);
+    rock *= 1 - pf * 0.8;
+  }
+  h = Math.max(h, -80);
+  rock = Math.max(rock, caveRock);
+  if (o) {
+    o.rock = clamp(rock); o.lake = lake; o.e = e; o.motu = motu;
+    o.w = smooth(TROP.reach - 40, TROP.reach - 160, Math.hypot(x - TROP.x, z - TROP.z));
+    o.rep = smooth(170, 70, e);
+  }
+  return h;
+}
+const angDiffW = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+// ouvrier⟧
 
 // ──── 02-rendu.js
 // ════════════════════════════════════════════════════════════════════
@@ -1016,7 +1380,7 @@ const flatMat = lam({ vertexColors: true, flatShading: true }, { vary: 0.12 });
 const skyU = {
   top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sunC: { value: new THREE.Color() },
   sunD: { value: new THREE.Vector3(0, 1, 0) }, moonD: { value: new THREE.Vector3(0, 1, 0) }, moonK: { value: 0 }, uTime: U.wfTime, night: { value: 0 }, cloud: { value: new THREE.Color() },
-  skUnder: U.wfUnder, skDeep: U.wfDeep, skLvl: U.wfCamLvl,
+  skUnder: U.wfUnder, skDeep: U.wfDeep, skLvl: U.wfCamLvl, wfTropK: U.wfTropK,
   uW2G: { value: new THREE.Matrix3() }, mwK: { value: 0 }, cover: { value: 0.1 }, cOff: { value: new THREE.Vector2() }, metA: { value: new THREE.Vector3(0, 1, 0) }, metB: { value: new THREE.Vector3(0, 1, 0) }, metK: { value: 0 },
 };
 const SKY_GLSL = /* glsl */`
@@ -2094,6 +2458,229 @@ function seaRockDecor(lists, geos, rand, out, keep) {
   } });
 }
 
+// ──── 02f-tropiques-modeles.js
+// ════════════════════════════════════════════════════════════════════
+//  Modèles de l'île tropicale (en plus du cocotier, de la fougère arborescente et de l'arbre de la jungle de 02c) :
+//  à terre : pandanus (racines-échasses, touffes de feuilles en spirale), bananier sauvage (grandes feuilles
+//  déchirées, régime), buissons fleuris (hibiscus rouge, tiaré blanc), noix de coco tombées, bois flotté ;
+//  au récif : corail table, corail mou (champignon plissé), porites (massif bosselé), corail doigt,
+//  anémones à poissons-clowns, bénitiers (manteau bleu vif), grandes gorgones et coraux fouets du tombant.
+// ════════════════════════════════════════════════════════════════════
+// feuille en lanière (pandanus) : nervure centrale, bords dentés, bout effilé
+const strapTex = canvasTex(32, 256, (g, w, h) => {
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(w / 2, 0);
+  for (let y = 0; y <= h; y += 8) g.lineTo(w / 2 + (w * 0.42) * Math.sin(Math.PI * Math.min(1, (h - y) / h * 1.15)) * (y % 16 ? 1 : 0.9), y);
+  for (let y = h; y >= 0; y -= 8) g.lineTo(w / 2 - (w * 0.42) * Math.sin(Math.PI * Math.min(1, (h - y) / h * 1.15)) * (y % 16 ? 1 : 0.9), y);
+  g.fill(); g.strokeStyle = 'rgb(200,200,180)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke();
+});
+// feuille de bananier : large, nervure claire, nervures parallèles, déchirures qui laissent passer le jour
+const bananaTex = canvasTex(128, 256, (g, w, h) => {
+  const r = mulberry32(5);
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(w / 2, 2);
+  g.bezierCurveTo(w * 1.02, h * 0.12, w * 1.02, h * 0.85, w / 2, h - 2); g.bezierCurveTo(-w * 0.02, h * 0.85, -w * 0.02, h * 0.12, w / 2, 2); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 1;
+  for (let y = 10; y < h - 6; y += 5) { g.beginPath(); g.moveTo(w / 2, y); g.lineTo(0, y + 14); g.moveTo(w / 2, y); g.lineTo(w, y + 14); g.stroke(); }
+  g.globalCompositeOperation = 'destination-out';
+  for (let k = 0; k < 9; k++) { const y = 30 + r() * (h - 60), sd = r() < 0.5 ? -1 : 1; g.lineWidth = 1.5 + r() * 2; g.beginPath(); g.moveTo(w / 2 + sd * 6, y); g.lineTo(w / 2 + sd * w * 0.6, y + 18); g.stroke(); }
+  g.globalCompositeOperation = 'source-over'; g.strokeStyle = 'rgb(235,235,200)'; g.lineWidth = 4; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke();
+});
+// fleur à cinq pétales (hibiscus, tiaré) : blanc, la couleur vient des sommets
+const flowerTex = canvasTex(64, 64, (g, w) => {
+  g.fillStyle = '#fff'; for (let k = 0; k < 5; k++) leafShape(g, w / 2, w / 2, w * 0.46, w * 0.22, k / 5 * TAU);
+  g.fillStyle = 'rgb(255,230,150)'; g.beginPath(); g.arc(w / 2, w / 2, w * 0.07, 0, TAU); g.fill();
+});
+Object.assign(LM, {
+  strap: lam({ map: strapTex, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.02, flutter: true, fakeNormal: true }),
+  banana: lam({ map: bananaTex, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.025, flutter: true, fakeNormal: true }),
+  flower: lam({ map: flowerTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true, emissive: 0x220a00 }, { lw: 0.03, flutter: true, fakeNormal: true }),
+  anem: lam({ vertexColors: true, side: THREE.DoubleSide }, { sway: 0.12 }),
+  clam: lam({ vertexColors: true, emissive: 0x041828 }, {}),
+});
+LM.strap.shadowSide = LM.banana.shadowSide = THREE.DoubleSide;
+Object.assign(LDM, { strap: depthMat(strapTex, 0.45, 0.02, true), banana: depthMat(bananaTex, 0.45, 0.025, true), flower: depthMat(flowerTex, 0.5, 0.03, true) });
+
+// ruban large (feuille) le long de points, normale vers le haut
+function leafRibbon(gb, pts, w, c0, c1, prof = f => Math.sin(Math.PI * Math.min(1, f * 1.05 + 0.04))) {
+  const n = pts.length;
+  for (let k = 0; k < n - 1; k++) {
+    const p = pts[k], q = pts[k + 1], d = q.clone().sub(p).normalize();
+    let side = V(0, 1, 0).cross(d); if (side.lengthSq() < 1e-4) side = V(1, 0, 0); side.normalize();
+    const f0 = k / (n - 1), f1 = (k + 1) / (n - 1), w0 = w * Math.max(0.05, prof(f0)), w1 = w * Math.max(0.05, prof(f1));
+    const nrm = d.clone().cross(side).normalize(); if (nrm.y < 0) nrm.negate();
+    const nn = nrm.multiplyScalar(0.6).add(V(0, 0.5, 0)).normalize(), b = gb.p.length / 3, ca = c0.clone().lerp(c1, f0), cb = c0.clone().lerp(c1, f1);
+    for (const [pp, ww, ff, cc] of [[p, w0, f0, ca], [q, w1, f1, cb]]) for (const sg of [-1, 1]) {
+      const v = pp.clone().addScaledVector(side, sg * ww / 2); gb.p.push(v.x, v.y, v.z); gb.n.push(nn.x, nn.y, nn.z); gb.uv.push(sg < 0 ? 0 : 1, 1 - ff); gb.c.push(cc.r, cc.g, cc.b);
+    }
+    gb.i.push(b, b + 1, b + 3, b, b + 3, b + 2);
+  }
+}
+// pandanus : tronc penché qui se ramifie, racines-échasses à la base, une touffe de lanières en spirale au bout de chaque branche
+function makePandanus() {
+  const gb = new GB(), parts = [], H = R(3.2, 4.6), lean = V(R(-1, 1), 0, R(-1, 1)).normalize().multiplyScalar(R(0.4, 1.1));
+  const look = { c0: '#5e5244', c1: '#9a8a74', ridges: 0, knob: 0.05 };
+  const top = V(lean.x, H, lean.z), pts = [V(0, 0.9, 0), V(lean.x * 0.4, H * 0.5, lean.z * 0.4), top];
+  parts.push(barkTube(pts, t => lerp(0.15, 0.1, t), { seg: 7, n: 8, ...look, seed: R(0, 40) }));
+  // anneaux (cicatrices des feuilles) : la couleur suffit ; racines-échasses
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * TAU + R(-0.3, 0.3), y0 = R(0.6, 1.4), r = R(0.6, 1.2), p0 = V(Math.cos(a) * 0.08, y0, Math.sin(a) * 0.08);
+    parts.push(barkTube([p0, V(Math.cos(a) * r * 0.5, y0 * 0.55, Math.sin(a) * r * 0.5), V(Math.cos(a) * r, -0.3, Math.sin(a) * r)], t => lerp(0.05, 0.035, t), { seg: 5, n: 5, c0: '#7a6a52', c1: '#b0a080', knob: 0.03, seed: i }));
+  }
+  const ends = [top];
+  for (let k = 0; k < 2 + (rnd() < 0.5 ? 1 : 0); k++) {
+    const a = R(0, TAU), s0 = V(lean.x * 0.75, H * R(0.65, 0.8), lean.z * 0.75), e = s0.clone().add(V(Math.cos(a) * R(0.9, 1.5), R(0.6, 1.1), Math.sin(a) * R(0.9, 1.5)));
+    parts.push(barkTube([s0, s0.clone().lerp(e, 0.5).add(V(0, 0.2, 0)), e], t => lerp(0.08, 0.06, t), { seg: 5, n: 4, ...look })); ends.push(e);
+  }
+  const g0 = col('#3a5a26'), g1 = col('#8aa048'), yel = col('#c0b058');
+  for (const e of ends) {
+    for (let i = 0; i < 18; i++) {
+      const a = i * 2.4, el = lerp(0.9, -0.5, (i % 6) / 6) + R(-0.2, 0.2), L = R(1.2, 1.7), dir = V(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), p = [];
+      for (let j = 0; j <= 5; j++) { const f = j / 5; p.push(e.clone().addScaledVector(dir, L * f).add(V(0, -f * f * L * 0.55, 0))); }
+      leafRibbon(gb, p, 0.14, g0.clone().lerp(yel, i < 3 ? 0.4 : 0), g1, f => 1 - f * 0.85);
+    }
+    // fruit : boule à facettes orange
+    if (rnd() < 0.4) { const f = new THREE.IcosahedronGeometry(0.17, 1); f.scale(1, 1.2, 1); f.translate(e.x, e.y - 0.25, e.z); parts.push(colorize(f.toNonIndexed(), col('#d0802a'))); }
+  }
+  parts.forEach(p => { if (p.attributes.uv) p.deleteAttribute('uv'); });
+  return scaled({ trunk: mergeNI(parts), leaves: gb.build(), leafMat: LM.strap, leafDepth: LDM.strap });
+}
+// bananier sauvage (fe'i) : faux tronc vert-brun, 7 à 9 grandes feuilles qui s'arquent, régime dressé et fleur pourpre
+function makeBanana() {
+  const gb = new GB(), parts = [], H = R(2.3, 3.2), top = V(R(-.15, .15), H, R(-.15, .15));
+  parts.push(barkTube([V(0, -0.2, 0), V(top.x * 0.5, H * 0.5, top.z * 0.5), top], t => lerp(0.17, 0.11, t), { seg: 8, n: 6, c0: '#4a5a30', c1: '#8a8a50', ridges: 0, knob: 0.02, lichen: '#5a3a2a' }));
+  const g0 = col('#3a7028'), g1 = col('#9ac050'), dry = col('#a08a50');
+  for (let i = 0; i < 8; i++) {
+    const a = i * 2.39 + R(-0.2, 0.2), el = R(0.5, 1.15), L = R(1.8, 2.5), out = V(Math.cos(a), 0, Math.sin(a)), p = [];
+    for (let j = 0; j <= 7; j++) { const f = j / 7; p.push(top.clone().add(V(0, 0.1, 0)).addScaledVector(out, L * f * Math.cos(el * (1 - f))).add(V(0, L * Math.sin(el) * f - f * f * L * 0.75, 0))); }
+    const old = i > 5 && rnd() < 0.6;
+    leafRibbon(gb, p, R(0.55, 0.7), old ? dry : g0, old ? dry.clone().multiplyScalar(1.2) : g1, f => Math.sin(Math.PI * Math.min(1, f * 0.95 + 0.06)) * (f < 0.12 ? f / 0.12 * 0.5 + 0.5 : 1));
+  }
+  if (rnd() < 0.7) {   // régime de fe'i dressé + fleur pourpre
+    const b = top.clone().add(V(0.25, 0.1, 0)), stem = b.clone().add(V(0.35, 0.5, 0));
+    parts.push(barkTube([b, b.clone().lerp(stem, 0.5).add(V(0, 0.1, 0)), stem], () => 0.035, { seg: 5, n: 3, c0: '#5a6a30', c1: '#7a8a40', knob: 0 }));
+    for (let k = 0; k < 14; k++) { const q = new THREE.CapsuleGeometry(0.035, 0.12, 2, 5), a2 = k * 1.7; q.rotateZ(0.5); q.translate(stem.x + Math.cos(a2) * 0.08, stem.y + 0.05 + (k % 5) * 0.06, stem.z + Math.sin(a2) * 0.08); parts.push(colorize(q.toNonIndexed(), col(k % 3 ? '#c87a20' : '#b06418'))); }
+    const fl = new THREE.ConeGeometry(0.09, 0.28, 7); fl.translate(stem.x, stem.y + 0.45, stem.z); parts.push(colorize(fl.toNonIndexed(), col('#6a2238')));
+  }
+  parts.forEach(p => { if (p.attributes.uv) p.deleteAttribute('uv'); });
+  return scaled({ trunk: mergeNI(parts), leaves: gb.build(), leafMat: LM.banana, leafDepth: LDM.banana });
+}
+// buisson fleuri : feuillage dense + fleurs posées en surface (hibiscus rouge ou tiaré blanc)
+function makeFlowerBush(pal, flower, n = 26, sc = 1) {
+  const leaves = makeBush(pal, 0.55, sc), gb = new GB(), c = col(flower);
+  for (let i = 0; i < n; i++) {
+    const d = randUnit(); if (d.y < 0) d.y = -d.y * 0.5; const p = V(d.x * R(0.8, 1.2) * sc, (0.55 + d.y * 0.75) * sc, d.z * R(0.8, 1.2) * sc).multiplyScalar(1.3);
+    card(gb, p, d.clone().add(V(0, 0.4, 0)).normalize(), d.clone().add(V(0, 0.6, 0)).normalize(), R(0.09, 0.13), c.clone().multiplyScalar(R(0.85, 1.15)));
+  }
+  return { leaves, flowers: gb.build() };
+}
+// noix de coco tombée : ovoïde à trois arêtes, brune (ou verte)
+function makeCoconut() {
+  const g = new THREE.IcosahedronGeometry(0.14, 1).toNonIndexed(); g.scale(1, 0.85, 1.2);
+  const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.08 * Math.cos(a * 3); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+  g.deleteAttribute('uv'); g.computeVertexNormals(); return shadeGeo(g, (x, y, z) => 0.75 + 0.3 * noise(x * 30, z * 30 + y * 20));
+}
+// bois flotté : tronc blanchi, nœuds, une fourche
+function makeDriftwood() {
+  const L = R(2.5, 4), pts = [V(-L / 2, 0.12, 0), V(-L * 0.1, 0.18, R(-0.2, 0.2)), V(L / 2, 0.1, R(-0.3, 0.3))];
+  const parts = [barkTube(pts, t => lerp(0.17, 0.09, t), { seg: 7, n: 8, c0: '#9a9282', c1: '#d8d2c4', ridges: 6, ridgeAmp: 0.12, knob: 0.12, seed: R(0, 30) })];
+  parts.push(barkTube([V(L * 0.1, 0.16, 0), V(L * 0.3, 0.3, 0.5), V(L * 0.42, 0.25, 0.9)], t => lerp(0.06, 0.03, t), { seg: 5, n: 4, c0: '#9a9282', c1: '#d0cabc', knob: 0.1 }));
+  parts.forEach(p => { if (p.attributes.uv) p.deleteAttribute('uv'); });
+  return mergeNI(parts);
+}
+
+// ── coraux (géométries claires : la teinte vient de l'instance, les nuances des sommets)
+// corail table (Acropora) : plateau horizontal au bord ondulé, porté par un pied court ; dessus granuleux
+function makeTableCoral() {
+  const parts = [], R0 = 0.55;
+  const plate = paramGeo(26, 6, (u, v) => {
+    const a = u * TAU, r = R0 * v * (1 + 0.12 * Math.sin(a * 5 + 1) + 0.06 * Math.sin(a * 11)), y = 0.34 + 0.05 * v * v - 0.02 * Math.sin(a * 7) * v;
+    return { p: V(Math.cos(a) * r, y, Math.sin(a) * r), c: _gc(1, 1, 1).multiplyScalar(0.8 + 0.25 * v + 0.08 * noise(a * 6, v * 5)) };
+  });
+  const under = paramGeo(26, 3, (u, v) => { const a = u * TAU, r = R0 * (1 - v * 0.75) * (1 + 0.12 * Math.sin(a * 5 + 1) + 0.06 * Math.sin(a * 11)); return { p: V(Math.cos(a) * r, 0.34 - 0.05 - v * 0.06, -Math.sin(a) * r), c: _gc(0.55, 0.55, 0.55) }; });
+  parts.push(plate, under, shadeGeo(new THREE.CylinderGeometry(0.09, 0.16, 0.36, 7).translate(0, 0.16, 0), () => 0.6));
+  return mergeAll(parts).scale(1.6, 1.6, 1.6);
+}
+// corail mou (Sarcophyton) : pied épais, chapeau ondulé plissé, polypes en duvet (plus clair)
+function makeSoftCoral() {
+  const parts = [shadeGeo(new THREE.CylinderGeometry(0.13, 0.17, 0.22, 9).translate(0, 0.1, 0), () => 0.85)];
+  parts.push(paramGeo(30, 5, (u, v) => {
+    const a = u * TAU, r = 0.32 * v * (1 + 0.1 * Math.sin(a * 3)), y = 0.24 + 0.09 * Math.sin(a * 8) * v * v + 0.04 * v;
+    return { p: V(Math.cos(a) * r, y, Math.sin(a) * r), c: _gc(1, 1, 1).multiplyScalar(1.05 + 0.15 * v) };
+  }));
+  return mergeAll(parts).scale(1.5, 1.5, 1.5);
+}
+// porites : massif arrondi bosselé (des siècles de croissance), gris-brun à lilas
+function makePorites() {
+  const g = new THREE.IcosahedronGeometry(0.5, 3).toNonIndexed(), p = g.attributes.position, o = R(0, 50);
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const b = 1 + 0.2 * noise(x * 3 + o, z * 3 + y * 2) + 0.08 * noise(x * 9, z * 9 - y * 4);
+    y = y < -0.05 ? -0.05 : y; p.setXYZ(i, x * b * 1.3, y * b * 0.95, z * b * 1.3);
+  }
+  g.deleteAttribute('uv'); g.computeVertexNormals();
+  return shadeGeo(g, (x, y, z) => 0.7 + 0.3 * noise(x * 8, z * 8 + y * 6) + (y < 0.05 ? -0.25 : 0));
+}
+// corail doigt : touffe de courtes colonnes arrondies
+function makeFingerCoral() {
+  const parts = [];
+  for (let i = 0; i < 16; i++) {
+    const a = R(0, TAU), r = Math.sqrt(rnd()) * 0.32, h = R(0.18, 0.4) * (1 - r * 1.2), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    parts.push(shadeGeo(new THREE.CapsuleGeometry(0.045, h, 2, 6).translate(x, h / 2, z), (px, py) => 0.75 + 0.35 * clamp(py / 0.45)));
+  }
+  return mergeAll(parts).scale(1.3, 1.3, 1.3);
+}
+// anémone (Heteractis) : disque oral et forêt de tentacules courts qui ondulent ; couleur de l'instance
+function makeAnemone() {
+  const parts = [shadeGeo(new THREE.CylinderGeometry(0.16, 0.2, 0.08, 12).translate(0, 0.04, 0), () => 0.5)];
+  for (let i = 0; i < 70; i++) {
+    const a = i * 2.39996, r = Math.sqrt((i + 0.5) / 70) * 0.27, h = R(0.07, 0.13), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const g = new THREE.ConeGeometry(0.016, h, 4); g.rotateZ(-Math.cos(a) * r * 1.6); g.rotateX(Math.sin(a) * r * 1.6); g.translate(x, 0.08 + h / 2, z);
+    parts.push(shadeGeo(g, (px, py) => 0.85 + 0.5 * clamp((py - 0.08) / 0.12)));
+  }
+  return mergeAll(parts).scale(1.4, 1.4, 1.4);
+}
+// bénitier (Tridacna) : deux valves à grosses côtes ondulées, bâillantes ; le manteau bleu-vert tacheté entre les deux
+function makeClam() {
+  const parts = [], shell = col('#d8d0bc'), mantle = [col('#1a6ad0'), col('#20b0b0'), col('#3ad080')];
+  const valve = sg => paramGeo(14, 8, (u, v) => {
+    const a = (u - 0.5) * 2.6, rib = 0.025 * Math.abs(Math.sin(a * 3)) * v, r = 0.32 * v;
+    return { p: V(Math.sin(a) * r * 1.1, 0.02 + (Math.cos(a) * 0.5 + 0.5) * 0.2 * v + rib, sg * (0.04 + 0.13 * v * (1 - Math.abs(a) * 0.25) + rib)), c: shell.clone().multiplyScalar(0.8 + 0.2 * Math.abs(Math.sin(a * 3))) };
+  });
+  const a = valve(1), b = valve(-1); { const ix = b.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } b.computeVertexNormals(); }
+  parts.push(a, b);
+  const m = paramGeo(16, 3, (u, v) => {
+    const x = (u - 0.5) * 0.66, k = 1 - Math.pow(Math.abs(u - 0.5) * 2, 3), y = 0.06 + 0.16 * k + 0.02 * Math.sin(u * 40) * v, z = (v - 0.5) * 0.11 * k;
+    const c = mantle[Math.floor(noise(u * 9, v * 3) * 1.5 + 1.5) % 3].clone().multiplyScalar(0.9 + 0.5 * (noise(u * 40, v * 9) > 0.35 ? 1 : 0));
+    return { p: V(x, y, z), c };
+  });
+  parts.push(m);
+  return mergeAll(parts).scale(1.2, 1.2, 1.2);
+}
+// corail fouet du tombant : longue tige fine qui s'incurve
+function makeWhipCoral() {
+  const parts = [];
+  for (let i = 0; i < 3; i++) {
+    const a = R(0, TAU), pts = [], rads = []; let p = V(Math.cos(a) * 0.05, 0, Math.sin(a) * 0.05), d = V(Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3).normalize();
+    for (let j = 0; j <= 8; j++) { pts.push(p.clone()); rads.push(0.012 * (1 - j / 9)); d.add(V(R(-0.15, 0.15), 0, R(-0.15, 0.15))).normalize(); p = p.clone().addScaledVector(d, 0.22); }
+    parts.push(tubeGeo(pts, rads, 4, t => 0.8 + 0.3 * t));
+  }
+  return mergeAll(parts).scale(1.4, 1.4, 1.4);
+}
+const CORAL_REEF = ['#e8946a', '#d8b05a', '#a87ac8', '#5ab0b8', '#e0d070', '#e86a8a', '#88c070', '#c88a5a', '#7088d0'];
+const ANEM_COL = ['#e8d8a8', '#c86a8a', '#88a050', '#d8a0c8', '#e09060'];
+// prototypes (construits une fois)
+let TROPM = null;
+function getTropModels() {
+  if (TROPM) return TROPM;
+  const s0 = rnd; rnd = mulberry32(777);
+  TROPM = {
+    pandanus: [0, 1, 2].map(makePandanus), banana: [0, 1, 2].map(makeBanana),
+    hibiscus: makeFlowerBush(PAL.lush, '#e03a3a', 30, 1.1), tiare: makeFlowerBush(PAL.tropic, '#fbf6ea', 34, 0.8), scaevola: makeBush(['#2e5a2a', '#5a9a3e', '#b8d878'], 0.5, 0.75),
+    coconut: makeCoconut(), drift: [0, 1].map(makeDriftwood),
+    table: [0, 1].map(makeTableCoral), soft: makeSoftCoral(), porites: [0, 1].map(makePorites), finger: makeFingerCoral(), anemone: makeAnemone(), clam: makeClam(), whip: makeWhipCoral(),
+    brain: makeBrainCoral(), branch: makeBranchCoral(), fan: makeFanCoral(), sponge: makeTubeSponge(),
+  };
+  rnd = s0; return TROPM;
+}
+
 // ──── 03-terrain.js
 // ════════════════════════════════════════════════════════════════════
 //  Sol : tronçons de 64 m (pas de 1 m près des côtes, plus lâche au large), couleurs calculées dans le shader
@@ -2140,6 +2727,11 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
         veg = mix(veg, cDry, smoothstep(0.5, 0.85, n2 * 0.7 + n3 * 0.3) * 0.75 * (1. - vB.x - vB.z));
         // biomes : tropiques (vert franc), montagne (alpages), jungle (vert sombre, humide)
         veg = mix(veg, mix(vec3(0.42, 0.6, 0.24), vec3(0.28, 0.46, 0.16), smoothstep(0.3, 0.7, n1)), vB.x);
+        // tropiques : la forêt peinte au sol (houppiers serrés, trouées sombres) ; de loin, elle remplace les arbres
+        { float cl = vn(wp.xz * 0.3 + 4.) * 0.6 + vn(wp.xz * 0.85 - 2.) * 0.3 + vn(wp.xz * 2.4) * 0.1, gap = smoothstep(0.36, 0.2, cl);
+          vec3 can = mix(vec3(0.13, 0.26, 0.09), vec3(0.34, 0.54, 0.18), smoothstep(0.32, 0.82, cl)) * (1. - gap * 0.5);
+          can = mix(can, vec3(0.42, 0.58, 0.22), smoothstep(0.75, 0.95, vn(wp.xz * 0.12 - 9.)) * 0.35);   // clairières, bambous
+          veg = mix(veg, can, vB.x * smoothstep(3., 8., h) * smoothstep(0.75, 0.55, slope)); }
         veg = mix(veg, mix(vec3(0.46, 0.56, 0.28), vec3(0.32, 0.42, 0.2), smoothstep(0.35, 0.75, n1 * 0.6 + n2 * 0.4)), vB.y);
         veg = mix(veg, mix(vec3(0.2, 0.34, 0.13), vec3(0.13, 0.25, 0.1), smoothstep(0.3, 0.7, n1)), vB.z);
         vec3 L = mix(cSoil, veg, smoothstep(0.16, 0.42, n1 * 0.45 + n2 * 0.55 + 0.05));
@@ -2147,7 +2739,7 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
         float lit = clamp(VG.r * 1.6, 0., 1.);
         L = mix(L, cNeedle * (0.9 + 0.2 * n3), lit * 0.75);
         L = mix(L, cPath * (0.92 + 0.12 * n4), M.b);
-        float beach = smoothstep(2.0 + vB.x * 1.2, 0.9, h + (n2 - 0.5) * 1.2) * (1. - M.a * 0.85) * (1. - vB.w);
+        float beach = smoothstep(2.0 - vB.x * 0.35, 0.9 - vB.x * 0.2, h + (n2 - 0.5) * 1.2) * (1. - M.a * 0.85) * (1. - vB.w);
         vec3 sandC = mix(cSand, vec3(0.96, 0.92, 0.82), vB.x);
         sandC = mix(sandC, vec3(0.36, 0.3, 0.22), vB.z);   // vase de mangrove
         sandC = mix(sandC, vec3(0.62, 0.6, 0.56), vB.y);   // galets
@@ -2163,10 +2755,10 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
           // fissures : traits presque verticaux et interrompus
           float cr = abs(vn(vec2(u * 2.2, h * 0.16)) - 0.5), seg = smoothstep(0.55, 0.75, vn(vec2(u * 0.9 + 4., h * 0.45)));
           lime *= 1. - (1. - smoothstep(0.0, 0.025, cr)) * seg * 0.4; }
-        lime = mix(lime, vec3(0.36, 0.33, 0.31) * (0.85 + 0.3 * n3), vB.x);                  // basalte
+        lime = mix(lime, mix(vec3(0.3, 0.28, 0.27) * (0.85 + 0.3 * n3), vec3(0.2, 0.3, 0.14), smoothstep(0.55, 0.85, n2 * 0.6 + n4 * 0.4) * 0.55), vB.x);   // basalte, mousses et fougères accrochées
         lime = mix(lime, mix(vec3(0.6, 0.59, 0.57), vec3(0.4, 0.4, 0.4), smoothstep(0.4, 0.8, strata)), vB.y);   // granite
         lime = mix(lime, mix(vec3(0.33, 0.36, 0.27), vec3(0.24, 0.3, 0.18), n3), vB.z);   // roche moussue
-        float rk = smoothstep(0.3, 0.52, slope + (n2 - 0.5) * 0.2 + M.a * 0.08) * (1. - M.b * 0.9);   // le sentier reste en terre battue
+        float rk = smoothstep(0.3 + vB.x * 0.3, 0.52 + vB.x * 0.3, slope + (n2 - 0.5) * 0.2 + M.a * 0.08) * (1. - M.b * 0.9);   // le sentier reste en terre battue ; sous les tropiques la forêt s'accroche aux pentes raides
         L = mix(L, lime, rk);
         // neige au-dessus de ~115 m (moins sur les parois raides) ; fond des lacs vaseux
         float snow = vB.y * smoothstep(108., 126., h + (n1 - 0.5) * 14.) * (1. - smoothstep(0.55, 0.85, slope) * 0.7);
@@ -2215,7 +2807,7 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
         vec2 dh = vec2(gH(vFogWP.xz + dx) - h0, gH(vFogWP.xz + dy) - h0) * uBump * (1. + gM.r * 0.8) * gLand;
         normal = gPerturb(-vViewPosition, normal, dh, faceDirection); }`);
   };
-  groundMat.customProgramCacheKey = () => 'ground5';
+  groundMat.customProgramCacheKey = () => 'ground6';
 }
 // ════════════════════════════════════════════════════════════════════
 //  Tronçons de 64 m chargés autour du joueur, du plus proche au plus loin, avec un budget de temps par image :
@@ -2293,6 +2885,7 @@ const lakeMat = lam({ color: 0x2c6c80, transparent: true, opacity: 0.86, depthWr
 function addLakes(c) {
   const x = c.ci * CHK + 32, z = c.cj * CHK + 32, it = biomeNear(x, z, 0); if (!it || !it.lakes.length) return;
   for (const L of it.lakes) {
+    if (L.trop) continue;   // bassin de la cascade : dessiné avec la rivière (même eau, 06b)
     if (Math.floor(L.x / CHK) !== c.ci || Math.floor(L.z / CHK) !== c.cj) continue;
     // plan d'eau : éventail suivant le contour lobé du lac
     const P = lakePoly(L), pos = [0, 0, 0], idx = [];
@@ -2689,7 +3282,7 @@ const SNOW_N = 900, SNOW_BOX = 16;
 const snowGeo = new THREE.BufferGeometry();
 { const p = new Float32Array(SNOW_N * 3); for (let i = 0; i < p.length; i++) p[i] = Math.random(); snowGeo.setAttribute('position', new THREE.BufferAttribute(p, 3)); }
 const snowMat = new THREE.ShaderMaterial({
-  uniforms: { uTime: U.wfTime, uBox: { value: SNOW_BOX }, uDeep: U.wfDeep, uSun: U.wfSun, uSunCol: U.wfSunCol, uPx: { value: 1 } },
+  uniforms: { uTime: U.wfTime, uBox: { value: SNOW_BOX }, uDeep: U.wfDeep, uSun: U.wfSun, uSunCol: U.wfSunCol, uPx: { value: 1 }, wfTropK: U.wfTropK },
   transparent: true, depthWrite: false,
   vertexShader: /* glsl */`uniform float uTime, uBox, uPx; varying float vA; varying vec3 vWP;
     void main(){
@@ -2810,7 +3403,10 @@ function deckAt(x, z, yRef) {
   }
   return by;
 }
-function groundAt(x, z, yRef) { return Math.max(terrainH(x, z), deckAt(x, z, yRef)); }
+// dessus d'une grotte creusée dans le relief (la grille est en creux dessous) : on y marche quand on vient d'en haut
+function roofAt(x, z, yRef) { if (yRef === undefined) return -99; const r = tCaveRoof(x, z); return r !== null && yRef > r - 2.5 ? r : -99; }
+// sous la montagne (grotte de la cascade) : le sol est celui de la salle, pas le relief au-dessus
+function groundAt(x, z, yRef) { const cf = tCaveFloorAt(x, z, yRef); if (cf !== null) return cf; return Math.max(terrainH(x, z), deckAt(x, z, yRef), roofAt(x, z, yRef)); }
 
 // ── rochers : modèle de Lisière (lsRock, voir 02b)
 const rockMat = LM.stone, ROCKG = {};
@@ -2903,17 +3499,18 @@ function buildJetty() {
 }
 // phare : voir 05b-batiments.js (tour, escalier, galerie, maison du gardien)
 // ── arche sous-marine : un arc de roche posé sur le sable, qu'on traverse en apnée
+//  sculptée d'un seul tenant comme les volumes des fonds (05c) : une arche de calcaire à deux piles, le passage
+//  dans l'axe local z ; le sommet reste à 1,8 m sous la surface
 function buildArch() {
-  const s = SITE.arch, ry = R(0, TAU), span = 5.5, g = [];
-  for (let i = 0; i <= 14; i++) {
-    const a = i / 14 * Math.PI, x = Math.cos(a) * span, y = Math.sin(a) * span * 1.15;
-    const r = 1.6 + (1 - Math.sin(a)) * 1.3;
-    const geo = lsRock(pick(['boulder', 'round']), true, false, 2, true).scale(r, r, r * 1.2).translate(x, y, 0);
-    g.push(geo);
-    const wx = s.x + Math.cos(ry) * x, wz = s.z - Math.sin(ry) * x;
-    addSph({ x: wx, y: s.y + y, z: wz, r: r * 0.85 });
-  }
-  const m = new THREE.Mesh(mergeGeometries(g), rockMat); m.position.set(s.x, s.y - 0.6, s.z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m);
+  const s = SITE.arch, ry = R(0, TAU), cap = Math.min(8.4, -1.8 - s.y);
+  addGrot({ id: 'arche-site', x: s.x, z: s.z, ry: -ry, min: [-11, -3, -6], max: [11, 10, 6],
+    sdf(x, y, z) {
+      const q = Math.hypot(x / 1.05, y - 0.3) - 5.4, th = 1.75 + 0.45 * Math.cos(Math.atan2(y, x) * 2) + 0.3 * smooth(3, 0, y);
+      let d = Math.hypot(q, z * 1.15) - th + limeD(x, y, z, 0.55);
+      d = sminG(d, sdEll(x + 6.6, y + 0.5, z - 0.4, 3, 3.6, 3) + limeD(x, y, z, 0.6), 1.6);   // piles plus épaisses au pied
+      d = sminG(d, sdEll(x - 6.4, y, z + 0.3, 2.6, 3.2, 2.8) + limeD(x, y, z, 0.6), 1.4);
+      return smaxG(d, y - cap + n3(x * 0.2, 0, z * 0.2), 0.8);
+    } });
   SITE.arch.ry = ry;
 }
 // ── amphores : le chargement d'un navire antique. Trois modèles : Dressel 1 (vin italien, longue, pied
@@ -4038,6 +4635,682 @@ function buildKeeperHouse(x, z, ry) {
 }
 let KEEPER_B = null;
 
+// ──── 05c-grottes.js
+// ════════════════════════════════════════════════════════════════════
+//  Volumes sculptés des fonds de Calanquière : ce que la grille de hauteurs ne sait pas faire (surplombs, voûtes).
+//  Le tunnel (une crête percée de part en part, avec une lucarne), la grotte (couloir, salle, cheminée de lumière),
+//  l'arche naturelle. Chaque volume est une fonction de distance signée (négative dans la roche), fondue dans le fond
+//  (min doux avec le sol, un peu sous la grille pour ne pas se superposer), maillée d'un seul tenant (« surface nets »).
+//  Couleurs : calcaire en strates, algues sur le dessus, coralligène rouge-orangé sous les surplombs, ombre au fond des cavités.
+//  La même fonction sert aux collisions de nage (caveSDF) et à la caméra.
+// ════════════════════════════════════════════════════════════════════
+const GROT = [];
+const sminG = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k); return lerp(b, a, h) - k * h * (1 - h); };
+const smaxG = (a, b, k) => -sminG(-a, -b, k);
+const n3 = (x, y, z) => (noise(x + y * 0.71, z - y * 0.37) + noise(x * 0.83 - 31 + z * 0.4, y * 1.13 + 17) + noise(y * 0.9 + 5, z * 0.77 - x * 0.31 - 9)) / 3;
+const sdEll = (x, y, z, a, b, c) => { const k0 = Math.hypot(x / a, y / b, z / c), k1 = Math.hypot(x / (a * a), y / (b * b), z / (c * c)); return k0 * (k0 - 1) / (k1 || 1e-6); };
+// boîte arrondie (bancs de calcaire : parois raides, dessus plat), demi-tailles (a, b, c), arrondi r
+function sdRB(x, y, z, a, b, c, r) { const qx = Math.abs(x) - a + r, qy = Math.abs(y) - b + r, qz = Math.abs(z) - c + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r; }
+// déformation douce de l'espace : les bancs ne sont plus des boîtes (flancs qui ondulent, dessus qui penche)
+const warpG = (x, y, z) => [x + n3(x * 0.045 + 3, y * 0.05, z * 0.045) * 6, y + n3(x * 0.06, y * 0.02 + 8, z * 0.06) * 2.2 + x * 0.06, z + n3(x * 0.045 - 7, y * 0.05, z * 0.045 + 2) * 6];
+// bloc tourné autour de y (angle a)
+const sdRBr = (x, y, z, cx, cy, cz, a, b, c, ang, r) => { const dx = x - cx, dz = z - cz, co = Math.cos(ang), si = Math.sin(ang); return sdRB(dx * co + dz * si, y - cy, -dx * si + dz * co, a, b, c, r); };
+function sdSeg(x, y, z, a, b, ra, rb) {
+  const px = x - a[0], py = y - a[1], pz = z - a[2], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const t = clamp((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz));
+  return Math.hypot(px - dx * t, py - dy * t, pz - dz * t) - lerp(ra, rb, t);
+}
+function sdTube(x, y, z, P, Rr) { let d = 1e9; for (let i = 0; i < P.length - 1; i++) d = Math.min(d, sdSeg(x, y, z, P[i], P[i + 1], Rr[i], Rr[i + 1])); return d; }
+// calcaire : bosses, strates horizontales (vires et ressauts), grain
+const limeD = (x, y, z, s = 1) => {
+  const big = n3(x * 0.11, y * 0.11, z * 0.11) * 2.2, crease = (0.35 - Math.abs(n3(x * 0.27 + 4, y * 0.2, z * 0.27))) * 1.6;   // bosses, et sillons de dissolution
+  const grain = n3(x * 0.8 - 7, y * 0.8, z * 0.8 + 3) * 0.45, sy = y * 0.6 + n3(x * 0.12, y * 0.04, z * 0.12) * 2.2 + n3(x * 0.03, 0, z * 0.03) * 3, st = sy - Math.floor(sy);
+  return (big + crease + grain) * s + (smooth(0.6, 0.9, st) - 0.5) * 0.5;   // strates : banc qui avance, joint qui rentre
+};
+
+// un volume : centre (x, z), orientation ry, boîte locale [min, max] ; la fonction reçoit (lx, ly, lz, g) avec g = sol local
+function grotVol(o) {
+  const V = { ...o, c: Math.cos(o.ry), s: Math.sin(o.ry) }, GK = 1.1;
+  V.y0 = terrainH(o.x, o.z);
+  V.g = (lx, lz) => terrainH(V.x + lx * V.c - lz * V.s, V.z + lx * V.s + lz * V.c) - V.y0;
+  // chemins (tunnels) posés au-dessus du sol réel : y = sol + rayon + marge
+  if (o.prep) o.prep(V);
+  // boîte englobante monde (pour les collisions)
+  const r = Math.hypot(Math.max(-o.min[0], o.max[0]), Math.max(-o.min[2], o.max[2]));
+  V.bb = { x0: o.x - r, x1: o.x + r, z0: o.z - r, z1: o.z + r, y0: V.y0 + o.min[1], y1: V.y0 + o.max[1] };
+  V.local = (x, y, z) => { const dx = x - V.x, dz = z - V.z; return [dx * V.c + dz * V.s, y - V.y0, -dx * V.s + dz * V.c]; };
+  // noGround : volume enfoui (sous une montagne), sans fondu avec le fond
+  V.d = o.noGround ? (lx, ly, lz) => o.sdf(lx, ly, lz, V) : (lx, ly, lz) => sminG(o.sdf(lx, ly, lz, V), ly - (V.g(lx, lz) - 0.6), GK);
+  GROT.push(V); return V;
+}
+// distance à la roche des volumes (monde) ; 99 loin de tout
+function caveSDF(x, y, z) {
+  let d = 99;
+  for (const V of GROT) { const b = V.bb; if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1 || y < b.y0 - 2 || y > b.y1 + 2) continue; const [lx, ly, lz] = V.local(x, y, z); d = Math.min(d, V.d(lx, ly, lz)); }
+  return d;
+}
+function caveGrad(x, y, z, e = 0.15) {
+  const gx = caveSDF(x + e, y, z) - caveSDF(x - e, y, z), gy = caveSDF(x, y + e, z) - caveSDF(x, y - e, z), gz = caveSDF(x, y, z + e) - caveSDF(x, y, z - e), l = Math.hypot(gx, gy, gz) || 1;
+  return [gx / l, gy / l, gz / l];
+}
+
+// ── maillage : surface nets sur une grille de pas st
+function meshVol(V, st = 0.5) {
+  const [ax, ay, az] = V.min, nx = Math.ceil((V.max[0] - ax) / st), ny = Math.ceil((V.max[1] - ay) / st), nz = Math.ceil((V.max[2] - az) / st);
+  const X = nx + 1, Y = ny + 1, F = new Float32Array(X * Y * (nz + 1));
+  for (let k = 0; k <= nz; k++) for (let i = 0; i <= nx; i++) { const lx = ax + i * st, lz = az + k * st, g = V.g(lx, lz); for (let j = 0; j <= ny; j++) { const ly = ay + j * st; F[i + X * (j + Y * k)] = V.noGround ? V.sdf(lx, ly, lz, V) : sminG(V.sdf(lx, ly, lz, V), ly - (g - 0.6), 1.1); } }
+  const f = (i, j, k) => F[i + X * (j + Y * k)];
+  const vid = new Int32Array(nx * ny * nz).fill(-1), P = [];
+  const E = [[0, 0, 0, 1, 0, 0], [0, 1, 0, 1, 1, 0], [0, 0, 1, 1, 0, 1], [0, 1, 1, 1, 1, 1], [0, 0, 0, 0, 1, 0], [1, 0, 0, 1, 1, 0], [0, 0, 1, 0, 1, 1], [1, 0, 1, 1, 1, 1], [0, 0, 0, 0, 0, 1], [1, 0, 0, 1, 0, 1], [0, 1, 0, 0, 1, 1], [1, 1, 0, 1, 1, 1]];
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    let sx = 0, sy = 0, sz = 0, n = 0;
+    for (const e of E) {
+      const a = f(i + e[0], j + e[1], k + e[2]), b = f(i + e[3], j + e[4], k + e[5]);
+      if ((a < 0) === (b < 0)) continue;
+      const t = a / (a - b); sx += e[0] + (e[3] - e[0]) * t; sy += e[1] + (e[4] - e[1]) * t; sz += e[2] + (e[5] - e[2]) * t; n++;
+    }
+    if (!n) continue;
+    vid[i + nx * (j + ny * k)] = P.length / 3; P.push(ax + (i + sx / n) * st, ay + (j + sy / n) * st, az + (k + sz / n) * st);
+  }
+  const idx = [], cv = (i, j, k) => (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) ? -1 : vid[i + nx * (j + ny * k)];
+  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); };
+  for (let k = 0; k <= nz; k++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const v = f(i, j, k);
+    if (i < nx) { const w = f(i + 1, j, k); if ((v < 0) !== (w < 0)) quad(cv(i, j - 1, k - 1), cv(i, j, k - 1), cv(i, j, k), cv(i, j - 1, k), v < 0); }
+    if (j < ny) { const w = f(i, j + 1, k); if ((v < 0) !== (w < 0)) quad(cv(i - 1, j, k - 1), cv(i - 1, j, k), cv(i, j, k), cv(i, j, k - 1), v < 0); }
+    if (k < nz) { const w = f(i, j, k + 1); if ((v < 0) !== (w < 0)) quad(cv(i - 1, j - 1, k), cv(i, j - 1, k), cv(i, j, k), cv(i - 1, j, k), v < 0); }
+  }
+  // normales (gradient), couleurs (strates, algues, coralligène, ombre des cavités)
+  const nv = P.length / 3, N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), e = 0.2;
+  // sommets jetés (sous le fond, ou V.drop) : ni normale ni couleur à calculer
+  const U = new Uint8Array(nv), under = V.drop ? q => V.drop(P[q * 3], P[q * 3 + 1], P[q * 3 + 2]) : q => P[q * 3 + 1] < V.g(P[q * 3], P[q * 3 + 2]) - 0.08;
+  for (let q = 0; q < nv; q++) U[q] = under(q) ? 1 : 0;
+  const D = (x, y, z) => V.d(x, y, z), pl = V.pal || {}, cA = C3(pl.a || '#c4b8a2'), cB = C3(pl.b || '#8d8474'), cAlg = C3(pl.alg || '#6e7b46'), cRed = C3('#b4506a'), cOr = C3('#cf7b45'), cDark = C3(pl.dark || '#3e4a50'), tmp = new THREE.Color();   // pal : autre roche (basalte des tropiques)
+  for (let q = 0; q < nv; q++) {
+    if (U[q]) continue;
+    const x = P[q * 3], y = P[q * 3 + 1], z = P[q * 3 + 2];
+    let gx = D(x + e, y, z) - D(x - e, y, z), gy = D(x, y + e, z) - D(x, y - e, z), gz = D(x, y, z + e) - D(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l;
+    N[q * 3] = gx; N[q * 3 + 1] = gy; N[q * 3 + 2] = gz;
+    // ouverture : rayons vers le haut et le long de la normale ; une cavité fermée reste sombre
+    let open = V.open ?? 0;   // V.open : ouverture fixée (volume enfoui, tout fermé : on s'épargne les rayons)
+    if (V.open === undefined) for (const [dx, dy, dz] of [[gx, gy, gz], [gx * 0.5, 0.86, gz * 0.5], [0, 1, 0], [gx + gz * 0.7, 0.3, gz - gx * 0.7], [gx - gz * 0.7, 0.3, gz + gx * 0.7]]) {
+      const dl = Math.hypot(dx, dy, dz) || 1; let t = 0.6, hit = false;
+      for (let s = 0; s < 9 && t < 14; s++) { const h = D(x + dx / dl * t, y + dy / dl * t, z + dz / dl * t); if (h < 0.08) { hit = true; break; } t += Math.max(h, 0.5); }
+      if (!hit) open += 0.2;
+    }
+    let ao = 0; for (let s = 1; s <= 3; s++) ao += Math.max(0, s * 0.5 - D(x + gx * s * 0.5, y + gy * s * 0.5, z + gz * s * 0.5)) / (s * 1.5);
+    const wy = y + V.y0, band = 0.5 + 0.5 * Math.sin(wy * 2.4 + n3(x * 0.2, y * 0.05, z * 0.2) * 4);
+    tmp.copy(cA).lerp(cB, clamp(0.4 + n3(x * 0.1, y * 0.12, z * 0.1) * 0.9 + n3(x * 0.5, y * 0.5, z * 0.5) * 0.25 + (band - 0.5) * 0.18));
+    if (gy > 0.35) tmp.lerp(cAlg, smooth(0.35, 0.8, gy) * clamp(0.45 + n3(x * 0.4 + 9, y * 0.4, z * 0.4) * 1.5) * 0.8);
+    if (gy < -0.15 && !pl.dry) { const pk = clamp(0.5 + n3(x * 0.6 - 4, y * 0.6, z * 0.6 + 2) * 2); tmp.lerp(pk > 0.5 ? cRed : cOr, smooth(-0.15, -0.6, gy) * (0.45 + 0.4 * pk)); }
+    tmp.lerp(cDark, clamp((1 - open) * 0.75 + ao * 0.25));
+    C[q * 3] = tmp.r; C[q * 3 + 1] = tmp.g; C[q * 3 + 2] = tmp.b;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  // on retire la nappe de sol cachée sous la grille (triangles tous sous le fond réel)
+  const keep = [];
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (U[a] && U[b] && U[c]) continue;
+    // sens du triangle : sa normale doit suivre celle de la roche (gradient), sinon on le retourne
+    const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
+    const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
+    const dot = fx * (N[a * 3] + N[b * 3] + N[c * 3]) + fy * (N[a * 3 + 1] + N[b * 3 + 1] + N[c * 3 + 1]) + fz * (N[a * 3 + 2] + N[b * 3 + 2] + N[c * 3 + 2]);
+    if (dot < 0) keep.push(a, c, b); else keep.push(a, b, c);
+  }
+  g.setIndex(keep);
+  const m = new THREE.Mesh(g, GROT_MAT); m.position.set(V.x, V.y0, V.z); m.rotation.y = -V.ry; m.castShadow = m.receiveShadow = true;
+  return m;
+}
+const C3 = h => new THREE.Color(h);
+const GROT_MAT = lam({ vertexColors: true }, { vary: 0.06 });
+
+// ── les trois volumes
+const GROT_DEFS = [
+  { id: 'tunnel', name: 'le tunnel', x: -150, z: 200, ry: 0.6, min: [-27, -3, -13], max: [27, 13, 13],
+    prep(V) {   // tracé du tunnel, calé au-dessus du sol
+      V.path = [[-27, 0, -1.5], [-14, 0, 1.4], [-3, 0, -1], [8, 0, 1.6], [18, 0, -0.4], [27, 0, 0.6]].map(([x, , z]) => [x, V.g(x, z) + 3.2, z]);
+      V.rad = [4.2, 2.6, 2.7, 2.4, 2.7, 4.2];   // entrées évasées
+    },
+    sdf(x, y, z, V) {
+      // une crête de récif : trois bancs aux parois raides, décalés, et deux pointes
+      const [X, Y, Z] = warpG(x, y, z);
+      let d = sdRBr(X, Y, Z, -12, 1.5, 0.5, 9, 6, 5.5, 0.12, 2.2);
+      d = sminG(d, sdRBr(X, Y, Z, 0, 2.5, -0.5, 9, 7.5, 6, -0.08, 2.5), 2);
+      d = sminG(d, sdRBr(X, Y, Z, 12, 1, 1, 8, 5.5, 5, 0.2, 2.2), 2);
+      d = sminG(d, sdRBr(X, Y, Z, -3, 9, -1.5, 2.6, 3, 2.3, 0.5, 1.4), 1.2);   // pointe
+      d = sminG(d, sdRBr(X, Y, Z, 14, 6, 0.5, 2.2, 2.6, 2, -0.3, 1.2), 1);
+      d += limeD(x, y, z);
+      d = smaxG(d, y - 9.5 - n3(x * 0.15, 0, z * 0.15) * 1.5, 1.0);                        // rien au-dessus de −5 m
+      d = smaxG(d, -sdEll(x + 2, y - 1.2, z - 7.4, 15, 2.6, 3.2), 1);                     // surplomb : la base est creusée d'un côté
+      const tu = sdTube(x, y, z, V.path, V.rad) - n3(x * 0.4, y * 0.4, z * 0.4) * 0.6;
+      d = smaxG(d, -tu, 1.4);
+      d = smaxG(d, -(sdSeg(x, y, z, [5, 4, 0.5], [6, 12, 1.4], 1.1, 1.5) - n3(x * 0.6, y * 0.6, z * 0.6) * 0.3), 0.6);   // lucarne
+      return d;
+    } },
+  { id: 'grotte', name: 'la grotte', x: 100, z: -255, ry: 2.2, min: [-23, -3, -19], max: [22, 12, 19],
+    prep(V) {
+      V.path = [[-23, 0, 2.5], [-15, 0, 1.2], [-8, 0, -1], [-1, 0, 0]].map(([x, , z]) => [x, V.g(x, z) + 2.8, z]);
+      V.rad = [4, 2.3, 1.9, 2.2];
+      V.ch = V.g(3, 0);   // sol de la salle
+    },
+    sdf(x, y, z, V) {
+      const [X, Y, Z] = warpG(x, y, z);
+      let d = sminG(sdRBr(X, Y, Z, 1, 2, 0, 15, 8, 12, 0.1, 3.5), sdRBr(X, Y, Z, 9, 0.5, -10, 8, 6.5, 7, -0.4, 3), 3);
+      d = sminG(d, sdRBr(X, Y, Z, -7, 0, 9, 7, 4.5, 6, 0.3, 2.5), 2.5);
+      d = sminG(d, sdRBr(X, Y, Z, 8, 9, 4, 4, 2.5, 3.5, 0.7, 1.8), 1.5) + limeD(x, y, z, 1.2);   // un ressaut sur le dessus
+      d = smaxG(d, y - 8.5 - n3(x * 0.12, 0, z * 0.12) * 2, 1.5);
+      const tu = sdTube(x, y, z, V.path, V.rad) - n3(x * 0.4, y * 0.4, z * 0.4) * 0.5;
+      const room = sdEll(x - 3.5, y - V.ch - 3.6, z, 6.8, 3.8, 5.8) - n3(x * 0.3, y * 0.3, z * 0.3) * 1.1;
+      const nook = sdEll(x - 6, y - V.ch - 2.4, z + 5.5, 3, 2, 3.2);                               // une alcôve
+      const chim = sdSeg(x, y, z, [5, V.ch + 5, 1.2], [7, 13, 2.4], 1.2, 1.7) - n3(x * 0.6, y * 0.6, z * 0.6) * 0.35;   // cheminée de lumière
+      d = smaxG(d, -Math.min(tu, room, nook, chim), 1.2);
+      return d;
+    } },
+  { id: 'arche', name: 'l’arche naturelle', x: -250, z: -40, ry: 0.3, min: [-15, -3, -9], max: [15, 12, 9],
+    sdf(x, y, z) {
+      const q = Math.hypot(x / 1.15, y - 0.5) - 7.2, th = 2.5 + 0.6 * Math.cos(Math.atan2(y, x) * 2);
+      let d = Math.hypot(q, z * 1.1) - th + limeD(x, y, z, 0.7);
+      d = sminG(d, sdEll(x + 9.5, y, z + 1, 4.5, 5.5, 4.2) + limeD(x, y, z, 0.8), 2);              // pile ouest plus massive
+      d = sminG(d, sdEll(x - 9, y - 0.5, z - 0.5, 3.2, 3.2, 3.6) + limeD(x, y, z, 0.6), 1.5);
+      return d;
+    } },
+];
+function addGrot(o) {
+    const V = grotVol(o); scene.add(meshVol(V, o.st));
+    if (o.noGround) return V;
+    // sous la roche : pas d'herbier, de la roche (pour les décors posés sur la grille)
+    const r = Math.hypot(o.max[0], o.max[2]) * 0.8;
+    for (let z = o.z - r; z <= o.z + r; z += 1) for (let x = o.x - r; x <= o.x + r; x += 1) {
+      const [lx, ly, lz] = V.local(x, terrainH(x, z) + 0.3, z); if (o.sdf(lx, ly, lz, V) > 0.5) continue;
+      const i = Math.floor(x - HO), j = Math.floor(z - HO); if (i < 0 || j < 0 || i >= HN || j >= HN) continue;
+      POSI[hIdx(i, j)] = 0; ROCK[hIdx(i, j)] = 255;
+    }
+    return V;
+}
+function buildGrottes() { for (const o of GROT_DEFS) addGrot(o); }
+// lieux des fonds (admin, carnet) : trous bleus, fosse, volumes
+const SEA_PLACES = () => [
+  CITY_PLACE(),
+  ...GROT.filter(V => V.name).map(V => ({ id: V.id, name: V.name, x: V.x + V.c * V.min[0] * 0.95, z: V.z + V.s * V.min[0] * 0.95, y: V.y0 + 3, look: { x: V.x, z: V.z } })),
+  ...SEA_HOLES.filter(T => T.name).map(T => ({ id: T.name, name: T.name, x: T.x + T.r * 1.3, z: T.z, y: terrainH(T.x + T.r * 1.3, T.z) + 2.5, look: { x: T.x, z: T.z } })),
+  { id: 'fosse', name: SEA_CANYON.name, x: SEA_CANYON.pts[2][0], z: SEA_CANYON.pts[2][1], y: terrainH(SEA_CANYON.pts[2][0], SEA_CANYON.pts[2][1]) + 3, look: { x: SEA_CANYON.pts[4][0], z: SEA_CANYON.pts[4][1] } },
+];
+
+// ──── 05d-cite.js
+// ════════════════════════════════════════════════════════════════════
+//  La cité engloutie : Kalankia, l'ancien nom de Calanquière. Au sud de l'île, au fond d'une cuvette à −26 m
+//  (01-monde.js → CITY, cityRelief) : on ne la voit qu'en arrivant au bord.
+//  Plan (nord = côté île, par où l'on arrive) :
+//   · la porte : deux tours, un arc de claveaux, l'inscription « ΚΑΛΑΓΚΙΑ », des bouts de rempart ;
+//   · la rue à colonnades (portiques doriques, boutiques derrière), dallée, des tambours tombés en travers ;
+//   · l'agora : fontaine octogonale, la tête colossale renversée (diadème de vagues), le pied géant sur son socle,
+//     la tholos (temple rond) à l'ouest ;
+//   · le grand escalier, puis le temple sur la butte : soubassement à trois degrés, péristyle de 4 × 6 colonnes,
+//     un bout d'entablement et de fronton, la cella et sa mosaïque (le poulpe, frise de vagues) ;
+//   · des maisons de part et d'autre : murs en assises, portes, jarres, amphores, meule, puits.
+//  Tout est vieilli par sommet : sédiment et algues sur le dessus, coralligène rose, rouge sous les surplombs,
+//  gorgones, éponges et corail rouge posés sur les ruines. Collisions de nage : sphères (addSph).
+// ════════════════════════════════════════════════════════════════════
+const CITE = { found: false };
+const _I4 = new THREE.Matrix4();
+let crnd = mulberry32(7121);
+const cR = (a, b) => a + crnd() * (b - a);
+const cW = (lx, lz) => [CITY.x + lx, CITY.z + lz];
+const cG = (lx, lz) => terrainH(CITY.x + lx, CITY.z + lz);
+const CM = { marble: '#ddd5c4', marbleW: '#cfc6b2', tuff: '#c2ae8c', tuffD: '#a89573', stone: '#b9ad97', terra: '#b8714a' };
+
+// ── vieillissement : couleurs par sommet (géométrie déjà en coordonnées monde)
+const _cA = new THREE.Color(), _cB = new THREE.Color();
+const WC = { sed: new THREE.Color('#a49a78'), alg: new THREE.Color('#5d6c38'), algB: new THREE.Color('#7b7a3c'), pink: new THREE.Color('#c98d9c'), red: new THREE.Color('#a8475a'), dark: new THREE.Color('#5c5a50') };
+function weather(g, base, k = 1) {
+  const p = g.attributes.position, n = g.attributes.normal, c = new Float32Array(p.count * 3), b = _cB.set(base);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ny = n.getY(i);
+    const v = noise(x * 1.7 + y * 0.9, z * 1.7 - y * 0.6), v2 = noise(x * 0.35 + 11, z * 0.35 + y * 0.4);
+    _cA.copy(b).multiplyScalar(0.86 + 0.16 * v + 0.08 * v2);
+    if (ny > 0.45) _cA.lerp(v2 > 0 ? WC.alg : WC.sed, smooth(0.45, 0.9, ny) * (0.35 + 0.35 * Math.abs(v2)) * k);           // dessus : dépôt, gazon d'algues
+    else if (ny < -0.25) _cA.lerp(WC.red, smooth(-0.25, -0.8, ny) * 0.55 * k);                                                 // dessous : coralligène rouge
+    else { const pk = noise(x * 0.9 - 3, z * 0.9 + y * 1.3); if (pk > 0.32) _cA.lerp(WC.pink, smooth(0.32, 0.5, pk) * 0.6 * k); }   // flancs : croûtes roses
+    const gy = cG(x - CITY.x, z - CITY.z); _cA.lerp(WC.dark, smooth(0.7, 0, y - gy) * 0.3);                                   // pied ensablé, plus sombre
+    c[i * 3] = _cA.r; c[i * 3 + 1] = _cA.g; c[i * 3 + 2] = _cA.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
+}
+// pose une pièce : transformée, vieillie, versée dans les lots (put)
+function cPut(geo, m, base, k = 1) {
+  let g = geo.clone(); if (!g.attributes.normal) g.computeVertexNormals();
+  g.applyMatrix4(m); if (g.index) g = g.toNonIndexed(); if (g.attributes.uv) g.deleteAttribute('uv');
+  weather(g, base, k); put(g, _I4, null, { shadow: true });
+}
+const sph = (x, y, z, r) => addSph({ x, y, z, r });
+// bloc de pierre : arêtes émoussées et faces un peu bosselées
+const blockG = (w, h, d, chip = 0.035, seed = 1) => jitter(new THREE.BoxGeometry(w, h, d, Math.max(1, Math.round(w / 0.5)), Math.max(1, Math.round(h / 0.5)), Math.max(1, Math.round(d / 0.5))), chip, seed);
+
+// ── colonne dorique : fût cannelé (20 cannelures à arêtes vives), galbe, échine et abaque ; ou fût brisé
+const COLG = new Map();
+function shaftG(h, r, broken, seed) {
+  const g = new THREE.CylinderGeometry(r * 0.8, r, h, 80, Math.max(2, Math.round(h / 0.6)));
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const rr = Math.hypot(x, z);
+    if (rr > 1e-4) { const th = Math.atan2(z, x), t = y / h + 0.5, k = (1 - 0.055 * Math.abs(Math.sin(th * 10))) * (1 + 0.025 * Math.sin(t * Math.PI)); x *= k; z *= k; }
+    if (broken && y > h / 2 - 1e-4) y -= 0.08 + 0.45 * Math.abs(noise(x * 2.3 + seed, z * 2.3 - seed)) + 0.15 * (x / r + 1);   // cassure en biais
+    p.setXYZ(i, x, y, z);
+  }
+  g.computeVertexNormals(); return g;
+}
+function capitalG(r) {
+  const k = 'cap' + r.toFixed(2); if (COLG.has(k)) return COLG.get(k);
+  const ech = new THREE.LatheGeometry([[r * 0.8, 0], [r * 0.82, 0.06], [r * 0.78, 0.08], [r * 0.8, 0.1], [r * 1.05, 0.2], [r * 1.25, 0.3], [r * 1.32, 0.36], [0, 0.36]].map(([a, b]) => new THREE.Vector2(a, b)), 40);
+  const ab = new THREE.BoxGeometry(r * 2.8, r * 0.42, r * 2.8).translate(0, 0.36 + r * 0.21, 0);
+  const g = mergeAll([ech, ab]); COLG.set(k, g); return g;
+}
+// colonne posée en (x, y0, z) ; hs = hauteur du fût (si brisée : hauteur restante)
+function column(x, y0, z, h, r, { broken = false, cap = true, base = false, ry = 0 } = {}) {
+  const seed = x * 3.1 + z * 1.7;
+  if (base) { cPut(new THREE.CylinderGeometry(r * 1.35, r * 1.45, 0.18, 32), mat4(x, y0 + 0.09, z), CM.marble); cPut(new THREE.TorusGeometry(r * 1.12, r * 0.16, 8, 32).rotateX(Math.PI / 2), mat4(x, y0 + 0.24, z), CM.marble); y0 += 0.3; }
+  cPut(shaftG(h, r, broken, seed), mat4(x, y0 + h / 2, z, 0, ry, 0), CM.marble);
+  if (!broken && cap) cPut(capitalG(r), mat4(x, y0 + h - 0.005, z, 0, ry + 0.785, 0), CM.marble);
+  for (let y = y0 + 0.5; y < y0 + h; y += 0.9) sph(x, y, z, r + 0.08);
+  return y0 + h + (broken ? 0 : 0.36 + r * 0.42);   // haut du chapiteau
+}
+// tambours tombés : une colonne écroulée d'un bloc, ses tambours alignés, un peu décalés, à moitié dans le sable
+function fallenColumn(x, z, ang, n, r) {
+  const ux = Math.cos(ang), uz = Math.sin(ang);
+  let d = 0;
+  for (let i = 0; i < n; i++) {
+    const L = cR(0.75, 1.05), cx = x + ux * (d + L / 2) + cR(-0.15, 0.15), cz = z + uz * (d + L / 2) + cR(-0.15, 0.15), gy = terrainH(cx, cz);
+    const g = shaftG(L, r * (1 - i * 0.03), false, i);
+    cPut(g, mat4(cx, gy + r * 0.62, cz, cR(-0.08, 0.08), -ang, Math.PI / 2 + cR(-0.06, 0.06)), CM.marble);
+    sph(cx, gy + r * 0.6, cz, r + 0.05); d += L + cR(0.02, 0.35);
+  }
+  if (crnd() < 0.7) { const cx = x + ux * (d + 0.5), cz = z + uz * (d + 0.5); cPut(capitalG(r), mat4(cx, terrainH(cx, cz) - 0.12, cz, cR(1.2, 1.9), cR(0, TAU), cR(-0.3, 0.3)), CM.marble); }
+}
+// entablement entre deux colonnes : architrave, frise à triglyphes, corniche
+function entab(ax, az, bx, bz, y, r, { frieze = true } = {}) {
+  const L = Math.hypot(bx - ax, bz - az) + r * 2.7, ang = Math.atan2(bz - az, bx - ax), mx = (ax + bx) / 2, mz = (az + bz) / 2, d = r * 2.5;
+  cPut(blockG(L, 0.62, d, 0.03, mx), mat4(mx, y + 0.31, mz, 0, -ang, 0), CM.marble);
+  if (frieze) {
+    cPut(blockG(L, 0.58, d * 0.92, 0.03, mz), mat4(mx, y + 0.91, mz, 0, -ang, 0), CM.marbleW);
+    const n = Math.round(L / 0.9); for (let i = 0; i <= n; i++) { const t = (i / n - 0.5) * (L - 0.3), ox = Math.cos(ang) * t, oz = Math.sin(ang) * t;
+      for (const s of [-1, 1]) cPut(new THREE.BoxGeometry(0.34, 0.52, 0.06), mat4(mx + ox - Math.sin(ang) * s * d * 0.48, y + 0.9, mz + oz + Math.cos(ang) * s * d * 0.48, 0, -ang, 0), CM.marble); }
+    cPut(blockG(L + 0.3, 0.22, d * 1.15, 0.02), mat4(mx, y + 1.31, mz, 0, -ang, 0), CM.marble);
+  }
+  for (let t = -0.5; t <= 0.5; t += 0.9 / L) sph(mx + Math.cos(ang) * t * L, y + 0.6, mz + Math.sin(ang) * t * L, 0.6);
+}
+// mur en assises : blocs de 0,45 m, joints décalés ; le haut est arraché (hauteur variable), des blocs tombés au pied
+function wall(ax, az, bx, bz, hMin, hMax, th = 0.62, base = CM.tuff, { door = -1, doorW = 1.2 } = {}) {
+  const L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bz - az, bx - ax), ux = (bx - ax) / L, uz = (bz - az) / L;
+  const CH = 0.45, nc = Math.ceil(hMax / CH);
+  for (let c = 0; c < nc; c++) {
+    let s = c % 2 ? -0.5 : 0;
+    while (s < L) {
+      const bl = Math.min(cR(0.8, 1.35), L - Math.max(s, 0)); const s0 = Math.max(s, 0), s1 = Math.min(s + bl, L); s += bl; if (s1 - s0 < 0.25) continue;
+      const t = (s0 + s1) / 2; if (door >= 0 && Math.abs(t - door) < doorW / 2 + (s1 - s0) / 2 - 0.1) continue;
+      const top = hMin + (hMax - hMin) * (0.5 + 0.5 * noise(ax * 0.3 + t * 0.45, az * 0.3 + 3)); if ((c + 1) * CH > top + 0.2) continue;
+      const x = ax + ux * t, z = az + uz * t, gy = terrainH(x, z) - 0.2;
+      cPut(blockG(s1 - s0 - 0.03, CH - 0.02, th * cR(0.92, 1.02), 0.03, x + c), mat4(x + cR(-0.02, 0.02), gy + c * CH + CH / 2, z + cR(-0.02, 0.02), 0, -ang + cR(-0.02, 0.02), 0), c % 3 === 2 ? CM.tuffD : base);
+      if (c % 2 === 0) sph(x, gy + c * CH + 0.3, z, th * 0.6 + 0.12);
+    }
+  }
+  // éboulis : quelques blocs tombés de chaque côté
+  for (let i = 0, n = Math.round(L / 3); i < n; i++) {
+    const t = cR(0, L), sd = crnd() < 0.5 ? -1 : 1, off = cR(0.6, 1.8), x = ax + ux * t - uz * sd * off, z = az + uz * t + ux * sd * off;
+    cPut(blockG(cR(0.6, 1.1), CH, th, 0.05, i), mat4(x, terrainH(x, z) + 0.05, z, cR(-0.3, 0.3), cR(0, TAU), cR(-0.4, 0.4)), base);
+  }
+}
+// dallage : grandes dalles irrégulières, quelques-unes manquantes ou soulevées
+function paving(x0, z0, x1, z1, base = CM.stone) {
+  for (let z = z0; z < z1;) {
+    const dz = cR(0.9, 1.4);
+    for (let x = x0; x < x1;) {
+      const dx = Math.min(cR(1.0, 1.7), x1 - x); if (crnd() > 0.08 && dx > 0.3 && Math.min(dz, z1 - z) > 0.35) {
+        const cx = x + dx / 2, cz = z + dz / 2, [wx, wz] = cW(cx, cz), gy = cG(cx, cz), lift = crnd() < 0.05 ? cR(0.1, 0.35) : 0;
+        cPut(blockG(dx - 0.05, 0.22, Math.min(dz, z1 - z) - 0.05, 0.02, cx * 7 + cz), mat4(wx, gy + 0.02 + lift * 0.5, wz, cR(-0.03, 0.03) + lift, cR(-0.02, 0.02), cR(-0.03, 0.03) + lift * 0.5), base, 0.7);
+      }
+      x += dx;
+    }
+    z += dz;
+  }
+}
+// degrés (marches) en blocs : un rectangle (lx, lz) de demi-tailles hx, hz, haut de chaque degré
+function stepsRect(cx, cz, hx, hz, y0, n, rise, tread, base = CM.marble) {
+  for (let k = 0; k < n; k++) {
+    const ex = hx - k * tread, ez = hz - k * tread, y = y0 + k * rise + rise / 2;
+    for (const [ax, az, bx, bz] of [[-ex, -ez, ex, -ez], [ex, -ez, ex, ez], [ex, ez, -ex, ez], [-ex, ez, -ex, -ez]]) {
+      const L = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bz - az, bx - ax);
+      for (let s = 0; s < L;) { const bl = Math.min(cR(1.2, 1.9), L - s); if (crnd() > 0.06) { const t = s + bl / 2, lx = cx + ax + (bx - ax) * t / L, lz = cz + az + (bz - az) * t / L, [wx, wz] = cW(lx, lz);
+        cPut(blockG(bl - 0.04, rise - 0.02, tread + 0.5, 0.03, lx + lz * 3), mat4(wx, y + cR(-0.03, 0.02), wz, 0, -ang + cR(-0.015, 0.015), 0), base); } s += bl; }
+    }
+  }
+}
+
+// ── la tête colossale : un visage serein, yeux mi-clos, nez cassé, cheveux bouclés, diadème de vagues ; la nuque est brisée
+function headG() {
+  const g = new THREE.SphereGeometry(1, 96, 72), p = g.attributes.position;
+  const G2 = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2) - (((y - cy) / sy) ** 2));
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const fr = smooth(0.2, 0.7, z), th = Math.atan2(x, -z), ph = Math.acos(clamp(y, -1, 1)), ax = Math.abs(x);
+    let d = 0;
+    // profil grec : le nez prolonge le front sans creux ; le bout est cassé net
+    const nose = Math.exp(-((x / (0.075 + 0.05 * smooth(0.2, -0.15, y))) ** 2)) * smooth(0.32, 0.18, y) * smooth(-0.2, -0.1, y) * (0.06 + 0.2 * smooth(0.22, -0.12, y));
+    d += fr * Math.min(nose, 0.17);
+    d += fr * 0.06 * Math.exp(-(((y - 0.24) / 0.055) ** 2)) * smooth(0.48, 0.1, ax);                       // arcades
+    for (const sg of [-1, 1]) {
+      d -= fr * 0.12 * G2(x, y, sg * 0.29, 0.1, 0.13, 0.085);                                                 // orbites profondes
+      d += fr * 0.075 * G2(x, y, sg * 0.29, 0.085, 0.085, 0.042);                                              // globe, paupière baissée
+      d += fr * 0.02 * Math.exp(-(((x - sg * 0.29) / 0.1) ** 2) - (((y - 0.065) / 0.012) ** 2));             // bord de la paupière
+      d += fr * 0.05 * G2(x, y, sg * 0.42, -0.12, 0.14, 0.1) - fr * 0.035 * G2(x, y, sg * 0.38, -0.3, 0.12, 0.1);   // pommettes, joues creusées
+    }
+    d += fr * (0.07 * G2(x, y, 0, -0.39, 0.15, 0.04) + 0.06 * G2(x, y, 0, -0.475, 0.13, 0.038) - 0.045 * G2(x, y, 0, -0.432, 0.15, 0.011));   // lèvres pleines, fente
+    d += fr * 0.03 * G2(x, y, 0, -0.3, 0.04, 0.06);                                                            // sillon sous le nez
+    d += fr * 0.1 * G2(x, y, 0, -0.66, 0.15, 0.09);                                                            // menton
+    d += 0.1 * Math.exp(-(((y + 0.04) / 0.16) ** 2) - ((z / 0.1) ** 2)) * smooth(0.72, 0.88, ax);            // oreilles
+    // chevelure : des rangs de boucles en escargot, plus de volume au sommet et derrière
+    const line = 0.42 + 0.05 * Math.cos(x * 4);
+    const hair = Math.max(smooth(line - 0.04, line + 0.04, y) * smooth(-1, 0.1, z), smooth(0.25, -0.05, z) * smooth(-0.6, -0.35, y));
+    if (hair > 0) { const c = Math.sin(th * 34) * Math.sin(ph * 30 + Math.sin(th * 34) * 0.6); d += hair * (0.09 + 0.06 * Math.pow(Math.max(0, c), 0.5) - 0.02); }
+    // diadème : bandeau plat, et dessus une crête de vagues qui s'enroulent vers l'arrière
+    const yb = 0.47 - 0.25 * smooth(0.7, -0.7, z), band = smooth(0.045, 0.02, Math.abs(y - yb));
+    const wv = th * 9, crest = Math.max(0, Math.sin(wv) * 0.8 + 0.45 * Math.sin(wv * 2 + 1.2)) * smooth(0.14, 0.02, Math.abs(y - yb - 0.09 - 0.035 * Math.cos(wv)));
+    d = Math.max(d, 0.13 * band + 0.27 * crest);
+    const r = 1 + d;
+    let sx = 0.76 * (1 - 0.24 * smooth(-0.2, -0.85, y)), sz = 0.9 - 0.1 * smooth(-0.3, -0.9, y);
+    x *= sx * r; y *= 1.08 * r; z *= sz * r;
+    z -= 0.22 * Math.max(0, z - 0.25) ** 2;   // visage plus plat (sans arête)
+    if (y < -0.84) y = -0.84 + noise(x * 6, z * 6) * 0.04;
+    p.setXYZ(i, x, y, z);
+  }
+  g.computeVertexNormals();
+  // le cou, brisé en biais
+  const nk = new THREE.CylinderGeometry(0.42, 0.48, 0.7, 40, 3), np = nk.attributes.position;
+  for (let i = 0; i < np.count; i++) if (np.getY(i) < -0.34) np.setY(i, np.getY(i) - 0.12 * np.getX(i) - 0.15 * Math.abs(noise(np.getX(i) * 5, np.getZ(i) * 5)));
+  nk.translate(0, -0.95, -0.12);
+  const out = mergeAll([g, nk]); out.computeVertexNormals(); return out;
+}
+// le pied colossal sur son socle : sandale, orteils, cheville brisée
+function footG() {
+  const parts = [];
+  const ell = (x, y, z, a, b, c, rx = 0, ry = 0) => parts.push(new THREE.SphereGeometry(1, 20, 14).scale(a, b, c).rotateX(rx).rotateY(ry).translate(x, y, z));
+  ell(0, 0.42, -0.55, 0.5, 0.42, 0.52);                 // talon
+  ell(0, 0.42, 0.15, 0.58, 0.38, 0.85, -0.18);           // cou-de-pied
+  ell(0.05, 0.27, 0.72, 0.62, 0.22, 0.45);                // avant du pied
+  const toes = [[-0.36, 1.12, 0.19, 0.33], [-0.1, 1.15, 0.13, 0.27], [0.11, 1.1, 0.12, 0.24], [0.29, 1.02, 0.11, 0.21], [0.44, 0.9, 0.095, 0.18]];
+  for (const [x, z, r, L] of toes) { ell(x, 0.15 + r * 0.55, z, r, r * 0.8, L, 0.12); ell(x, 0.15 + r * 0.95, z + L * 0.45, r * 0.6, r * 0.18, r * 0.55); }   // orteil et son ongle
+  const ank = new THREE.CylinderGeometry(0.4, 0.46, 0.9, 24, 2), ap = ank.attributes.position;
+  for (let i = 0; i < ap.count; i++) if (ap.getY(i) > 0.44) ap.setY(i, ap.getY(i) - 0.25 * Math.abs(noise(ap.getX(i) * 4, ap.getZ(i) * 4)) - 0.1 * ap.getX(i));
+  parts.push(ank.translate(0, 1.05, -0.35));
+  parts.push(new THREE.BoxGeometry(1.45, 0.14, 2.75, 6, 1, 10).translate(0.05, 0.07, 0.2));   // semelle
+  for (const z of [-0.2, 0.35]) parts.push(new THREE.TorusGeometry(0.62, 0.035, 6, 24, Math.PI).rotateY(Math.PI / 2).scale(1, 0.75, 1).translate(0, 0.14, z));   // lanières
+  const g = mergeAll(parts); g.computeVertexNormals(); return g;
+}
+// jarre (pithos) : grosse panse, col court à bourrelet
+function pithosG() {
+  const P = [[0, 0], [0.22, 0.02], [0.45, 0.18], [0.58, 0.45], [0.6, 0.75], [0.52, 1.05], [0.34, 1.25], [0.28, 1.3], [0.33, 1.33], [0.34, 1.4], [0.26, 1.42], [0.24, 1.3]];
+  return new THREE.LatheGeometry(P.map(([a, b]) => new THREE.Vector2(a, b)), 24);
+}
+// claveaux de l'arc : secteurs d'anneau extrudés
+function voussoirG(ri, ro, a0, a1, depth) {
+  const s = new THREE.Shape(); const N = 4;
+  for (let i = 0; i <= N; i++) { const a = a0 + (a1 - a0) * i / N; (i ? s.lineTo : s.moveTo).call(s, Math.cos(a) * ro, Math.sin(a) * ro); }
+  for (let i = N; i >= 0; i--) { const a = a0 + (a1 - a0) * i / N; s.lineTo(Math.cos(a) * ri, Math.sin(a) * ri); }
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1 }).translate(0, 0, -depth / 2);
+  return g;
+}
+// textures : inscription de la porte, mosaïque de la cella
+function inscriptionTex() {
+  return canvasTex(1024, 256, (g, w, h) => {
+    g.fillStyle = '#d8cfbd'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${90 + Math.random() * 60},${85 + Math.random() * 50},${70 + Math.random() * 40},${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 14, 2 + Math.random() * 8); }
+    g.strokeStyle = 'rgba(70,60,48,0.55)'; g.lineWidth = 6; g.strokeRect(22, 22, w - 44, h - 44);
+    g.font = '600 150px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const txt = 'ΚΑΛΑΓΚΙΑ'; g.save(); g.translate(w / 2, h / 2 + 8); g.scale(1.25, 1);
+    g.fillStyle = 'rgba(255,250,235,0.55)'; g.fillText(txt, 2, 3);   // lèvre éclairée de la gravure
+    g.fillStyle = 'rgba(52,44,36,0.85)'; g.fillText(txt, 0, 0); g.restore();
+    // usure : éclats et dépôts verdâtres
+    for (let i = 0; i < 90; i++) { g.fillStyle = Math.random() < 0.6 ? 'rgba(216,207,189,0.9)' : 'rgba(110,120,70,0.35)'; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 3 + Math.random() * 16, 0, TAU); g.fill(); }
+  });
+}
+function mosaicTex() {
+  const W = 512, H = 1024, T = 8;   // une tesselle = 8 px
+  const src = document.createElement('canvas'); src.width = W; src.height = H; const g = src.getContext('2d');
+  g.fillStyle = '#e6dcc6'; g.fillRect(0, 0, W, H);
+  const ink = '#273c55', ochre = '#b0633a', red = '#8c2f2a', gold = '#c89a46', sea = '#4f7f8c';
+  // bordure : postes (vagues qui s'enroulent), dans un double filet
+  g.fillStyle = ink; g.fillRect(16, 16, W - 32, 8); g.fillRect(16, H - 24, W - 32, 8); g.fillRect(16, 16, 8, H - 32); g.fillRect(W - 24, 16, 8, H - 32);
+  const wave = (x0, y0, L, horiz, flip) => {
+    g.save(); g.translate(x0, y0); if (!horiz) g.rotate(Math.PI / 2); if (flip) g.scale(1, -1);
+    g.fillStyle = sea; g.beginPath(); g.moveTo(0, 30);
+    for (let x = 0; x <= L; x += 48) { g.lineTo(x, 30); g.bezierCurveTo(x + 10, 30, x + 14, 6, x + 30, 6); g.bezierCurveTo(x + 44, 6, x + 46, 22, x + 36, 24); g.bezierCurveTo(x + 28, 26, x + 26, 16, x + 34, 15); }
+    g.lineTo(L, 34); g.lineTo(0, 34); g.closePath(); g.fill(); g.restore();
+  };
+  wave(32, 30, W - 64, true, false); wave(32, H - 30, W - 64, true, true);
+  wave(30, 64, H - 128, false, true); wave(W - 30, 64, H - 128, false, false);
+  g.fillStyle = ink; g.fillRect(64, 64, W - 128, 6); g.fillRect(64, H - 70, W - 128, 6); g.fillRect(64, 64, 6, H - 128); g.fillRect(W - 70, 64, 6, H - 128);
+  // damier de petits losanges entre les deux cadres
+  for (let y = 84; y < H - 84; y += 24) for (let x = 84; x < W - 84; x += 24) if ((x + y) % 48 === 12 && (x < 120 || x > W - 140 || y < 120 || y > H - 140)) { g.fillStyle = (x / 24 + y / 24) % 4 < 2 ? ochre : gold; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-5, -5, 10, 10); g.restore(); }
+  // médaillon : le poulpe, bras enroulés, et quatre poissons autour
+  const cx = W / 2, cy = H / 2;
+  g.fillStyle = '#d6e0dc'; g.beginPath(); g.arc(cx, cy, 175, 0, TAU); g.fill();
+  g.strokeStyle = ink; g.lineWidth = 8; g.stroke(); g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, 160, 0, TAU); g.stroke();
+  for (let a = 0; a < 8; a++) {
+    const an = a / 8 * TAU + 0.2; g.strokeStyle = red; g.lineCap = 'round'; g.beginPath();
+    let px = cx + Math.cos(an) * 30, py = cy + 20 + Math.sin(an) * 22; g.moveTo(px, py);
+    let dir = an, w = 16;
+    for (let s = 0; s < 34; s++) { dir += 0.04 + s * 0.009 * (a % 2 ? 1 : -1); px += Math.cos(dir) * 4.2; py += Math.sin(dir) * 4.2; g.lineWidth = Math.max(2, w); w *= 0.95; g.lineTo(px, py); g.stroke(); g.beginPath(); g.moveTo(px, py); }
+  }
+  g.fillStyle = red; g.beginPath(); g.ellipse(cx, cy - 34, 44, 58, 0, 0, TAU); g.fill();
+  g.fillStyle = ochre; g.beginPath(); g.ellipse(cx - 10, cy - 52, 16, 22, -0.3, 0, TAU); g.fill();
+  for (const s of [-1, 1]) { g.fillStyle = '#f3ead6'; g.beginPath(); g.arc(cx + s * 18, cy + 4, 9, 0, TAU); g.fill(); g.fillStyle = ink; g.beginPath(); g.arc(cx + s * 18, cy + 5, 4.5, 0, TAU); g.fill(); }
+  const fish = (x, y, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, 26, 10, 0, 0, TAU); g.fill(); g.beginPath(); g.moveTo(-22, 0); g.lineTo(-40, -12); g.lineTo(-40, 12); g.closePath(); g.fill(); g.fillStyle = '#f3ead6'; g.beginPath(); g.arc(14, -2, 3, 0, TAU); g.fill(); g.restore(); };
+  fish(cx, cy - 300, 0.1, gold); fish(cx + 20, cy + 300, Math.PI + 0.1, gold); fish(cx - 150, cy - 230, 0.6, sea); fish(cx + 150, cy + 230, Math.PI + 0.6, sea);
+  // deux dauphins dans les panneaux du haut et du bas
+  const dolphin = (x, y, s) => { g.save(); g.translate(x, y); g.scale(s, 1); g.fillStyle = ink; g.beginPath(); g.moveTo(-70, 10); g.bezierCurveTo(-40, -40, 30, -40, 60, -6); g.lineTo(84, -10); g.lineTo(62, 4); g.bezierCurveTo(30, 20, -20, 22, -50, 14); g.lineTo(-74, 30); g.lineTo(-66, 8); g.closePath(); g.fill(); g.beginPath(); g.moveTo(-4, -28); g.lineTo(10, -52); g.lineTo(18, -24); g.fill(); g.restore(); };
+  dolphin(cx, 200, 1); dolphin(cx, H - 200, -1);
+  // en tesselles : on échantillonne par carrés, avec joints de mortier, teinte et position un peu irrégulières
+  const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d');
+  const d = g.getImageData(0, 0, W, H).data;
+  o.fillStyle = '#9b8f7a'; o.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += T) for (let x = 0; x < W; x += T) {
+    const k = ((y + T / 2) * W + x + T / 2) * 4, j = (Math.random() - 0.5) * 22;
+    o.fillStyle = `rgb(${d[k] + j},${d[k + 1] + j},${d[k + 2] + j})`;
+    o.fillRect(x + 1 + Math.random() * 0.8, y + 1 + Math.random() * 0.8, T - 1.8, T - 1.8);
+  }
+  // le temps : tesselles arrachées, voile de sable et dépôts
+  for (let i = 0; i < 40; i++) { o.fillStyle = 'rgba(155,143,122,0.95)'; const x = Math.random() * W, y = Math.random() * H, r = 6 + Math.random() * 26; o.beginPath(); o.arc(x, y, r, 0, TAU); o.fill(); }
+  for (let i = 0; i < 26; i++) { const x = Math.random() * W, y = Math.random() * H, r = 40 + Math.random() * 120, gr = o.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(206,192,160,0.85)'); gr.addColorStop(1, 'rgba(206,192,160,0)'); o.fillStyle = gr; o.fillRect(x - r, y - r, r * 2, r * 2); }
+  const t = new THREE.CanvasTexture(out); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+// vie fixée : gorgones, éponges, corail rouge, teintes multipliées
+function tintGeo(geo, hex, k = 1) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone(), c = new THREE.Color(hex), a = g.attributes.color;   // (déjà non indexée : simple copie)
+  if (!a) return colorGeo(g, c);
+  for (let i = 0; i < a.count; i++) a.setXYZ(i, Math.min(1.6, a.getX(i) * c.r * k), Math.min(1.6, a.getY(i) * c.g * k), Math.min(1.6, a.getZ(i) * c.b * k));
+  return g;
+}
+const CLIFE = { fan: [], tube: [], branch: [], coral: [] };
+function life(kind, x, y, z, s = 1, ry = 0, rx = 0) {
+  const L = CLIFE[kind]; if (!L.length) {
+    if (kind === 'fan') for (const c of ['#b8344a', '#d0573a', '#9b3a78']) L.push(tintGeo(makeFanCoral(), c));
+    if (kind === 'tube') for (const c of ['#e0b23a', '#d9713a', '#c9c2a0']) L.push(tintGeo(makeTubeSponge(), c));
+    if (kind === 'branch') for (const c of ['#e2892e', '#e9b44a']) L.push(tintGeo(makeBranchSponge(), c));
+    if (kind === 'coral') L.push(tintGeo(makeBranchCoral(), '#d23a32'));
+  }
+  put(L[Math.floor(crnd() * L.length)], mat4(x, y, z, rx, ry, 0, s), null, { shadow: false });
+}
+
+function buildCity() {
+  crnd = mulberry32(7121);
+  const F = CITY.floor, M = CITY.mound, Q = CITY.podium, topM = F + M.h, topP = F + M.h + Q.h;
+  // herbier : pas sur les dalles ni dans les maisons (seulement quelques touffes en bordure)
+  for (let lz = -40; lz <= 46; lz++) for (let lx = -30; lx <= 30; lx++) { const [x, z] = cW(lx, lz); if (!cityIn(x, z, 0.92) || noise(x * 0.1, z * 0.1) > 0.45) continue; const i = Math.floor(x - HO), j = Math.floor(z - HO); POSI[hIdx(i, j)] = 0; }
+
+  // ── la porte (au nord) : deux tours, l'arc, l'inscription, le rempart
+  const gz = -30;
+  for (const s of [-1, 1]) {
+    const tx = s * 4.6;
+    for (let c = 0, n = s < 0 ? 11 : 8; c < n; c++) for (const [ox, oz] of [[-1.35, -1.35], [0, -1.35], [1.35, -1.35], [-1.35, 0], [1.35, 0], [-1.35, 1.35], [0, 1.35], [1.35, 1.35]]) {
+      if (c > 5 && crnd() < 0.18 * (c - 5)) continue;
+      const [wx, wz] = cW(tx + ox + (c % 2 ? 0.2 : -0.2) * (oz ? 1 : 0), gz + oz), y = F - 0.2 + c * 0.45 + 0.225;
+      cPut(blockG(1.32, 0.43, 1.32, 0.035, wx * 3 + c), mat4(wx, y, wz, 0, cR(-0.02, 0.02), 0), c % 3 ? CM.tuff : CM.tuffD);
+      sph(wx, y, wz, 0.85);
+    }
+  }
+  // arc : 11 claveaux (la clé dépasse), 2 sont tombés
+  { const [ax, az] = cW(0, gz), spring = F + 3.3, ri = 2.35, ro = 3.15, N = 11;
+    for (let i = 0; i < N; i++) {
+      const a0 = Math.PI * i / N, a1 = Math.PI * (i + 1) / N, key = i === 5, fallen = i === 8 || i === 9;
+      const geo = voussoirG(ri + cR(-0.04, 0.04), ro + (key ? 0.35 : cR(-0.05, 0.08)), a0 + 0.022, a1 - 0.022, 2.4 + (key ? 0.1 : cR(-0.1, 0.05)));
+      if (fallen) { const x = ax + cR(1.5, 3.2), z = az + cR(-2.2, 2.2); cPut(geo, mat4(x, terrainH(x, z) + 0.3, z, cR(-0.4, 0.4) + Math.PI / 2, cR(0, TAU), 0), CM.tuff); continue; }
+      cPut(geo, mat4(ax, spring + cR(-0.03, 0.01), az), i % 2 ? CM.tuff : CM.tuffD);
+      const am = (a0 + a1) / 2; sph(ax + Math.cos(am) * 2.75, spring + Math.sin(am) * 2.75, az, 0.55);
+    }
+    for (const s of [-1, 1]) for (let y = 0; y < 3.3; y += 0.45) { cPut(blockG(0.8, 0.43, 2.4, 0.03, y + s), mat4(ax + s * 2.75, F - 0.2 + y + 0.225, az), CM.tuff); }   // piédroits
+    // l'inscription : une plaque au-dessus de l'arc, côté extérieur (nord)
+    const tex = inscriptionTex(); tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = -1; tex.offset.x = 1;   // la face nord de la boîte lit le texte à l'envers
+    const pm = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.9, 0.22), [lam({ color: '#d8cfbd' }), lam({ color: '#d8cfbd' }), lam({ color: '#d8cfbd' }), lam({ color: '#d8cfbd' }), lam({ color: '#d8cfbd' }), lam({ map: tex })]);
+    pm.position.set(ax, spring + ro + 0.95, az - 0.6); pm.castShadow = pm.receiveShadow = true; scene.add(pm);
+    cPut(blockG(4.2, 0.35, 1.2, 0.03), mat4(ax, spring + ro + 0.3, az - 0.6), CM.tuff);
+  }
+  // rempart : de part et d'autre, très ruiné
+  { const y = gz; wall(...cW(-6, y), ...cW(-24, y + 4), 0.4, 2.8, 1.4, CM.tuff); wall(...cW(6, y), ...cW(24, y + 3), 0.4, 2.2, 1.4, CM.tuff);
+    wall(...cW(-24, y + 4), ...cW(-28, y + 20), 0.2, 1.6, 1.3, CM.tuff); }
+
+  // ── la rue à colonnades : dallage, portiques, boutiques
+  paving(-3.2, -28, 3.2, 6);
+  const colH = 4.4, colR = 0.32, sp = 3.4;
+  for (const s of [-1, 1]) {
+    const tops = [];
+    for (let k = 0; k < 9; k++) {
+      const lz = -24 + k * sp, lx = s * 4.7, [x, z] = cW(lx, lz), y0 = cG(lx, lz) - 0.15;
+      const st = noise(k * 0.9 + s * 5, 2.2), full = st > 0.0 && !(s > 0 && k === 4);
+      if (s < 0 && k === 3) { fallenColumn(...cW(lx - 0.6, lz), Math.PI * 0.2 + 0.2, 4, colR); tops.push(null); continue; }   // tombée en travers de la rue
+      if (s > 0 && k === 6) { fallenColumn(...cW(lx + 0.8, lz + 0.5), -0.3, 4, colR); tops.push(null); continue; }
+      cPut(blockG(0.95, 0.3, 0.95, 0.02), mat4(x, y0 + 0.15, z), CM.marble);   // plinthe
+      const top = column(x, y0 + 0.3, z, full ? colH : cR(0.9, 3.2), colR, { broken: !full });
+      tops.push(full ? { x, z, y: top } : null);
+    }
+    for (let k = 0; k < tops.length - 1; k++) if (tops[k] && tops[k + 1] && noise(k * 1.3 + s, 7.7) > -0.15) entab(tops[k].x, tops[k].z, tops[k + 1].x, tops[k + 1].z, tops[k].y, colR, { frieze: false });
+    // boutiques : mur du fond, refends, seuils
+    wall(...cW(s * 8.6, -25), ...cW(s * 8.6, 5), 0.8, 2.6, 0.6, CM.tuff);
+    for (let k = 0; k < 9; k++) { const lz = -25 + k * sp; if (k % 2 === 0) wall(...cW(s * 5.6, lz), ...cW(s * 8.6, lz), 0.4, 1.8, 0.5, CM.stone); }
+  }
+  // ── les maisons : deux îlots de chaque côté, pièces, portes
+  for (const s of [-1, 1]) for (const [z0, z1] of [[-25, -12], [-9, 4]]) {
+    const x0 = s * 9.2, x1 = s * 21;
+    wall(...cW(x1, z0), ...cW(x1, z1), 0.5, 2.4, 0.6, CM.tuff);
+    wall(...cW(x0, z0), ...cW(x1, z0), 0.5, 2.2, 0.6, CM.tuff, { door: 6, doorW: 1.3 });
+    wall(...cW(x0, z1), ...cW(x1, z1), 0.3, 1.9, 0.6, CM.tuff);
+    wall(...cW(s * 15, z0), ...cW(s * 15, z1), 0.3, 1.6, 0.5, CM.stone, { door: 4.5, doorW: 1.1 });
+    wall(...cW(s * 15, (z0 + z1) / 2), ...cW(x1, (z0 + z1) / 2), 0.2, 1.4, 0.5, CM.stone, { door: 2.5 });
+    // mobilier : jarres enterrées, amphores couchées, meule, puits
+    for (let i = 0; i < 3; i++) { const lx = s * cR(16, 20), lz = cR(z0 + 1.5, z1 - 1.5), [x, z] = cW(lx, lz), g = terrainH(x, z); cPut(pithosG(), mat4(x, g - cR(0.3, 0.7), z, cR(-0.15, 0.15), cR(0, TAU), cR(-0.15, 0.15)), CM.terra, 0.8); sph(x, g + 0.4, z, 0.6); }
+    for (let i = 0; i < 4; i++) { const [x, z] = cW(s * cR(10.5, 14), cR(z0 + 1, z1 - 1)); put(amphora(RI(0, 2), crnd() < 0.4), mat4(x, terrainH(x, z) + 0.12, z, Math.PI / 2 + cR(-0.2, 0.2), cR(0, TAU), cR(-0.3, 0.3)), '#fff'); }
+  }
+  { const [x, z] = cW(-12.5, -18), g = terrainH(x, z); cPut(new THREE.CylinderGeometry(0.7, 0.75, 0.35, 20), mat4(x, g + 0.17, z), CM.stone); cPut(new THREE.CylinderGeometry(0.62, 0.66, 0.28, 20).translate(0, 0.5, 0), mat4(x + 0.08, g, z, 0.06, 0, 0.1), CM.stone); }   // meule
+  { const [x, z] = cW(13, -3), g = terrainH(x, z); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; cPut(blockG(0.6, 0.5, 0.35, 0.03, i), mat4(x + Math.cos(a) * 0.85, g + 0.25, z + Math.sin(a) * 0.85, 0, -a + Math.PI / 2, 0), CM.stone); } sph(x, g + 0.4, z, 1.1); }   // puits
+
+  // ── l'agora
+  paving(-14, 6, 14, 17.5);
+  // fontaine octogonale, coquille au centre
+  { const [x, z] = cW(0, 11), g = cG(0, 11);
+    for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU; if (i === 5) continue; cPut(blockG(1.95, 0.75, 0.32, 0.03, i), mat4(x + Math.cos(a) * 2.35, g + 0.35, z + Math.sin(a) * 2.35, 0, -a + Math.PI / 2, 0), CM.marble); sph(x + Math.cos(a) * 2.35, g + 0.4, z + Math.sin(a) * 2.35, 0.5); }
+    cPut(new THREE.CylinderGeometry(0.45, 0.6, 1.4, 16), mat4(x, g + 0.7, z), CM.marble);
+    const shell = new THREE.LatheGeometry([[0, 0], [0.5, 0.05], [0.95, 0.22], [1.05, 0.32], [1.0, 0.34], [0.5, 0.15], [0, 0.12]].map(([a, b]) => new THREE.Vector2(a, b)), 24); const sp2 = shell.attributes.position;
+    for (let i = 0; i < sp2.count; i++) { const th = Math.atan2(sp2.getZ(i), sp2.getX(i)), r = Math.hypot(sp2.getX(i), sp2.getZ(i)); sp2.setY(i, sp2.getY(i) + 0.05 * Math.abs(Math.sin(th * 6)) * r); }
+    shell.computeVertexNormals(); cPut(shell, mat4(x, g + 1.38, z, 0.1, 0, 0.05), CM.marble); sph(x, g + 1, z, 0.9);
+  }
+  // la tête colossale, couchée sur la joue, le regard vers la surface
+  { const [x, z] = cW(7, 10), g = cG(7, 10), S = 2.1;
+    cPut(headG(), mat4(x, g + 0.95, z, -0.3, -2.6, 1.4, S), CM.marble, 0.75);   // couchée sur la joue, le visage tourné vers la rue
+    sph(x, g + 1.1, z, 1.9); sph(x + 0.6, g + 1.2, z + 0.6, 1.6);
+    life('fan', x + 1.8, g + 0.1, z + 1.2, 1.1, 0.4); life('tube', x + 2.2, g + 0.05, z - 0.6, 1.2);   // derrière la nuque, pas devant le visage
+  }
+  // le pied colossal sur son socle mouluré
+  { const [x, z] = cW(-7.5, 13), g = cG(-7.5, 13);
+    cPut(blockG(3.0, 1.2, 3.8, 0.03), mat4(x, g + 0.5, z), CM.marbleW); cPut(blockG(3.4, 0.25, 4.2, 0.02), mat4(x, g + 1.2, z), CM.marble); cPut(blockG(3.4, 0.3, 4.2, 0.02), mat4(x, g - 0.0, z), CM.marble);
+    cPut(footG(), mat4(x, g + 1.33, z - 0.2, 0, 0.25, 0, 1.25), CM.marble, 0.8);
+    sph(x, g + 0.6, z, 1.9); sph(x, g + 2.2, z, 1.2);
+  }
+  // la tholos : un temple rond, la moitié de ses colonnes debout, un morceau de son architrave courbe
+  { const tx = -15.5, tz = 13, [x, z] = cW(tx, tz), g = cG(tx, tz);
+    for (let k = 0; k < 3; k++) { const geo = jitter(new THREE.CylinderGeometry(4.3 - k * 0.45, 4.3 - k * 0.45, 0.32, 36, 1), 0.03, k); cPut(geo, mat4(x, g - 0.05 + k * 0.32 + 0.16, z), CM.marble); }
+    const y0 = g + 0.91, tops = [];
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * TAU + 0.2, cx = x + Math.cos(a) * 3.1, cz = z + Math.sin(a) * 3.1;
+      if ([3, 4, 7].includes(i)) { fallenColumn(x + Math.cos(a) * 5, z + Math.sin(a) * 5, a + cR(-0.5, 0.5), 3, 0.24); tops.push(null); continue; }
+      const full = [0, 1, 2, 9].includes(i);
+      const top = column(cx, y0, cz, full ? 3.8 : cR(0.6, 2.4), 0.24, { broken: !full, base: true });
+      tops.push(full ? { x: cx, z: cz, y: top } : null);
+    }
+    for (const [a, b] of [[0, 1], [1, 2], [9, 0]]) if (tops[a] && tops[b]) entab(tops[a].x, tops[a].z, tops[b].x, tops[b].z, tops[a].y, 0.24, { frieze: false });
+    const roof = new THREE.ConeGeometry(4.6, 1.8, 30, 2, false, 0, 1.3); cPut(jitter(roof, 0.05), mat4(x - 4.5, g + 0.4, z + 3.5, 0.9, 0.4, 0.5), CM.tuff);   // bout de toit conique tombé
+  }
+
+  // ── le grand escalier et le temple
+  { const lz0 = 17.6, n = 6, rise = (topM - F) / n + 0.02;
+    for (let k = 0; k < n; k++) for (let lx = -5; lx < 5;) { const bl = cR(1.2, 1.8), cx = Math.min(lx + bl / 2, 5 - 0.3); if (crnd() > 0.07) { const [x, z] = cW(cx, lz0 + k * 0.75 + 0.6); cPut(blockG(bl - 0.05, rise + 0.4, 1.4, 0.03, k * 9 + lx), mat4(x, F + k * rise + (rise - 0.4) / 2 + 0.05, z, cR(-0.02, 0.02), cR(-0.02, 0.02), 0), CM.marble); } lx += bl; }
+    for (const s of [-1, 1]) { const [x, z] = cW(s * 5.6, lz0 + 2.2); cPut(blockG(0.9, topM - F + 0.6, 5, 0.04), mat4(x, F + (topM - F) / 2, z), CM.marbleW); }
+  }
+  stepsRect(0, Q.z, Q.hx + 1.0, Q.hz + 1.0, topM - 0.15, 3, (Q.h + 0.15) / 3, 0.5, CM.marble);
+  // dallage du stylobate (quelques dalles manquent : le sable apparaît)
+  for (let lz = Q.z - Q.hz + 0.6; lz < Q.z + Q.hz - 0.6; lz += 1.25) for (let lx = -Q.hx + 0.6; lx < Q.hx - 0.6; lx += 1.25) { if (crnd() < 0.12 || (Math.abs(lx) < 3.2 && Math.abs(lz - Q.z) < 6.2)) continue; const [x, z] = cW(lx + 0.6, lz + 0.6); cPut(blockG(1.2, 0.14, 1.2, 0.015, lx * 5 + lz), mat4(x, topP + 0.05, z, cR(-0.02, 0.02), 0, cR(-0.02, 0.02)), CM.marbleW, 0.6); }
+  // péristyle : 4 × 6 colonnes
+  { const R = 0.47, H = 6.0, xs = [-4.95, -1.65, 1.65, 4.95], zs = [-8.25, -4.95, -1.65, 1.65, 4.95, 8.25], cols = {};
+    const standing = new Set(['0,0', '1,0', '2,0', '3,0', '3,1', '3,2', '0,5', '3,5', '0,1', '3,3']);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) {
+      if (i > 0 && i < 3 && j > 0 && j < 5) continue;   // pas de colonnes au milieu
+      const lx = xs[i], lz = Q.z + zs[j], [x, z] = cW(lx, lz), key = i + ',' + j;
+      if (key === '1,5' || key === '0,3') { fallenColumn(...cW(lx + (i ? 1.2 : -1.5), lz), key === '1,5' ? 0.25 : Math.PI - 0.2, 6, R); continue; }
+      const full = standing.has(key), top = column(x, topP + 0.12, z, full ? H : cR(1.0, 3.8), R, { broken: !full });
+      if (full) cols[key] = { x, z, y: top };
+    }
+    // entablement : la façade (côté agora, au nord) tient encore, avec un bout de fronton ; un tronçon sur le flanc est
+    for (const [a, b] of [['0,0', '1,0'], ['1,0', '2,0'], ['2,0', '3,0'], ['3,0', '3,1'], ['3,1', '3,2']]) if (cols[a] && cols[b]) entab(cols[a].x, cols[a].z, cols[b].x, cols[b].z, cols[a].y, R);
+    { const c0 = cols['0,0'], c3 = cols['2,0']; if (c0 && c3) {
+      const yb = c0.y + 1.42, s = new THREE.Shape(); s.moveTo(-6.0, 0); s.lineTo(0.2, 2.4); s.lineTo(1.2, 2.0); s.lineTo(0.9, 1.4); s.lineTo(2.6, 0.95); s.lineTo(2.2, 0); s.closePath();   // fronton : il manque l'aile est
+      const pg = new THREE.ExtrudeGeometry(s, { depth: 0.9, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }).translate(0, 0, -0.45);
+      const [x, z] = cW(0, Q.z - 8.25); cPut(pg, mat4(x + 0.95, yb, z), CM.marble);
+      for (let t = -5; t <= 1; t += 1.2) sph(x + t, yb + 0.8, z, 0.7);
+      // une partie du fronton est tombée sur les marches
+      const [fx, fz] = cW(4, Q.z - 12.6); cPut(new THREE.ExtrudeGeometry((() => { const q = new THREE.Shape(); q.moveTo(0, 0); q.lineTo(3.2, 0); q.lineTo(0.4, 1.1); q.closePath(); return q; })(), { depth: 0.9, bevelEnabled: false }), mat4(fx, topM + 0.2, fz, 1.2, 0.5, 0.3), CM.marble);
+    } }
+    // blocs d'entablement tombés le long des flancs
+    for (let i = 0; i < 7; i++) { const s = crnd() < 0.5 ? -1 : 1, [x, z] = cW(s * cR(7.6, 10), Q.z + cR(-10, 10)); cPut(blockG(cR(2.2, 3.4), 0.62, 1.15, 0.05, i), mat4(x, terrainH(x, z) + 0.2, z, cR(-0.3, 0.3), cR(0, TAU), cR(-0.25, 0.25)), CM.marble); }
+  }
+  // la cella : murs à hauteurs inégales, porte au nord, la mosaïque au sol, le socle de la statue du culte
+  { const cz = Q.z, hx = 3.1, hz = 6.1, yb = topP + 0.1;
+    const cw = (a, b, c, d, h0, h1, o) => { const [ax, az] = cW(a, cz + b), [bx, bz] = cW(c, cz + d); wall(ax, az, bx, bz, h0, h1, 0.7, CM.marbleW, o); };
+    cw(-hx, -hz, hx, -hz, 0.6, 2.8, { door: 3.1, doorW: 2.0 }); cw(hx, -hz, hx, hz, 0.4, 4.2); cw(hx, hz, -hx, hz, 1.2, 3.4); cw(-hx, hz, -hx, -hz, 0.3, 1.6);
+    const mos = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2 - 0.7, hz * 2 - 0.7).rotateX(-Math.PI / 2), lam({ map: mosaicTex() }));
+    const [mx, mz] = cW(0, cz); mos.position.set(mx, yb + 0.02, mz); mos.receiveShadow = true; scene.add(mos);
+    const [sx, sz] = cW(0, cz + hz - 1.6); cPut(blockG(2.2, 1.3, 1.6, 0.03), mat4(sx, yb + 0.65, sz), CM.marbleW); cPut(blockG(2.5, 0.22, 1.9, 0.02), mat4(sx, yb + 1.4, sz), CM.marble); sph(sx, yb + 0.8, sz, 1.2);
+    put(amphora(1), mat4(sx + 1.6, yb + 0.15, sz - 1.4, Math.PI / 2, 0.6, 0.2), '#fff');
+  }
+  // ── la vie : gorgones sur les colonnes et les murs à l'ombre, éponges, corail rouge sous l'architrave
+  for (let i = 0; i < 46; i++) {
+    const lx = cR(-20, 20), lz = cR(-28, 38), [x, z] = cW(lx, lz), g = terrainH(x, z), k = crnd();
+    if (k < 0.35) life('fan', x, g + cR(0, 0.6), z, cR(0.8, 1.5), cR(0, TAU), cR(-0.2, 0.2));
+    else if (k < 0.7) life('tube', x, g, z, cR(0.8, 1.6), cR(0, TAU));
+    else if (k < 0.9) life('branch', x, g, z, cR(0.8, 1.3), cR(0, TAU));
+    else life('coral', x, g + 0.05, z, cR(1, 1.6), cR(0, TAU));
+  }
+  CITE.built = true;
+}
+// découverte : la première fois qu'on plonge au-dessus de la cité
+const CITY_PLACE = () => { const [x, z] = cW(0, -42); return { id: 'cite', name: 'la cité engloutie', x, z, y: terrainH(x, z) + 3, look: { x: CITY.x, z: CITY.z } }; };
+function cityCheck() {
+  if (CITE.found || !P.dive) return;
+  if (Math.hypot((P.x - CITY.x) / CITY.rx, (P.z - CITY.z - 3) / CITY.rz) < 0.75 && P.y < CITY.floor + 14) {
+    CITE.found = true; audio.secret && audio.secret();
+    const first = !lsGet('escale.cite', false); lsSet('escale.cite', true);
+    toast(first ? 'Une cité engloutie… « ΚΑΛΑΓΚΙΑ », dit l’inscription de la porte.' : 'Kalankia, la cité engloutie.', 7);
+  }
+}
+
 // ──── 06-vegetation.js
 // ════════════════════════════════════════════════════════════════════
 //  Végétation (modèles de Lisière, voir 02b) : pins d'Alep, pins parasols, cyprès, oliviers, maquis
@@ -4191,6 +5464,7 @@ function buildDeco(ci, cj) {
   const x0 = ci * CHK, z0 = cj * CHK;
   // l'île de départ a déjà son décor
   if (Math.max(Math.abs(x0 + 32), Math.abs(z0 + 32)) < HN / 2 + 40 && Math.hypot(x0 + 32, z0 + 32) < START_R1 + 60) return new THREE.Group();
+  if (tropChunk(ci, cj)) return buildTropLand(ci, cj);   // l'île Émeraude a son propre décor (06b)
   const g = new THREE.Group(), r = mulberry32(hashI(ci, cj, 5)), first = !DECO_COLL.has(ckey(ci, cj)); DECO_COLL.add(ckey(ci, cj));
   const T = {}, B = {}, grass = [], rl = [[], [], [], []], rs = [[], [], []], posi = [];
   const pk = (arr) => arr[Math.floor(r() * arr.length)];
@@ -4292,16 +5566,823 @@ function bioInst(g, BL) {
 }
 function disposeDeco(g) { scene.remove(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); }
 
+// ──── 06b-tropiques.js
+// ════════════════════════════════════════════════════════════════════
+//  L'île Émeraude (relief : 01c) : décor, eaux vives, campement, nuages et microclimat.
+//  • À terre (tronçons ≤ 4, comme le reste du décor) : cocoteraie et pandanus sur la plaine et les motus,
+//    buissons de bord de plage, forêt de grands arbres, fougères arborescentes et bananiers dans la vallée,
+//    hibiscus et tiaré ; blocs de basalte. Tirage propre à l'île : il ne dépend pas de la graine.
+//  • Sous l'eau (tronçons ≤ 2 autour de la caméra, gérés ici) : récif vivant (tables, branchus, doigts,
+//    porites, coraux mous), anémones et bénitiers dans le lagon, grandes gorgones et fouets sur le tombant.
+//  • Rivière : ruban d'eau courante qui suit le lit creusé dans le relief ; cascade = nappe qui quitte le rebord
+//    en parabole, embruns et écume au pied, dans le bassin d'eau douce (un lac : on y nage, on y plonge).
+//  • Un vieux campement de naufragé sous les cocotiers, près de l'embouchure.
+//  • Microclimat : près de l'île l'eau s'éclaircit et bleuit (wfTropK), l'air est plus clair et plus doré,
+//    l'eau et l'air plus chauds ; des nuages restent accrochés aux pitons (on les voit de loin : un repère).
+// ════════════════════════════════════════════════════════════════════
+const TROPA = { k: 0, near: false, built: false, fallD: 1e9, rivD: 1e9, campSeen: false, anems: [], falls: null };
+const tropChunk = (ci, cj) => Math.hypot(ci * CHK + 32 - TROP.x, cj * CHK + 32 - TROP.z) < TROP.reach - 40;
+const tropRng = (ci, cj, k) => mulberry32(((ci * 73856093) ^ (cj * 19349663) ^ (k * 83492791) ^ 0x5eed) >>> 0);
+const T_BASALT = ['#5a5550', '#4a4642', '#6a645c'];
+
+// ── décor à terre (appelé par buildDeco pour les tronçons de l'île)
+function buildTropLand(ci, cj) {
+  const x0 = ci * CHK, z0 = cj * CHK, g = new THREE.Group(), r = tropRng(ci, cj, 1), first = !DECO_COLL.has(ckey(ci, cj)); DECO_COLL.add(ckey(ci, cj));
+  const M = getTropModels(), B = getBio(), L = {}, add = (k, o) => (L[k] = L[k] || []).push(o);
+  const one = (x, y, z, s, extra) => ({ x, y, z, s, ry: r() * TAU, c: tone('#ffffff', 0.08), i: Math.floor(r() * 6), ...extra });
+  const coll = (x, z, rr) => { if (first) addColl(x, z, rr); };
+  const campD = (x, z) => Math.hypot(x - T_CAMP.x, z - T_CAMP.z);
+  const TK = 0.5;   // part des arbres gardés (palmiers, pandanus, forêt, fougères arborescentes, bananiers)
+  for (let n = 0; n < 1500; n++) {
+    const x = x0 + r() * CHK, z = z0 + r() * CHK, p = procSample(x, z, _ps), h = p.h;
+    if (h < 0.3 || p.bt < 0.5) continue;
+    const motu = _bo.motu, [u, w] = tLoc(x, z), rv = tRiver(u, w), q = r();
+    if (tCaveNear(u, w) && tCavePD(u, w) < 2.4) continue;   // dessus et intérieur de la grotte de la cascade
+    if (rv && rv.d < rv.rw + 1.2) { if (q < 0.04) add('rock', one(x, h - 0.15, z, 0.25 + r() * 0.5, { sy: 0.6, c: C(pick(T_BASALT)) })); continue; }   // lit de la rivière : galets
+    if (p.lake > 0.15 || openLakeAt(x, z, 1.6)) { if (q < 0.2) add('gfern', one(x, h - 0.05, z, 0.8 + r() * 0.5)); continue; }      // bord du bassin
+    if (campD(x, z) < 8.5) continue;
+    const nn = normalAt(x, z, 1), slope = 1 - nn.y, riv = rv ? rv.d : 99;
+    if (slope > 0.78) continue;
+    const coast = h < 3.6 || motu > 0.2;
+    if (coast) {
+      if (h < 1.3 && slope < 0.2) {   // haut de plage : buissons, bois flotté, cocos
+        if (q < 0.05) add('scaevola', one(x, h - 0.1, z, 0.7 + r() * 0.5));
+        else if (q < 0.058 && h < 0.9) add('drift', one(x, h, z, 0.8 + r() * 0.4, { ry: r() * TAU }));
+        else if (q < 0.09) add('grass', one(x, h - 0.05, z, 0.6 + r() * 0.4, { c: _c.set('#9ab858').lerp(C('#c8c080'), r()).clone() }));
+        if (q > 0.97) add('rock', one(x, h - 0.3, z, 0.4 + r() * 1.2, { sy: 0.7, c: C(pick(T_BASALT)) }));
+        continue;
+      }
+      if (q < 0.085) { if (r() < TK) {   // cocotiers, avec leurs noix au pied
+        add('palm', one(x, h - 0.1, z, 0.85 + r() * 0.35)); coll(x, z, 0.35);
+        for (let k = Math.floor(r() * 4); k > 0; k--) { const a = r() * TAU, d = 0.5 + r() * 2.2, cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d; add('coco', one(cx, procH(cx, cz) + 0.08, cz, 0.9 + r() * 0.3, { rx: r() * 3, c: C(r() < 0.3 ? '#7a8a38' : '#6a4a2a').multiplyScalar(0.9 + r() * 0.2) })); }
+      } }
+      else if (q < 0.11) { if (r() < TK) add('pandanus', one(x, h - 0.1, z, 0.85 + r() * 0.3)), coll(x, z, 0.6); }
+      else if (q < 0.15) add('scaevola', one(x, h - 0.1, z, 0.8 + r() * 0.5));
+      else if (q < 0.17) add('tiare', one(x, h - 0.1, z, 0.8 + r() * 0.4));
+      else if (q < 0.2 && !motu) add('hibiscus', one(x, h - 0.1, z, 0.8 + r() * 0.4));
+      else if (q < 0.42) add('grass', one(x, h - 0.05, z, 0.7 + r() * 0.5, { c: _c.set('#8ab048').lerp(C('#5e8a34'), r()).clone() }));
+      continue;
+    }
+    // ── forêt : la vallée (bananiers, fougères), les pentes, les crêtes (forêt de nuages)
+    const valley = smooth(30, 8, riv), ridge = smooth(70, 100, h);
+    if (slope < 0.55 && q < 0.024 * (1 - ridge * 0.7)) { if (r() < TK) add('jungle', one(x, h - 0.25, z, 0.75 + r() * 0.45)), coll(x, z, 0.8); }
+    else if (q < 0.05 + 0.03 * ridge) { if (r() < TK) add('treefern', one(x, h - 0.1, z, 0.8 + r() * 0.5)); }
+    else if (q < 0.05 + 0.03 * ridge + 0.05 * valley && slope < 0.5) { if (r() < TK) add('banana', one(x, h - 0.1, z, 0.8 + r() * 0.35)); }
+    else if (q < 0.1 + 0.05 * valley && h < 30 && slope < 0.5 && r() < 0.15) add(r() < 0.6 ? 'hibiscus' : 'tiare', one(x, h - 0.1, z, 0.8 + r() * 0.4));
+    else if (q < 0.17) add('tbush', one(x, h - 0.15, z, 0.8 + r() * 0.7));
+    else if (q < 0.34) add('gfern', one(x, h - 0.05, z, 0.8 + r() * 0.6, { c: tone('#ffffff', 0.15) }));
+    else if (q < 0.37 && slope < 0.4) add('rock', one(x, h - 0.4, z, 0.5 + r() * 1.6, { sy: 0.7, c: C(pick(T_BASALT)) }));
+  }
+  // instances : deux variantes au plus par espèce et par tronçon (moins d'appels de dessin)
+  const vsel = (k, arr) => { const out = {}; for (const o of L[k] || []) { const v = (o.i + ci + cj) % Math.min(2, arr.length); (out[v] = out[v] || []).push(o); } return out; };
+  const trees = (k, arr) => { const byV = vsel(k, arr); for (const v in byV) { const t = arr[(+v + ci * 7 + cj) % arr.length]; if (t.trunk) decoInst(g, t.trunk, LM.bark, byV[v], { shadow: true }); decoInst(g, t.leaves, t.leafMat || LM.leaves, byV[v], { shadow: true, depth: t.leafDepth || LDM.leaves }); } };
+  trees('palm', B.palm); trees('jungle', B.jungle); trees('treefern', B.treefern); trees('pandanus', M.pandanus); trees('banana', M.banana);
+  if (L.tbush) { decoInst(g, B.tbush[0], LM.bush, L.tbush.filter(o => o.i % 2), { shadow: true, depth: LDM.bush }); decoInst(g, B.tbush[1], LM.bush, L.tbush.filter(o => !(o.i % 2)), { shadow: true, depth: LDM.bush }); }
+  if (L.scaevola) decoInst(g, M.scaevola, LM.bush, L.scaevola, { shadow: true, depth: LDM.bush });
+  for (const k of ['hibiscus', 'tiare']) if (L[k]) { decoInst(g, M[k].leaves, LM.bush, L[k], { shadow: true, depth: LDM.bush }); decoInst(g, M[k].flowers, LM.flower, L[k]); }
+  if (L.grass) decoInst(g, DECO.grass, LM.grass, L.grass);
+  if (L.gfern) decoInst(g, B.fern, LM.fern, L.gfern);
+  if (L.coco) decoInst(g, M.coconut, LM.coral, L.coco, { shadow: true });
+  if (L.drift) decoInst(g, M.drift[(ci + cj) & 1], LM.bark, L.drift, { shadow: true });
+  if (L.rock) for (let i = 0; i < 4; i++) decoInst(g, ROCKG.land[i], LM.stone, L.rock.filter(o => o.i % 4 === i), { shadow: true });
+  scene.add(g); return g;
+}
+
+// ── décor sous l'eau : tronçons proches de la caméra seulement (le récif est dense)
+const TUW = new Map(), TUW_SPH = new Set();
+function buildTropUW(ci, cj) {
+  const x0 = ci * CHK, z0 = cj * CHK, g = new THREE.Group(), r = tropRng(ci, cj, 2), M = getTropModels(), L = {}, add = (k, o) => (L[k] = L[k] || []).push(o);
+  const cp = () => C(CORAL_REEF[Math.floor(r() * CORAL_REEF.length)]).multiplyScalar(0.85 + r() * 0.3);
+  const one = (x, y, z, s, extra) => ({ x, y, z, s, ry: r() * TAU, c: cp(), i: Math.floor(r() * 4), ...extra });
+  const anems = [], sph = !TUW_SPH.has(ckey(ci, cj)); TUW_SPH.add(ckey(ci, cj));
+  for (let n = 0; n < 1400; n++) {
+    const x = x0 + r() * CHK, z = z0 + r() * CHK, p = procSample(x, z, _ps), h = p.h;
+    if (h > -0.35 || p.bt < 0.5 || openLakeAt(x, z)) continue;
+    const dep = -h, q = r(), e = _bo.e;
+    if (p.rock > 0.3) {
+      if (dep < 3.5) {   // platier et sommets des patates : coraux branchus et tables, au ras de l'eau
+        if (q < 0.05) add('table', one(x, h - 0.1, z, 0.7 + r() * 0.8));
+        else if (q < 0.1) add('branch', one(x, h - 0.05, z, 2.2 + r() * 1.4));
+        else if (q < 0.135) add('finger', one(x, h - 0.05, z, 0.8 + r() * 0.6));
+        else if (q < 0.16) add('brain', one(x, h - 0.1, z, 0.7 + r() * 0.8));
+        else if (q < 0.18) add('soft', one(x, h - 0.05, z, 0.7 + r() * 0.5));
+        else if (q < 0.19 && e < 0) { const o = one(x, h - 0.02, z, 0.8 + r() * 0.5, { c: C(pick(ANEM_COL)) }); add('anemone', o); anems.push(o); }
+        else if (q < 0.196 && e < 0) add('clam', one(x, h - 0.05, z, 0.8 + r() * 0.6, { c: tone('#ffffff', 0.1) }));
+      } else if (dep < 14 || e < 12) {
+        if (q < 0.035) add('porites', one(x, h - 0.25, z, 1.0 + r() * 1.6, { c: C(pick(['#b8a898', '#a89cb8', '#c8b088', '#98a8a0'])).multiplyScalar(0.9 + r() * 0.2) }));
+        else if (q < 0.065) add('table', one(x, h - 0.1, z, 0.9 + r() * 0.9));
+        else if (q < 0.085) add('brain', one(x, h - 0.1, z, 0.8 + r() * 0.9));
+        else if (q < 0.105) add('soft', one(x, h - 0.05, z, 0.8 + r() * 0.6));
+        else if (q < 0.12) add('branch', one(x, h - 0.05, z, 2 + r() * 1.5));
+        else if (q < 0.127 && e < 0) { const o = one(x, h - 0.02, z, 0.8 + r() * 0.6, { c: C(pick(ANEM_COL)) }); add('anemone', o); anems.push(o); }
+        else if (q < 0.132 && e < 0) add('clam', one(x, h - 0.05, z, 0.9 + r() * 0.7, { c: tone('#ffffff', 0.1) }));
+        else if (q < 0.142) add('fan', one(x, h - 0.1, z, 1.6 + r() * 1.2, { c: C(pick(['#c8503a', '#d88a3a', '#9a4ab0'])) }));
+      } else {   // le tombant : grandes gorgones face au large, fouets, éponges, coraux mous
+        const nn = normalAt(x, z, 1.5), face = Math.atan2(nn.x, nn.z);
+        if (q < 0.05) add('fan', one(x, h - 0.1, z, 2.4 + r() * 2.2, { ry: face + Math.PI / 2 + (r() - 0.5) * 0.5, c: C(pick(['#c8503a', '#d88a3a', '#9a4ab0', '#e0b040'])) }));
+        else if (q < 0.08) add('whip', one(x, h - 0.05, z, 1.2 + r() * 1.2, { c: C(pick(['#e0c050', '#d05a3a', '#e8e0c8'])) }));
+        else if (q < 0.1) add('sponge', one(x, h - 0.05, z, 1.4 + r() * 1.4, { c: C(pick(['#c86a3a', '#8a6ac0', '#d8a040'])) }));
+        else if (q < 0.115) add('soft', one(x, h - 0.05, z, 0.8 + r() * 0.8));
+        else if (q < 0.125) add('table', one(x, h - 0.05, z, 0.6 + r() * 0.6));
+      }
+    } else {   // sable du lagon : quelques têtes isolées, bénitiers, débris de corail mort
+      if (q < 0.006) add('porites', one(x, h - 0.3, z, 0.6 + r() * 1.1, { c: C(pick(['#b8a898', '#a89cb8', '#c8b088'])) }));
+      else if (q < 0.009 && dep < 9) add('clam', one(x, h - 0.05, z, 0.8 + r() * 0.6, { c: tone('#ffffff', 0.1) }));
+      else if (q < 0.012) add('soft', one(x, h - 0.05, z, 0.6 + r() * 0.5));
+      else if (q < 0.0135 && dep < 8) { const o = one(x, h - 0.02, z, 0.8 + r() * 0.4, { c: C(pick(ANEM_COL)) }); add('anemone', o); anems.push(o); }
+      else if (q < 0.03 && p.rock > 0.08) add('rubble', one(x, h - 0.1, z, 0.25 + r() * 0.45, { sy: 0.5, c: C('#e8e2d4').multiplyScalar(0.85 + r() * 0.2) }));
+    }
+  }
+  for (const k of ['table', 'porites']) if (L[k]) M[k].forEach((geo, v) => decoInst(g, geo, LM.coral, L[k].filter(o => o.i % M[k].length === v)));
+  for (const k of ['brain', 'branch', 'finger', 'soft', 'sponge', 'whip']) if (L[k]) decoInst(g, M[k], LM.coral, L[k]);
+  if (L.fan) decoInst(g, M.fan, LM.gorg, L.fan);
+  if (L.anemone) decoInst(g, M.anemone, LM.anem, L.anemone);
+  if (L.clam) decoInst(g, M.clam, LM.clam, L.clam);
+  if (L.rubble) decoInst(g, ROCKG.sea[0], LM.stone, L.rubble);
+  if (sph) for (const o of L.porites || []) if (o.s > 1.3) addSph({ x: o.x, y: o.y + o.s * 0.35, z: o.z, r: o.s * 0.6 });
+  g.userData.anems = anems;
+  scene.add(g); return g;
+}
+function updateTropUW(cx, cz) {
+  const ci0 = Math.floor(cx / CHK), cj0 = Math.floor(cz / CHK);
+  for (const [k, c] of TUW) if (!TROPA.near || Math.max(Math.abs(c.ci - ci0), Math.abs(c.cj - cj0)) > 3) { disposeDeco(c.g); TUW.delete(k); TROPA.anemDirty = true; }
+  if (!TROPA.near) return;
+  for (let d = 0; d <= 2; d++) for (let cj = cj0 - d; cj <= cj0 + d; cj++) for (let ci = ci0 - d; ci <= ci0 + d; ci++) {
+    if (Math.max(Math.abs(ci - ci0), Math.abs(cj - cj0)) !== d) continue;
+    const k = ckey(ci, cj); if (TUW.has(k) || !tropChunk(ci, cj)) continue;
+    TUW.set(k, { ci, cj, g: buildTropUW(ci, cj) }); TROPA.anemDirty = true; return;   // un tronçon par image
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Eaux vives : rivière, ruisseau du haut, cascade, écume et embruns
+// ════════════════════════════════════════════════════════════════════
+const streamU = { uSkyC: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uRefl: { value: new THREE.Color() }, uFall: { value: new THREE.Vector2() }, uFlow: { value: new THREE.Vector2(1, 0) }, uSump: { value: 1 } };
+const streamMat = new THREE.ShaderMaterial({
+  uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...U, ...streamU },
+  vertexShader: /* glsl */`
+    attribute vec4 aW;   // x : travers (-1..1), y : abscisse le long du courant (m), z : pente (0..1), w : écume en plus
+    attribute float aKind;   // 0 : rivière, 1 : nappe de la cascade, 2 : écume du bassin (radiale), 3 : bassin (aW.z profondeur, aW.w rive), 4 : lac de la grotte (aW.y distance au siphon)
+    varying vec4 vW; varying float vK; varying vec3 vWP;
+    #include <fog_pars_vertex>
+    void main() {
+      vW = aW; vK = aKind; vec3 transformed = position; vec4 wp = modelMatrix * vec4(transformed, 1.); vWP = wp.xyz;
+      vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader: /* glsl */`
+    uniform vec3 uSkyC, uSunC, uSunD, uRefl; uniform vec2 uFall, uFlow; uniform float uSump;
+    varying vec4 vW; varying float vK; varying vec3 vWP;
+    #include <fog_pars_fragment>
+    float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float vn2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+      return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+    void main() {
+      float st = vW.z, ax = abs(vW.x), t = wfTime;
+      vec3 col; float a;
+      if (vK > 3.5) {   // lac de la grotte : eau noire et immobile, lueur bleue au-dessus du siphon (le jour du bassin, par en dessous)
+        vec2 q = vWP.xz * 0.5 + vec2(t * 0.03, -t * 0.02);
+        float n = vn2(q) * 0.6 + vn2(q * 2.7 + 4.) * 0.4, g = exp(-vW.y * vW.y / 22.) * uSump;
+        col = mix(vec3(0.004, 0.01, 0.012) + n * 0.01, vec3(0.06, 0.42, 0.5), g * (0.75 + 0.25 * n));
+        a = mix(0.93, 0.55, g * smoothstep(0.5, 3., vW.z));
+      } else if (vK > 1.5 && vK < 2.5) {   // écume au pied de la chute : anneaux qui s'éloignent
+        float r = vW.y; vec2 q = vec2(atan(vW.x, vW.z) * 4., r * 1.6 - t * 1.4);
+        float n = vn2(q * vec2(1., 1.)) * 0.6 + vn2(q * 2.7 + 3.) * 0.4;
+        float foam = smoothstep(0.35, 0.7, n) * smoothstep(1., 0.25, r / 4.2) + smoothstep(1.3, 0., r) * 0.8;
+        col = vec3(0.9, 0.95, 0.96); a = clamp(foam, 0., 0.92);
+      } else if (vK > 0.5 && vK < 1.5) {   // nappe : filets blancs qui tombent vite, plus déchirée sur les bords et vers le bas
+        vec2 q = vec2(vW.x * 7., vW.y * 0.9 - t * 7.5);
+        float n = vn2(q) * 0.5 + vn2(q * vec2(2.1, 1.3) + 5.) * 0.3 + vn2(q * vec2(4.5, 2.2) - 3.) * 0.2;
+        float f = vW.w;   // 0 en haut, 1 en bas
+        col = mix(vec3(0.62, 0.74, 0.74), vec3(0.95, 0.97, 0.98), smoothstep(0.25, 0.65, n) * (0.55 + 0.45 * f));
+        a = smoothstep(1., 0.55 + 0.25 * f, ax + (n - 0.5) * 0.5) * mix(0.82, 0.62, f) * (0.65 + 0.5 * n);
+      } else {   // rivière, ruisseau (0) et bassin (3) : une seule et même eau ; stries dans le sens du courant
+        vec2 q; float depth, edge, sv = st, fx = 0.;
+        if (vK > 2.5) {   // bassin : eau calme qui dérive doucement vers l'aval (pas d'anneaux : moiré)
+          vec2 rel = vWP.xz - uFall; float r = length(rel);
+          vec2 fl = vec2(dot(vWP.xz, uFlow), dot(vWP.xz, vec2(-uFlow.y, uFlow.x)));
+          sv = 0.3 * smoothstep(5., 2., r);
+          q = vec2(fl.y * 0.8, (fl.x - t * 0.35) * 0.5) + vec2(vn2(vWP.xz * 0.15 + t * 0.03) * 2.);
+          depth = vW.z; edge = smoothstep(1.04, 0.93, vW.w);
+        } else {
+          float v = vW.y - t * mix(1.2, 3.6, st);
+          q = vec2(vW.x * 2.2, v * mix(1.1, 0.6, st));
+          depth = 0.75 * (1. - ax * ax); edge = smoothstep(0., 4., vW.y); fx = vW.w;   // le courant naît en douceur dans le bassin
+        }
+        float n = vn2(q * vec2(1., 1.6)) * 0.55 + vn2(q * vec2(2.3, 3.9) + 5.) * 0.3 + vn2(q * vec2(5., 8.) - 3.) * 0.15;
+        col = mix(vec3(0.03, 0.1, 0.09), vec3(0.12, 0.27, 0.24), n);
+        float sh = smoothstep(2.2, 0.15, depth);   // peu profond : plus clair, plus transparent
+        col = mix(col, vec3(0.15, 0.33, 0.29), sh * 0.55);
+        float foam = clamp(sv * 1.4 + fx, 0., 1.) * smoothstep(0.34 - sv * 0.18, 0.62, n);
+        if (vK < 2.5) foam = max(foam, smoothstep(0.8, 0.98, ax + (n - 0.5) * 0.35) * 0.45);
+        col = mix(col, vec3(0.9, 0.94, 0.95), foam);
+        a = mix(mix(0.84, 0.52, sh), 0.95, foam) * edge;
+        if (vK < 2.5) a *= smoothstep(1.0, 0.8, ax + (n - 0.5) * 0.2);
+      }
+      vec3 irr = uSkyC + uSunC * max(uSunD.y, 0.) * 0.8;
+      vec3 c = vK > 3.5 ? col : col * irr * 0.32;   // sous la montagne : ni ciel ni soleil
+      c = mix(c, uRefl * 0.45, 0.14 * (1. - smoothstep(0.5, 0.9, dot(col, vec3(0.33)))));
+      if (a < 0.02) discard;
+      gl_FragColor = vec4(c, a);
+      #include <fog_fragment>
+    }`,
+  fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+});
+// ruban le long de la vallée, de u0 à u1 : surface S(u), demi-largeur rw(u)
+function streamRibbon(pos, aw, ak, idx, u0, u1, S, rw) {
+  const N = Math.ceil(u1 - u0), base0 = pos.length / 3; let L = 0, prev = null;
+  for (let i = 0; i <= N; i++) {
+    const u = u0 + (u1 - u0) * i / N, wc = tValleyW(u), hw = rw(u) + 0.35, s0 = S(u), st = smooth(0.03, 0.16, (S(u - 1.5) - S(u + 1.5)) / 3);
+    const [cx, cz] = tW(u, wc); if (prev) L += Math.hypot(cx - prev[0], cz - prev[1]); prev = [cx, cz];
+    for (const sd of [-1, 0, 1]) { const [x, z] = tW(u, wc + sd * hw); pos.push(x, s0 + 0.03 + (sd ? 0 : 0.02), z); aw.push(sd, L, st, 0); ak.push(0); }
+    if (i) { const q = base0 + (i - 1) * 3; idx.push(q, q + 3, q + 1, q + 1, q + 3, q + 4, q + 1, q + 4, q + 2, q + 2, q + 4, q + 5); }
+  }
+}
+function buildStreams() {
+  const pos = [], aw = [], ak = [], idx = [];
+  streamRibbon(pos, aw, ak, idx, -6, T_LIP - 0.3, u => tUpper(u) - 0.22, () => 1.15);
+  streamRibbon(pos, aw, ak, idx, 59, 258, tRivS, u => lerp(1.7, 4.6, smooth(64, 250, u)));   // part de l'intérieur du bassin (fondu)
+  // le bassin : la même eau, maillage polaire jusqu'à la rive (profondeur par sommet)
+  { const Lk = TROP.lakes[0], Pp = lakePoly(Lk), n = Pp.length / 2, NR = 12, b = pos.length / 3;
+    for (let j = 0; j <= NR; j++) { const t = j / NR; for (let k = 0; k < n; k++) { const x = Lk.x + (Pp[k * 2] - Lk.x) * t, z = Lk.z + (Pp[k * 2 + 1] - Lk.z) * t; pos.push(x, Lk.L + 0.02, z); aw.push(0, 0, Math.max(0, Lk.L - procH(x, z)), t * 1.04); ak.push(3); } }
+    for (let j = 0; j < NR; j++) for (let k = 0; k < n; k++) { const a0 = b + j * n + k, a1 = b + j * n + (k + 1) % n; idx.push(a0, a0 + n, a1, a1, a0 + n, a1 + n); } }
+  // la cascade : nappe en parabole (vitesse au rebord 2,2 m/s), qui s'élargit en tombant
+  const wc = tValleyW(T_LIP), y0 = T_UP0 - 0.2, drop = y0 - T_POOL.L, T = Math.sqrt(2 * drop / 9.81), NV = 28, b0 = pos.length / 3;
+  for (const [ofs, wk] of [[0, 1], [-0.35, 0.8]]) {   // deux nappes : de l'épaisseur
+    const bb = pos.length / 3;
+    for (let i = 0; i <= NV; i++) {
+      const f = i / NV, s = f * T, u = T_LIP - 0.3 + 2.2 * s + ofs * f, y = y0 - 4.905 * s * s, hw = (1.1 + 1.1 * f) * wk;
+      for (const sd of [-1, 0, 1]) { const [x, z] = tW(u, wc + sd * hw); pos.push(x, y, z); aw.push(sd, (y0 - y) * 1.0 + ofs * 7, 1, f); ak.push(1); }
+      if (i) { const q = bb + (i - 1) * 3; idx.push(q, q + 3, q + 1, q + 1, q + 3, q + 4, q + 1, q + 4, q + 2, q + 2, q + 4, q + 5); }
+    }
+  }
+  // écume au pied : disque sur le bassin
+  const [fx, fz] = tW(T_LIP - 0.3 + 2.2 * T, wc), fy = T_POOL.L + 0.04, bF = pos.length / 3, NS = 28;
+  pos.push(fx, fy, fz); aw.push(0, 0, 0, 0); ak.push(2);
+  for (let i = 0; i <= NS; i++) { const a = i / NS * TAU, rr = 5; pos.push(fx + Math.cos(a) * rr, fy, fz + Math.sin(a) * rr); aw.push(Math.cos(a), rr, Math.sin(a), 0); ak.push(2); if (i) idx.push(bF, bF + i, bF + i + 1); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('aW', new THREE.Float32BufferAttribute(aw, 4)); geo.setAttribute('aKind', new THREE.Float32BufferAttribute(ak, 1));
+  geo.setIndex(idx); geo.computeBoundingSphere();
+  const m = new THREE.Mesh(geo, streamMat); m.renderOrder = 2; m.frustumCulled = false; scene.add(m);
+  TROPA.falls = { x: fx, y: fy, z: fz, top: tW(T_LIP, wc), y0 };
+  streamU.uFall.value.set(fx, fz); streamU.uFlow.value.set(TROP.ux, TROP.uz);
+  buildCascadeCave(); buildPoolStones();
+  buildMist();
+  // rochers moussus autour du pied de la chute et le long du ruisseau du haut
+  const rk = [[], [], [], []];
+  for (let i = 0; i < 26; i++) { const a = rnd() * TAU, d = R(4.5, 9), x = fx + Math.cos(a) * d, z = fz + Math.sin(a) * d, h = procH(x, z), s = R(0.5, 1.4), [cu, cw] = tLoc(x, z); if (tCavePD(cu, cw) > 2.4 && h > T_POOL.L - 1.2 && h < T_POOL.L + 3) rk[i % 4].push({ x, y: h - s * 0.3, z, s, sy: R(0.6, 0.9), ry: R(0, TAU), c: C(pick(T_BASALT)).multiplyScalar(0.8) }); }
+  for (let u = -4; u < T_LIP; u += 2.2) for (const sd of [-1, 1]) { if (rnd() < 0.4) continue; const [x, z] = tW(u, tValleyW(u) + sd * R(1.4, 2.4)), s = R(0.3, 0.7); rk[RI(0, 3)].push({ x, y: procH(x, z) - s * 0.3, z, s, sy: R(0.5, 0.8), ry: R(0, TAU), c: C(pick(T_BASALT)) }); }
+  const g = new THREE.Group(); rk.forEach((l, i) => decoInst(g, ROCKG.land[i], LM.stone, l, { shadow: true })); scene.add(g);
+}
+// embruns : particules qui naissent au pied de la chute, montent et dérivent
+const MIST_N = 180;
+let mist = null;
+function buildMist() {
+  const geo = new THREE.BufferGeometry(), p = new Float32Array(MIST_N * 3), s = new Float32Array(MIST_N * 2);
+  for (let i = 0; i < MIST_N; i++) { s[i * 2] = rnd() * 6; s[i * 2 + 1] = rnd(); }
+  geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('aS', new THREE.BufferAttribute(s, 2));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: U.wfTime, uO: { value: new THREE.Vector3() }, uCol: { value: new THREE.Color() }, uPx: { value: 1 } },
+    transparent: true, depthWrite: false,
+    vertexShader: /* glsl */`uniform float uTime, uPx; uniform vec3 uO; attribute vec2 aS; varying float vA;
+      void main(){
+        float life = 6., k = fract((uTime + aS.x) / life), a = aS.y * 6.2831;
+        vec3 p = uO + vec3(cos(a) * (0.6 + k * 4.), k * 7. * (0.5 + aS.y), sin(a) * (0.6 + k * 4.)) + vec3(sin(uTime * 0.3 + aS.y * 9.), 0., cos(uTime * 0.25 + aS.x)) * k * 1.5;
+        vA = sin(k * 3.14159) * 0.55;
+        vec4 mv = viewMatrix * vec4(p, 1.); float d = max(1., -mv.z);
+        gl_PointSize = clamp((3. + k * 7.) * 60. / d * uPx, 2., 140.);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */`uniform vec3 uCol; varying float vA;
+      void main(){ float r = length(gl_PointCoord - 0.5) * 2.; float a = exp(-r * r * 3.) * vA; if (a < 0.01) discard; gl_FragColor = vec4(uCol, a * 0.5); }`,
+  });
+  mist = new THREE.Points(geo, mat); mist.frustumCulled = false; scene.add(mist);
+  mat.uniforms.uO.value.set(TROPA.falls.x, TROPA.falls.y, TROPA.falls.z);
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Le vieux campement : un abri de bois et de palmes séchées, un foyer éteint, un banc de bois flotté,
+//  une caisse, une corde tendue entre deux cocotiers, des encoches qui comptent les jours sur une planche.
+// ════════════════════════════════════════════════════════════════════
+function buildCamp() {
+  const g = new THREE.Group(), cx = T_CAMP.x, cz = T_CAMP.z, cy = procH(cx, cz);
+  const yaw = Math.atan2(TROP.ux, TROP.uz);   // l'abri ouvert vers la mer (vers +u)
+  const P = (lx, lz) => [cx + Math.cos(-yaw) * lx - Math.sin(-yaw) * lz, cz + Math.sin(-yaw) * lx + Math.cos(-yaw) * lz];
+  const wood = lam({ color: 0x8a7254 }, { vary: 0.2 }), parts = [], thatchGB = new GB();
+  const pole = (a, b, r0, c = '#7a6448') => parts.push(barkTube([a, a.clone().lerp(b, 0.5).add(V(R(-.04, .04), 0, R(-.04, .04))), b], t => lerp(r0, r0 * 0.8, t), { seg: 6, n: 4, c0: c, c1: '#a89070', knob: 0.08, seed: R(0, 30) }));
+  const W = (lx, y, lz) => { const [x, z] = P(lx, lz); return V(x - cx, y, z - cz); };
+  // abri en appentis : deux poteaux fourchus à l'avant, une faîtière, des chevrons qui descendent au sol à l'arrière
+  pole(W(-1.6, -0.3, 1.1), W(-1.6, 1.9, 1.1), 0.07); pole(W(1.6, -0.3, 1.1), W(1.6, 1.9, 1.1), 0.07);
+  pole(W(-1.9, 1.85, 1.1), W(1.9, 1.85, 1.1), 0.06);
+  for (let i = 0; i < 6; i++) { const lx = -1.6 + i * 0.64; pole(W(lx, 1.9, 1.2), W(lx, -0.1, -1.4), 0.04, '#8a7454'); }
+  // chaume : palmes séchées posées en recouvrement sur la pente
+  const dry = col('#a88a50'), dry2 = col('#c8aa68');
+  for (let row = 0; row < 5; row++) for (let i = 0; i < 7; i++) {
+    const f = row / 4, lx = -1.75 + i * 0.58 + R(-0.1, 0.1), a = W(lx, 1.95 - f * 1.85, 1.2 - f * 2.5), b = W(lx + R(-0.15, 0.15), 1.95 - f * 1.85 - 0.9, 1.2 - f * 2.5 - 1.2);
+    const p = [a, a.clone().lerp(b, 0.5).add(V(0, 0.06, 0)), b];
+    leafRibbon(thatchGB, p, R(0.55, 0.75), dry, dry2, () => 1);
+  }
+  // foyer éteint : cercle de pierres, braises noires, cendres
+  const [fx, fz] = P(0, 2.9), fy = procH(fx, fz);
+  for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, s = R(0.16, 0.24); const st = new THREE.DodecahedronGeometry(s, 0); st.scale(1, 0.6, 1); st.translate(fx - cx + Math.cos(a) * 0.55, fy - cy + 0.03, fz - cz + Math.sin(a) * 0.55); parts.push(colorize(st.toNonIndexed(), col(pick(T_BASALT)))); }
+  for (let i = 0; i < 4; i++) { const a = i * 1.7, L = R(0.5, 0.75); const lg = new THREE.CylinderGeometry(0.045, 0.05, L, 6); lg.rotateZ(Math.PI / 2 - 0.15); lg.rotateY(a); lg.translate(fx - cx, fy - cy + 0.08, fz - cz); parts.push(colorize(lg.toNonIndexed(), col(i % 2 ? '#1e1814' : '#2c221a'))); }
+  { const ash = new THREE.CylinderGeometry(0.42, 0.45, 0.04, 14); ash.translate(fx - cx, fy - cy + 0.01, fz - cz); parts.push(colorize(ash.toNonIndexed(), col('#6a6660'))); }
+  // banc de bois flotté devant le feu, une caisse, des moitiés de coco, une pagaie cassée
+  { const [bx, bz] = P(-1.4, 3.6); const d = getTropModels().drift[0].clone(); d.scale(0.6, 0.6, 0.6); d.rotateY(yaw + 0.4); d.translate(bx - cx, procH(bx, bz) - cy - 0.05, bz - cz); parts.push(d); }
+  { const [kx, kz] = P(1.9, 0.2), box = new THREE.BoxGeometry(0.62, 0.48, 0.45); box.rotateY(yaw + 0.3); box.translate(kx - cx, procH(kx, kz) - cy + 0.2, kz - cz); parts.push(colorize(box.toNonIndexed(), col('#8a6a42')));
+    for (const dy of [0.08, 0.32]) { const sl = new THREE.BoxGeometry(0.64, 0.05, 0.47); sl.rotateY(yaw + 0.3); sl.translate(kx - cx, procH(kx, kz) - cy + dy, kz - cz); parts.push(colorize(sl.toNonIndexed(), col('#5a4228'))); } }
+  for (let i = 0; i < 3; i++) { const [hx, hz] = P(R(-0.8, 0.8), R(2.2, 3.4)), sh = new THREE.SphereGeometry(0.11, 8, 4, 0, TAU, 0, Math.PI / 2); sh.rotateX(Math.PI); sh.translate(hx - cx, procH(hx, hz) - cy + 0.1, hz - cz); parts.push(colorize(sh.toNonIndexed(), col('#5a3a22'))); }
+  { const a = W(2.1, -0.2, 0.9), b = W(2.25, 1.5, 0.75); pole(a, b, 0.03, '#8a6a42'); const bl = new THREE.BoxGeometry(0.2, 0.42, 0.03); bl.translate(a.x, a.y + 0.25, a.z); parts.push(colorize(bl.toNonIndexed(), col('#8a6a42'))); }
+  // la planche aux encoches, plantée près de l'abri
+  const tex = canvasTex(64, 256, (cg, w, h) => {
+    cg.fillStyle = '#9a8262'; cg.fillRect(0, 0, w, h); cg.strokeStyle = 'rgba(60,40,20,.35)'; for (let y = 4; y < h; y += 9) { cg.beginPath(); cg.moveTo(0, y); cg.bezierCurveTo(20, y + 3, 40, y - 3, w, y + 1); cg.stroke(); }
+    cg.strokeStyle = '#2a1a0e'; cg.lineWidth = 2.2; let n = 0;
+    for (let y = 14; y < h - 14 && n < 57; y += 10) for (let k = 0; k < 5 && n < 57; k++, n++) { const x = 10 + k * 9; if (k === 4) { cg.beginPath(); cg.moveTo(6, y + 7); cg.lineTo(48, y - 1); cg.stroke(); } else { cg.beginPath(); cg.moveTo(x, y); cg.lineTo(x + 1, y + 8); cg.stroke(); } }
+  });
+  const [px, pz] = P(-2.3, 1.6), plank = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.25, 0.05), [wood, wood, wood, wood, lam({ map: tex }), wood]);
+  plank.position.set(px, procH(px, pz) + 0.55, pz); plank.rotation.set(0.06, yaw + 0.5, 0.05); plank.castShadow = true; g.add(plank);
+  const m = new THREE.Mesh(mergeNI(parts.map(p => { if (p.attributes.uv) p.deleteAttribute('uv'); return p; })), lam({ vertexColors: true }, { vary: 0.15 })); m.position.set(cx, cy, cz); m.castShadow = m.receiveShadow = true; g.add(m);
+  const th = new THREE.Mesh(thatchGB.build(), LM.palm); th.position.set(cx, cy, cz); th.castShadow = true; th.customDepthMaterial = LDM.palm; g.add(th);
+  // corde entre deux poteaux, avec un vieux tissu délavé qui pend
+  { const a = W(-1.6, 1.6, 1.1), b = W(-4.2, 1.5, 2.6), pts = []; for (let i = 0; i <= 10; i++) { const f = i / 10; pts.push(a.clone().lerp(b, f).add(V(0, -Math.sin(f * Math.PI) * 0.25, 0))); }
+    pole(W(-4.2, -0.3, 2.6), W(-4.2, 1.7, 2.6), 0.05);
+    const rope = new THREE.Mesh(tubeGeo(pts, pts.map(() => 0.012), 4, () => col('#b8a888')), lam({ vertexColors: true })); rope.position.set(cx, cy, cz); g.add(rope);
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9, 4, 4), lam({ color: 0x8ab0c0, side: THREE.DoubleSide }, { sway: 0.05 }));
+    const mid = pts[4]; cloth.position.set(cx + mid.x, cy + mid.y - 0.45, cz + mid.z); cloth.rotation.y = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2; cloth.castShadow = true; g.add(cloth); }
+  scene.add(g);
+  addColl(cx, cz, 1.6); { const [kx, kz] = P(1.9, 0.2); addColl(kx, kz, 0.4); }
+  TROPA.plank = { x: px, z: pz };
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Nuages accrochés aux pitons : grands plans tournés vers la caméra, qui gonflent et se défont lentement.
+//  Au-delà de la portée de la caméra, on les ramène à 1 250 m en les réduisant d'autant (même taille à l'écran) :
+//  depuis l'île de départ, ils marquent l'horizon dans la direction de l'île.
+// ════════════════════════════════════════════════════════════════════
+const cloudTex = canvasTex(128, 128, (g, w) => {
+  const r = mulberry32(31);
+  for (let i = 0; i < 26; i++) { const x = w * (0.2 + r() * 0.6), y = w * (0.35 + r() * 0.35), rr = w * (0.1 + r() * 0.16), gr = g.createRadialGradient(x, y, 0, x, y, rr);
+    gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }
+}, { srgb: true });
+const CLOUDS = [];
+function buildClouds() {
+  const pk = T_PEAKS.slice(0, 3);
+  for (let i = 0; i < 11; i++) {
+    const p = pk[i % 3], a = rnd() * TAU, d = R(10, 70), [x, z] = tW(p.u + Math.cos(a) * d, p.w + Math.sin(a) * d);
+    const mat = new THREE.MeshBasicMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0 });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.6), mat); m.renderOrder = 1; scene.add(m);
+    CLOUDS.push({ m, x, z, y: p.h + R(12, 45), s: R(90, 160), ph: rnd() * TAU, sp: R(0.03, 0.07) });
+  }
+}
+const _cv = V();
+function updateClouds(t) {
+  const cp = camera.position, day = 0.35 + 0.65 * (1 - LIGHT.night);
+  for (const c of CLOUDS) {
+    const k = 0.5 + 0.5 * Math.sin(t * c.sp + c.ph), x = c.x + Math.sin(t * 0.01 + c.ph) * 25, z = c.z + Math.cos(t * 0.012 + c.ph) * 25;
+    _cv.set(x - cp.x, c.y + k * 6 - cp.y, z - cp.z); let d = _cv.length(), sc = 1;
+    if (d > 1250) { sc = 1250 / d; _cv.multiplyScalar(sc); d = 1250; }
+    c.m.position.copy(cp).add(_cv); c.m.quaternion.copy(camera.quaternion);
+    const s = c.s * (0.8 + 0.35 * k) * sc; c.m.scale.set(s, s, 1);
+    const real = Math.hypot(x - cp.x, z - cp.z);
+    c.m.material.opacity = (0.25 + 0.5 * k) * smooth(3200, 1500, real) * smooth(40, 120, real) * (1 - METEO.c.grey * 0.6);
+    c.m.material.color.copy(skyU.cloud.value).multiplyScalar(day);
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  La grotte sous la cascade (topologie en 01c : T_CAVE, puits, siphon, chambres, lac)
+//  On n'y entre qu'en plongée : un puits s'ouvre au fond du bassin, le siphon file sous la falaise (intacte)
+//  et remonte dans une immense salle creusée sous la montagne, autour d'un lac noir.
+//  Un seul volume de roche enfoui (surface nets, 05c) : une coque de 2,5 m autour du vide, sous le relief.
+//  Dedans : chambres fondues aux parois en vires, piliers, stalactites en grappes, stalagmites, blocs
+//  effondrés, gours au bord de l'eau ; lueur bleue du siphon, vers luisants, peintures et gravures.
+// ════════════════════════════════════════════════════════════════════
+const CAVE_PAL = { a: '#8a8780', b: '#5a5b59', alg: '#7b7468', dark: '#2a2e31', dry: true };   // alg : galets et dépôts sur le sol
+// le vide de la salle et du siphon (négatif dans l'air), en (u, w', y)
+function tCaveCav(u, wp, y) {
+  const C = T_CAVE, L = C.L, yl = y - L;
+  let hall = 99; for (const H of C.halls) hall = sminG(hall, sdEll(u - H.u, yl - H.y, wp - H.w, H.rU, H.rY, H.rW), 3.5);
+  // parois : grosses bosses, vires (strates de coulées) et cannelures au-dessus du sol
+  const up = smooth(L + 0.6, L + 3, y), sy = yl * 0.4 + n3(u * 0.07, 0, wp * 0.07) * 1.6, st = sy - Math.floor(sy);
+  hall += n3(u * 0.13, y * 0.11, wp * 0.13) * 3 + (n3(u * 0.5, y * 0.28, wp * 0.5) * 0.7 + (smooth(0.55, 0.85, st) - 0.5) * 0.8 + Math.abs(n3(u * 1.4, y * 0.5, wp * 1.4)) * 0.25) * up;
+  hall = Math.max(hall, tHallFloor(u, wp) - y);   // le sol est exact (la marche le suit)
+  let cav = sminG(hall, tTubeD(u, wp, y) + n3(u * 0.5, y * 0.5, wp * 0.5) * 0.22, 0.9);
+  // le puits : large cheminée sous l'entonnoir du bassin, qui s'évase vers le haut
+  { const S = C.tube[0], r = Math.hypot(u - S[0], wp - S[1]); if (r < C.shR + 5) cav = sminG(cav, Math.max(r - C.shR - 0.9 * smooth(L - 6, L - 1.5, y) + n3(u * 0.6, y * 0.4, wp * 0.6) * 0.5, L - 9.4 - y), 1.2); }
+  for (const [pu, pw, r] of C.pil) { if (Math.abs(u - pu) > r + 4 || Math.abs(wp - pw) > r + 4) continue; cav = smaxG(cav, r + n3(u * 0.9, y * 0.25, wp * 0.9) * 0.4 + 0.5 * smooth(L + 4, L + 14, y) - Math.hypot(u - pu, wp - pw), 1.1); }
+  const F = C.feat; if (F) for (const s of F) { if (Math.abs(u - s.u) > s.b || Math.abs(wp - s.w) > s.b) continue; cav = smaxG(cav, -s.d(u, wp, y), s.k); }
+  return cav;
+}
+// stalactites (en grappes, sous la voûte), stalagmites (sur les grèves, souvent dessous), blocs effondrés
+function tCaveFeatures() {
+  const C = T_CAVE, L = C.L, F = [];
+  const ceil = (u, wp) => { let y = L + 3; for (; y < L + 24; y += 0.25) if (tCaveCav(u, wp, y) > 0) return y; return null; };
+  const inHall = () => { const H = C.halls[rnd() < 0.7 ? 0 : rnd() < 0.6 ? 1 : 2], a = rnd() * TAU, r = Math.sqrt(rnd()) * 0.85; return [H.u + Math.cos(a) * r * H.rU, H.w + Math.sin(a) * r * H.rW]; };
+  for (let g = 0; g < 16; g++) {
+    const [gu, gw] = inHall();
+    for (let i = 0, n = 2 + (rnd() * 5 | 0); i < n; i++) {
+      const u = gu + R(-1.6, 1.6), wp = gw + R(-1.6, 1.6), cy = ceil(u, wp); if (cy === null) continue;
+      const fl = tHallFloor(u, wp), len = Math.min(R(0.8, 3.4) * (i ? 0.7 : 1), cy - Math.max(fl, L) - 2.4); if (len < 0.5) continue;
+      const rb = R(0.22, 0.5) * (0.6 + len * 0.18), tip = cy - len;
+      F.push({ u, w: wp, b: rb + 1, k: 0.25, d: (x, z, y) => sdSeg(x, y, z, [u, cy + 1.2, wp], [u, tip, wp], rb + 0.15, 0.04) });
+      if (fl > L + 0.25 && rnd() < 0.55) {   // la goutte tombe : stalagmite dessous
+        const h = R(0.5, 1.9), rm = R(0.3, 0.6);
+        F.push({ u, w: wp, b: rm + 1, k: 0.35, d: (x, z, y) => sdSeg(x, y, z, [u, fl - 0.4, wp], [u, fl + h, wp], rm + 0.12, 0.13) });
+      }
+    }
+  }
+  // blocs tombés de la voûte, au pied des parois (et deux à demi noyés)
+  for (let i = 0; i < 11; i++) {
+    const H = C.halls[i % 3 ? 0 : 1], a = rnd() * TAU, k = i < 2 ? R(0.45, 0.6) : R(0.72, 0.92), u = H.u + Math.cos(a) * k * H.rU, wp = H.w + Math.sin(a) * k * H.rW;
+    const r = R(1, 2.4), fl = tHallFloor(u, wp), sx = R(0.8, 1.3), sz = R(0.8, 1.3), ry = R(0.5, 0.85);
+    F.push({ u, w: wp, b: r * 1.4 + 1, k: 0.5, d: (x, z, y) => sdEll(x - u, y - fl - r * ry * 0.45, z - wp, r * sx, r * ry, r * sz) + n3(x * 0.8, y * 0.8, z * 0.8) * 0.35 });
+  }
+  return F;
+}
+// peintures et gravures : un panneau dessiné sur un canevas (style : gravé pâle, ocre, kaolin)
+function tCaveArt(kind) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 320; const c = cv.getContext('2d');
+  const col = { eng: 'rgba(214,196,160,0.9)', ocre: 'rgba(158,62,34,0.92)', blanc: 'rgba(228,222,206,0.9)', noir: 'rgba(30,24,22,0.85)' };
+  const ink = s => { c.strokeStyle = c.fillStyle = col[s]; c.lineWidth = s === 'eng' ? 7 : 9; c.lineCap = c.lineJoin = 'round'; };
+  const P = (f) => { c.beginPath(); f(); c.stroke(); };
+  const fish = (x, y, s) => { c.beginPath(); c.moveTo(x - 40 * s, y); c.quadraticCurveTo(x, y - 26 * s, x + 36 * s, y); c.quadraticCurveTo(x, y + 26 * s, x - 40 * s, y); c.lineTo(x - 58 * s, y - 16 * s); c.lineTo(x - 58 * s, y + 16 * s); c.closePath(); c.stroke(); c.beginPath(); c.arc(x + 20 * s, y - 4 * s, 4, 0, TAU); c.fill(); };
+  const man = (x, y, s, arms) => { P(() => { c.arc(x, y, 11 * s, 0, TAU); }); P(() => { c.moveTo(x, y + 11 * s); c.lineTo(x, y + 55 * s); c.moveTo(x - 30 * s, y + (arms ? -10 : 40) * s); c.lineTo(x - 15 * s, y + 25 * s); c.lineTo(x + 15 * s, y + 25 * s); c.lineTo(x + 30 * s, y + (arms ? -10 : 40) * s); c.moveTo(x, y + 55 * s); c.lineTo(x - 18 * s, y + 92 * s); c.moveTo(x, y + 55 * s); c.lineTo(x + 18 * s, y + 92 * s); }); };
+  const spiral = (x, y, n) => P(() => { for (let a = 0; a < n; a += 0.2) { const r = 2 + a * 2.3; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } });
+  const sun = (x, y) => { P(() => c.arc(x, y, 18, 0, TAU)); for (let a = 0; a < TAU; a += TAU / 10) P(() => { c.moveTo(x + Math.cos(a) * 26, y + Math.sin(a) * 26); c.lineTo(x + Math.cos(a) * 38, y + Math.sin(a) * 38); }); };
+  const hand = (x, y, s, a) => {   // main en négatif : pigment soufflé autour, la main reste nue
+    c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s);
+    const shape = () => { c.beginPath(); c.ellipse(0, 18, 22, 26, 0, 0, TAU); for (const [fx, fl, fa] of [[-17, 34, -0.5], [-8, 46, -0.15], [3, 50, 0.02], [13, 44, 0.18], [21, 30, 0.45]]) { c.save(); c.translate(fx, 4); c.rotate(fa); c.rect(-5, -fl, 10, fl); c.restore(); } c.ellipse(0, 46, 14, 14, 0, 0, TAU); };
+    for (let i = 0; i < 260; i++) { const r = Math.sqrt(Math.random()) * 70, t = Math.random() * TAU; c.fillStyle = `rgba(158,62,34,${0.05 + Math.random() * 0.08})`; c.beginPath(); c.arc(Math.cos(t) * r * 0.9, Math.sin(t) * r - 10, 3 + Math.random() * 7, 0, TAU); c.fill(); }
+    c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; shape(); c.fill(); c.globalCompositeOperation = 'source-over'; c.restore();
+  };
+  if (kind === 0) {   // gravure : tortue, poissons, spirales, un homme aux bras levés, le soleil
+    ink('eng');
+    P(() => c.ellipse(150, 170, 62, 48, 0, 0, TAU)); P(() => c.ellipse(150, 170, 30, 22, 0, 0, TAU));
+    for (const a of [0.6, 2.55, 3.75, 5.7]) P(() => { c.moveTo(150 + Math.cos(a) * 55, 170 + Math.sin(a) * 42); c.quadraticCurveTo(150 + Math.cos(a) * 95, 170 + Math.sin(a) * 70, 150 + Math.cos(a + (a < 3 ? 0.3 : -0.3)) * 100, 170 + Math.sin(a) * 88); });
+    P(() => c.arc(150, 98, 16, 0, TAU));
+    for (const [x, y, s] of [[330, 110, 1], [400, 160, 0.8], [345, 215, 0.9]]) fish(x, y, s);
+    spiral(60, 60, 16); spiral(460, 270, 16); man(255, 70, 1, true); sun(440, 50);
+  } else if (kind === 1) {   // gravure : la pirogue à balancier, ses pagayeurs, les étoiles pour se guider
+    ink('eng');
+    P(() => { c.moveTo(70, 200); c.quadraticCurveTo(250, 250, 440, 195); c.lineTo(420, 215); c.quadraticCurveTo(250, 265, 90, 220); c.closePath(); });
+    P(() => { c.moveTo(150, 205); c.lineTo(150, 270); c.moveTo(330, 205); c.lineTo(330, 270); c.moveTo(120, 272); c.lineTo(370, 272); });   // balancier
+    P(() => { c.moveTo(250, 215); c.lineTo(250, 70); c.lineTo(330, 180); c.lineTo(250, 180); });   // voile
+    for (const x of [130, 190, 370]) { P(() => c.arc(x, 165, 9, 0, TAU)); P(() => { c.moveTo(x, 174); c.lineTo(x, 205); c.moveTo(x, 185); c.lineTo(x + 22, 215); }); }
+    for (const [x, y] of [[60, 50], [110, 30], [160, 60], [400, 40], [445, 75], [480, 30], [350, 95]]) P(() => { c.moveTo(x - 8, y); c.lineTo(x + 8, y); c.moveTo(x, y - 8); c.lineTo(x, y + 8); });
+  } else if (kind === 2) {   // mains négatives à l'ocre
+    for (const [x, y, s, a] of [[90, 150, 1.15, -0.3], [190, 120, 1, 0.1], [300, 170, 1.2, 0.25], [410, 120, 0.95, -0.15], [240, 250, 0.8, 0.5]]) hand(x, y, s, a);
+  } else if (kind === 3) {   // peinture ocre : la raie manta et les dauphins
+    ink('ocre');
+    c.beginPath(); c.moveTo(250, 120); c.quadraticCurveTo(140, 80, 60, 160); c.quadraticCurveTo(170, 150, 230, 200); c.lineTo(250, 290); c.lineTo(270, 200); c.quadraticCurveTo(330, 150, 440, 160); c.quadraticCurveTo(360, 80, 250, 120); c.closePath(); c.globalAlpha = 0.85; c.fill(); c.globalAlpha = 1;
+    for (const [x, y, d] of [[90, 60, 1], [400, 260, -1], [430, 50, -1]]) P(() => { c.moveTo(x - 45 * d, y + 10); c.quadraticCurveTo(x, y - 30, x + 45 * d, y); c.lineTo(x + 30 * d, y + 12); c.moveTo(x - 45 * d, y + 10); c.lineTo(x - 60 * d, y - 5); c.moveTo(x - 45 * d, y + 10); c.lineTo(x - 58 * d, y + 25); c.moveTo(x, y - 12); c.lineTo(x - 6 * d, y - 30); });
+  } else if (kind === 4) {   // kaolin : danseurs autour d'un requin
+    ink('blanc');
+    P(() => { c.moveTo(150, 110); c.quadraticCurveTo(260, 70, 370, 115); c.quadraticCurveTo(260, 150, 150, 110); c.moveTo(250, 85); c.lineTo(275, 45); c.lineTo(295, 92); c.moveTo(150, 110); c.lineTo(110, 80); c.moveTo(150, 110); c.lineTo(115, 140); c.moveTo(240, 125); c.lineTo(255, 150); });
+    for (let i = 0; i < 6; i++) man(70 + i * 75, 185 + (i % 2) * 12, 0.85, i % 2 === 0);
+  } else if (kind === 5) {   // ocre et noir : le gecko, des rangées de points (un compte ?), les frégates
+    ink('ocre');
+    P(() => { c.moveTo(130, 60); c.quadraticCurveTo(110, 160, 140, 260); c.quadraticCurveTo(150, 300, 180, 300); });
+    P(() => c.ellipse(128, 48, 15, 20, 0, 0, TAU));
+    for (const [y, d] of [[110, -1], [110, 1], [210, -1], [210, 1]]) P(() => { c.moveTo(125, y); c.lineTo(125 + 50 * d, y - 25); c.lineTo(125 + 60 * d, y - 40); });
+    c.fillStyle = col.noir; for (let r = 0; r < 4; r++) for (let k = 0; k < 9 - r; k++) { c.beginPath(); c.arc(250 + k * 24, 220 + r * 22, 6, 0, TAU); c.fill(); }
+    ink('noir'); for (const [x, y, s] of [[300, 70, 1], [390, 50, 0.8], [440, 110, 0.7]]) P(() => { c.moveTo(x - 55 * s, y + 10 * s); c.quadraticCurveTo(x - 25 * s, y - 20 * s, x, y + 8 * s); c.quadraticCurveTo(x + 25 * s, y - 20 * s, x + 55 * s, y + 10 * s); });
+  } else {   // gravure : la baleine et son petit, une ligne de vagues
+    ink('eng');
+    P(() => { c.moveTo(60, 150); c.quadraticCurveTo(160, 70, 330, 120); c.quadraticCurveTo(380, 135, 395, 105); c.lineTo(430, 80); c.moveTo(395, 105); c.lineTo(440, 125); c.moveTo(330, 120); c.quadraticCurveTo(200, 200, 60, 150); c.moveTo(150, 150); c.lineTo(185, 185); });
+    P(() => c.arc(100, 125, 5, 0, TAU));
+    P(() => { c.moveTo(180, 230); c.quadraticCurveTo(230, 200, 300, 222); c.lineTo(318, 208); c.moveTo(300, 222); c.lineTo(320, 234); c.moveTo(300, 222); c.quadraticCurveTo(240, 250, 180, 230); });
+    P(() => { for (let x = 30; x < 490; x += 4) c.lineTo(x, 290 + Math.sin(x * 0.06) * 10); });
+  }
+  // la roche boit le dessin : on le ronge
+  const im = c.getImageData(0, 0, 512, 320), d = im.data; for (let q = 0; q < d.length; q += 4) d[q + 3] *= 0.5 + 0.5 * Math.random(); c.putImageData(im, 0, 0);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return tex;
+}
+function buildCascadeCave() {
+  const C = T_CAVE, L = C.L, ry = Math.atan2(TROP.uz, TROP.ux);
+  C.feat = null; C.feat = tCaveFeatures();
+  // ── le volume : la salle et le siphon, sous la montagne et le bassin
+  const U0 = 17, W0 = -5, gx0 = -33, gz0 = -22, st = 0.5, GX = 140, GZ = 86, H0 = new Float32Array(GX * GZ);   // relief d'origine (sans le puits), précalculé
+  for (let k = 0; k < GZ; k++) for (let i = 0; i < GX; i++) { const [x, z] = tW(U0 + gx0 + i * st, C.wc + W0 + gz0 + k * st); H0[k * GX + i] = tCaveH0(x, z); }
+  const bil = (lx, lz) => {
+    const fx = clamp((lx - gx0) / st, 0, GX - 1.001), fz = clamp((lz - gz0) / st, 0, GZ - 1.001), i = Math.floor(fx), k = Math.floor(fz), tx = fx - i, tz = fz - k, q = k * GX + i;
+    return lerp(lerp(H0[q], H0[q + 1], tx), lerp(H0[q + GX], H0[q + GX + 1], tx), tz);
+  };
+  const [ox, oz] = tW(U0, C.wc + W0), y0 = terrainH(ox, oz);
+  addGrot({ id: 'grotte-cascade', x: ox, z: oz, ry, pal: CAVE_PAL, noGround: true, st: 0.75, open: 0.25,
+    min: [gx0 + 0.5, L - 12 - y0, gz0 + 0.5], max: [gx0 + (GX - 2) * st, L + 25 - y0, gz0 + (GZ - 2) * st],
+    sdf(lx, ly, lz, V) {
+      const u = U0 + lx, wp = W0 + lz, y = V.y0 + ly, cav = tCaveCav(u, wp, y);
+      return smaxG(Math.max(cav - 2.5, y - (bil(lx, lz) - 0.25)), -cav, 0.4);   // coque : 2,5 m de roche autour du vide, sous le relief
+    },
+    drop: (lx, ly, lz) => tCaveCav(U0 + lx, W0 + lz, ly + y0) > 1.3 });   // face extérieure de la coque : jamais vue
+  // ── le lac intérieur : eau noire, immobile ; une lueur bleue monte du siphon (le jour du bassin, par en dessous)
+  const S = C.tube[C.tube.length - 2], [sx, sz] = tW(S[0] - 1, C.wc + S[1]);
+  { const pos = [], aw = [], ak = [], idx = [], gs = 0.6, NU = 62, NW = 42, u0 = C.lake.u - C.lake.rU - 4, w0 = C.lake.w - C.lake.rW - 4.5, id = new Int32Array((NU + 1) * (NW + 1)).fill(-1);
+    for (let j = 0; j <= NW; j++) for (let i = 0; i <= NU; i++) {
+      const u = u0 + i * gs, wp = w0 + j * gs; if (tHallPlan(u, wp) > 1.1 || tHallFloor(u, wp) > L + 0.5) continue;
+      const [x, z] = tW(u, C.wc + wp); id[j * (NU + 1) + i] = pos.length / 3; pos.push(x, L + 0.02, z); aw.push(0, Math.hypot(x - sx, z - sz), Math.max(0, L - tHallFloor(u, wp)), 0); ak.push(4);
+    }
+    for (let j = 0; j < NW; j++) for (let i = 0; i < NU; i++) { const a = id[j * (NU + 1) + i], b = id[j * (NU + 1) + i + 1], c = id[(j + 1) * (NU + 1) + i], d = id[(j + 1) * (NU + 1) + i + 1]; if (a < 0 || b < 0 || c < 0 || d < 0) continue; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(aw, 4)); g.setAttribute('aKind', new THREE.Float32BufferAttribute(ak, 1)); g.setIndex(idx); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, streamMat); m.renderOrder = 2; scene.add(m); }
+  { const l = new THREE.PointLight(0x48c2d4, 0, 22, 1.3); l.position.set(sx, L + 0.4, sz); scene.add(l); TROPA.sumpLight = l; }
+  // vers luisants : des points bleu-vert accrochés à la voûte, qui palpitent
+  { const pos = [], ph = [];
+    for (let n = 0; n < 5000 && pos.length < 3300; n++) {
+      const H = C.halls[n % 5 < 3 ? 0 : n % 5 < 4 ? 1 : 2], a = rnd() * TAU, rr = Math.sqrt(rnd()) * 0.95, u = H.u + Math.cos(a) * rr * H.rU, wp = H.w + Math.sin(a) * rr * H.rW, [x, z] = tW(u, C.wc + wp);
+      let y = L + 2.5, hit = false; for (let s = 0; s < 50 && y < L + 26; s++) { const h = caveSDF(x, y, z); if (h < 0.05) { hit = true; break; } y += Math.max(h * 0.8, 0.12); }
+      if (!hit || y < L + 6) continue;
+      pos.push(x, y - 0.12, z); ph.push(rnd());
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(ph, 1));
+    const mt = new THREE.ShaderMaterial({ uniforms: { uT: U.wfTime, uPx: { value: renderer.getPixelRatio() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'attribute float aP; uniform float uT, uPx; varying float vA; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(34. / -mv.z, 1.2, 5.) * uPx; vA = 0.55 + 0.45 * sin(uT * (0.4 + aP * 0.5) + aP * 40.); }',
+      fragmentShader: 'varying float vA; void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.1, r) * vA; gl_FragColor = vec4(vec3(0.45, 0.95, 1.) * a, 1.); }' });
+    const p = new THREE.Points(g, mt); p.frustumCulled = false; p.renderOrder = 3; scene.add(p); }
+  // peintures et gravures : sur les parois au bord des grèves sèches, à hauteur d'homme, espacées
+  { const spots = [], cand = [];
+    for (const H of C.halls) for (let a = 0; a < TAU; a += TAU / 36) cand.push([H, a + R(-0.05, 0.05)]);
+    cand.sort(() => rnd() - 0.5);
+    for (const [H, a] of cand) {
+      if (spots.length >= 7) break;
+      const du = Math.cos(a), dw = Math.sin(a); let t = 0, hit = null;
+      for (; t < 30; t += 0.25) { const u = H.u + du * t, wp = H.w + dw * t, f = tHallFloor(u, wp), y = Math.max(f, L) + 1.6, [x, z] = tW(u, C.wc + wp); if (caveSDF(x, y, z) < 0.04) { hit = [u, wp, x, y, z]; break; } }
+      if (!hit) continue;
+      const fu = hit[0] - du * 1.4, fw = hit[1] - dw * 1.4, f = tHallFloor(fu, fw); if (f < L + 0.15 || tHallPlan(fu, fw) > 1.1) continue;   // un pied au sec devant
+      if (spots.some(s => Math.hypot(s[0] - hit[0], s[1] - hit[1]) < 7)) continue;
+      const [gx, gy, gz] = caveGrad(hit[2], hit[3], hit[4]); if (Math.abs(gy) > 0.55) continue;   // pas sur un surplomb
+      spots.push(hit);
+      const n = new THREE.Vector3(gx, gy * 0.3, gz).normalize(), hp = new THREE.Vector3(hit[2], hit[3], hit[4]), sc = R(2.3, 3);
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(sc, sc * 0.625), new THREE.MeshLambertMaterial({ map: tCaveArt(spots.length - 1), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, opacity: 0.85 }));
+      pm.position.copy(hp).addScaledVector(n, 0.2); pm.lookAt(hp.clone().addScaledVector(n, 2)); pm.rotateZ(R(-0.08, 0.08)); scene.add(pm);
+    }
+    TROPA.caveArt = spots.length; }
+}
+// orgues basaltiques au bord du bassin : à gauche, un escalier de colonnes d'où l'on saute dans l'eau ;
+// à droite, des colonnes basses à demi noyées
+function buildPoolStones() {
+  const L = T_POOL.L, wc = T_CAVE.wc, ry = Math.atan2(TROP.uz, TROP.ux), r = 0.36, parts = [];
+  const side = new THREE.Color(), cTop = new THREE.Color(), moss = new THREE.Color('#58702e');
+  const cluster = (u0, w0, nu, nw, hf) => {
+    for (let j = 0; j < nw; j++) for (let i = 0; i < nu; i++) {
+      const lu = (i + (j % 2) * 0.5) * Math.sqrt(3) * r, lw = j * 1.5 * r, u = u0 + lu, w = wc + w0 + lw, [x, z] = tW(u, w);
+      const g = procH(x, z), tp = hf(lu, lw, i, j); if (tp === null || tp < g + 0.12) continue;
+      const bot = Math.min(g, L - 0.8) - 0.6, h = tp - bot, cg = new THREE.CylinderGeometry(r * 0.94, r * 0.98, h, 6, 1);
+      cg.rotateX(R(-0.02, 0.02)); cg.rotateZ(R(-0.02, 0.02)); cg.translate(0, bot + h / 2, 0);
+      // couleurs : flancs de basalte (plus sombres sous l'eau), dessus clair, mousse au-dessus des embruns
+      side.set(pick(['#76726c', '#68645f', '#807a72'])); cTop.set('#8d877e').lerp(moss, tp > L + 0.6 && rnd() < 0.55 ? R(0.3, 0.75) : 0);
+      const P2 = cg.attributes.position, Cc = new Float32Array(P2.count * 3);
+      for (let q = 0; q < P2.count; q++) { const y = P2.getY(q), isTop = y > tp - 0.01; const c = isTop ? cTop : side; const k = isTop ? 1 : y < L ? 0.75 : 1; Cc[q * 3] = c.r * k; Cc[q * 3 + 1] = c.g * k; Cc[q * 3 + 2] = c.b * k; }
+      cg.setAttribute('color', new THREE.BufferAttribute(Cc, 3));
+      // en local (u, w) : on tourne la colonne avec la grappe
+      const m4 = new THREE.Matrix4().makeRotationY(-ry); cg.applyMatrix4(m4); cg.translate(x, 0, z); parts.push(cg.toNonIndexed());
+      addColl(x, z, r * 0.92, -1e9, tp - 0.05);
+      const ux = TROP.ux * r * 0.75, uz = TROP.uz * r * 0.75; addDeck({ x: x - ux, z: z - uz }, { x: x + ux, z: z + uz }, r * 0.75, tp);
+      if (bot < L - 1) addSph({ x, y: Math.min(tp, L - 0.6) - 0.5, z, r: 0.5 });
+    }
+  };
+  // escalier : de l'eau jusqu'à ~3 m, marches de 33 cm en s'éloignant du bassin
+  cluster(45.5, 5.2, 7, 9, (lu, lw) => { const k = Math.round(clamp((lw - 0.3) / 3.1) * 8 + (lu > 1.4 && lu < 2.8 ? 0 : -1)); return k < 0 ? null : L + 0.22 + k * 0.33 + R(-0.03, 0.03); });
+  // colonnes basses, à demi noyées, de l'autre côté
+  cluster(48, -8.6, 6, 4, () => rnd() < 0.2 ? null : L + R(-0.35, 0.9));
+  if (!parts.length) return;
+  const g = mergeGeometries(parts); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, lam({ vertexColors: true }, { vary: 0.08 })); m.castShadow = m.receiveShadow = true; scene.add(m);
+}
+// le joueur est-il sous la montagne (siphon ou salle) ?
+function tCaveInside() {
+  if (!TROPA.built) return false;
+  return tCaveFloorAt(P.x, P.z, P.y) !== null;
+}
+// découverte de la grotte
+function tCaveCheck() {
+  if (TROPA.caveFound || !TROPA.built) return;
+  const [u, w] = tLoc(P.x, P.z);
+  if (tCaveNear(u, w) && tHallPlan(u, w - T_CAVE.wc) < 0.95 && P.y > T_CAVE.L - 0.7 && P.y < T_CAVE.L + 16) {   // remonté à la surface du lac, ou à pied
+    TROPA.caveFound = true; audio.secret && audio.secret();
+    const first = !lsGet('escale.grotteCascade', false); lsSet('escale.grotteCascade', true);
+    toast(first ? 'Une immense salle sous la montagne… quelqu’un est venu ici avant vous.' : 'La grande salle, sous la cascade.', 6);
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Mise à jour : construction à l'approche, microclimat, sons, la planche du campement
+// ════════════════════════════════════════════════════════════════════
+const _tcol = new THREE.Color();
+function updateTropics(dt, t) {
+  if (!CLOUDS.length) buildClouds();
+  const cx = camTarget.x, cz = camTarget.z, d = Math.hypot(cx - TROP.x, cz - TROP.z), R0 = TROP.Aw * TROP.Rr;
+  TROPA.near = d < R0 + 500;
+  if (TROPA.near && !TROPA.built) { TROPA.built = true; buildStreams(); buildCamp(); }
+  tCaveCheck(); if (TROPA.sumpLight) TROPA.sumpLight.intensity = 14 * (1 - 0.85 * LIGHT.night) * (tCaveInside() ? 1 : 0);   // la lueur du siphon (seulement pour qui est dedans)
+  streamU.uSump.value = 1 - 0.85 * LIGHT.night;
+  TROPA.k = smooth(R0 + 420, R0 + 60, d);
+  U.wfTropK.value = TROPA.k;
+  updateTropUW(cx, cz);
+  updateClouds(t);
+  // eaux vives : lumière, embruns, distances pour le son
+  streamU.uSkyC.value.copy(hemi.color).multiplyScalar(hemi.intensity); streamU.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity);
+  streamU.uSunD.value.copy(sunDir); streamU.uRefl.value.copy(skyU.hor.value);
+  if (TROPA.falls) {
+    const F = TROPA.falls, cp = camera.position;
+    TROPA.fallD = Math.hypot(cp.x - F.x, cp.y - F.y, cp.z - F.z);
+    const [u, w] = tLoc(cp.x, cp.z), rv = u > -6 && u < 258 ? Math.abs(w - tValleyW(u)) : 1e9; TROPA.rivD = rv;
+    if (mist) { mist.visible = TROPA.fallD < 260; mist.material.uniforms.uCol.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.8).add(_tcol.copy(sun.color).multiplyScalar(sun.intensity * 0.25)); mist.material.uniforms.uPx.value = renderer.getPixelRatio(); }
+  }
+  updateSecrets(dt, t);   // 06c
+  // la planche aux encoches
+  if (TROPA.plank && P.mode === 'walk') {
+    const dd = Math.hypot(P.x - TROPA.plank.x, P.z - TROPA.plank.z);
+    if (dd < 2.6 && !TROPA.campSeen) { TROPA.campSeen = true; toast('Des encoches gravées dans le bois, par paquets de cinq… quelqu’un a compté ses jours ici. Cinquante-sept.', 7); }
+    if (dd > 30) TROPA.campSeen = false;
+  }
+}
+// microclimat : appelé à la fin d'updateLight (après la météo)
+function tropLight() {
+  const k = TROPA.k; if (k <= 0.001) return;
+  U.wfDeep.value.multiply(_tcol.setRGB(lerp(1, 0.7, k), lerp(1, 1.08, k), lerp(1, 1.25, k)));       // bleu plus franc, moins vert (valeurs recalculées à chaque image)
+  waterU.uScat.value.multiply(_tcol.setRGB(lerp(1, 0.8, k), lerp(1, 1.15, k), lerp(1, 1.2, k)));
+  sun.color.lerp(_tcol.setRGB(1, 0.92, 0.76), 0.18 * k * (1 - LIGHT.night));                     // lumière plus dorée
+  scene.fog.density *= 1 - 0.3 * k; waterU.uFogD.value *= 1 - 0.3 * k;                          // air plus limpide
+}
+// température de l'eau et de l'air (°C) : la Méditerranée du mois, ou le lagon
+const tropSeaT = (t0) => Math.round(lerp(t0, 28, TROPA.k));
+const tropAirT = (t0) => Math.round(lerp(t0, 29 + 2 * Math.sin((TIME.h - 9) / 24 * TAU), TROPA.k));
+// lieux (admin, carnet)
+const TROP_PLACES = (() => {
+  const at = (u, w) => { const [x, z] = tW(u, w); return { x, z }; };
+  const cu = T_POOL.u + T_POOL.L * 0.8, fu = T_POOL.u - T_POOL.L;
+  return { grotte: { ...at(T_CAVE.tube[0][0] + 3.5, T_CAVE.wc + T_CAVE.tube[0][1]), look: at(T_CAVE.tube[0][0], T_CAVE.wc + T_CAVE.tube[0][1]) }, plage: at(232, -20), cascade: { ...at(cu, tValleyW(cu)), look: at(fu, tValleyW(fu)) }, passe: at(505, 9), campement: { x: T_CAMP.x, z: T_CAMP.z }, motu: at(Math.cos(-1.25) * TROP.Au * TROP.Rr, Math.sin(-1.25) * TROP.Aw * TROP.Rr), tombant: at(560, 90) };
+})();
+function TROPA_POOL() { return TROP.lakes[0]; }
+function tropPlaceName(x, z) {
+  if (Math.hypot(x - TROP.x, z - TROP.z) > TROP.reach) return null;
+  { const [u, w] = tLoc(x, z), wp = w - T_CAVE.wc; if (tCaveNear(u, w) && u < 40.5 && tHallPlan(u, wp) < 1) return 'Grotte de la cascade'; }
+  const L = lakeAt(x, z, 1.1); if (L && L.trop) return 'Bassin de la cascade';
+  const [u, w] = tLoc(x, z), h = procH(x, z), o = {}; tropShape(x, z, o);
+  if (Math.abs(w - 9) < 40 && u > 280 && o.e > -80 && o.e < 60) return 'La passe (île Émeraude)';
+  if (o.e > 25) return 'Le tombant (île Émeraude)';
+  if (o.e > -15) return 'Le récif (île Émeraude)';
+  if (h < -0.3) return 'Le lagon (île Émeraude)';
+  return 'Île Émeraude';
+}
+
+// ──── 06c-secrets.js
+// ════════════════════════════════════════════════════════════════════
+//  Petits secrets de l'île Émeraude : huit choses cachées, quatre à terre et quatre sous l'eau.
+//  Rien ne les signale (pas de nom, pas de marque sur la carte) ; en s'approchant, un message, un carillon
+//  discret et le compte (localStorage escale.secrets). Ils tissent le mystère du naufragé et du microclimat.
+//  Les places sont cherchées une fois sur le relief (procH), à l'approche de l'île.
+// ════════════════════════════════════════════════════════════════════
+const SECRETS = { built: false, list: [], found: new Set(), clam: null, pearl: null };
+try { for (const id of JSON.parse(localStorage.getItem('escale.secrets') || '[]')) SECRETS.found.add(id); } catch (e) {}
+const SECRET_N = 8;
+// un point de la côte / du récif dans le repère de l'ellipse (angle a, rayon normalisé rn)
+const tEll = (a, rn) => tW(rn * TROP.Au * Math.cos(a), rn * TROP.Aw * Math.sin(a));
+function secretSpots() {
+  const S = {}, H = procH;
+  // cairn : le point le plus haut du Mont Hiva
+  { let best = -1e9; for (let du = -24; du <= 24; du += 2) for (let dw = -24; dw <= 24; dw += 2) { const [x, z] = tW(-45 + du, 55 + dw), h = H(x, z); if (h > best) { best = h; S.cairn = { x, z, y: h }; } } }
+  // pierre gravée : haute vallée, au bord du ruisseau, au-dessus de la cascade
+  { const u = 18, [x, z] = tW(u, tValleyW(u) + 5.5); S.glyph = { x, z, y: H(x, z) }; }
+  // bouteille : plage du Motu Tahi, côté lagon
+  { const a = -1.25; let top = null, best = -1e9;
+    for (let rn = TROP.Rr * 0.85; rn < TROP.Rr * 1.15; rn += 0.004) { const [x, z] = tEll(a, rn), h = H(x, z); if (h > best) { best = h; top = rn; } }
+    let rn = top; for (; rn > top - 0.08; rn -= 0.002) { const [x, z] = tEll(a, rn); if (H(x, z) < 0.55) break; }
+    const [x, z] = tEll(a, rn + 0.006); S.bottle = { x, z, y: H(x, z) }; }
+  // figure de proue : plage de la Baie des Tortues
+  { const a = 1.45; let rn = 1.3; for (; rn > 0.6; rn -= 0.003) { const [x, z] = tEll(a, rn); if (H(x, z) > 0.5) break; }
+    const [x, z] = tEll(a, rn - 0.012); S.figure = { x, z, y: H(x, z), a: Math.atan2(TROP.ux * Math.cos(a) * TROP.Au + TROP.wx * Math.sin(a) * TROP.Aw, TROP.uz * Math.cos(a) * TROP.Au + TROP.wz * Math.sin(a) * TROP.Aw) }; }
+  // bénitier à la perle : au fond du trou bleu le plus profond du lagon
+  { let best = 1e9, bu = 0, bw = 0;
+    for (let u = -470; u <= 470; u += 12) for (let w = -540; w <= 540; w += 12) {
+      const rn = Math.hypot(u / TROP.Au, w / TROP.Aw); if (rn < 1.12 || rn > TROP.Rr * 0.86) continue;
+      if (Math.abs(w - 9) < 40 && u > 200) continue;                 // pas dans le chenal de la passe
+      const [x, z] = tW(u, w), h = H(x, z); if (h < best) { best = h; bu = u; bw = w; } }
+    for (let du = -12; du <= 12; du += 1.5) for (let dw = -12; dw <= 12; dw += 1.5) { const [x, z] = tW(bu + du, bw + dw), h = H(x, z); if (h < best) { best = h; S.clam = { x, z, y: h }; } }
+    if (!S.clam) { const [x, z] = tW(bu, bw); S.clam = { x, z, y: H(x, z) }; } }
+  // cercle de pierres : sable plat du lagon, 3 à 6 m de fond
+  { let best = 1e9; const [u0, w0] = tLoc(...tEll(-0.55, 1.42));
+    for (let du = -50; du <= 50; du += 5) for (let dw = -50; dw <= 50; dw += 5) {
+      const [x, z] = tW(u0 + du, w0 + dw), h = H(x, z); if (h > -3 || h < -6) continue;
+      let v = 0; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; v += Math.abs(H(x + Math.cos(a) * 4, z + Math.sin(a) * 4) - h); }
+      if (v < best) { best = v; S.ring = { x, z, y: h }; } }
+    if (!S.ring) { const [x, z] = tW(u0, w0); S.ring = { x, z, y: H(x, z) }; } }
+  // cloche : sur le tombant, vers −28 m
+  { let u = 430; for (; u < 760; u += 1.5) { const [x, z] = tW(u, 90); if (H(x, z) < -27) break; } const [x, z] = tW(u, 90); S.bell = { x, z, y: H(x, z) }; }
+  // ancre : coincée dans la passe, vers −12 m
+  { let u = 285; for (; u < 420; u += 1) { const [x, z] = tW(u, 4); if (H(x, z) < -12) break; } const [x, z] = tW(u, 4); S.anchor = { x, z, y: H(x, z) }; }
+  return S;
+}
+const SECRET_TXT = {
+  cairn: 'Un cairn, tout en haut. Dessous, une boîte en fer rouillée et un papier plié : « D’ici on ne voit aucune autre terre. Et pourtant, certains soirs, je vois tourner la lumière d’un phare. »',
+  glyph: 'Une pierre couverte de gravures très anciennes : une tortue, une spirale, une baleine… et un petit voilier à une seule voile.',
+  bottle: 'Une bouteille bouchée à la cire. Le papier, presque effacé : « …l’eau reste chaude même en décembre. Personne ne me croira. Jour 31. »',
+  figure: 'Une figure de proue à demi enfouie dans le sable. Une femme aux yeux verts, peints avec soin. Le nom du navire a été gratté.',
+  clam: 'Au fond du trou bleu, un bénitier géant s’entrouvre. Dedans, une perle d’un vert profond, qui semble luire toute seule.',
+  ring: 'Douze pierres posées en cercle parfait sur le sable. Ni le courant ni le corail ne font ça.',
+  bell: 'Une cloche de navire, mangée par le corail. On devine encore quelques lettres : É M E R A U…',
+  anchor: 'Une ancre coincée dans la passe. La même que celle du dériveur, au détail près : même rouille, même nœud sur l’organeau.',
+};
+// rayon de découverte (m, en 3D depuis le corps) et façon d'y être : à terre, dans l'eau, ou les deux
+const SECRET_R = { cairn: [3.2, 'land'], glyph: [3, 'land'], bottle: [2.6, 'any'], figure: [4, 'any'], clam: [5, 'dive'], ring: [6.5, 'water'], bell: [6, 'dive'], anchor: [6, 'dive'] };
+
+function buildSecrets() {
+  SECRETS.built = true;
+  const S = secretSpots(), g = new THREE.Group(), parts = [], add = (geo, c, x, y, z) => { geo.translate(x, y, z); parts.push(colorize(geo.index ? geo.toNonIndexed() : geo, col(c))); };
+  const stone = (s, sy = 0.7) => { const st = new THREE.DodecahedronGeometry(s, 0); st.scale(1, sy, 1); st.rotateY(R(0, TAU)); return st; };
+  // ── cairn + boîte en fer
+  { const c = S.cairn; let y = c.y - 0.1; for (let i = 0; i < 7; i++) { const s = lerp(0.42, 0.14, i / 6); add(stone(s, 0.62), T_BASALT[i % 3], c.x + R(-0.05, 0.05), y + s * 0.5, c.z + R(-0.05, 0.05)); y += s * 0.75; }
+    const b = new THREE.BoxGeometry(0.26, 0.11, 0.17); b.rotateY(0.6); add(b, '#7a5a3e', c.x + 0.55, c.y + 0.05, c.z + 0.2); addColl(c.x, c.z, 0.5); }
+  // ── pierre gravée : dalle de basalte inclinée, gravures en texture
+  { const c = S.glyph, tex = canvasTex(256, 192, (cg, w, h) => {
+      cg.fillStyle = '#5d5852'; cg.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { cg.fillStyle = `rgba(${Math.random() < 0.5 ? '30,28,26' : '120,140,90'},${R(0.05, 0.25)})`; cg.fillRect(R(0, w), R(0, h), R(1, 6), R(1, 4)); }
+      cg.strokeStyle = 'rgba(190,180,160,.55)'; cg.lineWidth = 3.5; cg.lineCap = 'round';
+      const ell = (x, y, rx, ry) => { cg.beginPath(); cg.ellipse(x, y, rx, ry, 0, 0, TAU); cg.stroke(); };
+      ell(58, 70, 26, 20); ell(58, 42, 8, 7); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { cg.beginPath(); cg.moveTo(58 + a * 20, 70 + b * 12); cg.lineTo(58 + a * 34, 70 + b * 22); cg.stroke(); }   // tortue
+      cg.beginPath(); for (let k = 0; k < 90; k++) { const a = k * 0.2, r = k * 0.38; cg.lineTo(150 + Math.cos(a) * r, 62 + Math.sin(a) * r); } cg.stroke();   // spirale
+      cg.beginPath(); cg.moveTo(30, 150); cg.bezierCurveTo(70, 128, 120, 132, 150, 148); cg.lineTo(168, 132); cg.moveTo(150, 148); cg.lineTo(170, 160); cg.moveTo(30, 150); cg.quadraticCurveTo(80, 170, 150, 148); cg.stroke();   // baleine
+      cg.beginPath(); cg.moveTo(196, 170); cg.lineTo(238, 170); cg.lineTo(230, 178); cg.lineTo(203, 178); cg.closePath(); cg.moveTo(216, 170); cg.lineTo(216, 128); cg.lineTo(234, 164); cg.lineTo(216, 164); cg.stroke();   // petit voilier
+    });
+    const sm = lam({ color: 0x5d5852 }), slab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 0.42), [sm, sm, sm, sm, lam({ map: tex }), sm]);
+    const [u0] = tLoc(c.x, c.z), [vx, vz] = tW(u0, tValleyW(u0)); slab.position.set(c.x, c.y + 0.4, c.z); slab.rotation.set(-0.35, Math.atan2(vx - c.x, vz - c.z), 0.08); slab.castShadow = slab.receiveShadow = true; g.add(slab); addColl(c.x, c.z, 0.8); }
+  // ── bouteille à la mer
+  { const c = S.bottle, bm = new THREE.MeshStandardMaterial({ color: 0x3f7a4a, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.75 });
+    const pr = [[0, 0], [0.07, 0], [0.075, 0.02], [0.075, 0.2], [0.05, 0.25], [0.025, 0.28], [0.025, 0.34], [0, 0.34]].map(([r, y]) => new THREE.Vector2(r, y));
+    const b = new THREE.Mesh(new THREE.LatheGeometry(pr, 12), bm); b.position.set(c.x, c.y + 0.05, c.z); b.rotation.set(Math.PI / 2 - 0.15, 0, R(0, TAU)); g.add(b);
+    const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.024, 0.05, 8), lam({ color: 0xa8743c })); cork.position.y = 0.355; b.add(cork);
+    const pap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 8), lam({ color: 0xe8dcc0 })); pap.position.y = 0.11; b.add(pap); }
+  // ── figure de proue
+  { const c = S.figure, fg = new THREE.Group(), wood = lam({ color: 0x7a5636 }, { vary: 0.15 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 1.9, 9), wood); body.position.y = 0.95; fg.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 9), lam({ color: 0xd8c0a0 }, { vary: 0.1 })); head.position.set(0, 2.02, 0.05); fg.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8, 0, TAU, 0, Math.PI * 0.6), wood); hair.position.copy(head.position).add(V(0, 0.03, -0.03)); hair.rotation.x = -0.4; fg.add(hair);
+    const eyeM = lam({ color: 0x1aa070, emissive: 0x0a6040, emissiveIntensity: 0.25 }, { caus: false });
+    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), eyeM); e.position.set(s * 0.075, 2.05, 0.23); fg.add(e); }
+    const arm = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.06, 6, 12, Math.PI), wood); arm.position.set(0, 1.55, 0.12); arm.rotation.set(0, 0, Math.PI); fg.add(arm);
+    const scroll = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.07, 6, 14, Math.PI * 1.5), lam({ color: 0x8a6a30 })); scroll.position.set(0, 0.2, 0.3); scroll.rotation.y = Math.PI / 2; fg.add(scroll);
+    fg.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    fg.position.set(c.x, c.y - 0.55, c.z); fg.rotation.set(1.05, c.a + Math.PI + 0.5, 0.25); g.add(fg); addColl(c.x, c.z, 0.7); }
+  // ── bénitier géant et sa perle
+  { const c = S.clam, cg = new THREE.Group(), shellC = '#8e8676', mantleC = '#2a6a8a';
+    const shell = (up) => { const s = new THREE.SphereGeometry(0.75, 20, 8, 0, TAU, 0, Math.PI / 2); const p = s.attributes.position;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z); p.setY(i, p.getY(i) * 0.5 + Math.sin(a * 6) * 0.06 * r); p.setZ(i, z * 0.62); } s.computeVertexNormals();
+      if (!up) s.rotateX(Math.PI); return colorize(s.toNonIndexed(), col(shellC)); };
+    const bot = new THREE.Mesh(shell(false), lam({ vertexColors: true }, { vary: 0.2 })); cg.add(bot);
+    const mant = new THREE.Mesh(new THREE.CircleGeometry(0.68, 24), lam({ color: 0x3a8ab0, side: THREE.DoubleSide })); mant.rotation.x = -Math.PI / 2; mant.scale.y = 0.6; mant.position.y = -0.02; cg.add(mant);
+    const hinge = new THREE.Group(); hinge.position.set(0, 0, -0.46); cg.add(hinge);
+    const top = new THREE.Mesh(shell(true), bot.material); top.position.set(0, 0, 0.46); hinge.add(top);
+    const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshStandardMaterial({ color: 0x9fe8c0, emissive: 0x2ad890, emissiveIntensity: 0.6, roughness: 0.15 })); pearl.position.set(0, 0.07, 0.05); cg.add(pearl);
+    void mantleC; cg.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    cg.position.set(c.x, c.y + 0.28, c.z); cg.rotation.y = R(0, TAU); g.add(cg); SECRETS.clam = hinge; SECRETS.pearl = pearl; addSph(c.x, c.y + 0.2, c.z, 0.8); }
+  // ── cercle de douze pierres
+  { const c = S.ring; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = c.x + Math.cos(a) * 3.6, z = c.z + Math.sin(a) * 3.6, h = procH(x, z), s = 0.42;
+      const st = new THREE.CylinderGeometry(s * 0.7, s, 0.9, 6); st.rotateY(R(0, 1)); add(st, T_BASALT[i % 3], x, h + 0.35, z); } }
+  // ── cloche couverte de corail, couchée sur le tombant
+  { const c = S.bell, pr = [[0, 0.62], [0.08, 0.62], [0.12, 0.58], [0.16, 0.45], [0.2, 0.25], [0.28, 0.06], [0.32, 0], [0.3, -0.02], [0, -0.02]].map(([r, y]) => new THREE.Vector2(r, y));
+    const bell = new THREE.Mesh(new THREE.LatheGeometry(pr, 16), lam({ color: 0x5a7a5a }, { vary: 0.35 })); bell.position.set(c.x, c.y + 0.28, c.z); bell.rotation.set(Math.PI / 2 - 0.3, 0, R(0, TAU)); bell.castShadow = true; g.add(bell);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 6, 10), bell.material); ring.position.y = 0.66; bell.add(ring);
+    for (let i = 0; i < 10; i++) { const s = new THREE.SphereGeometry(R(0.03, 0.07), 6, 4); const a = R(0, TAU), y = R(0.05, 0.5); s.translate(Math.cos(a) * 0.2, y, Math.sin(a) * 0.2); const m = new THREE.Mesh(s, lam({ color: ['#e0604a', '#e8a040', '#c050a0', '#f0e0b0'][i % 4] })); bell.add(m); } }
+  // ── l'ancre du dériveur, coincée dans la passe
+  { const c = S.anchor, an = makeAnchor(); an.position.set(c.x, c.y + 0.15, c.z); an.rotation.set(Math.PI / 2 - 0.2, R(0, TAU), 0.3); g.add(an); }
+  if (parts.length) { const m = new THREE.Mesh(mergeNI(parts.map(p => { if (p.attributes.uv) p.deleteAttribute('uv'); return p; })), lam({ vertexColors: true }, { vary: 0.2 })); m.castShadow = m.receiveShadow = true; g.add(m); }
+  scene.add(g);
+  SECRETS.list = Object.keys(SECRET_TXT).map(id => ({ id, ...S[id] }));
+}
+const _sp = V();
+function updateSecrets(dt, t) {
+  if (!TROPA.near) return;
+  if (!SECRETS.built) buildSecrets();
+  const dive = P.mode === 'dive' || P.mode === 'black', body = dive ? _sp.copy(diver.root.position) : _sp.set(P.x, P.y, P.z), wet = P.mode !== 'walk';
+  // le bénitier s'entrouvre quand on approche, la perle respire
+  if (SECRETS.clam) { const c = SECRETS.list.find(s => s.id === 'clam'), d = Math.hypot(body.x - c.x, body.y - c.y, body.z - c.z), want = dive && d < 8 ? 0.55 : 0.1;
+    SECRETS.clam.rotation.x += (-want - SECRETS.clam.rotation.x) * Math.min(1, dt * 1.2); SECRETS.pearl.material.emissiveIntensity = 0.45 + 0.3 * Math.sin(t * 1.3); }
+  for (const s of SECRETS.list) {
+    if (SECRETS.found.has(s.id)) continue;
+    const [r, how] = SECRET_R[s.id];
+    if (how === 'land' && wet || how === 'dive' && !dive || how === 'water' && !wet) continue;
+    if (Math.hypot(body.x - s.x, body.y - s.y, body.z - s.z) > r) continue;
+    SECRETS.found.add(s.id); try { localStorage.setItem('escale.secrets', JSON.stringify([...SECRETS.found])); } catch (e) {}
+    const n = SECRETS.found.size;
+    toast(SECRET_TXT[s.id] + `  ✦ ${n}/${SECRET_N}`, 9); audio.secret();
+    if (n === SECRET_N) setTimeout(() => toast('L’île Émeraude a livré tous ses secrets… vraiment tous ?', 6), 9500);
+    break;
+  }
+}
+
 // ──── 07-faune.js
 // ════════════════════════════════════════════════════════════════════
-//  Faune : bancs de poissons (saupes, castagnoles, sars, barracudas, girelles, corbs), mérous et serrans solitaires, gabians.
+//  Faune : bancs de poissons (saupes, castagnoles, sars, barracudas, girelles, corbs, sardines, bogues, loups),
+//  mérous et serrans solitaires, gabians. Autour de l'île Émeraude : fusiliers, chirurgiens, carangues,
+//  poissons-papillons et perroquets.
 //  Le serran écriture est curieux : il vient voir le plongeur au lieu de s'écarter.
 //  Chaque banc suit un centre qui se promène autour de son coin ; chaque poisson rejoint sa place dans le banc
 //  avec de l'inertie et s'écarte du plongeur qui approche.
 // ════════════════════════════════════════════════════════════════════
 // poisson orienté vers +z ; couleur selon (y, z) normalisés
-function fishGeo(len, h, w, paint) {
-  const g = new THREE.SphereGeometry(0.5, 12, 8).toNonIndexed(); g.deleteAttribute('uv');
+function fishGeo(len, h, w, paint, lo) {
+  const g = new THREE.SphereGeometry(0.5, lo ? 7 : 12, lo ? 5 : 8).toNonIndexed(); g.deleteAttribute('uv');
   g.scale(w, h, len); g.translate(0, 0, 0.05 * len);
   const tail = new THREE.ConeGeometry(0.32 * h, 0.3 * len, 4).toNonIndexed(); tail.deleteAttribute('uv');
   tail.scale(0.2, 1, 1).rotateX(Math.PI / 2).translate(0, 0, -0.55 * len);
@@ -4324,6 +6405,22 @@ const SPECIES = {
   corb: { geo: () => fishGeo(0.36, 0.16, 0.06, (c, y, z) => { c.set('#c4a060').lerp(C('#5a4428'), smooth(-0.1, 0.45, y)); if (y < -0.3) c.lerp(C('#2a2018'), 0.8); if (y < -0.44) c.set('#e8e2d4'); if (z < -0.5) { c.set('#2c241c'); if (z < -0.68) c.set('#e8e2d4'); } }), n: 6, speed: 0.15, depth: [-25, -4], bottom: true },
   // serran écriture : beige à bandes brunes, « écriture » bleue sur la tête, tache bleue au ventre ; seul, curieux
   serran: { geo: () => fishGeo(0.22, 0.075, 0.035, (c, y, z, x) => { c.set('#d2b07c'); if (Math.sin(z * 30) > 0.45 && z < 0.3) c.lerp(C('#6a4628'), 0.7); if (z > 0.22 && Math.sin(z * 90 + y * 60) * Math.sin(y * 70 - z * 30) > 0.25) c.set('#3a68c8'); if (y < -0.15 && Math.abs(z) < 0.12) c.lerp(C('#3050c0'), 0.7); if (y < -0.4) c.set('#f0e4cc'); }), n: 1, speed: 0.35, depth: [-15, -2], bottom: true, curious: true },
+  // sardines : grands bancs serrés en pleine eau, dos bleu, flancs argentés (géométrie légère : ils sont des centaines)
+  sardine: { geo: () => fishGeo(0.15, 0.04, 0.022, (c, y) => { c.set('#dfe7ea').lerp(C('#2f5f86'), smooth(0.05, 0.35, y)); if (y < -0.25) c.set('#f4f7f8'); }, true), n: 150, speed: 1.1, depth: [-18, -3], rad: 4.5 },
+  // bogues : fuselées, argent jaunâtre à fines lignes dorées
+  bogue: { geo: () => fishGeo(0.22, 0.06, 0.03, (c, y, z) => { c.set('#c8c6a8').lerp(C('#7a8460'), smooth(0.1, 0.45, y)); if (Math.abs(Math.sin(y * 40)) > 0.85 && Math.abs(y) < 0.35) c.lerp(C('#d8b84a'), 0.6); }, true), n: 45, speed: 0.8, depth: [-14, -3] },
+  // loups (bars) : gris argenté, dos sombre, petits groupes qui patrouillent
+  loup: { geo: () => fishGeo(0.6, 0.15, 0.07, (c, y) => { c.set('#cfd4d6').lerp(C('#4f5a62'), smooth(0, 0.42, y)); }), n: 5, speed: 0.7, depth: [-15, -2] },
+  // ── Émeraude ── fusiliers : bleus à dos et queue jaunes, en nuées au-dessus du récif
+  fusilier: { geo: () => fishGeo(0.2, 0.06, 0.03, (c, y, z) => { c.set('#3f7fd8').lerp(C('#a9c8f0'), smooth(-0.05, -0.4, y)); if (y > 0.18 && z < 0.2) c.set('#f2c838'); if (z < -0.45) c.set('#f2c838'); }, true), n: 110, speed: 1.0, depth: [-20, -3], rad: 4 },
+  // chirurgiens : hauts, bleu profond, queue jaune
+  chirurgien: { geo: () => fishGeo(0.22, 0.13, 0.03, (c, y, z) => { c.set('#1f3fa8').lerp(C('#14246a'), smooth(0, 0.45, y)); if (z < -0.42) c.set('#f6d23a'); if (z > 0.3 && Math.abs(y) < 0.1) c.lerp(C('#0c1440'), 0.5); }), n: 26, speed: 0.6, depth: [-10, -1.5], bottom: true },
+  // carangues : argent bleuté, grandes, en banc tournant au tombant
+  carangue: { geo: () => fishGeo(0.7, 0.26, 0.07, (c, y) => { c.set('#d4dde2').lerp(C('#4a6a86'), smooth(0.05, 0.4, y)); if (y < -0.3) c.set('#eef2f2'); }), n: 24, speed: 0.9, depth: [-30, -8], rad: 3.2 },
+  // poissons-papillons : jaunes, bande noire sur l'œil, par deux ou trois près du fond
+  papillon: { geo: () => fishGeo(0.13, 0.11, 0.02, (c, y, z) => { c.set('#f6d438'); if (z > 0.18 && z < 0.3) c.set('#1c1c22'); if (z < -0.3 && y > 0) c.set('#f2f0e6'); }), n: 3, speed: 0.4, depth: [-8, -1.5], bottom: true },
+  // perroquets : turquoise et rose, broutent le corail
+  perroquet: { geo: () => fishGeo(0.45, 0.17, 0.08, (c, y, z, x) => { c.set('#2fb3a4').lerp(C('#1f7f8a'), smooth(0, 0.45, y)); if (Math.sin(z * 26 + y * 12) > 0.6) c.lerp(C('#e88aa8'), 0.55); if (z > 0.35) c.lerp(C('#e88aa8'), 0.4); }), n: 4, speed: 0.35, depth: [-10, -2], bottom: true },
   merou: { geo: () => fishGeo(0.9, 0.36, 0.22, (c, y, z, x) => { c.set('#6a4c3a').lerp(C('#3a2c26'), smooth(0, 0.45, y)); if (Math.sin(z * 30) * Math.sin(y * 25 + x * 10) > 0.5) c.lerp(C('#c9b48e'), 0.5); }), n: 1, speed: 0.25, depth: [-26, -8], bottom: true },
 };
 const fishMat = lam({ vertexColors: true }, { fish: 1 });
@@ -4344,7 +6441,7 @@ function buildFauna() {
     if (!home || waterH(home.x, home.z) - terrainH(home.x, home.z) < 1.2) return null;   // jamais de banc posé sur la terre
     const S = SPECIES[sp], n = opts.n || S.n;
     const list = []; for (let i = 0; i < n; i++) list.push({ ox: R(-1, 1), oy: R(-0.5, 0.5), oz: R(-1, 1) });
-    const sch = { sp, S, home, n, fish: [], rad: opts.rad || (sp === 'barracuda' ? 3 : sp === 'castagnole' ? 4 : 2.2) * Math.cbrt(n / 20 + 0.4), ph: R(0, TAU), roam: opts.roam || R(8, 18), c: V(home.x, 0, home.z), y: 0 };
+    const sch = { sp, S, home, n, fish: [], rad: opts.rad || S.rad || (sp === 'barracuda' ? 3 : sp === 'castagnole' ? 4 : 2.2) * Math.cbrt(n / 20 + 0.4), ph: R(0, TAU), roam: opts.roam || R(8, 18), c: V(home.x, 0, home.z), y: 0 };
     for (const o of list) sch.fish.push({ o, p: V(home.x + o.ox * 3, (home.h ?? -6) + 2, home.z + o.oz * 3), v: V(), s: R(0.85, 1.15) });
     SCHOOLS.push(sch); return sch;
   };
@@ -4356,16 +6453,42 @@ function buildFauna() {
   for (let i = 0; i < 8; i++) { const h = findHome(-9, -3, false); if (h) make('saupe', h); }
   for (let i = 0; i < 9; i++) { const h = findHome(-20, -5, true); if (h) make('castagnole', h); }
   for (let i = 0; i < 12; i++) { const h = findHome(-14, -3, true); if (h) make('sar', h); }
-  for (let i = 0; i < 10; i++) { const h = findHome(-10, -2, true); if (h) make('girelle', h, { roam: 6 }); }
+  for (let i = 0; i < 22; i++) { const h = findHome(-10, -2, true); if (h) make('girelle', h, { roam: 6 }); }
   // barracudas au large du phare, mérous à l'arche, à l'épave et sur quelques roches
   const ph = ISLETS[0]; make('barracuda', { x: ph.x - 40, z: ph.z + 30, h: terrainH(ph.x - 40, ph.z + 30) }, { roam: 22 });
   make('merou', { x: SITE.arch.x, z: SITE.arch.z, h: SITE.arch.y }, { roam: 4, rad: 1 });
   make('merou', { x: SITE.wreck.x + 3, z: SITE.wreck.z, h: SITE.wreck.y }, { roam: 4, rad: 1 });
-  for (let i = 0; i < 4; i++) { const h = findHome(-24, -10, true); if (h) make('merou', h, { roam: 5, rad: 1 }); }
+  for (let i = 0; i < 12; i++) { const h = findHome(-26, -8, true); if (h) make('merou', h, { roam: 5, rad: 1 }); }
+  make('merou', { x: CITY.x - 6, z: CITY.z + 4, h: CITY.floor }, { roam: 6, rad: 1 });
   // corbs sous l'arche et contre quelques roches, serrans un peu partout sur les roches
   make('corb', { x: SITE.arch.x, z: SITE.arch.z, h: SITE.arch.y }, { roam: 1.5, rad: 0.9, n: 8 });
-  for (let i = 0; i < 6; i++) { const h = findHome(-22, -5, true); if (h) make('corb', h, { roam: 1.5, rad: 0.8, n: 4 + RI(0, 4) }); }
-  for (let i = 0; i < 16; i++) { const h = findHome(-14, -2, true); if (h) make('serran', h, { roam: 3, rad: 0.5 }); }
+  for (let i = 0; i < 16; i++) { const h = findHome(-22, -5, true); if (h) make('corb', h, { roam: 1.5, rad: 0.8, n: 4 + RI(0, 4) }); }
+  for (let i = 0; i < 40; i++) { const h = findHome(-16, -2, true); if (h) make('serran', h, { roam: 3, rad: 0.5 }); }
+  // en pleine eau : grands bancs de sardines, bogues, loups, plus de barracudas au large
+  for (let i = 0; i < 10; i++) { const h = findHome(-30, -6, false); if (h) make('sardine', h, { roam: R(14, 26), n: RI(90, 180) }); }
+  for (let i = 0; i < 8; i++) { const h = findHome(-16, -4, false); if (h) make('bogue', h, { roam: R(10, 18) }); }
+  for (let i = 0; i < 7; i++) { const h = findHome(-18, -3, true); if (h) make('loup', h, { roam: R(10, 20), n: RI(3, 7) }); }
+  for (let i = 0; i < 3; i++) { const h = findHome(-34, -16, false); if (h) make('barracuda', h, { roam: 20, n: RI(14, 26) }); }
+  { const h = SITE.wreck; make('castagnole', { x: h.x - 4, z: h.z + 3, h: h.y }, { roam: 4, n: 70 }); make('sar', { x: h.x + 5, z: h.z - 2, h: h.y }, { roam: 5 }); }
+  make('saupe', { x: SITE.arch.x + 6, z: SITE.arch.z - 5, h: SITE.arch.y }, { roam: 8 });
+  make('sardine', { x: CITY.x, z: CITY.z - 20, h: CITY.floor }, { roam: 22, n: 160 });
+  make('castagnole', { x: CITY.x + 8, z: CITY.z + 10, h: CITY.floor }, { roam: 6, n: 70 });
+  // île Émeraude : le lagon, le récif et le tombant
+  const findTrop = (dmin, dmax) => {
+    for (let k = 0; k < 300; k++) {
+      const a = R(0, TAU), r = R(0.6, 1.2) * TROP.Aw * TROP.Rr, x = TROP.x + Math.cos(a) * r, z = TROP.z + Math.sin(a) * r, h = terrainH(x, z);
+      if (h > dmax - 1 || h < dmin - 8) continue;
+      return { x, z, h };
+    }
+    return null;
+  };
+  for (let i = 0; i < 12; i++) { const h = findTrop(-22, -3); if (h) make('fusilier', h, { roam: R(10, 20), n: RI(70, 140) }); }
+  for (let i = 0; i < 10; i++) { const h = findTrop(-10, -1.5); if (h) make('chirurgien', h, { roam: R(5, 10) }); }
+  for (let i = 0; i < 5; i++) { const h = findTrop(-34, -10); if (h) make('carangue', h, { roam: 18 }); }
+  for (let i = 0; i < 18; i++) { const h = findTrop(-9, -1.5); if (h) make('papillon', h, { roam: 3, rad: 0.5, n: RI(2, 3) }); }
+  for (let i = 0; i < 8; i++) { const h = findTrop(-11, -2); if (h) make('perroquet', h, { roam: 6, rad: 1.2, n: RI(2, 5) }); }
+  for (let i = 0; i < 4; i++) { const h = findTrop(-28, -8); if (h) make('barracuda', h, { roam: 20, n: RI(12, 20) }); }
+  { const p = TROP_PLACES.passe; make('carangue', { x: p.x, z: p.z, h: terrainH(p.x, p.z) }, { roam: 12, n: 30 }); make('fusilier', { x: p.x + 15, z: p.z - 10, h: terrainH(p.x + 15, p.z - 10) }, { roam: 16, n: 150 }); }
   // un maillage instancié par espèce
   for (const sp in SPECIES) {
     const all = SCHOOLS.filter(s => s.sp === sp); const count = all.reduce((a, s) => a + s.n, 0); if (!count) continue;
@@ -4379,7 +6502,7 @@ const _fq = new THREE.Quaternion(), _fe = new THREE.Euler(), _fv = V(), _fs = V(
 function updateFauna(dt, t, diver) {
   for (const s of SCHOOLS) {
     const S = s.S, near = Math.hypot(s.home.x - camera.position.x, s.home.z - camera.position.z) < 140;
-    if (!near && !s.init) continue;
+    if (!near && s.init) continue;
     s.init = true;
     // le centre du banc se promène (courbe de Lissajous lente) au-dessus du fond
     const a = t * S.speed * 0.06 + s.ph;
@@ -4758,9 +6881,9 @@ let CIC_LOUD = 0;   // chant des cigales proches (lu par le son)
 // ── où vivent-ils
 const crRock = (x, z) => inStart(x, z) ? maskAt(ROCK, x, z) : procSample(x, z, {}).rock;
 const CR_SP = {
-  crab:      { groups: 5, n: [2, 4], kind: 'crab', flee: 2.2, make: i => crabModel(),
+  crab:      { groups: 5, n: [2, 4], kind: 'crab', flee: 3, run: 2.6, make: i => crabModel(),
                ok: (x, z) => { const h = terrainH(x, z); return h > -0.3 && h < 0.9 && (crRock(x, z) > 0.25 || normalAt(x, z, 0.6).y < 0.9) && !collides(x, z, 0.1); } },
-  crabSea:   { groups: 4, n: [1, 3], kind: 'crab', flee: 1.6, sea: 1, make: i => crabModel('#7a4630', '#c0744a', '#d08058'),
+  crabSea:   { groups: 4, n: [1, 3], kind: 'crab', flee: 2.4, run: 2, sea: 1, make: i => crabModel('#7a4630', '#c0744a', '#d08058'),
                ok: (x, z) => { const h = terrainH(x, z); return h < -1.5 && h > -24 && crRock(x, z) > 0.4; } },
   butterfly: { groups: 4, n: [1, 3], kind: 'flutter', day: 1, make: () => butterflyModel(rnd() * BUTTERFLIES.length | 0),
                ok: (x, z) => { const h = terrainH(x, z); return h > 1.2 && normalAt(x, z, 1).y > 0.8 && crRock(x, z) < 0.5; } },
@@ -4768,7 +6891,7 @@ const CR_SP = {
                ok: (x, z) => { const h = terrainH(x, z); return h > 1 && (crRock(x, z) > 0.2 || normalAt(x, z, 0.8).y < 0.93) && normalAt(x, z, 0.5).y > 0.6 && !collides(x, z, 0.1); } },
   cicada:    { groups: 7, n: [1, 3], kind: 'cling', day: 1, make: () => cicadaModel(), ok: () => false },
   dragonfly: { groups: 3, n: [1, 3], kind: 'dart', day: 1, flee: 2, make: i => dragonflyModel(['#d8402a', '#3a7ad8', '#d8402a'][i % 3]),
-               ok: (x, z) => { if (lakeAt(x, z, 1.5)) return true; const h = terrainH(x, z); return h > 0.4 && h < 3 && normalAt(x, z, 1).y > 0.9; } },
+               ok: (x, z) => { if (openLakeAt(x, z, 1.5)) return true; const h = terrainH(x, z); return h > 0.4 && h < 3 && normalAt(x, z, 1).y > 0.9; } },
 };
 const CRITS = [], CR_STUDIO = [];
 function buildCritters() {
@@ -4797,7 +6920,7 @@ function critterHome(G, px, pz) {
       G.gr = (x, z) => rockTopAt(T.geo, T.o, x, z) ?? T.y;
       G.ok = (x, z) => { const y = rockTopAt(T.geo, T.o, x, z); return y != null && y > T.y - T.o.s * 0.3 && Math.hypot(x - T.x, z - T.z) < T.r; };
       const n = RI(1, Math.min(G.sp.n[1], T.o.s > 1.8 ? 3 : 2));
-      G.list.forEach((a, i) => { a.use = i < n; a.m.g.visible = false; if (!a.use) return; a.x = T.x + R(-0.2, 0.2) * T.r; a.z = T.z + R(-0.2, 0.2) * T.r; a.y = G.gr(a.x, a.z); a.t = R(0, 2); a.go = 0; });
+      G.list.forEach((a, i) => { a.use = i < n; a.m.g.visible = false; if (!a.use) return; a.x = T.x + R(-0.2, 0.2) * T.r; a.z = T.z + R(-0.2, 0.2) * T.r; a.y = G.gr(a.x, a.z); a.t = R(0, 2); a.go = 0; a.flee = 0; a.hide = 0; a.vd = undefined; a.m.g.scale.setScalar(1); });
       return true;
     }
   }
@@ -4810,17 +6933,17 @@ function critterHome(G, px, pz) {
     G.list.forEach((a, i) => {
       a.use = i < n; a.m.g.visible = false; if (!a.use) return;
       for (let k = 0; k < 6; k++) { const ax = x + R(-1.2, 1.2), az = z + R(-1.2, 1.2); if (k === 5 || G.sp.ok(ax, az)) { a.x = ax; a.z = az; break; } }
-      a.y = terrainH(a.x, a.z); a.t = R(0, 2); a.tx = undefined; a.run = 0; a.bob = 0; a.go = 0;
+      a.y = terrainH(a.x, a.z); a.t = R(0, 2); a.tx = undefined; a.run = 0; a.bob = 0; a.go = 0; a.flee = 0; a.hide = 0; a.vd = undefined; a.m.g.scale.setScalar(1);
     });
     return true;
   }
   return false;
 }
 // pas en avant (dir : 0 → −z) si le sol convient et qu'on reste près de chez soi
-function crStep(G, a, dt, v) {
+function crStep(G, a, dt, v, rad = 6, turn = true) {
   const nx = a.x - Math.sin(a.dir) * v * dt, nz = a.z - Math.cos(a.dir) * v * dt;
-  if (Math.hypot(nx - G.hx, nz - G.hz) < 6 && G.ok(nx, nz)) { a.x = nx; a.z = nz; return true; }
-  a.dir += Math.PI * R(0.5, 1); return false;
+  if (Math.hypot(nx - G.hx, nz - G.hz) < rad && G.ok(nx, nz)) { a.x = nx; a.z = nz; return true; }
+  if (turn) a.dir += Math.PI * R(0.5, 1); return false;
 }
 function updateCritters(dt, t) {
   dt = Math.min(dt, 0.05); CIC_LOUD = 0;
@@ -4842,9 +6965,22 @@ function updateCritters(dt, t) {
       a.t -= dt;
       const kind = sp.kind;
       if (kind === 'crab') {   // crabe : de côté, par à-coups ; pinces qui grattent les algues
-        if (fleeing) { a.dir = Math.atan2(dx, dz) - Math.PI / 2; a.t = 0.6; a.go = 1; }
+        // fuite : cap choisi une fois (de côté, à l'opposé du joueur), course rapide ; bloqué → il se glisse dans une fente
+        if (a.hide > 0) {
+          a.hide += dt * 3; m.g.scale.setScalar(Math.max(0.01, 1 - a.hide)); a.y = G.gr(a.x, a.z) - a.hide * 0.06;
+          m.g.position.set(a.x, a.y, a.z);
+          if (a.hide >= 1) { a.use = false; a.hide = 0; m.g.visible = false; m.g.scale.setScalar(1); }
+          continue;
+        }
+        if (fleeing && !(a.flee > 0)) { a.fd = Math.atan2(dx, dz) - Math.PI / 2 + R(-0.35, 0.35); a.flee = 1; a.blk = 0; a.alt = 0; a.go = 1; }
+        if (a.flee > 0) { a.flee -= dt; if (fleeing) a.flee = Math.max(a.flee, 0.4); a.go = 1; a.t = R(0.8, 2); }
         else if (a.t <= 0) { a.t = R(0.6, 3); a.go = rnd() < 0.5 ? (rnd() < 0.5 ? 1 : -1) : 0; if (!a.go && rnd() < 0.3) a.dir += R(-1, 1); }
-        if (a.go) { const d0 = a.dir; a.dir = d0 + Math.PI / 2 * a.go; const ok = crStep(G, a, dt, fleeing ? 1.4 : 0.35); a.dir = ok ? d0 : a.dir - Math.PI / 2 * a.go; a.walkT += dt * 20; }
+        if (a.go && a.flee > 0) {
+          a.dir = a.fd + Math.PI / 2;
+          if (crStep(G, a, dt, sp.run, 10, false)) a.blk = Math.max(0, a.blk - dt);
+          else { a.blk += dt; if (!a.alt) { a.alt = 1; a.fd += (a.slot % 2 ? 1 : -1) * 0.7; } else if (a.blk > 0.25) a.hide = 0.01; }   // un détour, sinon il se cache
+          a.dir = a.fd; a.walkT += dt * 40;
+        } else if (a.go) { const d0 = a.dir; a.dir = d0 + Math.PI / 2 * a.go; const ok = crStep(G, a, dt, 0.35); a.dir = ok ? d0 : a.dir - Math.PI / 2 * a.go; a.walkT += dt * 20; }
         m.legs.forEach(l => { const ph = a.walkT + l.userData.par * Math.PI, on = a.go ? 1 : 0; l.rotation.y = Math.sin(ph) * 0.3 * on; l.rotation.z = l.userData.side * Math.max(0, Math.cos(ph)) * 0.25 * on; });
         const feed = a.go ? 0 : Math.max(0, Math.sin(t * 1.3 + a.ph));
         m.claws.forEach((c, i) => { c.rotation.x = -Math.max(0, Math.sin(t * 5 + a.ph + i * 1.6)) * 0.5 * feed; c.rotation.y = (i ? -1 : 1) * 0.15 * feed; });
@@ -4872,7 +7008,7 @@ function updateCritters(dt, t) {
         const vx = a.tx - a.x, vz = a.tz - a.z, v = Math.hypot(vx, vz);
         a.x += vx * Math.min(1, dt * 5); a.z += vz * Math.min(1, dt * 5); a.cy += (a.ty - a.cy) * Math.min(1, dt * 4);
         if (v > 0.05) a.dir = Math.atan2(-vx, -vz);
-        const L = lakeAt(a.x, a.z, 1); a.y = Math.max(terrainH(a.x, a.z), L ? L.L : 0) + a.cy + Math.sin(t * 3 + a.ph) * 0.02;
+        const L = openLakeAt(a.x, a.z, 1); a.y = Math.max(terrainH(a.x, a.z), L ? L.L : 0) + a.cy + Math.sin(t * 3 + a.ph) * 0.02;
         m.wings.forEach((w, i) => { w.rotation.z = Math.sin(t * 70 + i * 1.7) * 0.35 * (i ? -1 : 1); });
         m.body.rotation.x = -clamp(v * 0.5) * 0.4;
       } else if (kind === 'cling') {   // cigale : chante par phrases (abdomen qui vibre), se tait si on approche trop, s'envole
@@ -4905,7 +7041,8 @@ function updateCritters(dt, t) {
       if (kind === 'crab' || kind === 'lizard') {   // suit la pente : tangage selon le cap, roulis de côté
         const H = G.gr, fx = -Math.sin(a.dir) * 0.08, fz = -Math.cos(a.dir) * 0.08, pitch = clamp(Math.atan((H(a.x + fx, a.z + fz) - H(a.x - fx, a.z - fz)) / 0.16), -0.6, 0.6), roll = clamp(Math.atan((H(a.x - fz, a.z + fx) - H(a.x + fz, a.z - fx)) / 0.16), -0.6, 0.6);
         a.pt = lerp(a.pt ?? pitch, pitch, Math.min(1, dt * 8)); a.rl = lerp(a.rl ?? roll, roll, Math.min(1, dt * 8));
-        m.g.rotation.set(a.pt, a.dir, a.rl, 'YXZ');
+        a.vd = a.vd === undefined ? a.dir : a.vd + angDiff(a.dir, a.vd) * Math.min(1, dt * 12);   // le corps pivote, sans à-coup
+        m.g.rotation.set(a.pt, a.vd, a.rl, 'YXZ');
       } else if (kind === 'cling') m.g.rotation.set(a.fly > 0 ? 0.3 : Math.PI / 2, a.dir, 0, 'YXZ');
       else m.g.rotation.set(0, a.dir, 0, 'YXZ');
     }
@@ -5055,12 +7192,12 @@ function octoDen(x, z, yaw) {
   return { x, z, y: h, yaw, ox, oz };
 }
 function buildOctopus() {
-  const dens = [], ok = (x, z) => { const h = terrainH(x, z); return waterH(x, z) - h > 2 && h > -24 && !nearSite(x, z, 3) && dens.every(d => Math.hypot(d.x - x, d.z - z) > 25); };
+  const dens = [], ok = (x, z) => { const h = terrainH(x, z); return waterH(x, z) - h > 2 && h > -24 && !nearSite(x, z, 3) && dens.every(d => Math.hypot(d.x - x, d.z - z) > 16); };
   // au pied des rochers immergés de l'île de départ
   const tops = SEA_TOPS.filter(T => T.y < -2.5 && T.y > -18 && Math.abs(T.x) < 450 && Math.abs(T.z) < 450);
   for (let i = tops.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [tops[i], tops[j]] = [tops[j], tops[i]]; }
   for (const T of tops) {
-    if (dens.length >= 9) break;
+    if (dens.length >= 20) break;
     const rr = T.o.s * 0.62 + 0.85, a0 = R(0, TAU);
     for (let k = 0; k < 8; k++) {
       const a = a0 + k / 8 * TAU, ox = Math.cos(a), oz = Math.sin(a), x = T.x + ox * rr, z = T.z + oz * rr;
@@ -5366,6 +7503,29 @@ function jellyAnim(m, t, dt, lag) {
   return c;
 }
 
+// ── le trou de la murène : une faille entre deux gros blocs sous une dalle, adossée au rocher ;
+//    un boyau sombre s'enfonce derrière l'entrée, si bien que la murène sort d'un trou noir et non de la roche.
+//    Renvoie le plancher de l'entrée (la murène s'y pose).
+function murenDen(x, z, yaw, k, col) {
+  const c = Math.cos(yaw), sn = Math.sin(yaw), W = (lx, lz) => [x + lx * c + lz * sn, z - lx * sn + lz * c];
+  const g0 = Math.max(...[[0, 0], [-0.3, -0.3], [0.3, -0.3], [0, -0.7]].map(([a, b]) => { const [qx, qz] = W(a * k, b * k); return terrainH(qx, qz); }));
+  const block = (lx, ly, lz, sx, sy, sz, ry = 0, rx = 0, rz = 0) => { const [px, pz] = W(lx * k, lz * k); put(jitter(new THREE.IcosahedronGeometry(1, 1), 0.12, px * 3.1 + pz), mat4(px, g0 + ly * k, pz, rx, yaw + ry, rz, sx * k, sy * k, sz * k), tone(col, 0.1), { shadow: true, flat: true }); };
+  // joues de la faille, plantées dans le sol, et le fond
+  for (const sd of [-1, 1]) block(sd * 0.36, 0.12, -0.34, 0.2, 0.3, 0.5, sd * 0.12, 0, sd * 0.08);
+  block(0, 0.1, -0.98, 0.42, 0.34, 0.2);
+  // dalle en linteau, un peu penchée vers l'avant, puis une seconde par-dessus pour épaissir la masse
+  block(0, 0.42, -0.42, 0.56, 0.11, 0.6, R(-0.15, 0.15), 0.06);
+  block(R(-0.1, 0.1), 0.6, -0.62, 0.44, 0.16, 0.44, R(-0.4, 0.4), -0.05);
+  // le boyau : un tube ovale sombre qui part de l'entrée vers l'intérieur (on n'en voit que la gueule noire)
+  { const [px, pz] = W(0, -0.45 * k);
+    const tube = new THREE.CylinderGeometry(1, 1, 0.9, 10, 1, true).rotateX(Math.PI / 2).toNonIndexed();
+    put(tube, mat4(px, g0 + 0.16 * k, pz, 0, yaw, 0, 0.2 * k, 0.15 * k, k), C('#0b0907'), { shadow: false, flat: true });
+    const [bx, bz] = W(0, -0.88 * k);
+    put(new THREE.CircleGeometry(1, 10), mat4(bx, g0 + 0.16 * k, bz, 0, yaw, 0, 0.21 * k, 0.16 * k, 1), C('#070605'), { shadow: false, flat: true }); }
+  // quelques galets roulés devant
+  for (let i = 0; i < 3; i++) { const a = yaw + R(-1, 1), d = R(0.3, 0.55) * k, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; put(jitter(new THREE.IcosahedronGeometry(R(0.05, 0.1), 0), 0.015, px), mat4(px, terrainH(px, pz) + 0.02, pz, R(0, 3), R(0, 3), 0, 1, 0.7, 1), tone(col, 0.15), { shadow: true, flat: true }); }
+  return g0 + 0.05 * k;
+}
 // ── mise en place
 function buildBottomLife() {
   const used = OCTO.map(o => o.den);
@@ -5373,8 +7533,8 @@ function buildBottomLife() {
   for (let i = tops.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [tops[i], tops[j]] = [tops[j], tops[i]]; }
   // rascasses sur le dessus des rochers
   for (const T of tops) {
-    if (RASC.length >= 16) break;
-    if (RASC.some(r => Math.hypot(r.x - T.x, r.z - T.z) < 12)) continue;
+    if (RASC.length >= 40) break;
+    if (RASC.some(r => Math.hypot(r.x - T.x, r.z - T.z) < 6)) continue;
     const a = R(0, TAU), d = R(0, T.o.s * 0.25), x = T.x + Math.cos(a) * d, z = T.z + Math.sin(a) * d, y = rockTopAt(T.geo, T.o, x, z);
     if (y == null || waterH(x, z) - y < 2) continue;
     const red = rnd() < 0.25, m = rascasseModel(red); scene.add(m.g);
@@ -5383,14 +7543,14 @@ function buildBottomLife() {
   }
   // murènes dans une faille entre des blocs, au pied des rochers (loin des poulpes)
   for (const T of tops) {
-    if (MUREN.length >= 7) break;
+    if (MUREN.length >= 18) break;
     const rr = T.o.s * 0.62 + 0.8, a0 = R(0, TAU);
     for (let k = 0; k < 8; k++) {
       const a = a0 + k / 8 * TAU, ox = Math.cos(a), oz = Math.sin(a), x = T.x + ox * rr, z = T.z + oz * rr, h = terrainH(x, z);
-      if (waterH(x, z) - h < 2.5 || h > T.y - 0.3 || nearSite(x, z, 3) || used.some(d => Math.hypot(d.x - x, d.z - z) < 15)) continue;
-      const yaw = Math.atan2(ox, oz); stoneShelter(x, z, yaw, 1.05, '#6f6a5e');
+      if (waterH(x, z) - h < 2.5 || h > T.y - 0.3 || nearSite(x, z, 3) || used.some(d => Math.hypot(d.x - x, d.z - z) < 10)) continue;
+      const yaw = Math.atan2(ox, oz), y0 = murenDen(x, z, yaw, R(1.05, 1.3), '#6f6a5e');
       const m = mureneModel(); scene.add(m.g); m.g.scale.setScalar(R(0.9, 1.2));
-      MUREN.push({ m, x, z, y: h, yaw, out: 0, look: 0, sp: rnd() * 9, cool: 0 }); used.push({ x, z }); break;
+      MUREN.push({ m, x, z, y: y0, yaw, out: 0, look: 0, sp: rnd() * 9, cool: 0 }); used.push({ x, z }); break;
     }
   }
   // méduses
@@ -5481,6 +7641,387 @@ function updateBottomLife(dt, t, who) {
   }
 }
 
+// ──── 07e-grande-faune.js
+// ════════════════════════════════════════════════════════════════════
+//  La grande faune de l'île Émeraude (seulement quand on en approche) :
+//  • tortues vertes : elles « volent » sous l'eau à grands battements de nageoires, broutent au fond,
+//    montent respirer à la surface toutes les une à deux minutes, s'écartent si on les serre de trop près ;
+//  • raies manta : deux, à la passe (station de nettoyage), en grands cercles lents et parfois une boucle ;
+//  • dauphins : un banc qui tourne au large du récif en sautant ; quand le bateau file, ils viennent jouer
+//    à l'étrave ; si l'on plonge près d'eux, ils tournent autour de nous ;
+//  • une baleine à bosse au large : longues apnées, souffles, dos qui roule, nageoire caudale qui sort
+//    avant de sonder, et de temps en temps un saut ; on l'entend chanter sous l'eau ;
+//  • poissons-clowns dans les anémones du récif.
+//  Modèles à facettes comme les petites bêtes (crLoft…), repère : tête vers +z.
+// ════════════════════════════════════════════════════════════════════
+const BIGF = { on: false, turtles: [], mantas: [], dolphins: [], pod: null, whale: null, clowns: [], spray: null, songT: 6, clickT: 3 };
+const flatShape = (pts, rotX = -Math.PI / 2) => new THREE.ShapeGeometry(new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b)))).rotateX(rotX);
+
+// ── tortue verte (Chelonia mydas) : carapace en écailles brunes rayonnées, plastron crème, tête à écailles claires
+function turtleModel() {
+  const g = new THREE.Group(), body = crPiv(g), head = crPiv(body, 0, 0.03, 0.38);
+  const shell = crGeo('ttShell', () => {
+    const l = crLoft([
+      { z: -0.47, w: 0.05, ht: 0.03, hb: 0.02, y: 0 }, { z: -0.38, w: 0.27, ht: 0.1, hb: 0.05, y: 0 }, { z: -0.18, w: 0.4, ht: 0.17, hb: 0.07, y: 0.01 },
+      { z: 0.06, w: 0.42, ht: 0.19, hb: 0.07, y: 0.01 }, { z: 0.26, w: 0.34, ht: 0.15, hb: 0.06, y: 0.01 }, { z: 0.38, w: 0.17, ht: 0.08, hb: 0.05, y: 0.01 },
+    ], 16, '#5e4a2e', '#e2d29a');
+    return crShade(l, (x, y, z, k) => {
+      if (y < 0.02) return;
+      const sx = Math.abs(Math.sin(x * 8.5)), sz = Math.abs(Math.sin(z * 7 + (x > 0 ? 0.8 : 0)));
+      k.lerp(crC('#a07a3e'), 0.25 + 0.35 * Math.abs(Math.sin(Math.atan2(z, x) * 9 + noise(x * 12, z * 12) * 2)));
+      if (Math.hypot(x / 0.42, z / 0.47) > 0.8) k.lerp(crC('#c8a868'), 0.3);
+      if (Math.min(sx, sz) < 0.1) k.multiplyScalar(0.5);
+    });
+  });
+  crMesh(shell, CRM.solid, body, 0, 0, 0, true);
+  const hg = crGeo('ttHead', () => {
+    const l = crLoft([{ z: -0.08, w: 0.06, h: 0.05, y: 0 }, { z: 0.05, w: 0.075, ht: 0.065, hb: 0.045, y: 0.005 }, { z: 0.14, w: 0.058, ht: 0.05, hb: 0.035, y: 0.008 }, { z: 0.2, w: 0.025, ht: 0.025, hb: 0.02, y: 0.004 }], 8, '#5a4a2e', '#d8c890');
+    crShade(l, (x, y, z, k) => { if (y > 0 && noise(x * 70, z * 70) > 0.1) k.lerp(crC('#c8b080'), 0.45); });
+    return crMerge([l, crPart(crEll(0.012, 0.012, 0.012, 1), '#101010', 0.052, 0.03, 0.1), crPart(crEll(0.012, 0.012, 0.012, 1), '#101010', -0.052, 0.03, 0.1)]);
+  });
+  crMesh(hg, CRM.solid, head, 0, 0, 0.05, false);
+  const fin = (key, L, W) => crGeo(key, () => {
+    const geo = flatShape([[0, -W * 0.5], [L * 0.35, -W * 0.65], [L * 0.8, -W * 0.3], [L, 0], [L * 0.7, W * 0.25], [L * 0.2, W * 0.45], [0, W * 0.5]]).toNonIndexed(); geo.deleteAttribute('uv');
+    colorize(geo, crC('#5a4a30')); return crShade(geo, (x, y, z, k) => { if (noise(x * 40, z * 40) > 0.2) k.lerp(crC('#c8b484'), 0.5); });
+  });
+  const mkFin = (geo, parent, side, x, z) => { const piv = crPiv(parent, x, 0, z), m = crMesh(geo, CRM.thin, piv); m.scale.x = side; return piv; };
+  const ff = fin('ttFF', 0.55, 0.16), rf = fin('ttRF', 0.2, 0.11);
+  const fl = { fl: mkFin(ff, body, -1, -0.3, 0.2), fr: mkFin(ff, body, 1, 0.3, 0.2), rl: mkFin(rf, body, -1, -0.2, -0.36), rr: mkFin(rf, body, 1, 0.2, -0.36) };
+  return { g, body, head, ...fl };
+}
+// ── raie manta : plan en losange aux ailes en faucille, dos noir à taches d'épaules blanches, ventre blanc,
+//    nageoires céphaliques, queue fine ; les ailes battent en ondulant (sommets recalculés à chaque image)
+function mantaModel() {
+  const NA = 12, NZ = 9, S = 2.1, le = a => 0.95 - 0.55 * a - 0.08 * a * a, te = a => -0.8 + 0.12 * a;
+  const pos = [], col = [], idx = [], base = [];
+  const black = crC('#1c1e22'), white = crC('#d8dcdc'), belly = crC('#eef0ee');
+  for (const top of [1, -1]) {
+    const b0 = pos.length / 3;
+    for (let j = 0; j <= NZ; j++) for (let i = -NA; i <= NA; i++) {
+      const a = Math.abs(i) / NA * S, f = j / NZ, z = lerp(te(a), le(a), f), x = i / NA * S;
+      const th = (0.2 * smooth(0.9, 0.1, a) + 0.025) * Math.sin(Math.PI * clamp(f * 1.05)) ** 0.7;
+      const y = top > 0 ? th : -th * 0.55;
+      pos.push(x, y, z); base.push(x, y, z, a);
+      let c;
+      if (top > 0) { c = black.clone(); const patch = smooth(0.32, 0.18, Math.abs(a - 0.65)) * smooth(0.5, 0.25, Math.abs(z - (le(a) - 0.32))); c.lerp(white, patch * 0.9); c.multiplyScalar(0.85 + 0.25 * noise(x * 6, z * 6)); }
+      else { c = belly.clone(); if (noise(x * 5 + 3, z * 5) > 0.45 && a < 1) c.lerp(black, 0.8); if (a > 1.6 || f < 0.08) c.lerp(black, 0.6); }
+      col.push(c.r, c.g, c.b);
+    }
+    const W = 2 * NA + 1;
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < 2 * NA; i++) { const q = b0 + j * W + i; if (top > 0) idx.push(q, q + W, q + 1, q + 1, q + W, q + W + 1); else idx.push(q, q + 1, q + W, q + 1, q + W + 1, q + W); }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+  const g = new THREE.Group(), wing = new THREE.Mesh(geo, CRM.thin); wing.castShadow = true; wing.frustumCulled = false; g.add(wing);
+  const extra = crGeo('mantaX', () => {
+    const parts = [];
+    for (const s of [-1, 1]) parts.push(crPart(crEll(0.07, 0.13, 0.22, 1), '#202226', s * 0.3, -0.02, 1.02, 0.3, s * 0.2, 0));   // nageoires céphaliques (roulées)
+    parts.push(crPart(new THREE.BoxGeometry(0.42, 0.06, 0.05), '#0a0a0c', 0, -0.03, 0.96));   // bouche
+    parts.push(crPart(new THREE.CylinderGeometry(0.008, 0.025, 1.3, 5), '#1c1e22', 0, 0.02, -1.4, Math.PI / 2, 0, 0));   // queue
+    for (const s of [-1, 1]) parts.push(crPart(crEll(0.025, 0.025, 0.025, 1), '#0a0a0a', s * 0.4, 0.06, 0.86));
+    return crMerge(parts);
+  });
+  crMesh(extra, CRM.solid, g);
+  return { g, wing, base: new Float32Array(base), ph: rnd() * TAU };
+}
+function mantaFlap(m, dt, sp) {
+  m.ph += dt * (0.9 + sp * 0.6);
+  const P = m.wing.geometry.attributes.position, B = m.base;
+  for (let i = 0; i < P.count; i++) { const a = B[i * 4 + 3], s = Math.sin(m.ph - a * 1.1); P.setY(i, B[i * 4 + 1] + 0.34 * s * Math.pow(a / 2.1, 1.5) * 2.1 + 0.03 * Math.cos(m.ph * 2 - B[i * 4 + 2] * 2) * a); }
+  P.needsUpdate = true;
+}
+// ── dauphin : corps fuselé gris, flanc clair, rostre, dorsale en faucille ; l'arrière (queue + caudale) bat
+function dolphinModel() {
+  const g = new THREE.Group(), body = crPiv(g), tail = crPiv(body, 0, 0, -0.35);
+  const front = crGeo('dfFront', () => {
+    const l = crLoft([{ z: -0.4, w: 0.15, ht: 0.18, hb: 0.17, y: 0 }, { z: -0.05, w: 0.21, ht: 0.24, hb: 0.22, y: 0.01 }, { z: 0.35, w: 0.21, ht: 0.23, hb: 0.2, y: 0.01 }, { z: 0.65, w: 0.15, ht: 0.17, hb: 0.13, y: 0.01 },
+      { z: 0.82, w: 0.1, ht: 0.12, hb: 0.08, y: 0.0 }, { z: 0.92, w: 0.05, ht: 0.035, hb: 0.04, y: -0.04 }, { z: 1.08, w: 0.025, h: 0.018, y: -0.05 }], 10, '#4a5560', '#d4dadc');
+    crShade(l, (x, y, z, k) => { if (y > -0.02 && y < 0.1 && Math.abs(x) > 0.12) k.lerp(crC('#8a96a0'), 0.5); });
+    const dor = crPart(finYZ([[-0.15, 0.18], [0.05, 0.46], [0.1, 0.44], [0.2, 0.22]]), '#3e4852');
+    const parts = [l, dor];
+    for (const s of [-1, 1]) { parts.push(crPart(crEll(0.016, 0.016, 0.016, 1), '#0a0a0a', s * 0.11, 0.03, 0.76)); parts.push(crPart(flatShape([[0, 0.05], [0.25, -0.05], [0.28, -0.1], [0, -0.04]]).scale(s, 1, 1), '#46505a', s * 0.17, -0.12, 0.42, 0, 0, -s * 0.45)); }
+    return crMerge(parts);
+  });
+  crMesh(front, CRM.solid, body, 0, 0, 0, true);
+  const back = crGeo('dfBack', () => {
+    const l = crLoft([{ z: 0, w: 0.15, ht: 0.18, hb: 0.17, y: 0 }, { z: -0.35, w: 0.09, ht: 0.14, hb: 0.12, y: 0.01 }, { z: -0.7, w: 0.04, ht: 0.07, hb: 0.06, y: 0.0 }, { z: -0.8, w: 0.025, h: 0.035, y: 0 }], 8, '#4a5560', '#c8d0d4');
+    const fl = crPart(flatShape([[0, -0.72], [0.32, -0.95], [0.26, -0.82], [0.0, -0.78], [-0.26, -0.82], [-0.32, -0.95]]), '#3e4852');
+    return crMerge([l, fl]);
+  });
+  crMesh(back, CRM.thin, tail, 0, 0, 0, true);
+  return { g, body, tail };
+}
+// ── baleine à bosse (Megaptera) : longue silhouette sombre, tête plate semée de tubercules, très longues
+//    pectorales blanches, petite dorsale sur une bosse, caudale large au bord dentelé et dessous tacheté de blanc
+function whaleModel() {
+  const g = new THREE.Group(), body = crPiv(g), tail = crPiv(body, 0, 0, -2.2), fluke = crPiv(tail, 0, 0, -3.6);
+  const front = crGeo('whFront', () => {
+    const l = crLoft([{ z: -2.3, w: 1.0, ht: 1.15, hb: 1.05, y: 0 }, { z: -0.5, w: 1.3, ht: 1.35, hb: 1.35, y: 0 }, { z: 1.5, w: 1.35, ht: 1.3, hb: 1.4, y: -0.05 }, { z: 3.2, w: 1.15, ht: 0.95, hb: 1.25, y: -0.15 },
+      { z: 4.6, w: 0.85, ht: 0.55, hb: 0.85, y: -0.3 }, { z: 5.6, w: 0.5, ht: 0.25, hb: 0.5, y: -0.45 }, { z: 6.1, w: 0.18, ht: 0.1, hb: 0.2, y: -0.5 }], 14, '#22262c', '#d8dcdc');
+    crShade(l, (x, y, z, k) => { if (y < -0.4 && z > 1) k.multiplyScalar(0.75 + 0.3 * Math.abs(Math.sin(x * 9))); if (y > 0 && noise(x * 2, z * 2) > 0.45) k.lerp(crC('#4a5058'), 0.4); });
+    const parts = [l];
+    for (let i = 0; i < 22; i++) { const z = 4.3 + (i % 6) * 0.3, x = ((i % 2) ? 1 : -1) * (0.15 + Math.floor(i / 6) * 0.14); parts.push(crPart(crEll(0.08, 0.06, 0.08, 0), '#2a2e34', x, 0.05 + 0.55 * (1 - (z - 4.3) / 1.6) - 0.2, z)); }   // tubercules
+    parts.push(crPart(finYZ([[-1.9, 1.0], [-1.6, 1.45], [-1.3, 1.5], [-1.0, 1.25]]), '#22262c'));   // dorsale sur la bosse
+    for (const s of [-1, 1]) parts.push(crPart(crEll(0.07, 0.07, 0.07, 1), '#0a0a0a', s * 0.95, -0.2, 4.0));
+    return crMerge(parts);
+  });
+  crMesh(front, CRM.solid, body, 0, 0, 0, true);
+  const back = crGeo('whBack', () => crMerge([crLoft([{ z: 0, w: 1.0, ht: 1.15, hb: 1.05, y: 0 }, { z: -1.8, w: 0.7, ht: 0.9, hb: 0.75, y: 0.05 }, { z: -3.0, w: 0.35, ht: 0.55, hb: 0.35, y: 0.1 }, { z: -3.7, w: 0.18, ht: 0.25, hb: 0.2, y: 0.1 }], 10, '#22262c', '#9aa0a4')]));
+  crMesh(back, CRM.solid, tail, 0, 0, 0, true);
+  const fg = crGeo('whFluke', () => {
+    const pts = [[0, 0.2]]; for (let i = 0; i <= 10; i++) { const f = i / 10, x = f * 2.1; pts.push([x, -0.35 - f * f * 0.9 - (i % 2) * 0.1]); }
+    pts.push([2.15, -1.2], [1.5, -0.4], [0.6, 0.1]);
+    const half = pts.map(([x, z]) => [x, z]), all = [...half, ...half.slice().reverse().map(([x, z]) => [-x, z])];
+    const geo = flatShape(all.map(([x, z]) => [x, -z])).toNonIndexed(); colorize(geo, crC('#22262c'));
+    return crShade(geo, (x, y, z, k) => { if (noise(x * 2.5, z * 2.5) > 0.15) k.lerp(crC('#e8ecec'), 0.75); });
+  });
+  crMesh(fg, CRM.thin, fluke, 0, 0.1, 0, true);
+  const pec = crGeo('whPec', () => {
+    const pts = [[0, 0.25]]; for (let i = 0; i <= 8; i++) { const f = i / 8; pts.push([f * 3.9, 0.25 - f * 0.1 + (i % 2) * 0.08]); }
+    pts.push([3.9, -0.05], [2, -0.3], [0, -0.35]);
+    const geo = flatShape(pts).toNonIndexed(); colorize(geo, crC('#e4e8e8'));
+    return crShade(geo, (x, y, z, k) => { if (noise(x * 3, z * 3) > 0.3) k.lerp(crC('#2a2e34'), 0.6); });
+  });
+  const pl = crPiv(body, -1.2, -0.7, 2.6), pr = crPiv(body, 1.2, -0.7, 2.6);
+  crMesh(pec, CRM.thin, pr).rotation.y = -0.5; const ml = crMesh(pec, CRM.thin, pl); ml.scale.x = -1; ml.rotation.y = 0.5;
+  return { g, body, tail, fluke, pl, pr };
+}
+// ── poisson-clown : orange vif, trois bandes blanches liserées de noir
+function clownModel() {
+  const g = new THREE.Group();
+  const geo = crGeo('clown', () => {
+    const l = crLoft([{ z: -0.05, w: 0.008, h: 0.014, y: 0 }, { z: -0.025, w: 0.016, ht: 0.03, hb: 0.026, y: 0 }, { z: 0.015, w: 0.019, ht: 0.034, hb: 0.03, y: 0 }, { z: 0.045, w: 0.012, ht: 0.02, hb: 0.018, y: 0 }, { z: 0.058, w: 0.004, h: 0.006, y: 0 }], 7, '#f07a1a', '#f09a40');
+    crShade(l, (x, y, z, k) => { for (const b of [0.035, 0.0, -0.035]) { const d = Math.abs(z - b); if (d < 0.006) k.set('#fbfbf6'); else if (d < 0.009) k.set('#181818'); } });
+    const tail = crPart(finYZ([[-0.048, 0], [-0.072, 0.022], [-0.072, -0.022]]), '#f07a1a');
+    return crMerge([l, tail, crPart(crEll(0.004, 0.004, 0.004, 0), '#101010', 0.012, 0.008, 0.038), crPart(crEll(0.004, 0.004, 0.004, 0), '#101010', -0.012, 0.008, 0.038)]);
+  });
+  crMesh(geo, CRM.solid, g); g.scale.setScalar(1.6);
+  return g;
+}
+
+// ── embruns et souffles : particules blanches (souffle de la baleine, éclaboussures des sauts)
+const SPRAY_N = 600;
+function buildSpray() {
+  const geo = new THREE.BufferGeometry(), p = new Float32Array(SPRAY_N * 3).fill(-999), a = new Float32Array(SPRAY_N * 2);
+  geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('aA', new THREE.BufferAttribute(a, 2));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(1, 1, 1) }, uPx: { value: 1 } }, transparent: true, depthWrite: false,
+    vertexShader: /* glsl */`uniform float uPx; attribute vec2 aA; varying float vA;
+      void main(){ vA = aA.x; vec4 mv = viewMatrix * vec4(position, 1.); float d = max(1., -mv.z); gl_PointSize = vA > 0. ? clamp(aA.y * 90. / d * uPx, 1.5, 120.) : 0.; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: /* glsl */`uniform vec3 uCol; varying float vA;
+      void main(){ float r = length(gl_PointCoord - 0.5) * 2.; float a = exp(-r * r * 3.) * vA; if (a < 0.01) discard; gl_FragColor = vec4(uCol, a); }`,
+  });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 3; scene.add(pts);
+  BIGF.spray = { pts, P: [], i: 0 };
+  for (let i = 0; i < SPRAY_N; i++) BIGF.spray.P.push({ x: 0, y: -999, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 1, s: 1 });
+}
+function sprayEmit(x, y, z, n, v, up, life, size, spread = 0.3) {
+  const S = BIGF.spray; if (!S) return;
+  for (let k = 0; k < n; k++) {
+    const p = S.P[S.i]; S.i = (S.i + 1) % SPRAY_N; const a = rnd() * TAU, h = rnd() * v;
+    Object.assign(p, { x: x + Math.cos(a) * spread * rnd(), y, z: z + Math.sin(a) * spread * rnd(), vx: Math.cos(a) * h, vy: up * R(0.6, 1.1), vz: Math.sin(a) * h, t: 0, life: life * R(0.7, 1.3), s: size * R(0.7, 1.3) });
+  }
+}
+function updateSpray(dt) {
+  const S = BIGF.spray; if (!S) return;
+  const pos = S.pts.geometry.attributes.position.array, A = S.pts.geometry.attributes.aA.array;
+  for (let i = 0; i < SPRAY_N; i++) {
+    const p = S.P[i];
+    if (p.y < -900) { A[i * 2] = 0; continue; }
+    p.t += dt; if (p.t > p.life) { p.y = -999; A[i * 2] = 0; continue; }
+    p.vy -= 3.5 * dt; p.vx *= 1 - dt * 0.8; p.vz *= 1 - dt * 0.8; p.x += (p.vx + Math.cos(WIND.a) * 1.2) * dt; p.y += p.vy * dt; p.z += (p.vz + Math.sin(WIND.a) * 1.2) * dt;
+    const k = p.t / p.life; pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; A[i * 2] = Math.sin(Math.PI * Math.min(1, k * 1.4)) * 0.55 * (1 - k); A[i * 2 + 1] = p.s * (1 + k * 1.5);
+  }
+  S.pts.geometry.attributes.position.needsUpdate = true; S.pts.geometry.attributes.aA.needsUpdate = true;
+  S.pts.material.uniforms.uCol.value.copy(hemi.color).multiplyScalar(hemi.intensity * 0.7).add(_tcol.copy(sun.color).multiplyScalar(sun.intensity * 0.3));
+  S.pts.material.uniforms.uPx.value = renderer.getPixelRatio();
+}
+// splash : anneaux sur l'eau, bulles, embruns, et le son (atténué par la distance)
+function bigSplash(x, z, k) {
+  const y = waterH(x, z);
+  for (let i = 0; i < 3; i++) setTimeout(() => spawnRing(x + R(-k, k) * 0.3, z + R(-k, k) * 0.3, 1.6 * k, 1.8 + k * 0.3), i * 140);
+  sprayEmit(x, y, z, Math.round(12 * k), 1.6 * k, 2.6 * Math.sqrt(k), 1.3, 0.5 * k, 0.4 * k);
+  spawnBubbles(x, y - 0.5, z, Math.round(8 * k), 0.5 * k);
+  const d = Math.hypot(camera.position.x - x, camera.position.z - z); if (d < 220) audio.splash(Math.min(2, k * 0.6) * smooth(220, 20, d));
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Mise en place (à l'approche de l'île) et comportements
+// ════════════════════════════════════════════════════════════════════
+const R0T = () => TROP.Aw * TROP.Rr;
+function buildBigFauna() {
+  BIGF.on = true; buildSpray();
+  for (let i = 0; i < 7; i++) { const m = turtleModel(); m.g.scale.setScalar(R(0.85, 1.2)); scene.add(m.g); BIGF.turtles.push({ m, on: false, st: 'cruise', t: 0, yaw: 0, pitch: 0, sp: 0.4, ph: rnd() * TAU, breathT: R(30, 90) }); }
+  const [px, pz] = tW(470, 8);
+  for (let i = 0; i < 2; i++) { const m = mantaModel(); m.g.scale.setScalar(R(1.0, 1.25)); scene.add(m.g); BIGF.mantas.push({ m, cx: px, cz: pz, a: i * Math.PI, r: R(9, 16), y: -R(6, 10), loop: 0, loopT: R(20, 50), yaw: 0, pitch: 0, roll: 0, dir: i ? 1 : -1 }); }
+  BIGF.pod = { a: 0.3, x: 0, z: 0, yaw: 0, sp: 3, mode: 'tour', t: 0 };
+  for (let i = 0; i < 6; i++) { const m = dolphinModel(); m.g.scale.setScalar(R(0.95, 1.1)); scene.add(m.g); BIGF.dolphins.push({ m, off: V(R(-5, 5), 0, R(-6, 6)), ph: R(0, 10), per: R(3.5, 6.5), x: 0, y: -1, z: 0, yaw: 0, pitch: 0, roll: 0, leap: null, spin: 0 }); }
+  { const m = whaleModel(); scene.add(m.g); BIGF.whale = { m, a: 2.2, st: 'deep', t: R(20, 50), y: -25, pitch: 0, roll: 0, yaw: 0, breaths: 0, x: 0, z: 0, blowT: 0, tailK: 0 }; }
+  for (let i = 0; i < 18; i++) { const g = clownModel(); g.visible = false; scene.add(g); BIGF.clowns.push({ g, home: null, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, t: 0, yaw: 0, hide: 0 }); }
+}
+const inLagoon = (x, z) => { const o = {}; tropShape(x, z, o); return o.e; };
+// ── tortues
+function turtleSpawn(T) {
+  const cx = camTarget.x, cz = camTarget.z;
+  for (let n = 0; n < 25; n++) {
+    const a = R(0, TAU), r = T.init ? R(45, 80) : R(10, 70), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, fl = terrainH(x, z);
+    if (fl > -2.2 || fl < -30 || Math.hypot(x - TROP.x, z - TROP.z) > R0T() + 120 || openLakeAt(x, z)) continue;
+    Object.assign(T, { on: true, x, z, y: fl + R(1, Math.min(6, -fl - 1)), yaw: R(0, TAU), st: 'cruise', t: R(8, 20) });
+    T.m.g.visible = true; T.init = true; return;
+  }
+  T.on = false; T.m.g.visible = false;
+}
+function updateTurtles(dt, t, who) {
+  for (const T of BIGF.turtles) {
+    if (!T.on || Math.hypot(T.x - camTarget.x, T.z - camTarget.z) > 110) { turtleSpawn(T); if (!T.on) continue; }
+    const fl = terrainH(T.x, T.z), sf = waterH(T.x, T.z), dW = who ? Math.hypot(who.x - T.x, who.y - T.y, who.z - T.z) : 99;
+    T.t -= dt; T.breathT -= dt;
+    if (dW < 2.6 && T.st !== 'flee') { T.st = 'flee'; T.t = R(4, 7); T.yaw = Math.atan2(T.x - who.x, T.z - who.z) + R(-0.5, 0.5); }
+    else if (T.breathT < 0 && T.st !== 'breathe' && T.st !== 'flee') { T.st = 'breathe'; T.t = 99; }
+    else if (T.t < 0 && T.st !== 'breathe') { T.st = T.st === 'graze' || rnd() < 0.5 ? 'cruise' : 'graze'; T.t = T.st === 'graze' ? R(10, 25) : R(10, 22); }
+    let ty = fl + 2.5, sp = 0.45, turn = Math.sin(t * 0.13 + T.ph) * 0.25;
+    if (T.st === 'graze') { ty = fl + 0.32; sp = 0.04; turn *= 0.2; }
+    else if (T.st === 'flee') { ty = Math.max(fl + 1, T.y - 1); sp = 1.4; turn = 0; }
+    else if (T.st === 'breathe') { ty = sf - 0.12; sp = 0.35; if (T.y > sf - 0.35) { T.surfT = (T.surfT || 0) + dt; if (T.surfT > 3.5) { T.surfT = 0; T.st = 'cruise'; T.t = R(8, 15); T.breathT = R(50, 110); spawnRing(T.x, T.z, 1.2, 1.6); } else if (Math.random() < dt * 0.8) spawnRing(T.x + Math.sin(T.yaw) * 0.5, T.z + Math.cos(T.yaw) * 0.5, 0.6, 1.2); } }
+    // évite les hauts-fonds et les rochers devant elle, reste près de l'île
+    const ax = T.x + Math.sin(T.yaw) * 3, az = T.z + Math.cos(T.yaw) * 3;
+    if (terrainH(ax, az) > Math.min(T.y, sf - 0.8) - 0.4 || Math.hypot(ax - TROP.x, az - TROP.z) > R0T() + 140) turn += 1.4;
+    T.yaw += turn * dt;
+    T.pitch = lerp(T.pitch, clamp((ty - T.y) * 0.6, -0.6, 0.7), dt * 1.5);
+    T.sp = lerp(T.sp, sp, dt * 1.2);
+    T.x += Math.sin(T.yaw) * Math.cos(T.pitch) * T.sp * dt; T.z += Math.cos(T.yaw) * Math.cos(T.pitch) * T.sp * dt;
+    T.y += Math.sin(T.pitch) * T.sp * dt + (ty - T.y) * dt * 0.3; T.y = clamp(T.y, fl + 0.25, sf - 0.08);
+    const m = T.m; m.g.position.set(T.x, T.y, T.z); m.g.rotation.set(-T.pitch, T.yaw, Math.sin(t * 0.7 + T.ph) * 0.05, 'YXZ');
+    // battements : les nageoires avant « volent », les arrière gouvernent
+    T.ph += dt * (0.6 + T.sp * 2.2); const s = Math.sin(T.ph), c = Math.cos(T.ph), amp = T.st === 'graze' ? 0.12 : 0.65;
+    m.fl.rotation.set(c * 0.35 * amp, -0.5 - s * 0.25 * amp, -s * amp); m.fr.rotation.set(c * 0.35 * amp, 0.5 + s * 0.25 * amp, s * amp);
+    m.rl.rotation.set(0, -0.7 - s * 0.15, 0.2); m.rr.rotation.set(0, 0.7 + s * 0.15, -0.2);
+    m.head.rotation.set(T.st === 'graze' ? 0.4 + Math.max(0, Math.sin(t * 2.3 + T.ph)) * 0.3 : Math.sin(t * 0.6) * 0.1, Math.sin(t * 0.4 + T.ph) * 0.25, 0);
+  }
+}
+// ── raies manta à la passe
+function updateMantas(dt, t) {
+  for (const M of BIGF.mantas) {
+    const near = Math.hypot(M.cx - camTarget.x, M.cz - camTarget.z) < 160; M.m.g.visible = near; if (!near) continue;
+    M.loopT -= dt;
+    if (M.loop > 0) {   // boucle verticale (en se nourrissant)
+      M.loop -= dt; const k = 1 - M.loop / 7;
+      M.pitch = k * TAU; M.a += dt * 0.04 * M.dir;
+      const ly = Math.sin(k * TAU) * 3.2; M.ly = ly;
+    } else { M.pitch = lerp(M.pitch % TAU, 0, dt); M.a += dt * 0.075 * M.dir; M.ly = lerp(M.ly || 0, 0, dt); if (M.loopT < 0) { M.loop = 7; M.loopT = R(35, 80); } }
+    const x = M.cx + Math.cos(M.a) * M.r, z = M.cz + Math.sin(M.a) * M.r, fl = terrainH(x, z);
+    const y = clamp(M.y + Math.sin(t * 0.1 + M.r) * 1.5 + (M.ly || 0), fl + 1.5, waterH(x, z) - 1.2);
+    const yaw = Math.atan2(-Math.sin(M.a) * M.dir, Math.cos(M.a) * M.dir) ;
+    M.roll = lerp(M.roll, -0.35 * M.dir, dt);
+    M.m.g.position.set(x, y, z); M.m.g.rotation.set(-M.pitch, yaw, M.roll, 'YXZ');
+    mantaFlap(M.m, dt, 0.6);
+  }
+}
+// ── dauphins
+function updateDolphins(dt, t, who) {
+  const Pd = BIGF.pod, R1 = R0T() + 140, bx = BOAT.x, bz = BOAT.z, fw = bFwd();
+  const boatNear = P.mode === 'boat' && Math.abs(BOAT.speed) > 1.3 && Math.hypot(bx - Pd.x, bz - Pd.z) < 220;
+  const diverNear = who && P.mode === 'dive' && Math.hypot(who.x - Pd.x, who.z - Pd.z) < 140;
+  Pd.mode = boatNear ? 'etrave' : diverNear ? 'curieux' : (Pd.mode === 'etrave' && (Pd.t -= dt) > 0) ? 'etrave' : 'tour';
+  if (boatNear) Pd.t = 8;
+  let tx, tz;
+  if (Pd.mode === 'etrave') { tx = bx + fw.x * 6; tz = bz + fw.z * 6; }
+  else if (Pd.mode === 'curieux') { const a = t * 0.25; tx = who.x + Math.cos(a) * 7; tz = who.z + Math.sin(a) * 7; }
+  else { Pd.a += dt * Pd.sp / R1; tx = TROP.x + Math.cos(Pd.a) * R1; tz = TROP.z + Math.sin(Pd.a) * R1; }
+  if (!Pd.init) { Pd.x = tx; Pd.z = tz; Pd.init = true; }
+  const dx = tx - Pd.x, dz = tz - Pd.z, dd = Math.hypot(dx, dz), spd = Pd.mode === 'etrave' ? Math.max(3, Math.abs(BOAT.speed) + dd * 0.5) : Pd.mode === 'curieux' ? 2.2 : 3.2;
+  if (dd > 0.01) { const k = Math.min(dd, spd * dt); Pd.x += dx / dd * k; Pd.z += dz / dd * k; Pd.yaw = Math.atan2(dx, dz); }
+  const vis = Math.hypot(Pd.x - camTarget.x, Pd.z - camTarget.z) < 300;
+  for (const D of BIGF.dolphins) {
+    D.m.g.visible = vis; if (!vis) continue;
+    const ca = Math.cos(Pd.yaw), sa = Math.sin(Pd.yaw), sc = Pd.mode === 'etrave' ? 0.45 : 1;
+    const ox = (D.off.x * ca + D.off.z * sa) * sc, oz = (-D.off.x * sa + D.off.z * ca) * sc;
+    const gx = Pd.x + ox, gz = Pd.z + oz, fl = terrainH(gx, gz), sf = waterH(gx, gz);
+    D.ph += dt;
+    const per = Pd.mode === 'etrave' ? D.per * 0.6 : D.per, k = (D.ph % per) / per, deep = Math.max(fl + 1, sf - (Pd.mode === 'curieux' ? 4 : 1.6));
+    let y;
+    // saut : la dernière part de la période, en arc ; parfois en vrille
+    const leapF = Pd.mode === 'curieux' ? 0 : 0.28;
+    if (k > 1 - leapF && sf - fl > 3) {
+      const s = (k - (1 - leapF)) / leapF, hgt = D.big || 1.4; y = sf - 0.6 + Math.sin(s * Math.PI) * (hgt + 0.6);
+      if (!D.inLeap) { D.inLeap = true; D.big = R(0.9, 2.4); D.spin = rnd() < 0.25 ? 1 : 0; bigSplash(gx, gz, 0.6); }
+      D.roll = D.spin ? s * TAU * 2 : 0;
+      D.pitch = Math.cos(s * Math.PI) * 0.9;
+    } else {
+      if (D.inLeap) { D.inLeap = false; bigSplash(gx, gz, D.big > 1.8 ? 1.3 : 0.9); }
+      y = lerp(D.y, deep + Math.sin(D.ph * 0.9) * 0.4, dt * 1.5); D.roll = Math.sin(D.ph * 0.5) * 0.2; D.pitch = lerp(D.pitch, clamp((y - D.y) / Math.max(dt, 1e-3) * 0.2, -0.4, 0.4), dt * 3);
+    }
+    const vx = gx - D.x, vz = gz - D.z; if (Math.hypot(vx, vz) > 0.05) D.yaw = lerpAng(D.yaw, Math.atan2(vx, vz), dt * 4);
+    D.x = gx; D.z = gz; D.y = y;
+    D.m.g.position.set(D.x, D.y, D.z); D.m.g.rotation.set(-D.pitch, D.yaw, D.roll, 'YXZ');
+    D.m.tail.rotation.x = Math.sin(t * (Pd.mode === 'etrave' ? 9 : 6) + D.ph * 3) * 0.32;
+  }
+}
+const lerpAng = (a, b, k) => a + angDiff(b, a) * Math.min(1, k);
+// ── baleine à bosse
+function updateWhale(dt, t) {
+  const W = BIGF.whale; if (!W) return;
+  const R1 = R0T() + 380; W.a += dt * 1.4 / R1;
+  W.x = TROP.x + Math.cos(W.a) * R1; W.z = TROP.z + Math.sin(W.a) * R1;
+  W.yaw = Math.atan2(-Math.sin(W.a), Math.cos(W.a));
+  const sf = waterH(W.x, W.z), m = W.m; W.t -= dt;
+  let ty = W.y, tp = 0, tail = 0;
+  if (W.st === 'deep') { ty = -28; if (W.t < 0) { W.st = 'rise'; W.t = 14; } }
+  else if (W.st === 'rise') { ty = sf - 1.6; tp = 0.15; if (W.t < 0) { W.st = rnd() < 0.3 ? 'breach' : 'surface'; W.t = W.st === 'breach' ? 6 : 9; W.breaths = RI(3, 5); W.y0 = W.y; } }
+  else if (W.st === 'surface') {
+    const k = (W.t % 9) / 9; ty = sf - 1.15 + Math.sin(k * Math.PI) * 0.75; tp = Math.cos(k * Math.PI) * 0.06;
+    if (k > 0.45 && !W.blown) { W.blown = true; const h = m.body.localToWorld(V(0, 1.2, 3.6)); sprayEmit(h.x, sf + 0.2, h.z, 40, 0.5, 7.5, 2.6, 1.3, 0.25); const d = Math.hypot(camera.position.x - W.x, camera.position.z - W.z); if (d < 500) audio.blow(smooth(500, 30, d)); }
+    if (W.t < 0) { W.blown = false; W.breaths--; W.t = 9; if (W.breaths <= 0) { W.st = 'dive'; W.t = 9; } }
+  } else if (W.st === 'dive') {   // le dos roule, la caudale sort de l'eau, elle sonde
+    const k = 1 - W.t / 9; ty = sf - 1 - smooth(0.4, 1, k) * 20; tp = -smooth(0.1, 0.7, k) * 0.9; tail = smooth(0.3, 0.75, k) * (1 - smooth(0.85, 1, k));
+    if (k > 0.72 && !W.splashed) { W.splashed = true; const f = m.fluke.getWorldPosition(V()); bigSplash(f.x, f.z, 1.6); }
+    if (W.t < 0) { W.st = 'deep'; W.t = R(70, 140); W.splashed = false; }
+  } else if (W.st === 'breach') {   // saut : jaillit aux deux tiers, bascule sur le flanc, retombe
+    const k = 1 - W.t / 6;
+    ty = sf - 3 + Math.sin(Math.min(1, k * 1.1) * Math.PI) * 8.5; tp = lerp(1.1, -0.2, k); W.roll = smooth(0.25, 0.8, k) * 1.4;
+    if (k > 0.05 && !W.up) { W.up = true; bigSplash(W.x, W.z, 2.2); }
+    if (k > 0.82 && !W.down) { W.down = true; bigSplash(W.x + Math.sin(W.yaw) * 3, W.z + Math.cos(W.yaw) * 3, 3.2); }
+    if (W.t < 0) { W.st = 'surface'; W.t = 9; W.up = W.down = false; W.roll = 0; }
+  }
+  if (W.st !== 'breach') W.roll = lerp(W.roll, Math.sin(t * 0.1) * 0.12, dt);
+  W.y = W.st === 'breach' ? ty : lerp(W.y, ty, dt * (W.st === 'dive' ? 0.8 : 0.5));
+  W.pitch = lerp(W.pitch, tp, dt * (W.st === 'breach' ? 6 : 1.2));
+  const vis = Math.hypot(W.x - camTarget.x, W.z - camTarget.z) < 700 && W.y > -24; m.g.visible = vis;
+  m.g.position.set(W.x, W.y, W.z); m.g.rotation.set(-W.pitch, W.yaw, W.roll, 'YXZ');
+  W.tailK = lerp(W.tailK, tail, dt * 2);
+  m.tail.rotation.x = Math.sin(t * 0.7) * 0.12 * (1 - W.tailK) - W.tailK * 0.6; m.fluke.rotation.x = Math.sin(t * 0.7 - 0.6) * 0.18 * (1 - W.tailK) - W.tailK * 0.9;
+  m.pl.rotation.z = -0.25 + Math.sin(t * 0.3) * 0.15; m.pr.rotation.z = 0.25 - Math.sin(t * 0.3) * 0.15;
+  // le chant, sous l'eau, quand elle n'est pas trop loin
+  if (U.wfUnder.value > 0.5 && (BIGF.songT -= dt) < 0) { BIGF.songT = R(7, 18); const d = Math.hypot(camera.position.x - W.x, camera.position.z - W.z); if (d < 1400) audio.whale(smooth(1400, 100, d)); }
+}
+// ── poissons-clowns : chacun garde son anémone, tourne au-dessus des tentacules et s'y cache quand on approche
+function updateClowns(dt, t, who) {
+  if (TROPA.anemDirty) { TROPA.anemDirty = false; TROPA.anems = []; for (const c of TUW.values()) TROPA.anems.push(...(c.g.userData.anems || [])); }
+  const cp = camera.position, list = TROPA.anems.filter(a => Math.hypot(a.x - cp.x, a.z - cp.z) < 28).sort((a, b) => Math.hypot(a.x - cp.x, a.z - cp.z) - Math.hypot(b.x - cp.x, b.z - cp.z)).slice(0, 7);
+  let i = 0;
+  for (const A of list) for (let k = 0; k < 2 + ((A.x * 7 | 0) & 1) && i < BIGF.clowns.length; k++, i++) {
+    const F = BIGF.clowns[i];
+    if (F.home !== A) { F.home = A; F.x = A.x; F.y = A.y + 0.3; F.z = A.z; F.t = 0; }
+    F.t -= dt; const dW = who ? Math.hypot(who.x - A.x, who.y - A.y, who.z - A.z) : 99;
+    F.hide = lerp(F.hide, dW < 1.4 ? 1 : 0, dt * 4);
+    if (F.t < 0) { F.t = R(0.6, 1.8); const a = R(0, TAU), r = R(0.05, 0.32) * A.s; F.tx = A.x + Math.cos(a) * r; F.tz = A.z + Math.sin(a) * r; F.ty = A.y + R(0.18, 0.45) * A.s; }
+    const ty = lerp(F.ty, A.y + 0.12 * A.s, F.hide), dx = F.tx - F.x, dz = F.tz - F.z;
+    F.x += dx * dt * 2.2; F.z += dz * dt * 2.2; F.y += (ty - F.y) * dt * 2.5;
+    if (Math.hypot(dx, dz) > 0.01) F.yaw = lerpAng(F.yaw, Math.atan2(dx, dz), dt * 8);
+    F.g.visible = true; F.g.position.set(F.x, F.y, F.z); F.g.rotation.set(0, F.yaw + Math.sin(t * 9 + k) * 0.15, 0);
+  }
+  for (; i < BIGF.clowns.length; i++) { BIGF.clowns[i].g.visible = false; BIGF.clowns[i].home = null; }
+}
+function updateBigFauna(dt, t, who) {
+  dt = Math.min(dt, 0.05);
+  if (!BIGF.on) { if (TROPA.near) buildBigFauna(); else return; }
+  const active = TROPA.near;
+  for (const T of BIGF.turtles) if (!active) { T.on = false; T.m.g.visible = false; }
+  if (!active) { for (const o of [...BIGF.mantas, ...BIGF.dolphins]) o.m.g.visible = false; BIGF.whale.m.g.visible = false; for (const c of BIGF.clowns) c.g.visible = false; return; }
+  updateTurtles(dt, t, who); updateMantas(dt, t); updateDolphins(dt, t, who); updateWhale(dt, t); updateClowns(dt, t, who); updateSpray(dt);
+  // clics et sifflements des dauphins, sous l'eau
+  if (U.wfUnder.value > 0.5 && (BIGF.clickT -= dt) < 0) { BIGF.clickT = R(2, 6); const d = Math.hypot(camera.position.x - BIGF.pod.x, camera.position.z - BIGF.pod.z); if (d < 150) audio.dolphin(smooth(150, 10, d)); }
+}
+
 // ──── 08-personnage.js
 // ════════════════════════════════════════════════════════════════════
 //  Personnage : petite silhouette en marinière et bonnet rouge.
@@ -5541,6 +8082,34 @@ function makeDiver() {
   // embout : le tube descend, se recourbe vers l'avant, puis rentre vers la bouche
   add(new THREE.TorusGeometry(0.05, 0.018, 4, 8, Math.PI / 2).rotateX(Math.PI).rotateY(-Math.PI / 2), yellow, 0, 0, -0.05, snork);
   add(new THREE.CylinderGeometry(0.016, 0.016, 0.11, 6).rotateZ(Math.PI / 2), yellow, -0.055, -0.05, -0.1, snork);
+  // matériel de plongée bouteille : bloc sur le dos (robinet, culot), stab (gilet, dosseret, sangles, direct-system),
+  // ceinture de plombs, détendeur en bouche (flexible vers le robinet) et octopus jaune sur la poitrine
+  const scuba = new THREE.Group(); scuba.visible = false; torso.add(scuba);
+  { const tankM = lam({ color: 0xd9d6cf }), bcdM = lam({ color: 0x22262d }), blueM = lam({ color: 0x2f5f9a }), metal = lam({ color: 0x9aa3ab }), hoseM = lam({ color: 0x1b1d21 });
+    const tank = new THREE.Group(); tank.position.set(0, 0.25, 0.235); scuba.add(tank);
+    add(new THREE.CylinderGeometry(0.088, 0.088, 0.5, 16), tankM, 0, 0, 0, tank);
+    add(new THREE.SphereGeometry(0.088, 16, 8, 0, TAU, 0, Math.PI / 2).scale(1, 0.75, 1), tankM, 0, 0.25, 0, tank);   // ogive
+    add(new THREE.CylinderGeometry(0.092, 0.092, 0.07, 16), blueM, 0, 0.17, 0, tank);                              // bande
+    add(new THREE.CylinderGeometry(0.094, 0.09, 0.09, 16), hoseM, 0, -0.255, 0, tank);                             // culot
+    add(new THREE.CylinderGeometry(0.022, 0.026, 0.07, 8), metal, 0, 0.34, 0, tank);                               // robinet
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 10).rotateZ(Math.PI / 2), hoseM, 0.045, 0.36, 0, tank);       // volant
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 10).rotateZ(Math.PI / 2), metal, -0.04, 0.35, 0, tank);       // premier étage
+    // stab : gilet sur le buste (un peu plus large que la marinière), dosseret, sangles d'épaule
+    add(lathe([[0.17, 0.05], [0.172, 0.14], [0.186, 0.25], [0.196, 0.34], [0.19, 0.4], [0.166, 0.46]], 22, 0.82), bcdM, 0, 0, 0, scuba);
+    add(new THREE.BoxGeometry(0.24, 0.42, 0.04), bcdM, 0, 0.24, 0.155, scuba);
+    for (const sx of [-1, 1]) add(new THREE.TorusGeometry(0.11, 0.022, 5, 12, Math.PI).rotateY(Math.PI / 2), bcdM, sx * 0.1, 0.42, 0.0, scuba);
+    add(new THREE.CylinderGeometry(0.013, 0.013, 0.3, 6).rotateX(0.35), hoseM, -0.13, 0.36, -0.12, scuba);         // direct-system
+    add(new THREE.SphereGeometry(0.025, 8, 6), hoseM, -0.13, 0.22, -0.17, scuba);
+    add(new THREE.TorusGeometry(0.168, 0.02, 4, 22).rotateX(Math.PI / 2).scale(1, 1, 0.85), hoseM, 0, 0.0, 0, scuba);   // ceinture
+    for (const a of [-0.9, -0.35, 0.35, 0.9]) add(new THREE.BoxGeometry(0.05, 0.05, 0.03), metal, Math.sin(a) * 0.17, 0.0, -Math.cos(a) * 0.145, scuba);   // plombs
+    add(new THREE.SphereGeometry(0.03, 8, 6), lam({ color: 0xf0c330 }), 0.09, 0.3, -0.17, scuba);                   // octopus
+    // flexible du détendeur : du premier étage, par-dessus l'épaule droite, jusqu'à la bouche
+    const hc = new THREE.CatmullRomCurve3([V(-0.04, 0.6, 0.235), V(-0.12, 0.66, 0.12), V(-0.14, 0.62, -0.06), V(-0.08, 0.57, -0.17)]);
+    add(new THREE.TubeGeometry(hc, 12, 0.014, 5), hoseM, 0, 0, 0, scuba); }
+  // deuxième étage du détendeur, dans la bouche (avec la tête)
+  const reg = new THREE.Group(); reg.visible = false; head.add(reg);
+  add(new THREE.CylinderGeometry(0.04, 0.04, 0.045, 12).rotateX(Math.PI / 2), dark, 0, -0.08, -0.19, reg);
+  add(new THREE.BoxGeometry(0.06, 0.025, 0.03), dark, -0.02, -0.115, -0.19, reg);   // moustache d'échappement
   // bras
   const arms = [];
   for (const s of [-1, 1]) {
@@ -5574,9 +8143,11 @@ function makeDiver() {
     const bm = add(bg, lam({ color: 0x2f6fb0, side: THREE.DoubleSide }), 0, 0, 0, blade);
     legs.push({ hp, kn, ft, fin, blade, bm, s });
   }
-  const st = { gear: true, walkPh: 0, kickPh: 0, blink: 0 };
-  function setGear(on) { if (st.gear === on) return; st.gear = on; gear.visible = on; legs.forEach(l => { l.fin.visible = on; }); }
+  const st = { gear: true, walkPh: 0, kickPh: 0, blink: 0, scuba: false };
+  function setGear(on) { if (st.gear === on) return; st.gear = on; gear.visible = on; reg.visible = on && st.scuba; legs.forEach(l => { l.fin.visible = on; }); }
   setGear(false);
+  // en bouteille : bloc et stab sur le dos, détendeur à la place du tuba, palmes plus courtes
+  function setScuba(on) { st.scuba = on; scuba.visible = on; reg.visible = on && st.gear; snork.visible = !on; legs.forEach(l => { l.blade.scale.z = on ? 0.62 : 1; }); }
   // la palme se courbe : on plie le maillage de la lame selon la vitesse du battement
   function bendBlade(l, k) {
     const P = l.bm.geometry.attributes.position;
@@ -5668,7 +8239,7 @@ function makeDiver() {
     // clignement
     st.blink -= dt; const closed = st.blink < 0.12; if (st.blink < 0) st.blink = R(2, 5); eyes.forEach(e => e.scale.y = closed && !st.gear ? 0.2 : 1);
   }
-  return { root, body, head, legs, setGear, animate, st };
+  return { root, body, head, legs, setGear, setScuba, animate, st };
 }
 
 // ──── 09-bateau.js
@@ -6023,7 +8594,7 @@ const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, mode: 'walk', gY: 0, 
 const BREATH = { k: 1 };   // multiplicateur de souffle (réglages)
 const keys = new Set(), camKeys = new Set();
 let moveTo = null, stuckT = 0, speedNow = 0, ringT = 0, bubT = 0;
-const joy = { x: 0, y: 0, id: null }, touchBtn = { down: false, up: false };
+const joy = { x: 0, y: 0, id: null }, touchBtn = { down: false, up: false, inf: false, def: false };
 const typing = e => e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT';
 addEventListener('keydown', e => {
   if (ASSETS || typing(e)) return;
@@ -6037,6 +8608,7 @@ addEventListener('keydown', e => {
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) action();
   if (e.code === 'Space' && !e.repeat && P.mode === 'walk' && !DBG.free) P.jumpQ = true;   // saut à terre
   if (e.code === 'KeyR' && !e.repeat && P.mode === 'boat') action2();
+  if (e.code === 'KeyB' && !e.repeat && P.mode === 'boat') action3();
   if (e.code === 'KeyM' && !e.repeat) toggleBigMap();
   if (e.code === 'Escape') closeBigMap();
   if (e.code === 'KeyL' && !e.repeat) toggleLog();
@@ -6091,6 +8663,7 @@ function raiseAnchor() {
 function boardBoat() {
   P.mode = 'boat'; boatG.add(diver.root); diver.setGear(false); BOAT.hike = 1;
   moveTo = null; camDistT = Math.max(camDistT, 26);
+  if (scubaBoard()) return;   // en bouteille : on retire le bloc, rechargé au compresseur
   if (BOAT.moored) { BOAT.anchored = false; BOAT.moored = false; toast('À la barre · ←→ barrer · ↑↓ régler l’écoute · C : écoute auto/main · Entrée : mouiller'); }
   else if (BOAT.anchored) toast('À bord, au mouillage · R : lever l’ancre · Entrée : se remettre à l’eau');   // on remonte depuis l'eau : le bateau reste ancré
   else toast('À la barre · ←→ barrer · ↑↓ régler l’écoute · C : écoute auto/main · Entrée : mouiller');
@@ -6107,25 +8680,30 @@ function leaveBoat(dock) {
     toast('Amarré au ponton');
   } else {
     const r = bRight(); P.x = BOAT.x + r.x * 1.4; P.z = BOAT.z + r.z * 1.4; P.y = waterH(P.x, P.z) - 0.2; P.vx = r.x * 1.2; P.vz = r.z * 1.2; P.vy = 0;
-    P.mode = 'swim'; P.yaw = BOAT.yaw; splash(P.x, P.z, 1.2);
-    toast('À l’eau · Espace : canard pour plonger · Entrée près du bord : remonter à bord');
+    P.mode = 'swim'; P.yaw = BOAT.yaw;
+    if (SCUBA.on) scubaEnter(); else { splash(P.x, P.z, 1.2); toast('À l’eau · Espace : canard pour plonger · Entrée près du bord : remonter à bord'); }
   }
 }
 function splash(x, z, k = 1) { for (let i = 0; i < 3; i++) setTimeout(() => spawnRing(x + R(-0.3, 0.3), z + R(-0.3, 0.3), 1.6 * k, 1.8), i * 120); spawnBubbles(x, seaLevel(x, z) - 0.4, z, 10 * k, 0.4); audio.splash(k); }
 // ── itinéraire à pied (A* sur une grille de 0,5 m autour du trajet) : contourne rochers, arbres, murs, meubles
 //  et marches trop hautes ; l'eau est praticable (on s'y met à nager). Renvoie des points de passage, ou null
 //  si la ligne droite est libre ou s'il n'y a pas de chemin (on va alors tout droit, comme avant).
-function walkPath(tx, tz) {
-  const G = Math.hypot(tx - P.x, tz - P.z) < 25 ? 0.25 : 0.5, M = 6, x0 = Math.min(P.x, tx) - M, z0 = Math.min(P.z, tz) - M;   // plus fin sur les courts trajets (portes)
-  const nx = Math.ceil((Math.abs(P.x - tx) + 2 * M) / G), nz = Math.ceil((Math.abs(P.z - tz) + 2 * M) / G);
+//  Pentes : on planifie plus prudemment que la marche (SAFE < MAX_GRADE), on préfère les montées douces, la zone
+//  de recherche s'élargit avec la distance (pour contourner une colline), et s'il n'y a pas de chemin complet on va
+//  au point atteignable le plus proche de la cible. Bloqué en route : on recalcule, de plus en plus prudent (strict).
+function walkPath(tx, tz, strict = 0) {
+  const dist = Math.hypot(tx - P.x, tz - P.z), M = clamp(dist * 0.45, 6, 45), SAFE = MAX_GRADE * (0.8 - 0.12 * strict);
+  let G = dist < 25 ? 0.25 : 0.5, nx, nz;                                                     // plus fin sur les courts trajets (portes)
+  for (;;) { nx = Math.ceil((Math.abs(P.x - tx) + 2 * M) / G); nz = Math.ceil((Math.abs(P.z - tz) + 2 * M) / G); if (nx * nz <= 90000 || G >= 3) break; G *= 1.5; }
   if (nx * nz > 90000) return null;
+  const x0 = Math.min(P.x, tx) - M, z0 = Math.min(P.z, tz) - M;
   const N = nx * nz, H = new Float32Array(N), B = new Uint8Array(N), D = new Uint8Array(N);   // B : 1 = bloqué, 2 = eau profonde ; D : ponton, escalier
   let yRef = P.gY;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + i * G, z = z0 + j * G, k = j * nx + i, g = groundAt(x, z, yRef + 1);
     H[k] = g; D[k] = onDeck(x, z, yRef) ? 1 : 0; if (g - seaLevel(x, z) < WADE) B[k] = 2; else if (collides(x, z, 0.3, g)) B[k] = 1;
   }
-  const step = (a, b, L) => B[b] === 2 || (B[b] === 0 && H[b] - H[a] <= (D[a] || D[b] ? 0.42 * L / G : MAX_GRADE * L * 0.95) && H[a] - H[b] <= 1.2);
+  const step = (a, b, L) => B[b] === 2 || (B[b] === 0 && H[b] - H[a] <= (D[a] || D[b] ? 0.42 * L / G : SAFE * L) && H[a] - H[b] <= Math.max(1.2, L * 1.6));
   // la ligne droite passe-t-elle ? (échantillons tous les 0,25 m)
   const free = (ax, az, bx, bz) => {
     const L = Math.hypot(bx - ax, bz - az); let pk = -1;
@@ -6143,19 +8721,20 @@ function walkPath(tx, tz) {
   const push = (k, f) => { heap.push([f, k]); let n = heap.length - 1; while (n) { const q = (n - 1) >> 1; if (heap[q][0] <= heap[n][0]) break; [heap[q], heap[n]] = [heap[n], heap[q]]; n = q; } };
   const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let n = 0; for (;;) { const a = 2 * n + 1, c = a + 1; let m = n; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (c < heap.length && heap[c][0] < heap[m][0]) m = c; if (m === n) break; [heap[m], heap[n]] = [heap[n], heap[m]]; n = m; } } return t; };
   cost[s] = 0; push(s, 0); B[s] = B[s] === 1 ? 0 : B[s];
-  let found = false, it = 0;
-  while (heap.length && it++ < 60000) {
+  let found = false, it = 0, best = s, bestH = Math.hypot(s % nx - ex, ((s / nx) | 0) - ez);
+  while (heap.length && it++ < 140000) {
     const [, k] = pop(); if (done[k]) continue; done[k] = 1; if (k === e) { found = true; break; }
-    const i = k % nx, j = (k / nx) | 0;
+    const i = k % nx, j = (k / nx) | 0, hk = Math.hypot(i - ex, j - ez); if (hk < bestH && B[k] !== 2) { bestH = hk; best = k; }
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue; const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
       const n = jj * nx + ii, L = di && dj ? 1.414 : 1; if (!step(k, n, G * L)) continue;
       if (di && dj && (B[j * nx + ii] === 1 || B[jj * nx + i] === 1)) continue;   // pas de coin coupé contre un obstacle
-      const c = cost[k] + L * (B[n] === 2 ? 1.6 : 1); if (c < cost[n]) { cost[n] = c; from[n] = k; push(n, c + Math.hypot(ii - ex, jj - ez)); }
+      const up = Math.max(0, (H[n] - H[k]) / (G * L)), c = cost[k] + L * ((B[n] === 2 ? 1.6 : 1) + up * up * 2.5); if (c < cost[n]) { cost[n] = c; from[n] = k; push(n, c + Math.hypot(ii - ex, jj - ez)); }
     }
   }
-  if (!found) return null;
-  const pts = []; for (let k = e; k >= 0 && k !== s; k = from[k]) pts.push({ x: x0 + (k % nx) * G, z: z0 + ((k / nx) | 0) * G });
+  let end = e;
+  if (!found) { if (best === s) return null; end = best; }                 // pas de chemin complet : au plus près de la cible
+  const pts = []; for (let k = end; k >= 0 && k !== s; k = from[k]) pts.push({ x: x0 + (k % nx) * G, z: z0 + ((k / nx) | 0) * G });
   pts.reverse();
   // on tend la ficelle : on ne garde que les points nécessaires pour contourner
   const out = []; let ax = P.x, az = P.z, i = 0;
@@ -6179,6 +8758,7 @@ function canStand(x, z, fromY, step) {
   if (g > fromY && tooSteep(P.x, P.z, x, z, fromY)) return null;     // pente trop raide pour monter
   if (fromY - g > 2.5 && !P.air) return null;                        // on ne tombe pas d'une falaise en marchant ; en sautant, si
   if (collides(x, z, 0.28, g)) return null;
+  if (caveSDF(x, g + 0.9, z) < 0.3 || caveSDF(x, g + 1.65, z) < 0.2) return null;   // parois et voûte d'une grotte
   return { g };
 }
 function updateWalk(dt) {
@@ -6196,8 +8776,8 @@ function updateWalk(dt) {
   // pente dans le sens de la marche : on ralentit en montée, on va un peu plus vite en descente
   let grade = 0;
   if (mx || mz) { const l = Math.hypot(mx, mz), ux = mx / l * 0.6, uz = mz / l * 0.6; grade = (groundAt(P.x + ux, P.z + uz, P.gY + 0.4) - groundAt(P.x - ux, P.z - uz, P.gY + 0.4)) / 1.2; }
-  // en montée : de plus en plus lent, très lent au-delà de 45 % (on grimpe presque à quatre pattes)
-  const slopeK = grade > 0 ? Math.max(0.18, 1 - grade * 1.0 - Math.max(0, grade - 0.45) * 1.4) : 1 + Math.min(-grade, 0.6) * 0.45;
+  // en montée : un peu plus lent, nettement au-delà de 60 % (jamais moins de 45 % de l'allure)
+  const slopeK = grade > 0 ? Math.max(0.45, 1 - grade * 0.45 - Math.max(0, grade - 0.6) * 0.5) : 1 + Math.min(-grade, 0.6) * 0.45;
   const spd = (run || (moveTo && moveTo.run) ? 6.2 : 3.2) * want * (1 - wet * 0.55) * slopeK;
   speedNow += (spd - speedNow) * Math.min(1, dt * 8);
   if (speedNow > 0.02 && (mx || mz)) {
@@ -6213,7 +8793,10 @@ function updateWalk(dt) {
       }
       P.x = nx; P.z = nz; P.gY = c.g; ok = true; break;
     }
-    if (!ok && moveTo && (stuckT += dt) > 0.4) moveTo = null; else if (ok) stuckT = 0;
+    if (!ok && moveTo && (stuckT += dt) > 0.4) {                     // bloqué : on recalcule l'itinéraire depuis ici, plus prudent à chaque fois
+      stuckT = 0; moveTo.rp = (moveTo.rp || 0) + 1;
+      if (moveTo.rp > 3) moveTo = null; else { moveTo.path = walkPath(moveTo.x, moveTo.z, moveTo.rp); if (!moveTo.path && moveTo.rp > 1) moveTo = null; }
+    } else if (ok) stuckT = 0;
     P.yaw += angDiff(Math.atan2(-mx, -mz), P.yaw) * Math.min(1, dt * 10);
   } else speedNow *= 0.8;
   // saut (espace) : impulsion verticale puis gravité ; on retombe sur le sol (ou la marche) sous soi
@@ -6238,12 +8821,13 @@ function updateSwim(dt) {
   const sp = (fast ? 1.5 : 0.95) * want;
   P.vx += (mx * sp - P.vx) * Math.min(1, dt * 1.6); P.vz += (mz * sp - P.vz) * Math.min(1, dt * 1.6);
   const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt;
-  const g = groundAt(nx, nz);
+  const g = groundAt(nx, nz, P.y);   // P.y : à la surface du lac de la grotte, le sol est celui de la salle
   const lv = seaLevel(nx, nz);
-  if (g - lv > WADE + 0.15 && !collides(nx, nz, 0.3) && g < waterH(nx, nz) + 0.3) {   // on reprend pied
+  if (g - lv > WADE + 0.15 && SCUBA.on) { P.vx *= -0.3; P.vz *= -0.3; scubaShore(dt); }   // équipé : pas de sortie à terre
+  else if (g - lv > WADE + 0.15 && !collides(nx, nz, 0.3) && g < waterH(nx, nz) + 0.3) {   // on reprend pied
     P.x = nx; P.z = nz; P.gY = g; P.y = g; P.mode = 'walk'; diver.setGear(false); return;
   }
-  if (g - lv < WADE + 0.15 && !collides(nx, nz, 0.3) && !inBoat(nx, nz)) { P.x = nx; P.z = nz; } else { P.vx *= -0.3; P.vz *= -0.3; }
+  else if (g - lv < WADE + 0.15 && !collides(nx, nz, 0.3) && !inBoat(nx, nz) && caveSDF(nx, P.y + 0.25, nz) > 0.4) { P.x = nx; P.z = nz; } else { P.vx *= -0.3; P.vz *= -0.3; }
   const hsp = Math.hypot(P.vx, P.vz);
   if (hsp > 0.05) P.yaw += angDiff(Math.atan2(-P.vx, -P.vz), P.yaw) * Math.min(1, dt * 4);
   // on flotte : le corps suit la surface (avec un peu de retard), saut depuis le ponton
@@ -6253,7 +8837,7 @@ function updateSwim(dt) {
   // respiration : on récupère vite en surface (après une petite reprise)
   P.o2 = Math.min(1, P.o2 + dt * (P.o2 < 0.3 ? 0.05 : 0.09));
   // canard : on bascule tête en bas pour descendre
-  if ((K('Space') || touchBtn.down) && P.jump <= 0) startDive();
+  if ((K('Space') || touchBtn.down || (SCUBA.on && (K('KeyV') || touchBtn.def))) && P.jump <= 0) startDive();   // en bouteille : on purge la stab
   diver.setGear(true);
   diver.root.position.set(P.x, P.y, P.z);
   diver.root.rotation.set(0, P.yaw, Math.sin(t * 1.3) * 0.05, 'YXZ');
@@ -6267,6 +8851,7 @@ function inBoat(x, z) {
 }
 function startDive() {
   P.mode = 'dive'; P.vy = -0.9; P.dive = { t: 0, max: 0, x: P.x, z: P.z, at: Date.now(), prof: [0], sT: 0 }; P.y -= 0.3;
+  if (SCUBA.on) scubaStartDive();
   spawnRing(P.x, P.z, 1.8, 1.6); audio.splash(0.5);
   setTimeout(() => spawnRing(P.x, P.z, 1.2, 1.2), 200);
 }
@@ -6282,19 +8867,26 @@ function updateDive(dt) {
   const tl = Math.hypot(tx, ty, tz), effort = Math.min(1, tl);
   const depth = Math.max(0, seaLevel(P.x, P.z) - P.y);
   // forces : palmes + flottabilité + traînée
-  let ax = 0, ay = buoyancyN(depth) / DIVE.m, az = 0;
-  if (tl > 0.01) { const k = DIVE.thrust * effort / tl / DIVE.m; ax += tx * k; ay += ty * k; az += tz * k; }
-  const v = Math.hypot(P.vx, P.vy, P.vz), dr = 0.5 * 1025 * DIVE.CdA * v / DIVE.m;
+  // (en bouteille : plus lourd et moins hydrodynamique, flottabilité réglée à la stab)
+  const SC = SCUBA.on, mass = SC ? SCUBA.m : DIVE.m;
+  let ax = 0, ay = (SC ? scubaBuoyN(depth) : buoyancyN(depth)) / mass, az = 0;
+  if (tl > 0.01) { const k = DIVE.thrust * effort / tl / mass; ax += tx * k; ay += ty * k; az += tz * k; }
+  const v = Math.hypot(P.vx, P.vy, P.vz), dr = 0.5 * 1025 * (SC ? SCUBA.CdA : DIVE.CdA) * v / mass;
   ax -= P.vx * dr; ay -= P.vy * dr; az -= P.vz * dr;
   P.vx += ax * dt; P.vy += ay * dt; P.vz += az * dt;
   let nx = P.x + P.vx * dt, ny = P.y + P.vy * dt, nz = P.z + P.vz * dt;
   // fond et rochers
-  const fl = terrainH(nx, nz) + 0.4;
+  const fl = groundAt(nx, nz, ny) + 0.4;   // sous la montagne : le fond de la grotte
   if (ny < fl) { ny = fl; if (P.vy < 0) P.vy *= -0.1; P.vx *= 1 - dt * 2; P.vz *= 1 - dt * 2; if (fl - P.y > 0.6) { nx = P.x; nz = P.z; } }
   for (const s of sphNear(nx, nz)) {
     const dx = nx - s.x, dy = ny - s.y, dz = nz - s.z, d2 = dx * dx + dy * dy + dz * dz, r = s.r + 0.35;
     if (d2 < r * r) { const d = Math.sqrt(d2) || 1, k = (r - d) / d; nx += dx * k; ny += dy * k; nz += dz * k; const vn = (P.vx * dx + P.vy * dy + P.vz * dz) / d; if (vn < 0) { P.vx -= dx / d * vn; P.vy -= dy / d * vn; P.vz -= dz / d * vn; } }
   }
+  { // voûtes, tunnels, grotte (05c) : on glisse le long de la roche
+    const d = caveSDF(nx, ny, nz), r = 0.45;
+    if (d < r) { const [gx, gy, gz] = caveGrad(nx, ny, nz); nx += gx * (r - d); ny += gy * (r - d); nz += gz * (r - d); const vn = P.vx * gx + P.vy * gy + P.vz * gz; if (vn < 0) { P.vx -= gx * vn; P.vy -= gy * vn; P.vz -= gz * vn; } }
+  }
+  cityCheck();
   if (inBoat(nx, nz) && ny > -0.9) { ny = -0.9; if (P.vy > 0) P.vy = 0; }
   P.x = nx; P.y = ny; P.z = nz;
   // orientation : le corps suit la direction de nage
@@ -6307,23 +8899,25 @@ function updateDive(dt) {
   diver.root.rotation.set(P.pitch, P.yaw, 0, 'YXZ');
   diver.animate('dive', dt, t, v, effort);
   // oxygène, ordinateur de plongée
-  P.o2 -= dt * (0.0065 + effort * 0.0085 + depth * 0.00006) / BREATH.k;
+  if (SC) updateScubaDive(dt, depth, effort);
+  else P.o2 -= dt * (0.0065 + effort * 0.0085 + depth * 0.00006) / BREATH.k;
   P.dive.t += dt; P.dive.max = Math.max(P.dive.max, depth);
   if ((P.dive.sT += dt) >= LOG_STEP) { P.dive.sT -= LOG_STEP; P.dive.prof.push(+depth.toFixed(1)); }   // profil pour le carnet P.maxDepth = Math.max(P.maxDepth, depth);
   // quelques bulles qui s'échappent du tuba et du nez
-  bubT -= dt; if (bubT <= 0) { bubT = R(1.2, 3.5); const hp = diver.head.getWorldPosition(V()); spawnBubbles(hp.x, hp.y, hp.z, RI(1, 3), 0.05); }
+  if (!SC) bubT -= dt; if (bubT <= 0) { bubT = R(1.2, 3.5); const hp = diver.head.getWorldPosition(V()); spawnBubbles(hp.x, hp.y, hp.z, RI(1, 3), 0.05); }
   if (P.o2 <= 0) { blackout(); return; }
   // retour en surface
   const wl = waterH(P.x, P.z);
   if (P.y > wl - 0.25 && P.vy > -0.05) {
-    P.mode = 'swim'; P.vy = 0; P.y = wl - 0.24; P.pitch = 0; P.last = { ...P.dive }; P.dive = null; logDive(P.last);
-    spawnRing(P.x, P.z, 1.6); spawnBubbles(P.x, seaLevel(P.x, P.z) - 0.3, P.z, 6, 0.3); audio.breath();
-    showDiveSummary(P.last);
+    P.mode = 'swim'; P.vy = 0; P.y = wl - 0.24; P.pitch = 0; P.last = { ...P.dive }; P.dive = null;
+    spawnRing(P.x, P.z, 1.6); spawnBubbles(P.x, seaLevel(P.x, P.z) - 0.3, P.z, 6, 0.3);
+    if (SC && P.last.scuba) scubaSurface(P.last); else { logDive(P.last); audio.breath(); showDiveSummary(P.last); }
   }
 }
 function blackout() {
   P.mode = 'black'; P.black = 0; audio.blackout();
-  P.last = { ...P.dive, black: true }; P.dive = null; logDive(P.last);
+  P.last = { ...P.dive, black: true }; P.dive = null;
+  if (P.last.scuba) logDive({ ...P.last, t: P.last.t * SCUBA_TK, kind: 'scuba', b0: Math.round(P.last.scuba.b0), b1: 0, air: Math.round(P.last.scuba.b0 * SCUBA.cap), notes: ['empty'] }); else logDive(P.last);
 }
 // plage la plus proche : sol bas et sableux, en pente douce, hors falaises, sans obstacle
 function nearestBeach(x0, z0) {
@@ -6347,6 +8941,7 @@ function updateBlack(dt) {
     const b = nearestBeach(P.x, P.z);
     P.x = b.x; P.z = b.z; P.y = P.gY = groundAt(b.x, b.z); P.vx = P.vy = P.vz = 0; P.pitch = 0;
     P.mode = 'walk'; P.o2 = 0.5; moveTo = null; diver.setGear(false);
+    if (SCUBA.on) { scubaOff(); SCUBA.bar = 200; TIS.fill(inspN2(0)); }   // le matériel est retrouvé à bord
     // face à la mer
     const nn = normalAt(b.x, b.z, 3); P.yaw = Math.atan2(-nn.x, -nn.z);
     camYawT = camYaw = P.yaw; P.wake = WAKE_T;
@@ -6377,7 +8972,7 @@ function updateMoveMark(dt) {
   moveMark.material.opacity = markA * 0.55;
 }
 function updatePlayer(dt) {
-  updateMoveMark(dt);
+  updateMoveMark(dt); updateScubaTissues(dt);
   if (P.wake > 0) P.wake -= dt;
   if (P.mode === 'walk') updateWalk(dt);
   else if (P.mode === 'swim') updateSwim(dt);
@@ -6402,6 +8997,7 @@ function updatePlayer(dt) {
 // téléportation (carte) : à terre si possible, sinon à la nage
 function teleport(x, z) {
   if (P.mode === 'boat') leaveBoat(false);
+  if (SCUBA.on) scubaOff();   // (téléportation : le matériel reste à bord)
   for (let r = 0; r < 30; r += 0.8) for (let a = 0; a < TAU; a += 0.5) {
     const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, g = groundAt(px, pz, terrainH(px, pz) + 2.5);   // au niveau du sol (pas en haut du phare)
     if (g > seaLevel(px, pz) + 0.1 && !collides(px, pz, 0.5, g)) { P.x = px; P.z = pz; P.y = P.gY = g; P.mode = 'walk'; moveTo = null; return; }
@@ -6515,6 +9111,217 @@ function updateSteps(dt) {
   addPrint(fx, fz, P.yaw - steps.side * 0.08, steps.side, kind);
 }
 
+// ──── 10c-scaphandre.js
+// ════════════════════════════════════════════════════════════════════
+//  Plongée bouteille. Le matériel est à bord du voilier : on s'équipe au mouillage (touche B), on se met à
+//  l'eau en bascule arrière, et on ne se déséquipe qu'en remontant à bord, où le compresseur recharge le bloc.
+//
+//  Temps de plongée accéléré (SCUBA_TK) : l'air, la saturation et les paliers s'écoulent 3× plus vite que
+//  le temps réel ; l'ordinateur affiche ce temps de plongée (une plongée de 30 min dure 10 min de jeu).
+//
+//  • Bloc de 12 L à 200 bar (2 400 L d'air). Consommation : 18 L/min au repos en surface, jusqu'à 34 L/min
+//    en palmant fort, multipliée par la pression ambiante (×3 à 20 m). Réserve à 50 bar. Bloc vide : plus
+//    d'air, on bascule sur l'oxygène de l'apnée (hypoxie, syncope).
+//  • Flottabilité : poumons (3 L, ±0,6 L avec la respiration : le poumon-ballast), néoprène (3 L, écrasé
+//    selon Boyle), stab (jusqu'à 18 L, l'air s'y dilate en remontant, la soupape vide le trop-plein), lest,
+//    et l'air du bloc (2,9 kg plein, 0,7 kg à 50 bar) : neutre à 5 m en fin de plongée stab vide.
+//    G : gonfler la stab (avec l'air du bloc) · V : purger.
+//  • Saturation : Bühlmann ZH-L16C (azote, 16 compartiments), un seul facteur de gradient 0,85.
+//    L'ordinateur donne la durée sans palier (NDL) ; au-delà, le plafond et le palier obligatoire (par 3 m).
+//    Palier de sécurité de 3 min entre 3 et 6 m après toute plongée au-delà de 10 m (conseillé).
+//    Vitesse de remontée : 10 m/min ; trop vite, alarme et mention au carnet.
+//    Remonter en surface avec un plafond : accident de décompression → caisson, retour au bateau, plus de
+//    plongée bouteille avant le lendemain (heure de jeu).
+// ════════════════════════════════════════════════════════════════════
+const SCUBA_TK = 3;
+const SCUBA = {
+  on: false, bar: 200, cap: 12, bcd: 0, bcdMax: 18,   // bcd : air dans la stab, en litres ramenés à la surface
+  VL: 3, VN: 3, W: 4.27, m: 140, CdA: 0.14,           // poumons, néoprène, lest net (L d'eau), masse avec l'eau entraînée, traînée
+  sac: 18, sacE: 16,                                   // L/min en surface : repos, en plus à l'effort
+  lung: 0, brPh: 0, brT: 0, inh: false, exhB: 0,       // respiration
+  rate: 0, ascAl: 0, warn: {}, plan: null, planT: 0, lock: -1, shoreT: 0,
+};
+// ── Bühlmann ZH-L16C, azote
+const ZH = {
+  ht: [5.0, 8.0, 12.5, 18.5, 27.0, 38.3, 54.3, 77.0, 109, 146, 187, 239, 305, 390, 498, 635],
+  a: [1.1696, 1.0, 0.8618, 0.7562, 0.62, 0.5043, 0.441, 0.4, 0.375, 0.35, 0.3295, 0.3065, 0.2835, 0.261, 0.248, 0.2327],
+  b: [0.5578, 0.6514, 0.7222, 0.7825, 0.8126, 0.8434, 0.8693, 0.891, 0.9092, 0.9222, 0.9319, 0.9403, 0.9477, 0.9544, 0.9602, 0.9653],
+  gf: 0.85, P0: 1.013,
+};
+const pAmb = d => ZH.P0 + Math.max(0, d) / 10;
+const inspN2 = d => (pAmb(d) - 0.0627) * 0.79;
+const TIS = new Float64Array(16).fill(inspN2(0));      // tissus saturés à la surface
+function tisStep(T, d, dtMin) { const pi = inspN2(d); for (let i = 0; i < 16; i++) T[i] += (pi - T[i]) * (1 - Math.exp(-dtMin * Math.LN2 / ZH.ht[i])); }
+// pression ambiante tolérée par chaque compartiment (facteur de gradient gf) → plafond en mètres
+function ceilingOf(T) {
+  const g = ZH.gf; let c = 0;
+  for (let i = 0; i < 16; i++) { const pt = (T[i] - ZH.a[i] * g) / (g / ZH.b[i] - g + 1); c = Math.max(c, (pt - ZH.P0) * 10); }
+  return c;
+}
+// durée sans palier à la profondeur d (minutes de plongée) : premier compartiment qui atteint sa limite de surface
+function ndlAt(T, d) {
+  if (ceilingOf(T) > 0) return 0;
+  const g = ZH.gf, pi = inspN2(d); let n = Infinity;
+  for (let i = 0; i < 16; i++) {
+    const pm = ZH.a[i] * g + ZH.P0 * (g / ZH.b[i] - g + 1);
+    if (pi <= pm) continue; if (T[i] >= pm) return 0;
+    n = Math.min(n, -ZH.ht[i] / Math.LN2 * Math.log((pi - pm) / (pi - T[i])));
+  }
+  return n;
+}
+// palier obligatoire : profondeur (multiple de 3 m) et durée jusqu'à pouvoir monter au palier suivant
+function stopPlan(T) {
+  const c = ceilingOf(T); if (c <= 0) return null;
+  const sd = Math.max(3, Math.ceil(c / 3) * 3), next = sd - 3, U = Float64Array.from(T); let t = 0;
+  while (ceilingOf(U) > next + 1e-6 && t < 99) { tisStep(U, sd, 0.1); t += 0.1; }
+  return { d: sd, t, ceil: c };
+}
+const gameH = () => WX.day * 24 + TIME.h;
+// ── à bord, au mouillage : s'équiper ou retirer le matériel (touche B)
+function action3Label() {
+  if (P.mode !== 'boat' || !BOAT.anchored || BOAT.moored) return null;
+  return SCUBA.on ? 'Retirer l’équipement' : 'S’équiper (bouteille)';
+}
+function action3() {
+  const a = action3Label(); if (!a) return;
+  if (SCUBA.on) { scubaOff(); toast('Équipement rangé · Entrée : se mettre à l’eau en apnée'); return; }
+  if (SCUBA.lock > gameH()) { toast('Après l’accident de décompression : pas de plongée bouteille avant demain.', 5); return; }
+  SCUBA.on = true; SCUBA.bcd = 0; SCUBA.warn = {}; diver.setScuba(true); audio.gear();
+  toast(`Équipé · bloc à ${Math.round(SCUBA.bar)} bar · Entrée : bascule arrière · B : retirer`, 6);
+}
+function scubaOff() { SCUBA.on = false; SCUBA.bcd = 0; diver.setScuba(false); }
+// remontée à bord : on retire le bloc, le compresseur le recharge
+function scubaBoard() {
+  if (!SCUBA.on) { if (SCUBA.bar < 200) SCUBA.bar = 200; return false; }
+  const b = Math.round(SCUBA.bar); scubaOff(); SCUBA.bar = 200;
+  toast(`Bloc retiré (${b} bar) et rechargé au compresseur · B : se rééquiper · R : lever l’ancre`, 6);
+  return true;
+}
+// mise à l'eau : bascule arrière, stab gonflée en surface
+function scubaEnter() {
+  SCUBA.bcd = 14; SCUBA.bar -= 14 / SCUBA.cap; splash(P.x, P.z, 1.5);
+  toast('Bascule arrière · Espace : purger la stab et descendre · G : gonfler · V : purger · Entrée près du bord : remonter', 7);
+}
+// ── flottabilité (N, positive vers le haut)
+function scubaBuoyN(d) {
+  const k = 1 + Math.max(0, d) / 10, vb = Math.min(SCUBA.bcdMax, SCUBA.bcd / k), tankKg = SCUBA.bar * SCUBA.cap * 1.225 / 1000;
+  return 9.81 * (SCUBA.VL + SCUBA.lung + SCUBA.VN / k + vb - SCUBA.W - tankKg);
+}
+// au départ d'une plongée (canard ou purge en surface)
+function scubaStartDive() {
+  SCUBA.bcd = 0; SCUBA.rate = 0; SCUBA.plan = null; SCUBA.warn = { ...SCUBA.warn, asc: 0 };
+  P.dive.scuba = { b0: SCUBA.bar, fast: 0, stopT: 0, stopDone: false, deco: false, ndlMin: Infinity, empty: false };
+  P.vy = -0.4;
+}
+// à chaque image, quel que soit le mode : les tissus se chargent sous l'eau et se désaturent en surface
+function updateScubaTissues(dt) {
+  const d = P.mode === 'dive' ? Math.max(0, seaLevel(P.x, P.z) - P.y) : 0;
+  tisStep(TIS, d, dt * SCUBA_TK / 60);
+}
+// pendant la plongée bouteille (appelé par updateDive) : air, stab, respiration, bulles, alarmes
+function updateScubaDive(dt, depth, effort) {
+  const S = SCUBA, D = P.dive.scuba, k = 1 + depth / 10;
+  // stab : G gonfle (air du bloc), V purge ; la soupape de surpression vide le trop-plein
+  if ((K('KeyG') || touchBtn.inf) && S.bar > 0) { const add = 1.6 * k * dt; S.bcd += add; S.bar -= add / S.cap; S.inflating = true; } else S.inflating = false;
+  if (K('KeyV') || touchBtn.def) { S.bcd = Math.max(0, S.bcd - 2.6 * k * dt); if (!S.purgeB || S.purgeB < 0) { S.purgeB = 0.25; const hp = diver.head.getWorldPosition(V()); spawnBubbles(hp.x, hp.y + 0.1, hp.z, 2, 0.08); } S.purgeB -= dt; }
+  if (S.bcd / k > S.bcdMax) S.bcd = S.bcdMax * k;
+  if (DBG.o2) S.bar = 200;
+  // air respiré
+  if (S.bar > 0) {
+    S.bar = Math.max(0, S.bar - (S.sac + effort * S.sacE) * pAmb(depth) / ZH.P0 * SCUBA_TK / 60 * dt / S.cap);
+    P.o2 = 1;
+    // cycle : inspiration (sifflement du détendeur, les poumons se gonflent), expiration (panache de bulles)
+    const per = 4.4 - effort * 1.6; S.brPh += dt / per;
+    if (S.brPh >= 1) S.brPh -= 1;
+    const inh = S.brPh < 0.4;
+    if (inh && !S.inh) audio.regIn(0.6 + effort * 0.4);
+    if (!inh && S.inh) { audio.regOut(0.6 + effort * 0.4); S.exhB = 0.9 + effort * 0.5; }
+    S.inh = inh;
+    S.lung += ((inh ? 0.6 : -0.6) - S.lung) * Math.min(1, dt * 1.8);
+    if (S.exhB > 0) {   // le panache sort de l'échappement du détendeur, sur le côté de la bouche
+      S.exhB -= dt; S.brT -= dt;
+      if (S.brT <= 0) { S.brT = 0.07; const hp = diver.head.getWorldPosition(V()); spawnBubbles(hp.x + R(-0.08, 0.08), hp.y + 0.05, hp.z + R(-0.08, 0.08), RI(2, 4), 0.12); }
+    }
+    if (S.bar < 50 && !S.warn.res) { S.warn.res = 1; toast('Réserve : 50 bar. Il est temps de remonter.', 5); audio.alarm(1); }
+  } else {
+    if (!D.empty) { D.empty = true; toast('Bloc vide ! Plus d’air : remonte en apnée.', 6); audio.alarm(2); }
+    S.lung += (0 - S.lung) * Math.min(1, dt);
+    P.o2 -= dt * (0.0065 + effort * 0.0085 + depth * 0.00006) / BREATH.k * 1.6;   // hors d'haleine : moins que pour une apnée préparée
+  }
+  // vitesse de remontée (m/min de plongée), lissée
+  const asc = Math.max(0, P.vy) * 60 / SCUBA_TK;
+  S.rate += (asc - S.rate) * Math.min(1, dt * 3);
+  if (S.rate > 14) { D.fast += dt; if ((S.ascAl -= dt) <= 0) { S.ascAl = 0.6; audio.alarm(0); } } else S.ascAl = 0;
+  if (S.rate > 14 && !S.warn.asc) { S.warn.asc = 1; toast('Trop vite ! Remontée à 10 m/min au plus : purge la stab.', 4); }
+  // paliers
+  if ((S.planT -= dt) <= 0) { S.planT = 0.4; S.plan = stopPlan(TIS); S.ndl = S.plan ? 0 : ndlAt(TIS, depth); }
+  if (S.plan) { if (!D.deco) { D.deco = true; toast('Palier obligatoire : l’ordinateur indique sa profondeur et sa durée.', 6); audio.alarm(1); } }
+  else D.ndlMin = Math.min(D.ndlMin, S.ndl);
+  if (S.plan && depth < S.plan.ceil - 0.5 && (S.ceilAl = (S.ceilAl || 0) - dt) <= 0) { S.ceilAl = 1.2; audio.alarm(0); }
+  if ((P.dive.max >= 10 || D.deco) && !D.stopDone && !S.plan && depth >= 2.5 && depth <= 6.5) { D.stopT += dt * SCUBA_TK; if (D.stopT >= 180) { D.stopDone = true; toast('Palier de sécurité fait. Tu peux remonter doucement.', 4); audio.secret(); } }
+}
+// retour en surface en bouteille : carnet, bilan, accident éventuel
+function scubaSurface(d) {
+  const D = d.scuba, acc = ceilingOf(TIS) > 1;
+  const air = Math.max(0, (D.b0 - SCUBA.bar) * SCUBA.cap);
+  SCUBA.bcd = Math.min(SCUBA.bar > 1 ? 14 : 0, SCUBA.bcd + 14); if (SCUBA.bar > 1) SCUBA.bar -= 14 / SCUBA.cap;   // on gonfle la stab en surface
+  const notes = [];
+  if (acc) notes.push('accident'); else if (D.deco) notes.push('deco');
+  if (D.fast > 2) notes.push('fast');
+  if (d.max >= 10 && !D.stopDone && !D.deco) notes.push('nostop'); else if (D.stopDone) notes.push('stop');
+  if (D.empty) notes.push('empty');
+  logDive({ ...d, t: d.t * SCUBA_TK, kind: 'scuba', b0: Math.round(D.b0), b1: Math.round(SCUBA.bar), air: Math.round(air), notes });
+  if (acc) { scubaAccident(); return; }
+  if (d.t * SCUBA_TK < 20) return;
+  const bits = [`−${fmtM(d.max)} m`, fmtT(d.t * SCUBA_TK), `${Math.round(SCUBA.bar)} bar`];
+  if (notes.includes('nostop')) bits.push('palier de sécurité écourté');
+  if (notes.includes('fast')) bits.push('remontée trop rapide');
+  toast('Plongée bouteille : ' + bits.join(' · '), 6);
+}
+function scubaAccident() {
+  const f = $('fade'); f.classList.add('on'); audio.blackout();
+  toast('Fourmillements, douleurs aux articulations… accident de décompression.', 4);
+  setTimeout(() => {
+    TIS.fill(inspN2(0)); SCUBA.lock = gameH() + 24;
+    if (P.mode !== 'boat') boardBoat();
+    scubaOff(); SCUBA.bar = 200; placeCamera(0, true);
+    setTimeout(() => { f.classList.remove('on'); toast('Recomprimé au caisson, te voilà de retour à bord. Pas de plongée bouteille avant demain.', 8); }, 900);
+  }, 2600);
+}
+// en surface, équipé : on ne sort pas de l'eau avec le bloc (il faut retourner au bateau)
+function scubaShore(dt) {
+  if ((SCUBA.shoreT -= dt) > 0) return; SCUBA.shoreT = 6;
+  toast('Avec le bloc sur le dos, retourne au bateau pour te déséquiper.', 4);
+}
+// une nuit de sommeil désature complètement
+function scubaRest() { TIS.fill(inspN2(0)); }
+// ── ordinateur de plongée (affichage dans #comp)
+const fmtMin = m => m >= 99 ? '99+' : String(Math.max(0, Math.floor(m)));
+function scubaHUD(m, depth) {
+  const S = SCUBA, d = m === 'dive' ? depth : 0, bar = Math.max(0, S.bar), D = P.dive && P.dive.scuba;
+  const circ = 2 * Math.PI * 26; $('o2ring').style.strokeDasharray = `${circ * clamp(bar / 200)} ${circ}`;
+  $('o2ring').style.stroke = bar < 50 ? '#ff6a4f' : bar < 100 ? '#ffc65a' : '#7fe3e8';
+  const rl = String(Math.round(bar)); if ($('ringL').dataset.v !== rl) { $('ringL').dataset.v = rl; $('ringL').innerHTML = `<b>${rl}</b><i>bar</i>`; }
+  $('dDepth').textContent = d.toFixed(1).replace('.', ',');
+  $('dTime').textContent = P.dive ? fmtT(P.dive.t * SCUBA_TK) : P.last && P.last.scuba ? fmtT(P.last.t * SCUBA_TK) : '0:00';
+  $('dMax').textContent = 'max ' + (P.dive ? P.dive.max : P.last ? P.last.max : 0).toFixed(1).replace('.', ',') + ' m';
+  const b = scubaBuoyN(d); $('dBuoy').textContent = m !== 'dive' ? 'surface' : Math.abs(b) < 4 ? 'neutre' : b > 0 ? '↑ flotte' : '↓ coule';
+  // ligne du bas : NDL / palier, vitesse de remontée, stab
+  const st = $('sNdl'); let txt, cls = '';
+  const plan = m === 'dive' ? S.plan : stopPlan(TIS);
+  if (plan) { txt = `PALIER ${plan.d} m · ${fmtMin(Math.ceil(plan.t))} min`; cls = d < plan.ceil - 0.5 ? 'bad' : 'warn'; }
+  else if (m === 'dive' && D && (P.dive.max >= 10 || D.deco) && !D.stopDone && d <= 6.5 && d >= 2.5) { txt = `PALIER SÉCU · ${fmtT(Math.max(0, 180 - D.stopT))}`; cls = 'warn'; }
+  else if (m === 'dive' && D && D.stopDone && d <= 6.5) txt = 'palier fait ✓';
+  else txt = `NDL ${fmtMin(m === 'dive' ? S.ndl ?? 99 : ndlAt(TIS, 0))} min`;
+  if (st.textContent !== txt) st.textContent = txt; st.className = cls;
+  const r = m === 'dive' ? S.rate : 0, n = r > 14 ? 3 : r > 10 ? 2 : r > 4 ? 1 : 0;
+  const asc = '▲'.repeat(n) + '<span>' + '▲'.repeat(3 - n) + '</span>';
+  if ($('sAsc').dataset.v !== asc) { $('sAsc').dataset.v = asc; $('sAsc').innerHTML = asc; }
+  $('sAsc').className = n === 3 ? 'bad' : n === 2 ? 'warn' : '';
+  const kk = 1 + d / 10; $('sBcd').firstElementChild.style.width = `${clamp(S.bcd / kk / S.bcdMax) * 100}%`;
+  $('sBcd').classList.toggle('inf', !!S.inflating);
+}
+
 // ──── 11-camera-lumiere.js
 // ════════════════════════════════════════════════════════════════════
 //  Caméra orbitale (comme Lisière : on tourne autour du personnage, pas de panoramique)
@@ -6523,10 +9330,37 @@ function updateSteps(dt) {
 let camYaw = 0.6, camYawT = camYaw, camPitch = 0.5, camPitchT = camPitch, camDist = 30, camDistT = 30, camUnder = 0;
 const camTarget = V();
 const _lakeTint = new THREE.Color();
+// ── lampe frontale du plongeur : s'allume en descendant (dès la surface la nuit), éclaire devant le plongeur, là où il regarde.
+// Toujours dans la scène (intensité 0 hors plongée) : l'allumer ne recompile aucun matériau.
+// Le brouillard sous-marin absorbe la couleur comme si toute lumière venait de la surface ; la lampe compense
+// cette absorption à la profondeur du plongeur, pour rendre leurs vraies couleurs (rouges, oranges) aux fonds proches.
+const HEAD = { k: 0, on: 1, I: 30 };
+const headLamp = new THREE.SpotLight(0xfff1dc, 0, 26, 0.68, 0.8, 1.1);
+scene.add(headLamp, headLamp.target);
+const _hd = V();
+function updateHeadlamp(dt) {
+  const d = waterH(P.x, P.z) - P.y;
+  const cave = typeof tCaveInside === 'function' && tCaveInside();   // grotte de la cascade : on l'allume aussi à pied
+  // en bouteille : vraie lampe de plongée, allumée dès 3 m, deux fois plus forte et qui porte plus loin
+  const sc = typeof SCUBA !== 'undefined' && SCUBA.on && P.mode === 'dive';
+  const want = !HEAD.on ? 0 : cave ? 1 : P.mode === 'dive' ? Math.max(sc ? smooth(2, 5, d) : smooth(7, 13, d), LIGHT.night * smooth(0.5, 2, d)) : 0;
+  HEAD.k += (want - HEAD.k) * Math.min(1, dt * 2.5);
+  if (HEAD.k < 0.005) { headLamp.intensity = 0; return; }
+  // le faisceau suit la tête du plongeur (cap et inclinaison de nage), pas la caméra
+  const pit = P.mode === 'dive' ? (P.pitch ?? 0) : -0.2, pc = Math.cos(pit);   // à pied : la tête, un peu vers le sol
+  _hd.set(-Math.sin(P.yaw) * pc, Math.sin(pit), -Math.cos(P.yaw) * pc);
+  if (P.mode === 'dive') headLamp.position.set(P.x, P.y + 0.15, P.z).addScaledVector(_hd, 0.8); else headLamp.position.set(P.x, P.y + 1.55, P.z).addScaledVector(_hd, 0.15);
+  headLamp.target.position.copy(headLamp.position).addScaledVector(_hd, 10);
+  const dd = Math.max(0, d + 1.5), tk = U.wfTropK.value, cmp = (a, b) => Math.min(220, Math.exp(lerp(a, b, tk) * dd));
+  headLamp.color.setRGB(cmp(0.30, 0.27), 0.95 * cmp(0.06, 0.042), 0.85 * cmp(0.032, 0.019));
+  HEAD.sc = (HEAD.sc || 0) + ((sc ? 1 : 0) - (HEAD.sc || 0)) * Math.min(1, dt * 2);
+  headLamp.distance = 26 + HEAD.sc * 16; headLamp.angle = 0.68 - HEAD.sc * 0.12;
+  headLamp.intensity = HEAD.k * HEAD.I * (1 + HEAD.sc * 1.3);
+}
 const CAMLIM = { min: 10, max: 90 };   // zoom (le panneau peut lever la limite)
 const _ct = V();
 // écran titre : orbite lente au-dessus de l'île de départ, puis descente jusqu'au personnage (fly 0 → 1)
-const TITLE = { on: !ASSETS, fly: 1, t: 0, yaw: 0.9, from: null };
+const TITLE = { on: !ASSETS && !SKIP, fly: 1, t: 0, yaw: 0.9, from: null };
 const _tc = V(), _tc0 = V(10, 4, 10);
 function titleCam(dt) {
   if (!TITLE.on && TITLE.fly >= 1) return false;
@@ -6568,7 +9402,7 @@ function placeCamera(dt, snap = false) {
   // sous l'eau on se rapproche par défaut (visibilité d'une trentaine de mètres), mais on peut dézoomer et sortir la tête de l'eau
   const dist = lerp(camDist, camDist * 0.45, camUnder), pitch = camPitch;
   camera.position.set(camTarget.x + Math.sin(camYaw) * Math.cos(pitch) * dist, camTarget.y + Math.sin(pitch) * dist, camTarget.z + Math.cos(camYaw) * Math.cos(pitch) * dist);
-  const wl = waterH(camera.position.x, camera.position.z), fl = terrainH(camera.position.x, camera.position.z);
+  const wl = waterH(camera.position.x, camera.position.z), fl = groundAt(camera.position.x, camera.position.z, camera.position.y);
   if (free) camera.position.y = Math.max(camera.position.y, fl + 0.5);
   else if (diving) {
     // jamais à cheval sur la surface (le plan d'eau couperait l'image) : juste dessous ou juste dessus
@@ -6577,12 +9411,23 @@ function placeCamera(dt, snap = false) {
   } else {
     camera.position.y = Math.max(camera.position.y, fl + 1.6, wl + 0.7);
   }
+  // dans une grotte ou un tunnel (à pied, à la nage, en plongée) : la caméra ne traverse pas la roche, elle s'arrête avant
+  // (sous la montagne, toujours : la caméra calculée peut être loin dehors, au-dessus du relief)
+  if (!free && typeof tCaveInside === 'function' && tCaveInside() || !free && caveSDF(camera.position.x, camera.position.y, camera.position.z) < 0.35 || !free && caveSDF((camera.position.x + camTarget.x) / 2, (camera.position.y + camTarget.y) / 2, (camera.position.z + camTarget.z) / 2) < 0.2) {
+    const dx = camera.position.x - camTarget.x, dy = camera.position.y - camTarget.y, dz = camera.position.z - camTarget.z, ln = Math.hypot(dx, dy, dz) || 1, ts = Math.min(0.06, 0.4 / ln);   // pas ≤ 40 cm : on ne saute pas une paroi
+    let t = Math.min(0.12, 0.5 / ln);
+    for (; t < 1; t += ts) if (caveSDF(camTarget.x + dx * t, camTarget.y + dy * t, camTarget.z + dz * t) < 0.35) break;
+    t = Math.max(Math.min(0.1, 0.4 / ln), t - ts); camera.position.set(camTarget.x + dx * t, camTarget.y + dy * t, camTarget.z + dz * t);
+  }
   camera.lookAt(camTarget);
   skyDome.position.copy(camera.position);
   const under = camera.position.y < waterH(camera.position.x, camera.position.z) - 0.02;
   U.wfUnder.value = under ? 1 : 0;
+  updateHeadlamp(dt);
   // lac d'eau douce près de la caméra : le brouillard « sous l'eau » se cale sur son niveau
-  const lk = lakeAt(camera.position.x, camera.position.z, 3) || lakeAt(camTarget.x, camTarget.z, 3), inLk = lk && lakeS(lk, camera.position.x, camera.position.z) < 1.04;
+  // lac de la grotte seulement quand on est dessous (sinon le bassin voisin)
+  const lc = lakeAt(camera.position.x, camera.position.z, 1), lkIn = lc && (!lc.cave || camera.position.y < lc.L + 14) ? lc : null;
+  const lk = lkIn || openLakeAt(camera.position.x, camera.position.z, 3) || openLakeAt(camTarget.x, camTarget.z, 3), inLk = lk && lakeS(lk, camera.position.x, camera.position.z) < 1.04;
   if (lk) { U.wfLakeR.value.set(lakeRadii(lk)); U.wfLake.value.set(lk.x, lk.z, lk.wrMax + 0.5, lk.L); } else U.wfLake.value.z = 0;
   U.wfCamLvl.value = inLk ? lk.L : 0;
   if (inLk) U.wfDeep.value.lerp(_lakeTint.setRGB(0.04, 0.16, 0.13).multiplyScalar(1.6), 0.6);   // eau douce : plus verte que la mer
@@ -6691,6 +9536,7 @@ function updateLight(dt) {
   updateNightGlass();
   if (LAMP.mesh) updateLamp(smooth(-2, -8, elev));
   applyWeather(dt);
+  tropLight();   // microclimat de l'île Émeraude (06b)
 
 }
 
@@ -6860,7 +9706,7 @@ function updateRain(dt) {
 const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; postScene.add(quad);
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-const S = { pixel: 1, tilt: 1, rays: 0.9, outline: 0.35, quality: 1, sat: 1.08 };
+const S = { pixel: 1, tilt: 1, rays: 0.9, raysU: 0.45, outline: 0.35, quality: 1, sat: 1.08 };   // raysU : intensité des puits de lumière sous l'eau
 // qualité choisie dans les réglages : « auto » s'adapte à la fluidité, les autres sont fixes
 const QUAL = { auto: { q: 1, sh: 2, map: 2048 }, haute: { q: 1, sh: 2, map: 2048 }, moyenne: { q: 0.8, sh: 4, map: 2048 }, basse: { q: 0.6, sh: 6, map: 1024 } };
 let qualMode = (() => { try { const v = localStorage.getItem('escale.qualite'); return QUAL[v] ? v : 'auto'; } catch (e) { return 'auto'; } })();
@@ -6961,7 +9807,9 @@ const gradeMat = new THREE.ShaderMaterial({
         c *= 1. - outline * edge * 0.55;
       }
       float rr = texture2D(tRays, vUv).r * 0.4 + (texture2D(tRays, vUv + px * vec2(3., 1.)).r + texture2D(tRays, vUv - px * vec2(3., 1.)).r + texture2D(tRays, vUv + px * vec2(-1., 3.)).r + texture2D(tRays, vUv - px * vec2(-1., 3.)).r) * 0.15;
-      c += rayCol * rr * rays * (under > 0.5 ? 0.045 : 0.012);
+      // sous l'eau : plafond doux (une colonne vue dans l'axe s'accumule sans fin) et pas d'amplification par l'exposition de profondeur
+      if (under > 0.5) rr = 1.2 * rr / (1.2 + rr) / max(exposure, 1.);
+      c += rayCol * rr * rays * (under > 0.5 ? 0.017 : 0.012);
       c = aces(c * exposure);
       c = toSRGB(c);
       // teinte : ombres froides, lumières de l'heure
@@ -7053,7 +9901,7 @@ function renderFrame(W = innerWidth, H = innerHeight) {
   // étalonnage
   const Gu = gradeMat.uniforms;
   Gu.tCol.value = T.water.texture; Gu.tDepth.value = T.scene.depthTexture; Gu.tRays.value = T.r.texture; Gu.res.value.set(lw, lh);
-  Gu.near.value = camera.near; Gu.far.value = camera.far; Gu.outline.value = S.outline; Gu.sat.value = S.sat * METEO.c.sat; Gu.rays.value = S.rays * (S.rays > 0 ? 1 : 0);
+  Gu.near.value = camera.near; Gu.far.value = camera.far; Gu.outline.value = S.outline; Gu.sat.value = S.sat * METEO.c.sat; Gu.rays.value = S.rays * (U.wfUnder.value > 0.5 ? S.raysU : 1);
   Gu.exposure.value = LIGHT.exp * (U.wfUnder.value > 0.5 ? 0.95 + Math.min(U.wfCamLvl.value - camera.position.y, 30) * 0.045 : 1);   // l'œil s'habitue
   Gu.tint.value.copy(LIGHT.tint);
   Gu.rayCol.value.copy(U.wfUnder.value > 0.5 ? _lc.set('#bfefff') : sun.color).multiplyScalar(sun.intensity * (1 - LIGHT.night * 0.85));
@@ -7321,11 +10169,14 @@ function setupUI() {
   bind('sPixel', () => S.pixel, v => S.pixel = v, v => v + ' px');
   bind('sTilt', () => S.tilt, v => S.tilt = v, v => Math.round(v * 100) + ' %');
   bind('sRays', () => S.rays, v => S.rays = v, v => Math.round(v * 100) + ' %');
+  { const el = $('sRaysU'), d = el.value = S.raysU; S.raysU = lsGet('escale.raysU', d); bind('sRaysU', () => S.raysU, v => { S.raysU = v; lsSet('escale.raysU', v); }, v => Math.round(v * 100) + ' %'); UIDEF[UIDEF.length - 1].v = String(d); }
   bind('sOutline', () => S.outline, v => S.outline = v, v => Math.round(v * 100) + ' %');
   bind('sSat', () => S.sat, v => S.sat = v, v => Math.round(v * 100) + ' %');
   $('sChart').value = MAPCFG.chart ? 'marine' : 'relief';
   $('sChart').addEventListener('change', e => { MAPCFG.chart = e.target.value === 'marine'; try { localStorage.setItem('escale.carte', e.target.value); } catch (er) {} MAPS.mini = null; MAPS.miniNext = null; if ($('bigmap').classList.contains('on')) { MAPS.big = null; startMapJob('big', Math.round(P.x), Math.round(P.z), BIGMAP_HALF, 480); } });
   bind('sVol', () => audio.vol, v => audio.setVol(v), v => Math.round(v * 100) + ' %');
+  // ambiances : un curseur chacune (retenu) ; « Réglages par défaut » les remet à 100 %
+  for (const k in audio.MIX0) { bind('sMix_' + k, () => audio.mix[k], v => audio.setMix(k, v), v => Math.round(v * 100) + ' %'); UIDEF[UIDEF.length - 1].v = String(audio.MIX0[k]); }
   // graine du monde : on recharge la page avec ?graine=…
   $('sSeed').value = SEED;
   const go = v => { const u = new URL(location.href); u.searchParams.set('graine', v); location.href = u.toString(); };
@@ -7338,7 +10189,6 @@ function setupUI() {
   $('intro').addEventListener('click', e => { if (e.target.id === 'intro') closeIntro(); });
   $('tGo').addEventListener('click', startFromTitle);
   $('tHelp').addEventListener('click', () => openIntro());
-  $('title').addEventListener('click', () => { $('ui').classList.toggle('closed'); $('ui').classList.toggle('opened'); });
   $('minimap').addEventListener('click', toggleBigMap);
   $('bigcv').addEventListener('dblclick', e => {
     const M = MAPS.big; if (!M) return;
@@ -7346,7 +10196,7 @@ function setupUI() {
     teleport(x, z); closeBigMap(); placeCamera(0, true);
   });
   $('bigmap').addEventListener('click', e => { if (e.target.id === 'bigmap') closeBigMap(); });
-  $('act').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; audio.start(); b.dataset.k === '2' ? action2() : action(); });
+  $('act').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; audio.start(); b.dataset.k === '2' ? action2() : b.dataset.k === '3' ? action3() : action(); });
   // joystick + boutons tactiles
   const pad = $('joy'), knob = $('knob');
   if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
@@ -7359,7 +10209,7 @@ function setupUI() {
   pad.addEventListener('pointermove', e => { if (e.pointerId === joy.id) setK(e); });
   const end = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
   pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
-  for (const [id, k] of [['bDown', 'down'], ['bUp', 'up']]) {
+  for (const [id, k] of [['bDown', 'down'], ['bUp', 'up'], ['bInf', 'inf'], ['bDef', 'def']]) {
     const b = $(id);
     b.addEventListener('pointerdown', e => { e.preventDefault(); audio.start(); b.setPointerCapture(e.pointerId); touchBtn[k] = true; });
     const off = () => { touchBtn[k] = false; }; b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
@@ -7419,7 +10269,7 @@ function updateWx() {
   const d = new Date(WX.t0 + WX.day * 864e5), mo = d.getMonth();
   $('wxD').textContent = `${pad2(d.getDate())}/${pad2(mo + 1)}/${d.getFullYear()}`;
   $('wxH').textContent = `${pad2(Math.floor(TIME.h))}:${pad2(Math.floor((TIME.h % 1) * 60))}`;
-  const air = Math.round(AIR_T[mo] + METEO.c.dT + 4 * (1 - 0.6 * METEO.c.cover) * Math.cos((TIME.h - 15) / 24 * Math.PI * 2));
+  const air = tropAirT(Math.round(AIR_T[mo] + METEO.c.dT + 4 * (1 - 0.6 * METEO.c.cover) * Math.cos((TIME.h - 15) / 24 * Math.PI * 2))), seaT = tropSeaT(SEA_T[mo]);   // près de l'île Émeraude : le lagon
   const nt = LIGHT.night > 0.5, wk = METEO.k;
   const k = wk === 'beau' ? (nt ? 'moon' : LIGHT.elev < 8 ? 'low' : 'sun') : (wk === 'nuages' || wk === 'voile') && nt ? wk + 'N' : wk === 'mistral' && nt ? 'moon' : wk;
   if ($('wxIco').dataset.k !== k) { $('wxIco').dataset.k = k; $('wxIco').innerHTML = ICO[k]; }
@@ -7429,7 +10279,7 @@ function updateWx() {
   $('wxKn').textContent = Math.round(kn); $('cWind').title = `Vent de ${compass(from)}, ${Math.round(kn)} nœuds, force ${f}`;
   const sl = Math.min(3, Math.floor(SEA.level / 0.55));
   if ($('wxSeaIco').dataset.k !== String(sl)) { $('wxSeaIco').dataset.k = sl; $('wxSeaIco').innerHTML = SEA_ICO[sl]; }
-  $('wxT').textContent = SEA_T[mo] + '°'; $('cSea').title = `Mer ${SEA_TXT[sl]}, eau à ${SEA_T[mo]} °C`;
+  $('wxT').textContent = seaT + '°'; $('cSea').title = `Mer ${SEA_TXT[sl]}, eau à ${seaT} °C`;
   const w = $('wx').offsetWidth, h = $('wx').offsetHeight; if (w && (w !== WX.w || h !== WX.h)) { WX.w = w; WX.h = h; $('left').style.setProperty('--wxw', w + 'px'); $('left').style.setProperty('--wxh', h + 'px'); }
 }
 // ── dormir : choix de l'heure du réveil, fondu au noir, le temps avance (jour suivant si besoin)
@@ -7440,12 +10290,18 @@ function sleepTo(h) {
   closeSleep(); const f = $('fade'); f.classList.add('on');
   setTimeout(() => {
     if (h <= TIME.h + 0.25) WX.day++;            // on se réveille le lendemain
-    TIME.h = h; WX.lastH = h; updateLight(0); renderer.shadowMap.needsUpdate = true; P.o2 = 1;
+    TIME.h = h; WX.lastH = h; updateLight(0); renderer.shadowMap.needsUpdate = true; P.o2 = 1; scubaRest();
     setTimeout(() => { f.classList.remove('on'); toast(h < 10 ? 'Bonjour ! Le jour se lève sur la crique.' : h < 15 ? 'Une bonne sieste… il est midi.' : 'Réveil en fin de journée. Belle lumière du soir.', 5); }, 700);
   }, 1100);
 }
 // ── réglages (roue crantée en haut à droite de la carte infos) : son, graine, revoir l'intro
 function setupSettings() {
+  addEventListener('keydown', () => { if (!TITLE.on) audio.start(); });   // ?skip : pas de « Débarquer », le son part à la première touche
+  // carnet et panneau de debug (ce dernier seulement avec ?admin ; ouvert ou non, retenu)
+  $('tLog').addEventListener('click', e => { e.stopPropagation(); toggleLog(); });
+  { const dbgOn = v => { document.body.classList.toggle('dbg', v); $('tDbg').classList.toggle('on', v); $('tDbg').setAttribute('aria-pressed', v); try { localStorage.setItem('escale.debug', v ? '1' : '0'); } catch (e) {} };
+    let v0 = true; try { v0 = localStorage.getItem('escale.debug') !== '0'; } catch (e) {}
+    dbgOn(v0); $('tDbg').addEventListener('click', e => { e.stopPropagation(); dbgOn(!document.body.classList.contains('dbg')); }); }
   const p = $('setp'), g = $('gear'), vol = $('pVol'), seed = $('pSeed');
   const showVol = () => { vol.value = audio.vol; $('pVolv').textContent = Math.round(audio.vol * 100) + ' %'; p.classList.toggle('muted', audio.muted); $('pMute').title = audio.muted ? 'Remettre le son' : 'Couper le son'; };
   g.addEventListener('click', e => { e.stopPropagation(); setOn() ? closeSettings() : openSettings(); });
@@ -7487,18 +10343,22 @@ function closeIntro(silent) { if (!$('intro').classList.contains('on')) return; 
 const introOn = () => $('intro').classList.contains('on');
 function updateHUD(dt) {
   const m = P.mode;
-  if (m !== lastMode) { lastMode = m; document.body.dataset.mode = m; }
+  if (m !== lastMode) { lastMode = m; document.body.dataset.mode = m;
+    const host = m === 'swim' || m === 'dive' || m === 'black' ? $('comp') : $('wx').querySelector('.top');   // la barre d'outils suit la carte visible
+    if ($('tools').parentElement !== host) host.appendChild($('tools')); }
   { const nt = LIGHT.night > 0.5; if (nt !== document.body.classList.contains('night')) document.body.classList.toggle('night', nt); }
   if (m !== 'swim' && m !== 'dive' && m !== 'black' && (wxT -= dt) <= 0) { wxT = 0.5; updateWx(); }
   // rose : en haut = devant la caméra (ou l'étrave à la barre) ; le nord tourne avec la vue, la flèche du vent aussi
   { const up = m === 'boat' ? Math.atan2(-Math.sin(BOAT.yaw), Math.cos(BOAT.yaw)) * 180 / Math.PI : Math.atan2(-Math.sin(camYaw), Math.cos(camYaw)) * 180 / Math.PI;
     $('roseN').style.transform = `rotate(${-up}deg)`; $('wxArrow').style.transform = `rotate(${windFrom() + 180 - up}deg)`; }
   const a = actionLabel(); const act = $('act');
-  { const a2 = action2Label(), key = a + '|' + a2;   // second bouton (au mouillage : lever l'ancre)
-    if (key !== act.dataset.key) { act.dataset.key = key; act.innerHTML = (a ? `<button data-k="1"><kbd>Entrée</kbd> ${a}</button>` : '') + (a2 ? `<button data-k="2"><kbd>R</kbd> ${a2}</button>` : ''); }
-    act.style.display = a || a2 ? 'flex' : 'none'; }
+  { const a2 = action2Label(), a3 = action3Label(), key = a + '|' + a2 + '|' + a3;   // au mouillage : lever l'ancre, s'équiper
+    if (key !== act.dataset.key) { act.dataset.key = key; act.innerHTML = (a ? `<button data-k="1"><kbd>Entrée</kbd> ${a}</button>` : '') + (a3 ? `<button data-k="3"><kbd>B</kbd> ${a3}</button>` : '') + (a2 ? `<button data-k="2"><kbd>R</kbd> ${a2}</button>` : ''); }
+    act.style.display = a || a2 || a3 ? 'flex' : 'none'; }
+  if (SCUBA.on !== document.body.classList.contains('scuba')) { document.body.classList.toggle('scuba', SCUBA.on); if (!SCUBA.on) { $('ringL').textContent = 'O₂'; $('ringL').dataset.v = ''; } }
   // ordinateur d'apnée
-  if (m === 'swim' || m === 'dive' || m === 'black') {
+  if ((m === 'swim' || m === 'dive' || m === 'black') && SCUBA.on) scubaHUD(m, Math.max(0, seaLevel(P.x, P.z) - P.y));
+  else if (m === 'swim' || m === 'dive' || m === 'black') {
     const depth = Math.max(0, seaLevel(P.x, P.z) - P.y), o2 = clamp(P.o2);
     $('dDepth').textContent = (m === 'dive' ? depth : 0).toFixed(1).replace('.', ',');
     $('dTime').textContent = P.dive ? fmtT(P.dive.t) : P.last ? fmtT(P.last.t) : '0:00';
@@ -7607,10 +10467,35 @@ function setupAdmin() {
     d.addEventListener('toggle', () => lsSet('escale.sections', [...document.querySelectorAll('#ui details.sec[open]')].map(e => e.dataset.k)));
   }
   // téléportation vers les lieux de l'île
-  const go = (x, z) => { if (DBG.free) setFreeCam(false); teleport(x, z); placeCamera(0, true); };
-  const places = [['Crique', SITE.beach], ['Ponton', SITE.jetty.a], ['Maison', SITE.house], ['Chapelle', SITE.chapel], ['Phare', SITE.lighthouse], ['Épave', SITE.wreck], ['Arche', SITE.arch], ['Amphores', SITE.amphoras]];
+  const go = (x, z, look) => { if (DBG.free) setFreeCam(false); teleport(x, z); if (look) camYaw = camYawT = Math.atan2(P.x - look.x, P.z - look.z); placeCamera(0, true); };
+  const places = [['Calanquière', SITE.beach], ['Ponton', SITE.jetty.a], ['Maison', SITE.house], ['Chapelle', SITE.chapel], ['Phare', SITE.lighthouse], ['Épave', SITE.wreck], ['Arche', SITE.arch], ['Amphores', SITE.amphoras]];
   for (const [n, s] of places) { if (!s) continue; const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', () => go(s.x, s.z)); $('tpBtns').appendChild(b); }
   { const b = document.createElement('button'); b.textContent = 'Bateau'; b.addEventListener('click', () => { if (P.mode !== 'boat') { teleport(BOAT.x, BOAT.z); placeCamera(0, true); } }); $('tpBtns').appendChild(b); }
+  for (const [n, s] of [['Île Émeraude', TROP_PLACES.plage], ['Cascade', TROP_PLACES.cascade], ['Grotte (cascade)', TROP_PLACES.grotte], ['Campement', TROP_PLACES.campement], ['Passe', TROP_PLACES.passe], ['Motu', TROP_PLACES.motu]]) { const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', () => go(s.x, s.z, s.look)); $('tpBtns').appendChild(b); }
+  // secrets de l'île Émeraude : téléportation (sous l'eau : on arrive en apnée, juste au-dessus), ✦ quand trouvé, et « Oublier »
+  { const names = { cairn: 'Cairn', glyph: 'Pierre gravée', bottle: 'Bouteille', figure: 'Figure de proue', clam: 'Bénitier', ring: 'Cercle', bell: 'Cloche', anchor: 'Ancre' }, btns = {};
+    const label = () => { for (const id in btns) btns[id].textContent = (SECRETS.found.has(id) ? '✦ ' : '') + names[id]; };
+    for (const id in names) {
+      const b = btns[id] = document.createElement('button');
+      b.addEventListener('click', () => {
+        if (!SECRETS.built) buildSecrets();
+        const s = SECRETS.list.find(q => q.id === id), wet = SECRET_R[id][1] === 'dive' || SECRET_R[id][1] === 'water';
+        if (DBG.free) setFreeCam(false);
+        if (wet) { teleport(s.x + 3, s.z); if (P.mode === 'swim') { startDive(); P.y = Math.min(waterH(P.x, P.z) - 1, s.y + 2.5); } }
+        else teleport(s.x + 2.5, s.z);
+        camYaw = camYawT = Math.atan2(P.x - s.x, P.z - s.z); placeCamera(0, true); setTimeout(label, 1500);
+      });
+      $('secBtns').appendChild(b);
+    }
+    const f = document.createElement('button'); f.textContent = 'Oublier'; f.title = 'Remet les secrets à zéro (non trouvés)';
+    f.addEventListener('click', () => { SECRETS.found.clear(); try { localStorage.removeItem('escale.secrets'); } catch (e) {} label(); }); $('secBtns').appendChild(f);
+    label(); }
+  // fonds de Calanquière : on arrive en apnée devant l'entrée, tourné vers le lieu
+  for (const s of SEA_PLACES()) {
+    const b = document.createElement('button'); b.textContent = s.name[0].toUpperCase() + s.name.slice(1).replace('le petit ', 'petit ');
+    b.addEventListener('click', () => { if (DBG.free) setFreeCam(false); teleport(s.x, s.z); if (P.mode === 'swim') { startDive(); P.y = Math.min(waterH(P.x, P.z) - 1, s.y); P.vy = 0; } camYaw = camYawT = Math.atan2(P.x - s.look.x, P.z - s.look.z); placeCamera(0, true); });
+    $('seaBtns').appendChild(b);
+  }
   $('bBoatHere').addEventListener('click', boatHere);
   if (!PROC_ISLANDS) { $("bioBtns").remove(); document.getElementById("bioLbl")?.remove(); }
   if (PROC_ISLANDS) for (const [n, k] of [['Tropicale', 'tropicale'], ['Montagne', 'montagne'], ['Jungle', 'jungle']]) {
@@ -7642,18 +10527,22 @@ const LOG = (() => { try { const a = JSON.parse(localStorage.getItem(LOG_KEY) ||
 const saveLog = () => { try { localStorage.setItem(LOG_KEY, JSON.stringify(LOG)); } catch (e) {} };
 // le lieu le plus proche (pour donner un nom à la plongée)
 function placeName(x, z) {
-  if (lakeAt(x, z, 1.1)) return 'Lac de montagne';
+  { const t = tropPlaceName(x, z); if (t) return t; }
+  if (openLakeAt(x, z, 1.1)) return 'Lac de montagne';
+  for (const s of SEA_PLACES()) { const T = GROT.find(V => V.id === s.id); if (Math.hypot(x - (T ? T.x : s.look.x), z - (T ? T.z : s.look.z)) < 30) return (s.name[0].toUpperCase() + s.name.slice(1)) + ' (' + START_NAME + ')'; }
   let best = null, bd = 90;
   for (const [n, s] of [['l’épave', SITE.wreck], ['l’arche', SITE.arch], ['les amphores', SITE.amphoras], ['la crique', SITE.beach], ['le phare', SITE.lighthouse], ['le ponton', SITE.jetty && SITE.jetty.b]]) {
     if (!s) continue; const d = Math.hypot(x - s.x, z - s.z); if (d < bd) { bd = d; best = n; }
   }
-  if (best) return 'Près de ' + best;
-  return Math.hypot(x, z) < 260 ? 'Autour de l’île' : 'Au large';
+  if (best) return 'Près de ' + best + ' (' + START_NAME + ')';
+  return Math.hypot(x, z) < 260 ? 'Autour de ' + START_NAME : 'Au large';
 }
 function logDive(d) {
   if (!d || d.t < 3) return;   // un simple canard ne compte pas
   const prof = d.prof || []; prof.push(0);
-  LOG.push({ n: (LOG.length ? LOG[LOG.length - 1].n : 0) + 1, at: d.at || Date.now(), x: Math.round(d.x), z: Math.round(d.z), seed: SEED, t: +d.t.toFixed(1), max: +d.max.toFixed(1), black: !!d.black, prof, where: placeName(d.x, d.z) });
+  const e = { n: (LOG.length ? LOG[LOG.length - 1].n : 0) + 1, at: d.at || Date.now(), x: Math.round(d.x), z: Math.round(d.z), seed: SEED, t: +d.t.toFixed(1), max: +d.max.toFixed(1), black: !!d.black, prof, where: placeName(d.x, d.z) };
+  if (d.kind === 'scuba') Object.assign(e, { kind: 'scuba', b0: d.b0, b1: d.b1, air: d.air, notes: d.notes || [] });   // plongée bouteille
+  LOG.push(e);
   while (LOG.length > LOG_MAX) LOG.shift();
   saveLog();
   if ($('log').classList.contains('on')) renderLog();
@@ -7671,23 +10560,30 @@ function profileSVG(e) {
 }
 const fmtDate = ms => new Date(ms).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fmtM = v => v.toFixed(1).replace('.', ',');
+// deux carnets dans la même liste : apnée et bouteille (onglets)
+let logTab = 'apnee';
+const NOTE_TXT = { accident: ['accident de décompression', 'bad'], deco: ['palier obligatoire fait', 'ok'], fast: ['remontée trop rapide', 'bad'], nostop: ['palier de sécurité écourté', 'warn'], stop: ['palier de sécurité ✓', 'ok'], empty: ['bloc vide', 'bad'] };
 function renderLog() {
-  const box = $('logList');
-  if (!LOG.length) { box.innerHTML = '<p class="empty">Pas encore de plongée. Nage, puis Espace pour faire un canard.</p>'; $('logSum').textContent = ''; return; }
-  const best = LOG.reduce((a, e) => Math.max(a, e.max), 0), longest = LOG.reduce((a, e) => Math.max(a, e.t), 0);
-  $('logSum').textContent = `${LOG.length} plongée${LOG.length > 1 ? 's' : ''} · record −${fmtM(best)} m · plus longue ${fmtT(longest)}`;
-  box.innerHTML = LOG.slice().reverse().map(e => `<article class="dv">
+  const box = $('logList'), sc = logTab === 'scuba', L = LOG.filter(e => (e.kind === 'scuba') === sc);
+  for (const b of document.querySelectorAll('#logTabs button')) b.classList.toggle('on', b.dataset.t === logTab);
+  if (!L.length) { box.innerHTML = sc ? '<p class="empty">Pas encore de plongée bouteille. Au mouillage, B pour s’équiper, puis Entrée pour la bascule arrière.</p>' : '<p class="empty">Pas encore de plongée. Nage, puis Espace pour faire un canard.</p>'; $('logSum').textContent = ''; return; }
+  const best = L.reduce((a, e) => Math.max(a, e.max), 0), longest = L.reduce((a, e) => Math.max(a, e.t), 0);
+  $('logSum').textContent = sc ? `${L.length} plongée${L.length > 1 ? 's' : ''} · record −${fmtM(best)} m · ${Math.round(L.reduce((a, e) => a + e.t, 0) / 60)} min sous l’eau`
+    : `${L.length} plongée${L.length > 1 ? 's' : ''} · record −${fmtM(best)} m · plus longue ${fmtT(longest)}`;
+  box.innerHTML = L.slice().reverse().map(e => `<article class="dv${sc ? ' sc' : ''}">
       <header><b>N° ${e.n}</b><span>${fmtDate(e.at)}</span>${e.black ? '<em>syncope</em>' : ''}</header>
-      <div class="nums"><span><i>Max</i>−${fmtM(e.max)} m</span><span><i>Durée</i>${fmtT(e.t)}</span><span><i>Lieu</i>${e.where}</span></div>
+      <div class="nums"><span><i>Max</i>−${fmtM(e.max)} m</span><span><i>Durée</i>${fmtT(e.t)}</span>${sc ? `<span><i>Bloc</i>${e.b0} → ${e.b1} bar</span><span><i>Air</i>${e.air} L</span>` : ''}<span><i>Lieu</i>${e.where}</span></div>
+      ${sc && e.notes && e.notes.length ? `<div class="notes">${e.notes.map(k => NOTE_TXT[k] ? `<span class="${NOTE_TXT[k][1]}">${NOTE_TXT[k][0]}</span>` : '').join('')}</div>` : ''}
       ${profileSVG(e)}
       <footer>x ${e.x} · z ${e.z}${e.seed !== SEED ? ` · graine ${e.seed}` : ''}${e.seed === SEED ? ` <button data-go="${e.x},${e.z}">Y retourner</button>` : ''}</footer>
     </article>`).join('');
 }
-function toggleLog() { if ($('log').classList.contains('on')) closeLog(); else { renderLog(); $('log').classList.add('on'); } }
+function toggleLog() { if ($('log').classList.contains('on')) closeLog(); else { logTab = SCUBA.on || (P.last && P.last.scuba) ? 'scuba' : logTab; renderLog(); $('log').classList.add('on'); } }
 function closeLog() { $('log').classList.remove('on'); }
 function setupLog() {
   $('bLog').addEventListener('click', toggleLog);
   $('logClose').addEventListener('click', closeLog);
+  $('logTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { logTab = b.dataset.t; renderLog(); } });
   $('log').addEventListener('click', e => {
     if (e.target.id === 'log') closeLog();
     const go = e.target.dataset && e.target.dataset.go;
@@ -7700,12 +10596,18 @@ function setupLog() {
 // ════════════════════════════════════════════════════════════════════
 //  Son (Web Audio, tout synthétisé) : ressac, vent et voile qui faseye, cigales l'après-midi, gabians ;
 //  sous l'eau tout s'étouffe (passe-bas), bulles, souffle à la remontée, cœur qui bat en hypoxie.
+//  Chaque ambiance a son curseur (A.mix, panneau de debug, retenu dans le navigateur).
 // ════════════════════════════════════════════════════════════════════
 const audio = (() => {
-  let ctx = null, master, lp, rainG, rainF, surf, surfG, wind, windG, cic, cicG, cicLfo, under, underG, ok = false, hbT = 0, gullT = 6;
+  let ctx = null, master, lp, rainG, rainF, surf, surfG, wind, windG, cic, cicG, cicLfo, under, underG, fallG, rivG, rivF, ok = false, hbT = 0, gullT = 6;
   const LS = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
-  const A = { vol: Math.min(1, Math.max(0, +LS('escale.vol', 0.6) || 0)), muted: LS('escale.muet', '1') === '1', start, setVol, setMuted, update, thunder, splash, breath, blackout, bubble, gull };
+  const A = { vol: Math.min(1, Math.max(0, +LS('escale.vol', 0.6) || 0)), muted: LS('escale.muet', '1') === '1', start, setVol, setMuted, update, thunder, splash, breath, blackout, bubble, gull, whale, dolphin, blow, secret, regIn, regOut, alarm, gear };
   const gainNow = () => A.muted ? 0 : A.vol;
+  // mixage des ambiances (1 = réglage d'origine)
+  const MIX0 = { mer: 1, vent: 1, cigales: 1, pluie: 1, cascade: 1, sousleau: 1, gabians: 1 };
+  A.mix = (() => { try { return { ...MIX0, ...JSON.parse(localStorage.getItem('escale.mix') || '{}') }; } catch (e) { return { ...MIX0 }; } })();
+  A.MIX0 = MIX0;
+  A.setMix = (k, v) => { A.mix[k] = v; try { localStorage.setItem('escale.mix', JSON.stringify(A.mix)); } catch (e) {} };
   function noiseBuf(kind) {
     const n = ctx.sampleRate * 3, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let last = 0, p0 = 0, p1 = 0, p2 = 0;
     for (let i = 0; i < n; i++) {
@@ -7715,6 +10617,33 @@ const audio = (() => {
       else d[i] = w;
     }
     return b;
+  }
+  // ── chant de Cicada orni, la cigale « tchic-tchic » des pins de Provence, calculé une fois dans un tampon :
+  //  chaque cigale émet des échèmes courts (~25 ms) à ~9 par seconde ; un échème est une rafale de clics de
+  //  cymbale (~420 par seconde) sur un bruit centré vers 4–6 kHz, ce qui donne le grain râpeux. Une cigale chante
+  //  par phrases de quelques secondes, avec de brefs silences. Le chœur en superpose huit, chacune à son rythme.
+  function cicadaBuf(chorus) {
+    const sr = ctx.sampleRate, L = Math.round(sr * (chorus ? 9 : 7.5)), d = new Float32Array(L);
+    const voices = chorus ? 8 : 2;
+    for (let v = 0; v < voices; v++) {
+      const rate = R(8.2, 10.2), duty = R(0.2, 0.3), click = R(380, 470), amp = chorus ? R(0.4, 1) : (v ? 0.35 : 1), ph0 = rnd();
+      // phrases : chant / silence, calées sur la longueur du tampon pour que la boucle ne s'entende pas
+      const nPh = chorus ? 3 : 2, phLen = L / nPh, gap = R(0.08, 0.2);
+      let lp1 = 0, hp1 = 0, prev = 0;
+      for (let i = 0; i < L; i++) {
+        const tt = i / sr;
+        const pp = (i % phLen) / phLen; const phrase = smooth(0, 0.04, pp) * (1 - smooth(1 - gap - 0.03, 1 - gap, pp)) * (0.85 + 0.15 * Math.sin(pp * Math.PI));
+        if (phrase <= 0) continue;
+        const e = (tt * rate + ph0) % 1, ech = e < duty ? Math.pow(Math.sin(Math.PI * e / duty), 0.6) : 0;   // l'échème
+        if (!ech) continue;
+        const c = (tt * click * (1 + 0.04 * Math.sin(tt * 3 + v))) % 1, cl = Math.exp(-c * 9);            // clics de cymbale
+        const w = Math.random() * 2 - 1; lp1 += (w - lp1) * 0.55; hp1 = lp1 - prev; prev = lp1;           // bruit adouci, sans graves
+        d[i] += hp1 * cl * ech * phrase * amp;
+      }
+    }
+    // normalisation : même niveau efficace que l'ancien bruit filtré, pour garder l'équilibre du mixage
+    let e2 = 0; for (let i = 0; i < L; i++) e2 += d[i] * d[i]; const k = 0.12 / Math.sqrt(e2 / L || 1);
+    const b = ctx.createBuffer(1, L, sr); const o = b.getChannelData(0); for (let i = 0; i < L; i++) o[i] = d[i] * k; return b;
   }
   const loop = (buf) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; };
   function start() {
@@ -7730,16 +10659,22 @@ const audio = (() => {
     // vent
     wind = loop(pink); const wf = ctx.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 700; wf.Q.value = 0.6; windG = ctx.createGain(); windG.gain.value = 0;
     wind.connect(wf).connect(windG).connect(lp); A.wf = wf;
-    // cigales : bruit filtré haut, modulé en amplitude à ~50 Hz
-    cic = loop(white); const cf = ctx.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 5200; cf.Q.value = 3;
-    const am = ctx.createGain(); am.gain.value = 0; cicLfo = ctx.createOscillator(); cicLfo.frequency.value = 48; const lfoG = ctx.createGain(); lfoG.gain.value = 1; cicLfo.connect(lfoG).connect(am.gain); cicLfo.start();
-    cicG = ctx.createGain(); cicG.gain.value = 0; cic.connect(cf).connect(am).connect(cicG).connect(lp);
+    // cigales de Provence (Cicada orni) : voir cicadaBuf ; une couche « chœur » (beaucoup de cigales désynchronisées,
+    // au loin) et une couche « proche » (une ou deux cigales nettes) dont le volume suit les cigales visibles
+    { const band = () => { const h = ctx.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 2600; h.Q.value = 0.6; const b = ctx.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = 4800; b.gain.value = 5; b.Q.value = 1.2; h.connect(b); return [h, b]; };
+      const ch = ctx.createBufferSource(); ch.buffer = cicadaBuf(true); ch.loop = true; ch.start();
+      const [h1, b1] = band(); cicG = ctx.createGain(); cicG.gain.value = 0; ch.connect(h1); b1.connect(cicG).connect(lp);
+      const ne = ctx.createBufferSource(); ne.buffer = cicadaBuf(false); ne.loop = true; ne.start();
+      const [h2, b2] = band(); A.cicN = ctx.createGain(); A.cicN.gain.value = 0; ne.connect(h2); b2.connect(A.cicN).connect(lp); }
     // pluie : bruit blanc adouci (crépitement), plus fort et plus grave sous l'orage
     { const r = loop(white), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900; rainF = ctx.createBiquadFilter(); rainF.type = 'lowpass'; rainF.frequency.value = 6000;
       rainG = ctx.createGain(); rainG.gain.value = 0; r.connect(hp).connect(rainF).connect(rainG).connect(lp); }
     // sous l'eau : grondement sourd
     under = loop(brown); const uf = ctx.createBiquadFilter(); uf.type = 'lowpass'; uf.frequency.value = 160; underG = ctx.createGain(); underG.gain.value = 0;
     under.connect(uf).connect(underG).connect(master);
+    // île Émeraude : grondement de la cascade (grave, large) et gargouillis de la rivière (bande médium modulée)
+    { const f = loop(pink), lpf = ctx.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 1400; fallG = ctx.createGain(); fallG.gain.value = 0; f.connect(lpf).connect(fallG).connect(lp);
+      const r = loop(white); rivF = ctx.createBiquadFilter(); rivF.type = 'bandpass'; rivF.frequency.value = 1800; rivF.Q.value = 2.5; rivG = ctx.createGain(); rivG.gain.value = 0; r.connect(rivF).connect(rivG).connect(lp); }
   }
   function setVol(v) { A.vol = v; if (ok) master.gain.value = gainNow(); try { localStorage.setItem('escale.vol', String(v)); } catch (e) {} }
   function setMuted(m) { A.muted = !!m; if (ok) master.gain.value = gainNow(); try { localStorage.setItem('escale.muet', A.muted ? '1' : '0'); } catch (e) {} }
@@ -7756,8 +10691,52 @@ const audio = (() => {
   function bubble() { blip(R(300, 600), R(900, 1600), R(0.05, 0.12), 0.08); }
   function breath() { noiseHit(1400, 0.5, 0.9, 0.35); setTimeout(() => noiseHit(700, 0.6, 1.4, 0.25), 900); }
   function blackout() { blip(220, 60, 2.2, 0.3, 'sine', master); }
+  // ── détendeur (on l'entend « dans la tête » : hors du passe-bas sous-marin)
+  // inspiration : sifflement d'air qui enfle puis se coupe net ; expiration : grondement grave et chapelet de bulles
+  function hiss(type, f, q, a, d, vol) {
+    if (!ok) return; const s = ctx.createBufferSource(); s.buffer = A.wbuf || (A.wbuf = noiseBuf('white')); const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const g = ctx.createGain(), t0 = ctx.currentTime; s.connect(fl).connect(g).connect(master);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + a); g.gain.setValueAtTime(vol, t0 + a + d * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d);
+    s.start(t0, R(0, 2)); s.stop(t0 + a + d + 0.05);
+  }
+  function regIn(k = 1) { hiss('bandpass', 2600, 1.1, 0.55, 0.9, 0.09 * k); hiss('highpass', 5200, 0.7, 0.5, 0.8, 0.025 * k); }
+  function regOut(k = 1) {
+    hiss('lowpass', 260, 0.8, 0.12, 1.3, 0.22 * k);
+    const n = 9 + (Math.random() * 6 | 0); for (let i = 0; i < n; i++) setTimeout(() => blip(R(180, 420), R(500, 1100), R(0.04, 0.09), 0.06 * k, 'sine', master), 40 + i * R(60, 110));
+  }
+  // alarme de l'ordinateur : 0 = remontée trop rapide (bips courts), 1 = avertissement, 2 = bloc vide
+  function alarm(lv = 0) { if (!ok) return; const n = lv === 2 ? 4 : lv === 1 ? 2 : 1; for (let i = 0; i < n; i++) setTimeout(() => blip(lv ? 2900 : 3400, lv ? 2850 : 3350, 0.09, 0.05, 'square', master), i * 160); }
+  // on s'équipe : sangles, clic du robinet, souffle d'air dans la stab
+  function gear() { noiseHit(3000, 1.5, 0.12, 0.15); setTimeout(() => noiseHit(1800, 3, 0.05, 0.25), 350); setTimeout(() => noiseHit(2400, 0.8, 0.5, 0.18), 700); }
   // cri du gabian qui s'envole
-  function gull() { if (!ok) return; const f = R(1150, 1450); blip(f, f * 0.65, 0.22, 0.06, 'triangle'); setTimeout(() => blip(f * 1.08, f * 0.6, 0.3, 0.05, 'triangle'), 220); }
+  function gull() { if (!ok || !A.mix.gabians) return; const f = R(1150, 1450), gk = A.mix.gabians; blip(f, f * 0.65, 0.22, 0.06 * gk, 'triangle'); setTimeout(() => blip(f * 1.08, f * 0.6, 0.3, 0.05 * gk, 'triangle'), 220); }
+  // baleine : longues plaintes glissées avec vibrato, une harmonique ; jouées hors du passe-bas (le chant porte loin sous l'eau)
+  function whale(k = 1) {
+    if (!ok) return; const t0 = ctx.currentTime, n = 1 + (Math.random() * 3 | 0); let t = t0;
+    for (let i = 0; i < n; i++) {
+      const dur = R(1.4, 3.2), f0 = R(90, 220), f1 = f0 * R(0.6, 2.2), o = ctx.createOscillator(), o2 = ctx.createOscillator(), vib = ctx.createOscillator(), vg = ctx.createGain(), g = ctx.createGain(), g2 = ctx.createGain();
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.7); o.frequency.exponentialRampToValueAtTime(f1 * R(0.7, 1.1), t + dur);
+      o2.frequency.setValueAtTime(f0 * 2.01, t); o2.frequency.exponentialRampToValueAtTime(f1 * 2.01, t + dur * 0.7); o2.frequency.exponentialRampToValueAtTime(f1 * 2, t + dur);
+      vib.frequency.value = R(3, 6); vg.gain.value = f0 * 0.025; vib.connect(vg); vg.connect(o.frequency); vg.connect(o2.frequency);
+      g2.gain.value = 0.25; o.connect(g); o2.connect(g2).connect(g); g.connect(master);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22 * k, t + dur * 0.3); g.gain.linearRampToValueAtTime(0.15 * k, t + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.4);
+      [o, o2, vib].forEach(x => { x.start(t); x.stop(t + dur + 0.5); }); t += dur + R(0.3, 1.2);
+    }
+  }
+  // dauphins : train de clics puis un sifflement modulé
+  function dolphin(k = 1) {
+    if (!ok) return; const nc = 6 + (Math.random() * 14 | 0), gap = R(0.015, 0.05);
+    for (let i = 0; i < nc; i++) setTimeout(() => noiseHit(R(3500, 5500), 4, 0.012, 0.18 * k, master), i * gap * 1000);
+    if (Math.random() < 0.7) setTimeout(() => {
+      if (!ok) return; const t = ctx.currentTime, dur = R(0.4, 1.0), o = ctx.createOscillator(), g = ctx.createGain(), f = R(5000, 8000);
+      o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * R(1.3, 1.8), t + dur * 0.4); o.frequency.linearRampToValueAtTime(f * R(0.8, 1.1), t + dur);
+      o.connect(g).connect(master); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 * k, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.start(t); o.stop(t + dur + 0.05);
+    }, nc * gap * 1000 + R(100, 400));
+  }
+  // secret trouvé : trois notes de carillon, douces, hors du passe-bas
+  function secret() { if (!ok) return; [[1318, 0], [1760, 0.16], [2637, 0.34]].forEach(([f, d]) => setTimeout(() => { blip(f, f * 0.998, 1.6, 0.05, 'sine', master); blip(f * 2.76, f * 2.75, 0.5, 0.012, 'sine', master); }, d * 1000)); }
+  // souffle de la baleine : expiration puissante et grave
+  function blow(k = 1) { noiseHit(420, 0.6, 1.4, 0.55 * k); noiseHit(1600, 0.5, 0.8, 0.2 * k); }
   // tonnerre : craquement proche puis grondement qui roule
   function thunder(k = 1) {
     if (!ok) return; k = Math.max(0.2, Math.min(1.3, k));
@@ -7773,20 +10752,24 @@ const audio = (() => {
     const t = ctx.currentTime, k = 1 - Math.exp(-dt * 3);
     const underW = U.wfUnder.value > 0.5, sd = shoreDist(camTarget.x, camTarget.z), onLand = terrainH(P.x, P.z) > 0.5 && P.mode === 'walk';
     lp.frequency.value += ((underW ? 520 : 18000) - lp.frequency.value) * k;
-    const surfV = (underW ? 0.25 : 0.55) * (0.35 + 0.65 * smooth(70, 0, sd)) * (0.7 + 0.3 * SEA.level) * (0.75 + 0.25 * Math.sin(t * 0.9) * Math.sin(t * 0.37));
+    const surfV = A.mix.mer * (underW ? 0.18 : 0.4) * (0.35 + 0.65 * smooth(70, 0, sd)) * (0.7 + 0.3 * SEA.level) * (0.75 + 0.25 * Math.sin(t * 0.9) * Math.sin(t * 0.37));
     surfG.gain.value += (surfV - surfG.gain.value) * k;
-    const wv = underW ? 0 : (0.04 + WIND.s * 0.018) * (P.mode === 'boat' ? 1.6 : 0.8) * (1 + (P.mode === 'boat' ? BOAT.luff * Math.max(0, Math.sin(t * 38)) * 1.5 : 0));
+    const wv = underW ? 0 : A.mix.vent * (0.04 + WIND.s * 0.018) * (P.mode === 'boat' ? 1.6 : 0.8) * (1 + (P.mode === 'boat' ? BOAT.luff * Math.max(0, Math.sin(t * 38)) * 1.5 : 0));
     windG.gain.value += (wv - windG.gain.value) * k; A.wf.frequency.value = 500 + WIND.s * 60;
     // cigales : en journée chaude, à terre, près des pins
-    const day = smooth(8, 25, LIGHT.elev) * (1 - METEO.c.grey * 0.85) * (1 - METEO.c.rain), cv = underW ? 0 : day * ((onLand ? 0.006 : 0.002) + 0.06 * Math.min(1.2, CIC_LOUD));   // chœur lointain + les cigales visibles qui chantent près de soi
-    cicG.gain.value += (cv - cicG.gain.value) * k;
-    underG.gain.value += ((underW ? 0.5 : 0) - underG.gain.value) * k;
-    const rv = METEO.c.rain * (underW ? 0.04 : 0.22 + METEO.c.rain * 0.12); rainG.gain.value += (rv - rainG.gain.value) * k; rainF.frequency.value = underW ? 800 : 7000 - METEO.c.rain * 2500;
+    const day = smooth(8, 25, LIGHT.elev) * (1 - METEO.c.grey * 0.85) * (1 - METEO.c.rain), cm = underW ? 0 : day * A.mix.cigales;
+    const cv = cm * (onLand ? 0.05 : 0.018), cn = cm * 0.11 * Math.min(1.2, CIC_LOUD);   // chœur lointain + les cigales visibles qui chantent près de soi
+    cicG.gain.value += (cv - cicG.gain.value) * k; A.cicN.gain.value += (cn - A.cicN.gain.value) * k;
+    underG.gain.value += ((underW ? 0.5 * A.mix.sousleau : 0) - underG.gain.value) * k;
+    const rv = A.mix.pluie * METEO.c.rain * (underW ? 0.04 : 0.22 + METEO.c.rain * 0.12); rainG.gain.value += (rv - rainG.gain.value) * k; rainF.frequency.value = underW ? 800 : 7000 - METEO.c.rain * 2500;
+    // cascade et rivière de l'île Émeraude
+    const fv = typeof TROPA === 'undefined' ? 0 : (underW ? 0.08 : 0.55) * smooth(240, 10, TROPA.fallD) ** 1.5, rvv = typeof TROPA === 'undefined' || underW ? 0 : 0.07 * smooth(22, 2, TROPA.rivD) * (0.75 + 0.25 * Math.sin(t * 2.3) * Math.sin(t * 0.7));
+    fallG.gain.value += (fv * A.mix.cascade - fallG.gain.value) * k; rivG.gain.value += (rvv * A.mix.cascade - rivG.gain.value) * k; rivF.frequency.value = 1500 + 600 * Math.sin(t * 1.7) * Math.sin(t * 0.43);
     // gabians
-    if (!underW && (gullT -= dt) < 0) { gullT = R(8, 22); const f = R(1100, 1500); blip(f, f * 0.7, 0.25, 0.05, 'triangle'); setTimeout(() => blip(f * 1.05, f * 0.6, 0.35, 0.045, 'triangle'), 300); }
+    if (!underW && (gullT -= dt) < 0) { gullT = R(8, 22); const f = R(1100, 1500); const gk = A.mix.gabians; if (gk > 0) { blip(f, f * 0.7, 0.25, 0.05 * gk, 'triangle'); setTimeout(() => blip(f * 1.05, f * 0.6, 0.35, 0.045 * gk, 'triangle'), 300); } }
     // cœur en hypoxie
     if (P.mode === 'dive' && P.o2 < 0.3) { hbT -= dt; if (hbT < 0) { hbT = 0.55 + P.o2 * 2; blip(70, 40, 0.18, 0.4, 'sine', master); setTimeout(() => blip(60, 35, 0.15, 0.3, 'sine', master), 180); } }
-    if (P.mode === 'dive' && Math.random() < dt * 0.8) bubble();
+    if (P.mode === 'dive' && !SCUBA.on && Math.random() < dt * 0.8) bubble();
   }
   return A;
 })();
@@ -7801,9 +10784,9 @@ const LOADT = []; let _lt = 0;
 const step = (msg) => new Promise(r => { const n = performance.now(); if (_lt) LOADT.push([LOADT.msg, Math.round(n - _lt)]); _lt = n; LOADT.msg = msg; $('loadmsg').textContent = msg; setTimeout(r, 16); });
 async function generate() {
   const t0 = performance.now();
-  await step('le relief de l’île…'); await generateWorld();
+  await step('le relief de ' + START_NAME + '…'); await generateWorld();
   await step('les fonds…'); buildWater();
-  await step('les rochers et les maisons…'); buildRocks(); buildHouse(); buildCabin(); buildCampfire(); buildJetty(); buildChapel(); buildChapelSign(); buildLighthouse(); buildArch(); buildAmphoras(); buildBuoys();
+  await step('les rochers et les maisons…'); buildRocks(); buildHouse(); buildCabin(); buildCampfire(); buildJetty(); buildChapel(); buildChapelSign(); buildLighthouse(); buildArch(); buildGrottes(); buildCity(); buildAmphoras(); buildBuoys();
   await step('les pins et la posidonie…'); buildVegetation(); buildCliffs();
   await step('les poissons…'); buildFauna(); buildCritters(); buildOctopus(); buildBottomLife(); buildBoat(); buildWreck(); flushBatches();
   // départ : sur la plage de la crique, le bateau au ponton
@@ -7829,7 +10812,7 @@ function frame() {
     updateWind(dt, t); updateCamKeys(dt); updateAdmin(dt); if (TITLE.on) {} else if (DBG.free) updateFreeCam(dt); else updatePlayer(dt);
     updateBuildings(); updateLighthouse();
     updateLight(dt); placeCamera(dt);
-    updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateCampfire(t); updateBuoys(t);
+    updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateCampfire(t); updateBuoys(t);
     updateHUD(dt); audio.update(dt);
     updateMaps();
     if ((mapT -= dt) <= 0) { mapT = 0.2; drawMap($('minimap'), false); if ($('bigmap').classList.contains('on')) drawMap($('bigcv'), true); }
@@ -7845,7 +10828,7 @@ function frame() {
 }
 setTimeout(() => generate().catch(e => { $('loadmsg').textContent = 'Erreur : ' + e.message; console.error(e); }), 30);
 frame();
-window.escale = { biomeCell, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
+window.escale = { biomeCell, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
 
 // ──── 16-assets.js
 // ════════════════════════════════════════════════════════════════════
@@ -8177,7 +11160,7 @@ function openViewer(i) {
 }
 function viewerInfo() {
   const s = AS.shots[AS.open], vis = visibleShots(), k = vis.indexOf(s);
-  $('vtitle').textContent = s.name; $('vcat').textContent = s.cat + (s.kind === 'site' ? ' · vu sur l’île' : '');
+  $('vtitle').textContent = s.name; $('vcat').textContent = s.cat + (s.kind === 'site' ? ' · vu sur ' + START_NAME : '');
   $('vdesc').textContent = s.desc || '';
   $('vwet').style.display = s.env === 'fond' ? '' : 'none';
   $('vnum').textContent = `${k + 1} / ${vis.length}`;

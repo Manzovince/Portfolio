@@ -156,11 +156,105 @@ function seaFloor(x, z) {
   // plateau entre −13 et −24 m, ondulé ; tombant vers le large
   const r = Math.hypot(x / 1.25, z);
   let f = -15 - fbm(x * 0.008, z * 0.008, 3) * 6;
-  f -= smooth(230, 360, r + fbm(x * 0.01, z * 0.01, 2) * 40) * 10;
+  // le tombant descend par gradins : vires de sable entre des ressauts rocheux
+  const dq = smooth(230, 360, r + fbm(x * 0.01, z * 0.01, 2) * 40) * 10 / 2.6 + noise(x * 0.04, z * 0.04) * 0.2, df = Math.floor(dq);
+  f -= (df + smooth(0.6, 0.95, dq - df)) * 2.6;
   return Math.max(f, DEEP);
+}
+// ── les fonds de Calanquière : reliefs creusés dans le plateau (fixes, les mêmes quelle que soit la graine)
+//  trous bleus (dolines effondrées), une fosse en canyon qui file vers le large, des failles, des marmites,
+//  des aiguilles près du tombant. Les tunnels, la grotte et l'arche naturelle (surplombs) sont des volumes : 05c-grottes.js
+const SEA_HOLES = [
+  { x: -60, z: 240, r: 12, d: -39, name: 'le trou bleu' },
+  { x: 210, z: -150, r: 8.5, d: -30, name: 'le petit trou bleu' },
+  { x: -300, z: 62, r: 6.5, d: -23 },
+];
+const SEA_CANYON = { pts: [[112, 214], [140, 250], [176, 276], [206, 302], [240, 318], [290, 336]], w: [4, 6, 8, 9, 11, 13], f: [-16, -21, -26, -30, -35, -42], name: 'la fosse' };
+const SEA_NEEDLES = [{ x: 262, z: 168, r: 6.5, top: -8 }, { x: 274, z: 184, r: 4.5, top: -13 }, { x: -282, z: 158, r: 7, top: -10 }, { x: 232, z: -200, r: 5.5, top: -11 }, { x: -150, z: 282, r: 6, top: -9.5 }];
+// la cité engloutie (05d-cite.js) : une cuvette au sud, à −26 m, qu'on ne voit qu'en arrivant au bord ;
+//  au fond, une butte rocheuse porte le temple (le soubassement du temple est aussi dans la grille : on s'y pose)
+const CITY = { x: 30, z: 282, rx: 31, rz: 44, floor: -26, mound: { z: 27, hx: 13, hz: 15, h: 2.5 }, podium: { z: 27, hx: 6.9, hz: 10.7, h: 1.35 } };
+function cityRelief(x, z, h) {
+  const dx = x - CITY.x, dz = z - CITY.z, e = Math.hypot(dx / CITY.rx, (dz - 3) / CITY.rz);
+  if (e > 1.45) return h;
+  let f = CITY.floor + noise(x * 0.08, z * 0.08) * 0.35 + noise(x * 0.3 + 4, z * 0.3) * 0.08;
+  const M = CITY.mound, mx = Math.max(0, Math.abs(dx) - M.hx), mz = Math.max(0, Math.abs(dz - M.z) - M.hz), md = Math.hypot(mx, mz);
+  f += M.h * smooth(6, 0, md) + Math.max(0, noise(x * 0.15, z * 0.15)) * 0.8 * smooth(3, 0, md) * smooth(0, 3, Math.abs(dz - M.z) - 5);
+  const Q = CITY.podium; if (Math.abs(dx) < Q.hx - 0.5 && Math.abs(dz - Q.z) < Q.hz - 0.5) f = CITY.floor + M.h + Q.h;
+  // paroi de la cuvette : un talus rocheux, plus raide au nord (on y arrive par la porte, au fond d'un col)
+  const gate = smooth(9, 3, Math.abs(dx)) * smooth(-10, -25, dz);
+  return lerp(f, h, smooth(1, 1.4 + gate * 0.25, e));
+}
+const cityIn = (x, z, k = 1.5) => Math.hypot((x - CITY.x) / CITY.rx, (z - CITY.z - 3) / CITY.rz) < k;
+const seaHash = (i, j, k) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function seaRelief(x, z, h, o) {
+  let rk = 0;
+  // la fosse : un canyon aux parois en gradins, qui se creuse vers le large
+  { const C = SEA_CANYON, mx = x + noise(x * 0.04 + 2, z * 0.04) * 4, mz = z + noise(x * 0.04, z * 0.04 - 6) * 4; let bd = 1e9, bw = 0, bf = 0;
+    for (let s = 0; s < C.pts.length - 1; s++) {
+      const [ax, az] = C.pts[s], [bx, bz] = C.pts[s + 1], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, t = clamp(((mx - ax) * dx + (mz - az) * dz) / l2);
+      const d = Math.hypot(mx - ax - dx * t, mz - az - dz * t); if (d < bd) { bd = d; bw = lerp(C.w[s], C.w[s + 1], t); bf = lerp(C.f[s], C.f[s + 1], t); }
+    }
+    bw *= 1 + 0.25 * noise(x * 0.06 + 9, z * 0.06);
+    if (bd < bw + 9) {
+      const W = 4.5, u = clamp((bd - bw) / W), st = 3, uu = u * st + noise(x * 0.15, z * 0.15) * 0.3, fl = Math.floor(uu);
+      const prof = clamp((fl + smooth(0.55, 1, uu - fl)) / st);   // parois en marches : vires et ressauts
+      const base = Math.min(bf, h - 9), floor = base + 1.2 * (bd / bw) ** 2 * (bd < bw ? 1 : 0) + noise(x * 0.2, z * 0.2) * 0.6;
+      const hc = bd < bw ? floor : lerp(base + 1.2, h, prof);
+      if (hc < h) { rk = Math.max(rk, smooth(0, 0.3, u) * smooth(1, 0.7, u)); h = hc; }
+    }
+  }
+  // trous bleus : parois presque verticales, une lèvre rocheuse, un fond en cuvette (sable)
+  for (const T of SEA_HOLES) {
+    const dx = x - T.x, dz = z - T.z, D = Math.hypot(dx, dz); if (D > T.r * 2.2) continue;
+    const a = Math.atan2(dz, dx), rr = T.r * (1 + 0.14 * noise(Math.cos(a) * 1.5 + T.x, Math.sin(a) * 1.5) + 0.05 * noise(x * 0.3, z * 0.3)), s = D / rr;
+    const bowl = T.d + 5 * s * s;
+    if (s < 1) { const hh = lerp(bowl, h, smooth(0.86, 1, s) ** 0.6); if (hh < h) h = hh; }
+    rk = Math.max(rk, smooth(0.7, 0.95, s) * smooth(1.6, 1.0, s));
+    if (s > 0.95 && s < 1.5) h += 0.9 * smooth(1.5, 1.1, s) * smooth(0.95, 1.1, s);   // lèvre
+  }
+  // aiguilles : pitons rocheux qui montent du fond près du tombant
+  for (const N of SEA_NEEDLES) {
+    const dx = x - N.x, dz = z - N.z; if (Math.abs(dx) > N.r * 4 || Math.abs(dz) > N.r * 4) continue;
+    const a = Math.atan2(dz, dx), d = Math.hypot(dx, dz) / (N.r * (1 + 0.25 * noise(Math.cos(a) * 2 + N.x, Math.sin(a) * 2) + 0.1 * noise(x * 0.4, z * 0.4)));
+    let hn = N.top + noise(x * 0.5, z * 0.5) * 0.8 - Math.pow(d, 2.2) * N.r * 1.1;
+    hn = Math.floor(hn / 2.2) * 2.2 + (hn % 2.2 + 2.2) % 2.2 * 0.5;   // strates
+    if (hn > h) { h = hn; rk = 1; }
+  }
+  h = cityRelief(x, z, h);
+  const r = Math.hypot(x, z), deepOK = h < -7 && r < 420 && !cityIn(x, z);
+  // failles : fractures droites du calcaire (diaclases), un peu brisées, en familles parallèles par zone
+  if (deepOK) {
+    const S = 64, i = Math.floor(x / S), j = Math.floor(z / S);
+    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
+      if (seaHash(a, b, 11) > 0.42) continue;
+      const fam = Math.floor(a / 3) * 7 + Math.floor(b / 3), ang = seaHash(fam, 3, 12) * Math.PI + (seaHash(a, b, 13) - 0.5) * 0.5;
+      const cx = (a + 0.5) * S + (seaHash(a, b, 14) - 0.5) * 30, cz = (b + 0.5) * S + (seaHash(a, b, 15) - 0.5) * 30, L = 16 + seaHash(a, b, 16) * 30;
+      const ux = Math.cos(ang), uz = Math.sin(ang), px = x - cx, pz = z - cz, al = px * ux + pz * uz;
+      if (Math.abs(al) > L + 3) continue;
+      const kink = Math.abs(al) * 0.12 * (seaHash(a, b, 17) - 0.5) + noise(al * 0.18 + a, b) * 0.9;   // tracé brisé
+      const lat = Math.abs(-px * uz + pz * ux - kink), w = (0.9 + seaHash(a, b, 18) * 1.1) * smooth(L + 2, L - 6, Math.abs(al));
+      if (lat < w + 1.2 && w > 0.05) {
+        const k = smooth(w + 1.0, w * 0.6, lat), dep = (3 + seaHash(a, b, 19) * 4) * smooth(L + 2, L - 10, Math.abs(al));
+        h -= k * dep; rk = Math.max(rk, smooth(w + 1.4, w, lat));
+      }
+    }
+  }
+  // marmites : petits trous ronds creusés dans la roche
+  if (deepOK) {
+    const S = 26, i = Math.floor(x / S), j = Math.floor(z / S);
+    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
+      if (seaHash(a, b, 1) > 0.13) continue;
+      const px = (a + 0.2 + seaHash(a, b, 2) * 0.6) * S, pz = (b + 0.2 + seaHash(a, b, 3) * 0.6) * S, pr = 1.6 + seaHash(a, b, 4) * 2.4, s = Math.hypot(x - px, z - pz) / pr;
+      if (s < 1.35) { h -= (2 + seaHash(a, b, 5) * 2.5) * smooth(1, 0.65, s); h += 0.35 * smooth(1, 1.15, s) * smooth(1.35, 1.15, s); rk = Math.max(rk, smooth(1.3, 0.8, s) * smooth(0.2, 0.75, s)); }
+    }
+  }
+  if (o) o.rock = rk;
+  return h;
 }
 // lignes j0..j1 de la grille (hauteur, roche, posidonie) : calculées en parallèle dans des Workers (monde-worker.js),
 // ou ici même si les Workers ne sont pas disponibles
+const _sr = {};
 function genRows(j0, j1, H, Rk, Po) {
   for (let j = j0; j < j1; j++) for (let i = 0; i < HN; i++) {
     const x = HO + (i + 0.5) * HC, z = HO + (j + 0.5) * HC, k = (j - j0) * HN + i, r = Math.hypot(x, z);
@@ -178,6 +272,7 @@ function genRows(j0, j1, H, Rk, Po) {
       h = Math.max(h, floor) + bump;
       rock = clamp(bump * 0.6 + patch * 0.15);
     } else h = Math.max(h, floor);
+    if (h < -2) { h = seaRelief(x, z, h, _sr); rock = Math.max(rock, _sr.rock); }
     // pied des falaises sous l'eau : éboulis rocheux
     if (h < 0 && h > -20) rock = Math.max(rock, cliffAt(x, z) * smooth(0, -6, h) * smooth(-30, -8, h));
     for (const it of ISLETS) if (it.peak && h > -3 && Math.hypot(x - it.x, z - it.z) < it.r * 1.8) rock = 1;   // les deux frères : roche nue jusqu'au socle
@@ -205,6 +300,7 @@ function pn(x, y) {
 function pfbm(x, y, o = 4) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * pn(x * f, y * f); f *= 2.03; a *= 0.5; } return s * 1.6; }
 function pridged(x, y, o = 3) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * (1 - Math.abs(pn(x * f, y * f) * 1.6)); f *= 2.03; a *= 0.5; } return s; }
 const hashI = (i, j, k = 0) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k + SEED | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
+const START_NAME = 'Calanquière';        // nom de l'île de départ
 const START_R0 = 330, START_R1 = 480;     // fondu entre l'île de départ et le monde généré
 
 // ── îles (une par cellule au plus, plus ses îlots satellites)
@@ -267,6 +363,7 @@ function islandAt(it, x, z) {
 const CB = 1700, BCELLS = new Map(), BIOMES = ['tropicale', 'montagne', 'jungle'];
 function biomeCell(i, j) {
   const k = i * 65536 + j; if (BCELLS.has(k)) return BCELLS.get(k);
+  if (Math.floor(TROP.x / CB) === i && Math.floor(TROP.z / CB) === j) { BCELLS.set(k, TROP); return TROP; }   // l'île tropicale (fixe, 01c)
   if (!PROC_ISLANDS) { BCELLS.set(k, null); return null; }
   let it = null; const r = mulberry32(hashI(i, j, 9));
   const x = (i + 0.3 + r() * 0.4) * CB, z = (j + 0.3 + r() * 0.4) * CB;
@@ -346,7 +443,7 @@ function bShape(it, x, z, o, noLake = false) {
 const _bo = { rock: 0, cliff: 0, lake: 0, w: 0 };
 // lac d'eau douce en (x, z) (disque d'eau), sinon null ; seaLevel : niveau d'eau calme (lac ou mer)
 // forme d'un lac : ellipse tournée, bord lobé (anses, presqu'îles) ; lakeS < 1 dans l'eau
-function lakeF(L, a) { return clamp(1 + 0.3 * pn(Math.cos(a) * 1.1 + L.sd, Math.sin(a) * 1.1 - L.sd) + 0.14 * pn(Math.cos(a) * 2.6 - L.sd, Math.sin(a) * 2.6 + L.sd) + 0.05 * pn(Math.cos(a) * 6 + L.sd, Math.sin(a) * 6), 0.55, 1.6); }
+function lakeF(L, a) { if (L.round) return 1; const n = L.trop ? noise : pn; return clamp(1 + 0.3 * n(Math.cos(a) * 1.1 + L.sd, Math.sin(a) * 1.1 - L.sd) + 0.14 * n(Math.cos(a) * 2.6 - L.sd, Math.sin(a) * 2.6 + L.sd) + 0.05 * n(Math.cos(a) * 6 + L.sd, Math.sin(a) * 6), 0.55, 1.6); }
 function lakeS(L, x, z) {
   const ux = x - L.x, uz = z - L.z, lx = ux * L.ca + uz * L.sa, lz = (-ux * L.sa + uz * L.ca) / L.e;
   return Math.hypot(lx, lz) / (L.r * lakeF(L, Math.atan2(lz, lx)));
@@ -378,12 +475,14 @@ function lakeAt(x, z, m = 1) {
   for (const L of it.lakes) if ((x - L.x) ** 2 + (z - L.z) ** 2 < (L.r * 1.7 * m) ** 2 && lakeS(L, x, z) < m) return L;
   return null;
 }
+// lac à ciel ouvert (pas celui de la grotte, caché sous la montagne) : pour les décors et la faune
+const openLakeAt = (x, z, m) => { const L = lakeAt(x, z, m); return L && !L.cave ? L : null; };
 const seaLevel = (x, z) => { const L = lakeAt(x, z); return L ? L.L : 0; };
 // lacs dont le disque touche une zone carrée (pour les cartes)
 function lakesIn(cx, cz, half) {
   const out = [];
   for (let i = Math.floor((cx - half) / CB) - 1; i <= Math.floor((cx + half) / CB) + 1; i++) for (let j = Math.floor((cz - half) / CB) - 1; j <= Math.floor((cz + half) / CB) + 1; j++) {
-    const it = biomeCell(i, j); if (it) for (const L of it.lakes) if (Math.abs(L.x - cx) < half + L.r * 1.7 && Math.abs(L.z - cz) < half + L.r * 1.7) out.push(L);
+    const it = biomeCell(i, j); if (it) for (const L of it.lakes) if (!L.cave && Math.abs(L.x - cx) < half + L.r * 1.7 && Math.abs(L.z - cz) < half + L.r * 1.7) out.push(L);
   }
   return out;
 }
@@ -441,7 +540,11 @@ function procSample(x, z, out = PS) {
   // grande île à biome
   out.bt = out.bm = out.bj = out.lake = 0;
   const bi = biomeNear(x, z, 0);
-  if (bi) {
+  if (bi && bi.fixed) {   // l'île tropicale remplace le fond généré (son tombant doit rester profond)
+    const bh = tropShape(x, z, _bo), k = _bo.rep;
+    h = lerp(h, bh, k); rock = lerp(rock, _bo.rock, k); cliff *= 1 - k;
+    out.bt = _bo.w; out.lake = _bo.lake;
+  } else if (bi) {
     const bh = bShape(bi, x, z, _bo);
     if (bh > h) { h = bh; cliff = _bo.cliff; rock = Math.max(rock * (1 - _bo.w), _bo.rock); }
     const w = _bo.w; if (bi.bi === 0) out.bt = w; else if (bi.bi === 1) out.bm = w; else out.bj = w;
@@ -458,6 +561,248 @@ const procH = (x, z) => procSample(x, z).h;
 // le monde entier : grille de l'île de départ au centre, monde généré ailleurs
 const inStart = (x, z) => Math.abs(x) < HN / 2 - 3 && Math.abs(z) < HN / 2 - 3;
 function worldH(x, z) { return inStart(x, z) ? sampleGrid(HMAP, x, z) : procH(x, z); }
+// ──── 01c-tropique.js
+const TROP = (() => {
+  const x = 1820, z = -820, l = Math.hypot(x, z), ux = -x / l, uz = -z / l;   // u : vers le départ
+  const T = { x, z, type: 'tropicale', bi: 0, fixed: true, name: 'Île Émeraude', ux, uz, wx: -uz, wz: ux,
+    Au: 250, Aw: 285, Rr: 1.8, H: 128, s: 0, asp: 1, ca: 1, sa: 0, lakes: [] };
+  T.reach = T.Aw * T.Rr * 1.3 + 230;   // au-delà du tombant, le fond rejoint celui du monde généré
+  return T;
+})();
+const tLoc = (x, z) => { const dx = x - TROP.x, dz = z - TROP.z; return [dx * TROP.ux + dz * TROP.uz, dx * TROP.wx + dz * TROP.wz]; };
+const tW = (u, w) => [TROP.x + u * TROP.ux + w * TROP.wx, TROP.z + u * TROP.uz + w * TROP.wz];
+// pitons (u, w, hauteur, rayon, exposant) : le grand piton derrière la cascade, un second au sud, des épaulements
+const T_PEAKS = [
+  { u: -45, w: 55, h: 128, r: 215, e: 1.35, name: 'Mont Hiva' }, { u: -62, w: -132, h: 98, r: 150, e: 1.4, name: 'Pic du Sud' },
+  { u: 2, w: 16, h: 95, r: 165, e: 1.15 }, { u: 38, w: 178, h: 62, r: 112, e: 1.3 }, { u: 85, w: -74, h: 58, r: 110, e: 1.3 },
+  { u: -140, w: 40, h: 70, r: 120, e: 1.3 },
+];
+// ── la vallée : axe (u → w), fond, largeur, raideur des parois
+const T_AXIS = [[-30, 30], [-10, 24], [10, 18], [30, 13], [45, 12], [53, 11], [70, 14], [90, 18], [110, 12], [130, 5], [150, -4], [170, -10], [190, -9], [210, -4], [230, 3], [250, 8], [275, 10], [300, 10]];
+function tInterp(K, u) {
+  if (u <= K[0][0]) return K[0][1];
+  for (let i = 1; i < K.length; i++) if (u <= K[i][0]) { const a = K[i - 1], b = K[i], t = (u - a[0]) / (b[0] - a[0]); return lerp(a[1], b[1], t * t * (3 - 2 * t) * 0.35 + t * 0.65); }
+  return K[K.length - 1][1];
+}
+const T_LIP = 40, T_CLIFF = 3.2, T_UP0 = 44;          // rebord de la cascade (u), largeur de la chute de la paroi, altitude du rebord
+const T_POOL = { u: 51, r: 10.5, L: 14.3, d: 3.4 };   // bassin au pied de la cascade (sa rive amont mord dans la falaise)
+// surface de la rivière (u → m) : rapides entre 80 et 115
+const T_RIV = [[62, 14.25], [72, 13.9], [82, 12.9], [92, 10.9], [102, 9.6], [115, 8.1], [140, 5.7], [175, 3.2], [210, 1.55], [238, 0.45], [252, -0.1], [290, -0.4]];
+const tValleyW = u => tInterp(T_AXIS, u);
+const tUpper = u => T_UP0 + (T_LIP - u) * 0.52;                              // fond de la haute vallée (au-dessus de la cascade)
+const tRivS = u => tInterp(T_RIV, u);
+// point d'impact de la chute (parabole : vitesse au rebord 2,2 m/s)
+const T_FALL_U = T_LIP - 0.3 + 2.2 * Math.sqrt(2 * (T_UP0 - 0.2 - T_POOL.L) / 9.81);
+// ── la grotte sous la cascade : repère (u, w' = w − axe de la vallée au pied de la chute, y)
+//    On n'y entre qu'en plongée : un puits s'ouvre au fond du bassin, près du pied de la chute ; il descend
+//    à ~8 m, file sous la falaise (intacte : rien ne se voit d'en haut) et remonte dans une immense salle
+//    creusée sous la montagne, autour d'un lac intérieur (même niveau que le bassin). La grille n'est creusée
+//    qu'au puits ; tout le reste est un volume de roche enfoui (06b).
+const T_CAVE = { wc: 0, L: T_POOL.L,
+  tube: [[49.5, -4, -4.6], [49.5, -4, -8], [44.5, -3.6, -8.4], [40.5, -3.2, -7.9], [36.5, -2.9, -6.4], [33.5, -2.6, -4.6], [31, -2.2, -2.6]],   // (u, w', y − L) ; le 1er tronçon est le puits
+  tR: 1.9, tRy: 1.6, shR: 3.6, pitR: 4.6,   // siphon (rayons), puits (rayon), entonnoir dans la grille
+  // salle : plusieurs chambres fondues (ellipsoïdes, y − L) — la nef, le fond haut, la galerie latérale
+  halls: [{ u: 17, w: -3, rU: 17, rW: 13, y: 4, rY: 12 }, { u: 1, w: 2, rU: 10, rW: 10, y: 6, rY: 13 }, { u: 21, w: -16.5, rU: 12, rW: 6, y: 2, rY: 6.5 }],
+  lake: { u: 21, w: -3, rU: 12.5, rW: 8 },                    // lac intérieur (le reste : grèves de galets, gours)
+  pil: [[11, -11, 1.6], [6.5, 3.5, 1.2], [27.5, 5.5, 1], [16.5, 6.5, 0.8], [29, -12.5, 0.9], [-4, -4, 1.4]] };   // piliers (u, w', r)
+T_CAVE.wc = tInterp(T_AXIS, T_FALL_U);
+const tSegD = (u, w, a) => { const [u0, w0, u1, w1] = a, du = u1 - u0, dw = w1 - w0, l2 = du * du + dw * dw, t = l2 > 1e-6 ? clamp(((u - u0) * du + (w - w0) * dw) / l2) : 1; return [Math.hypot(u - u0 - du * t, w - w0 - dw * t), t]; };
+// siphon : distance en plan à son axe (− rayon) et hauteur de son plancher au plus près (le plus bas à égalité : le puits)
+function tTubePlan(u, wp) {
+  const T = T_CAVE.tube; let best = 99, fy = 0;
+  for (let k = 0; k < T.length - 1; k++) { const a = T[k], b = T[k + 1], [d, t] = tSegD(u, wp, [a[0], a[1], b[0], b[1]]), y = lerp(a[2], b[2], t); if (d < best - 0.01 || (d < best + 0.01 && y < fy)) { best = Math.min(best, d); fy = y; } }
+  return [best - T_CAVE.tR, T_CAVE.L + fy - T_CAVE.tRy];
+}
+// siphon : distance 3D (y aplati : section ovale)
+function tTubeD(u, wp, y) {
+  const T = T_CAVE.tube, ky = T_CAVE.tR / T_CAVE.tRy, yy = (y - T_CAVE.L) * ky; let best = 99;
+  for (let k = 0; k < T.length - 1; k++) {
+    const a = T[k], b = T[k + 1], du = b[0] - a[0], dw = b[1] - a[1], dy = (b[2] - a[2]) * ky;
+    const t = clamp(((u - a[0]) * du + (wp - a[1]) * dw + (yy - a[2] * ky) * dy) / (du * du + dw * dw + dy * dy));
+    best = Math.min(best, Math.hypot(u - a[0] - du * t, wp - a[1] - dw * t, yy - a[2] * ky - dy * t));
+  }
+  return best - T_CAVE.tR;
+}
+// en plan : < 1 dans une des chambres
+const tHallPlan = (u, wp) => { let m = 99; for (const H of T_CAVE.halls) m = Math.min(m, Math.hypot((u - H.u) / H.rU, (wp - H.w) / H.rW)); return m; };
+// sol de la salle : fond du lac (−4,4 m), grèves de galets qui remontent vers les parois, gradins de gours au bord de l'eau
+function tHallFloor(u, wp) {
+  const K = T_CAVE.lake, d = Math.hypot((u - K.u) / K.rU, (wp - K.w) / K.rW) + noise(u * 0.11 - 3, wp * 0.11) * 0.12, k = smooth(0.55, 1.3, d);
+  const gours = k > 0.85 && k < 0.999 ? (Math.floor(k * 9) / 9 - k) * 0.5 : 0;   // petits ressauts concentriques
+  return T_CAVE.L + lerp(-4.4, 0.75, k) + gours + 0.25 * noise(u * 0.3 + 7, wp * 0.3) + 0.12 * noise(u * 1.1, wp * 1.1 - 4) + 0.45 * smooth(1.3, 2.3, d);
+}
+// le puits : distance en plan à son bord (99 loin), pour la grille (creux) et les décors (rien au-dessus)
+const tCavePD = (u, w) => { const P = T_CAVE.tube[0]; return Math.abs(u - P[0]) < 8 ? Math.hypot(u - P[0], w - T_CAVE.wc - P[1]) - T_CAVE.pitR : 99; };
+const tCaveNear = (u, w) => u > -15 && u < 57 && Math.abs(w - T_CAVE.wc + 5) < 22;
+// sol sous la montagne (salle, siphon) pour qui s'y trouve (y sous la voûte) ; null ailleurs
+function tCaveFloorAt(x, z, y) {
+  if (Math.abs(x - TROP.x) > 400 || Math.abs(z - TROP.z) > 400) return null;
+  if (y === undefined || y > T_CAVE.L + 22) return null;   // sans hauteur : la surface (décors, bateau)
+  const [u, w] = tLoc(x, z); if (!tCaveNear(u, w)) return null;
+  const wp = w - T_CAVE.wc;
+  // large (la roche, c'est caveSDF) ; là où le siphon passe sous la salle ou le bassin, son plancher pour qui est dedans
+  let f = tHallPlan(u, wp) < 1.12 ? tHallFloor(u, wp) : null;
+  const [d, fy] = tTubePlan(u, wp);
+  if (d < 1.5 && y < fy + 2 * T_CAVE.tRy + 0.2) f = f === null ? fy : Math.min(f, fy);
+  const S = T_CAVE.tube[0]; if (Math.hypot(u - S[0], wp - S[1]) < T_CAVE.shR + 1.5 && y < T_CAVE.L - 1.5) f = f === null ? T_CAVE.L - 9.4 : Math.min(f, T_CAVE.L - 9.4);   // fond du puits
+  return f;
+}
+// sol « d'avant le puits », pour le volume de roche
+const _tnc = { noCave: true };
+const tCaveH0 = (x, z) => tropShape(x, z, _tnc);
+const tCaveRoof = () => null;   // (plus de dessus de grotte où marcher : la falaise est intacte)
+function tFloor(u) {
+  if (u < T_LIP) return tUpper(u) + Math.max(0, -12 - u) * 1.6;            // tête de la haute vallée : elle remonte
+  if (u < T_LIP + T_CLIFF) { const k = (u - T_LIP) / T_CLIFF; return lerp(T_UP0, T_POOL.L + 0.45, k * k * (3 - 2 * k)); }   // paroi de la cascade
+  if (u < 62) return T_POOL.L + 0.45;
+  return tRivS(u) + lerp(1.25, 0.55, smooth(110, 250, u));
+}
+const tFw = u => u < T_LIP ? 8 : u < 66 ? 15 : lerp(11, 30, smooth(80, 245, u));                     // demi-largeur du fond
+const tWallK = u => u < T_LIP ? 1.05 : u < 70 ? 2.3 : lerp(1.25, 0.32, smooth(90, 240, u));          // raideur des parois
+// le bassin = un lac d'eau douce (même machinerie que les lacs de montagne : lakeAt, seaLevel, brouillard sous l'eau)
+{
+  const [px, pz] = tW(T_POOL.u, tValleyW(T_POOL.u)), rot = Math.atan2(TROP.uz, TROP.ux);
+  TROP.lakes.push({ x: px, z: pz, r: T_POOL.r, L: T_POOL.L, d: T_POOL.d, e: 0.82, ca: Math.cos(rot), sa: Math.sin(rot), sd: 17.3, trop: true });
+  // lac de la grotte (sous la montagne) : même niveau ; ellipse ronde qui couvre la salle et le siphon.
+  // Elle déborde sous le relief : sans effet en surface (le sol y est bien plus haut), jamais sur les cartes.
+  const cu = 18, cr = 32, [cx, cz] = tW(cu, T_CAVE.wc - 5);   // couvre salle et siphon (u −14..50)
+  TROP.lakes.push({ x: cx, z: cz, r: cr, L: T_POOL.L, d: 0, e: 15 / cr, ca: Math.cos(rot), sa: Math.sin(rot), sd: 0, trop: true, cave: true, round: true });
+}
+const T_CAMP = { u: 226, w: 44 };                     // le vieux campement, sur la plaine près de l'embouchure
+{ const [x, z] = tW(T_CAMP.u, T_CAMP.w); T_CAMP.x = x; T_CAMP.z = z; }
+// motus : îlots de sable sur le récif (angle dans l'ellipse du récif, demi-étendue angulaire, hauteur)
+const T_MOTU = [{ a: 0.95, s: 0.17, h: 1.9, name: 'Motu Iti' }, { a: 1.95, s: 0.34, h: 2.4, name: 'Motu Roa' }, { a: 2.95, s: 0.12, h: 1.6 }, { a: -1.25, s: 0.38, h: 2.6, name: 'Motu Tahi' }, { a: -2.35, s: 0.15, h: 1.8 }];
+// baies (angle, demi-étendue, profondeur) et caps : la côte n'est pas un ovale
+const T_BAYS = [{ a: 1.45, s: 0.3, k: 0.2, name: 'Baie des Tortues' }, { a: -2.2, s: 0.22, k: 0.17 }, { a: 2.75, s: 0.16, k: 0.12 }, { a: -0.75, s: 0.14, k: 0.1 }];
+const T_CAPES = [{ a: 0.62, s: 0.1, k: 0.13 }, { a: 2.25, s: 0.12, k: 0.15, name: 'Pointe Noire' }, { a: -1.55, s: 0.11, k: 0.14 }, { a: -2.85, s: 0.1, k: 0.1 }];
+const tBump = (a, B) => { let k = 0; for (const b of B) { const d = Math.abs(angDiffW(a, b.a)) / b.s; if (d < 1) k += b.k * (1 - d * d) ** 2; } return k; };
+const tCoastF = a => 1 + ((0.13 * noise(Math.cos(a) * 1.7 + 3.1, Math.sin(a) * 1.7 - 1.3) + 0.07 * noise(Math.cos(a) * 4.1 - 2, Math.sin(a) * 4.1 + 7) + 0.03 * noise(Math.cos(a) * 9 + 5, Math.sin(a) * 9))
+  - tBump(a, T_BAYS) + tBump(a, T_CAPES)) * smooth(0.06, 0.4, Math.abs(a));
+// le récif : plus loin sous le vent (au sud-ouest), plus près au vent
+const tReefF = a => 1 + 0.11 * noise(Math.cos(a) * 1.6 + 11, Math.sin(a) * 1.6 + 4) + 0.04 * noise(Math.cos(a) * 5 - 5, Math.sin(a) * 5) + 0.1 * Math.cos(a - 0.35) + 0.035 * Math.cos(2 * a + 1.1) - 0.3 * tBump(a, T_CAPES);
+// distance (m, signée) à l'axe de la rivière et infos du cours d'eau en (u, w) ; null hors du lit
+function tRiver(u, w) {
+  if (u < -8 || u > 300) return null;
+  const d = Math.abs(w - tValleyW(u));
+  if (u < T_LIP) { const rw = 1.15; return d < rw + 4 ? { d, rw, S: tUpper(u) - 0.22, dp: 0.42, up: true } : null; }
+  if (u < 62) return null;
+  const rw = lerp(1.7, 4.6, smooth(64, 250, u));
+  return d < rw + 6 ? { d, rw, S: tRivS(u), dp: lerp(0.55, 0.95, smooth(64, 250, u)), up: false } : null;
+}
+// creuse un lac (bassin) : copie de la cuvette / rive des lacs de montagne
+function lakeCarve(L, h, x, z) {
+  if ((x - L.x) ** 2 + (z - L.z) ** 2 > (L.r * 4.2) ** 2) return [h, 0];
+  const sl = lakeS(L, x, z); if (sl > 2.9) return [h, 0];
+  if (sl < 1) { const k = 0.8 + 0.25 * fbm(x * 0.04 + L.sd, z * 0.04 - L.sd, 2); h = L.L - 0.15 - L.d * (1 - Math.pow(sl, 1.6)) * k; }
+  else { const bank = L.L + 0.05 + (sl - 1) * L.r * 0.08; h = h > bank ? bank + (h - bank) * smooth(1.0, 2.3, sl) : lerp(bank, h, smooth(1.5, 2.9, sl)); }
+  return [h, smooth(1.25, 0.95, sl)];
+}
+// le bassin de la cascade : fosse d'érosion sous la chute, gradins de basalte, rive amont = la falaise
+// (on n'adoucit que les rives basses : la falaise tombe droit dans l'eau)
+function tPoolCarve(L, h, x, z, u, w) {
+  if ((x - L.x) ** 2 + (z - L.z) ** 2 > (L.r * 3.4) ** 2) return [h, 0];
+  const sl = lakeS(L, x, z); if (sl > 2.6) return [h, 0];
+  if (sl < 1) {
+    const pi = Math.hypot(u - T_FALL_U, w - T_CAVE.wc);
+    let dq = L.d * (1 - Math.pow(sl, 2.2)) * (0.85 + 0.3 * fbm(x * 0.05 + 3, z * 0.05, 2)) + 3.4 * smooth(7.5, 0.5, pi) * smooth(1, 0.72, sl);
+    const st = 0.7, f = dq / st, k = Math.floor(f);
+    dq = lerp(dq, (k + smooth(0.55, 0.95, f - k)) * st, 0.7 * smooth(0.3, 1.4, dq));   // gradins
+    return [L.L - 0.12 - dq, 1];
+  }
+  const low = smooth(L.L + 5, L.L + 2, h), bank = L.L + 0.05 + (sl - 1) * L.r * 0.08;
+  const hb = h > bank ? bank + (h - bank) * smooth(1.0, 2.3, sl) : lerp(bank, h, smooth(1.5, 2.6, sl));
+  return [lerp(h, hb, low), smooth(1.25, 0.95, sl)];
+}
+// ── le relief ; o reçoit rock (corail / récif), w (poids du biome), rep (part de l'île face au fond généré), lake, et e (m depuis le récif)
+function tropShape(x, z, o) {
+  const [u, w] = tLoc(x, z);
+  const ar = Math.atan2(w / TROP.Aw, u / TROP.Au), rn = Math.hypot(u / TROP.Au, w / TROP.Aw);
+  // ── la terre : plaine côtière, puis le massif
+  const t = rn / tCoastF(ar);
+  let land = t < 1 ? 0.35 + 2.6 * smooth(1, 0.82, t) + 0.9 * fbm(x * 0.03, z * 0.03, 2) * smooth(0.97, 0.84, t) : 0.35 - (t - 1) * TROP.Au * 0.085;
+  let m = 50 * Math.pow(smooth(0.86, 0.12, t), 1.2);
+  // pitons : sommet arrondi (rayon de courbure ~20 % du rayon), réunis par un max doux (cols arrondis, pas d'arêtes vives)
+  for (const p of T_PEAKS) {
+    const c = p.r * 0.2, d = Math.hypot(Math.hypot(u - p.u, w - p.w), c) - c, R = p.r * 1.04 - c;
+    if (d < R) { const v = p.h * Math.pow(1 - d / R, p.e), kk = 14, hh = clamp(0.5 + 0.5 * (v - m) / kk); m = lerp(m, v, hh) + kk * hh * (1 - hh); }
+  }
+  if (m > 0.5) {
+    // crêtes cannelées : sillons qui rayonnent autour du massif (moins marqués au-dessus de la cascade)
+    const cu = u + 30, cw = w - 20, ang = Math.atan2(cw, cu), rr = Math.hypot(cu, cw);
+    const fl = ridged(ang * 4.4 + fbm(x * 0.006, z * 0.006, 2) * 1.2, rr * 0.01 + 3.3, 2);
+    const keep = smooth(25, 85, Math.hypot(u - 38, w - 12));
+    m *= 1 + (fl - 0.62) * 0.38 * smooth(0.1, 0.5, t) * keep * smooth(0, 40, m) * smooth(125, 70, m);   // sillons doux, pas sur les sommets
+    m += fbm(x * 0.035 + 4, z * 0.035, 2) * 1.3 * smooth(2, 15, m);
+    const edge = 0.76 + 0.2 * noise(Math.cos(ar) * 1.3 + 9, Math.sin(ar) * 1.3 - 2) - 0.25 * smooth(0.5, 0.05, Math.abs(ar));   // promontoires ; pas au bout de la vallée
+    m *= smooth(edge + 0.2, edge - 0.14, t);
+  }
+  land += m;
+  // ── la vallée de la cascade
+  let lake = 0, rock = 0;
+  if (u > -60 && u < 300) {
+    const vd = Math.abs(w - tValleyW(u)), hv = tFloor(u) + tWallK(u) * Math.pow(Math.max(0, vd - tFw(u)), 1.22);
+    if (hv < land) land = hv;
+    const P = TROP.lakes[0]; const [lh, lk] = tPoolCarve(P, land, x, z, u, w); land = lh; lake = lk;
+    const rv = tRiver(u, w);
+    if (rv) {   // lit de la rivière : creux sous la surface, berges qui remontent
+      const bed = rv.d < rv.rw ? rv.S - rv.dp * (1 - (rv.d / rv.rw) ** 2) - 0.05 : rv.S + 0.18 + (rv.d - rv.rw) * (rv.up ? 0.5 : 0.32);
+      if (bed < land) land = bed;
+      lake = Math.max(lake, smooth(rv.rw + 0.6, rv.rw - 0.4, rv.d) * (rv.S > 0.3 ? 1 : 0));
+    }
+  }
+  // le puits de la grotte, au fond du bassin : un entonnoir (la roche du volume enfoui en fait les parois, 06b)
+  let caveRock = 0;
+  if (!(o && o.noCave) && tCaveNear(u, w)) { const pd = tCavePD(u, w); if (pd < 0.8) { land = Math.min(land, lerp(T_CAVE.L - 9.8, land, smooth(-1.2, 0.8, pd))); caveRock = 1; } }
+  // le campement : un replat
+  { const d = Math.hypot(x - T_CAMP.x, z - T_CAMP.z); if (d < 11) land = lerp(land, 1.75 + 0.1 * noise(x * 0.3, z * 0.3), smooth(11, 6, d)); }
+  // ── le lagon : sable corallien, trous bleus, patates de corail
+  const lf0 = -3.3 + 1.0 * fbm(x * 0.012 + 2, z * 0.012, 3) - 2.8 * smooth(0.15, 0.55, fbm(x * 0.0045 + 5, z * 0.0045 - 3, 2));
+  const bz = smooth(0.0, 0.35, fbm(x * 0.007 - 8, z * 0.007 + 1, 2)), bb = Math.max(0, ridged(x * 0.036 + 3, z * 0.036 - 1, 3) - 0.6) / 0.27;
+  const bom = Math.min(Math.pow(bb, 0.7) * 3.4 * bz, -0.7 - lf0);
+  const lf = lf0 + Math.max(0, bom);
+  rock = smooth(0.15, 0.6, bb * bz) * smooth(0.3, 1.2, bom);
+  // ── le récif-barrière
+  const tr = rn / (TROP.Rr * tReefF(ar)), e = (tr - 1) * TROP.Rr * lerp(TROP.Au, TROP.Aw, Math.abs(Math.sin(ar)));
+  const top = -0.5 + 0.3 * noise(x * 0.06, z * 0.06) + 0.15 * noise(x * 0.21 + 3, z * 0.21);
+  let h;
+  if (e > 12) {
+    // dehors : pente à éperons et sillons, puis le tombant
+    const groove = Math.sin(ar * 95 + noise(x * 0.02, z * 0.02) * 3) * 1.3 * smooth(12, 22, e) * smooth(44, 32, e);
+    h = top - (e - 12) * 0.42 + groove;
+    if (e > 37) h = Math.min(h, top - 10.5 - (e - 37) * 2.9 + noise(x * 0.04, z * 0.04) * 3);
+    rock = Math.max(rock, smooth(10, 18, e) * smooth(140, 90, e));
+  } else {
+    const inner = Math.max(lf, land);
+    const rs = e < -36 ? -99 : e < -12 ? lerp(lf, top, smooth(-36, -12, e)) : top;
+    h = Math.max(inner, rs);
+    rock = Math.max(rock, smooth(-30, -12, e) * (land < -0.2 ? 1 : 0));
+  }
+  // motus de sable sur le récif
+  let motu = 0;
+  for (const M of T_MOTU) {
+    const k = smooth(M.s, M.s * 0.4, Math.abs(angDiffW(ar, M.a))); if (k <= 0) continue;
+    const half = (12 + 14 * k) * (0.75 + 0.5 * noise(ar * 18 + M.a * 7, 3.7)), b = Math.max(0, 1 - ((e - 3) / half) ** 2);
+    if (b > 0) { h = Math.max(h, -0.6 + (M.h + 0.6) * Math.pow(b, 0.55) * k + fbm(x * 0.05, z * 0.05, 2) * 0.3 * k); motu = Math.max(motu, k * b); }
+  }
+  rock *= 1 - smooth(0.05, 0.4, motu);
+  // la passe : une brèche dans le récif face au départ, un chenal qui rejoint l'embouchure
+  const pf = smooth(34, 17, Math.abs(w - 9)) * smooth(262, 300, u);
+  if (pf > 0) {
+    const ph = e < -12 ? lerp(-6.5, -14.5, smooth(-110, -12, e)) : -14.5 - (e + 12) * 0.2 + noise(x * 0.05, z * 0.05) * 1.5;
+    const ph2 = e > 37 ? Math.min(ph, top - 10.5 - (e - 37) * 2.9) : ph;
+    h = e < -12 ? Math.min(h, lerp(h, ph2, pf)) : lerp(h, ph2, pf);
+    rock *= 1 - pf * 0.8;
+  }
+  h = Math.max(h, -80);
+  rock = Math.max(rock, caveRock);
+  if (o) {
+    o.rock = clamp(rock); o.lake = lake; o.e = e; o.motu = motu;
+    o.w = smooth(TROP.reach - 40, TROP.reach - 160, Math.hypot(x - TROP.x, z - TROP.z));
+    o.rep = smooth(170, 70, e);
+  }
+  return h;
+}
+const angDiffW = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 self.onmessage = ({ data: [j0, j1] }) => {
   const n = (j1 - j0) * HN, H = new Float32Array(n), R = new Uint8Array(n), P = new Uint8Array(n);
