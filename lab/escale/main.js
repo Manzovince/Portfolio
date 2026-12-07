@@ -4491,13 +4491,44 @@ function buildLighthouse() {
   for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; tp.push(colorGeo(box(0.07, 1.05, 0.07).translate(Math.cos(a) * (GR - 0.1), 0.82, Math.sin(a) * (GR - 0.1)), iron)); }
   tp.push(colorGeo(new THREE.TorusGeometry(GR - 0.1, 0.022, 4, 56).rotateX(Math.PI / 2).translate(0, 0.62, 0), iron));
   tp.push(colorGeo(new THREE.TorusGeometry(GR - 0.1, 0.045, 6, 56).rotateX(Math.PI / 2).translate(0, 1.33, 0), iron));
-  // chambre de veille : tambour maçonné blanc, petite porte vers la galerie, hublots
-  tp.push(colorGeo(new THREE.CylinderGeometry(1.5, 1.55, 1.2, 28).translate(0, 0.9, 0), cream));
-  tp.push(colorGeo(new THREE.CylinderGeometry(1.62, 1.62, 0.12, 28).translate(0, 1.54, 0), ironL));
-  { const da = doorA; tp.push(colorGeo(box(0.62, 1.0, 0.08).applyMatrix4(mat4(Math.cos(da) * 1.53, 0.82, Math.sin(da) * 1.53, 0, thD)), iron));
-    for (const off of [1.6, -1.6, Math.PI]) { const a = da + off; tp.push(colorGeo(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 12).rotateX(Math.PI / 2).applyMatrix4(mat4(Math.cos(a) * 1.53, 1.0, Math.sin(a) * 1.53, 0, Math.atan2(Math.cos(a), Math.sin(a)))), iron)); } }
+  // chambre de veille : tambour maçonné blanc, assez haut pour qu'on y entre ; une vraie porte vers la galerie
+  // (ouverture dans le mur, chambranle de pierre, linteau, seuil, vantail vert ouvert contre le mur) ;
+  // dedans, la cage d'escalier qui plonge dans la tour (trémie sombre et premières marches), hublots
+  const DH = 1.9, DW = 0.86, DR = 1.5, dGap = DW / DR, DOH = 1.82;   // hauteur du tambour, largeur / hauteur de la porte
+  { const da = doorA, ox = Math.cos(da), oz = Math.sin(da), tg = V(-oz, 0, ox), at = (r, y, side = 0) => V(ox * r + tg.x * side, y, oz * r + tg.z * side);
+    tp.push(colorGeo(new THREE.CylinderGeometry(DR, DR + 0.05, DH, 32, 1, true, thD + dGap / 2, TAU - dGap).translate(0, 0.3 + DH / 2, 0), cream));
+    // mur intérieur (faces tournées vers le dedans), plafond et sol de la chambre
+    { const w = new THREE.CylinderGeometry(DR - 0.14, DR - 0.14, DH, 28, 1, true, thD + dGap / 2, TAU - dGap).translate(0, 0.3 + DH / 2, 0), ix = w.index.array;
+      for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; } w.computeVertexNormals(); tp.push(colorGeo(w, C('#6e675c'))); }
+    tp.push(colorGeo(new THREE.CircleGeometry(DR - 0.14, 28).rotateX(Math.PI / 2).translate(0, 0.3 + DH - 0.02, 0), C('#4e4840')));
+    // linteau de mur au-dessus de la porte (le tambour est ouvert sur toute sa hauteur)
+    { const g = new THREE.CylinderGeometry(DR, DR + 0.02, DH - DOH, 6, 1, true, thD - dGap / 2, dGap); tp.push(colorGeo(g.translate(0, 0.3 + DOH + (DH - DOH) / 2, 0), cream)); }
+    { const g = new THREE.CylinderGeometry(DR - 0.14, DR - 0.14, DH - DOH, 6, 1, true, thD - dGap / 2, dGap), ix = g.index.array;
+      for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); tp.push(colorGeo(g.translate(0, 0.3 + DOH + (DH - DOH) / 2, 0), C('#6e675c'))); }
+    // chambranle : deux piédroits et un linteau de pierre en saillie, seuil
+    const stoneC = C('#d6ccb6');
+    for (const sd of [-1, 1]) { const p = at(DR - 0.05, 0.3 + DOH / 2, sd * (DW / 2 + 0.07)); tp.push(colorGeo(box(0.16, DOH, 0.26).applyMatrix4(mat4(p.x, p.y, p.z, 0, thD)), stoneC)); }
+    { const p = at(DR - 0.03, 0.3 + DOH + 0.1, 0); tp.push(colorGeo(box(DW + 0.42, 0.2, 0.3).applyMatrix4(mat4(p.x, p.y, p.z, 0, thD)), stoneC)); }
+    { const p = at(DR + 0.08, 0.34, 0); tp.push(colorGeo(box(DW + 0.3, 0.08, 0.42).applyMatrix4(mat4(p.x, p.y, p.z, 0, thD)), C('#c8bea8'))); }
+    // vantail : planches vertes à pentures noires, ouvert à plat contre le tambour (charnière à gauche)
+    { const hingeSide = -1, h = at(DR + 0.05, 0.3 + DOH / 2, hingeSide * (DW / 2 + 0.16)), leafA = thD + hingeSide * Math.PI / 2;
+      const ctr = h.clone().addScaledVector(tg, hingeSide * 0.03).addScaledVector(V(ox, 0, oz), 0.04 + DW / 2 * 0);
+      const leaf = [colorGeo(box(DW - 0.04, DOH - 0.06, 0.05), C('#3f6b4f'))];
+      for (let k = 0; k < 4; k++) leaf.push(colorGeo(box(0.012, DOH - 0.1, 0.055).translate(-DW / 2 + 0.1 + k * 0.21, 0, 0), C('#2f5240')));
+      for (const y of [-0.6, 0.6]) leaf.push(colorGeo(box(DW * 0.7, 0.05, 0.06).translate(-0.1, y, 0), C('#1e2224')));
+      leaf.push(colorGeo(new THREE.SphereGeometry(0.03, 6, 4).translate(DW / 2 - 0.12, 0, 0.04), C('#b08a3e')));
+      const m = mat4(0, 0, 0, 0, leafA); for (const g of leaf) { g.translate(hingeSide * -(DW / 2), 0, 0).applyMatrix4(m).translate(ctr.x, ctr.y, ctr.z); g.translate(tg.x * hingeSide * 0, 0, 0); tp.push(g); } }
+    // dedans : sol dallé, trémie sombre et premières marches de l'escalier qui descend dans la tour
+    tp.push(colorGeo(new THREE.CircleGeometry(DR - 0.14, 28).rotateX(-Math.PI / 2).translate(0, 0.31, 0), C('#8a8070')));
+    { const hc = at(0.55, 0.315, 0.35); tp.push(colorGeo(new THREE.CircleGeometry(0.62, 20).rotateX(-Math.PI / 2).translate(hc.x, hc.y, hc.z), C('#0c0b0a')));
+      for (let k = 0; k < 4; k++) { const a = da + 0.9 + k * 0.38, r = 0.5, p = V(hc.x + Math.cos(a) * r * 0.75, 0.29 - k * 0.17, hc.z + Math.sin(a) * r * 0.75);
+        tp.push(colorGeo(box(0.5, 0.06, 0.26).applyMatrix4(mat4(p.x, p.y, p.z, 0, Math.atan2(Math.cos(a), Math.sin(a)))), C('#b8ae9a'))); }
+      tp.push(colorGeo(cyl(0.025, 0.025, 0.9, 5).translate(hc.x + tg.x * -0.62, 0.75, hc.z + tg.z * -0.62), iron)); }   // rampe
+  }
+  tp.push(colorGeo(new THREE.CylinderGeometry(1.62, 1.62, 0.12, 28).translate(0, 0.3 + DH + 0.04, 0), ironL));
+  { for (const off of [1.6, -1.6, Math.PI]) { const a = doorA + off; tp.push(colorGeo(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 12).rotateX(Math.PI / 2).applyMatrix4(mat4(Math.cos(a) * 1.53, 1.35, Math.sin(a) * 1.53, 0, Math.atan2(Math.cos(a), Math.sin(a)))), iron)); } }
   // lanterne : 12 pans, soubassement métallique, montants verticaux + barres hélicoïdales (croisillons en losange)
-  const NP = 12, LR = 1.22, y0 = 1.6, y1 = 1.95, y2 = 3.75, pr = a => V(Math.cos(a) * LR, 0, Math.sin(a) * LR);
+  const NP = 12, LR = 1.22, y0 = 0.3 + DH + 0.1, y1 = y0 + 0.35, y2 = y1 + 1.8, pr = a => V(Math.cos(a) * LR, 0, Math.sin(a) * LR);
   tp.push(colorGeo(new THREE.CylinderGeometry(LR + 0.04, LR + 0.08, y1 - y0, NP).translate(0, (y0 + y1) / 2, 0), iron));
   for (let k = 0; k < NP; k++) {
     const a0 = (k + 0.5) / NP * TAU, a1 = (k + 1.5) / NP * TAU, p0 = pr(a0), p1 = pr(a1);
@@ -4572,6 +4603,7 @@ function buildLighthouse() {
     addColl(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, 0.24, L ? fy + y0 : -1e9, L === 3 ? fy + TH - 0.3 : fy + y0 + 3.5);
   }
   for (let a = 0; a < TAU; a += 0.12) addColl(s.x + Math.cos(a) * (GR + 0.05), s.z + Math.sin(a) * (GR + 0.05), 0.2, fy + TH - 0.2, 1e9);
+  for (let a = 0; a < TAU; a += 0.2) if (Math.abs(angDiff(a, doorA)) > dGap / 2 + 0.12) addColl(s.x + Math.cos(a) * DR, s.z + Math.sin(a) * DR, 0.22, fy + TH - 0.2, 1e9);   // tambour de la chambre de veille (porte libre)
   // ── maison du gardien
   buildKeeperHouse(hx, hz, thD);   // façade (+z) du même côté que la porte du phare, pignon droit (+x) contre la tour
 }
@@ -4609,19 +4641,24 @@ function updateLighthouse() {
   LH.inside = inT;
   // on avance sur les premières marches : fondu, et on arrive sur la galerie
   if (inT && yl < 1 && !LH.climbing && LH.steps.some(p => Math.hypot(P.x - p.x, P.z - p.z) < 0.42)) climbLighthouse();
+  // sur la galerie : passer la porte de la chambre de veille, c'est prendre l'escalier pour redescendre
+  if (P.mode === 'walk' && !LH.climbing && yl > LH.TH - 0.2 && r < 1.42 && Math.abs(angDiff(Math.atan2(P.z - LH.z, P.x - LH.x), LH.doorA)) < 0.4) climbLighthouse(true);
 }
-function climbLighthouse() {
+function climbLighthouse(down = false) {
   LH.climbing = true; moveTo = null; const f = $('fade'); f.classList.add('on');
   setTimeout(() => {
-    const a = LH.doorA; P.x = LH.x + Math.cos(a) * 2.3; P.z = LH.z + Math.sin(a) * 2.3; P.y = P.gY = LH.fy + LH.TH + 0.32; diver.root.position.set(P.x, P.y, P.z);
-    setTimeout(() => { f.classList.remove('on'); LH.climbing = false; toast('La galerie du phare. Entrée pour redescendre.'); }, 250);
+    const a = LH.doorA;
+    if (down) { P.x = LH.x + Math.cos(a) * 1.7; P.z = LH.z + Math.sin(a) * 1.7; P.y = P.gY = LH.fy; }
+    else { P.x = LH.x + Math.cos(a) * 2.3; P.z = LH.z + Math.sin(a) * 2.3; P.y = P.gY = LH.fy + LH.TH + 0.32; }
+    diver.root.position.set(P.x, P.y, P.z);
+    setTimeout(() => { f.classList.remove('on'); LH.climbing = false; if (!down) toast('La galerie du phare. La porte de la chambre de veille mène à l’escalier.'); }, 250);
   }, 450);
 }
 // raccourci : on monte en marchant sur les premières marches (updateLighthouse) ; Entrée sur la galerie pour redescendre
 function lighthouseAction() {
   if (!LH.top || P.mode !== 'walk') return null;
   const r = Math.hypot(P.x - LH.x, P.z - LH.z), yl = P.y - LH.fy;
-  if (yl > LH.TH - 0.2 && r < 3.1) return { label: 'Redescendre', run: () => { const a = LH.doorA; P.x = LH.x + Math.cos(a) * 1.7; P.z = LH.z + Math.sin(a) * 1.7; P.y = P.gY = LH.fy; diver.root.position.set(P.x, P.y, P.z); } };
+  if (yl > LH.TH - 0.2 && r < 3.1) return { label: 'Redescendre', run: () => { if (!LH.climbing) climbLighthouse(true); } };
   return null;
 }
 // maison du gardien : petite maison crépie, volets verts ; dedans lit, bureau avec registre et lampe, poêle, table à cartes
@@ -6622,69 +6659,154 @@ function updateSecrets(dt, t) {
 //  Chaque banc suit un centre qui se promène autour de son coin ; chaque poisson rejoint sa place dans le banc
 //  avec de l'inertie et s'écarte du plongeur qui approche.
 // ════════════════════════════════════════════════════════════════════
-// poisson orienté vers +z ; couleur selon (y, z) normalisés
-function fishGeo(len, h, w, paint, lo) {
-  const g = new THREE.SphereGeometry(0.5, lo ? 7 : 12, lo ? 5 : 8).toNonIndexed(); g.deleteAttribute('uv');
-  g.scale(w, h, len); g.translate(0, 0, 0.05 * len);
-  const tail = new THREE.ConeGeometry(0.32 * h, 0.3 * len, 4).toNonIndexed(); tail.deleteAttribute('uv');
-  tail.scale(0.2, 1, 1).rotateX(Math.PI / 2).translate(0, 0, -0.55 * len);
-  const fin = new THREE.ConeGeometry(0.12 * h, 0.35 * len, 3).toNonIndexed(); fin.deleteAttribute('uv');
-  fin.scale(0.15, 1, 1).rotateX(-1.1).translate(0, 0.42 * h, -0.05 * len);
-  const geo = mergeGeometries([g, tail, fin]); geo.computeVertexNormals();
-  const P = geo.attributes.position, col = new Float32Array(P.count * 3), c = new THREE.Color();
-  for (let i = 0; i < P.count; i++) { paint(c, P.getY(i) / h, P.getZ(i) / len, P.getX(i) / w); col.set([c.r, c.g, c.b], i * 3); }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  // œil
-  return geo;
+// poisson orienté vers +z ; couleur selon (y, z) normalisés (y / h, z / len, x / w)
+// Silhouette par espèce (o) : un corps lissé par anneaux (profil de dos et de ventre, front plus ou moins abrupt,
+// pédoncule fin), une caudale à sa forme (fourchue, en croissant, tronquée, ronde, ou le « clavus » du poisson-lune),
+// dorsales (épineuses en dents de scie ou molles en faucille), anale, pectorales, pelviennes, yeux cerclés.
+// Les nageoires sont des voiles doubles (une face de chaque côté) ; leur bord prend la couleur edge si l'espèce en a une.
+//  m : place de la plus grande hauteur (0 = pédoncule, 1 = museau) · ped : hauteur du pédoncule (part de h)
+//  q : forme de la tête (1,3 pointue … 3 très ronde) · drop : museau abaissé (front bombé) · arch : dos plus voûté que le ventre
+//  tail : 'fork' | 'lunate' | 'trunc' | 'round' | 'clavus' · tl / ts : longueur (part de len) et demi-envergure (part de h)
+//  dors : [{ a, b, h, rear, spines, sweep }] (a → b le long du dos) · anal : idem sous le ventre · pec / pel : taille des paires
+//  finC / finK : teinte des nageoires · edge / edgeK : liseré · eye / eyeC : taille et couleur de l'iris · finlets, barbels
+function fishGeo(len, h, w, paint, lo, o = {}) {
+  const O = { m: 0.55, ped: 0.2, q: 2, drop: 0.12, arch: 0.08, tail: 'fork', tl: 0.26, ts: 0.72, fork: 1, pec: 0.15, pel: 0.05, eye: 1, eyeS: 0.84,
+    dors: [{ a: 0.3, b: 0.74, h: 0.32, rear: 0.45 }], anal: { a: 0.16, b: 0.36, h: 0.24, rear: 0.5 }, ...o };
+  const Z0 = -0.42 * len, Z1 = 0.55 * len, H = h / 2;
+  const zOf = s => lerp(Z0, Z1, s);
+  const fP = (s, ped) => s < O.m ? ped + (1 - ped) * Math.pow(Math.sin(s / O.m * Math.PI / 2), 1.15) : Math.pow(Math.max(0, 1 - Math.pow((s - O.m) / (1 - O.m), O.q)), 1 / O.q);
+  const yc = s => -O.drop * H * smooth(O.m, 1, s);
+  const top = s => fP(s, O.ped) * H * (1 + O.arch), bot = s => fP(s, O.ped) * H * (1 - O.arch), hw = s => fP(s, O.ped * 0.55) * w / 2;
+  const yTop = s => yc(s) + top(s), yBot = s => yc(s) - bot(s);
+  const parts = [], c = new THREE.Color(), cE = new THREE.Color();
+  const paintAt = (x, y, z) => { paint(c, y / h, z / len, x / w); return c; };
+  // ── corps
+  { const NR = lo ? 10 : 16, NS = lo ? 8 : 12, pos = [], col = [], idx = [], gill = 0.79;
+    const ss = []; for (let i = 0; i < NR; i++) { const u = i / (NR - 1); ss.push(Math.min(0.985, 1 - Math.pow(1 - u, 1.25))); }
+    if (!lo) { let k = 0, d = 9; ss.forEach((s, i) => { if (Math.abs(s - gill) < d) { d = Math.abs(s - gill); k = i; } }); ss[k] = gill; }
+    for (const s of ss) for (let k = 0; k < NS; k++) {
+      const a = k / NS * TAU, sn = Math.sin(a), cs = Math.cos(a);
+      const x = cs * hw(s), y = yc(s) + (sn > 0 ? sn * top(s) : sn * bot(s)), z = zOf(s);
+      pos.push(x, y, z); paintAt(x, y, z);
+      if (s === gill && !lo) c.multiplyScalar(0.86);
+      if (s > 0.93 && sn < 0.2 && sn > -0.6) c.multiplyScalar(0.75);   // commissure de la bouche
+      col.push(c.r, c.g, c.b);
+    }
+    const tip = pos.length / 3; { const z = Z1 + 0.012 * len, y = yc(1) - 0.02 * h; pos.push(0, y, z); paintAt(0, y, z).multiplyScalar(0.8); col.push(c.r, c.g, c.b); }
+    const back = pos.length / 3; { const y = yc(0), z = Z0 - 0.015 * len; pos.push(0, y, z); paintAt(0, y, z); col.push(c.r, c.g, c.b); }
+    for (let i = 0; i < NR - 1; i++) for (let k = 0; k < NS; k++) { const k2 = (k + 1) % NS, A = i * NS + k, B = i * NS + k2, Cq = A + NS, D = B + NS; idx.push(A, B, Cq, B, D, Cq); }
+    for (let k = 0; k < NS; k++) { const k2 = (k + 1) % NS; idx.push((NR - 1) * NS + k2, tip, (NR - 1) * NS + k); idx.push(k, back, k2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+    parts.push(g); }
+  // ── nageoires : contour 2D (u, v, bord ?) → 3D par map(u, v) ; deux faces opposées
+  const fin = (pts, map, spec = {}) => {
+    const v2 = pts.map(p => new THREE.Vector2(p[0], p[1])); if (THREE.ShapeUtils.isClockWise(v2)) { v2.reverse(); pts = pts.slice().reverse(); }
+    const tris = THREE.ShapeUtils.triangulateShape(v2, []), pos = [], col = [], idx = [], n = pts.length;
+    for (let side = 0; side < 2; side++) for (const p of pts) {
+      const P3 = map(p[0], p[1]), off = side ? -1 : 1; pos.push(P3.x + (spec.nx || 0) * off * 0.0015 * len, P3.y, P3.z);
+      if (spec.c) c.set(spec.c); else { const B = map(p[0], spec.baseV ?? 0); paintAt(B.x, B.y, B.z); if (O.finC) c.lerp(C(O.finC), O.finK ?? 0.5); }
+      if (p[2] && (spec.edge || O.edge)) c.lerp(cE.set(spec.edge || O.edge), spec.edgeK ?? O.edgeK ?? 0.7);
+      else if (p[2] && !spec.c) c.multiplyScalar(0.92);
+      col.push(c.r, c.g, c.b);
+    }
+    for (const t of tris) { idx.push(t[0], t[1], t[2]); idx.push(n + t[0], n + t[2], n + t[1]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+    parts.push(g);
+  };
+  const midYZ = (zz, yy) => V(0, yy, zz);
+  // caudale : (z, y) en mètres, base au pédoncule
+  { const pz = Z0 + 0.03 * len, ph = Math.max(top(0), 0.03 * h) * 0.92, pb = Math.max(bot(0), 0.03 * h) * 0.92, y0 = yc(0), Lt = O.tl * len, Ht = O.ts * h, z0 = Z0;
+    const f = O.fork; let P;
+    if (O.tail === 'fork') P = [[pz, y0 + ph], [z0 - Lt, y0 + Ht, 1], [z0 - Lt * 0.86, y0 + Ht * 0.62, 1], [z0 - Lt * (1 - 0.55 * f) , y0, 1], [z0 - Lt * 0.86, y0 - Ht * 0.62, 1], [z0 - Lt, y0 - Ht, 1], [pz, y0 - pb]];
+    else if (O.tail === 'lunate') P = [[pz, y0 + ph], [z0 - Lt * 0.55, y0 + Ht * 0.55, 1], [z0 - Lt, y0 + Ht, 1], [z0 - Lt * 0.72, y0 + Ht * 0.58, 1], [z0 - Lt * 0.42, y0, 1], [z0 - Lt * 0.72, y0 - Ht * 0.58, 1], [z0 - Lt, y0 - Ht, 1], [z0 - Lt * 0.55, y0 - Ht * 0.55, 1], [pz, y0 - pb]];
+    else if (O.tail === 'trunc') P = [[pz, y0 + ph], [z0 - Lt * 0.96, y0 + Ht, 1], [z0 - Lt, y0 + Ht * 0.45, 1], [z0 - Lt * (0.92 - 0.06 * f), y0, 1], [z0 - Lt, y0 - Ht * 0.45, 1], [z0 - Lt * 0.96, y0 - Ht, 1], [pz, y0 - pb]];
+    else if (O.tail === 'clavus') { P = [[pz, y0 + ph]]; for (let i = 0; i <= 8; i++) { const a = Math.PI / 2 - i / 8 * Math.PI; P.push([z0 - Lt * (0.55 + 0.45 * Math.cos(a)) - (i % 2) * Lt * 0.18, y0 + Math.sin(a) * Ht, 1]); } P.push([pz, y0 - pb]); }
+    else P = [[pz, y0 + ph], [z0 - Lt * 0.55, y0 + Ht * 0.92, 1], [z0 - Lt * 0.9, y0 + Ht * 0.6, 1], [z0 - Lt, y0, 1], [z0 - Lt * 0.9, y0 - Ht * 0.6, 1], [z0 - Lt * 0.55, y0 - Ht * 0.92, 1], [pz, y0 - pb]];
+    fin(P, midYZ, { baseV: y0, c: O.tailC }); }
+  // dorsales et anale : base le long du dos (ou du ventre), bord libre en dents de scie (épineuse) ou en faucille
+  const longFin = (F, up) => {
+    const ed = s => up ? yTop(s) - 0.03 * h : yBot(s) + 0.03 * h, sg = up ? 1 : -1, Hf = F.h * h, rear = F.rear ?? 0.45, sw = (F.sweep ?? 0.35) * Hf;
+    const hAt = u => Hf * (u < 0.22 ? lerp(0.55, 1, u / 0.22) : lerp(1, rear, (u - 0.22) / 0.78));
+    const P = [], nb = 4; for (let i = 0; i <= nb; i++) { const s = lerp(F.b, F.a, i / nb); P.push([zOf(s), ed(s)]); }   // base, de l'avant vers l'arrière
+    const tp = []; const N = F.spines || (lo ? 3 : 5);
+    for (let i = 0; i <= N; i++) { const u = i / N, s = lerp(F.b, F.a, u) , hh = hAt(u) * (F.spines && i % 2 ? 0.8 : 1); tp.push([zOf(s) - sw * Math.sin(Math.min(1, u * 1.5) * Math.PI / 2) * (1 - u * 0.4), ed(s) + sg * hh, 1]); }
+    tp[tp.length - 1][0] = zOf(F.a) - sw * 0.35 - (F.trail ?? 0.04) * len;
+    fin([...P, ...tp.reverse()], midYZ, { baseV: up ? yTop((F.a + F.b) / 2) - 0.12 * h : yBot((F.a + F.b) / 2) + 0.12 * h, edge: F.edge, c: F.c });
+  };
+  for (const F of O.dors || []) longFin(F, true);
+  for (const F of [].concat(O.anal || []).filter(Boolean)) longFin(F, false);
+  // pinnules (thons) : petits triangles jaunes entre la seconde dorsale et la queue
+  if (O.finlets) for (let i = 0; i < O.finlets; i++) { const s = lerp(0.04, 0.27, i / (O.finlets - 1)), s2 = s + 0.025;
+    for (const up of [1, -1]) { const e = s => up > 0 ? yTop(s) - 0.01 * h : yBot(s) + 0.01 * h; fin([[zOf(s2), e(s2)], [zOf(s) - 0.02 * len, e(s) + up * 0.07 * h, 1], [zOf(s), e(s)]], midYZ, { c: O.finletC || '#e8c040' }); } }
+  // pectorales (et pelviennes) : une palette contre le flanc, tournée vers l'arrière et un peu vers le bas
+  if (!lo || O.pecLo) for (const sx of [-1, 1]) {
+    if (O.pec) { const s = 0.72, L = O.pec * len, W = Math.max(O.pec * 0.55 * len, 0.18 * h), bx = hw(s) * 0.8 * sx, by = yc(s) - bot(s) * 0.25, bz = zOf(s);
+      const d1 = V(sx * 0.32, -0.15, -0.93).normalize(), d2 = V(0, 1, -0.15).normalize();
+      fin([[0, -0.5, 0], [0.55, -0.42, 1], [1, -0.05, 1], [0.8, 0.28, 1], [0, 0.5, 0]], (u, v) => V(bx + d1.x * u * L + d2.x * v * W, by + d1.y * u * L + d2.y * v * W, bz + d1.z * u * L + d2.z * v * W), { nx: sx }); }
+    if (O.pel) { const s = 0.62, L = O.pel * len, W = L * 0.45, bx = hw(s) * 0.35 * sx, by = yBot(s) + 0.02 * h, bz = zOf(s);
+      const d1 = V(sx * 0.22, -0.35, -0.91).normalize(), d2 = V(0, 0, 1);
+      fin([[0, -0.5, 0], [1, -0.1, 1], [0.6, 0.4, 1], [0, 0.5, 0]], (u, v) => V(bx + d1.x * u * L, by + d1.y * u * L, bz + d1.z * u * L + v * W), { nx: sx }); }
+  }
+  // barbillons (rougets) : deux fils sous le menton
+  if (O.barbels) for (const sx of [-1, 1]) { const s = 0.96, x = sx * hw(s) * 0.5, y = yBot(s), z = zOf(s);
+    fin([[0, 0], [0.004 * len, 0], [-0.03 * len, -0.13 * len, 1]], (u, v) => V(x, y + v, z - u - 0.0), { c: O.barbels }); }
+  // yeux : iris cerclé + pupille, un peu enfoncés dans la tête
+  { const s = O.eyeS, r = O.eye * Math.min(0.03 * len, 0.18 * h), ey = yc(s) + top(s) * 0.3, ex = hw(s) * 0.93, ez = zOf(s);
+    for (const sx of [-1, 1]) {
+      const iris = new THREE.SphereGeometry(r, lo ? 5 : 7, lo ? 3 : 5); iris.deleteAttribute('uv'); iris.scale(0.45, 1, 1).translate(sx * (ex - r * 0.1), ey, ez);
+      const pup = new THREE.SphereGeometry(r * 0.62, lo ? 5 : 6, lo ? 3 : 4); pup.deleteAttribute('uv'); pup.scale(0.4, 1, 1).translate(sx * (ex + r * 0.12), ey, ez + r * 0.04);
+      for (const [g, cc] of [[iris, O.eyeC || '#c8c0a0'], [pup, '#07080a']]) { c.set(cc); const a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([c.r, c.g, c.b], i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(g); }
+    } }
+  return mergeGeometries(parts);
 }
 const SPECIES = {
-  saupe: { geo: () => fishGeo(0.32, 0.11, 0.05, (c, y, z) => { c.set('#c9ced0').lerp(C('#6d7b80'), smooth(0.1, 0.45, y)); if (Math.abs(Math.sin(y * 34)) > 0.75 && Math.abs(y) < 0.4) c.lerp(C('#e3b23c'), 0.7); }), n: 44, speed: 0.6, depth: [-9, -2.5] },
-  castagnole: { geo: () => fishGeo(0.13, 0.06, 0.025, (c, y) => c.set('#4a3f45').lerp(C('#2b2a33'), smooth(0, 0.4, y))), n: 90, speed: 0.5, depth: [-18, -4], blue: 0.15 },
-  sar: { geo: () => fishGeo(0.26, 0.13, 0.04, (c, y, z) => { c.set('#d7dadb').lerp(C('#8c9396'), smooth(0.1, 0.45, y)); if (Math.abs(Math.sin(z * 15)) > 0.88 && z < 0.3) c.lerp(C('#2a2c30'), 0.75); if (z < -0.42 && z > -0.5) c.set('#1d1e22'); }), n: 10, speed: 0.8, depth: [-12, -2], bottom: true },
-  barracuda: { geo: () => fishGeo(0.85, 0.11, 0.06, (c, y) => c.set('#c7d0d6').lerp(C('#5f6f7c'), smooth(0, 0.4, y))), n: 22, speed: 0.9, depth: [-28, -14] },
-  girelle: { geo: () => fishGeo(0.16, 0.045, 0.025, (c, y, z) => { c.set('#3d9b7c'); if (Math.abs(Math.sin(z * 22 + y * 8)) > 0.7) c.lerp(C('#e57a3c'), 0.6); }), n: 5, speed: 1.0, depth: [-8, -2], bottom: true },
+  saupe: { geo: () => fishGeo(0.32, 0.11, 0.05, (c, y, z) => { c.set('#c9ced0').lerp(C('#6d7b80'), smooth(0.1, 0.45, y)); if (Math.abs(Math.sin(y * 34)) > 0.75 && Math.abs(y) < 0.4) c.lerp(C('#e3b23c'), 0.7); }, false, { m: 0.55, ped: 0.2, q: 2.2, drop: 0.12, ts: 0.68, dors: [{ a: 0.3, b: 0.76, h: 0.3, rear: 0.5, spines: 9 }], eyeC: '#e8b830', finC: '#8a969c', finK: 0.3 }), n: 44, speed: 0.6, depth: [-9, -2.5] },
+  castagnole: { geo: () => fishGeo(0.13, 0.06, 0.025, (c, y) => c.set('#4a3f45').lerp(C('#2b2a33'), smooth(0, 0.4, y)), false, { m: 0.55, ped: 0.18, q: 2.2, drop: 0.14, tl: 0.32, ts: 0.85, fork: 1.25, dors: [{ a: 0.24, b: 0.76, h: 0.36, rear: 0.55, spines: 9 }], anal: { a: 0.14, b: 0.36, h: 0.32, rear: 0.6 }, eyeC: '#6a6070' }), n: 90, speed: 0.5, depth: [-18, -4], blue: 0.15 },
+  sar: { geo: () => fishGeo(0.26, 0.13, 0.04, (c, y, z) => { c.set('#d7dadb').lerp(C('#8c9396'), smooth(0.1, 0.45, y)); if (Math.abs(Math.sin(z * 15)) > 0.88 && z < 0.3) c.lerp(C('#2a2c30'), 0.75); if (z < -0.33 && z > -0.41) c.set('#1d1e22'); }, false, { m: 0.55, ped: 0.18, q: 2.3, drop: 0.24, arch: 0.12, ts: 0.7, dors: [{ a: 0.26, b: 0.76, h: 0.32, rear: 0.45, spines: 11 }], pec: 0.2, finC: '#9aa0a4', finK: 0.3 }), n: 10, speed: 0.8, depth: [-12, -2], bottom: true },
+  barracuda: { geo: () => fishGeo(0.85, 0.11, 0.06, (c, y) => c.set('#c7d0d6').lerp(C('#5f6f7c'), smooth(0, 0.4, y)), false, { m: 0.45, ped: 0.32, q: 1.35, drop: -0.02, arch: 0.02, tl: 0.2, ts: 0.85, dors: [{ a: 0.53, b: 0.6, h: 0.42, rear: 0.4, spines: 5 }, { a: 0.18, b: 0.27, h: 0.38, rear: 0.45 }], anal: { a: 0.17, b: 0.26, h: 0.32 }, pec: 0.08, eyeS: 0.8, eyeC: '#d8d0a8' }), n: 22, speed: 0.9, depth: [-28, -14] },
+  girelle: { geo: () => fishGeo(0.16, 0.045, 0.025, (c, y, z) => { c.set('#3d9b7c'); if (Math.abs(Math.sin(z * 22 + y * 8)) > 0.7) c.lerp(C('#e57a3c'), 0.6); }, false, { m: 0.5, ped: 0.32, q: 1.6, drop: 0.05, arch: 0.04, tail: 'trunc', tl: 0.18, ts: 0.55, dors: [{ a: 0.18, b: 0.78, h: 0.22, rear: 0.9 }], anal: { a: 0.12, b: 0.42, h: 0.2, rear: 0.9 }, pec: 0.14, eyeC: '#e05a3a' }), n: 5, speed: 1.0, depth: [-8, -2], bottom: true },
   // corb : haut, brun doré, ventre et nageoires sombres liserés de blanc ; en petits groupes presque immobiles dans l'ombre
-  corb: { geo: () => fishGeo(0.36, 0.16, 0.06, (c, y, z) => { c.set('#c4a060').lerp(C('#5a4428'), smooth(-0.1, 0.45, y)); if (y < -0.3) c.lerp(C('#2a2018'), 0.8); if (y < -0.44) c.set('#e8e2d4'); if (z < -0.5) { c.set('#2c241c'); if (z < -0.68) c.set('#e8e2d4'); } }), n: 6, speed: 0.15, depth: [-25, -4], bottom: true },
+  corb: { geo: () => fishGeo(0.36, 0.16, 0.06, (c, y, z) => { c.set('#c4a060').lerp(C('#5a4428'), smooth(-0.1, 0.45, y)); if (y < -0.3) c.lerp(C('#2a2018'), 0.8); if (y < -0.44) c.set('#e8e2d4'); if (z < -0.5) { c.set('#2c241c'); if (z < -0.68) c.set('#e8e2d4'); } }, false, { m: 0.55, ped: 0.24, q: 2.1, drop: 0.3, arch: 0.18, tail: 'trunc', tl: 0.22, ts: 0.62, dors: [{ a: 0.5, b: 0.74, h: 0.42, rear: 0.35, spines: 7 }, { a: 0.18, b: 0.48, h: 0.3, rear: 0.7 }], anal: { a: 0.14, b: 0.3, h: 0.32, rear: 0.6, edge: '#f0ece0' }, pec: 0.16, pel: 0.12, finC: '#2a2018', finK: 0.55, edge: '#e8e2d4', edgeK: 0.25, eyeC: '#d8b060' }), n: 6, speed: 0.15, depth: [-25, -4], bottom: true },
   // serran écriture : beige à bandes brunes, « écriture » bleue sur la tête, tache bleue au ventre ; seul, curieux
-  serran: { geo: () => fishGeo(0.22, 0.075, 0.035, (c, y, z, x) => { c.set('#d2b07c'); if (Math.sin(z * 30) > 0.45 && z < 0.3) c.lerp(C('#6a4628'), 0.7); if (z > 0.22 && Math.sin(z * 90 + y * 60) * Math.sin(y * 70 - z * 30) > 0.25) c.set('#3a68c8'); if (y < -0.15 && Math.abs(z) < 0.12) c.lerp(C('#3050c0'), 0.7); if (y < -0.4) c.set('#f0e4cc'); }), n: 1, speed: 0.35, depth: [-15, -2], bottom: true, curious: true },
+  serran: { geo: () => fishGeo(0.22, 0.075, 0.035, (c, y, z, x) => { c.set('#d2b07c'); if (Math.sin(z * 30) > 0.45 && z < 0.3) c.lerp(C('#6a4628'), 0.7); if (z > 0.22 && Math.sin(z * 90 + y * 60) * Math.sin(y * 70 - z * 30) > 0.25) c.set('#3a68c8'); if (y < -0.15 && Math.abs(z) < 0.12) c.lerp(C('#3050c0'), 0.7); if (y < -0.4) c.set('#f0e4cc'); }, false, { m: 0.55, ped: 0.28, q: 1.9, drop: 0.08, arch: 0.06, tail: 'trunc', tl: 0.22, ts: 0.6, dors: [{ a: 0.24, b: 0.76, h: 0.32, rear: 0.7, spines: 11 }], anal: { a: 0.14, b: 0.32, h: 0.28, rear: 0.7 }, pec: 0.18, eye: 1.15, eyeC: '#c86a3a', finC: '#c8a070', finK: 0.3 }), n: 1, speed: 0.35, depth: [-15, -2], bottom: true, curious: true },
   // sardines : grands bancs serrés en pleine eau, dos bleu, flancs argentés (géométrie légère : ils sont des centaines)
-  sardine: { geo: () => fishGeo(0.15, 0.04, 0.022, (c, y) => { c.set('#dfe7ea').lerp(C('#2f5f86'), smooth(0.05, 0.35, y)); if (y < -0.25) c.set('#f4f7f8'); }, true), n: 150, speed: 1.1, depth: [-18, -3], rad: 4.5 },
+  sardine: { geo: () => fishGeo(0.15, 0.04, 0.022, (c, y) => { c.set('#dfe7ea').lerp(C('#2f5f86'), smooth(0.05, 0.35, y)); if (y < -0.25) c.set('#f4f7f8'); }, true, { m: 0.55, ped: 0.22, q: 1.8, drop: 0.02, arch: 0.02, tl: 0.24, ts: 0.65, dors: [{ a: 0.46, b: 0.6, h: 0.32, rear: 0.4 }], anal: null, pec: 0, eyeS: 0.86, eyeC: '#d0d8dc' }), n: 150, speed: 1.1, depth: [-18, -3], rad: 4.5 },
   // bogues : fuselées, argent jaunâtre à fines lignes dorées
-  bogue: { geo: () => fishGeo(0.22, 0.06, 0.03, (c, y, z) => { c.set('#c8c6a8').lerp(C('#7a8460'), smooth(0.1, 0.45, y)); if (Math.abs(Math.sin(y * 40)) > 0.85 && Math.abs(y) < 0.35) c.lerp(C('#d8b84a'), 0.6); }, true), n: 45, speed: 0.8, depth: [-14, -3] },
+  bogue: { geo: () => fishGeo(0.22, 0.06, 0.03, (c, y, z) => { c.set('#c8c6a8').lerp(C('#7a8460'), smooth(0.1, 0.45, y)); if (Math.abs(Math.sin(y * 40)) > 0.85 && Math.abs(y) < 0.35) c.lerp(C('#d8b84a'), 0.6); }, true, { m: 0.52, ped: 0.24, q: 1.8, drop: 0.04, arch: 0.03, ts: 0.65, dors: [{ a: 0.3, b: 0.72, h: 0.26, rear: 0.5 }], anal: { a: 0.15, b: 0.34, h: 0.2 }, eye: 1.3, eyeC: '#d8d0a0' }), n: 45, speed: 0.8, depth: [-14, -3] },
   // loups (bars) : gris argenté, dos sombre, petits groupes qui patrouillent
-  loup: { geo: () => fishGeo(0.6, 0.15, 0.07, (c, y) => { c.set('#cfd4d6').lerp(C('#4f5a62'), smooth(0, 0.42, y)); }), n: 5, speed: 0.7, depth: [-15, -2] },
+  loup: { geo: () => fishGeo(0.6, 0.15, 0.07, (c, y) => { c.set('#cfd4d6').lerp(C('#4f5a62'), smooth(0, 0.42, y)); }, false, { m: 0.52, ped: 0.26, q: 1.7, drop: 0.05, arch: 0.05, tail: 'trunc', fork: 2, tl: 0.22, ts: 0.62, dors: [{ a: 0.55, b: 0.72, h: 0.36, rear: 0.25, spines: 7 }, { a: 0.24, b: 0.47, h: 0.28, rear: 0.5 }], anal: { a: 0.15, b: 0.3, h: 0.26 }, pec: 0.13, finC: '#7a868e', finK: 0.3 }), n: 5, speed: 0.7, depth: [-15, -2] },
   // ── Émeraude ── fusiliers : bleus à dos et queue jaunes, en nuées au-dessus du récif
-  fusilier: { geo: () => fishGeo(0.2, 0.06, 0.03, (c, y, z) => { c.set('#3f7fd8').lerp(C('#a9c8f0'), smooth(-0.05, -0.4, y)); if (y > 0.18 && z < 0.2) c.set('#f2c838'); if (z < -0.45) c.set('#f2c838'); }, true), n: 110, speed: 1.0, depth: [-20, -3], rad: 4 },
+  fusilier: { geo: () => fishGeo(0.2, 0.06, 0.03, (c, y, z) => { c.set('#3f7fd8').lerp(C('#a9c8f0'), smooth(-0.05, -0.4, y)); if (y > 0.18 && z < 0.2) c.set('#f2c838'); if (z < -0.45) c.set('#f2c838'); }, true, { m: 0.52, ped: 0.2, q: 1.9, drop: 0.04, tl: 0.26, ts: 0.75, fork: 1.2, dors: [{ a: 0.3, b: 0.7, h: 0.24, rear: 0.5 }], anal: { a: 0.15, b: 0.33, h: 0.2 } }), n: 110, speed: 1.0, depth: [-20, -3], rad: 4 },
   // chirurgiens : hauts, bleu profond, queue jaune
-  chirurgien: { geo: () => fishGeo(0.22, 0.13, 0.03, (c, y, z) => { c.set('#1f3fa8').lerp(C('#14246a'), smooth(0, 0.45, y)); if (z < -0.42) c.set('#f6d23a'); if (z > 0.3 && Math.abs(y) < 0.1) c.lerp(C('#0c1440'), 0.5); }), n: 26, speed: 0.6, depth: [-10, -1.5], bottom: true },
+  chirurgien: { geo: () => fishGeo(0.22, 0.13, 0.03, (c, y, z) => { c.set('#1f3fa8').lerp(C('#14246a'), smooth(0, 0.45, y)); if (z < -0.42) c.set('#f6d23a'); if (z > 0.3 && Math.abs(y) < 0.1) c.lerp(C('#0c1440'), 0.5); }, false, { m: 0.52, ped: 0.22, q: 2.6, drop: 0.22, arch: 0.05, tail: 'lunate', tl: 0.22, ts: 0.7, dors: [{ a: 0.14, b: 0.8, h: 0.2, rear: 1 }], anal: { a: 0.12, b: 0.56, h: 0.2, rear: 1 }, pec: 0.16, finC: '#14246a', finK: 0.5, edge: '#5a8ae8', edgeK: 0.5, eyeC: '#2a3a7a', tailC: '#f6d23a' }), n: 26, speed: 0.6, depth: [-10, -1.5], bottom: true },
   // carangues : argent bleuté, grandes, en banc tournant au tombant
-  carangue: { geo: () => fishGeo(0.7, 0.26, 0.07, (c, y) => { c.set('#d4dde2').lerp(C('#4a6a86'), smooth(0.05, 0.4, y)); if (y < -0.3) c.set('#eef2f2'); }), n: 24, speed: 0.9, depth: [-30, -8], rad: 3.2 },
+  carangue: { geo: () => fishGeo(0.7, 0.26, 0.07, (c, y) => { c.set('#d4dde2').lerp(C('#4a6a86'), smooth(0.05, 0.4, y)); if (y < -0.3) c.set('#eef2f2'); }, false, { m: 0.55, ped: 0.1, q: 2.3, drop: 0.3, arch: 0.12, tail: 'lunate', tl: 0.3, ts: 0.9, dors: [{ a: 0.56, b: 0.66, h: 0.16, rear: 0.5, spines: 5 }, { a: 0.18, b: 0.52, h: 0.42, rear: 0.12, sweep: 0.6 }], anal: { a: 0.16, b: 0.44, h: 0.36, rear: 0.12, sweep: 0.6 }, pec: 0.3, eyeC: '#e0d8b0', finC: '#5a6a80', finK: 0.4 }), n: 24, speed: 0.9, depth: [-30, -8], rad: 3.2 },
   // poissons-papillons : jaunes, bande noire sur l'œil, par deux ou trois près du fond
-  papillon: { geo: () => fishGeo(0.13, 0.11, 0.02, (c, y, z) => { c.set('#f6d438'); if (z > 0.18 && z < 0.3) c.set('#1c1c22'); if (z < -0.3 && y > 0) c.set('#f2f0e6'); }), n: 3, speed: 0.4, depth: [-8, -1.5], bottom: true },
+  papillon: { geo: () => fishGeo(0.13, 0.11, 0.02, (c, y, z) => { c.set('#f6d438'); if (z > 0.18 && z < 0.3) c.set('#1c1c22'); if (z < -0.3 && y > 0) c.set('#f2f0e6'); }, false, { m: 0.5, ped: 0.3, q: 1.6, drop: 0.12, tail: 'trunc', tl: 0.16, ts: 0.42, dors: [{ a: 0.12, b: 0.78, h: 0.26, rear: 1.1, sweep: 0.2, spines: 11 }], anal: { a: 0.1, b: 0.5, h: 0.24, rear: 1.1, sweep: 0.2 }, pec: 0.16, pel: 0.12, eyeS: 0.8 }), n: 3, speed: 0.4, depth: [-8, -1.5], bottom: true },
   // perroquets : turquoise et rose, broutent le corail
-  perroquet: { geo: () => fishGeo(0.45, 0.17, 0.08, (c, y, z, x) => { c.set('#2fb3a4').lerp(C('#1f7f8a'), smooth(0, 0.45, y)); if (Math.sin(z * 26 + y * 12) > 0.6) c.lerp(C('#e88aa8'), 0.55); if (z > 0.35) c.lerp(C('#e88aa8'), 0.4); }), n: 4, speed: 0.35, depth: [-10, -2], bottom: true },
+  perroquet: { geo: () => fishGeo(0.45, 0.17, 0.08, (c, y, z, x) => { c.set('#2fb3a4').lerp(C('#1f7f8a'), smooth(0, 0.45, y)); if (Math.sin(z * 26 + y * 12) > 0.6) c.lerp(C('#e88aa8'), 0.55); if (z > 0.35) c.lerp(C('#e88aa8'), 0.4); }, false, { m: 0.5, ped: 0.32, q: 3, drop: 0.06, arch: 0.04, tail: 'lunate', tl: 0.22, ts: 0.6, dors: [{ a: 0.18, b: 0.78, h: 0.18, rear: 0.9 }], anal: { a: 0.14, b: 0.4, h: 0.18, rear: 0.9 }, pec: 0.16, finC: '#e88aa8', finK: 0.35, edge: '#2a8ad0', edgeK: 0.5 }), n: 4, speed: 0.35, depth: [-10, -2], bottom: true },
   // ── espèces ajoutées
   // dorade royale : argent, front doré entre les yeux, tache sombre à l'opercule ; petits groupes près du fond
-  dorade: { geo: () => fishGeo(0.4, 0.16, 0.06, (c, y, z) => { c.set('#d6dadb').lerp(C('#7d8a90'), smooth(0.05, 0.45, y)); if (Math.abs(Math.sin(y * 30)) > 0.9 && Math.abs(y) < 0.35) c.lerp(C('#a8b0b4'), 0.5); if (z > 0.36 && z < 0.42 && y > -0.05) c.set('#e8b838'); if (z > 0.26 && z < 0.3 && Math.abs(y) < 0.2) c.lerp(C('#2a2c30'), 0.7); }), n: 6, speed: 0.5, depth: [-20, -3], bottom: true },
+  dorade: { geo: () => fishGeo(0.4, 0.16, 0.06, (c, y, z) => { c.set('#d6dadb').lerp(C('#7d8a90'), smooth(0.05, 0.45, y)); if (Math.abs(Math.sin(y * 30)) > 0.9 && Math.abs(y) < 0.35) c.lerp(C('#a8b0b4'), 0.5); if (z > 0.36 && z < 0.42 && y > -0.05) c.set('#e8b838'); if (z > 0.26 && z < 0.3 && Math.abs(y) < 0.2) c.lerp(C('#2a2c30'), 0.7); }, false, { m: 0.55, ped: 0.18, q: 2.4, drop: 0.26, arch: 0.12, ts: 0.68, dors: [{ a: 0.26, b: 0.75, h: 0.3, rear: 0.45, spines: 11 }], pec: 0.16, finC: '#8a8a90', finK: 0.35 }), n: 6, speed: 0.5, depth: [-20, -3], bottom: true },
   // oblades : argentées, grosse tache noire bordée de blanc avant la queue ; bancs entre deux eaux
-  oblade: { geo: () => fishGeo(0.22, 0.08, 0.035, (c, y, z) => { c.set('#d8dcdc').lerp(C('#76848c'), smooth(0.05, 0.42, y)); if (z < -0.36 && z > -0.45) c.set(z < -0.37 && z > -0.44 ? '#15161a' : '#f2f2ee'); }, true), n: 40, speed: 0.7, depth: [-10, -2] },
+  oblade: { geo: () => fishGeo(0.22, 0.08, 0.035, (c, y, z) => { c.set('#d8dcdc').lerp(C('#76848c'), smooth(0.05, 0.42, y)); if (z < -0.3 && z > -0.43) c.set(z < -0.32 && z > -0.41 ? '#15161a' : '#f2f2ee'); }, true, { m: 0.55, ped: 0.2, q: 2.1, drop: 0.1, ts: 0.7, dors: [{ a: 0.3, b: 0.74, h: 0.3, rear: 0.45 }], eye: 1.3, eyeC: '#e0e0d8' }), n: 40, speed: 0.7, depth: [-10, -2] },
   // mulets : dos olive, flancs argent rayés de gris, juste sous la surface
-  mulet: { geo: () => fishGeo(0.45, 0.1, 0.07, (c, y) => { c.set('#d0d4d0').lerp(C('#5e6a58'), smooth(0, 0.4, y)); if (y > -0.1 && Math.abs(Math.sin(y * 45)) > 0.85) c.lerp(C('#6a7270'), 0.5); }), n: 14, speed: 0.6, depth: [-2.5, -0.8] },
+  mulet: { geo: () => fishGeo(0.45, 0.1, 0.07, (c, y) => { c.set('#d0d4d0').lerp(C('#5e6a58'), smooth(0, 0.4, y)); if (y > -0.1 && Math.abs(Math.sin(y * 45)) > 0.85) c.lerp(C('#6a7270'), 0.5); }, false, { m: 0.5, ped: 0.3, q: 2.8, drop: 0.02, arch: 0.02, tail: 'fork', fork: 0.55, tl: 0.22, ts: 0.6, dors: [{ a: 0.56, b: 0.63, h: 0.34, rear: 0.5, spines: 5 }, { a: 0.26, b: 0.34, h: 0.28 }], anal: { a: 0.2, b: 0.3, h: 0.24 }, pec: 0.12, eyeS: 0.86 }), n: 14, speed: 0.6, depth: [-2.5, -0.8] },
   // rougets : roses à ligne jaune, barbillons qui fouillent le sable
-  rouget: { geo: () => fishGeo(0.22, 0.07, 0.04, (c, y, z) => { c.set('#e89a8a').lerp(C('#c0504a'), smooth(0, 0.4, y)); if (Math.abs(y) < 0.06 && z < 0.35) c.lerp(C('#f0c840'), 0.75); if (y < -0.3) c.set('#f6e6dc'); }), n: 5, speed: 0.4, depth: [-25, -3], bottom: true, bh: 0.35 },
+  rouget: { geo: () => fishGeo(0.22, 0.07, 0.04, (c, y, z) => { c.set('#e89a8a').lerp(C('#c0504a'), smooth(0, 0.4, y)); if (Math.abs(y) < 0.06 && z < 0.35) c.lerp(C('#f0c840'), 0.75); if (y < -0.3) c.set('#f6e6dc'); }, false, { m: 0.55, ped: 0.26, q: 2.5, drop: 0.36, arch: 0.08, ts: 0.62, dors: [{ a: 0.52, b: 0.68, h: 0.4, rear: 0.3, spines: 7, c: null }, { a: 0.26, b: 0.43, h: 0.28 }], anal: { a: 0.18, b: 0.34, h: 0.24 }, barbels: '#f4e8c8', eyeS: 0.82, eye: 1.2, eyeC: '#e8c060' }), n: 5, speed: 0.4, depth: [-25, -3], bottom: true, bh: 0.35 },
   // labre merle : bleu-noir, seul, près des roches
-  labre: { geo: () => fishGeo(0.3, 0.1, 0.05, (c, y, z) => { c.set('#2a3c5a').lerp(C('#12182a'), smooth(-0.1, 0.4, y)); if (z > 0.3) c.lerp(C('#3a6aa8'), 0.35); }), n: 1, speed: 0.4, depth: [-15, -2], bottom: true },
+  labre: { geo: () => fishGeo(0.3, 0.1, 0.05, (c, y, z) => { c.set('#2a3c5a').lerp(C('#12182a'), smooth(-0.1, 0.4, y)); if (z > 0.3) c.lerp(C('#3a6aa8'), 0.35); }, false, { m: 0.5, ped: 0.32, q: 1.9, drop: 0.08, arch: 0.05, tail: 'round', tl: 0.2, ts: 0.5, dors: [{ a: 0.18, b: 0.78, h: 0.22, rear: 0.9, spines: 13 }], anal: { a: 0.12, b: 0.4, h: 0.2, rear: 0.9 }, pec: 0.16, edge: '#3a6aa8', edgeK: 0.4 }), n: 1, speed: 0.4, depth: [-15, -2], bottom: true },
   // denti : grand, argent rosé semé de points bleus, chasse seul au bord des tombants
-  denti: { geo: () => fishGeo(0.75, 0.24, 0.09, (c, y, z, x) => { c.set('#dcc8c8').lerp(C('#8a7a88'), smooth(0.05, 0.45, y)); if (y > -0.1 && Math.sin(z * 70) * Math.sin(y * 60 + x * 20) > 0.7) c.set('#4a7ac8'); }), n: 1, speed: 0.6, depth: [-30, -8] },
+  denti: { geo: () => fishGeo(0.75, 0.24, 0.09, (c, y, z, x) => { c.set('#dcc8c8').lerp(C('#8a7a88'), smooth(0.05, 0.45, y)); if (y > -0.1 && Math.sin(z * 70) * Math.sin(y * 60 + x * 20) > 0.7) c.set('#4a7ac8'); }, false, { m: 0.55, ped: 0.2, q: 2.2, drop: 0.24, arch: 0.1, ts: 0.68, dors: [{ a: 0.26, b: 0.76, h: 0.26, rear: 0.5, spines: 11 }], pec: 0.2, finC: '#b8a0b0', finK: 0.3, eyeC: '#e0c8b8' }), n: 1, speed: 0.6, depth: [-30, -8] },
   // sérioles : dos olive, ligne jaune le long du flanc, ventre argent ; bancs rapides en pleine eau
-  seriole: { geo: () => fishGeo(1.0, 0.22, 0.12, (c, y) => { c.set('#e2e6e4').lerp(C('#5a6a58'), smooth(0.08, 0.4, y)); if (Math.abs(y - 0.05) < 0.04) c.set('#e8c038'); }), n: 10, speed: 1.0, depth: [-30, -6], rad: 3 },
+  seriole: { geo: () => fishGeo(1.0, 0.22, 0.12, (c, y) => { c.set('#e2e6e4').lerp(C('#5a6a58'), smooth(0.08, 0.4, y)); if (Math.abs(y - 0.05) < 0.04) c.set('#e8c038'); }, false, { m: 0.55, ped: 0.12, q: 1.7, drop: 0.08, arch: 0.04, tl: 0.26, ts: 0.72, dors: [{ a: 0.6, b: 0.67, h: 0.12, rear: 0.6, spines: 5 }, { a: 0.18, b: 0.57, h: 0.3, rear: 0.2, sweep: 0.5 }], anal: { a: 0.16, b: 0.36, h: 0.22, rear: 0.2, sweep: 0.5 }, pec: 0.14, finC: '#a8a040', finK: 0.3 }), n: 10, speed: 1.0, depth: [-30, -6], rad: 3 },
   // thons rouges : dos bleu nuit, ventre argent, pinnules jaunes ; au large, en bancs qui passent vite
-  thon: { geo: () => fishGeo(1.5, 0.38, 0.28, (c, y, z) => { c.set('#d8dee4').lerp(C('#14244a'), smooth(-0.05, 0.3, y)); if (z < -0.3 && z > -0.45 && Math.abs(y) > 0.3) c.set('#e8c040'); }), n: 16, speed: 1.4, depth: [-30, -5], rad: 4.5 },
+  thon: { geo: () => fishGeo(1.5, 0.38, 0.28, (c, y, z) => { c.set('#d8dee4').lerp(C('#14244a'), smooth(-0.05, 0.3, y)); if (z < -0.3 && z > -0.45 && Math.abs(y) > 0.3) c.set('#e8c040'); }, false, { m: 0.55, ped: 0.08, q: 1.65, drop: 0.05, arch: 0.04, tail: 'lunate', tl: 0.28, ts: 1.05, dors: [{ a: 0.55, b: 0.7, h: 0.22, rear: 0.3, spines: 7 }, { a: 0.33, b: 0.42, h: 0.36, rear: 0.1, sweep: 0.7 }], anal: { a: 0.3, b: 0.38, h: 0.32, rear: 0.1, sweep: 0.7 }, finlets: 7, pec: 0.2, eyeC: '#c8c8b0', finC: '#1a2a50', finK: 0.6 }), n: 16, speed: 1.4, depth: [-30, -5], rad: 4.5 },
   // saint-pierre : haut et plat, olive, grosse tache noire cerclée au milieu du flanc ; immobile, seul
-  saintpierre: { geo: () => fishGeo(0.42, 0.32, 0.05, (c, y, z) => { c.set('#a8a078').lerp(C('#6a6448'), smooth(0, 0.45, y)); const r = Math.hypot(z * 1.2, y * 0.9); if (r < 0.09) c.set('#141410'); else if (r < 0.12) c.set('#e8e0c0'); }), n: 1, speed: 0.12, depth: [-30, -8], bottom: true, bh: 1.4 },
+  saintpierre: { geo: () => fishGeo(0.42, 0.32, 0.05, (c, y, z) => { c.set('#a8a078').lerp(C('#6a6448'), smooth(0, 0.45, y)); const r = Math.hypot(z * 1.2, y * 0.9); if (r < 0.09) c.set('#141410'); else if (r < 0.12) c.set('#e8e0c0'); }, false, { m: 0.5, ped: 0.22, q: 2.2, drop: 0.22, arch: 0.02, tail: 'round', tl: 0.18, ts: 0.32, dors: [{ a: 0.46, b: 0.8, h: 0.42, rear: 0.5, spines: 13, sweep: 0.5, trail: 0.1 }, { a: 0.14, b: 0.44, h: 0.16, rear: 0.7 }], anal: { a: 0.12, b: 0.42, h: 0.16, rear: 0.7 }, pec: 0.12, pel: 0.2, eye: 1.4, eyeS: 0.82, eyeC: '#d8c060', finC: '#6a6448', finK: 0.4 }), n: 1, speed: 0.12, depth: [-30, -8], bottom: true, bh: 1.4 },
   // poisson-lune : énorme disque gris, rare, flâne près de la surface
-  poissonlune: { geo: () => fishGeo(1.5, 1.7, 0.3, (c, y) => { c.set('#c8ccd0').lerp(C('#6a7480'), smooth(0, 0.45, y)); }), n: 1, speed: 0.2, depth: [-8, -1.5] },
-  merou: { geo: () => fishGeo(0.9, 0.36, 0.22, (c, y, z, x) => { c.set('#6a4c3a').lerp(C('#3a2c26'), smooth(0, 0.45, y)); if (Math.sin(z * 30) * Math.sin(y * 25 + x * 10) > 0.5) c.lerp(C('#c9b48e'), 0.5); }), n: 1, speed: 0.25, depth: [-26, -8], bottom: true },
+  poissonlune: { geo: () => fishGeo(1.5, 1.7, 0.3, (c, y, z) => { c.set('#c8ccd0').lerp(C('#6a7480'), smooth(0, 0.45, y)); if (noise(y * 6 + 3, z * 6) > 0.25) c.lerp(C('#e6e8e6'), 0.45); }, false, { m: 0.45, ped: 0.62, q: 2.3, drop: 0.04, arch: 0, tail: 'clavus', tl: 0.2, ts: 0.46, dors: [{ a: 0.03, b: 0.2, h: 0.5, rear: 0.7, sweep: 0.22 }], anal: { a: 0.03, b: 0.2, h: 0.5, rear: 0.7, sweep: 0.22 }, pec: 0.07, pel: 0, eye: 1.05, eyeS: 0.82, eyeC: '#a0a8b0' }), n: 1, speed: 0.2, depth: [-8, -1.5] },
+  merou: { geo: () => fishGeo(0.9, 0.36, 0.22, (c, y, z, x) => { c.set('#6a4c3a').lerp(C('#3a2c26'), smooth(0, 0.45, y)); if (Math.sin(z * 30) * Math.sin(y * 25 + x * 10) > 0.5) c.lerp(C('#c9b48e'), 0.5); }, false, { m: 0.5, ped: 0.34, q: 2.2, drop: 0.02, arch: 0.12, tail: 'round', tl: 0.2, ts: 0.55, dors: [{ a: 0.2, b: 0.72, h: 0.22, rear: 1, spines: 13 }], anal: { a: 0.12, b: 0.32, h: 0.24, rear: 0.9 }, pec: 0.2, pel: 0.1, edge: '#c9a070', edgeK: 0.35, eyeC: '#a08050' }), n: 1, speed: 0.25, depth: [-26, -8], bottom: true },
 };
 const fishMat = lam({ vertexColors: true }, { fish: 1 });
 const SCHOOLS = [], POOL = [];
@@ -7026,6 +7148,8 @@ function crPart(g, c, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
 }
 const crEll = (x, y, z, d = 1) => new THREE.IcosahedronGeometry(1, d).scale(x, y, z);
 const crMerge = parts => { const g = mergeGeometries(parts.map(q => crPart(q, null))); g.computeVertexNormals(); return g; };
+// version lisse : les sommets confondus sont soudés, les normales moyennées (pour un matériau sans flatShading)
+const crSmooth = g => { g = g.clone(); if (g.attributes.normal) g.deleteAttribute('normal'); if (g.attributes.uv) g.deleteAttribute('uv'); g = mergeVertices(g, 1e-5); g.computeVertexNormals(); return g; };
 // teinte par sommet (marbrures, ventre clair) : fn(x, y, z, couleur) modifie la couleur
 function crShade(g, fn) {
   const p = g.attributes.position, c = g.attributes.color, k = new THREE.Color();
@@ -7399,7 +7523,7 @@ function updateCritters(dt, t) {
 //  chaque poulpe a le sien, ce qui lui permet de changer de couleur.
 // ════════════════════════════════════════════════════════════════════
 const OCTO = [], INK = [];
-const OC_ARMS = 8, OC_N = 14, OC_SIDES = 6, OC_L = 0.55;
+const OC_ARMS = 8, OC_N = 22, OC_SIDES = 8, OC_L = 0.55, OC_WEB = 5;
 const OC_EYE = lam({ vertexColors: true, flatShading: true });
 const OC_POSE = {
   den:   { curl: 2.4, reach: 0.5, lift: 0.6, trail: 0, sway: 0.25, wave: 0.15, ws: 1.2, crawl: 0, cs: 2.4, floor: 0 },
@@ -7416,11 +7540,15 @@ function octoArmsGeo(seed) {
   for (let a = 0; a < OC_ARMS; a++) for (let k = 0; k < OC_N; k++) for (let j = 0; j < OC_SIDES; j++) {
     const v = (a * OC_N + k) * OC_SIDES + j, an = j / OC_SIDES * TAU;
     let r, g, b;
-    if (Math.sin(an) < -0.2) { const su = k % 2 ? 1.28 : 1.06; r = su; g = su * 0.92; b = su * 0.84; }   // dessous : ventouses claires
+    if (Math.sin(an) < -0.35 && k > 1) { const su = (k + (Math.cos(an) > 0 ? 1 : 0)) % 2 ? 1.32 : 1.02; r = su; g = su * 0.9; b = su * 0.82; }   // dessous : deux rangées de ventouses claires, en quinconce
     else { const m = 0.6 + 0.4 * noise(a * 3.1 + k * 0.7 + seed, j * 1.3); r = m; g = m * 0.96; b = m * 0.92; }
     col.set([r, g, b], v * 3);
     if (k < OC_N - 1) { const j2 = (j + 1) % OC_SIDES, a0 = v, a1 = (a * OC_N + k) * OC_SIDES + j2, b0 = a0 + OC_SIDES, b1 = a1 + OC_SIDES; idx.push(a0, b0, a1, a1, b0, b1); }
   }
+  // palmure : une membrane relie la base de chaque bras à son voisin (côté du bras a vers a+1 → côté opposé du voisin)
+  for (let a = 0; a < OC_ARMS; a++) { const b = (a + 1) % OC_ARMS;
+    for (let k = 0; k < OC_WEB; k++) { const p0 = (a * OC_N + k) * OC_SIDES + OC_SIDES / 2, p1 = p0 + OC_SIDES, q0 = (b * OC_N + k) * OC_SIDES, q1 = q0 + OC_SIDES;
+      if (k < OC_WEB - 1) idx.push(p0, q0, p1, p1, q0, q1); else idx.push(p0, q0, p1); } }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
@@ -7433,8 +7561,8 @@ function octoModel(seed = rnd() * 100) {
   const g = new THREE.Group(), body = crPiv(g);
   const mott = (x, y, z, k) => { const n = noise(x * 55 + seed, z * 55 + y * 40); k.multiplyScalar(0.58 + 0.42 * smooth(0.25, 0.75, n)); if (noise(x * 140 - seed, z * 140 + y * 90) > 0.78) k.setRGB(1.2, 1.12, 1.02); };
   // tête : large, deux bosses pour les yeux, deux petites cornes (papilles) au-dessus
-  const headGeo = crGeo('octoHead', () => {
-    const parts = [crPart(crEll(0.068, 0.056, 0.074, 1), '#ffffff', 0, 0.072, 0.012)];
+  const headGeo = crGeo('octoHead2', () => {
+    const parts = [crPart(crEll(0.068, 0.056, 0.074, 2), '#ffffff', 0, 0.072, 0.012), crPart(crEll(0.05, 0.03, 0.05, 1), '#ffffff', 0, 0.035, 0.012)];
     for (const s of [-1, 1]) parts.push(crPart(new THREE.ConeGeometry(0.008, 0.03, 4), '#ffffff', s * 0.034, 0.142, 0.03, 0, 0, -s * 0.3));
     return crShade(crMerge(parts), mott);
   });
@@ -7450,13 +7578,14 @@ function octoModel(seed = rnd() * 100) {
   crMesh(eyeGeo, OC_EYE, body, 0, 0, 0, false);
   // manteau : sac ovoïde qui part derrière la tête ; papilles (bosses) et marbrures
   const mantle = crPiv(body, 0, 0.09, -0.02);
-  const mGeo = crGeo('octoMantle', () => {
-    const e = crEll(0.082, 0.088, 0.125, 2), p = e.attributes.position;
+  const mGeo = crGeo('octoMantle2', () => {
+    const e = crEll(0.082, 0.088, 0.125, 3), p = e.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = noise(x * 70 + 5, z * 70 + y * 50), k = 1 + (n - 0.5) * 0.12 + (z < 0 ? -z * 0.6 : 0);
       p.setXYZ(i, x * k, y * k, z * (1 + (z < 0 ? -z * 1.4 : 0)));
     }
-    return crShade(crMerge([crPart(e, '#ffffff', 0, 0.02, -0.105)]), mott);
+    const siphon = crPart(new THREE.CylinderGeometry(0.009, 0.014, 0.05, 7, 1, true), '#e8d8d0', 0.07, -0.035, 0.0, 0.9, 0, -0.5);   // siphon, sur le flanc
+    return crShade(crMerge([crPart(e, '#ffffff', 0, 0.02, -0.105), siphon]), mott);
   });
   const mMesh = crMesh(mGeo, mat, mantle, 0, 0, 0, true);
   // bras
@@ -7479,7 +7608,7 @@ function octoArms(m, P, t) {
     _od.applyAxisAngle(_os, -(P.lift + P.crawl * 0.35 * Math.max(0, stp)));
     const L = OC_L * P.reach * (1 + P.crawl * 0.12 * stp) * m.len[a], seg = L / (OC_N - 1);
     for (let k = 0; k < OC_N; k++) {
-      const s = k / (OC_N - 1), r = (0.022 * Math.pow(1 - s, 0.85) + 0.0025) * (1 - P.trail * 0.25);
+      const s = k / (OC_N - 1), r = (0.027 * Math.pow(1 - s, 1.05) + 0.0015) * (1 - P.trail * 0.25);
       _on.crossVectors(_os, _od);
       for (let j = 0; j < OC_SIDES; j++) {
         const an = j / OC_SIDES * TAU, c = Math.cos(an) * r, sn = Math.sin(an) * r, v = ((a * OC_N + k) * OC_SIDES + j) * 3;
@@ -7684,35 +7813,30 @@ const finYZ = pts => new THREE.ShapeGeometry(new THREE.Shape(pts.map(([z, y]) =>
 
 // ── rascasse (Scorpaena porcus ; rouge : S. scrofa) : grosse tête, nageoire dorsale épineuse, pectorales en
 //    éventail sur lesquelles elle s'appuie, lambeaux de peau au-dessus des yeux ; marbrée
+const RASC_MAT = lam({ vertexColors: true });   // lisse, sans la nage des bancs (la rascasse ne bouge pas)
 function rascasseModel(red = false) {
-  const g = new THREE.Group(), base = red ? '#b8463a' : '#7a4c34', belly = red ? '#e8b0a0' : '#c8a488';
-  const body = crGeo('rasc' + red, () => {
-    const loft = crLoft([
-      { z: -0.15, w: 0.01, h: 0.024, y: 0.035 }, { z: -0.09, w: 0.028, ht: 0.042, hb: 0.03, y: 0.04 }, { z: -0.01, w: 0.044, ht: 0.058, hb: 0.036, y: 0.045 },
-      { z: 0.06, w: 0.055, ht: 0.054, hb: 0.036, y: 0.045 }, { z: 0.115, w: 0.042, ht: 0.038, hb: 0.03, y: 0.04 }, { z: 0.15, w: 0.02, ht: 0.016, hb: 0.016, y: 0.036 },
-    ], 8, base, belly);
-    crShade(loft, (x, y, z, k) => { const n = noise(x * 60 + z * 40, y * 70 + z * 20); k.multiplyScalar(0.6 + 0.6 * smooth(0.3, 0.7, n)); if (noise(x * 160, z * 160 + y * 90) > 0.8) k.lerp(crC('#f0e6d8'), 0.7); });
-    const parts = [loft];
+  const g = new THREE.Group(), base = red ? '#c0463a' : '#7a4c34', dark = red ? '#7a2018' : '#3e2618', belly = red ? '#f0c0b0' : '#d0b090';
+  const geo = crGeo('rasc3' + red, () => {
+    // corps trapu, énorme tête un peu aplatie, bouche oblique ; dorsale aux épines hautes, queue ronde, pectorales en éventail
+    const f = fishGeo(0.27, 0.11, 0.1, (c, y, z, x) => {
+      c.set(base).lerp(C(belly), smooth(-0.05, -0.45, y));
+      const n = noise(x * 11 + z * 14 + 3, y * 13 - z * 7); c.lerp(C(dark), 0.85 * smooth(-0.05, 0.25, n));
+      if (noise(x * 13 - 4, z * 16 + y * 11) > 0.3) c.lerp(C('#e8d4b8'), 0.3);
+      if (y > 0.5) c.lerp(C(dark), 0.3);
+    }, false, { m: 0.7, ped: 0.3, q: 1.5, drop: -0.05, arch: 0.22, tail: 'round', tl: 0.2, ts: 0.5,
+      dors: [{ a: 0.42, b: 0.8, h: 0.5, rear: 0.55, spines: 13, sweep: 0.15 }, { a: 0.15, b: 0.4, h: 0.38, rear: 0.7, sweep: 0.15 }], anal: { a: 0.14, b: 0.32, h: 0.34, rear: 0.7 },
+      pec: 0.36, pel: 0.16, finC: dark, finK: 0.3, edge: red ? '#f0a090' : '#c8a070', edgeK: 0.35, eye: 1.6, eyeS: 0.8, eyeC: red ? '#d84a30' : '#a86a30' });
+    // lambeaux de peau au-dessus des yeux et épines de la tête
+    const extra = [];
     for (const s of [-1, 1]) {
-      parts.push(crPart(crEll(0.011, 0.011, 0.011, 1), '#5a1810', s * 0.036, 0.085, 0.085));   // yeux
-      parts.push(crPart(new THREE.ConeGeometry(0.006, 0.022, 3), base, s * 0.03, 0.105, 0.085, 0, 0, -s * 0.4));   // lambeaux
-      parts.push(crPart(new THREE.ConeGeometry(0.005, 0.014, 3), base, s * 0.05, 0.06, 0.12, 0, 0, -s * 1));
+      extra.push(new THREE.ConeGeometry(0.006, 0.03, 4).rotateZ(-s * 0.35).translate(s * 0.02, 0.05, 0.1));
+      extra.push(new THREE.ConeGeometry(0.004, 0.02, 3).rotateZ(-s * 1.1).translate(s * 0.04, 0.02, 0.085));
+      extra.push(new THREE.ConeGeometry(0.004, 0.016, 3).rotateX(0.6).rotateZ(-s * 0.5).translate(s * 0.03, 0.038, 0.06));
     }
-    return crMerge(parts);
+    const cc = C(base).multiplyScalar(0.9), ex = extra.map(q => { q.deleteAttribute('uv'); const a = new Float32Array(q.attributes.position.count * 3); for (let k = 0; k < a.length; k += 3) a.set([cc.r, cc.g, cc.b], k); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q.index ? q : q; });
+    return mergeGeometries([f, ...ex.map(q => q.index ? q : q)].map(q => q.index ? q.toNonIndexed() : q));
   });
-  const fins = crGeo('rascFin' + red, () => {
-    const dk = crC(base).multiplyScalar(0.75), parts = [];
-    // dorsale : épines et membrane en dents de scie
-    const d = []; for (let i = 0; i <= 12; i++) { const z = 0.08 - i * 0.017; d.push([z, i % 2 ? 0.12 - i * 0.002 : 0.145 - i * 0.003]); } d.push([-0.13, 0.07], [0.08, 0.09]);
-    parts.push(crPart(finYZ(d), dk));
-    parts.push(crPart(finYZ([[-0.14, 0.035], [-0.21, 0.075], [-0.225, 0.035], [-0.21, -0.005]]), dk));   // queue arrondie
-    for (const s of [-1, 1]) {   // pectorales : éventail posé sur le fond
-      const sh = new THREE.Shape([[0, 0.02], [0.08, 0.03], [0.1, -0.02], [0.085, -0.07], [0.03, -0.06], [0, -0.02]].map(([a, b]) => new THREE.Vector2(a, b)));
-      parts.push(crPart(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2).rotateZ(-s * 0.35).scale(s, 1, 1), dk, s * 0.04, 0.03, 0.04));
-    }
-    return crShade(crMerge(parts), (x, y, z, k) => { if (noise(x * 90 + z * 80, y * 90) > 0.6) k.multiplyScalar(0.55); });
-  });
-  crMesh(body, CRM.solid, g, 0, 0, 0, true); crMesh(fins, CRM.thin, g, 0, 0, 0, true);
+  const m = crMesh(geo, RASC_MAT, g, 0, 0.05, 0, true); m.rotation.x = 0.06;   // posée sur ses pectorales, la tête un peu relevée
   if (red) g.scale.setScalar(1.35);
   return { g };
 }
@@ -7721,28 +7845,37 @@ function rascasseModel(red = false) {
 //    mâchoire inférieure articulée. Repère : tête vers +z ; seuls les ~70 cm de devant existent (le reste est dans la faille).
 function mureneModel() {
   const g = new THREE.Group(), neck = crPiv(g), jaw = crPiv(neck, 0, 0.012, 0.03);
-  const spots = (x, y, z, k) => { const n = noise(x * 120 + z * 50, y * 120 - z * 30); if (n > 0.62) k.lerp(crC('#d8b048'), 0.85); else if (noise(x * 260 + 7, z * 260 + y * 100) > 0.82) k.lerp(crC('#f0ead8'), 0.7); };
-  const body = crGeo('muren', () => {
-    const loft = crLoft([
-      { z: -0.56, w: 0.03, ht: 0.042, hb: 0.038, y: 0 }, { z: -0.3, w: 0.038, ht: 0.05, hb: 0.044, y: 0 }, { z: -0.08, w: 0.037, ht: 0.05, hb: 0.04, y: 0.002 },
-      { z: 0.03, w: 0.031, ht: 0.044, hb: 0.022, y: 0.012 }, { z: 0.1, w: 0.021, ht: 0.03, hb: 0.01, y: 0.014 }, { z: 0.14, w: 0.011, ht: 0.016, hb: 0.006, y: 0.014 },
-    ], 8, '#3c2a1c', '#4a3a28');
+  // robe : brun chocolat semé de taches jaune crème en rosettes (un cerne sombre autour), plus fines sur la tête
+  const spots = (x, y, z, k) => {
+    const f = z > 0.02 ? 1.7 : 1, n = noise(z * 75 * f, Math.atan2(y, x) * 2.4 * f + z * 6);
+    if (n > 0.3) k.set('#e0bc58').lerp(crC('#f4e8c0'), smooth(0.38, 0.5, n)); else if (n > 0.22) k.multiplyScalar(0.55);
+    else if (noise(x * 230 + 7, z * 230 + y * 120) > 0.45) k.lerp(crC('#f0ead8'), 0.6);
+  };
+  const body = crGeo('muren2', () => {
+    // section ovale haute (corps comprimé), tête allongée au profil bombé, museau effilé
+    const R = [[-0.56, 0.028, 0.045, 0.042, 0], [-0.4, 0.033, 0.05, 0.046, 0], [-0.22, 0.036, 0.052, 0.046, 0], [-0.08, 0.035, 0.052, 0.042, 0.002], [0.0, 0.032, 0.05, 0.03, 0.008],
+      [0.05, 0.028, 0.045, 0.02, 0.012], [0.09, 0.022, 0.036, 0.013, 0.014], [0.12, 0.016, 0.026, 0.009, 0.014], [0.14, 0.01, 0.016, 0.006, 0.013], [0.152, 0.004, 0.006, 0.004, 0.012]];
+    const RR = []; for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < (i < R.length - 2 ? 5 : 1); j++) { const u = j / 5; RR.push(R[i].map((v, q) => lerp(v, R[i + 1][q], u))); } RR.push(R[R.length - 1]);
+    const loft = crLoft(RR.map(([z, w, ht, hb, y]) => ({ z, w, ht, hb, y })), 16, '#3a2818', '#4e3c2a');
     crShade(loft, spots);
-    const crest = crPart(finYZ([[-0.56, 0.035], [-0.06, 0.044], [-0.04, 0.062], [-0.56, 0.066]]), '#3a2a1a');   // nageoire dorsale en ruban
+    crShade(loft, (x, y, z, k) => { if (z > 0.1 && y < 0.012) k.multiplyScalar(0.7); });   // commissure de la bouche
+    const crest = crPart(finYZ([[-0.56, 0.035], [-0.12, 0.044], [-0.04, 0.056], [-0.56, 0.072]]), '#2e2014');   // nageoire dorsale en ruban
     const parts = [loft, crest];
     for (const s of [-1, 1]) {
-      parts.push(crPart(crEll(0.008, 0.008, 0.008, 1), '#cfe2e6', s * 0.022, 0.04, 0.075), crPart(crEll(0.004, 0.005, 0.004, 0), '#101010', s * 0.029, 0.041, 0.077));
-      parts.push(crPart(new THREE.CylinderGeometry(0.003, 0.004, 0.016, 4), '#d8b048', s * 0.009, 0.026, 0.142, 0.9));   // narines en tubes
+      parts.push(crPart(crEll(0.0075, 0.0085, 0.0085, 1), '#d8e8ea', s * 0.019, 0.038, 0.085), crPart(crEll(0.0035, 0.0045, 0.004, 1), '#080808', s * 0.025, 0.039, 0.087));
+      parts.push(crPart(new THREE.CylinderGeometry(0.0025, 0.0035, 0.014, 5), '#e0bc58', s * 0.007, 0.024, 0.15, 0.9));   // narines antérieures en tubes
+      parts.push(crPart(new THREE.CylinderGeometry(0.002, 0.003, 0.008, 5), '#e0bc58', s * 0.012, 0.04, 0.1, -0.2));   // narines postérieures
     }
-    return crMerge(parts);
+    return crSmooth(crMerge(parts));
   });
-  crMesh(body, CRM.solid, neck, 0, 0, 0, true);
-  const jg = crGeo('murenJaw', () => {
-    const l = crLoft([{ z: 0, w: 0.026, ht: 0.006, hb: 0.016, y: -0.012 }, { z: 0.06, w: 0.018, ht: 0.005, hb: 0.012, y: -0.012 }, { z: 0.105, w: 0.008, ht: 0.004, hb: 0.005, y: -0.01 }], 6, '#e0d8c8', '#3c2a1c');
+  const MUR_MAT = lam({ vertexColors: true });
+  crMesh(body, MUR_MAT, neck, 0, 0, 0, true);
+  const jg = crGeo('murenJaw2', () => {
+    const l = crLoft([{ z: 0, w: 0.026, ht: 0.006, hb: 0.016, y: -0.012 }, { z: 0.05, w: 0.02, ht: 0.005, hb: 0.013, y: -0.012 }, { z: 0.09, w: 0.012, ht: 0.004, hb: 0.008, y: -0.011 }, { z: 0.115, w: 0.005, ht: 0.003, hb: 0.004, y: -0.009 }], 10, '#c8a8a0', '#3a2818');
     const teeth = []; for (let i = 0; i < 6; i++) for (const s of [-1, 1]) teeth.push(crPart(new THREE.ConeGeometry(0.0022, 0.009, 3), '#f4f0e6', s * (0.016 - i * 0.002), -0.002, 0.012 + i * 0.015));
-    return crShade(crMerge([l, ...teeth]), (x, y, z, k) => { if (y < -0.018) spots(x, y, z, k); });
+    return crSmooth(crShade(crMerge([l, ...teeth]), (x, y, z, k) => { if (y < -0.018) spots(x, y, z, k); }));
   });
-  crMesh(jg, CRM.solid, jaw, 0, -0.012, -0.03, true);
+  crMesh(jg, MUR_MAT, jaw, 0, -0.012, -0.03, true);
   // intérieur de la bouche, sombre
   crMesh(crGeo('murenMouth', () => crMerge([crPart(finYZ([[0.0, 0.012], [0.12, 0.012], [0.0, -0.016]]), '#4a1814')])), CRM.thin, neck, 0, 0, 0, false);
   return { g, neck, jaw };
@@ -7762,9 +7895,9 @@ function jellyMat(k) {
 }
 function jellyModel(k) {
   const S = JELLY_SP[k], g = new THREE.Group(), bell = crPiv(g), arms = crPiv(g);
-  const bellGeo = crGeo('jb' + k, () => {
-    const pts = []; for (let i = 0; i <= 9; i++) { const a = i / 9 * Math.PI / 2 * 1.08; pts.push(new THREE.Vector2(Math.max(0.0005, S.R * Math.sin(a)), S.H * Math.cos(a))); }
-    const geo = new THREE.LatheGeometry(pts, 18).toNonIndexed(); geo.deleteAttribute('uv');
+  const bellGeo = crGeo('jb2' + k, () => {
+    const pts = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI / 2 * 1.08; pts.push(new THREE.Vector2(Math.max(0.0005, S.R * Math.sin(a)), S.H * Math.cos(a))); }
+    const geo = new THREE.LatheGeometry(pts, 40); geo.deleteAttribute('uv');
     const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z) / S.R, th = Math.atan2(z, x);
@@ -7772,6 +7905,8 @@ function jellyModel(k) {
       c.set(S.col).lerp(C(S.rim), smooth(0.75, 1, r) * (k === 'rhizo' ? 1 : 0.6));
       if (k === 'pelagie' && noise(x * 260, z * 260 + y * 200) > 0.7) c.lerp(C('#8a3070'), 0.6);   // verrues
       if (k === 'cotylo' && r < 0.45) c.set('#e89a30');   // le jaune de l'œuf
+      if (r > 0.3 && Math.abs(Math.sin(th * 8)) < 0.12) c.multiplyScalar(k === 'rhizo' ? 0.86 : 0.8);   // canaux radiaires
+      if (k === 'pelagie' && r > 0.5 && Math.abs(Math.sin(th * 16)) < 0.25 && r < 0.9) c.lerp(C('#a04090'), 0.35);   // verrues en rayons
       col.set([c.r, c.g, c.b], i * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); return geo;
@@ -8007,67 +8142,121 @@ function thickShape(pts, th, edge, taper) {
 const thickFlat = (pts, th, edge, taper) => thickShape(pts, th, edge, taper).rotateX(-Math.PI / 2);
 const thickYZ = (pts, th, edge, taper) => thickShape(pts, th, edge, taper).rotateY(-Math.PI / 2);
 
-// ── tortue verte (Chelonia mydas) : carapace en écailles brunes rayonnées, plastron crème, tête à écailles claires
+// ── tortue verte (Chelonia mydas) : carapace en écailles dessinées (5 vertébrales, 4 costales de chaque côté,
+//    marginales en couronne), chacune rayonnée brun-ambre et cernée d'un joint sombre ; plastron crème ;
+//    tête à plaques claires cernées, bec corné, cou ; nageoires épaisses écaillées, bord clair
 function turtleModel() {
-  const g = new THREE.Group(), body = crPiv(g), head = crPiv(body, 0, 0.03, 0.38);
-  const shell = crGeo('ttShell', () => {
-    const l = crLoft([
-      { z: -0.47, w: 0.05, ht: 0.03, hb: 0.02, y: 0 }, { z: -0.38, w: 0.27, ht: 0.1, hb: 0.05, y: 0 }, { z: -0.18, w: 0.4, ht: 0.17, hb: 0.07, y: 0.01 },
-      { z: 0.06, w: 0.42, ht: 0.19, hb: 0.07, y: 0.01 }, { z: 0.26, w: 0.34, ht: 0.15, hb: 0.06, y: 0.01 }, { z: 0.38, w: 0.17, ht: 0.08, hb: 0.05, y: 0.01 },
-    ], 16, '#5e4a2e', '#e2d29a');
+  const g = new THREE.Group(), body = crPiv(g), head = crPiv(body, 0, 0.03, 0.36);
+  // centres des écailles (x, z normalisés par la demi-largeur 0,42 et la demi-longueur 0,47)
+  const SC = [[0, 0.62], [0, 0.32], [0, 0.02], [0, -0.28], [0, -0.58]];
+  for (const sx of [-1, 1]) for (const z of [0.42, 0.12, -0.18, -0.48]) SC.push([sx * 0.5, z]);
+  const shell = crGeo('ttShell2', () => {
+    const R = []; for (let i = 0; i <= 22; i++) { const z = lerp(-0.47, 0.4, i / 22), t = (z + 0.035) / 0.435, f = Math.pow(Math.max(0, 1 - t * t), 0.45);
+      R.push({ z, w: (0.4 * f + 0.02) * (1 - 0.22 * smooth(0.12, 0.4, z)), ht: 0.19 * Math.pow(f, 1.3) + 0.015, hb: 0.07 * f + 0.012, y: 0.01 }); }
+    const l = crLoft(R, 44, '#5e4a2e', '#e8dca8');
     return crShade(l, (x, y, z, k) => {
-      if (y < 0.02) return;
-      const sx = Math.abs(Math.sin(x * 8.5)), sz = Math.abs(Math.sin(z * 7 + (x > 0 ? 0.8 : 0)));
-      k.lerp(crC('#a07a3e'), 0.25 + 0.35 * Math.abs(Math.sin(Math.atan2(z, x) * 9 + noise(x * 12, z * 12) * 2)));
-      if (Math.hypot(x / 0.42, z / 0.47) > 0.8) k.lerp(crC('#c8a868'), 0.3);
-      if (Math.min(sx, sz) < 0.1) k.multiplyScalar(0.5);
+      if (y < 0.012) { if (Math.abs(x) < 0.3 && Math.abs(Math.sin(z * 22)) < 0.12) k.multiplyScalar(0.85); return; }   // plastron : joints transversaux
+      const nx = x / 0.42, nz = z / 0.47, rr = Math.hypot(nx, nz * 1.05);
+      if (rr > 0.83) {   // marginales : couronne découpée en petites plaques
+        const a = Math.atan2(nz, nx), seg = Math.abs(Math.sin(a * 12));
+        k.set('#6a5232').lerp(crC('#b08a50'), 0.5 + 0.3 * noise(x * 30, z * 30)); if (seg < 0.16) k.set('#2e2416'); return;
+      }
+      let d1 = 9, d2 = 9, c1 = SC[0];
+      for (const q of SC) { const d = Math.hypot((nx - q[0]) * 1.05, nz - q[1]); if (d < d1) { d2 = d1; d1 = d; c1 = q; } else if (d < d2) d2 = d; }
+      const ang = Math.atan2(nz - c1[1], nx - c1[0]), ray = 0.5 + 0.5 * Math.sin(ang * 7 + noise(x * 9, z * 9) * 3);
+      k.set('#4a3620').lerp(crC('#c09048'), smooth(0.02, 0.2, d1) * (0.35 + 0.65 * ray));   // rayonnement du centre vers les bords
+      if (d2 - d1 < 0.07) k.lerp(crC('#22180e'), 0.85);   // joint entre deux écailles
     });
   });
   crMesh(shell, CRM.solid, body, 0, 0, 0, true);
-  const hg = crGeo('ttHead', () => {
-    const l = crLoft([{ z: -0.08, w: 0.06, h: 0.05, y: 0 }, { z: 0.05, w: 0.075, ht: 0.065, hb: 0.045, y: 0.005 }, { z: 0.14, w: 0.058, ht: 0.05, hb: 0.035, y: 0.008 }, { z: 0.2, w: 0.025, ht: 0.025, hb: 0.02, y: 0.004 }], 8, '#5a4a2e', '#d8c890');
-    crShade(l, (x, y, z, k) => { if (y > 0 && noise(x * 70, z * 70) > 0.1) k.lerp(crC('#c8b080'), 0.45); });
-    return crMerge([l, crPart(crEll(0.012, 0.012, 0.012, 1), '#101010', 0.052, 0.03, 0.1), crPart(crEll(0.012, 0.012, 0.012, 1), '#101010', -0.052, 0.03, 0.1)]);
+  const hg = crGeo('ttHead2', () => {
+    const neck = crLoft([{ z: -0.12, w: 0.07, ht: 0.05, hb: 0.06, y: -0.005 }, { z: 0.0, w: 0.068, ht: 0.055, hb: 0.05, y: 0 }], 9, '#7a6a48', '#d8cca0');
+    const l = crLoft([{ z: 0.0, w: 0.068, ht: 0.055, hb: 0.05, y: 0 }, { z: 0.06, w: 0.085, ht: 0.075, hb: 0.05, y: 0.008 }, { z: 0.13, w: 0.075, ht: 0.07, hb: 0.042, y: 0.008 },
+      { z: 0.19, w: 0.052, ht: 0.05, hb: 0.032, y: 0.002 }, { z: 0.225, w: 0.028, ht: 0.028, hb: 0.022, y: -0.006 }, { z: 0.24, w: 0.01, h: 0.01, y: -0.01 }], 12, '#5a4a2e', '#e0d4a0');
+    // plaques de la tête : polygones clairs cernés de brun, bec corné jaune-gris
+    crShade(l, (x, y, z, k) => {
+      if (z > 0.2) { k.set(y < 0 ? '#c8b880' : '#8a7a58'); return; }
+      if (y < -0.015) return;
+      const v = Math.abs(Math.sin(x * 70 + Math.sin(z * 50))) + Math.abs(Math.sin(z * 55));
+      k.set('#5a4628').lerp(crC('#b09060'), 0.6); if (v < 0.4) k.set('#2e2214');
+    });
+    crShade(neck, (x, y, z, k) => { if (noise(x * 60, z * 60) > 0.15) k.lerp(crC('#c8b888'), 0.4); });
+    const eye = s => crPart(crEll(0.016, 0.016, 0.014, 1), '#0c0a08', s * 0.06, 0.03, 0.135);
+    const lid = s => crPart(crEll(0.022, 0.012, 0.02, 1), '#4a3a22', s * 0.058, 0.044, 0.135);
+    return crMerge([neck, l, eye(-1), eye(1), lid(-1), lid(1)]);
   });
-  crMesh(hg, CRM.solid, head, 0, 0, 0.05, false);
-  const fin = (key, L, W) => crGeo(key, () => {
-    const geo = flatShape([[0, -W * 0.5], [L * 0.35, -W * 0.65], [L * 0.8, -W * 0.3], [L, 0], [L * 0.7, W * 0.25], [L * 0.2, W * 0.45], [0, W * 0.5]]).toNonIndexed(); geo.deleteAttribute('uv');
-    colorize(geo, crC('#5a4a30')); return crShade(geo, (x, y, z, k) => { if (noise(x * 40, z * 40) > 0.2) k.lerp(crC('#c8b484'), 0.5); });
+  crMesh(hg, CRM.solid, head, 0, 0, 0.02, false);
+  // nageoires : contour (x vers l'extérieur, z vers l'avant), épaisses au bord d'attaque, écailles claires cernées
+  const fin = (key, pts, th) => crGeo(key, () => {
+    const L = Math.max(...pts.map(p => p[0])), geo = thickFlat(pts, th, th * 0.25, (a, b) => 1 - 0.7 * Math.min(1, a / L));
+    colorize(geo, crC('#4a3a24'));
+    return crShade(geo, (x, y, z, k) => {
+      const v = Math.abs(Math.sin(x * 60)) + Math.abs(Math.sin(z * 60 + x * 20));
+      k.set('#5a4428').lerp(crC('#c8b080'), 0.4 * smooth(1.0, 1.7, v)); if (v < 0.3) k.set('#2a2012');
+      if (z < -0.04 * (1 - x / L) - 0.01 && x > L * 0.25) k.lerp(crC('#d8c8a0'), 0.35);   // bord de fuite clair
+    });
   });
-  const mkFin = (geo, parent, side, x, z) => { const piv = crPiv(parent, x, 0, z), m = crMesh(geo, CRM.thin, piv); m.scale.x = side; return piv; };
-  const ff = fin('ttFF', 0.55, 0.16), rf = fin('ttRF', 0.2, 0.11);
-  const fl = { fl: mkFin(ff, body, -1, -0.3, 0.2), fr: mkFin(ff, body, 1, 0.3, 0.2), rl: mkFin(rf, body, -1, -0.2, -0.36), rr: mkFin(rf, body, 1, 0.2, -0.36) };
+  const ff = fin('ttFF2', [[0, -0.07], [0.18, -0.07], [0.38, -0.05], [0.52, 0.0], [0.58, 0.05], [0.5, 0.06], [0.32, 0.075], [0.14, 0.085], [0, 0.07]], 0.04);
+  const rf = fin('ttRF2', [[0, -0.05], [0.12, -0.07], [0.22, -0.035], [0.22, 0.02], [0.12, 0.045], [0, 0.05]], 0.03);
+  const mkFin = (geo, parent, side, x, z) => { const piv = crPiv(parent, x, -0.01, z), m = crMesh(geo, CRM.solid, piv); m.scale.x = side; m.castShadow = true; return piv; };
+  const fl = { fl: mkFin(ff, body, -1, -0.3, 0.2), fr: mkFin(ff, body, 1, 0.3, 0.2), rl: mkFin(rf, body, -1, -0.22, -0.34), rr: mkFin(rf, body, 1, 0.22, -0.34) };
+  crMesh(crGeo('ttTail', () => crMerge([crPart(new THREE.ConeGeometry(0.03, 0.1, 6).rotateX(-Math.PI / 2), '#5a4a30', 0, -0.01, -0.5)])), CRM.solid, body);
   return { g, body, head, ...fl };
 }
-// ── raie manta : plan en losange aux ailes en faucille, dos noir à taches d'épaules blanches, ventre blanc,
-//    nageoires céphaliques, queue fine ; les ailes battent en ondulant (sommets recalculés à chaque image)
+// ── raie manta : un grand disque aux ailes en faucille (bord d'attaque bombé, bord de fuite creusé, pointes effilées),
+//    corps épais au centre ; dos noir à deux taches d'épaules blanches en chevron, liseré gris au bord de fuite ;
+//    ventre blanc semé de taches sombres, fentes branchiales, bout des ailes sombre ; tête large à bouche frontale
+//    entre deux nageoires céphaliques roulées, yeux sur les côtés, petite dorsale et queue en fouet.
+//    Les ailes battent en ondulant (sommets recalculés à chaque image, base = [x, y, z, envergure]).
+const MANTA_MAT = lam({ vertexColors: true, side: THREE.DoubleSide }, { caus: false });
 function mantaModel() {
-  const NA = 12, NZ = 9, S = 2.1, le = a => 0.95 - 0.55 * a - 0.08 * a * a, te = a => -0.8 + 0.12 * a;
+  const NA = 20, NZ = 14, S = 2.1;
+  const le = a => 0.95 - 1.3 * Math.pow(Math.max(0, (a - 0.28) / (S - 0.28)), 1.35);   // bord d'attaque : tête droite puis aile bombée
+  const te = a => -0.8 + 0.42 * Math.pow(a / S, 0.6);                                     // bord de fuite creusé (faucille)
   const pos = [], col = [], idx = [], base = [];
-  const black = crC('#1c1e22'), white = crC('#d8dcdc'), belly = crC('#eef0ee');
+  const black = crC('#121418'), grey = crC('#3c4046'), white = crC('#e8ecec'), belly = crC('#f2f4f2');
   for (const top of [1, -1]) {
     const b0 = pos.length / 3;
     for (let j = 0; j <= NZ; j++) for (let i = -NA; i <= NA; i++) {
-      const a = Math.abs(i) / NA * S, f = j / NZ, z = lerp(te(a), le(a), f), x = i / NA * S;
-      const th = (0.2 * smooth(0.9, 0.1, a) + 0.025) * Math.sin(Math.PI * clamp(f * 1.05)) ** 0.7;
-      const y = top > 0 ? th : -th * 0.55;
+      const u = Math.abs(i) / NA, a = Math.pow(u, 1.25) * S, f = j / NZ, z = lerp(te(a), le(a), f), x = Math.sign(i) * a;
+      const prof = Math.pow(Math.sin(Math.PI * clamp(f * 1.02)), 0.6) * (1 - 0.35 * f * f);
+      const th = (0.2 * Math.exp(-Math.pow(a / 0.5, 2)) + 0.028 * (1 - a / S) + 0.004) * prof;
+      const y = top > 0 ? th : -th * 0.5;
       pos.push(x, y, z); base.push(x, y, z, a);
       let c;
-      if (top > 0) { c = black.clone(); const patch = smooth(0.32, 0.18, Math.abs(a - 0.65)) * smooth(0.5, 0.25, Math.abs(z - (le(a) - 0.32))); c.lerp(white, patch * 0.9); c.multiplyScalar(0.85 + 0.25 * noise(x * 6, z * 6)); }
-      else { c = belly.clone(); if (noise(x * 5 + 3, z * 5) > 0.45 && a < 1) c.lerp(black, 0.8); if (a > 1.6 || f < 0.08) c.lerp(black, 0.6); }
+      if (top > 0) {
+        c = black.clone();
+        // taches d'épaules : un chevron blanc de chaque côté, de l'arrière de la tête vers le milieu de l'aile
+        const zc = le(a) - 0.25 - (a - 0.45) * 0.35, sh = smooth(0.3, 0.12, Math.abs(a - 0.78)) * smooth(0.22, 0.08, Math.abs(z - zc));
+        c.lerp(white, sh * 0.92);
+        if (f < 0.12 && a > 0.4) c.lerp(grey, 0.6);   // liseré du bord de fuite
+        c.multiplyScalar(0.9 + 0.2 * noise(x * 4, z * 4));
+      } else {
+        c = belly.clone();
+        if (noise(x * 4.5 + 3, z * 4.5) > 0.32 && a < 1.3) c.lerp(black, 0.8);   // taches du ventre (propres à chaque individu)
+        if (a > 1.45) c.lerp(black, smooth(1.45, 1.85, a) * 0.85);               // bout des ailes sombre
+        if (f < 0.06) c.lerp(grey, 0.7);
+        if (a > 0.16 && a < 0.4 && z > 0.18 && z < 0.62 && Math.abs(Math.sin((z - 0.18) / 0.44 * Math.PI * 5)) < 0.3) c.lerp(crC('#2a2a30'), 0.75);   // fentes branchiales
+        if (a < 0.3 && z > 0.84) c.lerp(crC('#5a5a60'), 0.5);
+      }
       col.push(c.r, c.g, c.b);
     }
     const W = 2 * NA + 1;
     for (let j = 0; j < NZ; j++) for (let i = 0; i < 2 * NA; i++) { const q = b0 + j * W + i; if (top > 0) idx.push(q, q + W, q + 1, q + 1, q + W, q + W + 1); else idx.push(q, q + 1, q + W, q + 1, q + W + 1, q + W); }
   }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
-  const g = new THREE.Group(), wing = new THREE.Mesh(geo, CRM.thin); wing.castShadow = true; wing.frustumCulled = false; g.add(wing);
-  const extra = crGeo('mantaX', () => {
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const g = new THREE.Group(), wing = new THREE.Mesh(geo, MANTA_MAT); wing.castShadow = true; wing.frustumCulled = false; g.add(wing);
+  const extra = crGeo('mantaX2', () => {
     const parts = [];
-    for (const s of [-1, 1]) parts.push(crPart(crEll(0.07, 0.13, 0.22, 1), '#202226', s * 0.3, -0.02, 1.02, 0.3, s * 0.2, 0));   // nageoires céphaliques (roulées)
-    parts.push(crPart(new THREE.BoxGeometry(0.42, 0.06, 0.05), '#0a0a0c', 0, -0.03, 0.96));   // bouche
-    parts.push(crPart(new THREE.CylinderGeometry(0.008, 0.025, 1.3, 5), '#1c1e22', 0, 0.02, -1.4, Math.PI / 2, 0, 0));   // queue
-    for (const s of [-1, 1]) parts.push(crPart(crEll(0.025, 0.025, 0.025, 1), '#0a0a0a', s * 0.4, 0.06, 0.86));
+    for (const s of [-1, 1]) {
+      // nageoires céphaliques : deux palettes roulées vers l'intérieur, de part et d'autre de la bouche
+      const cf = crLoft([{ z: 0.86, w: 0.03, h: 0.07, y: 0 }, { z: 0.98, w: 0.035, h: 0.085, y: -0.01 }, { z: 1.12, w: 0.03, h: 0.075, y: -0.03 }, { z: 1.2, w: 0.015, h: 0.04, y: -0.045 }], 7, '#1a1c20', '#c8ccce');
+      parts.push(crPart(cf, null, s * 0.3, 0.0, 0, 0, s * 0.12, s * 0.5));
+      parts.push(crPart(crEll(0.035, 0.032, 0.03, 1), '#0a0a0a', s * 0.39, 0.035, 0.84), crPart(crEll(0.022, 0.022, 0.018, 1), '#d8d0b0', s * 0.405, 0.036, 0.85));   // yeux sur les côtés
+    }
+    parts.push(crPart(crEll(0.24, 0.045, 0.05, 1), '#08080a', 0, -0.015, 0.94));   // bouche, large et frontale
+    parts.push(crPart(thickYZ([[-0.6, 0.06], [-0.74, 0.15], [-0.8, 0.12], [-0.78, 0.05]], 0.02, 0.004), '#121418'));   // petite dorsale
+    parts.push(crPart(new THREE.CylinderGeometry(0.004, 0.03, 1.4, 6), '#121418', 0, 0.03, -1.48, Math.PI / 2, 0, 0));   // queue en fouet
     return crMerge(parts);
   });
   crMesh(extra, CRM.solid, g);
@@ -8077,7 +8266,7 @@ function mantaFlap(m, dt, sp) {
   m.ph += dt * (0.9 + sp * 0.6);
   const P = m.wing.geometry.attributes.position, B = m.base;
   for (let i = 0; i < P.count; i++) { const a = B[i * 4 + 3], s = Math.sin(m.ph - a * 1.1); P.setY(i, B[i * 4 + 1] + 0.34 * s * Math.pow(a / 2.1, 1.5) * 2.1 + 0.03 * Math.cos(m.ph * 2 - B[i * 4 + 2] * 2) * a); }
-  P.needsUpdate = true;
+  P.needsUpdate = true; m.wing.geometry.computeVertexNormals();
 }
 // ── courbure continue des cétacés : un seul maillage, plié le long de sa colonne à chaque image (plus de pivot
 //    rigide entre le corps et la queue, donc plus de cassure visible au pédoncule). spec : une rampe [zCentre, demi-largeur]
@@ -8106,78 +8295,112 @@ function cetBend(geo, mat, parent, spec, angles) {
   };
   return mesh;
 }
-// ── dauphin : corps fuselé gris, flanc clair, rostre, dorsale en faucille ; la queue se plie (tail.rotation.x = angle)
+// anneaux de lissage → anneaux intermédiaires (Catmull-Rom sur chaque grandeur), pour des corps sans cassure
+const CET_MAT = lam({ vertexColors: true });
+function crRings(R, sub) {
+  const keys = ['z', 'w', 'ht', 'hb', 'y'], g = (r, k) => r[k] ?? (k === 'ht' || k === 'hb' ? r.h : 0), out = [];
+  for (let i = 0; i < R.length - 1; i++) for (let s = 0; s < sub; s++) {
+    const t = s / sub, p0 = R[Math.max(0, i - 1)], p1 = R[i], p2 = R[i + 1], p3 = R[Math.min(R.length - 1, i + 2)], o = {};
+    for (const k of keys) { const a = g(p0, k), b = g(p1, k), c = g(p2, k), d = g(p3, k); o[k] = 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t); }
+    out.push(o);
+  }
+  const L = R[R.length - 1]; out.push({ z: L.z, w: L.w, ht: g(L, 'ht'), hb: g(L, 'hb'), y: L.y || 0 }); return out;
+}
+// hauteur du dos (ou du ventre) d'un corps lissé, en (x, z)
+const crSurfY = (RR, x, z, top = true) => { let r = RR[0]; for (const q of RR) if (Math.abs(q.z - z) < Math.abs(r.z - z)) r = q; const e = Math.sqrt(Math.max(0, 1 - (x / r.w) ** 2)); return r.y + (top ? r.ht : -r.hb) * e; };
+// ── grand dauphin (Tursiops) : corps fuselé, melon bombé, rostre court séparé par un pli, cape gris foncé sur le dos,
+//    flancs gris clair, ventre blanc ; dorsale en faucille, pectorales effilées ; la queue se plie (tail.rotation.x = angle)
 function dolphinModel() {
   const g = new THREE.Group(), body = crPiv(g), tail = crPiv(body, 0, 0, -0.35);
-  const geo = crGeo('dfBody', () => {
-    // un seul corps continu, de la pointe de la queue au rostre (z croissants)
-    const l = crLoft([{ z: -1.15, w: 0.025, h: 0.035, y: 0 }, { z: -1.05, w: 0.04, ht: 0.07, hb: 0.06, y: 0.0 }, { z: -0.7, w: 0.09, ht: 0.14, hb: 0.12, y: 0.01 },
-      { z: -0.4, w: 0.15, ht: 0.18, hb: 0.17, y: 0 }, { z: -0.05, w: 0.21, ht: 0.24, hb: 0.22, y: 0.01 }, { z: 0.35, w: 0.21, ht: 0.23, hb: 0.2, y: 0.01 }, { z: 0.65, w: 0.15, ht: 0.17, hb: 0.13, y: 0.01 },
-      { z: 0.82, w: 0.1, ht: 0.12, hb: 0.08, y: 0.0 }, { z: 0.92, w: 0.05, ht: 0.035, hb: 0.04, y: -0.04 }, { z: 1.08, w: 0.025, h: 0.018, y: -0.05 }], 10, '#4a5560', '#d4dadc');
-    crShade(l, (x, y, z, k) => { if (y > -0.02 && y < 0.1 && Math.abs(x) > 0.12 && z > -0.3) k.lerp(crC('#8a96a0'), 0.5); });
-    const dor = crPart(thickYZ([[-0.15, 0.18], [0.05, 0.46], [0.1, 0.44], [0.2, 0.22]], 0.045, 0.006, (z, y) => 1 - 0.6 * smooth(0.2, 0.46, y)), '#3e4852');
-    const parts = [l, dor];
-    for (const s of [-1, 1]) { parts.push(crPart(crEll(0.016, 0.016, 0.016, 1), '#0a0a0a', s * 0.11, 0.03, 0.76)); parts.push(crPart(thickFlat([[0, 0.05], [0.25, -0.05], [0.28, -0.1], [0, -0.04]].map(([a, b]) => [a * s, b]), 0.035, 0.005, a => 1 - 0.6 * Math.abs(a) / 0.28), '#46505a', s * 0.17, -0.12, 0.42, 0, 0, -s * 0.45)); }
-    return crMerge(parts);
+  const geo = crGeo('dfBody2', () => {
+    const R = [[-1.12, .02, .03, .03, 0], [-1.02, .03, .065, .06, 0], [-0.85, .055, .1, .095, 0], [-0.6, .1, .15, .145, 0], [-0.3, .16, .2, .195, 0], [0.0, .205, .235, .22, .005],
+      [0.3, .21, .23, .21, .01], [0.52, .185, .205, .175, .01], [0.68, .15, .17, .13, .005], [0.78, .115, .145, .095, 0], [0.85, .085, .105, .07, -.012], [0.895, .05, .045, .05, -.042],
+      [0.97, .04, .032, .036, -.05], [1.06, .024, .02, .022, -.055], [1.09, .01, .008, .01, -.055]].map(([z, w, ht, hb, y]) => ({ z, w, ht, hb, y }));
+    const l = crLoft(crRings(R, 3), 20, '#3e4852', '#e6eaea');
+    crShade(l, (x, y, z, k) => {
+      const cape = 0.06 + 0.05 * Math.sin((z + 0.1) * 2.6) - (z > 0.6 ? 0.04 : 0);
+      k.set('#7e8a95'); if (y > cape) k.lerp(crC('#36404a'), smooth(cape, cape + 0.05, y));
+      k.lerp(crC('#e8ecec'), smooth(-0.04, -0.14, y + (z > 0.85 ? 0.04 : 0)));
+      if (z > 0.6 && z < 0.8 && Math.abs(y - 0.01 + (z - 0.6) * 0.25) < 0.012) k.multiplyScalar(0.75);   // trait de l'œil à la pectorale
+    });
+    const dor = crPart(thickYZ([[0.22, 0.19], [0.12, 0.34], [0.0, 0.44], [-0.1, 0.49], [-0.08, 0.44], [-0.07, 0.34], [-0.13, 0.24], [-0.22, 0.19]], 0.045, 0.006, (z, y) => 1 - 0.6 * smooth(0.2, 0.48, y)), '#363f48');
+    const parts = [l, dor, crPart(crEll(0.022, 0.006, 0.012, 1), '#1a2026', 0, 0.172, 0.6)];   // évent
+    for (const s of [-1, 1]) {
+      parts.push(crPart(crEll(0.014, 0.012, 0.016, 1), '#0a0a0a', s * 0.112, 0.022, 0.76), crPart(crEll(0.02, 0.016, 0.022, 1), '#4a5560', s * 0.107, 0.022, 0.758));
+      parts.push(crPart(thickFlat([[0, 0.06], [0.14, 0.0], [0.27, -0.09], [0.3, -0.13], [0.22, -0.1], [0.08, -0.06], [0, -0.04]].map(([a, b]) => [a * s, b]), 0.035, 0.005, a => 1 - 0.6 * Math.abs(a) / 0.3), '#4a5560', s * 0.16, -0.12, 0.42, 0, 0, -s * 0.5));
+    }
+    return crSmooth(crMerge(parts));
   });
-  const fg = crGeo('dfFluke', () => {
-    // caudale : contour simple (x, z) au bout de la queue ; flatShape inverse le second axe
-    const fp = [[0, -0.73], [0.2, -0.82], [0.34, -0.96], [0.24, -0.95], [0.1, -0.9], [0, -0.86], [-0.1, -0.9], [-0.24, -0.95], [-0.34, -0.96], [-0.2, -0.82]];
-    const geo = crPart(thickFlat(fp.map(([x, z]) => [x, 0.35 - z]), 0.045, 0.006, a => 1 - 0.65 * Math.min(1, Math.abs(a) / 0.34)), '#3e4852');
-    return crShade(geo, (x, y, z, k) => { if (y < 0) k.lerp(crC('#9aa6ae'), 0.45); });   // dessous plus clair
+  const fg = crGeo('dfFluke2', () => {
+    const fp = [[0, -0.73], [0.14, -0.8], [0.3, -0.9], [0.36, -0.98], [0.26, -0.97], [0.12, -0.92], [0, -0.87], [-0.12, -0.92], [-0.26, -0.97], [-0.36, -0.98], [-0.3, -0.9], [-0.14, -0.8]];
+    const geo = crPart(thickFlat(fp.map(([x, z]) => [x, 0.35 - z]), 0.045, 0.006, a => 1 - 0.65 * Math.min(1, Math.abs(a) / 0.36)), '#363f48');
+    return crSmooth(crShade(geo, (x, y, z, k) => { if (y < 0) k.lerp(crC('#9aa6ae'), 0.45); }));
   });
   const spec = [[-0.4, 0.3], [-1.0, 0.15]], ang = () => [tail.rotation.x, tail.rotation.x * 0.6];
-  cetBend(geo, CRM.solid, body, spec, ang); cetBend(fg, CRM.solid, body, spec, ang);
+  cetBend(geo, CET_MAT, body, spec, ang); cetBend(fg, CET_MAT, body, spec, ang);
   return { g, body, tail };
 }
-// ── baleine à bosse (Megaptera) : longue silhouette sombre, tête plate semée de tubercules, très longues
-//    pectorales blanches, petite dorsale sur une bosse, caudale large au bord dentelé et dessous tacheté de blanc.
+// ── baleine à bosse (Megaptera) : longue silhouette sombre, tête plate semée de tubercules, sillons de la gorge,
+//    très longues pectorales blanches au bord bosselé, petite dorsale sur une bosse, caudale au bord dentelé, dessous tacheté.
+//    fin = rorqual commun : pas de tubercules, gris ardoise, mâchoire inférieure droite blanche, dorsale en faucille plus en arrière.
 //    tail / fluke sont des pivots vides : leurs rotation.x donnent la courbure du corps (cetBend)
-function whaleModel() {
+function whaleModel(fin = false) {
   const g = new THREE.Group(), body = crPiv(g), tail = crPiv(body, 0, 0, -2.2), fluke = crPiv(tail, 0, 0, -3.6);
-  const geo = crGeo('whBody', () => {
-    const l = crLoft([{ z: -5.9, w: 0.18, ht: 0.25, hb: 0.2, y: 0.1 }, { z: -5.2, w: 0.35, ht: 0.55, hb: 0.35, y: 0.1 }, { z: -4.0, w: 0.7, ht: 0.9, hb: 0.75, y: 0.05 }, { z: -2.3, w: 1.0, ht: 1.15, hb: 1.05, y: 0 },
-      { z: -0.5, w: 1.3, ht: 1.35, hb: 1.35, y: 0 }, { z: 1.5, w: 1.35, ht: 1.3, hb: 1.4, y: -0.05 }, { z: 3.2, w: 1.15, ht: 0.95, hb: 1.25, y: -0.15 },
-      { z: 4.6, w: 0.85, ht: 0.55, hb: 0.85, y: -0.3 }, { z: 5.6, w: 0.5, ht: 0.25, hb: 0.5, y: -0.45 }, { z: 6.1, w: 0.18, ht: 0.1, hb: 0.2, y: -0.5 }], 14, '#22262c', '#d8dcdc');
-    crShade(l, (x, y, z, k) => { if (y < -0.4 && z > 1) k.multiplyScalar(0.75 + 0.3 * Math.abs(Math.sin(x * 9))); if (y > 0 && noise(x * 2, z * 2) > 0.45) k.lerp(crC('#4a5058'), 0.4); });
+  const top = fin ? '#3e464e' : '#1e2228', mott = fin ? '#4e5862' : '#3a4048';
+  const geo = crGeo('whBody2' + fin, () => {
+    const R = [{ z: -5.9, w: 0.16, ht: 0.25, hb: 0.2, y: 0.1 }, { z: -5.2, w: 0.33, ht: 0.55, hb: 0.38, y: 0.1 }, { z: -4.0, w: 0.7, ht: 0.9, hb: 0.75, y: 0.05 }, { z: -2.3, w: 1.0, ht: 1.15, hb: 1.05, y: 0 },
+      { z: -0.5, w: 1.3, ht: 1.35, hb: 1.35, y: 0 }, { z: 1.5, w: 1.35, ht: 1.3, hb: 1.45, y: -0.05 }, { z: 3.2, w: 1.18, ht: 0.95, hb: 1.3, y: -0.15 },
+      { z: 4.6, w: 0.88, ht: 0.55, hb: 0.9, y: -0.3 }, { z: 5.6, w: 0.52, ht: 0.25, hb: 0.52, y: -0.45 }, { z: 6.05, w: 0.24, ht: 0.12, hb: 0.24, y: -0.5 }, { z: 6.15, w: 0.06, ht: 0.04, hb: 0.06, y: -0.5 }];
+    const RR = crRings(R, 3), l = crLoft(RR, 24, top, '#d8dcdc');
+    crShade(l, (x, y, z, k) => {
+      if (y > -0.35) { k.set(top); if (noise(x * 2, z * 2) > 0.25) k.lerp(crC(mott), 0.5); }
+      else { k.set(top).lerp(crC('#dfe3e3'), smooth(-0.35, -0.75, y));
+        if (z > 1.2 && Math.abs(Math.sin(x * 9)) < 0.22) k.multiplyScalar(0.72);   // sillons de la gorge
+        if (!fin && z < 1.2 && noise(x * 3, z * 3) > 0.2) k.lerp(crC(top), 0.5); }
+      if (fin && x < 0 && z > 3.6 && y < 0) k.lerp(crC('#e8ecec'), 0.85);   // mâchoire droite blanche du rorqual
+      if (Math.abs(y - (-0.3 + (z - 4.6) * 0.05)) < 0.05 && z > 4.3 && Math.abs(x) > 0.3) k.multiplyScalar(0.55);   // commissure
+    });
     const parts = [l];
-    for (let i = 0; i < 22; i++) { const z = 4.3 + (i % 6) * 0.3, x = ((i % 2) ? 1 : -1) * (0.15 + Math.floor(i / 6) * 0.14); parts.push(crPart(crEll(0.08, 0.06, 0.08, 0), '#2a2e34', x, 0.05 + 0.55 * (1 - (z - 4.3) / 1.6) - 0.2, z)); }   // tubercules
-    parts.push(crPart(thickYZ([[-1.9, 1.0], [-1.6, 1.45], [-1.3, 1.5], [-1.0, 1.25]], 0.22, 0.03, (z, y) => 1 - 0.6 * smooth(1.1, 1.5, y)), '#22262c'));   // dorsale sur la bosse
-    for (const s of [-1, 1]) parts.push(crPart(crEll(0.07, 0.07, 0.07, 1), '#0a0a0a', s * 0.95, -0.2, 4.0));
-    return crMerge(parts);
+    if (!fin) for (let i = 0; i < 26; i++) {   // tubercules : bosses aplaties, posées sur le rostre et le long de la mâchoire
+      const row = i % 3, z = 4.2 + Math.floor(i / 3) * 0.22, x = (row - 1) * 0.22 * (1 - (z - 4.2) / 3) + (i % 2 ? 0.05 : -0.05);
+      parts.push(crPart(crEll(0.075, 0.035, 0.075, 1), '#2a2e34', x, crSurfY(RR, x, z) - 0.005, z));
+    }
+    for (const s of [-1, 1]) parts.push(crPart(crEll(0.08, 0.06, 0.08, 1), '#0a0a0a', s * 0.93, -0.25, 4.0), crPart(crEll(0.11, 0.09, 0.11, 1), mott, s * 0.9, -0.25, 3.98));
+    parts.push(crPart(crEll(0.16, 0.03, 0.08, 1), '#101214', 0, crSurfY(RR, 0, 3.4) - 0.01, 3.4));   // évents
+    parts.push(crPart(fin ? thickYZ([[-2.6, 1.05], [-2.85, 1.3], [-3.15, 1.62], [-3.1, 1.48], [-3.15, 1.2], [-3.4, 1.0]], 0.18, 0.03, (z, y) => 1 - 0.6 * smooth(1.1, 1.6, y))
+      : thickYZ([[-1.9, 1.0], [-1.6, 1.45], [-1.3, 1.5], [-1.0, 1.25]], 0.22, 0.03, (z, y) => 1 - 0.6 * smooth(1.1, 1.5, y)), top));
+    return crSmooth(crMerge(parts));
   });
-  const fg = crGeo('whFluke', () => {
-    // contour simple (sans croisement) : bord de fuite depuis l'encoche, pointe, bord d'attaque, pédoncule, puis le côté gauche en miroir
-    const half = []; for (let i = 0; i <= 10; i++) { const f = i / 10, x = f * 2.1; half.push([x, -0.35 - f * f * 0.9 - (i % 2) * 0.1]); }
+  const fg = crGeo('whFluke2' + fin, () => {
+    const half = []; for (let i = 0; i <= 10; i++) { const f = i / 10, x = f * 2.1; half.push([x, -0.35 - f * f * 0.9 - (fin ? 0 : (i % 2) * 0.1)]); }
     half.push([2.15, -1.2], [1.5, -0.4], [0.6, 0.1]);
     const all = [...half, [0, 0.2], ...half.slice(1).reverse().map(([x, z]) => [-x, z])];
-    const geo = thickFlat(all.map(([x, z]) => [x, -z]), 0.26, 0.03, a => 1 - 0.7 * Math.min(1, Math.abs(a) / 2.15)); colorize(geo, crC('#22262c'));
-    // dessus sombre ; dessous blanc tacheté de noir (le « motif » qui sert à reconnaître chaque baleine)
-    crShade(geo, (x, y, z, k) => { if (y < -0.01) { k.set('#d8dcdc'); if (noise(x * 2.5 + 7, z * 2.5) > 0.25) k.lerp(crC('#2a2e34'), 0.8); } });
-    return geo.translate(0, 0.1, -5.8);
+    const geo = thickFlat(all.map(([x, z]) => [x, -z]), 0.26, 0.03, a => 1 - 0.7 * Math.min(1, Math.abs(a) / 2.15)); colorize(geo, crC(top));
+    crShade(geo, (x, y, z, k) => { if (y < -0.01) { k.set(fin ? '#c8ccd0' : '#d8dcdc'); if (noise(x * 2.5 + 7, z * 2.5) > 0.18) k.lerp(crC('#2a2e34'), 0.8); } });
+    return crSmooth(geo.translate(0, 0.1, -5.8));
   });
   const spec = [[-2.6, 1.6], [-5.8, 0.6]], ang = () => [tail.rotation.x, fluke.rotation.x];
-  cetBend(geo, CRM.solid, body, spec, ang); cetBend(fg, CRM.solid, body, spec, ang);
-  const pec = crGeo('whPec', () => {
-    const pts = [[0, 0.25]]; for (let i = 0; i <= 8; i++) { const f = i / 8; pts.push([f * 3.9, 0.25 - f * 0.1 + (i % 2) * 0.08]); }
-    pts.push([3.9, -0.05], [2, -0.3], [0, -0.35]);
-    const geo = thickFlat(pts, 0.2, 0.03, a => 1 - 0.65 * Math.min(1, a / 3.9)); colorize(geo, crC('#e4e8e8'));
-    return crShade(geo, (x, y, z, k) => { if (noise(x * 3, z * 3) > 0.3) k.lerp(crC('#2a2e34'), 0.6); });
+  cetBend(geo, CET_MAT, body, spec, ang); cetBend(fg, CET_MAT, body, spec, ang);
+  const pec = crGeo('whPec2' + fin, () => {
+    const pts = [[0, 0.25]]; for (let i = 0; i <= 12; i++) { const f = i / 12; pts.push([f * 3.9, 0.25 - f * 0.12 + (fin ? 0 : Math.abs(Math.sin(i * 1.6)) * 0.07)]); }   // bord d'attaque bosselé
+    pts.push([3.95, -0.02], [3.4, -0.12], [2, -0.3], [0.6, -0.36], [0, -0.35]);
+    const geo = thickFlat(pts, 0.2, 0.03, a => 1 - 0.65 * Math.min(1, a / 3.9)); colorize(geo, crC(fin ? '#4a525a' : '#e4e8e8'));
+    return crSmooth(crShade(geo, (x, y, z, k) => { if (!fin && y > 0 && x < 2.5 && noise(x * 3, z * 3) > 0.1) k.lerp(crC('#2a2e34'), 0.7); if (fin && y < 0) k.lerp(crC('#d0d4d4'), 0.6); }));
   });
   const pl = crPiv(body, -1.2, -0.7, 2.6), pr = crPiv(body, 1.2, -0.7, 2.6);
-  crMesh(pec, CRM.solid, pr).rotation.y = -0.5; const ml = crMesh(pec, CRM.solid, pl); ml.scale.x = -1; ml.rotation.y = 0.5;
+  crMesh(pec, CET_MAT, pr).rotation.y = -0.5; const ml = crMesh(pec, CET_MAT, pl); ml.scale.x = -1; ml.rotation.y = 0.5;
   return { g, body, tail, fluke, pl, pr };
 }
 // ── poisson-clown : orange vif, trois bandes blanches liserées de noir
 function clownModel() {
   const g = new THREE.Group();
-  const geo = crGeo('clown', () => {
-    const l = crLoft([{ z: -0.05, w: 0.008, h: 0.014, y: 0 }, { z: -0.025, w: 0.016, ht: 0.03, hb: 0.026, y: 0 }, { z: 0.015, w: 0.019, ht: 0.034, hb: 0.03, y: 0 }, { z: 0.045, w: 0.012, ht: 0.02, hb: 0.018, y: 0 }, { z: 0.058, w: 0.004, h: 0.006, y: 0 }], 7, '#f07a1a', '#f09a40');
-    crShade(l, (x, y, z, k) => { for (const b of [0.035, 0.0, -0.035]) { const d = Math.abs(z - b); if (d < 0.006) k.set('#fbfbf6'); else if (d < 0.009) k.set('#181818'); } });
-    const tail = crPart(finYZ([[-0.048, 0], [-0.072, 0.022], [-0.072, -0.022]]), '#f07a1a');
-    return crMerge([l, tail, crPart(crEll(0.004, 0.004, 0.004, 0), '#101010', 0.012, 0.008, 0.038), crPart(crEll(0.004, 0.004, 0.004, 0), '#101010', -0.012, 0.008, 0.038)]);
-  });
-  crMesh(geo, CRM.solid, g); g.scale.setScalar(1.6);
+  // corps trapu, nageoires arrondies orange liserées de noir, trois bandes blanches cerclées de noir (tête, milieu, pédoncule)
+  const geo = crGeo('clown', () => fishGeo(0.17, 0.075, 0.034, (c, y, z) => {
+    c.set('#f27818').lerp(C('#f7a04a'), smooth(0, -0.45, y));
+    for (const [b, wd] of [[0.3, 0.045], [-0.02, 0.06], [-0.34, 0.035]]) { const d = Math.abs(z - b - y * 0.05); if (d < wd) c.set('#fbfbf4'); else if (d < wd + 0.022) c.set('#141414'); }
+  }, false, { m: 0.5, ped: 0.34, q: 2.4, drop: 0.08, arch: 0.04, tail: 'round', tl: 0.2, ts: 0.5, dors: [{ a: 0.2, b: 0.76, h: 0.3, rear: 0.85, spines: 9, sweep: 0.2 }], anal: { a: 0.12, b: 0.38, h: 0.3, rear: 0.85, sweep: 0.2 },
+    pec: 0.2, pel: 0.12, finC: '#f07a1a', finK: 0.6, edge: '#141414', edgeK: 0.75, eye: 1.25, eyeC: '#e8902a' }));
+  const m = new THREE.Mesh(geo, fishMat); m.castShadow = true; g.add(m);
   return g;
 }
 
@@ -8429,7 +8652,7 @@ function buildCetaces() {
     CET.dolphins.push({ m, off: V(R(-6, 6), 0, R(-7, 7)), ph: R(0, 10), per: R(4, 7.5), x: 0, y: -1, z: 0, yaw: 0, pitch: 0, roll: 0, leap: null, spin: 0 });
   }
   // rorqual : le modèle de la baleine, allongé et affiné, pectorales courtes ; ~1,5× plus long que la baleine à bosse
-  const m = whaleModel(); m.g.scale.set(0.85, 0.8, 1.55); m.pl.scale.set(0.28, 1, 0.5); m.pr.scale.set(0.28, 1, 0.5); m.g.visible = false; scene.add(m.g);
+  const m = whaleModel(true); m.g.scale.set(0.85, 0.8, 1.55); m.pl.scale.set(0.28, 1, 0.5); m.pr.scale.set(0.28, 1, 0.5); m.g.visible = false; scene.add(m.g);
   CET.whale = { m, a: R(0, TAU), st: 'deep', t: R(15, 40), y: -25, pitch: 0, roll: 0, yaw: 0, breaths: 0, x: 0, z: 0, blowT: 0, tailK: 0, sp: 2.2, breachP: 0.06, song: false };
 }
 // un coin de mer assez profond tout autour (le cercle que suivent les bêtes ne doit pas toucher le fond)
@@ -10965,6 +11188,45 @@ function setupAdmin() {
     b.addEventListener('click', () => { if (DBG.free) setFreeCam(false); teleport(s.x, s.z); if (P.mode === 'swim') { startDive(); P.y = Math.min(waterH(P.x, P.z) - 1, s.y); P.vy = 0; } camYaw = camYawT = Math.atan2(P.x - s.look.x, P.z - s.look.z); placeCamera(0, true); });
     $('seaBtns').appendChild(b);
   }
+  // faune marine : on arrive en apnée à quelques mètres de l'individu le plus proche, tourné vers lui.
+  // Les animaux de l'île Émeraude n'existent que près d'elle : on y passe d'abord, le temps qu'ils apparaissent ;
+  // dauphins et rorqual vivent autour du joueur (hors Émeraude) : on attend qu'ils soient placés.
+  { const near = list => { let b = null, d = 1e9; for (const o of list) { if (!o) continue; const q = Math.hypot(o.x - P.x, o.z - P.z); if (q < d) { d = q; b = o; } } return b; };
+    const gp = o => o && o.visible !== false ? { x: o.position.x, y: o.position.y, z: o.position.z } : null;
+    const school = sp => near(SCHOOLS.filter(s => s.sp === sp && !s.parked).map(s => ({ x: s.c.x || s.home.x, y: s.init ? s.c.y : (s.home.h ?? -6) + 2, z: s.c.z || s.home.z })));
+    const away = () => typeof TROP !== 'undefined' && Math.hypot(P.x - TROP.x, P.z - TROP.z) < 1500 ? { x: 0, z: 60 } : null;   // les cétacés de Méditerranée fuient Émeraude
+    const F = [
+      ['Poulpe', () => near(OCTO.map(o => ({ x: o.x, y: o.y, z: o.z, yaw: o.den.yaw }))), 1.8],
+      ['Murène', () => near(MUREN.map(u => ({ x: u.x, y: u.y, z: u.z, yaw: u.yaw }))), 1.6],
+      ['Rascasse', () => near(RASC.map(r => ({ x: r.x, y: r.y, z: r.z }))), 1.4],
+      ['Méduse', () => near(JELLY.filter(j => j.on).map(j => ({ x: j.x, y: j.y, z: j.z }))), 1.8],
+      ['Mérou', () => school('merou'), 2.5], ['Corbs', () => school('corb'), 2.5], ['Saint-pierre', () => school('saintpierre'), 1.8], ['Denti', () => school('denti'), 3],
+      ['Barracudas', () => school('barracuda'), 5], ['Sérioles', () => school('seriole'), 6], ['Thons', () => school('thon'), 8], ['Poisson-lune', () => school('poissonlune'), 5],
+      ['Dauphins', () => CET.pc && near(CET.dolphins.map(D => D.m.g.visible ? { x: D.x, y: D.y, z: D.z } : null)), 7, 'cet'],
+      ['Rorqual', () => CET.wc && CET.whale.m.g.visible ? { x: CET.whale.x, y: CET.whale.y, z: CET.whale.z } : null, 22, 'cet'],
+      ['Tortue', () => near(BIGF.turtles.filter(T => T.on).map(T => ({ x: T.x, y: T.y, z: T.z }))), 2.5, 'trop'],
+      ['Raie manta', () => near(BIGF.mantas.map(M => gp(M.m.g))), 7, 'trop'],
+      ['Baleine à bosse', () => BIGF.whale && gp(BIGF.whale.m.g), 22, 'trop'],
+      ['Poissons-clowns', () => near(BIGF.clowns.filter(c => c.home).map(c => ({ x: c.home.x, y: c.home.y, z: c.home.z }))), 1.2, 'trop'],
+    ];
+    const arrive = (o, d) => {
+      const a = o.yaw !== undefined ? Math.atan2(Math.cos(o.yaw), Math.sin(o.yaw)) : Math.atan2(P.z - o.z, P.x - o.x) || R(0, TAU);
+      const x = o.x + Math.cos(a) * d, z = o.z + Math.sin(a) * d;
+      teleport(x, z);
+      if (P.mode === 'swim') { startDive(); const fl = terrainH(P.x, P.z), sf = waterH(P.x, P.z); P.y = clamp(o.y + 0.4, fl + 1, sf - 1); P.vy = 0; }
+      camYaw = camYawT = Math.atan2(P.x - o.x, P.z - o.z); placeCamera(0, true);
+    };
+    const tries = (get, d, n) => { const o = get(); if (o) { arrive(o, d); return; } if (n > 0) setTimeout(() => tries(get, d, n - 1), 400); else toast('Pas trouvé par ici.'); };
+    for (const [name, get, d, where] of F) {
+      const b = document.createElement('button'); b.textContent = name;
+      b.addEventListener('click', () => {
+        if (DBG.free) setFreeCam(false);
+        if (where === 'trop') { if (!TROPA.near) { const s = TROP_PLACES.passe; teleport(s.x, s.z); placeCamera(0, true); } tries(get, d, 12); return; }
+        if (where === 'cet') { const w = away(); if (w) { teleport(w.x, w.z); placeCamera(0, true); } tries(get, d, 15); return; }
+        tries(get, d, 3);
+      });
+      $('faunaBtns').appendChild(b);
+    } }
   $('bBoatHere').addEventListener('click', boatHere);
   if (!PROC_ISLANDS) { $("bioBtns").remove(); document.getElementById("bioLbl")?.remove(); }
   if (PROC_ISLANDS) for (const [n, k] of [['Tropicale', 'tropicale'], ['Montagne', 'montagne'], ['Jungle', 'jungle']]) {
@@ -11559,7 +11821,7 @@ function assetList() {
   studio('Faune', 'Grands dauphins', 'fond', g => { [[-1.4, 0.3, 0.2], [1.2, -0.2, -0.9], [0.2, 0.8, 1.4]].forEach(([x, y, z], i) => { const m = dolphinModel(); m.g.scale.setScalar(1.2); m.g.position.set(x, fy + 1.8 + y, z); m.g.rotation.y = 2.2 + i * 0.15; g.add(m.g);
     CR_STUDIO.push(t => { m.tail.rotation.x = Math.sin(t * 6 + i * 2) * 0.32; m.g.position.y = fy + 1.8 + y + Math.sin(t * 6 + i * 2 - 1) * 0.04; }); }); },
     { look: [0, fy + 2, 0], d: 9, pitch: 0.2, desc: 'Un banc partout au large : sauts, jeux à l’étrave, tours autour du plongeur ; un autre banc à l’île Émeraude' });
-  const whale = (name, fin, desc) => studio('Faune', name, 'fond', g => { const m = whaleModel(); if (fin) { m.g.scale.set(0.85, 0.8, 1.55); m.pl.scale.set(0.28, 1, 0.5); m.pr.scale.set(0.28, 1, 0.5); } m.g.position.set(0, fy + 1.4, 0); m.g.rotation.y = 2.1; g.add(m.g);
+  const whale = (name, fin, desc) => studio('Faune', name, 'fond', g => { const m = whaleModel(fin); if (fin) { m.g.scale.set(0.85, 0.8, 1.55); m.pl.scale.set(0.28, 1, 0.5); m.pr.scale.set(0.28, 1, 0.5); } m.g.position.set(0, fy + 1.4, 0); m.g.rotation.y = 2.1; g.add(m.g);
     CR_STUDIO.push(t => { m.tail.rotation.x = Math.sin(t * 0.7) * 0.12; m.fluke.rotation.x = Math.sin(t * 0.7 - 0.6) * 0.18; m.pl.rotation.z = -0.25 + Math.sin(t * 0.3) * 0.15; m.pr.rotation.z = 0.25 - Math.sin(t * 0.3) * 0.15; }); },
     { look: [0, fy + 1.2, -1.5], d: fin ? 30 : 24, pitch: 0.5, desc });
   whale('Baleine à bosse', false, 'Île Émeraude, au large : longues apnées, souffles, saut ; on l’entend chanter sous l’eau');
