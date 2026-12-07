@@ -181,10 +181,10 @@ const POSI = new Uint8Array(HN * HN);       // 0..255 : herbier de posidonie
 const PATH = new Uint8Array(HN * HN);       // 0..255 : sentier
 const COVE = { x: 64, z: -112, r: 34 };     // la crique de départ (nord-est)
 const ISLETS = [
-  { id: 'phare', x: 252, z: -26, r: 24, h: 10, cliff: 1, rot: Math.PI },   // rot : l'îlot et tout ce qu'il porte pivotent autour de son centre
+  { id: 'phare', x: 305, z: -40, r: 24, h: 10, cliff: 1, rot: Math.PI },   // rot : l'îlot et tout ce qu'il porte pivotent autour de son centre
   { id: 'moine1', x: 57, z: 157, r: 9, h: 19, cliff: 1, peak: { e: 1.15, rot: 0.55, ax: -0.12, az: 0.05 } },   // les deux frères : pyramides de roche nue
   { id: 'moine2', x: 81, z: 172, r: 8.5, h: 15, cliff: 1, peak: { e: 1.45, rot: 0.55, ax: -0.3, az: -0.05 } },
-  { id: 'sable', x: -238, z: -128, r: 30, h: 2.6, cliff: 0 },
+  { id: 'sable', x: -352, z: -196, r: 30, h: 2.6, cliff: 0 },   // l'îlot de l'ermite, isolé au large (~400 m)
   { id: 'roc', x: -176, z: 146, r: 17, h: 7, cliff: 0.8 },
   { id: 'ecueil', x: 196, z: 112, r: 4, h: 1.2, cliff: 0.6 },
 ];
@@ -437,7 +437,7 @@ function genRows(j0, j1, H, Rk, Po) {
       h += p * 0.7;   // la « matte » surélève l'herbier
     }
     H[k] = h;
-    if (r >= START_R0) { const t = smooth(START_R0, START_R1, r), p = procSample(x, z); H[k] = lerp(H[k], p.h, t); Rk[k] = lerp(Rk[k], p.rock * 255, t); Po[k] = lerp(Po[k], p.posi * 255, t); }   // l'île de départ se fond dans le monde généré
+    if (r >= START_R0) { const S = ISLETS[3], t = smooth(START_R0, START_R1, r) * smooth(S.r * 1.8, S.r * 3.6, Math.hypot(x - S.x, z - S.z)), p = procSample(x, z); H[k] = lerp(H[k], p.h, t); Rk[k] = lerp(Rk[k], p.rock * 255, t); Po[k] = lerp(Po[k], p.posi * 255, t); }   // l'île de départ se fond dans le monde généré
   }
 }
 // ouvrier⟧
@@ -673,9 +673,9 @@ function planSites() {
     for (let j = Math.floor(pb.z - 50 - HO); j <= Math.ceil(pb.z + 50 - HO); j++) for (let i = Math.floor(pb.x - 50 - HO); i <= Math.ceil(pb.x + 50 - HO); i++) {
       if (i < 0 || j < 0 || i >= HN || j >= HN) continue;
       const x = HO + (i + 0.5) * HC - pb.x, z = HO + (j + 0.5) * HC - pb.z, a = x * ux + z * uz, q = Math.abs(-x * uz + z * ux);
-      const k0 = j * HN + i, pd = Math.hypot((a - s1 - 2.6) / 1.1, q / 1.6);   // replat de roche au pied de l'escalier (≈ 6 × 4 m)
-      if (a > s1 - 0.3 && pd < 4.2) { const w = 1 - smooth(3.0, 4.2, pd); HMAP[k0] = lerp(HMAP[k0], 0.5 + Math.sin(x * 1.7 + z * 2.3) * 0.06, w); ROCK[k0] = Math.max(ROCK[k0], 220 * w); }
-      if (a < s0 - 1 || a > s1 + 3.5 || q > 2.4) continue;
+      const k0 = j * HN + i, pd = Math.hypot((a - s1 - 3.4) / 1.5, q / 1.6);   // replat de roche au pied de l'escalier, qui plonge en pente douce dans l'eau (on en remonte à la nage)
+      if (a > s1 - 0.3 && pd < 4.2) { const w = 1 - smooth(3.0, 4.2, pd), ly = lerp(0.4, -1.3, smooth(s1 + 1.2, s1 + 7.5, a)); HMAP[k0] = lerp(HMAP[k0], ly + Math.sin(x * 1.7 + z * 2.3) * 0.05, w); ROCK[k0] = Math.max(ROCK[k0], 220 * w); }
+      if (a < s0 - 1 || a > s1 + 0.8 || q > 2.4) continue;
       const tgt = a < s0 ? pb.h : a > s1 ? 0.45 : Math.max(0.45, pb.h - Math.ceil((a - s0) * 0.7 / 0.45) * 0.45), w = 1 - smooth(1.2, 2.2, q), k = j * HN + i;
       HMAP[k] = lerp(HMAP[k], tgt, w); if (a > s0) ROCK[k] = Math.max(ROCK[k], 200 * w);
     }
@@ -3718,7 +3718,7 @@ function buildCliffs() {
 //  les murs et les meubles des cercles de collision.
 // ════════════════════════════════════════════════════════════════════
 const BLDS = [], CUT = 1.0;
-let HOUSE_B = null, CHAPEL_B = null;
+let HOUSE_B = null, CHAPEL_B = null, CHAPEL_SPOT = null;
 const bW = (b, lx, lz) => ({ x: b.x + lx * b.cos + lz * b.sin, z: b.z - lx * b.sin + lz * b.cos });
 function bNew(o) {
   const b = { ...o, cos: Math.cos(o.ry), sin: Math.sin(o.ry), P: { low: [], up: [], roof: [], inside: [], flat: [] }, X: { up: [], roof: [], inside: [] } };
@@ -4036,7 +4036,7 @@ function buildHouse() {
 function buildCabin() {
   let best = null;
   for (let r = 0; r < 40; r++) for (let a = 0; a < TAU; a += 0.2) {
-    const x = -231 + Math.cos(a) * r, z = -121 + Math.sin(a) * r; if (terrainH(x, z) < 1.5) continue;
+    const x = ISLETS[3].x + 7 + Math.cos(a) * r, z = ISLETS[3].z + 7 + Math.sin(a) * r; if (terrainH(x, z) < 1.5) continue;
     let mx = -99, mn = 99; for (let i = -3.5; i <= 3.5; i += 1.75) for (let j = -3.5; j <= 3.5; j += 1.75) { const h = terrainH(x + i, z + j); mx = Math.max(mx, h); mn = Math.min(mn, h); }
     const sc = mx - mn + r * 0.02; if (mn > 1.2 && (!best || sc < best.sc)) best = { x, z, sc };
   }
@@ -4154,7 +4154,8 @@ function buildChapel() {
     const k = sx < 0 ? 'upL' : 'upR', xw = sx * (W / 2 - th / 2); b.upPart = k;
     bWall(b, xw, -D / 2 + th, xw, D / 2 - th, H, th, wall, WZ.map(z => ({ c: z + D / 2 - th, w: ww, y0: wy0, y1: wy1 })));
     WZ.forEach((z, i) => {
-      bGlass(b, xw, z, Math.PI / 2, ww, wy0, wy1, vitrailMat(i + (sx > 0 ? 3 : 0)), k);
+      const vs = sx > 0 && i === 2 ? 99 : i + (sx > 0 ? 3 : 0);   // à droite en entrant, le premier : le vitrail du mousse
+      bGlass(b, xw, z, Math.PI / 2, ww, wy0, wy1, vitrailMat(vs), k);
       for (const o of [-1, 1]) {
         const x = xw + o * (th / 2 + 0.03);
         for (const e of [-1, 1]) bAdd(b, k, box(0.06, wy1 - wy0 + 0.1, 0.16), stone, x, (wy0 + wy1) / 2, z + e * (ww / 2 + 0.08));
@@ -4163,7 +4164,7 @@ function buildChapel() {
         bAdd(b, k, box(0.1, 0.32, 0.22), stoneD, x + o * 0.02, wy1 + 0.16, z);   // clé
       }
       // tache de lumière colorée au sol, sous le vitrail
-      const pool = new THREE.Mesh(new THREE.PlaneGeometry(ww * 1.1, 2.2).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), poolMat(i + (sx > 0 ? 3 : 0)));
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(ww * 1.1, 2.2).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), poolMat(vs));
       pool.position.set(sx * (W / 2 - th - 1.25), 0.035, z + 0.25); pool.renderOrder = 1; b.X.inside.push(pool);
     });
     // contreforts à ressaut entre les vitraux et aux angles
@@ -4239,7 +4240,16 @@ function buildChapel() {
   bAdd(b, 'inside', box(0.7, 0.7, 0.5), '#d6ccb8', 0, 0.35, vz); bAdd(b, 'inside', new THREE.ConeGeometry(0.34, 1.25, 12), '#3f6fb8', 0, 1.32, vz);
   bAdd(b, 'inside', new THREE.SphereGeometry(0.14, 12, 8), '#f0d6c0', 0, 2.03, vz); bAdd(b, 'inside', new THREE.SphereGeometry(0.17, 12, 8, 0, TAU, 0, Math.PI * 0.6), '#f6f2ea', 0, 2.06, vz - 0.02);
   bAdd(b, 'inside', new THREE.TorusGeometry(0.22, 0.02, 6, 20), '#e0b84a', 0, 2.12, vz - 0.12); bAdd(b, 'inside', new THREE.SphereGeometry(0.08, 10, 8), '#f0d6c0', 0.13, 1.72, vz + 0.18);
+  for (const ex of [-0.05, 0.05]) bAdd(b, 'inside', new THREE.SphereGeometry(0.018, 8, 6), '#2fae6a', ex, 2.04, vz + 0.135);   // ses yeux, verts
   bColl(b, 0, vz, 0.45);
+  // ex-votos peints : quatre petits tableaux naïfs entre les vitraux (marins sauvés, la femme aux yeux verts dans la vague)
+  [[-1, -1.75, 0], [-1, 1.75, 1], [1, -1.75, 2], [1, 1.75, 3]].forEach(([sx, z, k]) => {
+    const t = canvasTex(128, 160, (g, W2, H2) => exVotoDraw(g, W2, H2, k)), m = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.6), lam({ map: t }, { caus: false }));
+    m.position.set(sx * (W / 2 - th - 0.02), 1.95, z); m.rotation.y = -sx * Math.PI / 2; b.X.inside.push(m); });
+  // pupitre du registre, près du chœur à gauche, le livre ouvert
+  { const lx = -2.15, lz = -3.55; bAdd(b, 'inside', box(0.08, 1.0, 0.08), '#5e4128', lx, 0.5, lz); bAdd(b, 'inside', box(0.4, 0.04, 0.3), '#5e4128', lx, 0.02, lz);
+    bAdd(b, 'inside', box(0.5, 0.04, 0.4).rotateX(-0.35), '#6e4c30', lx, 1.02, lz); bAdd(b, 'inside', box(0.46, 0.03, 0.34).rotateX(-0.35), '#ece2c8', lx, 1.05, lz + 0.01);
+    bColl(b, lx, lz, 0.3); CHAPEL_SPOT = { lx, lz }; }
   // ex-voto : petits bateaux sur une console sous chaque vitrail, et une maquette suspendue au-dessus de la nef
   for (const sx of [-1, 1]) for (const z of WZ) {
     bAdd(b, 'inside', box(0.25, 0.04, 0.8), '#8a6a48', sx * (W / 2 - th - 0.12), 0.95, z);
@@ -4338,7 +4348,19 @@ function vitrailDraw(g, w, h, seed, kind, em) {
     g.fillStyle = VCOL[6]; g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill();
     g.lineWidth = 3; g.strokeStyle = VCOL[3]; g.stroke(); g.lineWidth = 1.5; g.strokeStyle = lead; g.beginPath(); g.arc(mx, my, mr + 2, 0, TAU); g.stroke();
     g.fillStyle = VCOL[3]; g.strokeStyle = lead; g.lineWidth = 2; const m = seed % 6, u = mr / 16;
-    if (m === 0) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k / 10 * TAU, rr = (k % 2 ? 5 : 12) * u; g.lineTo(mx + Math.cos(a) * rr, my + Math.sin(a) * rr); } g.closePath(); g.fill(); g.stroke(); }
+    if (seed === 99) {   // le vitrail du mousse (1938) : une goélette sous une lumière dorée, devant une île en pic
+      g.save(); g.beginPath(); g.arc(mx, my, mr - 1, 0, TAU); g.clip();
+      g.fillStyle = VCOL[3]; g.fillRect(mx - mr, my - mr, mr * 2, mr * 1.1);
+      g.strokeStyle = '#f6e6a0'; g.lineWidth = 1.5; for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(mx + 6 * u, my - 14 * u); g.lineTo(mx + 6 * u + k * 6 * u, my + 2 * u); g.stroke(); }
+      g.fillStyle = VCOL[4]; g.strokeStyle = lead; g.lineWidth = 1.5; g.beginPath(); g.moveTo(mx + 1 * u, my + 2 * u); g.lineTo(mx + 7 * u, my - 9 * u); g.lineTo(mx + 9 * u, my - 6 * u); g.lineTo(mx + 15 * u, my + 2 * u); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = VCOL[1]; g.fillRect(mx - mr, my + 2 * u, mr * 2, mr); g.strokeStyle = lead; g.beginPath(); g.moveTo(mx - mr, my + 2 * u); g.lineTo(mx + mr, my + 2 * u); g.stroke();
+      g.fillStyle = '#5a3a22'; g.beginPath(); g.moveTo(mx - 12 * u, my + 3 * u); g.lineTo(mx + 2 * u, my + 3 * u); g.lineTo(mx - 1 * u, my + 7 * u); g.lineTo(mx - 10 * u, my + 7 * u); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = '#3a2a1e'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(mx - 8 * u, my + 3 * u); g.lineTo(mx - 8 * u, my - 11 * u); g.moveTo(mx - 3 * u, my + 3 * u); g.lineTo(mx - 3 * u, my - 9 * u); g.stroke();
+      g.fillStyle = '#f8f4e8'; g.strokeStyle = lead; g.lineWidth = 1;
+      for (const [x0, y0, y1, w2] of [[-8, -10, 1, 4.5], [-3, -8, 1, 4]]) { g.beginPath(); g.moveTo(mx + x0 * u + 0.5, my + y0 * u); g.lineTo(mx + (x0 + w2) * u, my + y1 * u); g.lineTo(mx + x0 * u + 0.5, my + y1 * u); g.closePath(); g.fill(); g.stroke(); }
+      g.beginPath(); g.moveTo(mx - 8 * u - 0.5, my - 9 * u); g.lineTo(mx - 12 * u, my + 1 * u); g.lineTo(mx - 8 * u - 0.5, my + 1 * u); g.closePath(); g.fill(); g.stroke();
+      g.restore(); }
+    else if (m === 0) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k / 10 * TAU, rr = (k % 2 ? 5 : 12) * u; g.lineTo(mx + Math.cos(a) * rr, my + Math.sin(a) * rr); } g.closePath(); g.fill(); g.stroke(); }
     else if (m === 1) { g.fillStyle = '#8a4a2a'; g.beginPath(); g.moveTo(mx - 11 * u, my + 5 * u); g.lineTo(mx + 11 * u, my + 5 * u); g.lineTo(mx + 7 * u, my + 10 * u); g.lineTo(mx - 7 * u, my + 10 * u); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#f4f0e0'; g.beginPath(); g.moveTo(mx, my - 11 * u); g.lineTo(mx, my + 4 * u); g.lineTo(mx + 9 * u, my + 4 * u); g.closePath(); g.fill(); g.stroke(); g.fillStyle = VCOL[1]; g.fillRect(mx - mr, my + 10 * u, mr * 2, mr); }
     else if (m === 2) { g.fillStyle = VCOL[7]; g.beginPath(); g.ellipse(mx - 2 * u, my, 10 * u, 5 * u, 0, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.moveTo(mx + 7 * u, my); g.lineTo(mx + 13 * u, my - 5 * u); g.lineTo(mx + 13 * u, my + 5 * u); g.closePath(); g.fill(); g.stroke(); g.fillStyle = lead; g.beginPath(); g.arc(mx - 8 * u, my - u, u, 0, TAU); g.fill(); }
     else if (m === 3) { g.lineWidth = 3 * u; g.strokeStyle = '#3a3a48'; g.beginPath(); g.moveTo(mx, my - 10 * u); g.lineTo(mx, my + 9 * u); g.moveTo(mx - 6 * u, my - 5 * u); g.lineTo(mx + 6 * u, my - 5 * u); g.stroke(); g.beginPath(); g.arc(mx, my + 2 * u, 8 * u, 0.2, Math.PI - 0.2); g.stroke(); g.beginPath(); g.arc(mx, my - 12 * u, 2.5 * u, 0, TAU); g.stroke(); }
@@ -4353,6 +4375,28 @@ function vitrailDraw(g, w, h, seed, kind, em) {
   if (kind === 'rose') g.arc(w / 2, h / 2, w / 2 - 1, 0, TAU, true); else { g.moveTo(0, h); g.lineTo(w, h); g.lineTo(w, w / 2); g.arc(w / 2, w / 2, w / 2, 0, Math.PI, true); g.closePath(); }
   g.clip('evenodd'); g.fillStyle = em ? '#000' : '#e4dccb'; g.fillRect(0, 0, w, h); g.restore();
   if (em) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ddd'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
+}
+// ex-voto naïf : cadre doré, ciel d'orage, mer, une barque ; la femme aux yeux verts dans la vague ; une date
+function exVotoDraw(g, w, h, k) {
+  const r = mulberry32(k * 31 + 5);
+  g.fillStyle = '#b08a3e'; g.fillRect(0, 0, w, h); g.fillStyle = '#6e5222'; g.fillRect(6, 6, w - 12, h - 12);
+  const x0 = 10, y0 = 10, W2 = w - 20, H2 = h - 40;
+  const sky = g.createLinearGradient(0, y0, 0, y0 + H2 * 0.5); sky.addColorStop(0, k === 3 ? '#e8c070' : '#4a5468'); sky.addColorStop(1, k === 3 ? '#f2dca0' : '#8a92a0'); g.fillStyle = sky; g.fillRect(x0, y0, W2, H2 * 0.55);
+  g.fillStyle = '#2c5a7a'; g.fillRect(x0, y0 + H2 * 0.5, W2, H2 * 0.5);
+  g.strokeStyle = '#e8eef0'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { const y = y0 + H2 * (0.55 + i * 0.07); g.beginPath(); for (let x = x0; x <= x0 + W2; x += 8) g.lineTo(x, y + Math.sin(x * 0.2 + i + k) * 3); g.stroke(); }
+  // la barque (penchée par gros temps, ou au sec sur la plage)
+  if (k !== 2) { g.save(); g.translate(x0 + W2 * (k === 1 ? 0.3 : 0.62), y0 + H2 * 0.55); g.rotate(k === 0 ? -0.35 : 0.2);
+    g.fillStyle = '#8a3a2a'; g.beginPath(); g.moveTo(-22, -4); g.lineTo(22, -4); g.lineTo(16, 6); g.lineTo(-16, 6); g.closePath(); g.fill();
+    g.strokeStyle = '#3a2a1e'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -4); g.lineTo(0, -30); g.stroke(); g.fillStyle = '#f0e8d4'; g.beginPath(); g.moveTo(1, -28); g.lineTo(16, -6); g.lineTo(1, -6); g.fill(); g.restore(); }
+  else { g.fillStyle = '#d8c08a'; g.fillRect(x0, y0 + H2 * 0.72, W2, H2 * 0.28); g.fillStyle = '#3a3a48'; g.fillRect(x0 + W2 * 0.25, y0 + H2 * 0.8, 30, 7);   // un homme couché sur la plage, des pas vers la mer
+    g.fillStyle = '#b09a6a'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(x0 + W2 * 0.6 + i * 6, y0 + H2 * (0.86 - i * 0.04), 2, 3.5, 0.4, 0, TAU); g.fill(); } }
+  // la femme dans la vague : silhouette claire, cheveux, deux yeux verts
+  { const fx = x0 + W2 * (k === 1 ? 0.7 : k === 2 ? 0.75 : 0.28), fy = y0 + H2 * 0.6;
+    g.fillStyle = 'rgba(240,246,244,.9)'; g.beginPath(); g.ellipse(fx, fy, 9, 20, 0, 0, TAU); g.fill(); g.beginPath(); g.arc(fx, fy - 24, 7, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(240,246,244,.85)'; g.lineWidth = 3; g.beginPath(); g.moveTo(fx - 6, fy - 10); g.lineTo(fx - 22, fy - 18); g.stroke();
+    g.fillStyle = '#2fae6a'; g.fillRect(fx - 3.5, fy - 25, 2.2, 2.2); g.fillRect(fx + 1.5, fy - 25, 2.2, 2.2); }
+  g.fillStyle = '#f2e6c4'; g.font = 'italic 13px Georgia'; g.textAlign = 'center';
+  g.fillText(['EX VOTO · 1887', 'MERCI · 1911', 'SAUVÉ · 1926', 'RECONNAISSANCE · 1954'][k], w / 2, h - 16);
 }
 function vitrailMat(seed, kind) {
   const w = kind === 'rose' ? 128 : 96, h = kind === 'rose' ? 128 : 256;
@@ -4446,18 +4490,15 @@ function buildLighthouse() {
     put2(box(0.07, 0.04, 0.07), C('#b08a3e'), 0.55, 0.83, 0.15); put2(cyl(0.05, 0.06, 0.14, 8), C('#b08a3e'), 0.55, 0.88, 0.15);   // lampe
     put2(box(0.42, 0.012, 0.03), C('#c9b07a'), -0.1, 0.82, -0.12, 0.4);   // règle de Cras
     put2(cyl(0.004, 0.004, 0.16, 3), C('#3a3d42'), 0.18, 0.86, -0.18);   // compas à pointes
+    // le carnet d'Augustin, ouvert sur le bureau (mode histoire : Entrée pour le lire)
+    put2(box(0.38, 0.012, 0.26), C('#5e3e26'), -0.42, 0.814, -0.08, 0.22);
+    put2(box(0.175, 0.016, 0.24), C('#f1e8d0'), -0.51, 0.826, -0.08 + 0.02, 0.22); put2(box(0.175, 0.016, 0.24), C('#ece1c4'), -0.33, 0.826, -0.08 - 0.02, 0.22);
+    { const [x, z] = P2(-0.42, -0.08); LH.desk = { x: s.x + x, y: fy + 0.83, z: s.z + z }; storySpot({ doc: 'carnet1', ...LH.desk, r: 1.9, how: 'land' }); }
     const lampF = new THREE.Mesh(cyl(0.05, 0.045, 0.16, 10), lampMat); { const [x, z] = P2(0.55, 0.15); lampF.position.set(s.x + x, fy + 1.0, s.z + z); scene.add(lampF); }
-    const chart = (w, h, seed) => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = Math.round(256 * h / w); const g = cv.getContext('2d');
-      g.fillStyle = '#e8eedc'; g.fillRect(0, 0, cv.width, cv.height); const rr = mulberry32(seed);
-      for (let i = 0; i < 4; i++) { g.strokeStyle = `rgba(70,120,170,${0.25 + i * 0.12})`; g.lineWidth = 1.2; g.beginPath(); const cx = cv.width * (0.3 + rr() * 0.4), cy = cv.height * (0.3 + rr() * 0.4); g.ellipse(cx, cy, 30 + i * 22, 20 + i * 16, rr(), 0, TAU); g.stroke(); }
-      g.fillStyle = '#e2c98f'; g.beginPath(); g.ellipse(cv.width * 0.35, cv.height * 0.45, 34, 22, 0.4, 0, TAU); g.fill(); g.strokeStyle = '#8a6a3a'; g.stroke();
-      g.fillStyle = '#5a7fa8'; g.font = '9px Georgia'; for (let i = 0; i < 18; i++) g.fillText(String(5 + Math.floor(rr() * 40)), rr() * cv.width, rr() * cv.height);
-      g.strokeStyle = '#a0423a'; g.lineWidth = 1; g.beginPath(); g.arc(cv.width * 0.8, cv.height * 0.75, 18, 0, TAU); for (let i = 0; i < 8; i++) { const t = i * TAU / 8; g.moveTo(cv.width * 0.8, cv.height * 0.75); g.lineTo(cv.width * 0.8 + Math.cos(t) * (i % 2 ? 12 : 22), cv.height * 0.75 + Math.sin(t) * (i % 2 ? 12 : 22)); } g.stroke();
-      g.strokeStyle = '#2c3e5c'; g.lineWidth = 3; g.strokeRect(2, 2, cv.width - 4, cv.height - 4);
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshLambertMaterial({ map: t }); };
-    for (const [u, v, w, h, rot, sd] of [[-0.25, -0.02, 0.62, 0.44, 0.08, 3], [0.12, 0.05, 0.5, 0.36, -0.15, 7]]) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), chart(w, h, sd)); const [x, z] = P2(u, v);
-      m.position.set(s.x + x, fy + 0.815 + (sd === 7 ? 0.003 : 0), s.z + z); m.rotation.y = ry + rot; m.receiveShadow = true; scene.add(m); }
+    // les quatre cartes d'Augustin épinglées au mur au-dessus du bureau (planches dessinées d'après le relief, 13e-histoire)
+    PLANCHES.slice(0, 4).forEach((Pl, k) => { const u = k % 2 ? 0.25 : -0.25, y = fy + (k < 2 ? 1.56 : 1.2), v = Math.sqrt((IR - 0.03) ** 2 - u * u) - dr, [x, z] = P2(u, v);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.31), new THREE.MeshLambertMaterial({ map: plancheTex(Pl.id) }));
+      m.position.set(s.x + x, y, s.z + z); m.lookAt(s.x, y, s.z); m.rotateZ((k % 3 - 1) * 0.03); scene.add(m); });
     // chaise
     put2(box(0.44, 0.05, 0.44), C('#7a5638'), 0, 0.46, -0.75); for (const [u, v] of [[-0.19, -0.56], [0.19, -0.56], [-0.19, -0.94], [0.19, -0.94]]) put2(box(0.04, 0.46, 0.04), C('#5e4128'), u, 0.23, v);
     put2(box(0.44, 0.5, 0.04), C('#7a5638'), 0, 0.72, -0.96);
@@ -4466,6 +4507,21 @@ function buildLighthouse() {
     for (let i = 0; i < 5; i++) put2(cyl(0.035, 0.035, 0.28, 8).rotateZ(Math.PI / 2), C(i % 2 ? '#efe6cf' : '#e2d6b4'), 0.87 + (i % 3) * 0.1, 0.95 + Math.floor(i / 3) * 0.3, -0.13 + (i % 2) * 0.05, 0.45);
     for (const [u, v, r] of [[0, 0, 0.75], [1.0, -0.05, 0.45], [0, -0.75, 0.35]]) { const [x, z] = P2(u, v); addColl(s.x + x, s.z + z, r, -1e9, fy + 2); }
   }
+  // la malle d'Augustin, contre le mur entre la porte et l'escalier (couvercle à charnière, ouvert par l'histoire)
+  { const ta = doorA + Math.PI * 0.3, r = IR - 0.42, x = s.x + Math.cos(ta) * r, z = s.z + Math.sin(ta) * r, g = new THREE.Group();
+    g.position.set(x, fy, z); g.rotation.y = -ta - Math.PI / 2; scene.add(g);
+    const wd = lam({ color: 0x6a4428 }), ir = lam({ color: 0x2e2c2a }), brass = lam({ color: 0xb08a3e });
+    const add = (geo, m, px, py, pz, par = g) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.castShadow = o.receiveShadow = true; par.add(o); return o; };
+    add(new THREE.BoxGeometry(0.9, 0.42, 0.5), wd, 0, 0.21, 0);
+    for (const bx of [-0.3, 0.3]) add(new THREE.BoxGeometry(0.05, 0.43, 0.51), ir, bx, 0.21, 0);
+    const lid = new THREE.Group(); lid.position.set(0, 0.42, -0.25); g.add(lid);
+    add(new THREE.BoxGeometry(0.92, 0.1, 0.52), wd, 0, 0.05, 0.25, lid);
+    for (const bx of [-0.3, 0.3]) add(new THREE.BoxGeometry(0.05, 0.11, 0.53), ir, bx, 0.05, 0.25, lid);
+    add(new THREE.BoxGeometry(0.08, 0.1, 0.02), brass, 0, -0.02, 0.52, lid);   // moraillon
+    add(new THREE.BoxGeometry(0.42, 0.18, 0.3), lam({ color: 0xd9d6cf }), -0.12, 0.3, 0);   // dedans : la bouteille couchée et la stab
+    add(new THREE.BoxGeometry(0.3, 0.12, 0.3), lam({ color: 0x22262d }), 0.24, 0.3, 0);
+    addColl(x, z, 0.45, -1e9, fy + 1.2);
+    LH.trunk = { x, y: fy, z, lid, open: false }; }
   { const m = new THREE.Mesh(mergeGeometries(steps), propMat); m.receiveShadow = true; m.castShadow = true; g0.add(m); }
   SB.forEach((l, k) => { if (!l.length) return; const m = new THREE.Mesh(mergeGeometries(l), propMat); m.castShadow = m.receiveShadow = true; LH.bands[k].add(m); });
   // sol du bas
@@ -4921,7 +4977,7 @@ const SEA_PLACES = () => [
 //   · l'agora : fontaine octogonale, la tête colossale renversée (diadème de vagues), le pied géant sur son socle,
 //     la tholos (temple rond) à l'ouest ;
 //   · le grand escalier, puis le temple sur la butte : soubassement à trois degrés, péristyle de 4 × 6 colonnes,
-//     un bout d'entablement et de fronton, la cella et sa mosaïque (le poulpe, frise de vagues) ;
+//     un bout d'entablement et de fronton, la cella et sa mosaïque (île verte, tortue, femme aux yeux verts ; frise de vagues) ;
 //   · des maisons de part et d'autre : murs en assises, portes, jarres, amphores, meule, puits.
 //  Tout est vieilli par sommet : sédiment et algues sur le dessus, coralligène rose, rouge sous les surplombs,
 //  gorgones, éponges et corail rouge posés sur les ruines. Collisions de nage : sphères (addSph).
@@ -5148,6 +5204,32 @@ function inscriptionTex() {
     for (let i = 0; i < 90; i++) { g.fillStyle = Math.random() < 0.6 ? 'rgba(216,207,189,0.9)' : 'rgba(110,120,70,0.35)'; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 3 + Math.random() * 16, 0, TAU); g.fill(); }
   });
 }
+function mosaicMedal(g, cx, cy, R, c) {
+  const u = R / 175;
+  g.save(); g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.clip();
+  g.fillStyle = '#efe0b0'; g.fillRect(cx - R, cy - R, R * 2, R * 2);   // ciel clair
+  g.fillStyle = c.gold; g.beginPath(); g.arc(cx + 60 * u, cy - 95 * u, 30 * u, 0, TAU); g.fill();   // soleil et ses rayons
+  g.strokeStyle = c.gold; g.lineWidth = 6 * u; for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; g.beginPath(); g.moveTo(cx + 60 * u + Math.cos(a) * 40 * u, cy - 95 * u + Math.sin(a) * 40 * u); g.lineTo(cx + 60 * u + Math.cos(a) * 56 * u, cy - 95 * u + Math.sin(a) * 56 * u); g.stroke(); }
+  g.fillStyle = '#4f8a4a'; g.beginPath(); g.moveTo(cx + 10 * u, cy - 10 * u); g.lineTo(cx + 62 * u, cy - 60 * u); g.lineTo(cx + 76 * u, cy - 44 * u); g.lineTo(cx + 120 * u, cy - 10 * u); g.closePath(); g.fill();   // l'île en pic
+  g.fillStyle = c.sea; g.fillRect(cx - R, cy - 10 * u, R * 2, R * 2);
+  g.strokeStyle = '#d6e0dc'; g.lineWidth = 5 * u; for (let k = 0; k < 3; k++) { g.beginPath(); for (let x = -R; x <= R; x += 24 * u) g.lineTo(cx + x, cy + (20 + k * 34) * u + Math.sin(x / u * 0.08 + k) * 5 * u); g.stroke(); }
+  // la tortue, vue de dessus, qui nage vers l'île
+  g.save(); g.translate(cx + 20 * u, cy + 50 * u); g.rotate(-0.6); g.fillStyle = '#7a6a3a';
+  for (const [x, y] of [[-24, -18], [24, -18], [-16, 22], [16, 22]]) { g.beginPath(); g.ellipse(x * u, y * u, 12 * u, 6 * u, x * y > 0 ? 0.6 : -0.6, 0, TAU); g.fill(); }
+  g.beginPath(); g.ellipse(0, -34 * u, 8 * u, 10 * u, 0, 0, TAU); g.fill(); g.fillStyle = c.ochre; g.beginPath(); g.ellipse(0, 0, 22 * u, 28 * u, 0, 0, TAU); g.fill();
+  g.strokeStyle = '#5a4a22'; g.lineWidth = 2.5 * u; g.stroke(); g.restore();
+  // la femme : robe claire, cheveux sombres, bras tendu vers l'île ; deux yeux verts
+  const fx = cx - 85 * u, fy = cy + 5 * u;
+  g.fillStyle = '#f3ead6'; g.beginPath(); g.moveTo(fx - 24 * u, fy + 120 * u); g.lineTo(fx - 10 * u, fy - 30 * u); g.lineTo(fx + 12 * u, fy - 30 * u); g.lineTo(fx + 28 * u, fy + 120 * u); g.closePath(); g.fill();
+  g.strokeStyle = '#f3ead6'; g.lineWidth = 9 * u; g.lineCap = 'round'; g.beginPath(); g.moveTo(fx + 8 * u, fy - 20 * u); g.lineTo(fx + 60 * u, fy - 36 * u); g.lineTo(fx + 82 * u, fy - 40 * u); g.stroke();
+  g.fillStyle = c.ink; g.beginPath(); g.arc(fx, fy - 52 * u, 22 * u, Math.PI * 0.9, Math.PI * 2.1); g.fill(); g.fillRect(fx - 22 * u, fy - 52 * u, 10 * u, 50 * u);
+  g.fillStyle = '#e8c8a6'; g.beginPath(); g.arc(fx + 2 * u, fy - 46 * u, 17 * u, 0, TAU); g.fill();
+  g.fillStyle = '#2fae6a'; for (const s of [-1, 1]) { g.beginPath(); g.arc(fx + (2 + s * 8) * u, fy - 48 * u, 5 * u, 0, TAU); g.fill(); }
+  // la spirale du sceau, en bas, dans la vague
+  g.strokeStyle = c.red; g.lineWidth = 6 * u; g.beginPath(); for (let i = 0; i <= 80; i++) { const a = i / 80 * TAU * 2.4, r = (3 + i / 80 * 28) * u; g.lineTo(cx + 95 * u + Math.cos(a) * r, cy + 110 * u + Math.sin(a) * r); } g.stroke();
+  g.restore();
+  g.strokeStyle = c.ink; g.lineWidth = 8 * u; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.stroke(); g.lineWidth = 4 * u; g.beginPath(); g.arc(cx, cy, R - 15 * u, 0, TAU); g.stroke();
+}
 function mosaicTex() {
   const W = 512, H = 1024, T = 8;   // une tesselle = 8 px
   const src = document.createElement('canvas'); src.width = W; src.height = H; const g = src.getContext('2d');
@@ -5166,19 +5248,10 @@ function mosaicTex() {
   g.fillStyle = ink; g.fillRect(64, 64, W - 128, 6); g.fillRect(64, H - 70, W - 128, 6); g.fillRect(64, 64, 6, H - 128); g.fillRect(W - 70, 64, 6, H - 128);
   // damier de petits losanges entre les deux cadres
   for (let y = 84; y < H - 84; y += 24) for (let x = 84; x < W - 84; x += 24) if ((x + y) % 48 === 12 && (x < 120 || x > W - 140 || y < 120 || y > H - 140)) { g.fillStyle = (x / 24 + y / 24) % 4 < 2 ? ochre : gold; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-5, -5, 10, 10); g.restore(); }
-  // médaillon : le poulpe, bras enroulés, et quatre poissons autour
+  // médaillon (voir HISTOIRE.md) : sous un soleil doré, une île verte en pic ; une tortue nage vers elle ;
+  //  une femme aux yeux verts tend la main vers le large ; la spirale du sceau dans la vague
   const cx = W / 2, cy = H / 2;
-  g.fillStyle = '#d6e0dc'; g.beginPath(); g.arc(cx, cy, 175, 0, TAU); g.fill();
-  g.strokeStyle = ink; g.lineWidth = 8; g.stroke(); g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, 160, 0, TAU); g.stroke();
-  for (let a = 0; a < 8; a++) {
-    const an = a / 8 * TAU + 0.2; g.strokeStyle = red; g.lineCap = 'round'; g.beginPath();
-    let px = cx + Math.cos(an) * 30, py = cy + 20 + Math.sin(an) * 22; g.moveTo(px, py);
-    let dir = an, w = 16;
-    for (let s = 0; s < 34; s++) { dir += 0.04 + s * 0.009 * (a % 2 ? 1 : -1); px += Math.cos(dir) * 4.2; py += Math.sin(dir) * 4.2; g.lineWidth = Math.max(2, w); w *= 0.95; g.lineTo(px, py); g.stroke(); g.beginPath(); g.moveTo(px, py); }
-  }
-  g.fillStyle = red; g.beginPath(); g.ellipse(cx, cy - 34, 44, 58, 0, 0, TAU); g.fill();
-  g.fillStyle = ochre; g.beginPath(); g.ellipse(cx - 10, cy - 52, 16, 22, -0.3, 0, TAU); g.fill();
-  for (const s of [-1, 1]) { g.fillStyle = '#f3ead6'; g.beginPath(); g.arc(cx + s * 18, cy + 4, 9, 0, TAU); g.fill(); g.fillStyle = ink; g.beginPath(); g.arc(cx + s * 18, cy + 5, 4.5, 0, TAU); g.fill(); }
+  mosaicMedal(g, cx, cy, 175, { ink, ochre, red, gold, sea });
   const fish = (x, y, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, 26, 10, 0, 0, TAU); g.fill(); g.beginPath(); g.moveTo(-22, 0); g.lineTo(-40, -12); g.lineTo(-40, 12); g.closePath(); g.fill(); g.fillStyle = '#f3ead6'; g.beginPath(); g.arc(14, -2, 3, 0, TAU); g.fill(); g.restore(); };
   fish(cx, cy - 300, 0.1, gold); fish(cx + 20, cy + 300, Math.PI + 0.1, gold); fish(cx - 150, cy - 230, 0.6, sea); fish(cx + 150, cy + 230, Math.PI + 0.6, sea);
   // deux dauphins dans les panneaux du haut et du bas
@@ -5360,7 +5433,7 @@ function buildCity() {
     const cw = (a, b, c, d, h0, h1, o) => { const [ax, az] = cW(a, cz + b), [bx, bz] = cW(c, cz + d); wall(ax, az, bx, bz, h0, h1, 0.7, CM.marbleW, o); };
     cw(-hx, -hz, hx, -hz, 0.6, 2.8, { door: 3.1, doorW: 2.0 }); cw(hx, -hz, hx, hz, 0.4, 4.2); cw(hx, hz, -hx, hz, 1.2, 3.4); cw(-hx, hz, -hx, -hz, 0.3, 1.6);
     const mos = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2 - 0.7, hz * 2 - 0.7).rotateX(-Math.PI / 2), lam({ map: mosaicTex() }));
-    const [mx, mz] = cW(0, cz); mos.position.set(mx, yb + 0.02, mz); mos.receiveShadow = true; scene.add(mos);
+    const [mx, mz] = cW(0, cz); mos.position.set(mx, yb + 0.02, mz); mos.receiveShadow = true; scene.add(mos); CITE.mos = { x: mx, y: yb, z: mz };
     const [sx, sz] = cW(0, cz + hz - 1.6); cPut(blockG(2.2, 1.3, 1.6, 0.03), mat4(sx, yb + 0.65, sz), CM.marbleW); cPut(blockG(2.5, 0.22, 1.9, 0.02), mat4(sx, yb + 1.4, sz), CM.marble); sph(sx, yb + 0.8, sz, 1.2);
     put(amphora(1), mat4(sx + 1.6, yb + 0.15, sz - 1.4, Math.PI / 2, 0.6, 0.2), '#fff');
   }
@@ -6641,7 +6714,7 @@ function updateSecrets(dt, t) {
     if (Math.hypot(body.x - s.x, body.y - s.y, body.z - s.z) > r) continue;
     SECRETS.found.add(s.id); try { localStorage.setItem('escale.secrets', JSON.stringify([...SECRETS.found])); } catch (e) {}
     const n = SECRETS.found.size;
-    toast(SECRET_TXT[s.id] + `  ✦ ${n}/${SECRET_N}`, 9); audio.secret();
+    toast(SECRET_TXT[s.id] + (s.id === 'anchor' && typeof STORY !== 'undefined' && STORY.on && STORY.f.has('noeud') ? ' Le nœud de Marius.' : '') + `  ✦ ${n}/${SECRET_N}`, 9); audio.secret();
     if (n === SECRET_N) setTimeout(() => toast('L’île Émeraude a livré tous ses secrets… vraiment tous ?', 6), 9500);
     break;
   }
@@ -8525,8 +8598,8 @@ function updateMantas(dt, t) {
 // ── dauphins
 // (aussi utilisé pour les grands dauphins de Méditerranée, 07f : autre banc, autre centre)
 function updateDolphins(dt, t, who, Pd = BIGF.pod, list = BIGF.dolphins, cx = TROP.x, cz = TROP.z, R1 = R0T() + 140) {
-  const bx = BOAT.x, bz = BOAT.z, fw = bFwd();
-  const boatNear = P.mode === 'boat' && Math.abs(BOAT.speed) > 1.3 && Math.hypot(bx - Pd.x, bz - Pd.z) < 220;
+  const VB = P.mode === 'moto' ? MOTO : BOAT, bx = VB.x, bz = VB.z, fw = P.mode === 'moto' ? mFwd() : bFwd();
+  const boatNear = (P.mode === 'boat' || P.mode === 'moto') && Math.abs(VB.speed) > 1.3 && Math.hypot(bx - Pd.x, bz - Pd.z) < 220;
   const diverNear = who && P.mode === 'dive' && Math.hypot(who.x - Pd.x, who.z - Pd.z) < 140;
   Pd.mode = boatNear ? 'etrave' : diverNear ? 'curieux' : (Pd.mode === 'etrave' && (Pd.t -= dt) > 0) ? 'etrave' : 'tour';
   if (boatNear) Pd.t = 8;
@@ -8535,7 +8608,7 @@ function updateDolphins(dt, t, who, Pd = BIGF.pod, list = BIGF.dolphins, cx = TR
   else if (Pd.mode === 'curieux') { const a = t * 0.25; tx = who.x + Math.cos(a) * 7; tz = who.z + Math.sin(a) * 7; }
   else { Pd.a += dt * Pd.sp / R1; tx = cx + Math.cos(Pd.a) * R1; tz = cz + Math.sin(Pd.a) * R1; }
   if (!Pd.init) { Pd.x = tx; Pd.z = tz; Pd.init = true; }
-  const dx = tx - Pd.x, dz = tz - Pd.z, dd = Math.hypot(dx, dz), spd = Pd.mode === 'etrave' ? Math.max(3, Math.abs(BOAT.speed) + dd * 0.5) : Pd.mode === 'curieux' ? 2.2 : 3.2;
+  const dx = tx - Pd.x, dz = tz - Pd.z, dd = Math.hypot(dx, dz), spd = Pd.mode === 'etrave' ? Math.max(3, Math.abs(VB.speed) + dd * 0.5) : Pd.mode === 'curieux' ? 2.2 : 3.2;
   if (dd > 0.01) { const k = Math.min(dd, spd * dt); Pd.x += dx / dd * k; Pd.z += dz / dd * k; Pd.yaw = Math.atan2(dx, dz); }
   const vis = Math.hypot(Pd.x - camTarget.x, Pd.z - camTarget.z) < 300;
   for (const D of list) {
@@ -8643,7 +8716,7 @@ function updateBigFauna(dt, t, who) {
 //  profonde. Comportements partagés avec 07e (updateDolphins, updateWhale).
 // ════════════════════════════════════════════════════════════════════
 const CET = { built: false, pod: null, dolphins: [], whale: null, pc: null, wc: null, clickT: 4, findT: 0 };
-const POD_R = 45, FIN_R = 130;
+const POD_R = 45, FIN_R = 130, DOLPH_AVOID = 700;   // rayon autour du ponton sans dauphins
 function buildCetaces() {
   CET.built = true; if (!BIGF.spray) buildSpray();
   CET.pod = { a: R(0, TAU), x: 0, z: 0, yaw: 0, sp: 3.2, mode: 'tour', t: 0 };
@@ -8656,11 +8729,12 @@ function buildCetaces() {
   CET.whale = { m, a: R(0, TAU), st: 'deep', t: R(15, 40), y: -25, pitch: 0, roll: 0, yaw: 0, breaths: 0, x: 0, z: 0, blowT: 0, tailK: 0, sp: 2.2, breachP: 0.06, song: false };
 }
 // un coin de mer assez profond tout autour (le cercle que suivent les bêtes ne doit pas toucher le fond)
-function cetSpot(rMin, rMax, depth, ring) {
+function cetSpot(rMin, rMax, depth, ring, avoid = 0) {
   for (let k = 0; k < 24; k++) {
     const a = R(0, TAU), r = R(rMin, rMax), x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
     if (terrainH(x, z) > depth) continue;
     if (typeof TROP !== 'undefined' && Math.hypot(x - TROP.x, z - TROP.z) < TROP.Aw * TROP.Rr + 700) continue;
+    if (avoid && SITE.jetty && Math.hypot(x - SITE.jetty.b.x, z - SITE.jetty.b.z) < avoid) continue;   // pas autour de la crique : on les découvre au large
     let ok = true; for (let i = 0; i < 10 && ok; i++) { const b = i / 10 * TAU; if (terrainH(x + Math.cos(b) * ring, z + Math.sin(b) * ring) > depth * 0.6) ok = false; }
     if (ok) return { x, z };
   }
@@ -8675,7 +8749,7 @@ function updateCetaces(dt, t, who) {
   // réinstallation quand on s'est éloigné (une recherche à la fois, pas à chaque image)
   if ((CET.findT -= dt) <= 0) {
     CET.findT = 1.5;
-    if (!CET.pc || Math.hypot(P.x - CET.pc.x, P.z - CET.pc.z) > 380) { const s = cetSpot(110, 240, -9, POD_R + 12); if (s || !CET.pc) { CET.pc = s; CET.pod.init = false; } }
+    if (!CET.pc || Math.hypot(P.x - CET.pc.x, P.z - CET.pc.z) > 380) { const s = cetSpot(110, 240, -9, POD_R + 12, DOLPH_AVOID); if (s || !CET.pc) { CET.pc = s; CET.pod.init = false; } }
     else if (!CET.wc || Math.hypot(P.x - CET.wc.x, P.z - CET.wc.z) > 900) { const s = cetSpot(260, 480, -28, FIN_R + 30); if (s || !CET.wc) CET.wc = s; }
   }
   if (CET.pc) {
@@ -8696,9 +8770,9 @@ function updateCetaces(dt, t, who) {
 // ════════════════════════════════════════════════════════════════════
 const HIP = 0.6;
 const _ikV = new THREE.Vector3();
-function makeDiver() {
+function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pants, hat 'cap'|'none', hair, bun, beard, glasses, skin) ; vide = le joueur
   const root = new THREE.Group(), body = new THREE.Group(); body.position.y = HIP; root.add(body);
-  const skin = lam({ color: 0xf0c3a0 }), navy = lam({ color: 0x24375e }), red = lam({ color: 0xc7372f }), dark = lam({ color: 0x1d2026 }),
+  const skin = lam({ color: o.skin ?? 0xf0c3a0 }), navy = lam({ color: o.shorts ?? 0x24375e }), shirtM = o.shirt != null ? lam({ color: o.shirt }) : null, legM = o.pants != null ? lam({ color: o.pants }) : skin, red = lam({ color: 0xc7372f }), dark = lam({ color: 0x1d2026 }),
     glass = lam({ color: 0x2a4f66, emissive: 0x1a3c55, emissiveIntensity: 0.2 }), yellow = lam({ color: 0xf0c330 }), finM = lam({ color: 0x2f6fb0 });
   // marinière : rayures en couleurs de sommets
   const striped = lam({ vertexColors: true });
@@ -8721,22 +8795,39 @@ function makeDiver() {
   const rAt = y => { for (let i = 1; i < bustP.length; i++) if (y <= bustP[i][1]) { const [r0, y0] = bustP[i - 1], [r1, y1] = bustP[i]; return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return bustP[bustP.length - 1][0]; };
   const ys = new Set(); for (let y = -0.01; y < 0.535; y += 0.0122) ys.add(+y.toFixed(4)); for (let k = 0; k <= 11; k++) ys.add(+(k * 0.44 / 9).toFixed(4)); ys.add(0.535);
   const bust = lathe([[0.001, -0.01], ...[...ys].filter(y => y >= -0.01 && y <= 0.535).sort((a, b) => a - b).map(y => [rAt(y), y]), [0.001, 0.54]], 22, 0.8);
-  add(stripes(bust, 0, 0.44, 9), striped, 0, 0, 0, torso);
-  add(lathe([[0.072, 0.47], [0.082, 0.535], [0.07, 0.548]], 14, 0.85), lam({ color: 0xf6f3ec }), 0, 0, 0, torso);   // col bateau
+  add(shirtM ? bust : stripes(bust, 0, 0.44, 9), shirtM || striped, 0, 0, 0, torso);
+  add(lathe([[0.072, 0.47], [0.082, 0.535], [0.07, 0.548]], 14, 0.85), shirtM || lam({ color: 0xf6f3ec }), 0, 0, 0, torso);   // col bateau
   add(new THREE.CylinderGeometry(0.05, 0.056, 0.1, 10).translate(0, 0.57, 0), skin, 0, 0, 0, torso);   // cou
   // short : ceinture, fesses, ouvertures de jambes évasées (sur les hanches, voir plus bas)
   add(lathe([[0.001, -0.12], [0.15, -0.12], [0.172, -0.08], [0.172, 0.0], [0.163, 0.05], [0.001, 0.05]], 18, 0.85), navy, 0, 0, 0, torso);
   add(new THREE.TorusGeometry(0.158, 0.012, 4, 22).rotateX(Math.PI / 2).scale(1, 1, 0.85), lam({ color: 0xd9c49a }), 0, 0.045, 0, torso);   // cordelette
   const head = new THREE.Group(); head.position.set(0, 0.6, 0); torso.add(head);
   add(new THREE.SphereGeometry(0.17, 16, 12), skin, 0, 0.02, 0, head);
-  add(new THREE.SphereGeometry(0.18, 16, 10, 0, TAU, 0, Math.PI * 0.55), red, 0, 0.04, 0.01, head);
-  add(new THREE.TorusGeometry(0.17, 0.035, 6, 18).rotateX(Math.PI / 2), red, 0, 0.05, 0.01, head);
+  if (!o.hat) { add(new THREE.SphereGeometry(0.18, 16, 10, 0, TAU, 0, Math.PI * 0.55), red, 0, 0.04, 0.01, head);
+  add(new THREE.TorusGeometry(0.17, 0.035, 6, 18).rotateX(Math.PI / 2), red, 0, 0.05, 0.01, head); }
   const eyes = [];
   for (const s of [-1, 1]) { eyes.push(add(new THREE.SphereGeometry(0.022, 8, 6), dark, s * 0.065, 0.0, -0.155, head)); add(new THREE.SphereGeometry(0.025, 8, 6), lam({ color: 0xe9988a }), s * 0.1, -0.05, -0.135, head).scale.set(1.3, 0.6, 0.5); }
   add(new THREE.SphereGeometry(0.028, 8, 6).scale(0.9, 1, 1.1), skin, 0, -0.025, -0.168, head);
   for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.036, 8, 6).scale(0.45, 1, 0.8), skin, s * 0.166, -0.01, 0.01, head);   // oreilles
-  add(new THREE.SphereGeometry(0.176, 24, 8, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.42, Math.PI * 0.2), lam({ color: 0x5a3b26 }), 0, 0.03, 0.03, head);   // cheveux sur la nuque
-  add(new THREE.SphereGeometry(0.035, 8, 6), red, 0, 0.2, 0.01, head);   // pompon du bonnet
+  add(new THREE.SphereGeometry(0.176, 24, 8, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.42, Math.PI * 0.2), lam({ color: o.hair ?? 0x5a3b26 }), 0, 0.03, 0.03, head);   // cheveux sur la nuque
+  if (!o.hat) add(new THREE.SphereGeometry(0.035, 8, 6), red, 0, 0.2, 0.01, head);   // pompon du bonnet
+  { const hairM = lam({ color: o.hair ?? 0x5a3b26 });
+    if (o.hat === 'cap') { const capM = lam({ color: o.capC ?? 0x1f2d4a });   // casquette de marin : calotte plate, visière
+      add(new THREE.SphereGeometry(0.178, 16, 8, 0, TAU, 0, Math.PI * 0.42), capM, 0, 0.045, 0.01, head);
+      add(new THREE.CylinderGeometry(0.19, 0.185, 0.05, 18), capM, 0, 0.15, 0.01, head);
+      add(new THREE.BoxGeometry(0.2, 0.014, 0.1).translate(0, 0, -0.05), lam({ color: 0x14151a }), 0, 0.08, -0.15, head); }
+    if (o.hat === 'veil') { const vM = lam({ color: o.veilC ?? 0x22242c, side: THREE.DoubleSide }), wM = lam({ color: 0xf4f1ea });   // voile sombre, bandeau blanc, pan dans le dos
+      add(new THREE.SphereGeometry(0.19, 16, 10, -Math.PI * 0.78, Math.PI * 1.56, 0, Math.PI * 0.62), vM, 0, 0.03, 0.02, head);
+      add(new THREE.TorusGeometry(0.168, 0.022, 5, 20, Math.PI * 1.1).rotateX(Math.PI / 2).rotateY(Math.PI * 1.05), wM, 0, 0.06, 0.0, head);
+      add(new THREE.CylinderGeometry(0.17, 0.24, 0.42, 14, 1, true, -Math.PI * 0.7, Math.PI * 1.4).translate(0, -0.2, 0).rotateY(Math.PI), vM, 0, 0.0, 0.03, head); }
+    if (o.hat === 'none') { add(new THREE.SphereGeometry(0.178, 18, 10, 0, TAU, 0, Math.PI * 0.5), hairM, 0, 0.035, 0.012, head);
+      if (o.bun) add(new THREE.SphereGeometry(0.07, 12, 10), hairM, 0, 0.13, 0.14, head); }
+    if (o.beard) { const bM = lam({ color: o.beard });   // barbe courte et moustache
+      add(new THREE.SphereGeometry(0.13, 14, 10, 0, TAU, Math.PI * 0.5, Math.PI * 0.45).scale(1, 0.9, 0.95), bM, 0, -0.005, -0.03, head);
+      add(new THREE.CapsuleGeometry(0.018, 0.06, 3, 8).rotateZ(Math.PI / 2), bM, 0, -0.055, -0.16, head); }
+    if (o.glasses) { const gM = lam({ color: 0x2a2420 });
+      for (const s2 of [-1, 1]) add(new THREE.TorusGeometry(0.035, 0.006, 5, 14), gM, s2 * 0.065, 0.0, -0.172, head);
+      add(new THREE.BoxGeometry(0.04, 0.006, 0.006), gM, 0, 0.005, -0.174, head); } }
   // équipement d'apnée
   const gear = new THREE.Group(); head.add(gear);
   add(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 16).rotateX(Math.PI / 2).scale(1.35, 0.85, 1), glass, 0, 0.01, -0.16, gear);
@@ -8778,7 +8869,7 @@ function makeDiver() {
   const arms = [];
   for (const s of [-1, 1]) {
     const sh = new THREE.Group(); sh.position.set(s * 0.2, 0.4, 0); torso.add(sh);
-    add(stripes(new THREE.CapsuleGeometry(0.058, 0.13, 3, 10, 12).translate(0, -0.095, 0), -0.2, 0.0, 3), striped, 0, 0, 0, sh);
+    { const cg = new THREE.CapsuleGeometry(0.058, 0.13, 3, 10, 12).translate(0, -0.095, 0); add(shirtM ? cg : stripes(cg, -0.2, 0.0, 3), shirtM || striped, 0, 0, 0, sh); }
     const el = new THREE.Group(); el.position.y = -0.21; sh.add(el);
     add(lathe([[0.001, 0.035], [0.03, 0.03], [0.044, 0.005], [0.046, -0.04], [0.036, -0.15], [0.031, -0.19], [0.022, -0.215], [0.001, -0.22]], 12), skin, 0, 0, 0, el);   // avant-bras
     add(new THREE.SphereGeometry(0.041, 12, 10), skin, 0, 0, 0, el);   // coude (rotule cachée sous la manche)
@@ -8790,15 +8881,15 @@ function makeDiver() {
   const legs = [];
   for (const s of [-1, 1]) {
     const hp = new THREE.Group(); hp.position.set(s * 0.085, -0.04, 0); body.add(hp);
-    add(lathe([[0.001, 0.02], [0.07, 0.0], [0.068, -0.12], [0.056, -0.24], [0.054, -0.27], [0.03, -0.31], [0.001, -0.315]], 14), skin, 0, 0, 0, hp);   // cuisse
+    add(lathe([[0.001, 0.02], [0.07, 0.0], [0.068, -0.12], [0.056, -0.24], [0.054, -0.27], [0.03, -0.31], [0.001, -0.315]], 14), legM, 0, 0, 0, hp);   // cuisse
     add(lathe([[0.078, 0.06], [0.082, -0.02], [0.084, -0.09], [0.072, -0.09]], 14).translate(s * 0.008, 0, 0), navy, 0, 0, 0, hp);   // jambe du short
     const kn = new THREE.Group(); kn.position.y = -0.27; hp.add(kn);
-    add(lathe([[0.001, 0.045], [0.03, 0.04], [0.054, 0.0], [0.058, -0.07], [0.042, -0.18], [0.034, -0.23], [0.001, -0.24]], 14), skin, 0, 0, 0, kn);   // mollet
-    add(new THREE.SphereGeometry(0.051, 14, 10), skin, 0, 0, 0, kn);   // rotule
+    add(lathe([[0.001, 0.045], [0.03, 0.04], [0.054, 0.0], [0.058, -0.07], [0.042, -0.18], [0.034, -0.23], [0.001, -0.24]], 14), legM, 0, 0, 0, kn);   // mollet
+    add(new THREE.SphereGeometry(0.051, 14, 10), legM, 0, 0, 0, kn);   // rotule
     const ft = new THREE.Group(); ft.position.y = -0.24; kn.add(ft);
     // espadrille : semelle de corde, toile bleue arrondie sur le dessus
     add(new THREE.CylinderGeometry(0.048, 0.05, 0.026, 14).scale(1, 1, 2.05), lam({ color: 0xd9c49a }), 0, -0.038, -0.038, ft);
-    add(new THREE.SphereGeometry(0.049, 12, 8, 0, TAU, 0, Math.PI / 2).scale(0.98, 0.78, 2), lam({ color: 0x2b4c8c }), 0, -0.026, -0.04, ft);
+    add(new THREE.SphereGeometry(0.049, 12, 8, 0, TAU, 0, Math.PI / 2).scale(0.98, 0.78, 2), lam({ color: o.shoes ?? 0x2b4c8c }), 0, -0.026, -0.04, ft);
     // palme longue (environ 70 cm, voilure souple)
     const fin = new THREE.Group(); ft.add(fin);
     add(new THREE.BoxGeometry(0.11, 0.08, 0.22).translate(0, -0.02, -0.02), dark, 0, 0, 0, fin);
@@ -8930,15 +9021,17 @@ function updateWind(dt, t) {
 WIND.a0 = WIND.a;
 
 // coque : sections lofées (largeur et creux selon la position), étrave fine, tableau arrière
-function hullGeo(L = 5.5, B = 2, D = 0.95, col = '#f4f1ea', stripe = '#2f5f9a', bottom = '#b23b31', SH = 0.55) {
-  const NS = 18, NP = 10, pos = [], idx = [], cols = [];
+// pointed = coque à deux pointes (le pointu provençal : pas de tableau arrière, tonture relevée aux deux bouts)
+function hullGeo(L = 5.5, B = 2, D = 0.95, col = '#f4f1ea', stripe = '#2f5f9a', bottom = '#b23b31', SH = 0.55, pointed = false, deck = true) {
+  const NS = pointed ? 24 : 18, NP = 10, pos = [], idx = [], cols = [];
   const cTop = C(col), cStr = C(stripe), cBot = C(bottom), c = new THREE.Color();
   for (let i = 0; i <= NS; i++) {
     const u = i / NS, z = (u - 0.5) * L;                    // u = 0 : arrière (+z), u = 1 : étrave (−z) → on inverse z plus bas
-    const bw = u < 0.55 ? lerp(0.8, 1, Math.sin(u / 0.55 * Math.PI / 2)) : Math.pow(Math.max(0, 1 - (u - 0.55) / 0.45), 0.7);
+    const bw = pointed ? Math.pow(Math.max(0, Math.sin(u * Math.PI)), 0.55)
+      : u < 0.55 ? lerp(0.8, 1, Math.sin(u / 0.55 * Math.PI / 2)) : Math.pow(Math.max(0, 1 - (u - 0.55) / 0.45), 0.7);
     const beam = B / 2 * bw + 0.01;
-    const sheer = SH + SH * 0.33 * Math.pow(Math.abs(u - 0.45) * 2, 2);
-    const keelD = D * (u > 0.85 ? lerp(1, 0.25, (u - 0.85) / 0.15) : 1);
+    const sheer = pointed ? SH + SH * 0.55 * Math.pow(Math.abs(u - 0.5) * 2, 2.2) : SH + SH * 0.33 * Math.pow(Math.abs(u - 0.45) * 2, 2);
+    const keelD = D * (u > 0.85 ? lerp(1, 0.25, (u - 0.85) / 0.15) : pointed && u < 0.15 ? lerp(0.35, 1, u / 0.15) : 1);
     for (let k = 0; k <= NP; k++) {
       const a = k / NP * Math.PI;                             // de bâbord (0) à tribord (π) par le dessous
       const x = -Math.cos(a) * beam, y = sheer - Math.sin(a) * (keelD + sheer) * (0.35 + 0.65 * Math.pow(Math.sin(a), 0.6));
@@ -8951,7 +9044,7 @@ function hullGeo(L = 5.5, B = 2, D = 0.95, col = '#f4f1ea', stripe = '#2f5f9a', 
   // pont : bande entre les deux livets
   const dk = pos.length / 3, cDeck = C('#c49a68');
   for (let i = 0; i <= NS; i++) for (const k of [0, NP]) { const id = i * (NP + 1) + k; pos.push(pos[id * 3], pos[id * 3 + 1] - 0.03, pos[id * 3 + 2]); cols.push(cDeck.r, cDeck.g, cDeck.b); }
-  for (let i = 0; i < NS; i++) { const a = dk + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  if (deck) for (let i = 0; i < NS; i++) { const a = dk + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   // tableau arrière
   const base = pos.length / 3; for (let k = 0; k <= NP; k++) { pos.push(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); cols.push(cTop.r, cTop.g, cTop.b); }
   pos.push(0, pos[1], pos[2]); cols.push(cTop.r, cTop.g, cTop.b);
@@ -9027,10 +9120,7 @@ function buildBoat() {
   add(new THREE.PlaneGeometry(0.3, 0.07).translate(0.15, 0, 0), 0xd23a2c, 0, 0, 0, flagG).material.side = THREE.DoubleSide;
   // mouillage : ancre posée au fond (la même ancre à jas que celle de la passe, en petit) et son câblot :
   // un bout qui descend de l'étrave en courbe jusqu'au fond, puis quelques mètres de chaîne couchés vers l'ancre
-  BOAT.chain = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 5).translate(0, 0.5, 0), lam({ color: 0x4a4640 }), RODE_N);
-  BOAT.chain.frustumCulled = false; BOAT.chain.castShadow = true; scene.add(BOAT.chain);
-  BOAT.anchorG = new THREE.Group(); { const an = makeAnchor(); an.scale.setScalar(0.4); an.rotation.x = -Math.PI / 2 + 0.12; BOAT.anchorG.add(an); }
-  BOAT.anchorG.visible = false; scene.add(BOAT.anchorG);
+  makeRode(BOAT);
   // amarré le long du ponton, près du bout, l'étrave vers le large
   const j = SITE.jetty, px = -j.dir.z, pz = j.dir.x, off = 1.25 + D.B / 2 + 0.12;
   let side = 1; const tx = j.b.x - j.dir.x * 3.5, tz = j.b.z - j.dir.z * 3.5;
@@ -9124,7 +9214,7 @@ function groundScore(x, z, f, r) {
   let s = 0;
   for (const [sx, sz] of [[0, -1.75], [0, 1.75], [0.65, -0.7], [-0.65, -0.7], [0.65, 0.8], [-0.65, 0.8]]) {
     const px = x + r.x * sx + f.x * -sz, pz = z + r.z * sx + f.z * -sz;
-    s += Math.max(0, terrainH(px, pz) + (BOAT.anchored ? 0.4 : 0.85)) + (deckAt(px, pz) > -50 ? 1 : 0) + (collides(px, pz, 0.2) ? 1 : 0);
+    s += Math.max(0, terrainH(px, pz) + (BOAT.anchored ? 0.4 : 0.85)) + (deckAt(px, pz) > -50 ? 1 : 0) + (collides(px, pz, 0.2) ? 1 : 0) + (motoHit(px, pz) ? 1 : 0);
   }
   return s;
 }
@@ -9153,16 +9243,21 @@ function updateBoatPose(dt, t) {
   updateRode();
 }
 // ── ancre au fond et câblot
-function updateRode() {
-  const ch = BOAT.chain, ag = BOAT.anchorG, on = BOAT.anchored && !BOAT.moored;
-  ch.visible = ag.visible = on; if (!on) { BOAT.anchorYaw = null; return; }
-  const ax = BOAT.anchorX, az = BOAT.anchorZ, gy = terrainH(ax, az);
+function makeRode(B, s = 0.4) {   // B : BOAT ou MOTO
+  B.chain = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 5).translate(0, 0.5, 0), lam({ color: 0x4a4640 }), RODE_N);
+  B.chain.frustumCulled = false; B.chain.castShadow = true; scene.add(B.chain);
+  B.anchorG = new THREE.Group(); { const an = makeAnchor(); an.scale.setScalar(s); an.rotation.x = -Math.PI / 2 + 0.12; B.anchorG.add(an); }
+  B.anchorG.visible = false; scene.add(B.anchorG);
+}
+function updateRode(B = BOAT, bow = boatLocal(0, DINGHY.deck, -DINGHY.L / 2)) {   // bow : point d'attache, en coordonnées monde
+  const ch = B.chain, ag = B.anchorG, on = B.anchored && !B.moored;
+  ch.visible = ag.visible = on; if (!on) { B.anchorYaw = null; return; }
+  const ax = B.anchorX, az = B.anchorZ, gy = terrainH(ax, az);
   // l'ancre se pose verge vers le bateau (cap retenu au mouillage), un peu enfoncée côté pattes
-  if (BOAT.anchorYaw == null) BOAT.anchorYaw = Math.atan2(-(BOAT.x - ax), -(BOAT.z - az));
-  const ya = BOAT.anchorYaw, fx = -Math.sin(ya), fz = -Math.cos(ya);
+  if (B.anchorYaw == null) B.anchorYaw = Math.atan2(-(B.x - ax), -(B.z - az));
+  const ya = B.anchorYaw, fx = -Math.sin(ya), fz = -Math.cos(ya);
   ag.position.set(ax, gy + 0.07, az); ag.rotation.set(0, ya, 0);
   const ring = V(ax + fx * 0.45, gy + 0.13, az + fz * 0.45);
-  const bow = boatLocal(0, DINGHY.deck, -DINGHY.L / 2);
   // forme : la chaîne repose sur le fond depuis l'organeau jusqu'au point de contact, puis le bout remonte en
   // parabole tangente au fond jusqu'à l'étrave (plus le bateau tire, plus la partie couchée raccourcit)
   const hx = bow.x - ring.x, hz = bow.z - ring.z, h = Math.hypot(hx, hz) || 1e-3, dep = Math.max(0.2, bow.y - ring.y);
@@ -9238,9 +9333,10 @@ function buildWreck() {
   for (let k = 0; k < 6; k++) { if (k === 4) continue; const z = z0 + 0.15 + k * 0.55, r = B / 2 * (1 - k * 0.04), h = 1 - (k > 2 ? (k - 2) * 0.18 : 0);
     const rib = add(new THREE.TorusGeometry(r, 0.07, 4, 12, Math.PI * h), mid, 0, SH - 0.1 - k * 0.05, z, 0, 0, Math.PI + (1 - h) * Math.PI / 2); rib.scale.y = (D + SH) / r * 0.85; }
   for (const [sx, a, len] of [[-1, 0.5, 2.2], [-1, 1.0, 1.6], [1, 0.7, 1.9]]) add(new THREE.BoxGeometry(0.06, 0.28, len), pale, sx * Math.cos(a) * B * 0.5, SH - Math.sin(a) * (D + SH) * 0.85, z0 + len / 2 - 0.1, R(-0.2, 0.1), 0, sx * a);
-  g.position.set(s.x, s.y + 0.55, s.z); g.rotation.set(0.04, R(0, TAU), 0.38, 'YXZ');
+  g.position.set(s.x, s.y + 0.55, s.z); R(0, TAU); g.rotation.set(0.04, Math.atan2(-(CITY.x - s.x), -(CITY.z - s.z)), 0.38, 'YXZ');   // la proue montre la cité (carnet d'Augustin) ; R() gardé pour la suite du tirage
   g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g);
   g.updateMatrixWorld();
+  SITE.wreck.bow = g.localToWorld(V(0.35, SH + 0.12, -L / 2 + 1.6));   // boîte étanche d'Augustin (mode histoire)
   for (let z = -3.5; z <= 3.5; z += 1.4) { const p = g.localToWorld(V(0, -0.3, z)); addSph({ x: p.x, y: p.y, z: p.z, r: 1.4 }); }
   // concrétions sur la coque : éponges, gorgones, algues (posées sur le dessus du flanc, en coordonnées locales)
   const enc = (x, y, z, k) => {
@@ -9274,6 +9370,234 @@ function buildWreck() {
     add(new THREE.TorusGeometry(0.09, 0.025, 4, 8), am, x, y, z, k % 2 ? Math.PI / 2 : 0, t * 3, 0, scene); }
 }
 
+// ──── 09b-pointu.js
+// ════════════════════════════════════════════════════════════════════
+//  Le pointu de Marius : petite barque provençale de 3,8 m à deux pointes, ouverte (creuse), moteur in-bord sous un capot en bois.
+//  • En exploration libre, il est au ponton dès le début ; en histoire, Marius le prête à l'acte II.
+//  • Commandes : ←→ barre franche, ↑↓ manette des gaz (avant / point mort / arrière), Entrée mouiller ou accoster.
+//  • Autonomie : un réservoir ; la consommation croît plus vite que les gaz (≈ 5 km à 7 nœuds, ≈ 4 km plein
+//    gaz). Réservoir vide : le moteur tousse et cale, on rentre à la rame (lent). Le plein se fait au ponton.
+// ════════════════════════════════════════════════════════════════════
+const POINTU = { L: 3.8, B: 1.5, D: 0.42, SH: 0.68, seatZ: 1.05, floor: 0.2 };
+const MOTO = { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, rot: 0, y: 0, vy: 0, pitch: 0, roll: 0, thr: 0, rudder: 0, fuel: 1, anchored: true, moored: true, speed: 0, rpm: 0, av: undefined };
+const MOTO_FUEL = 0.00125;   // réservoir par seconde, plein gaz (≈ 13 min)
+let motoG = null, motoTiller = null, motoProp = null;
+const motoAvail = () => !STORY.on || STORY.act >= 2 || P.mode === 'moto';
+// plan de la coque (mêmes formules que hullGeo(…, pointed)) : u = 0 à l'arrière (+z), u = 1 à l'étrave (−z)
+const ptBeam = u => POINTU.B / 2 * Math.pow(Math.max(0, Math.sin(u * Math.PI)), 0.55) + 0.01;
+const ptSheer = u => POINTU.SH * (1 + 0.55 * Math.pow(Math.abs(u - 0.5) * 2, 2.2));
+const ptZ = u => -(u - 0.5) * POINTU.L;
+const ptU = z => 0.5 - z / POINTU.L;
+// bande plate qui épouse le plan de la coque (plancher, pontages) ; y(u) donne la hauteur
+function ptStrip(u0, u1, y, wk, n = 12) {
+  const pos = [], idx = [];
+  for (let i = 0; i <= n; i++) { const u = lerp(u0, u1, i / n), w = ptBeam(u) * wk, yy = y(u); pos.push(-w, yy, ptZ(u), w, yy, ptZ(u)); }
+  for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function buildPointu() {
+  const D = POINTU; motoG = new THREE.Group(); scene.add(motoG);
+  const hull = new THREE.Mesh(hullGeo(D.L, D.B, D.D, '#f3eee3', '#2f86a6', '#a8402f', D.SH, true, false), lam({ vertexColors: true, side: THREE.DoubleSide }, { vary: 0.05 }));
+  hull.castShadow = hull.receiveShadow = true; motoG.add(hull);
+  const add = (geo, color, x, y, z, rx = 0, ry = 0, rz = 0, parent = motoG) => { const m = new THREE.Mesh(geo, lam({ color, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+  const wood = 0xa8784a, dark = 0x6a4a30, teak = 0xc49a68, blue = 0x2f86a6;
+  // vaigrage : la coque vue de l'intérieur, en bois, un peu en retrait du bordé (barque ouverte, sans pont)
+  const lin = new THREE.Mesh(hullGeo(D.L * 0.96, D.B * 0.92, D.D * 0.85, '#b58a5c', '#9c7148', '#8a6440', D.SH - 0.02, true, false), lam({ vertexColors: true, side: THREE.DoubleSide }, { vary: 0.08 }));
+  lin.receiveShadow = true; motoG.add(lin);
+  // plancher (au-dessus de la flottaison : la mer ne doit pas se voir dans la barque), lattes, membrures
+  add(ptStrip(0.1, 0.9, () => D.floor, 0.82), teak, 0, 0, 0);
+  for (let i = -2; i <= 2; i++) add(new THREE.BoxGeometry(0.012, 0.01, D.L * (0.66 - Math.abs(i) * 0.08)), 0x4a3424, i * 0.13, D.floor + 0.006, 0);
+  for (let k = 3; k <= 9; k++) { const u = k / 12, w = ptBeam(u) * 0.8, h = ptSheer(u) - D.floor - 0.06;
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.035, h, 0.04), dark, s * w, D.floor + h / 2, ptZ(u), 0, 0, -s * 0.3); }
+  // petits pontages aux deux pointes seulement
+  add(ptStrip(0.88, 1, u => ptSheer(u) - 0.03, 1.0), teak, 0, 0, 0);
+  add(ptStrip(0, 0.08, u => ptSheer(u) - 0.03, 1.0), teak, 0, 0, 0);
+  for (const s of [-1, 1]) {
+    const pts = []; for (let i = 0; i <= 20; i++) { const u = i / 20; pts.push(V(s * ptBeam(u), ptSheer(u) + 0.02, ptZ(u))); }
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.035, 5), wood, 0, 0, 0);
+  }
+  // un banc au milieu, celui du barreur à l'arrière
+  add(new THREE.BoxGeometry(ptBeam(ptU(-0.35)) * 1.8, 0.04, 0.26), wood, 0, D.floor + 0.24, -0.35);
+  add(new THREE.BoxGeometry(ptBeam(ptU(D.seatZ)) * 1.6, 0.04, 0.45), wood, 0, D.floor + 0.24, D.seatZ);
+  // capian : l'étrave qui dépasse, avec son capuchon peint ; étambot à l'arrière
+  add(new THREE.BoxGeometry(0.07, 0.62, 0.12), dark, 0, ptSheer(1) + 0.15, -D.L / 2 + 0.05, -0.22);
+  add(new THREE.BoxGeometry(0.09, 0.1, 0.15), blue, 0, ptSheer(1) + 0.46, -D.L / 2 - 0.02, -0.22);
+  add(new THREE.BoxGeometry(0.06, 0.32, 0.1), dark, 0, ptSheer(0) + 0.06, D.L / 2 - 0.03, 0.18);
+  // petit capot du moteur, échappement, jerrican rouge
+  add(new THREE.BoxGeometry(0.44, 0.32, 0.5), teak, 0, D.floor + 0.16, 0.45);
+  add(new THREE.BoxGeometry(0.48, 0.04, 0.54), dark, 0, D.floor + 0.34, 0.45);
+  add(new THREE.CylinderGeometry(0.028, 0.028, 0.36, 6), 0x2a2a2a, 0.16, D.floor + 0.5, 0.62);
+  add(new THREE.BoxGeometry(0.22, 0.17, 0.3), 0xc23a2c, -0.36, D.floor + 0.085, -0.9);
+  add(new THREE.BoxGeometry(0.05, 0.04, 0.11), 0x2a2a2a, -0.36, D.floor + 0.19, -0.96);
+  // safran et barre franche, hélice sous la coque
+  const rud = add(new THREE.BoxGeometry(0.045, 1.05, 0.24).translate(0, -0.525, 0.1), dark, 0, ptSheer(0) - 0.05, D.L / 2);
+  motoTiller = new THREE.Group(); motoTiller.position.set(0, ptSheer(0) - 0.02, D.L / 2 - 0.02); motoG.add(motoTiller);
+  add(new THREE.BoxGeometry(0.045, 0.045, 0.8).translate(0, 0, -0.4), wood, 0, 0, 0, -0.22, 0, 0, motoTiller);
+  motoTiller.userData.rud = rud;
+  motoProp = new THREE.Group(); motoProp.position.set(0, -0.24, D.L / 2 - 0.35); motoG.add(motoProp);
+  for (let k = 0; k < 3; k++) add(new THREE.BoxGeometry(0.025, 0.14, 0.05).translate(0, 0.07, 0), 0xb89a50, 0, 0, 0, 0, 0, k / 3 * TAU, motoProp);
+  // défenses blanches le long du bord, bout d'amarre lové sur l'avant
+  for (const z of [-0.45, 0.45]) for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.065, 0.065, 0.3, 8), 0xf2f2ee, s * (ptBeam(ptU(z)) + 0.06), D.SH - 0.2, z);
+  add(new THREE.TorusGeometry(0.1, 0.022, 4, 12), 0xd8c8a0, 0.08, ptSheer(0.93) + 0.01, ptZ(0.93), Math.PI / 2);
+  makeRode(MOTO, 0.32);   // ancre et câblot, comme le dériveur
+  MOTO.wake = new Trail(90, 9); MOTO.armL = new Trail(60, 6); MOTO.armR = new Trail(60, 6);
+  placePointu(); updatePointuPose(0, 0);
+}
+// au ponton, de l'autre côté que le dériveur, un peu plus près de la plage (assez d'eau sous la quille)
+function placePointu() {
+  const j = SITE.jetty, px = -j.dir.z, pz = j.dir.x, off = 1.25 + POINTU.B / 2 + 0.25;
+  const bSide = Math.sign((BOAT.x - j.b.x) * px + (BOAT.z - j.b.z) * pz) || 1;
+  let best = null;
+  for (const [side, back] of [[-bSide, 4], [-bSide, 9], [-bSide, 14], [bSide, 10], [bSide, 15]]) {
+    const x = j.b.x - j.dir.x * back + px * off * side, z = j.b.z - j.dir.z * back + pz * off * side;
+    let h = -1e9; for (const a of [-2.4, 0, 2.4]) h = Math.max(h, terrainH(x + j.dir.x * a, z + j.dir.z * a));
+    if (!best || h < best.h - 0.3) best = { x, z, h };
+    if (h < -0.9) break;
+  }
+  MOTO.x = MOTO.anchorX = best.x; MOTO.z = MOTO.anchorZ = best.z;
+  MOTO.yaw = MOTO.mooredYaw = Math.atan2(-j.dir.x, -j.dir.z);
+  MOTO.anchored = MOTO.moored = true; MOTO.vx = MOTO.vz = MOTO.rot = 0;
+}
+const mFwd = () => V(-Math.sin(MOTO.yaw), 0, -Math.cos(MOTO.yaw));
+const mRight = () => V(Math.cos(MOTO.yaw), 0, -Math.sin(MOTO.yaw));
+// un point est-il dans la coque du pointu ? (collisions du dériveur et du nageur)
+function motoHit(x, z, m = 0) {
+  if (!motoG || !motoG.visible) return false;
+  const f = mFwd(), dx = x - MOTO.x, dz = z - MOTO.z, al = dx * f.x + dz * f.z, lat = Math.abs(dx * -f.z + dz * f.x);
+  return Math.abs(al) < POINTU.L / 2 + m && lat < (POINTU.B / 2 + m) * Math.sqrt(Math.max(0, 1 - (al / (POINTU.L / 2 + m)) ** 2));
+}
+function motoScore(x, z, f, r) {
+  let s = 0;
+  for (const [sx, sz] of [[0, -1.8], [0, 1.8], [0.6, -0.7], [-0.6, -0.7], [0.62, 0.65], [-0.62, 0.65]]) {
+    const px = x + r.x * sx + f.x * -sz, pz = z + r.z * sx + f.z * -sz;
+    s += Math.max(0, terrainH(px, pz) + (MOTO.anchored ? 0.3 : 0.65)) + (deckAt(px, pz) > -50 ? 1 : 0) + (collides(px, pz, 0.2) ? 1 : 0) + (inBoat(px, pz) ? 1 : 0);
+  }
+  return s;
+}
+// ctl : { rudder, thr } quand on est à la barre, sinon null
+function updatePointu(dt, t, ctl) {
+  const av = motoAvail();
+  if (av !== MOTO.av) {
+    if (av && MOTO.av === false && STORY.on) { placePointu(); STORY.q.push('Marius a amarré son pointu au ponton : « Le moteur est vieux, mais il tire. Le plein, c’est au ponton. Et pas plus loin que ce que tient le réservoir. »'); }
+    MOTO.av = av; motoG.visible = av;
+  }
+  if (!av) { MOTO.wake.update(); MOTO.armL.update(); MOTO.armR.update(); return; }
+  const f = mFwd(), r = mRight();
+  let vF = MOTO.vx * f.x + MOTO.vz * f.z, vS = MOTO.vx * r.x + MOTO.vz * r.z;
+  const empty = MOTO.fuel <= 0;
+  if (ctl) {
+    MOTO.rudder += (clamp(ctl.rudder, -1, 1) * 0.6 - MOTO.rudder) * Math.min(1, dt * 5);
+    if (empty) MOTO.thr = clamp(ctl.thr, -0.5, 1);   // à la rame : on tire tant qu'on appuie
+    else if (ctl.thr) MOTO.thr = clamp(MOTO.thr + ctl.thr * dt * 0.55, -0.4, 1);
+    if (!empty && Math.abs(MOTO.thr) < 0.04 && !ctl.thr) MOTO.thr = 0;   // cran du point mort
+  } else { MOTO.rudder *= 0.95; MOTO.thr = 0; }
+  if (MOTO.anchored) MOTO.thr = 0;
+  // moteur : poussée de l'hélice ; le régime suit les gaz avec un peu d'inertie ; il tousse quand le réservoir se vide
+  const running = !empty && !MOTO.anchored && P.mode === 'moto';
+  MOTO.rpm += ((running ? 0.18 + Math.abs(MOTO.thr) * 0.82 : 0) - MOTO.rpm) * Math.min(1, dt * 2.5);
+  let thrust = 0;
+  if (!empty) {
+    const sputter = MOTO.fuel < 0.04 ? (Math.sin(t * 7.3) * Math.sin(t * 2.9) > 0.1 ? 1 : 0.15) : 1;
+    thrust = MOTO.thr * (MOTO.thr > 0 ? 1450 : 900) * sputter;
+    if (running) MOTO.fuel = Math.max(0, MOTO.fuel - dt * MOTO_FUEL * (0.04 + Math.pow(Math.abs(MOTO.thr), 1.45)));
+    if (MOTO.fuel <= 0) { MOTO.thr = 0; toast('Le moteur tousse… et cale. Réservoir vide · ↑ ramer · le plein se fait au ponton', 7); }
+    else if (MOTO.fuel < 0.15 && !MOTO.lowWarn) { MOTO.lowWarn = true; toast('Réserve : il reste peu d’essence. Le plein se fait au ponton.', 6); }
+  } else thrust = MOTO.thr * 170;   // deux avirons
+  const M = 420, hullR = 62 * vF * Math.abs(vF) + 22 * vF, keelR = 1500 * vS * Math.abs(vS) + 800 * vS;
+  vF += (thrust - hullR) / M * dt; vS += -keelR / M * dt;
+  // barre : le safran agit avec la vitesse, et avec le flux de l'hélice même à l'arrêt
+  const wash = empty ? 0 : MOTO.thr * 0.9;
+  MOTO.rot += (MOTO.rudder * (vF * 0.33 + wash * 0.5 + (empty ? 0.15 * Math.sign(MOTO.thr || 1) : 0)) - MOTO.rot) * Math.min(1, dt * 2.2);
+  if (MOTO.anchored) {
+    const dx = MOTO.anchorX - MOTO.x, dz = MOTO.anchorZ - MOTO.z, d = Math.hypot(dx, dz), slack = MOTO.moored ? 0.3 : 5;
+    if (d > slack) { const k = (d - slack) * 0.8; vF += (dx * f.x + dz * f.z) / d * k * dt; vS += (dx * r.x + dz * r.z) / d * k * dt; }
+    vF *= 1 - dt * 0.8; vS *= 1 - dt * 0.8;
+    if (MOTO.moored) MOTO.rot = angDiff(MOTO.mooredYaw, MOTO.yaw) * 2;
+    else { const W = windVec(); MOTO.rot += angDiff(Math.atan2(W.x, W.z), MOTO.yaw) * dt * 0.08; MOTO.rot *= 1 - dt * 0.6; }
+  }
+  MOTO.yaw += MOTO.rot * dt;
+  const f2 = mFwd(), r2 = mRight(), g0 = motoScore(MOTO.x, MOTO.z, f2, r2);
+  let moved = false;
+  for (const [kF, kS] of [[1, 1], [1, 0], [0, 1]]) {
+    const vx = f2.x * vF * kF + r2.x * vS * kS, vz = f2.z * vF * kF + r2.z * vS * kS, nx = MOTO.x + vx * dt, nz = MOTO.z + vz * dt;
+    const gs = motoScore(nx, nz, f2, r2);
+    if (gs <= g0 + 1e-4) { MOTO.x = nx; MOTO.z = nz; if (!kS) vS *= 0.5; if (!kF) vF *= 0.5; if (gs > 0) { vF *= 1 - dt * 3; vS *= 1 - dt * 3; } moved = true; break; }
+  }
+  if (!moved) { vF *= -0.2; vS *= -0.2; }
+  MOTO.vx = f2.x * vF + r2.x * vS; MOTO.vz = f2.z * vF + r2.z * vS; MOTO.speed = vF;
+  updatePointuPose(dt, t);
+  if (Math.abs(vF) > 0.35) {
+    const sp = Math.abs(vF), st = clamp((sp - 0.3) / 3), stern = V(MOTO.x, 0, MOTO.z).addScaledVector(f2, -1.8), bow = V(MOTO.x, 0, MOTO.z).addScaledVector(f2, 1.6);
+    MOTO.wake.add(stern.x, stern.z, r2.x, r2.z, 0.45, 0.25, 0.9 * Math.max(st, Math.abs(MOTO.thr) * 0.6));
+    MOTO.armL.add(bow.x - r2.x * 0.5, bow.z - r2.z * 0.5, r2.x, r2.z, 0.25, 0.06, 0.6 * st, -sp * 0.36);
+    MOTO.armR.add(bow.x + r2.x * 0.5, bow.z + r2.z * 0.5, r2.x, r2.z, 0.25, 0.06, 0.6 * st, sp * 0.36);
+  }
+  MOTO.wake.update(); MOTO.armL.update(); MOTO.armR.update();
+  updateRode(MOTO, motoG.localToWorld(V(0, ptSheer(1) - 0.05, -POINTU.L / 2 + 0.12)));
+}
+function updatePointuPose(dt, t) {
+  const f = mFwd(), r = mRight(), hl = POINTU.L / 2 - 0.3;
+  const hF = waterH(MOTO.x + f.x * hl, MOTO.z + f.z * hl), hB = waterH(MOTO.x - f.x * hl, MOTO.z - f.z * hl);
+  const hL = waterH(MOTO.x - r.x * 0.6, MOTO.z - r.z * 0.6), hR = waterH(MOTO.x + r.x * 0.6, MOTO.z + r.z * 0.6);
+  // à pleine vitesse l'avant se lève un peu ; le moteur fait vibrer la coque
+  const sq = clamp(MOTO.speed / 4.5) * 0.06, vib = MOTO.rpm * 0.006 * Math.sin(t * 61);
+  const yT = (hF + hB + hL + hR) / 4 - 0.1 + vib, pT = Math.atan2(hF - hB, hl * 2) * 0.8 + sq, rT = Math.atan2(hR - hL, 1.6) * 0.7 + MOTO.rot * 0.08;
+  if (dt > 0) {
+    MOTO.vy += ((yT - MOTO.y) * 22 - MOTO.vy * 5) * dt; MOTO.y += MOTO.vy * dt;
+    MOTO.pitch += (pT - MOTO.pitch) * Math.min(1, dt * 3); MOTO.roll += (rT - MOTO.roll) * Math.min(1, dt * 3);
+  } else { MOTO.y = yT; MOTO.pitch = pT; MOTO.roll = rT; }
+  motoG.position.set(MOTO.x, MOTO.y, MOTO.z);
+  motoG.rotation.set(MOTO.pitch, MOTO.yaw, -MOTO.roll, 'YXZ');
+  motoG.updateMatrixWorld();
+  motoTiller.rotation.y = -MOTO.rudder * 0.8; motoTiller.userData.rud.rotation.y = -MOTO.rudder * 0.8;
+  motoProp.rotation.z += dt * (MOTO.fuel > 0 ? MOTO.thr : 0) * 60;
+}
+// ── à bord du pointu (gestes partagés avec le dériveur dans 10-joueur : Entrée, R)
+function nearMoto(r) { return motoG && motoG.visible && Math.hypot(P.x - MOTO.x, P.z - MOTO.z) < r; }
+function nearJettyM(r) { const j = SITE.jetty; return segDist(MOTO.x, MOTO.z, j.a.x, j.a.z, j.b.x, j.b.z) < r; }
+function boardMoto() {
+  P.mode = 'moto'; motoG.add(diver.root); diver.setGear(false); moveTo = null; camDistT = Math.max(camDistT, 24);
+  if (SCUBA.on) scubaBoard();
+  if (MOTO.moored) { MOTO.anchored = MOTO.moored = false; MOTO.thr = 0; toast(`Le pointu · ↑↓ gaz · ←→ barre · Entrée : mouiller · réservoir ${Math.round(MOTO.fuel * 100)} %`, 6); }
+  else if (MOTO.anchored) toast('À bord, au mouillage · R : lever l’ancre · Entrée : se remettre à l’eau');
+}
+function leaveMoto(dock) {
+  scene.add(diver.root); diver.root.rotation.set(0, 0, 0);
+  MOTO.thr = 0; MOTO.anchored = true; MOTO.moored = dock; MOTO.vx *= 0.2; MOTO.vz *= 0.2;
+  if (dock) {
+    const j = SITE.jetty, dx = j.b.x - j.a.x, dz = j.b.z - j.a.z, L = Math.hypot(dx, dz), t = clamp(((MOTO.x - j.a.x) * dx + (MOTO.z - j.a.z) * dz) / (L * L), 0.05, 0.98);
+    P.x = j.a.x + dx * t; P.z = j.a.z + dz * t; P.gY = P.y = deckAt(P.x, P.z); P.mode = 'walk';
+    MOTO.anchorX = MOTO.x; MOTO.anchorZ = MOTO.z; MOTO.mooredYaw = MOTO.yaw;
+    const was = MOTO.fuel; MOTO.fuel = 1; MOTO.lowWarn = false;
+    toast(was < 0.97 ? 'Amarré au ponton · plein fait au bidon de Marius' : 'Amarré au ponton');
+  } else {
+    const f = mFwd(), r = mRight(); MOTO.anchorX = MOTO.x + f.x * 4; MOTO.anchorZ = MOTO.z + f.z * 4;
+    P.x = MOTO.x + r.x * 1.6; P.z = MOTO.z + r.z * 1.6; P.y = waterH(P.x, P.z) - 0.2; P.vx = r.x * 1.2; P.vz = r.z * 1.2; P.vy = 0;
+    P.mode = 'swim'; P.yaw = MOTO.yaw; splash(P.x, P.z, 1.2);
+    toast('À l’eau · Espace : canard pour plonger · Entrée près du bord : remonter à bord');
+  }
+}
+function motoAnchor() {
+  MOTO.anchored = true; MOTO.moored = false; MOTO.thr = 0; MOTO.vx *= 0.2; MOTO.vz *= 0.2;
+  const f = mFwd(); MOTO.anchorX = MOTO.x + f.x * 4; MOTO.anchorZ = MOTO.z + f.z * 4; splash(MOTO.anchorX, MOTO.anchorZ, 0.5);
+  toast('Ancre mouillée · Entrée : se mettre à l’eau · R : lever l’ancre');
+}
+function updateMotoPlayer(dt) {
+  let rud = 0, thr = 0;
+  if (K('ArrowLeft')) rud += 1; if (K('ArrowRight')) rud -= 1; if (K('ArrowUp')) thr += 1; if (K('ArrowDown')) thr -= 1;
+  if (joy.id !== null) { rud -= joy.x; thr -= joy.y; }
+  diver.root.position.set(0.3, POINTU.floor + 0.245 - HIP, POINTU.seatZ);
+  diver.root.rotation.set(0, 0.35, 0);
+  diver.animate('sit', dt, U.wfTime.value, 0);
+  const p = motoG.localToWorld(V(0, 0, 0)); P.x = MOTO.x; P.z = MOTO.z; P.y = p.y;
+  updatePointu(dt, U.wfTime.value, { rudder: rud, thr: Math.abs(thr) > 0.2 ? thr : 0 });
+}
+// autonomie restante (km) au régime actuel, ou à 7 nœuds au point mort
+function motoRange() {
+  const th = Math.abs(MOTO.thr) > 0.15 ? Math.abs(MOTO.thr) : 0.72, v = Math.sqrt(1450 * th / 62);   // vitesse d'équilibre ≈
+  return MOTO.fuel / (MOTO_FUEL * (0.04 + Math.pow(th, 1.45))) * v * 0.92 / 1000;
+}
+
 // ──── 10-joueur.js
 // ════════════════════════════════════════════════════════════════════
 //  Le joueur : à pied, à la nage en surface, en apnée, à la barre du voilier.
@@ -9303,7 +9627,7 @@ addEventListener('keydown', e => {
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) action();
   if (e.code === 'Space' && !e.repeat && P.mode === 'walk' && !DBG.free) P.jumpQ = true;   // saut à terre
-  if (e.code === 'KeyR' && !e.repeat && P.mode === 'boat') action2();
+  if (e.code === 'KeyR' && !e.repeat && (P.mode === 'boat' || P.mode === 'moto')) action2();
   if (e.code === 'KeyB' && !e.repeat && P.mode === 'boat') action3();
   if (e.code === 'KeyM' && !e.repeat) toggleBigMap();
   if (e.code === 'Escape') closeBigMap();
@@ -9328,24 +9652,33 @@ function moveInput() {
 function nearBoat(r) { return Math.hypot(P.x - BOAT.x, P.z - BOAT.z) < r; }
 function actionLabel() {
   if (P.mode === 'boat') return BOAT.anchored ? 'Se mettre à l’eau' : nearJettyEnd(7) ? 'Accoster au ponton' : 'Mouiller';
+  if (P.mode === 'moto') return MOTO.anchored ? 'Se mettre à l’eau' : nearJettyM(7) ? 'Accoster au ponton' : 'Mouiller';
   { const lh = lighthouseAction(); if (lh) return lh.label; }
+  { const st = npcAction() || storyAction(); if (st) return st.label; }
   if (bedNear()) return 'Dormir';
-  if ((P.mode === 'walk' && nearBoat(6.5) && deckAt(P.x, P.z) > -50) || ((P.mode === 'swim') && nearBoat(2.8))) return 'Monter à bord';
+  { // le dériveur ou le pointu : le plus proche des deux
+    const okB = (P.mode === 'walk' && nearBoat(6.5) && deckAt(P.x, P.z) > -50) || (P.mode === 'swim' && nearBoat(2.8));
+    const okM = (P.mode === 'walk' && nearMoto(6.5) && deckAt(P.x, P.z) > -50) || (P.mode === 'swim' && nearMoto(3.4));
+    if (okM && (!okB || Math.hypot(P.x - MOTO.x, P.z - MOTO.z) < Math.hypot(P.x - BOAT.x, P.z - BOAT.z))) return 'Prendre le pointu';
+    if (okB) return 'Monter à bord'; }
   return null;
 }
 function nearJettyEnd(r) { const j = SITE.jetty; return segDist(BOAT.x, BOAT.z, j.a.x, j.a.z, j.b.x, j.b.z) < r; }
 function action() {
   const a = actionLabel(); if (!a) return;
   { const lh = lighthouseAction(); if (lh && lh.label === a) { lh.run(); return; } }
+  { const st = npcAction() || storyAction(); if (st && st.label === a) { st.run(); return; } }
   if (a === 'Dormir') { openSleep(); return; }
-  if (a === 'Monter à bord') boardBoat();
+  if (P.mode === 'moto') { if (a === 'Accoster au ponton') leaveMoto(true); else if (a === 'Mouiller') motoAnchor(); else if (a === 'Se mettre à l’eau') leaveMoto(false); return; }
+  if (a === 'Prendre le pointu') boardMoto();
+  else if (a === 'Monter à bord') boardBoat();
   else if (a === 'Accoster au ponton') leaveBoat(true);
   else if (a === 'Mouiller') dropAnchor();
   else if (a === 'Se mettre à l’eau') leaveBoat(false);
 }
 // second geste, à bord au mouillage : lever l'ancre et repartir (touche R ou bouton)
-function action2Label() { return P.mode === 'boat' && BOAT.anchored ? 'Lever l’ancre' : null; }
-function action2() { if (action2Label()) raiseAnchor(); }
+function action2Label() { return (P.mode === 'boat' && BOAT.anchored) || (P.mode === 'moto' && MOTO.anchored) ? 'Lever l’ancre' : null; }
+function action2() { if (!action2Label()) return; if (P.mode === 'moto') { MOTO.anchored = MOTO.moored = false; toast(`Ancre levée · ↑↓ gaz · ←→ barre · réservoir ${Math.round(MOTO.fuel * 100)} %`); } else raiseAnchor(); }
 function dropAnchor() {
   BOAT.anchored = true; BOAT.moored = false; BOAT.vx *= 0.2; BOAT.vz *= 0.2;
   const f = bFwd(); BOAT.anchorX = BOAT.x + f.x * 4; BOAT.anchorZ = BOAT.z + f.z * 4;
@@ -9514,7 +9847,7 @@ function updateSwim(dt) {
   let mx = 0, mz = 0, want = 0;
   if (inp) { moveTo = null; mx = inp.x; mz = inp.z; want = inp.l; }
   else if (moveTo) { const dx = moveTo.x - P.x, dz = moveTo.z - P.z, d = Math.hypot(dx, dz); if (d < 0.6) moveTo = null; else { mx = dx / d; mz = dz / d; want = Math.min(1, d / 1.5); } }
-  const sp = (fast ? 1.5 : 0.95) * want;
+  const sp = (fast || (moveTo && moveTo.run) ? 1.5 : 0.95) * want;
   P.vx += (mx * sp - P.vx) * Math.min(1, dt * 1.6); P.vz += (mz * sp - P.vz) * Math.min(1, dt * 1.6);
   const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt;
   const g = groundAt(nx, nz, P.y);   // P.y : à la surface du lac de la grotte, le sol est celui de la salle
@@ -9523,7 +9856,7 @@ function updateSwim(dt) {
   else if (g - lv > WADE + 0.15 && !collides(nx, nz, 0.3) && g < waterH(nx, nz) + 0.3) {   // on reprend pied
     P.x = nx; P.z = nz; P.gY = g; P.y = g; P.mode = 'walk'; diver.setGear(false); return;
   }
-  else if (g - lv < WADE + 0.15 && !collides(nx, nz, 0.3) && !inBoat(nx, nz) && caveSDF(nx, P.y + 0.25, nz) > 0.4) { P.x = nx; P.z = nz; } else { P.vx *= -0.3; P.vz *= -0.3; }
+  else if (g - lv < WADE + 0.15 && !collides(nx, nz, 0.3) && !inBoat(nx, nz) && !motoHit(nx, nz, 0.2) && caveSDF(nx, P.y + 0.25, nz) > 0.4) { P.x = nx; P.z = nz; } else { P.vx *= -0.3; P.vz *= -0.3; }
   const hsp = Math.hypot(P.vx, P.vz);
   if (hsp > 0.05) P.yaw += angDiff(Math.atan2(-P.vx, -P.vz), P.yaw) * Math.min(1, dt * 4);
   // on flotte : le corps suit la surface (avec un peu de retard), saut depuis le ponton
@@ -9583,7 +9916,7 @@ function updateDive(dt) {
     if (d < r) { const [gx, gy, gz] = caveGrad(nx, ny, nz); nx += gx * (r - d); ny += gy * (r - d); nz += gz * (r - d); const vn = P.vx * gx + P.vy * gy + P.vz * gz; if (vn < 0) { P.vx -= gx * vn; P.vy -= gy * vn; P.vz -= gz * vn; } }
   }
   cityCheck(); neptCheck();
-  if (inBoat(nx, nz) && ny > -0.9) { ny = -0.9; if (P.vy > 0) P.vy = 0; }
+  if ((inBoat(nx, nz) || motoHit(nx, nz, 0.2)) && ny > -0.9) { ny = -0.9; if (P.vy > 0) P.vy = 0; }
   P.x = nx; P.y = ny; P.z = nz;
   // orientation : le corps suit la direction de nage
   const hs = Math.hypot(P.vx, P.vz);
@@ -9642,7 +9975,9 @@ function updateBlack(dt) {
     const nn = normalAt(b.x, b.z, 3); P.yaw = Math.atan2(-nn.x, -nn.z);
     camYawT = camYaw = P.yaw; P.wake = WAKE_T;
     diver.root.position.set(P.x, P.y, P.z); placeCamera(0, true);
-    setTimeout(() => toast('On a été ramené sur la côte. Est-ce le courant, ou quelque chose d’autre… ?', 7), 2300);
+    setTimeout(() => toast(STORY.on && STORY.act >= 4 ? 'On a été ramené sur la côte. Cette fois, on sait par qui.' : 'On a été ramené sur la côte. Est-ce le courant, ou quelque chose d’autre… ?', 7), 2300);
+    setTimeout(dameWake, 300);   // les pas nus (13i), une fois les traces de la téléportation effacées
+    setTimeout(() => storyEvent('syncope'), 9500);
   }
 }
 // repère discret là où l'on a cliqué : un petit anneau clair qui épouse le relief (chaque sommet est posé sur
@@ -9686,13 +10021,16 @@ function updatePlayer(dt) {
     const p = boatLocal(0, 0, 0); P.x = BOAT.x; P.z = BOAT.z; P.y = p.y;
     updateBoat(dt, U.wfTime.value, { rudder: rud, sheet: Math.abs(sheet) > 0.2 ? sheet : 0 });
   }
+  else if (P.mode === 'moto') updateMotoPlayer(dt);
   if (P.mode !== 'boat') updateBoat(dt, U.wfTime.value, null);
+  if (P.mode !== 'moto') updatePointu(dt, U.wfTime.value, null);
   if (P.trail) P.trail.update();
   updateRings(); updateBubbles(dt);
 }
 // téléportation (carte) : à terre si possible, sinon à la nage
 function teleport(x, z) {
   if (P.mode === 'boat') leaveBoat(false);
+  if (P.mode === 'moto') { if (!MOTO.anchored) motoAnchor(); leaveMoto(false); }
   if (SCUBA.on) scubaOff();   // (téléportation : le matériel reste à bord)
   for (let r = 0; r < 30; r += 0.8) for (let a = 0; a < TAU; a += 0.5) {
     const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, g = groundAt(px, pz, terrainH(px, pz) + 2.5);   // au niveau du sol (pas en haut du phare)
@@ -9876,9 +10214,10 @@ const gameH = () => WX.day * 24 + TIME.h;
 // ── à bord, au mouillage : s'équiper ou retirer le matériel (touche B)
 function action3Label() {
   if (P.mode !== 'boat' || !BOAT.anchored || BOAT.moored) return null;
-  return SCUBA.on ? 'Retirer l’équipement' : 'S’équiper (bouteille)';
+  return SCUBA.on ? 'Retirer l’équipement' : storyScubaOk() ? 'S’équiper (bouteille)' : null;
 }
 function action3() {
+  if (P.mode === 'boat' && BOAT.anchored && !BOAT.moored && !SCUBA.on && !storyScubaOk()) { toast('Pas de bouteille à bord. Augustin avait un vieux scaphandre… mais où ?', 5); return; }
   const a = action3Label(); if (!a) return;
   if (SCUBA.on) { scubaOff(); toast('Équipement rangé · Entrée : se mettre à l’eau en apnée'); return; }
   if (SCUBA.lock > gameH()) { toast('Après l’accident de décompression : pas de plongée bouteille avant demain.', 5); return; }
@@ -10084,7 +10423,7 @@ function placeCamera(dt, snap = false) {
   const k = snap ? 1 : 1 - Math.pow(0.0015, dt);
   // option : la caméra se replace peu à peu derrière le perso (ou le voilier) quand il avance, toujours en vue 3e personne
   if (DBG.follow && !DBG.free && !snap) {
-    const boat = P.mode === 'boat', ref = boat ? BOAT.yaw : P.yaw, sp = boat ? BOAT.speed : P.mode === 'walk' ? speedNow : Math.hypot(P.vx || 0, P.vz || 0);
+    const boat = P.mode === 'boat', moto = P.mode === 'moto', ref = boat ? BOAT.yaw : moto ? MOTO.yaw : P.yaw, sp = boat ? BOAT.speed : moto ? MOTO.speed : P.mode === 'walk' ? speedNow : Math.hypot(P.vx || 0, P.vz || 0);
     camYawT += angDiff(ref, camYawT) * Math.min(1, dt * 1.6 * Math.min(1, sp / 1.2));
   }
   camYaw += angDiff(camYawT, camYaw) * k; camPitch += (camPitchT - camPitch) * k; camDist += (camDistT - camDist) * k;
@@ -10092,6 +10431,7 @@ function placeCamera(dt, snap = false) {
   camUnder += ((diving ? 1 : 0) - camUnder) * (snap ? 1 : Math.min(1, dt * 2.2));
   if (free) _ct.copy(FREECAM);
   else if (P.mode === 'boat') _ct.set(BOAT.x, BOAT.y + 1.6, BOAT.z);
+  else if (P.mode === 'moto') _ct.set(MOTO.x, MOTO.y + 1.4, MOTO.z);
   else _ct.set(P.x, P.y + (diving ? 0 : 0.8), P.z);
   if (snap) camTarget.copy(_ct); else camTarget.lerp(_ct, 1 - Math.pow(free ? 1e-6 : diving ? 0.02 : 0.004, dt));
   if (!ASSETS && !snap && titleCam(dt)) {}   // écran titre / descente : la caméra est menée à la main
@@ -10168,7 +10508,7 @@ function endPtr(e) {
       const hit = ray.intersectObjects([...TERRAIN], false)[0];
       let p = hit ? hit.point : null;
       if (ray.ray.direction.y < 0) { const t = -ray.ray.origin.y / ray.ray.direction.y; const w = ray.ray.at(t, V()); if (!p || p.y < 0) p = w; }
-      if (p) { moveTo = { x: p.x, z: p.z, run: Math.hypot(p.x - P.x, p.z - P.z) > 14, path: P.mode === 'walk' ? walkPath(p.x, p.z) : null }; stuckT = 0; }
+      if (p) { moveTo = { x: p.x, z: p.z, run: true, path: P.mode === 'walk' ? walkPath(p.x, p.z) : null }; stuckT = 0; }   // un clic : le perso court (ou nage vite)
     }
     drag = null; canvas.style.cursor = '';
   }
@@ -10215,7 +10555,7 @@ function updateLight(dt) {
   skyU.sunD.value.copy(sd);
   const moon = skyU.moonD.value.copy(sd).multiplyScalar(-1).setY(Math.max(0.35, -sd.y)).normalize();
   const kSun = smooth(-5, -0.5, elev), kMoon = smooth(-5, -11, elev);
-  skyU.moonK.value = kMoon;
+  skyU.moonK.value = kMoon; act2Light();   // nuit sans lune (mode histoire, 13g)
   if (elev > -5) sunDir.copy(sd).setY(Math.max(sd.y, 0.05)).normalize(); else sunDir.copy(moon);
   const kL = elev > -5 ? kSun : kMoon;
   sun.color.copy(LC.sun); sun.intensity = si * kL; hemi.color.copy(LC.hs); hemi.groundColor.copy(LC.hg); hemi.intensity = hi;
@@ -10797,6 +11137,14 @@ function drawMap(cv, big) {
     g.strokeStyle = '#c7372f'; g.lineWidth = u * 0.28; g.beginPath(); g.moveTo(0, -u * 0.55); g.lineTo(Math.sin(BOAT.boom || 0) * u * 1.6, -u * 0.55 + Math.cos(BOAT.boom || 0) * u * 1.6); g.stroke();   // bôme
     g.fillStyle = '#16324a'; g.beginPath(); g.arc(0, -u * 0.55, u * 0.28, 0, TAU); g.fill();   // mât
     g.restore(); }
+  if (motoG && motoG.visible) { // pointu : coque à deux pointes, bleue et blanche
+    const [mx, mz] = w2m(MOTO.x, MOTO.z), u = S * 0.012; g.save(); g.translate(mx, mz); g.rotate(-MOTO.yaw); g.lineJoin = g.lineCap = 'round';
+    if (Math.abs(MOTO.speed) > 0.3) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = u * 0.4; g.beginPath(); g.moveTo(0, u * 2.2); g.lineTo(0, u * 4.2); g.stroke(); }
+    g.beginPath(); g.moveTo(0, -u * 2.2); g.bezierCurveTo(u * 1.0, -u * 1, u * 1.0, u * 1, 0, u * 2.2); g.bezierCurveTo(-u * 1.0, u * 1, -u * 1.0, -u * 1, 0, -u * 2.2); g.closePath();
+    g.fillStyle = '#fbf8f0'; g.fill(); g.strokeStyle = '#2f86a6'; g.lineWidth = u * 0.35; g.stroke();
+    g.fillStyle = '#c49a68'; g.fillRect(-u * 0.3, u * 0.3, u * 0.6, u * 0.6);   // capot du moteur
+    g.restore(); }
+  if (big) storyMapMarks(g, S, w2m, 0.5 * S / vh, M.chart);
   const [px, pz] = w2m(P.x, P.z);
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = S * 0.006; g.beginPath(); g.moveTo(px, pz); g.lineTo(px - Math.sin(camYaw) * S * 0.07, pz - Math.cos(camYaw) * S * 0.07); g.stroke();
   g.fillStyle = '#e8463a'; g.beginPath(); g.arc(px, pz, S * (big ? 0.012 : 0.03), 0, TAU); g.fill();
@@ -10861,6 +11209,8 @@ function setupUI() {
   check('sFollow', () => !!DBG.follow, v => { DBG.follow = v; });
   check('sZoom', () => DBG.zoom, v => { DBG.zoom = v; CAMLIM.min = v ? 1.5 : 10; CAMLIM.max = v ? 600 : 90; camDistT = clamp(camDistT, CAMLIM.min, CAMLIM.max); });
   bind('sFov', () => camera.fov, v => { camera.fov = v; camera.updateProjectionMatrix(); }, v => `${v}°`);
+  check('sTpMap', () => TPMAP.on, v => { TPMAP.on = v; lsSet('escale.tpmap', v); document.body.classList.toggle('tpmap', v); renderLog(); });
+  document.body.classList.toggle('tpmap', TPMAP.on);
   check('sStats', () => DBG.stats, v => { DBG.stats = v; renderer.info.autoReset = !v; $('stats').classList.toggle('on', v); });
   bind('sPixel', () => S.pixel, v => S.pixel = v, v => v + ' px');
   bind('sTilt', () => S.tilt, v => S.tilt = v, v => Math.round(v * 100) + ' %');
@@ -10878,16 +11228,19 @@ function setupUI() {
   const go = v => { const u = new URL(location.href); u.searchParams.set('graine', v); location.href = u.toString(); };
   $('sSeed').addEventListener('change', e => { const v = parseInt(e.target.value, 10); if (Number.isFinite(v)) go(v); });
   $('bNew').addEventListener('click', () => go(Math.floor(Math.random() * 99999)));
-  setupAdmin(); setupLog(); setupSettings();
+  setupAdmin(); setupLog(); setupStory(); setupNpcs(); setupSettings();
   $('introGo').addEventListener('click', closeIntro); $('introX').addEventListener('click', closeIntro);
   for (const [id, h] of [['slMorning', 7], ['slNoon', 12], ['slEvening', 19]]) $(id).addEventListener('click', () => sleepTo(h));
   $('slCancel').addEventListener('click', closeSleep); $('sleep').addEventListener('click', e => { if (e.target.id === 'sleep') closeSleep(); });
   $('intro').addEventListener('click', e => { if (e.target.id === 'intro') closeIntro(); });
-  $('tGo').addEventListener('click', startFromTitle);
+  $('tGo').addEventListener('click', () => startFromTitle('libre'));
   $('tHelp').addEventListener('click', () => openIntro());
+  $('tStory').addEventListener('click', () => startFromTitle('histoire'));
+  if (STORY.began) $('tStory').textContent = 'Continuer l’histoire';
+  if (ADMIN && STORY.mode === 'libre') { $('tGo').classList.add('pri'); $('tStory').classList.remove('pri'); }
   $('minimap').addEventListener('click', toggleBigMap);
   $('bigcv').addEventListener('dblclick', e => {
-    const M = MAPS.big; if (!M) return;
+    const M = MAPS.big; if (!M || !TPMAP.on) return;
     const r = e.target.getBoundingClientRect(), x = M.cx + ((e.clientX - r.left) / r.width - 0.5) * 2 * M.half, z = M.cz + ((e.clientY - r.top) / r.height - 0.5) * 2 * M.half;
     teleport(x, z); closeBigMap(); placeCamera(0, true);
   });
@@ -11025,13 +11378,14 @@ function openSettings() {
 function closeSettings() { $('setp').classList.remove('on'); $('gear').classList.remove('on'); $('gear').setAttribute('aria-expanded', 'false'); }
 const setOn = () => $('setp').classList.contains('on');
 // ── écran titre : « Débarquer » lance la descente de la caméra ; l'aide s'ouvre à la première visite
-function startFromTitle() {
+function startFromTitle(mode) {
   if (!TITLE.on) return;
+  storyStart(mode === 'libre' || mode === 'histoire' ? mode : STORY.mode);
   closeIntro(true); leaveTitle(); audio.start();
   $('titre').classList.add('out');
   setTimeout(() => { document.body.classList.remove('titre'); $('titre').style.display = 'none'; }, 1300);
   let first = false; try { first = !localStorage.getItem('escale.intro'); } catch (e) { first = true; }
-  setTimeout(() => { if (first) openIntro(); else toast('Bienvenue dans la crique. Le voilier attend au bout du ponton.', 6); }, 3500);
+  setTimeout(() => { if (first) openIntro(); else if (!STORY.on) toast('Bienvenue dans la crique. Le voilier attend au bout du ponton.', 6); }, 3500);
 }
 // ── écran d'intro (première visite, puis H ou la roue crantée)
 function openIntro() { $('intro').classList.add('on'); }
@@ -11045,7 +11399,7 @@ function updateHUD(dt) {
   { const nt = LIGHT.night > 0.5; if (nt !== document.body.classList.contains('night')) document.body.classList.toggle('night', nt); }
   if (m !== 'swim' && m !== 'dive' && m !== 'black' && (wxT -= dt) <= 0) { wxT = 0.5; updateWx(); }
   // rose : en haut = devant la caméra (ou l'étrave à la barre) ; le nord tourne avec la vue, la flèche du vent aussi
-  { const up = m === 'boat' ? Math.atan2(-Math.sin(BOAT.yaw), Math.cos(BOAT.yaw)) * 180 / Math.PI : Math.atan2(-Math.sin(camYaw), Math.cos(camYaw)) * 180 / Math.PI;
+  { const up = m === 'boat' || m === 'moto' ? Math.atan2(-Math.sin(m === 'moto' ? MOTO.yaw : BOAT.yaw), Math.cos(m === 'moto' ? MOTO.yaw : BOAT.yaw)) * 180 / Math.PI : Math.atan2(-Math.sin(camYaw), Math.cos(camYaw)) * 180 / Math.PI;
     $('roseN').style.transform = `rotate(${-up}deg)`; $('wxArrow').style.transform = `rotate(${windFrom() + 180 - up}deg)`; }
   const a = actionLabel(); const act = $('act');
   { const a2 = action2Label(), a3 = action3Label(), key = a + '|' + a2 + '|' + a3;   // au mouillage : lever l'ancre, s'équiper
@@ -11075,6 +11429,15 @@ function updateHUD(dt) {
     $('bSheet').style.width = `${clamp(BOAT.sheet / 1.35) * 100}%`; $('bAuto').textContent = WIND.auto ? 'auto' : 'main';
     $('bLuff').style.opacity = BOAT.luff > 0.4 ? 1 : 0;
   }
+  // pointu : vitesse, manette des gaz, réservoir et autonomie
+  if (m === 'moto') {
+    $('mSpeed').textContent = (Math.abs(MOTO.speed) * 1.944).toFixed(1).replace('.', ',');
+    const empty = MOTO.fuel <= 0;
+    $('mState').textContent = MOTO.anchored ? 'au mouillage' : empty ? 'à la rame' : MOTO.thr < -0.03 ? 'marche arrière' : MOTO.thr < 0.03 ? 'point mort' : MOTO.thr > 0.9 ? 'plein gaz' : 'en avant';
+    $('mThr').style.width = `${empty ? 0 : Math.abs(MOTO.thr) * 100}%`; $('mThr').style.opacity = MOTO.thr < 0 ? 0.5 : 1;
+    $('mFuel').style.width = `${MOTO.fuel * 100}%`; $('mFuel').style.background = MOTO.fuel < 0.15 ? '#c0453a' : MOTO.fuel < 0.35 ? '#d9a03a' : '#3aa06a';
+    $('mRange').textContent = empty ? 'réservoir vide · le plein se fait au ponton' : `réservoir ${Math.round(MOTO.fuel * 100)} % · encore ≈ ${motoRange().toFixed(1).replace('.', ',')} km`;
+  }
 }
 
 // ──── 13b-admin.js
@@ -11094,6 +11457,7 @@ function setWindFrom(deg) { const b = deg * Math.PI / 180; WIND.a0 = Math.atan2(
 const neutralDepth = () => 10 * ((DIVE.VL + DIVE.VN) / DIVE.W - 1);
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const TPMAP = { on: ADMIN && lsGet('escale.tpmap', false) };   // double-clic sur la grande carte / « Y retourner » du carnet : option du panneau admin, coupée par défaut
 
 function setFreeCam(on) {
   DBG.free = on; $('sFree').checked = on;
@@ -11292,37 +11656,58 @@ function profileSVG(e) {
 const fmtDate = ms => new Date(ms).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fmtM = v => v.toFixed(1).replace('.', ',');
 // deux carnets dans la même liste : apnée et bouteille (onglets)
-let logTab = 'apnee';
+let logTab = 'apnee', logOpened = false;
 const NOTE_TXT = { accident: ['accident de décompression', 'bad'], deco: ['palier obligatoire fait', 'ok'], fast: ['remontée trop rapide', 'bad'], nostop: ['palier de sécurité écourté', 'warn'], stop: ['palier de sécurité ✓', 'ok'], empty: ['bloc vide', 'bad'] };
+// petit histogramme : profondeur max des dernières plongées (la plus profonde en foncé, syncopes en rouge)
+function sparkSVG(L) {
+  const R = L.slice(-40), W = 600, H = 46, n = R.length, mx = Math.max(5, ...R.map(e => e.max)), bw = W / Math.max(n, 12), best = Math.max(...R.map(e => e.max));
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">` + R.map((e, i) => { const h = Math.max(2, e.max / mx * (H - 8));
+    return `<rect x="${(i * bw + 1).toFixed(1)}" y="4" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" class="${e.black ? 'black' : e.max === best ? 'best' : ''}"><title>N° ${e.n} · −${fmtM(e.max)} m</title></rect>`; }).join('') + '</svg>';
+}
+function tabCounts() {
+  const nA = LOG.filter(e => e.kind !== 'scuba').length, nS = LOG.length - nA;
+  $('tcA').textContent = nA || ''; $('tcS').textContent = nS || '';
+  $('tcD').textContent = typeof DISC_SP !== 'undefined' ? DISC_SP.filter(s => DISC.sp.has(s.id)).length || '' : '';
+  $('tcH').textContent = STORY.on ? ['', 'I', 'II', 'III', 'Ép.'][STORY.act] : '';
+}
 function renderLog() {
+  if (logTab === 'histoire' && !STORY.on) logTab = 'apnee';
   const box = $('logList'), sc = logTab === 'scuba', L = LOG.filter(e => (e.kind === 'scuba') === sc);
   for (const b of document.querySelectorAll('#logTabs button')) b.classList.toggle('on', b.dataset.t === logTab);
-  $('logClear').textContent = logTab === 'decouv' ? 'Oublier les découvertes' : 'Effacer le carnet';
+  $('logClear').textContent = logTab === 'decouv' ? 'Oublier les découvertes' : logTab === 'histoire' ? 'Recommencer l’histoire' : 'Effacer le carnet';
+  tabCounts();
+  if (logTab === 'histoire') return renderStory(box);   // 13e
   if (logTab === 'decouv') return renderDiscoveries(box);   // 13d
-  if (!L.length) { box.innerHTML = sc ? '<p class="empty">Pas encore de plongée bouteille. Au mouillage, B pour s’équiper, puis Entrée pour la bascule arrière.</p>' : '<p class="empty">Pas encore de plongée. Nage, puis Espace pour faire un canard.</p>'; $('logSum').textContent = ''; return; }
-  const best = L.reduce((a, e) => Math.max(a, e.max), 0), longest = L.reduce((a, e) => Math.max(a, e.t), 0);
-  $('logSum').textContent = sc ? `${L.length} plongée${L.length > 1 ? 's' : ''} · record −${fmtM(best)} m · ${Math.round(L.reduce((a, e) => a + e.t, 0) / 60)} min sous l’eau`
-    : `${L.length} plongée${L.length > 1 ? 's' : ''} · record −${fmtM(best)} m · plus longue ${fmtT(longest)}`;
-  box.innerHTML = L.slice().reverse().map(e => `<article class="dv${sc ? ' sc' : ''}">
-      <header><b>N° ${e.n}</b><span>${fmtDate(e.at)}</span>${e.black ? '<em>syncope</em>' : ''}</header>
-      <div class="nums"><span><i>Max</i>−${fmtM(e.max)} m</span><span><i>Durée</i>${fmtT(e.t)}</span>${sc ? `<span><i>Bloc</i>${e.b0} → ${e.b1} bar</span><span><i>Air</i>${e.air} L</span>` : ''}<span><i>Lieu</i>${e.where}</span></div>
+  if (!L.length) { box.innerHTML = sc ? '<p class="empty">Pas encore de plongée bouteille.<br>Au mouillage, <kbd>B</kbd> pour s’équiper, puis <kbd>Entrée</kbd> pour la bascule arrière.</p>' : '<p class="empty">Pas encore de plongée.<br>Nage, puis <kbd>Espace</kbd> pour faire un canard.</p>'; $('logSum').textContent = ''; return; }
+  const best = L.reduce((a, e) => Math.max(a, e.max), 0), longest = L.reduce((a, e) => Math.max(a, e.t), 0), total = L.reduce((a, e) => a + e.t, 0);
+  $('logSum').textContent = `${L.length} plongée${L.length > 1 ? 's' : ''} ${sc ? 'en bouteille' : 'en apnée'} · la dernière : ${L[L.length - 1].where}`;
+  const deep = sc ? 18 : 10;
+  let h = `<div class="lstats"><div><i>Plongées</i><b>${L.length}</b></div><div><i>Record</i><b>−${fmtM(best)}<small>m</small></b></div>`
+    + `<div><i>Plus longue</i><b>${fmtT(longest)}</b></div><div><i>Sous l’eau</i><b>${total >= 3600 ? (total / 3600).toFixed(1).replace('.', ',') + '<small>h</small>' : Math.round(total / 60) + '<small>min</small>'}</b></div></div>`;
+  if (L.length > 1) h += `<div class="sect">Profondeur des dernières plongées<span>${Math.min(40, L.length)}</span></div>${sparkSVG(L)}`;
+  h += '<div class="sect">Journal</div>';
+  h += L.slice().reverse().map(e => `<article class="dv${sc ? ' sc' : ''}${e.max >= deep ? ' deep' : ''}">
+      <div class="dmax"><b>−${fmtM(e.max)}</b><small>mètres</small></div>
+      <header><b>${e.where}</b>${e.black ? '<em>syncope</em>' : ''}<span>N° ${e.n} · ${fmtDate(e.at)}</span></header>
+      <div class="nums"><span>Durée <b>${fmtT(e.t)}</b></span>${sc ? `<span>Bloc <b>${e.b0} → ${e.b1} bar</b></span><span>Air <b>${e.air} L</b></span>` : ''}</div>
       ${sc && e.notes && e.notes.length ? `<div class="notes">${e.notes.map(k => NOTE_TXT[k] ? `<span class="${NOTE_TXT[k][1]}">${NOTE_TXT[k][0]}</span>` : '').join('')}</div>` : ''}
       ${profileSVG(e)}
-      <footer>x ${e.x} · z ${e.z}${e.seed !== SEED ? ` · graine ${e.seed}` : ''}${e.seed === SEED ? ` <button data-go="${e.x},${e.z}">Y retourner</button>` : ''}</footer>
+      <footer>x ${e.x} · z ${e.z}${e.seed !== SEED ? ` · graine ${e.seed}` : ''}${e.seed === SEED && TPMAP.on ? ` <button data-go="${e.x},${e.z}">Y retourner</button>` : ''}</footer>
     </article>`).join('');
+  box.innerHTML = h;
 }
-function toggleLog() { if ($('log').classList.contains('on')) closeLog(); else { logTab = SCUBA.on || (P.last && P.last.scuba) ? 'scuba' : logTab; renderLog(); $('log').classList.add('on'); } }
+function toggleLog() { if ($('log').classList.contains('on')) closeLog(); else { logTab = SCUBA.on || (P.last && P.last.scuba) ? 'scuba' : !logOpened && STORY.on ? 'histoire' : logTab; logOpened = true; renderLog(); $('logList').scrollTop = 0; $('log').classList.add('on'); } }
 function closeLog() { $('log').classList.remove('on'); }
 function setupLog() {
   $('bLog').addEventListener('click', toggleLog);
   $('logClose').addEventListener('click', closeLog);
-  $('logTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { logTab = b.dataset.t; renderLog(); } });
+  $('logTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { logTab = b.dataset.t; renderLog(); $('logList').scrollTop = 0; } });
   $('log').addEventListener('click', e => {
     if (e.target.id === 'log') closeLog();
     const go = e.target.dataset && e.target.dataset.go;
-    if (go) { const [x, z] = go.split(',').map(Number); closeLog(); teleport(x, z); placeCamera(0, true); }
+    if (go && TPMAP.on) { const [x, z] = go.split(',').map(Number); closeLog(); teleport(x, z); placeCamera(0, true); }
   });
-  $('logClear').addEventListener('click', () => { if (logTab === 'decouv') return clearDiscoveries(); if (!LOG.length || !confirm('Effacer tout le carnet de plongée ?')) return; LOG.length = 0; saveLog(); renderLog(); });
+  $('logClear').addEventListener('click', () => { if (logTab === 'decouv') return clearDiscoveries(); if (logTab === 'histoire') return storyReset(); if (!LOG.length || !confirm('Effacer tout le carnet de plongée ?')) return; LOG.length = 0; saveLog(); renderLog(); });
 }
 
 // ──── 13d-decouvertes.js
@@ -11434,11 +11819,11 @@ function renderDiscoveries(box) {
   let h = '';
   for (const [g, title] of DISC_GROUPS) {
     const L = DISC_SP.filter(s => s.g === g), n = L.filter(s => DISC.sp.has(s.id)).length;
-    h += `<section class="dc"><h4>${title}<span>${n}/${L.length}</span></h4><ul>` + L.map(s => DISC.sp.has(s.id)
+    h += `<section class="dc"><h4>${title}<em><i style="width:${n / L.length * 100}%"></i></em><span>${n}/${L.length}</span></h4><ul>` + L.map(s => DISC.sp.has(s.id)
       ? `<li class="on"><b>${s.n}</b><i>${s.l || '&nbsp;'}</i></li>` : `<li><b>${s.n}</b><i>pas encore vu</i></li>`).join('') + '</ul></section>';
   }
   const PL = DISC.places, nP = PL.filter(L => placeFound(L.id)).length;
-  h += `<section class="dc"><h4>Lieux cachés<span>${nP}/${PL.length}</span></h4><ul>` + PL.map(L => placeFound(L.id)
+  h += `<section class="dc"><h4>Lieux cachés<em><i style="width:${nP / PL.length * 100}%"></i></em><span>${nP}/${PL.length}</span></h4><ul>` + PL.map(L => placeFound(L.id)
     ? `<li class="on"><b>${L.n}</b><i>${L.w}</i></li>` : `<li><b>???</b><i>${L.w}</i></li>`).join('') + '</ul></section>';
   box.innerHTML = h;
 }
@@ -11447,6 +11832,1251 @@ function clearDiscoveries() {
   DISC.sp.clear(); DISC.pl.clear(); saveDisc(); SECRETS.found.clear();
   try { for (const k of ['escale.secrets', 'escale.cite', 'escale.neptune', 'escale.grotteCascade']) localStorage.removeItem(k); } catch (e) {}
   renderLog();
+}
+
+// ──── 13e-histoire.js
+// ════════════════════════════════════════════════════════════════════
+//  Mode histoire (« Ce que la mer garde », voir HISTOIRE.md) : le socle.
+//  • Deux façons de jouer, choisies à l'écran titre : exploration libre (comme avant) ou histoire.
+//  • État gardé dans localStorage (escale.histoire) : acte, drapeaux (f), documents lus, étapes déjà annoncées.
+//  • Cinq quêtes en parallèle ; chaque étape a un test (drapeaux, découvertes, secrets…). L'étape « en cours »
+//    d'une quête est la première pas encore faite ; les étapes peuvent se faire dans n'importe quel ordre.
+//  • Jalons (★) : passer de l'acte I à l'acte II demande 3 jalons d'acte I (ou d'arriver à Émeraude) ;
+//    l'acte III s'ouvre avec la malle du phare (clé de Yann), qui donne la plongée bouteille.
+//  • Documents : lettres, pages de carnet… posés dans le monde (storySpot). À terre : Entrée pour lire.
+//    Sous l'eau : on les ramasse en passant, on les lit au sec (carnet, onglet Histoire).
+// ════════════════════════════════════════════════════════════════════
+const STORY_KEY = 'escale.histoire', STORY_MODE_KEY = 'escale.mode';
+const STORY = (() => {
+  let o = {}; try { o = JSON.parse(localStorage.getItem(STORY_KEY) || '{}') || {}; } catch (e) {}
+  let mode = 'histoire'; if (ADMIN) try { mode = localStorage.getItem(STORY_MODE_KEY) || 'histoire'; } catch (e) {}
+  return { on: false, mode, act: o.act || 1, f: new Set(o.f || []), read: new Set(o.read || []), seen: new Set(o.seen || []), q: [], t: 0, spots: [], wet: false, began: !!o.began };
+})();
+const saveStory = () => { try { localStorage.setItem(STORY_KEY, JSON.stringify({ act: STORY.act, f: [...STORY.f], read: [...STORY.read], seen: [...STORY.seen], began: STORY.began })); } catch (e) {} };
+const storyHas = k => STORY.f.has(k);
+function storyFlag(k) { if (!STORY.on || STORY.f.has(k)) return false; STORY.f.add(k); saveStory(); storyCheck(); return true; }
+// événements venus du reste du jeu (syncope, arrivée à Émeraude…)
+function storyEvent(k) { if (STORY.on) storyFlag(k); }
+
+// ── ce que le monde sait déjà (découvertes, secrets) : lu à la volée, rien à dupliquer
+const sF = k => STORY.f.has(k);
+const sPl = id => typeof placeFound === 'function' && placeFound(id);
+const sSec = id => SECRETS.found.has(id);
+const sSp = id => DISC.sp.has(id);
+const sCount = L => L.filter(Boolean).length;
+const croixN = () => [sCount(['doc:anse', 'doc:jarres', 'doc:porte', 'doc:freres'].map(sF)), 4];
+
+// ── les quêtes : id, titre, qui ; étapes : k (clé), h (indice tant que ce n'est pas fait), d (ce qu'on a trouvé),
+//    ok() → fait ?, n() → [fait, total] pour les étapes à compter, star = acte du jalon
+const QUESTS = [
+  { id: 'cartes', t: 'Les cartes du gardien', who: 'Augustin Rey', steps: [
+    { k: 'bureau', h: 'Le bureau d’Augustin, au rez-de-chaussée du phare : ses cartes et son carnet.', d: 'Le carnet d’Augustin, ouvert sur son bureau.', ok: () => sF('doc:carnet1') },
+    { k: 'croix', h: 'Suivre les croix des quatre premières cartes : les cercles de crayon sur la carte (M).', d: 'Deux croix : deux pages du carnet.', n: croixN, need: 2, star: 1 },
+    { k: 'croix4', h: 'Les autres croix des quatre premières cartes.', d: 'Les quatre premières croix.', n: croixN, need: 4, star: 1 },
+    { k: 'suite', h: 'Les pages du carnet renvoient à d’autres cartes : le tunnel, le bleu, la fosse, la grotte.', d: 'Le tunnel, le bleu, la fosse et la grotte.', n: () => [sCount(['doc:tunnel', 'doc:bleu', 'doc:fosse', 'doc:grotte'].map(sF)), 4] },
+    { k: 'cite', h: 'Augustin parle d’une cité. Ses croix finiront par y mener.', d: 'Kalankia, sous la baie.', ok: () => sPl('cite'), star: 1 },
+    { k: 'dieu', h: '« Il regarde le nord-est. » Qui donc ?', d: 'La statue du dieu, qui regarde le nord-est.', ok: () => sPl('sea:neptune'), star: 2 },
+    { k: 'petitbleu', h: 'Le petit trou bleu : « trop profond pour moi en apnée ».', d: 'Au fond du petit trou bleu, la dernière carte.', ok: () => sF('doc:petitbleu'), act: 3 },
+    { k: 'fin', h: 'La dernière carte : trois croix sur l’île Émeraude.', d: 'Le carnet d’Augustin, au fond du Grand Trou Bleu.', ok: () => sF('doc:carnetFin'), star: 3, act: 3 },
+  ] },
+  { id: 'kalankia', t: 'Kalankia', who: 'Hélène Varène', steps: [
+    { k: 'tesson', h: 'Hélène Varène, sur le banc devant la maison de la crique, cherche une cité depuis quarante ans.', d: 'Le tesson d’Hélène et son sceau en spirale.', ok: () => sF('helene:tesson') },
+    { k: 'jarres', h: 'Le même sceau, sur des jarres, quelque part sous l’eau.', d: 'Les amphores au sceau de la cité.', ok: () => sPl('amphores'), star: 1 },
+    { k: 'porte', h: '« Les jarres coulaient près des quais. » Le port n’est pas loin.', d: 'La porte : « ΚΑΛΑΓΚΙΑ ».', ok: () => sPl('cite'), star: 1 },
+    { k: 'mosaique', h: 'Hélène voudrait savoir ce que montre le sol de la cella.', d: 'La mosaïque : une île verte, une tortue, une femme aux yeux verts.', ok: () => sF('mosaique') },
+    { k: 'cercle', h: '« Ils ne sont pas morts ici. Ils sont partis. » Vers une île verte…', d: 'Au centre du cercle de pierres, une tablette.', ok: () => sF('tablette'), star: 2 },
+    { k: 'socle', h: 'Le socle du dieu porte une inscription, trop profond pour l’apnée.', d: 'Le socle : « À ceux qui suivent les tortues, la mer reste douce. »', ok: () => sF('socle'), star: 3, act: 3 },
+    { k: 'helene', h: 'Rapporter à Hélène le dessin de la tablette.', d: 'Hélène peut arrêter de chercher. Enfin… presque.', ok: () => sF('helene:fin') },
+  ] },
+  { id: 'goelette', t: 'L’Émeraude, 1937', who: 'Sœur Agnès', steps: [
+    { k: 'registre', h: 'Sœur Agnès tient le registre des naufrages, à la chapelle.', d: 'Le registre : « Émeraude, goélette, 7 hommes. Un survivant. »', ok: () => sF('registre'), star: 1 },
+    { k: 'vitrail', h: 'Un vitrail de la chapelle a été offert en 1938. Sœur Agnès sait lequel.', d: 'Le vitrail du mousse : une goélette sous une lumière dorée.', ok: () => sF('vitrail') },
+    { k: 'noeud', h: 'Marius, au ponton, connaît tous les nœuds. Et l’ancre du dériveur en porte un drôle.', d: 'Un nœud de goélette : le dériveur était son annexe.', ok: () => sF('noeud') },
+    { k: 'morceaux', h: 'Des morceaux d’un navire, dispersés quelque part au large.', d: 'La cloche, la figure de proue, l’ancre, la bouteille.', n: () => [sCount(['bell', 'figure', 'anchor', 'bottle'].map(sSec)), 4], need: 2, star: 2 },
+    { k: 'camp', h: 'Quelqu’un a vécu sur cette île et compté ses jours.', d: 'Le camp aux cinquante-sept encoches.', ok: () => sPl('camp'), star: 2 },
+    { k: 'lettre', h: 'Une boîte en fer, au camp.', d: 'La lettre du mousse : « Jour 57. Ils restent. »', ok: () => sF('doc:lettre1') },
+    { k: 'boite', h: 'Montrer la lettre à Hélène.', d: 'La boîte de Pierre, enfin ouverte.', ok: () => sF('doc:lettre2') },
+    { k: 'coque', h: 'La coque doit reposer quelque part au pied du tombant.', d: 'Le livre de bord, arrêté au jour 57.', ok: () => sF('doc:livre'), star: 3, act: 3 },
+    { k: 'bougie', h: 'Rapporter le livre de bord.', d: 'Une bougie sous le vitrail.', ok: () => sF('bougie') },
+  ] },
+  { id: 'chaud', t: 'Les eaux chaudes', who: 'Yann', steps: [
+    { k: 'yann', h: 'Le soir, un feu brûle sur l’îlot du large, à l’ouest. Quelqu’un vit là.', d: 'Yann, l’ermite de l’îlot.', ok: () => sF('yann') },
+    { k: 'compter', h: 'Yann compte les bêtes : un poulpe, une murène, une pélagie.', d: 'Le poulpe, la murène et la pélagie, au carnet de Yann.', n: () => [sCount(['poulpe', 'murene', 'j_pelagie'].map(sSp)), 3], need: 3, star: 1 },
+    { k: 'tortue', h: '« Il en vient qui n’ont rien à faire ici. »', d: 'Une tortue égarée, près de Calanquière.', ok: () => sF('tortueEgaree'), star: 1 },
+    { k: 'sillage', h: 'Une nuit sans lune, regarder l’eau depuis l’îlot.', d: 'Un sillage de lumière, vers le nord-est.', ok: () => sF('sillage') },
+    { k: 'large', h: 'Suivre le sillage, ou les dauphins, vers le large.', d: 'L’eau chaude, turquoise : l’île Émeraude.', ok: () => sF('emeraude'), star: 2 },
+    { k: 'thermo', h: '« Si l’eau est chaude, la chaleur vient d’en bas. »', d: 'Le vieux thermomètre de Yann.', ok: () => sF('thermo'), star: 2 },
+    { k: 'malle', h: 'Augustin a laissé quelque chose à Yann, pour « celui qui aura vu l’île ».', d: 'La clé de la malle du phare : le scaphandre d’Augustin.', ok: () => sF('malle') },
+    { k: 'chant', h: 'Au bord du tombant, écouter.', d: 'Le chant du rorqual, comme tourne un phare.', ok: () => sF('chant'), act: 3 },
+    { k: 'mesure', h: 'Mesurer la température au fond du Grand Trou Bleu.', d: 'Au fond, l’eau est plus chaude.', ok: () => sF('mesure'), star: 3, act: 3 },
+  ] },
+  { id: 'dame', t: 'Celle qui ramène', who: 'la Dame', steps: [
+    { k: 'reveil', h: 'Marius connaît une vieille histoire sur les noyés.', d: 'Un réveil sur la plage, et des pas nus vers la mer.', ok: () => sF('syncope') || sF('legende'), star: 1 },
+    { k: 'exvotos', h: 'Les ex-votos de la chapelle : Sœur Agnès les connaît tous.', d: 'Des marins sauvés, une femme aux yeux verts dans la vague.', ok: () => sF('exvotos') },
+    { k: 'yeux', h: 'Le même regard vert, à plusieurs endroits.', d: '« C’est la même. Elle a juste changé de nom. »', n: () => [sCount([sF('yeux:vierge'), sSec('figure'), sF('mosaique')]), 3], need: 3, star: 2 },
+    { k: 'faille', h: 'Entre les Deux Frères, la lumière descend en lames.', d: 'Une silhouette de lumière sur le sable, à midi.', ok: () => sF('silhouette') },
+    { k: 'pas', h: 'Une nuit sans lune, des pas sur la plage.', d: 'Des pas nus, puis un sillage vers le nord-est.', ok: () => sF('pasNus'), star: 2 },
+    { k: 'oeil', h: 'Au fond d’un trou bleu du lagon d’Émeraude, quelque chose luit.', d: 'L’œil de la Dame.', ok: () => sF('vision'), star: 3, act: 3 },
+  ] },
+];
+const ACTS = [null,
+  { t: 'Acte I', n: 'La relève', s: 'Nouveau gardien du phare de Calanquière. Augustin, l’ancien, est parti un matin et n’est pas revenu.' },
+  { t: 'Acte II', n: 'Le large', s: 'Tout regarde vers le nord-est : la cité, le dieu, le courant chaud.' },
+  { t: 'Acte III', n: 'Les profondeurs', s: 'Le scaphandre d’Augustin ouvre les grands fonds.' },
+  { t: 'Épilogue', n: 'La seconde lumière', s: 'Certains soirs, au nord-est, une autre lumière tourne.' },
+];
+const stepDone = s => s.n ? s.n()[0] >= (s.need || s.n()[1]) : s.ok();
+const curStep = Q => Q.steps.find(s => !stepDone(s) && (!s.act || STORY.act >= s.act));
+const starsOf = a => { let n = 0; for (const Q of QUESTS) for (const s of Q.steps) if (s.star === a && stepDone(s)) n++; return n; };
+
+// ── documents : id → titre, signature, texte (paragraphes séparés par \n)
+const DOCS = {
+  carnet1: { t: 'Carnet d’Augustin, page 1', who: 'Augustin Rey, gardien', pl: ['anse', 'jarres', 'porte', 'freres'], txt: 'Le phare tourne mieux depuis que je l’ai vu d’en bas.\nJ’ai épinglé quatre cartes au-dessus du bureau. Chaque croix est un endroit où je suis descendu, et où la mer m’a montré quelque chose.\nSi tu lis ça, c’est que tu as pris la relève. Commence par l’anse. Regarde la proue.' },
+  anse: { t: 'Carnet d’Augustin — L’Anse', who: 'Augustin, sur une page glissée dans une boîte étanche', txt: 'Le Saint-Elme, coulé en 71. Le patron s’en est sorti, pas le bateau.\nJe n’y viens pas pour lui. Regarde sa proue : elle montre la cité.' },
+  jarres: { t: 'Carnet d’Augustin — Les Jarres', who: 'Augustin, sur une page glissée dans une boîte étanche', fig: drawSeal, txt: 'Des jarres par dizaines, couchées comme on les a perdues. Toutes portent le même sceau : une spirale dans une vague.\nLe même que sur le tesson d’Hélène. Je ne lui ai rien dit. Pas encore.' },
+  porte: { t: 'Carnet d’Augustin — La Porte de pierre', who: 'Augustin, sur une page glissée dans une boîte étanche', pl: ['tunnel'], txt: 'Le courant passe sous l’arche, et certains jours il sent le chaud. Il vient du nord-est.\nAu large, la roche est percée d’un tunnel. Il me faudra plus d’air.' },
+  tunnel: { t: 'Carnet d’Augustin — Le Tunnel', who: 'Augustin, sur une page glissée dans une boîte étanche', pl: ['bleu'], txt: 'Traversé d’une traite. Quarante secondes. Ne pas lutter, se laisser porter.\nÀ la sortie, le fond tombe d’un coup. Plus loin, il y a un trou où l’eau devient bleue.' },
+  bleu: { t: 'Carnet d’Augustin — Le Bleu', who: 'Augustin, sur une page glissée dans une boîte étanche', txt: 'On ne voit pas le fond. On le sent.\nTrente-neuf mètres. Je suis remonté trop vite, la tête me tournait. Je ne le referai pas.' },
+  marius7: { t: 'Une carte, dans le pointu de Marius', who: 'Marius, au crayon, sur le rabat', pl: ['fosse'], txt: 'Augustin me l’avait laissée. Moi, je sais pas lire ces trucs.\nToi, peut-être.' },
+  fosse: { t: 'Carnet d’Augustin — La Fosse', who: 'Augustin, sur une page glissée dans une boîte étanche', pl: ['grotte'], txt: 'Elle file vers le large comme une route. Une route pour qui ?\nAu sud de l’île, une grotte s’ouvre au ras du fond. Les anciens y sont entrés avant moi.' },
+  grotte: { t: 'Carnet d’Augustin — La Grotte', who: 'Augustin, sur une page glissée dans une boîte étanche', fig: drawBoats, txt: 'Sur la paroi de la salle, des bateaux gravés, à la pointe d’un couteau ou d’un caillou. Des coques rondes, un œil à la proue.\nIls vont tous du même côté.' },
+  freres: { t: 'Carnet d’Augustin — Les Frères', who: 'Augustin, sur une page glissée dans une boîte étanche', txt: 'Dans la faille, la lumière descend en lames. La Dame passe par là, disait ma mère.\nJe n’y crois pas. Mais je descends toujours à midi.' },
+};
+
+DOCS.mosaique = { t: 'Croquis : la mosaïque de la cella', who: 'croqué de mémoire, au sec', fig: () => { const cv = document.createElement('canvas'); cv.width = cv.height = 260; mosaicMedal(cv.getContext('2d'), 130, 130, 124, { ink: '#273c55', ochre: '#b0633a', red: '#8c2f2a', gold: '#c89a46', sea: '#4f7f8c' }); cv.className = 'fig'; cv.style.width = '200px'; return cv; },
+  txt: 'Au fond de la cella, sous le sable : un soleil doré sur une île verte en pic. Une tortue nage vers elle.\nUne femme aux yeux verts tend le bras vers le large. Dans la vague, la spirale du sceau.' };
+
+// ── planches du gardien : cartes au crayon dessinées d'après le vrai relief (côte, courbes, sondes), une croix,
+//    un mot d'Augustin. Recopiées en lisant son carnet ; chacune met un cercle de crayon approximatif sur la carte M.
+const FRERES = () => { const A = ISLETS[1], B = ISLETS[2]; return { x: (A.x + B.x) / 2, z: (A.z + B.z) / 2 }; };
+const PLANCHES = [
+  { id: 'anse', n: 1, t: 'L’Anse', at: () => SITE.wreck, r: 30, half: 175, note: 'le Saint-Elme · la proue !' },
+  { id: 'jarres', n: 2, t: 'Les Jarres', at: () => SITE.amphoras, r: 28, half: 175, note: 'jarres, par 15 m' },
+  { id: 'porte', n: 3, t: 'La Porte de pierre', at: () => SITE.arch, r: 26, half: 160, note: 'passer dessous' },
+  { id: 'freres', n: 4, t: 'Les Frères', at: FRERES, r: 22, half: 140, note: 'la faille · à midi' },
+  { id: 'tunnel', n: 5, t: 'Le Tunnel', at: () => grotDef('tunnel'), r: 30, half: 170, note: 'd’une traite !' },
+  { id: 'bleu', n: 6, t: 'Le Bleu', at: () => SEA_HOLES[0], r: 22, half: 160, note: '39 · pas de fond ?' },
+  { id: 'fosse', n: 7, t: 'La Fosse', at: () => ({ x: SEA_CANYON.pts[2][0], z: SEA_CANYON.pts[2][1] }), r: 40, half: 190, note: 'une route ?' },
+  { id: 'grotte', n: 8, t: 'La Grotte', at: () => grotDef('grotte'), r: 28, half: 175, note: 'la salle · les gravures' },
+];
+const grotDef = id => GROT_DEFS.find(G => G.id === id);
+const plDoc = Pl => Pl.doc || Pl.id;   // la page qui « coche » la croix
+PLANCHES.push(
+  { id: 'kalankia', n: 9, t: 'Kalankia', at: () => CITY_PLACE(), r: 30, half: 170, note: 'la porte · la cité !' },
+  { id: 'dieu', n: 10, t: 'Le Dieu', at: () => NEPT, r: 26, half: 170, note: 'il regarde le nord-est' },
+  { id: 'petitbleu', n: 11, t: 'Le Petit Bleu', at: () => SEA_HOLES[1], r: 18, half: 170, note: '54 · trop profond pour l’apnée' },
+  { id: 'emeraude', n: 12, t: 'Émeraude', doc: 'carnetFin', view: () => ({ x: TROP.x, z: TROP.z }), at: () => { const [x, z] = tW(505, 9); return { x, z }; }, r: 260, half: 720, note: 'la passe',
+    more: () => [{ x: tW(560, 90)[0], z: tW(560, 90)[1], t: 'le tombant' }, { x: T_HOLE.x, z: T_HOLE.z, t: 'le grand bleu' }] },
+);
+const PL_CV = {}, PL_TEX = {};
+const PL_HAND = s => `italic 500 ${s}px 'Cormorant Garamond', Georgia, serif`;
+function drawPlanche(Pl, cv) {
+  const W = cv.width, H = cv.height, g = cv.getContext('2d'), rr = mulberry32(Pl.n * 7919 + 13), K = W / 1100;
+  const T = Pl.at(), C0 = Pl.view ? Pl.view() : null, half = Pl.half, hz = half * H / W, cx = C0 ? C0.x : T.x * 0.72, cz = C0 ? C0.z : T.z * 0.72;
+  const X = x => (x - cx) / half * W / 2 + W / 2, Z = z => (z - cz) / hz * H / 2 + H / 2;
+  const ink = a => `rgba(48,44,40,${a})`, J = (s = 1) => (rr() - 0.5) * s * K;
+  // papier jauni : grain, taches, bords brunis
+  g.setLineDash([]); g.fillStyle = '#eee2c2'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 3200; i++) { g.fillStyle = rr() < 0.5 ? `rgba(120,90,40,${0.03 + rr() * 0.05})` : `rgba(255,251,236,${0.05 + rr() * 0.08})`; g.fillRect(rr() * W, rr() * H, 1 + rr() * 2.5 * K, 1 + rr() * 2.5 * K); }
+  for (let i = 0; i < 4; i++) { const x = rr() * W, y = rr() * H, r = (40 + rr() * 110) * K, gr = g.createRadialGradient(x, y, r * 0.5, x, y, r);
+    gr.addColorStop(0, 'rgba(170,130,60,0)'); gr.addColorStop(0.85, 'rgba(160,120,55,.07)'); gr.addColorStop(1, 'rgba(150,110,50,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  // relief échantillonné
+  const NX = 150, NZ = Math.round(NX * H / W), N1 = NX + 1, Hh = new Float32Array(N1 * (NZ + 1));
+  const wx = i => cx + (i / NX * 2 - 1) * half, wz = j => cz + (j / NZ * 2 - 1) * hz, sx = i => i / NX * W, sz = j => j / NZ * H;
+  for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) Hh[j * N1 + i] = terrainH(wx(i), wz(j));
+  const at = (i, j) => Hh[j * N1 + i];
+  // hachures sur les terres (traits obliques continus), plus serrées sur les pentes
+  g.lineCap = 'round';
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const h = at(i, j); if (h <= 0.4) continue;
+    const sl = Math.abs(at(i + 1, j) - h) + Math.abs(at(i, j + 1) - h);
+    if ((i + j) % (sl > 1.6 ? 2 : 4)) continue;
+    g.strokeStyle = ink(0.12 + Math.min(0.22, sl * 0.05)); g.lineWidth = 0.9 * K;
+    g.beginPath(); g.moveTo(sx(i) + J(), sz(j + 1) + J()); g.lineTo(sx(i + 1) + J(), sz(j) + J()); g.stroke();
+  }
+  // courbes : marching squares, tracées à petits traits tremblés
+  const iso = (lv, a, w, dash, twice) => {
+    g.strokeStyle = ink(a); g.lineWidth = w * K; g.setLineDash(dash ? dash.map(d => d * K) : []);
+    for (let pass = 0; pass < (twice ? 2 : 1); pass++) { g.beginPath();
+      for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+        const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a2, b2]) => at(a2, b2)), pts = [];
+        for (let e = 0; e < 4; e++) { const p = v[e], q = v[(e + 1) % 4]; if ((p > lv) === (q > lv)) continue;
+          const t = (lv - p) / (q - p), [a0, b0] = c[e], [a1, b1] = c[(e + 1) % 4]; pts.push([sx(a0 + (a1 - a0) * t), sz(b0 + (b1 - b0) * t)]); }
+        for (let k = 0; k + 1 < pts.length; k += 2) { const o = pass * 0.9; g.moveTo(pts[k][0] + J(o), pts[k][1] + J(o)); g.lineTo(pts[k + 1][0] + J(o), pts[k + 1][1] + J(o)); }
+      }
+      g.stroke(); }
+    g.setLineDash([]);
+  };
+  iso(-20, 0.22, 0.9, [1.5, 5]); iso(-10, 0.3, 0.9, [2, 4]); iso(-5, 0.2, 0.8, [6, 5]);
+  iso(20, 0.3, 0.9); iso(45, 0.26, 0.9); iso(75, 0.24, 0.9);
+  iso(0, 0.8, 1.7, null, true);
+  // sondes, à la main
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let k = 0, n = 0; k < 400 && n < 26; k++) {
+    const i = 4 + Math.floor(rr() * (NX - 8)), j = 4 + Math.floor(rr() * (NZ - 8)), h = at(i, j);
+    if (h > -2.5 || Math.hypot(sx(i) - X(T.x), sz(j) - Z(T.z)) < 70 * K) continue;
+    g.font = PL_HAND(17 * K); g.fillStyle = ink(0.55); g.fillText(String(Math.round(-h)), sx(i), sz(j)); n++;
+  }
+  // amers
+  const inV = (x, z, m = 40) => X(x) > m * K && X(x) < W - m * K && Z(z) > m * K && Z(z) < H - m * K;
+  const lab = (txt, x, y, s = 19, a = 0.75) => { g.font = PL_HAND(s * K); g.fillStyle = ink(a); g.fillText(txt, x, y); };
+  if (SITE.lighthouse && inV(SITE.lighthouse.x, SITE.lighthouse.z)) { const x = X(SITE.lighthouse.x), y = Z(SITE.lighthouse.z);
+    g.strokeStyle = ink(0.8); g.lineWidth = 1.4 * K; g.beginPath(); g.arc(x, y, 4 * K, 0, TAU); g.stroke();
+    g.beginPath(); for (let a = 0; a < 8; a++) { g.moveTo(x + Math.cos(a * 0.785) * 7 * K, y + Math.sin(a * 0.785) * 7 * K); g.lineTo(x + Math.cos(a * 0.785) * 12 * K, y + Math.sin(a * 0.785) * 12 * K); } g.stroke();
+    lab('mon phare', x, y - 22 * K); }
+  if (SITE.chapel && inV(SITE.chapel.x, SITE.chapel.z)) { const x = X(SITE.chapel.x), y = Z(SITE.chapel.z);
+    g.strokeStyle = ink(0.8); g.lineWidth = 1.6 * K; g.beginPath(); g.moveTo(x, y - 9 * K); g.lineTo(x, y + 9 * K); g.moveTo(x - 6 * K, y - 3 * K); g.lineTo(x + 6 * K, y - 3 * K); g.stroke();
+    lab('N.-D. de la Mer', x, y - 22 * K); }
+  if (Pl.id !== 'freres') { const F = FRERES(); if (inV(F.x, F.z)) lab('les Frères', X(F.x) + 52 * K, Z(F.z) + 4 * K, 18, 0.65); }
+  if (SITE.beach && inV(SITE.beach.x, SITE.beach.z)) lab('la crique', X(SITE.beach.x), Z(SITE.beach.z) + 18 * K, 18, 0.6);
+  if (inV(0, 0, 120)) { g.font = PL_HAND(30 * K); try { g.letterSpacing = '0.3em'; } catch (e) {} g.fillStyle = ink(0.5); g.fillText(START_NAME.toUpperCase(), X(0), Z(0)); try { g.letterSpacing = '0px'; } catch (e) {} }
+  // la croix, appuyée, et le mot d'Augustin avec une flèche
+  { const x = X(T.x), y = Z(T.z), s = 13 * K;
+    g.strokeStyle = 'rgba(38,32,28,.92)'; g.lineWidth = 3.4 * K;
+    for (let p = 0; p < 2; p++) { g.beginPath(); g.moveTo(x - s + J(2), y - s + J(2)); g.lineTo(x + s + J(2), y + s + J(2)); g.moveTo(x + s + J(2), y - s + J(2)); g.lineTo(x - s + J(2), y + s + J(2)); g.stroke(); g.lineWidth = 1.8 * K; }
+    const right = x < W * 0.6, tx = x + (right ? 1 : -1) * 120 * K, ty = y + (y > H * 0.5 ? -70 : 70) * K;
+    g.lineWidth = 1.3 * K; g.strokeStyle = ink(0.8); g.beginPath(); g.moveTo(tx - (right ? 50 : -50) * K, ty + (ty < y ? 12 : -12) * K);
+    g.quadraticCurveTo((tx + x) / 2, ty, x + (right ? 18 : -18) * K, y + (ty < y ? -14 : 14) * K); g.stroke();
+    g.textAlign = right ? 'left' : 'right'; lab(Pl.note, tx - (right ? 56 : -56) * K, ty + (ty < y ? 0 : 0), 24, 0.85); g.textAlign = 'center'; }
+  // d'autres croix, plus petites (la dernière carte en a trois)
+  if (Pl.more) for (const q of Pl.more()) { const x = X(q.x), y = Z(q.z), s = 10 * K; g.strokeStyle = 'rgba(38,32,28,.9)'; g.lineWidth = 2.6 * K;
+    g.beginPath(); g.moveTo(x - s, y - s); g.lineTo(x + s, y + s); g.moveTo(x + s, y - s); g.lineTo(x - s, y + s); g.stroke(); if (q.t) { g.textAlign = 'left'; lab(q.t, x + 14 * K, y - 12 * K, 20, 0.8); g.textAlign = 'center'; } }
+  // titre, nord, échelle
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.font = PL_HAND(40 * K); g.fillStyle = ink(0.88); g.fillText(`${Pl.n}. ${Pl.t}`, 40 * K, 66 * K);
+  g.font = PL_HAND(18 * K); g.fillStyle = ink(0.55); g.fillText('relevé A. R.', 44 * K, 92 * K);
+  { const x = W - 64 * K, y = 54 * K; g.strokeStyle = ink(0.8); g.lineWidth = 1.6 * K; g.beginPath(); g.moveTo(x, y + 44 * K); g.lineTo(x, y); g.lineTo(x - 7 * K, y + 14 * K); g.moveTo(x, y); g.lineTo(x + 7 * K, y + 14 * K); g.stroke();
+    g.textAlign = 'center'; g.font = PL_HAND(24 * K); g.fillStyle = ink(0.85); g.fillText('N', x, y - 10 * K); }
+  { const m = half > 150 ? 100 : 50, w = m / half * W / 2, x = 44 * K, y = H - 40 * K; g.strokeStyle = ink(0.8); g.lineWidth = 1.6 * K;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.moveTo(x, y - 6 * K); g.lineTo(x, y + 6 * K); g.moveTo(x + w, y - 6 * K); g.lineTo(x + w, y + 6 * K); g.moveTo(x + w / 2, y - 4 * K); g.lineTo(x + w / 2, y + 4 * K); g.stroke();
+    g.textAlign = 'left'; g.font = PL_HAND(18 * K); g.fillStyle = ink(0.7); g.fillText(m + ' m', x + w + 10 * K, y + 5 * K); }
+  // bords brunis et punaises
+  const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.38, W / 2, H / 2, Math.max(W, H) * 0.72);
+  vg.addColorStop(0, 'rgba(140,100,40,0)'); vg.addColorStop(1, 'rgba(130,90,35,.38)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  for (const [x, y] of [[22, 22], [W / K - 22, 22]]) { g.fillStyle = 'rgba(60,40,20,.25)'; g.beginPath(); g.arc((x + 2) * K, (y + 3) * K, 7 * K, 0, TAU); g.fill();
+    g.fillStyle = '#b0402f'; g.beginPath(); g.arc(x * K, y * K, 6.5 * K, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc((x - 2) * K, (y - 2) * K, 2 * K, 0, TAU); g.fill(); }
+}
+function plancheCanvas(Pl) { let cv = PL_CV[Pl.id]; if (!cv) { cv = document.createElement('canvas'); cv.width = 1100; cv.height = 780; drawPlanche(Pl, cv); PL_CV[Pl.id] = cv; } return cv; }
+// texture pour le mur du phare (copie réduite de la planche)
+function plancheTex(id) {
+  const big = plancheCanvas(PLANCHES.find(p => p.id === id)), cv = document.createElement('canvas'); cv.width = 512; cv.height = 363;
+  const draw = () => cv.getContext('2d').drawImage(big, 0, 0, cv.width, cv.height); draw();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; PL_TEX[id] = { t, draw }; return t;
+}
+// la police manuscrite arrive parfois après les premiers dessins : tout redessiner
+if (document.fonts) document.fonts.load(PL_HAND(30)).then(() => { for (const id in PL_CV) drawPlanche(PLANCHES.find(p => p.id === id), PL_CV[id]); for (const id in PL_TEX) { PL_TEX[id].draw(); PL_TEX[id].t.needsUpdate = true; } }).catch(() => {});
+// le sceau de Kalankia, croqué par Augustin : une spirale dans une vague, dans un cercle
+function drawSeal() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 260; const g = cv.getContext('2d'), c = 130, rr = mulberry32(5);
+  g.strokeStyle = 'rgba(48,44,40,.85)'; g.lineCap = g.lineJoin = 'round';
+  for (let p = 0; p < 2; p++) { g.lineWidth = p ? 1.4 : 2.6; const J = () => (rr() - 0.5) * 2;
+    g.beginPath(); for (let i = 0; i <= 64; i++) { const a = i / 64 * TAU; g.lineTo(c + Math.cos(a) * (104 + J()), c + Math.sin(a) * (104 + J())); } g.stroke();
+    g.beginPath(); for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU * 2.6, r = 6 + i / 120 * 44; g.lineTo(c + Math.cos(a) * r + J() * 0.4, c - 14 + Math.sin(a) * r + J() * 0.4); } g.stroke();
+    g.beginPath(); for (let i = 0; i <= 60; i++) { const x = 44 + i / 60 * 172, y = 182 + Math.sin(i / 60 * TAU * 2.2) * 12 - (i > 40 ? (i - 40) * 0.9 : 0); g.lineTo(x + J() * 0.4, y + J() * 0.4); } g.stroke(); }
+  g.font = PL_HAND(22); g.fillStyle = 'rgba(48,44,40,.7)'; g.textAlign = 'center'; g.fillText('le sceau', c, 248);
+  cv.className = 'fig'; return cv;
+}
+// les bateaux gravés de la grotte, recopiés par Augustin : coques rondes, œil à la proue, tous vers la droite (le nord-est)
+function drawBoats() {
+  const cv = document.createElement('canvas'); cv.width = 300; cv.height = 200; const g = cv.getContext('2d'), rr = mulberry32(11);
+  g.strokeStyle = 'rgba(48,44,40,.8)'; g.lineCap = g.lineJoin = 'round';
+  for (const [x, y, k] of [[70, 70, 1], [190, 58, 0.8], [130, 140, 1.1], [240, 132, 0.6]]) {
+    const J = () => (rr() - 0.5) * 1.6, w = 46 * k, h = 14 * k;
+    for (let p = 0; p < 2; p++) { g.lineWidth = p ? 1.1 : 2;
+      g.beginPath(); g.moveTo(x - w + J(), y - h * 0.6 + J()); g.quadraticCurveTo(x + J(), y + h * 1.6 + J(), x + w + J(), y - h + J()); g.lineTo(x - w + 4 + J(), y - h * 0.3 + J()); g.stroke();
+      g.beginPath(); g.moveTo(x - w * 0.1, y - h * 0.4); g.lineTo(x - w * 0.1 + J(), y - h * 3.4); g.lineTo(x + w * 0.55, y - h * 1.1); g.stroke();
+      for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x - w * 0.6 + i * w * 0.32, y + h * 0.3); g.lineTo(x - w * 0.75 + i * w * 0.32 + J(), y + h * 1.4); g.stroke(); } }
+    g.beginPath(); g.arc(x + w * 0.72, y - h * 0.5, 2.6 * k, 0, TAU); g.stroke();   // l'œil
+  }
+  g.font = PL_HAND(20); g.fillStyle = 'rgba(48,44,40,.7)'; g.textAlign = 'center'; g.fillText('→ tous du même côté', 150, 190);
+  cv.className = 'fig'; return cv;
+}
+// le sceau imprimé dans la terre cuite : spirale et vague en creux, plus sombres
+function sealStampTex() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+  g.strokeStyle = 'rgba(70,30,18,.85)'; g.lineCap = 'round'; g.lineWidth = 6;
+  g.beginPath(); g.arc(64, 64, 56, 0, TAU); g.stroke(); g.lineWidth = 5;
+  g.beginPath(); for (let i = 0; i <= 80; i++) { const a = i / 80 * TAU * 2.4, r = 3 + i / 80 * 26; g.lineTo(64 + Math.cos(a) * r, 54 + Math.sin(a) * r); } g.stroke();
+  g.beginPath(); for (let i = 0; i <= 40; i++) { const x = 22 + i / 40 * 84; g.lineTo(x, 96 + Math.sin(i / 40 * TAU * 2) * 6); } g.stroke();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// cercles de crayon sur la grande carte : approximatifs (le centre n'est pas la croix), un numéro, une coche quand la page est trouvée
+function storyMapMarks(g, S, w2m, k, chart) {
+  if (!STORY.on) return;
+  for (const Pl of PLANCHES) {
+    if (!sF('pl:' + Pl.id)) continue;
+    const T = Pl.view ? Pl.view() : Pl.at(), rr = mulberry32(Pl.n * 131 + 7), ox = (rr() - 0.5) * Pl.r * 0.9, oz = (rr() - 0.5) * Pl.r * 0.9;
+    const [mx, mz] = w2m(T.x + ox, T.z + oz), R = Math.max(S * 0.022, Pl.r * 1.3 * k), done = sF('doc:' + plDoc(Pl));
+    const col = a => chart ? `rgba(52,46,40,${a})` : `rgba(252,244,222,${a})`;
+    g.save(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = col(done ? 0.4 : 0.9);
+    for (let p = 0; p < 2; p++) { g.lineWidth = S * (p ? 0.0016 : 0.0028); g.beginPath(); const a0 = rr() * TAU;
+      for (let i = 0; i <= 44; i++) { const a = a0 + i / 40 * TAU, w = 1 + (rr() - 0.5) * 0.06 + p * 0.05 + i / 44 * 0.06; const x = mx + Math.cos(a) * R * w * 1.06, y = mz + Math.sin(a) * R * w * 0.92; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke(); }
+    g.font = `italic 600 ${S * 0.024}px 'Cormorant Garamond', Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col(done ? 0.5 : 0.95);
+    g.fillText(done ? Pl.n + ' ✓' : String(Pl.n), mx + R * 0.95, mz - R * 0.95);
+    g.restore();
+  }
+}
+// ── objets de l'histoire posés dans le monde : boîtes étanches des pages du carnet
+function storyBoxGeo() {
+  const P = [];
+  P.push(colorGeo(new THREE.BoxGeometry(0.34, 0.13, 0.24), C('#d9a12a')));
+  P.push(colorGeo(new THREE.BoxGeometry(0.35, 0.025, 0.25).translate(0, 0.045, 0), C('#9a6f1c')));   // joint du couvercle
+  for (const x of [-0.09, 0.09]) P.push(colorGeo(new THREE.BoxGeometry(0.05, 0.07, 0.02).translate(x, 0.03, 0.125), C('#2a2a2c')));   // fermoirs
+  P.push(colorGeo(new THREE.BoxGeometry(0.14, 0.025, 0.03).translate(0, 0.08, 0), C('#2a2a2c')));   // poignée
+  return mergeGeometries(P);
+}
+function buildStoryProps() {
+  const geo = storyBoxGeo(), mat = lam({ vertexColors: true });
+  const mk = (doc, x, y, z, ry) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(0.12, ry, -0.18); m.castShadow = true; scene.add(m);
+    storySpot({ doc, x, y, z, r: 2.6, how: 'dive', g: m }); };
+  { const b = SITE.wreck.bow; if (b) mk('anse', b.x, b.y, b.z, 0.6); }
+  { const s = SITE.amphoras, x = s.x - 1.6, z = s.z + 2.1; mk('jarres', x, terrainH(x, z) + 0.07, z, 1.9);
+    // une amphore couchée, le sceau bien visible sur l'épaule
+    const geo = amphora(0), ys = 0.66, rs = 0.171;   // épaule de l'amphore (profil kind 0), entre les anses
+    const g = new THREE.Group(), am = new THREE.Mesh(geo, lam({ vertexColors: true })); am.castShadow = true; g.add(am);
+    const st = new THREE.Mesh(new THREE.CircleGeometry(0.075, 20), new THREE.MeshLambertMaterial({ map: sealStampTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    st.position.set(0, ys, rs + 0.004); g.add(st);   // face +z, qui regarde le ciel une fois l'amphore couchée
+    const ax = s.x - 2.5, az = s.z + 1.2; g.position.set(ax, terrainH(ax, az) + 0.16, az); g.rotation.set(-Math.PI / 2, 0.8, 0, 'YXZ'); scene.add(g); }
+  { const s = SITE.arch; mk('porte', s.x + 0.4, terrainH(s.x + 0.4, s.z) + 0.07, s.z, 0.3); }   // sous l'arche, au milieu du passage
+  { const F = FRERES(); mk('freres', F.x, terrainH(F.x, F.z) + 0.07, F.z, 2.4); }   // au fond de la faille
+  // dans les volumes (tunnel, grotte) : on descend depuis le vide jusqu'à la roche
+  const inVol = (id, lx, lz, ly0) => { const V = GROT.find(G => G.id === id); if (!V) return null;
+    let ly = ly0; while (ly > ly0 - 8 && V.d(lx, ly, lz) > 0) ly -= 0.05;
+    return { x: V.x + lx * V.c - lz * V.s, y: V.y0 + ly + 0.07, z: V.z + lx * V.s + lz * V.c }; };
+  { const V = GROT.find(G => G.id === 'tunnel'), p = V && inVol('tunnel', 23, 0.6, V.g(23, 0.6) + 3.2); if (p) mk('tunnel', p.x, p.y, p.z, 0.9); }   // à la sortie, une fois traversé
+  { const T = SEA_HOLES[0], x = T.x + 1.2, z = T.z - 0.8; mk('bleu', x, terrainH(x, z) + 0.07, z, 2.1); }   // au fond du trou bleu
+  { const [x, z] = SEA_CANYON.pts[2]; mk('fosse', x + 1, terrainH(x + 1, z) + 0.07, z, 0.4); }
+  { const V = GROT.find(G => G.id === 'grotte'), p = V && inVol('grotte', 5, -1.5, V.ch + 3); if (p) mk('grotte', p.x, p.y, p.z, 1.3); }   // dans la salle
+  // la carte 7, pliée sur le banc avant du pointu de Marius (là quand le pointu est là : acte II)
+  if (motoG) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.012, 0.22), lam({ color: 0xeadfbf })); m.position.set(0.12, POINTU.floor + 0.27, -0.35); m.rotation.y = 0.3; motoG.add(m);
+    const sp = { doc: 'marius7', r: 2.6, how: 'land', g: m, take: true, when: motoAvail, get x() { return this.p().x; }, get y() { return this.p().y; }, get z() { return this.p().z; }, p: () => motoG.localToWorld(_ssB2.set(0.12, POINTU.floor + 0.27, -0.35)) };
+    storySpot(sp); }
+}
+const _ssB2 = V();
+function storyDoc(id) {
+  if (!STORY.on) return;
+  const first = !STORY.f.has('doc:' + id), D = DOCS[id];
+  STORY.f.add('doc:' + id);
+  if (STORY.f.has('doc:anse') && STORY.f.has('doc:jarres') && !STORY.f.has('pl:kalankia')) { STORY.f.add('pl:kalankia'); STORY.q.push('La proue de l’épave et les jarres montrent le même endroit. Augustin en avait fait une carte : la 9, Kalankia. Son cercle est sur la carte (M).'); }
+  if (D && D.pl) { const np = D.pl.filter(p => !STORY.f.has('pl:' + p)); for (const p of np) STORY.f.add('pl:' + p);
+    if (np.length) STORY.q.push(np.length > 1 ? `${np.length} cartes recopiées dans le carnet. Leurs cercles de crayon sont sur la carte (M).` : 'Une carte recopiée dans le carnet. Son cercle de crayon est sur la carte (M).'); }
+  saveStory(); storyCheck();
+  return first;
+}
+// un document posé dans le monde : { doc, x, y, z, r, how: 'land' | 'dive' | 'any', g?: objet 3D à cacher une fois pris }
+function storySpot(sp) { STORY.spots.push(sp); if (sp.g) sp.g.visible = STORY.on && !storyHas('doc:' + sp.doc); }
+const _ssB = V();
+function nearSpot(how) {
+  const dive = P.mode === 'dive' || P.mode === 'black', B = dive ? _ssB.copy(diver.root.position) : _ssB.set(P.x, P.y, P.z);
+  for (const sp of STORY.spots) {
+    if (how === 'land' ? sp.how === 'dive' : sp.how === 'land') continue;
+    if (sp.when && !sp.when()) continue;
+    if (sp.take && storyHas('doc:' + sp.doc)) continue;   // déjà emporté : on le relit dans le carnet
+    if (Math.hypot(B.x - sp.x, (B.y + (dive ? 0 : 1)) - sp.y, B.z - sp.z) < (sp.r || 2)) return sp;
+  }
+  return null;
+}
+// Entrée à terre : lire ce qui est à portée de main (même relu)
+function storyAction() {
+  if (!STORY.on || P.mode !== 'walk') return null;
+  const sp = nearSpot('land'); if (!sp) return null;
+  return { label: 'Lire : ' + DOCS[sp.doc].t, run: () => { storyDoc(sp.doc); openRead(sp.doc); if (sp.g && sp.take) sp.g.visible = false; } };
+}
+
+// ── panneau de lecture (papier)
+function openRead(id) {
+  const D = DOCS[id]; if (!D) return;
+  STORY.read.add(id); saveStory();
+  $('readT').textContent = D.t; $('readW').textContent = D.who || '';
+  const X = $('readX'); X.innerHTML = D.txt.split('\n').map(p => `<p>${p}</p>`).join('');
+  if (D.fig) X.appendChild(D.fig());
+  if (D.pl) X.insertAdjacentHTML('beforeend', '<div class="plrow">' + D.pl.map(p => { const Pl = PLANCHES.find(q => q.id === p); return `<button data-pl="${p}">Carte ${Pl.n} · ${Pl.t}</button>`; }).join('') + '</div>');
+  $('readp').classList.remove('pl'); $('readp').classList.add('on');
+  if ($('log').classList.contains('on') && logTab === 'histoire') renderLog();
+}
+function openPlanche(id) {
+  const Pl = PLANCHES.find(p => p.id === id); if (!Pl) return;
+  $('readT').textContent = `Carte d’Augustin n° ${Pl.n}`; const X = $('readX'); X.innerHTML = ''; X.appendChild(plancheCanvas(Pl));
+  $('readW').textContent = sF('doc:' + plDoc(Pl)) ? 'Croix visitée : la page du carnet y était.' : 'Recopiée dans le carnet. Un cercle de crayon la situe sur la carte (M).';
+  $('readp').classList.add('pl', 'on');
+}
+function closeRead() { $('readp').classList.remove('on'); }
+const readOn = () => $('readp').classList.contains('on');
+
+// ── avancement : nouvelles étapes faites → petit mot ; changement d'acte → grand mot
+function storyCheck() {
+  if (!STORY.on) return;
+  let act = STORY.act;
+  if (act === 1 && (starsOf(1) >= 3 || sF('emeraude'))) act = 2;
+  if (act < 3 && sF('malle')) act = 3;   // la malle ouvre l'acte III, d'où qu'on vienne
+  if (act === 3 && sF('doc:carnetFin')) act = 4;
+  for (const Q of QUESTS) for (const s of Q.steps) {
+    const key = Q.id + ':' + s.k;
+    if (STORY.seen.has(key) || !stepDone(s)) continue;
+    STORY.seen.add(key); STORY.q.push(`${Q.t} · ${s.d}`);
+  }
+  if (act !== STORY.act) { STORY.act = act; const A = ACTS[act]; STORY.q.push(`${A.t} — ${A.n}. ${A.s}`); }
+  saveStory(); questTrack();
+  if ($('log').classList.contains('on') && logTab === 'histoire') renderLog();
+}
+function updateStory(dt) {
+  if (!STORY.on) return;
+  if ((STORY.t -= dt) > 0) return; STORY.t = 0.5;
+  if (typeof TROPA !== 'undefined' && TROPA.k > 0.35) storyFlag('emeraude');
+  // la mosaïque de la cella, vue de près en plongée : on la croque dans le carnet
+  if (P.mode === 'dive' && CITE.mos && !sF('mosaique')) { const M = CITE.mos, D = diver.root.position;
+    if (Math.hypot(D.x - M.x, D.z - M.z) < 4.5 && D.y - M.y < 4) { storyDoc('mosaique'); storyFlag('mosaique'); toast('La mosaïque de la cella : une île verte, une tortue, une femme aux yeux verts. On la croque dans le carnet.', 6); } }
+  // sous l'eau : on ramasse les boîtes étanches en passant
+  if (P.mode === 'dive') { const sp = nearSpot('dive'); if (sp && !storyHas('doc:' + sp.doc)) { storyDoc(sp.doc); if (sp.g) sp.g.visible = false; STORY.wet = true;
+    toast(sp.msg || `Une boîte étanche : « ${DOCS[sp.doc].t} ». À lire au sec.`, 5); audio.secret(); } }
+  if (STORY.wet && (P.mode === 'walk' || P.mode === 'boat' || P.mode === 'moto')) { STORY.wet = false; STORY.q.push('Une page attend dans le carnet (L, onglet Histoire).'); }
+  // découvertes faites ailleurs (carnet, secrets) : vérifier de temps en temps
+  if ((STORY.t2 = (STORY.t2 || 0) + 0.5) >= 2) { STORY.t2 = 0; storyCheck(); }
+  if (STORY.q.length && !$('toast').classList.contains('on') && !readOn() && !talkOn()) { toast(STORY.q.shift(), 6); }
+}
+
+// ── démarrage : appelé par l'écran titre
+function storyStart(mode) {
+  if (!ADMIN) mode = 'histoire';   // l'exploration libre n'existe qu'en mode admin
+  STORY.mode = mode; try { localStorage.setItem(STORY_MODE_KEY, mode); } catch (e) {}
+  STORY.on = mode === 'histoire';
+  document.body.classList.toggle('histoire', STORY.on);
+  for (const sp of STORY.spots) if (sp.g) sp.g.visible = STORY.on && !storyHas('doc:' + sp.doc);
+  storyNpcVis(); questTrack();
+  if (!STORY.on) return;
+  for (const Q of QUESTS) for (const s of Q.steps) if (stepDone(s)) STORY.seen.add(Q.id + ':' + s.k);   // ce qui était déjà fait avant de commencer : pas d'annonce
+  storyCheck(); STORY.q.length = 0;
+  const A = ACTS[STORY.act];
+  if (!STORY.began) { STORY.began = true; saveStory(); STORY.q.push(`${A.t} — ${A.n}. ${A.s}`, 'Son bureau est au pied du phare, sur l’îlot. Le dériveur attend au ponton.'); }
+  else STORY.q.push(`${A.t} — ${A.n}`);
+}
+function storyReset() {
+  if (!confirm('Recommencer l’histoire ? Les découvertes du carnet sont gardées.')) return;
+  STORY.act = 1; STORY.f.clear(); STORY.read.clear(); STORY.seen.clear(); STORY.began = false; saveStory();
+  storyStart('histoire'); renderLog();
+}
+// la bouteille : libre en exploration, donnée par la malle du phare en histoire
+const storyScubaOk = () => !STORY.on || sF('malle');
+
+// ── onglet « Histoire » du carnet : frise des actes, ce qui ouvre la suite, les quêtes (une est suivie à l'écran), les documents
+const QPIN_KEY = 'escale.suivi';
+let qPin = (() => { try { return localStorage.getItem(QPIN_KEY); } catch (e) { return null; } })();
+const starTotal = a => { let n = 0; for (const Q of QUESTS) for (const s of Q.steps) if (s.star === a) n++; return n; };
+function storyNext() {
+  if (STORY.act === 1) { const n = starsOf(1); return `Pour ouvrir l’acte II : <b>★ ${Math.min(n, 3)}/3</b> jalons de l’acte I, ou trouver d’où vient l’eau chaude du large.`; }
+  if (STORY.act === 2) return 'Pour ouvrir l’acte III : <b>ce qu’Augustin a laissé à Yann</b>.';
+  if (STORY.act === 3) return 'Pour finir : <b>la dernière page du carnet d’Augustin</b>.';
+  return 'L’histoire est finie. Il reste des étapes à trouver, et la mer à explorer.';
+}
+const vSteps = Q => Q.steps.filter(s => !s.act || STORY.act >= s.act);
+function renderStory(box) {
+  const A = ACTS[STORY.act], pinQ = trackedQuest();
+  $('logSum').textContent = `${A.t} · ${A.n} · ${QUESTS.reduce((a, Q) => a + vSteps(Q).filter(stepDone).length, 0)} étapes faites`;
+  let h = '<section class="st-acts">' + [1, 2, 3, 4].map(a => { const T = starTotal(a);
+    return `<div class="sa ${a < STORY.act ? 'done' : a === STORY.act ? 'cur' : ''}"><i>${a < STORY.act ? '✓' : ['', 'I', 'II', 'III', 'Ép'][a]}</i>${ACTS[a].n}${T && a <= STORY.act ? `<em>★ ${starsOf(a)}/${T}</em>` : ''}</div>`; }).join('') + '</section>';
+  h += `<section class="st-act"><b>${A.t} — ${A.n}</b><p>${A.s}</p><div class="next">${storyNext()}</div></section>`;
+  const order = QUESTS.slice().sort((a, b) => (!curStep(a)) - (!curStep(b)));   // les quêtes finies en bas
+  h += '<div class="sect">Quêtes</div>';
+  for (const Q of order) {
+    const vis = vSteps(Q), done = vis.filter(stepDone), cur = curStep(Q), pinned = pinQ === Q;
+    h += `<section class="st-q${cur ? '' : ' fini'}${pinned ? ' pinned' : ''}"><header><div><h4>${Q.t}</h4><span>${Q.who}</span></div>`
+      + (cur ? `<button class="pin${pinned ? ' on' : ''}" data-pin="${Q.id}">${pinned ? 'Suivie' : 'Suivre'}</button>` : '') + '</header>'
+      + `<div class="bar"><em><i style="width:${done.length / vis.length * 100}%"></i></em>${done.length}/${vis.length}</div>`;
+    if (cur) { const n = cur.n ? cur.n() : null; h += `<p class="cur${cur.star ? ' star' : ''}"><span>${cur.h}</span>${n ? `<i>${n[0]}/${cur.need || n[1]}</i>` : ''}</p>`; }
+    else h += '<p class="fin">✓ Quête terminée</p>';
+    if (done.length) h += `<details${cur ? '' : ' open'}><summary>${done.length} étape${done.length > 1 ? 's' : ''} faite${done.length > 1 ? 's' : ''}</summary><ul>` + done.map(s => `<li${s.star ? ' class="star"' : ''}>${s.d}</li>`).join('') + '</ul></details>';
+    h += '</section>';
+  }
+  const pls = PLANCHES.filter(Pl => storyHas('pl:' + Pl.id));
+  if (pls.length) h += `<div class="sect">Cartes du gardien<span>${pls.filter(Pl => storyHas('doc:' + plDoc(Pl))).length}/${pls.length} croix</span></div><section class="st-docs">` + pls.map(Pl => `<button data-pl="${Pl.id}">${Pl.n}. ${Pl.t}${storyHas('doc:' + plDoc(Pl)) ? ' ✓' : ''}</button>`).join('') + '</section>';
+  const docs = Object.keys(DOCS).filter(id => storyHas('doc:' + id));
+  if (docs.length) h += `<div class="sect">Lettres et pages<span>${docs.length}</span></div><section class="st-docs">` + docs.map(id => `<button data-doc="${id}" class="${STORY.read.has(id) ? '' : 'new'}">${DOCS[id].t}</button>`).join('') + '</section>';
+  box.innerHTML = h;
+}
+// ── suivi à l'écran : la quête choisie (sinon la première pas finie), son étape en cours
+function trackedQuest() { return QUESTS.find(Q => Q.id === qPin && curStep(Q)) || QUESTS.find(Q => curStep(Q)) || null; }
+let _qtKey = '';
+function questTrack() {
+  const el = $('quest'); if (!el) return;
+  const Q = STORY.on ? trackedQuest() : null; el.classList.toggle('on', !!Q); if (!Q) { _qtKey = ''; return; }
+  const cur = curStep(Q), n = cur.n ? cur.n() : null, vis = vSteps(Q), key = Q.id + cur.k + (n ? n[0] : '');
+  if (key === _qtKey) return;
+  if (_qtKey && _qtKey.startsWith(Q.id)) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }   // une étape de la quête suivie vient d'avancer
+  _qtKey = key;
+  el.innerHTML = `<div class="qh">◆ ${Q.t}<span>${vis.filter(stepDone).length}/${vis.length}</span></div><p>${cur.h}${n ? `<i>${n[0]}/${cur.need || n[1]}</i>` : ''}</p>`;
+}
+function setupStory() {
+  $('logList').addEventListener('click', e => { const b = e.target.closest('[data-doc]'); if (b) openRead(b.dataset.doc);
+    const pl = e.target.closest('[data-pl]'); if (pl) openPlanche(pl.dataset.pl);
+    const p = e.target.closest('[data-pin]'); if (p) { qPin = p.dataset.pin; try { localStorage.setItem(QPIN_KEY, qPin); } catch (er) {} _qtKey = ''; questTrack(); renderLog(); } });
+  $('quest').addEventListener('click', () => { logTab = 'histoire'; if (!$('log').classList.contains('on')) { logOpened = true; renderLog(); $('log').classList.add('on'); } else renderLog(); });
+  $('readp').addEventListener('click', e => { const pl = e.target.closest('[data-pl]'); if (pl) { openPlanche(pl.dataset.pl); return; } if (e.target.id === 'readp' || e.target.id === 'readC') closeRead(); });
+  // ?skip : pas d'écran titre ; ?histoire ou ?libre pour choisir
+  if (SKIP) storyStart(/[?&]libre\b/.test(location.search) ? 'libre' : /[?&]histoire\b/.test(location.search) ? 'histoire' : STORY.mode);
+  // panneau admin : avancer, donner la bouteille, tout effacer
+  { const B = $('storyBtns'); if (B) for (const [n, f] of [
+      ['Acte suivant', () => { if (!STORY.on) storyStart('histoire'); STORY.f.add(STORY.act === 1 ? 'emeraude' : STORY.act === 2 ? 'malle' : 'doc:carnetFin'); storyCheck(); }],
+      ['Cartes 1–4', () => { if (!STORY.on) storyStart('histoire'); storyDoc('carnet1'); }],
+      ['Cartes 5–8', () => { if (!STORY.on) storyStart('histoire'); for (const d of ['porte', 'tunnel', 'marius7', 'fosse']) storyDoc(d); }],
+      ['Bouteille', () => { if (!STORY.on) storyStart('histoire'); storyFlag('malle'); }],
+      ['Mode histoire', () => storyStart('histoire')], ['Mode libre', () => storyStart('libre')],
+      ['Effacer', () => { STORY.act = 1; STORY.f.clear(); STORY.read.clear(); STORY.seen.clear(); STORY.began = false; saveStory(); toast('Histoire effacée'); }],
+    ]) { const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', f); B.appendChild(b); } }
+  addEventListener('keydown', e => { if (readOn() && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); e.stopImmediatePropagation(); closeRead(); } }, true);
+}
+
+// ──── 13f-personnages.js
+// ════════════════════════════════════════════════════════════════════
+//  Personnages du mode histoire (voir HISTOIRE.md, § 4) : Marius au ponton, Hélène devant sa maison de la crique,
+//  Sœur Agnès dans la chapelle (registre, vitrail du mousse, ex-votos, yeux verts de la Vierge), Yann au feu de son îlot
+//  (bêtes à compter, tortue égarée, thermomètre, clé de la malle du phare).
+//  • Modèle : celui du joueur (makeDiver) avec une tenue à eux ; assis, ils tournent la tête vers le joueur.
+//  • À l'approche (< 9 m) : une bulle courte au-dessus de la tête. À portée (< 2,8 m) : Entrée pour parler.
+//  • Une conversation = quelques répliques, Entrée (ou clic) pour passer à la suivante. Elle est choisie dans
+//    une liste par ordre de priorité (premier sujet nouveau qui s'applique), sinon une réplique d'ambiance.
+//  • Les drapeaux d'histoire (helene:tesson, noeud, legende…) sont posés au début de la conversation ;
+//    les annonces de quête attendent qu'elle soit finie.
+// ════════════════════════════════════════════════════════════════════
+const NPCS = [];
+const TALK = { npc: null, lines: [], i: 0 };
+const talkOn = () => !!TALK.npc;
+
+// ── sujets : { k (drapeau posé), when(), lines (tableau ou fonction), then() } ; pris dans l'ordre
+const MARIUS_TOPICS = [
+  { k: 'marius:hello', when: () => true, lines: [
+    'Le nouveau gardien ? Marius. Je pêche, je répare, je râle. Surtout je râle.',
+    'Augustin ? Il sortait tous les matins, même en février. Il disait que la mer lui parlait. Moi, elle me prend surtout mes filets.',
+    'Il est pas mort, hein. Augustin, il est pas du genre.' ] },
+  { k: 'marius:fin', when: () => sF('doc:carnetFin'), lines: ['Il reste « un peu », hein ? Bon. Je touche pas au dériveur, alors. C’est le tien.'] },
+  { k: 'marius:pointu', when: () => STORY.act >= 2, lines: [
+    'Le pointu, prends-le quand tu veux. Le moteur tousse, mais il tire.',
+    'La carte pliée sur le banc, c’est Augustin qui me l’avait laissée. Moi, je sais pas lire ces trucs.' ] },
+  { k: 'legende', when: () => sF('syncope') || STORY.act >= 2, lines: () => [
+    ...(sF('syncope') ? ['Il paraît qu’on t’a retrouvé sur la plage, trempé, tout seul ? Sans bateau ?'] : ['Tu connais l’histoire de la Dame ? Non ? Assieds-toi.']),
+    'Ma grand-mère disait que la Dame ramène ceux qu’elle aime bien. Les autres, elle les garde.',
+    'J’y crois pas, hein. Mais j’ai jamais pêché le jour de sa fête.' ] },
+  { k: 'noeud', when: () => sF('marius:hello'), lines: [
+    'Dis donc, ton dériveur. T’as regardé le nœud sur l’organeau de l’ancre ?',
+    'Ça, c’est un nœud de goélette. Plus personne le fait.',
+    'Ce dériveur, c’était l’annexe d’un grand bateau. Crois-moi, je connais mes nœuds.' ] },
+  { k: 'marius:stelme', when: () => sF('doc:anse'), lines: [
+    'Le Saint-Elme ? Le bateau du Toine. Coulé en 71, par beau temps. Il a jamais compris pourquoi.',
+    'Augustin y descendait souvent. Pas pour le bateau, il disait. Pour regarder où il pointait.' ] },
+  { k: 'marius:bleu', when: () => sF('pl:bleu') && !sF('doc:bleu'), lines: ['Le trou bleu ? J’y mets jamais mes casiers. Ça mord pas, là-dedans. Ça avale.'] },
+];
+const MARIUS_AMB = [
+  'L’arche ? J’y ai laissé un filet en 82. Il y est sûrement encore.',
+  'Les Frères, à midi, l’eau fait des choses bizarres. Je dis ça, je dis rien.',
+  'Hélène ? Elle cherche sa ville depuis que je suis gamin. Elle est sur son banc, devant la maison de la crique.',
+  'Le vent se lève l’après-midi. Si tu sors au large, sors tôt.',
+  'Tu plonges encore ? L’eau, c’est fait pour flotter dessus.',
+];
+const MARIUS_BARK = ['Oh, le gardien !', 'Ça mord pas.', 'Alors, ça tourne, là-haut ?', 'Pfff. Encore un filet.'];
+
+const HELENE_TOPICS = [
+  { k: 'helene:tesson', when: () => true, lines: [
+    'Vous êtes le nouveau gardien. Hélène Varène. J’ai fouillé la moitié des côtes de cette mer.',
+    'Tout le monde croit que Calanquière vient de « calanque ». Moi je dis que c’est le nom d’une ville. Allez donc me la trouver.',
+    'Tenez, regardez. Une spirale dans une vague : le sceau de la ville. Si vous voyez ça sous l’eau, ouvrez l’œil.' ],
+    then: () => storyDoc('tesson') },
+  { k: 'helene:epi', when: () => sF('doc:carnetFin'), lines: ['Mon père aurait aimé vous connaître. Il aurait détesté que vous plongiez si profond.'] },
+  { k: 'helene:socle', when: () => sF('socle'), lines: [
+    'Montrez-moi ça. … « À ceux qui suivent les tortues, la mer reste douce. »',
+    'Les tortues. La mosaïque. Ils ont suivi les tortues, toute une ville. Et la mer est restée douce.' ] },
+  { k: 'helene:livre', when: () => sF('doc:livre'), lines: [
+    '« Que la Dame le ramène. » … Elle l’a ramené, pas vrai ? Il est rentré.',
+    'Portez-le à Agnès, s’il vous plaît. Qu’elle allume une bougie sous son vitrail. Moi, je n’ai jamais su prier.' ] },
+  { k: 'helene:boite', when: () => sF('doc:lettre1'), lines: [
+    'Montrez. … C’est l’écriture de mon père. « Jour 57. » Il avait quinze ans.',
+    'Pierre Varène était mon père. Je ne vous l’avais pas dit : la cité, c’est mon métier. Lui, c’est autre chose.',
+    'Il m’a laissé une boîte. Je ne l’ai jamais ouverte. Je crois que je vous attendais.',
+    'Un nœud de goélette. Une photo : sept hommes qui rient sur une plage blanche. Et une lettre. Lisez-la, vous. Moi, je la connais déjà, je crois.' ],
+    then: () => storyDoc('lettre2') },
+  { k: 'helene:fin', when: () => sF('tablette'), lines: [
+    'Donnez. … « Nous avons quitté Kalankia derrière les tortues. Là-bas, la mer est restée douce. »',
+    'Et là : « …au fond du grand bleu, où dort l’œil de la Dame. »',
+    'Merci. Maintenant je peux arrêter de chercher. Enfin… presque.' ] },
+  { k: 'helene:cite', when: () => sPl('cite'), lines: [
+    'Vous l’avez vue ? La porte, avec son nom ?',
+    '…',
+    'Excusez-moi. Quarante ans. Laissez-moi une minute.',
+    'Au bout de la rue, il doit y avoir un temple. Le sol de la cella était toujours décoré. Dites-moi ce qu’il montre.' ] },
+  { k: 'helene:mosaique', when: () => sF('mosaique'), lines: [
+    'Montrez-moi votre croquis. … Une île verte. Une tortue. Et elle, avec ses yeux verts, qui montre le large.',
+    'Ils ne sont pas morts ici. Ils sont partis.',
+    'Toute une ville, partie derrière une tortue. Il faudrait savoir vers où.' ] },
+  { k: 'helene:jarres', when: () => sPl('amphores'), lines: [
+    'Le même sceau, sur des jarres ? Alors le port n’est pas loin.',
+    'Les jarres coulaient près des quais. Cherchez du côté où le fond monte vers la côte.' ] },
+  { k: 'helene:augustin', when: () => sF('doc:jarres'), lines: [
+    'Augustin les avait vues, ces jarres ? Et il ne m’a rien dit ?',
+    'Le vieux renard. Il voulait me faire la surprise, j’imagine. Il était comme ça.' ] },
+  { k: 'helene:dieu', when: () => sPl('sea:neptune'), lines: [
+    'Une statue, dans la baie ? Les textes parlent d’un dieu « gardien du port ».',
+    'Sur le socle, il y aura une dédicace. Il y en a toujours une. Trop profond pour moi, et pour vous aussi, je pense.' ] },
+];
+const HELENE_AMB = [
+  'Mes oreilles ne supportent plus la profondeur. Alors je cherche par vos yeux.',
+  'Une ville ne disparaît pas. Elle déménage, ou elle coule.',
+  'Le café est froid, mais il est fort. Vous en voulez ?',
+  'Marius dit que je cherche une ville imaginaire. Marius dit beaucoup de choses.',
+];
+const HELENE_BARK = ['Ah, vous voilà.', 'Alors, ces fonds ?', 'Asseyez-vous, si vous voulez.'];
+
+const YANN_TOPICS = [
+  { k: 'yann', when: () => true, lines: [
+    'Ici, je n’ai pas besoin de parler. Je compte les bêtes.',
+    'Cette année, il en vient qui n’ont rien à faire ici.',
+    'Augustin ? Il venait le jeudi. On ne parlait pas. C’était bien.' ] },
+  { k: 'yann:fin', when: () => sF('doc:carnetFin'), lines: ['La baleine ne chante plus faux.'] },
+  { k: 'yann:compte', when: () => sF('yann'), lines: [
+    'Pour mon carnet, cette année, il me manque trois bêtes.',
+    'Le poulpe, dans son trou. La murène. Et une pélagie, la petite méduse qui brille la nuit. Note-les si tu les vois.' ] },
+
+  { k: 'yann:merci', when: () => sCount(['poulpe', 'murene', 'j_pelagie'].map(sSp)) >= 3, lines: [
+    'Le poulpe, la murène, la pélagie. Bien. Tu regardes, toi.',
+    'Alors trouve-moi celle qui n’a rien à faire ici. Une tortue. Je l’ai entendue respirer, côté Calanquière, à l’ouest de l’arche.' ] },
+  { k: 'yann:tortue', when: () => sF('tortueEgaree'), lines: [
+    'Une tortue verte, à Calanquière. L’eau est trop froide pour elle, ici.',
+    'Elle vient de quelque part où l’eau est chaude. Et c’est pas tout près.' ] },
+  { k: 'thermo', when: () => sF('emeraude'), lines: [
+    'Vingt-huit degrés, là-bas ? En pleine mer ? Si l’eau est chaude, la chaleur vient d’en bas.',
+    'Prends mon vieux thermomètre de plongée. Il descendra mieux que moi, maintenant.' ] },
+  { k: 'cle', when: () => STORY.act >= 2 && sF('emeraude') && starsOf(2) >= 3, lines: [
+    'Tiens. Une petite clé. Augustin me l’a laissée au printemps.',
+    'Il m’a dit : « Si je ne reviens pas, donne-la à celui qui aura vu l’île. »',
+    'C’est la clé de la malle du phare. Dedans, il y a son scaphandre. Il voulait que quelqu’un descende plus loin que lui.' ] },
+  { k: 'yann:carte', when: () => sF('malle'), lines: [
+    'Tu as ouvert la malle. Alors tiens, ça aussi. Il me l’a laissée avec la clé.',
+    'Une carte du petit trou bleu. Il a dit : « Si l’autre a ouvert la malle, donne-lui la carte. » Moi, je fais ce qu’on me dit. Des fois.' ],
+    then: () => storyDoc('yann11') },
+  { k: 'yann:chant', when: () => sF('chant'), lines: ['Tu l’as entendue ? Elle chante comme tourne un phare. Une phrase, un silence. Une phrase.', 'Elle ne chante plus faux. Je ne sais pas ce que ça veut dire. Je le note quand même.'] },
+  { k: 'yann:mesure', when: () => sF('mesure'), lines: ['Plus chaude au fond qu’en haut ? Dans un trou de deux cents mètres ?', 'Alors ce n’est pas le soleil qui la chauffe, ton île. C’est autre chose. Ou quelqu’un.'] },
+  { k: 'yann:sillage', when: () => STORY.act >= 2 && !sF('sillage'), lines: [
+    'Une nuit sans lune, viens regarder l’eau d’ici.',
+    'Tu verras. Ou tu verras rien, et tu m’auras tenu compagnie.' ] },];
+const YANN_AMB = [
+  'La baleine du large chante faux depuis le printemps.',
+  'Les dauphins passent le matin, côté est. Pas tous les jours.',
+  'Le feu, c’est pour les bateaux. Et un peu pour moi.',
+  'Vingt ans ici. Je parle plus aux mérous qu’aux gens. Les mérous écoutent mieux.',
+];
+const YANN_BARK = ['…', 'Chut. J’écoute.', 'Tiens. Un visiteur.'];
+
+const AGNES_TOPICS = [
+  { k: 'agnes:hello', when: () => true, lines: [
+    'Sœur Agnès. Je tiens la chapelle, le registre et les clés. Surtout les clés.',
+    'On vient ici remercier la Dame. Certains pour une pêche, d’autres pour un réveil sur la plage. Ceux-là, en général, ne savent pas quoi écrire.' ] },
+  { k: 'agnes:fin', when: () => sF('doc:carnetFin'), lines: ['Je l’inscris où, Augustin, dans le registre ? Ni naufragé, ni sauvé. Je vais laisser une ligne blanche.'] },
+  { k: 'agnes:meme', when: () => sF('yeux:vierge') && sSec('figure') && sF('mosaique'), lines: ['La Vierge, la figure de proue, la femme de la mosaïque… C’est la même. Elle a juste changé de nom.'] },
+  { k: 'registre', when: () => sF('agnes:hello'), lines: [
+    'Le registre des naufrages commence en 1820. Je l’ouvre toujours à la page qu’Augustin regardait.',
+    '« Émeraude, goélette, sept hommes. Disparue. Un survivant : Pierre Varène, mousse. » 1937.',
+    'Varène, oui. Comme Hélène. Elle ne vous l’a pas dit ? Elle n’en parle pas.' ], then: () => storyDoc('registre') },
+  { k: 'vitrail', when: () => sF('registre'), lines: [
+    'Le premier vitrail à droite en entrant. Offert en 1938 par le mousse : une goélette, une lumière dorée, une île en pic.',
+    'Il n’a jamais dit où il l’avait vue, cette île.' ] },
+  { k: 'bougie', when: () => sF('doc:livre'), lines: [
+    'Le livre de bord de l’Émeraude… « Que la Dame le ramène. »',
+    'Elle l’a ramené. Les six autres ont choisi de rester. Je vais allumer une bougie sous son vitrail. Pour Pierre, et pour eux.' ] },
+  { k: 'agnes:bell', when: () => sSec('bell'), lines: ['Une cloche, au large ? Alors elle a sonné une dernière fois là-bas. Les cloches de bateau ne sonnent jamais pour rien.'] },
+  { k: 'agnes:figure', when: () => sSec('figure'), lines: ['La figure de proue, échouée sur une plage ? On l’avait sculptée ici, d’après notre Vierge. Pour que la Dame reconnaisse le bateau.'] },
+  { k: 'agnes:anchor', when: () => sSec('anchor'), lines: ['L’ancre de la passe porte le même nœud que celle du dériveur ? Alors le dériveur est rentré. Pas la goélette.'] },
+  { k: 'agnes:bottle', when: () => sSec('bottle'), lines: ['Une bouteille à la mer, ouverte trop tard. C’est souvent comme ça, avec les bouteilles.'] },
+  { k: 'exvotos', when: () => sF('vitrail') || sF('legende') || sF('syncope'), lines: [
+    'Les ex-votos, entre les vitraux. Des marins sauvés, des barques par gros temps.',
+    'Regardez la vague : il y a toujours une femme dedans. Et ses yeux sont verts, sur tous. Les peintres ne se connaissaient pas.' ] },
+  { k: 'yeux:vierge', when: () => sF('exvotos'), lines: [
+    'Et la Vierge, au fond de l’abside. Approchez-vous.',
+    'Le sculpteur lui a fait les yeux verts. On n’a jamais su pourquoi. Moi, j’ai ma petite idée.' ] },
+];
+const AGNES_AMB = [
+  'Sonner les cloches à la main, à mon âge. Le Seigneur a de l’humour.',
+  'Le registre a des pages blanches, à la fin. J’aimerais qu’elles le restent.',
+  'Augustin venait le dimanche soir. Pas pour la messe. Pour la lumière dans les vitraux.',
+  'Marius vient au printemps, pour la fête. Il dit qu’il ne croit pas. Il vient quand même.',
+];
+const AGNES_BARK = ['Bonjour, gardien.', 'Entrez, c’est toujours ouvert.', 'Le Seigneur soit avec vous. Et la Dame aussi.'];
+DOCS.registre = { t: 'Le registre des naufrages, 1937', who: 'tenu à Notre-Dame-de-la-Mer', txt: '« Octobre 1937. Émeraude, goélette, armée à Calanquière pour la campagne de corail. Sept hommes. Disparue en mer.\nUn survivant : Pierre Varène, mousse, quinze ans. Rentré seul. N’a rien su dire. »' };
+
+DOCS.tesson = { t: 'Le tesson d’Hélène', who: 'croqué dans le carnet, chez Hélène', fig: drawSeal, txt: 'Un éclat de terre cuite rouge, gros comme la paume. Dessus, un sceau : une spirale dans une vague.\nHélène l’a ramassé il y a quarante ans dans les galets de la crique. Depuis, elle cherche la ville qui l’a fabriqué.' };
+
+// ── construction
+function makeNpc(o) {
+  const d = makeDiver(o.look); d.setGear(false);
+  d.root.position.set(o.x, o.y, o.z); d.root.rotation.y = o.ry; d.root.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  scene.add(d.root);
+  for (let k = 0; k < 20; k++) d.animate(o.pose === 'stand' ? 'walk' : o.pose, 0.05, k * 0.05, 0);
+  const n = { ...o, d, bark: '', near: false };
+  addColl(o.cx ?? o.x, o.cz ?? o.z, 0.38, o.y - 1, o.y + 2.2);
+  NPCS.push(n); return n;
+}
+function buildNpcs() {
+  // Marius : assis au bord du ponton, côté où s'amarre son pointu, les jambes au-dessus de l'eau
+  { const j = SITE.jetty, px = -j.dir.z, pz = j.dir.x, side = -(Math.sign((BOAT.x - j.b.x) * px + (BOAT.z - j.b.z) * pz) || 1);
+    const back = 8, x = j.b.x - j.dir.x * back + px * 1.02 * side, z = j.b.z - j.dir.z * back + pz * 1.02 * side;
+    const nx = px * side, nz = pz * side;   // regarde vers le large, côté pointu
+    makeNpc({ id: 'marius', name: 'Marius', x, y: j.y + 0.1 - HIP + 0.01, z, ry: Math.atan2(-nx, -nz), pose: 'sit', cx: x - nx * 0.15, cz: z - nz * 0.15,
+      topics: MARIUS_TOPICS, amb: MARIUS_AMB, barks: MARIUS_BARK,
+      look: { shirt: 0x2f4f7a, shorts: 0x3a3630, pants: 0x3a3630, hat: 'cap', hair: 0xd8d4cc, beard: 0xe6e2da, skin: 0xd9a582, shoes: 0x3b2a1e } });
+    // sa canne, posée en travers des genoux, la ligne dans l'eau
+    const m = NPCS[NPCS.length - 1], rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.016, 2.4, 5).translate(0, 1.2, 0), lam({ color: 0x6a4a2a }));
+    rod.position.set(0.12, HIP + 0.05, -0.2); rod.rotation.set(-1.0, 0, -0.15); m.d.root.add(rod);
+    const line = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 2.6, 3).translate(0, -1.3, 0), lam({ color: 0xdddddd })); line.position.set(0, 2.4, 0); line.rotation.x = 1.0; rod.add(line); }
+  // Hélène : sur le banc devant la maison de la crique, regard vers la mer
+  if (typeof HOUSE_B !== 'undefined' && HOUSE_B) { const b = HOUSE_B, p = bW(b, 2.55, b.D / 2 + 0.38), f = bW(b, 2.55, b.D / 2 + 1.38);
+    const nx = f.x - p.x, nz = f.z - p.z;
+    makeNpc({ id: 'helene', name: 'Hélène', x: p.x, y: b.fy + 0.49 - HIP + 0.005, z: p.z, ry: Math.atan2(-nx, -nz), pose: 'sit',
+      topics: HELENE_TOPICS, amb: HELENE_AMB, barks: HELENE_BARK,
+      look: { shirt: 0xe8e2d2, shorts: 0x8a7a5e, pants: 0x8a7a5e, hat: 'none', hair: 0xe9e6e0, bun: true, glasses: true, skin: 0xe7b896, shoes: 0x7a4a32 } });
+    const h = NPCS[NPCS.length - 1];   // une tasse posée à côté d'elle sur le banc
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.08, 10), lam({ color: 0xf2efe6 })); cup.position.set(0.38, HIP - 0.07, 0.02); h.d.root.add(cup); }
+  // Yann : assis sur le rondin au bord de son feu, sur l'îlot du large, face aux flammes
+  if (CAMPFIRE) { const g = CAMPFIRE.g, a = 0.9, seat = g.localToWorld(V(Math.cos(a) * 1.75, 0, Math.sin(a) * 1.75)), c = g.position, nx = c.x - seat.x, nz = c.z - seat.z;
+    makeNpc({ id: 'yann', name: 'Yann', x: seat.x, y: c.y + 0.37 - HIP, z: seat.z, ry: Math.atan2(-nx, -nz), pose: 'sit',
+      topics: YANN_TOPICS, amb: YANN_AMB, barks: YANN_BARK,
+      look: { shirt: 0x7d8466, shorts: 0x4a5866, hat: 'none', hair: 0x6e6256, beard: 0x8a8076, skin: 0xc88e66, shoes: 0x5a4632 } });
+    // son carnet d'observations posé sur le rondin
+    const nb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.22), lam({ color: 0x3e5a4a })); nb.position.set(0.42, HIP - 0.2, 0.05); nb.rotation.y = 0.4; NPCS[NPCS.length - 1].d.root.add(nb); }
+  buildStrayTurtle();
+  // Sœur Agnès : debout près du pupitre du registre, au pied du chœur, tournée vers la nef
+  if (CHAPEL_B && CHAPEL_SPOT) { const b = CHAPEL_B, p = bW(b, CHAPEL_SPOT.lx + 0.6, CHAPEL_SPOT.lz + 0.35), f = bW(b, CHAPEL_SPOT.lx + 0.6, CHAPEL_SPOT.lz + 1.35);
+    const nx = f.x - p.x, nz = f.z - p.z;
+    makeNpc({ id: 'agnes', name: 'Sœur Agnès', x: p.x, y: b.fy, z: p.z, ry: Math.atan2(-nx, -nz), pose: 'stand',
+      topics: AGNES_TOPICS, amb: AGNES_AMB, barks: AGNES_BARK,
+      look: { shirt: 0x2a2c36, shorts: 0x2a2c36, pants: 0x2a2c36, hat: 'veil', hair: 0x2a2c36, skin: 0xeec4a4, shoes: 0x1e1e22 } }); }
+  storyNpcVis();
+}
+function storyNpcVis() { for (const n of NPCS) n.d.root.visible = STORY.on; }
+
+// ── la tortue égarée (quête de Yann) : une seule, à l'ouest de Calanquière, qui tourne autour de son coin d'herbier
+const STRAY = { T: null, home: null };
+function buildStrayTurtle() {
+  let home = null;
+  for (let r = 0; r < 90 && !home; r += 4) for (let a = 0; a < TAU; a += 0.5) { const x = -95 + Math.cos(a) * r, z = 60 + Math.sin(a) * r, fl = terrainH(x, z); if (fl < -6 && fl > -14) { home = { x, z }; break; } }
+  if (!home) return;
+  const m = turtleModel(); scene.add(m.g); m.g.visible = false;
+  STRAY.home = home; STRAY.T = { m, x: home.x, z: home.z, y: terrainH(home.x, home.z) + 2, yaw: 0, pitch: 0, sp: 0.4, ph: 0, st: 'cruise', t: 10, breathT: 40 };
+}
+function updateStrayTurtle(dt, t) {
+  const T = STRAY.T; if (!T) return;
+  const who = P.mode === 'dive' ? diver.root.position : null, pd = Math.hypot(P.x - T.x, P.z - T.z);
+  T.m.g.visible = STORY.on && pd < 160; if (!T.m.g.visible) return;
+  const fl = terrainH(T.x, T.z), sf = waterH(T.x, T.z);
+  T.t -= dt; T.breathT -= dt;
+  if (T.breathT < 0 && T.st !== 'breathe') { T.st = 'breathe'; T.t = 99; }
+  else if (T.t < 0 && T.st !== 'breathe') { T.st = T.st === 'graze' ? 'cruise' : 'graze'; T.t = T.st === 'graze' ? R(10, 25) : R(10, 20); }
+  if (who && Math.hypot(who.x - T.x, who.y - T.y, who.z - T.z) < 2.4 && T.st !== 'flee') { T.st = 'flee'; T.t = R(4, 6); T.yaw = Math.atan2(T.x - who.x, T.z - who.z); }
+  let ty = fl + 2.2, sp = 0.4, turn = Math.sin(t * 0.13) * 0.25;
+  if (T.st === 'graze') { ty = fl + 0.32; sp = 0.04; turn *= 0.2; }
+  else if (T.st === 'flee') { ty = Math.max(fl + 1, T.y - 1); sp = 1.3; turn = 0; }
+  else if (T.st === 'breathe') { ty = sf - 0.12; sp = 0.3; if (T.y > sf - 0.35 && (T.surfT = (T.surfT || 0) + dt) > 3.5) { T.surfT = 0; T.st = 'cruise'; T.t = R(8, 15); T.breathT = R(50, 100); spawnRing(T.x, T.z, 1.2, 1.6); } }
+  // reste dans son coin : vire vers la maison au-delà de 30 m, évite les hauts-fonds
+  const hx = STRAY.home.x - T.x, hz = STRAY.home.z - T.z;
+  if (Math.hypot(hx, hz) > 30) turn += clamp(((Math.atan2(hx, hz) - T.yaw + Math.PI * 3) % TAU) - Math.PI, -1, 1) * 1.2;
+  if (terrainH(T.x + Math.sin(T.yaw) * 3, T.z + Math.cos(T.yaw) * 3) > Math.min(T.y, sf - 0.8) - 0.4) turn += 1.4;
+  T.yaw += turn * dt; T.pitch = lerp(T.pitch, clamp((ty - T.y) * 0.6, -0.6, 0.7), dt * 1.5); T.sp = lerp(T.sp, sp, dt * 1.2);
+  T.x += Math.sin(T.yaw) * Math.cos(T.pitch) * T.sp * dt; T.z += Math.cos(T.yaw) * Math.cos(T.pitch) * T.sp * dt;
+  T.y += Math.sin(T.pitch) * T.sp * dt + (ty - T.y) * dt * 0.3; T.y = clamp(T.y, fl + 0.25, sf - 0.08);
+  const m = T.m; m.g.position.set(T.x, T.y, T.z); m.g.rotation.set(-T.pitch, T.yaw, Math.sin(t * 0.7) * 0.05, 'YXZ');
+  T.ph += dt * (0.6 + T.sp * 2.2); const s = Math.sin(T.ph), c = Math.cos(T.ph), amp = T.st === 'graze' ? 0.12 : 0.65;
+  m.fl.rotation.set(c * 0.35 * amp, -0.5 - s * 0.25 * amp, -s * amp); m.fr.rotation.set(c * 0.35 * amp, 0.5 + s * 0.25 * amp, s * amp);
+  m.rl.rotation.set(0, -0.7 - s * 0.15, 0.2); m.rr.rotation.set(0, 0.7 + s * 0.15, -0.2);
+  // vue d'assez près, dans l'eau (sous l'eau, ou à la surface juste au-dessus)
+  if ((P.mode === 'dive' || P.mode === 'swim') && Math.hypot(P.x - T.x, P.z - T.z) < 9) storyFlag('tortueEgaree');
+}
+
+// ── la malle du phare : fermée à clé tant que Yann n'a pas donné la clé ; l'ouvrir donne la plongée bouteille (acte III)
+function trunkAction() {
+  const L = typeof LH !== 'undefined' && LH.trunk; if (!L || !STORY.on || P.mode !== 'walk' || Math.hypot(P.x - L.x, P.z - L.z) > 1.7 || Math.abs(P.y - L.y) > 1.5) return null;
+  if (sF('malle')) return null;
+  if (!sF('cle')) return { label: 'La malle d’Augustin', run: () => toast('Fermée à clé. Une serrure en laiton, bien graissée. Quelqu’un a la clé.', 5) };
+  return { label: 'Ouvrir la malle', run: () => { L.open = true; storyFlag('malle'); audio.secret();
+    STORY.q.unshift('Dans la malle, le scaphandre d’Augustin : bouteille, détendeur, ordinateur. On le range à bord du dériveur : au mouillage, au large (B).'); } };
+}
+
+// ── à portée : Entrée pour parler
+const npcDist = n => Math.hypot(P.x - n.x, P.z - n.z, (P.y - n.y) * 0.5);
+function nearNpc(r = 2.8) { let best = null, bd = r; if (P.mode !== 'walk') return null; for (const n of NPCS) { const d = npcDist(n); if (d < bd) { bd = d; best = n; } } return best; }
+function npcAction() {
+  if (!STORY.on || talkOn()) return null;
+  { const tr = trunkAction(); if (tr) return tr; }
+  const n = nearNpc(); if (!n) return null;
+  return { label: 'Parler à ' + n.name, run: () => startTalk(n) };
+}
+function startTalk(n) {
+  let lines = null;
+  for (const T of n.topics) if (!sF(T.k) && T.when()) { lines = typeof T.lines === 'function' ? T.lines() : T.lines; STORY.f.add(T.k); saveStory(); if (T.then) T.then(); break; }
+  if (!lines) { lines = [n.amb[n.ambI = ((n.ambI ?? -1) + 1) % n.amb.length]]; }
+  TALK.npc = n; TALK.lines = lines; TALK.i = 0; showTalk();
+  storyCheck();
+}
+function showTalk() {
+  const n = TALK.npc; $('talkN').textContent = n.name; $('talkX').textContent = TALK.lines[TALK.i];
+  $('talkH').textContent = TALK.i < TALK.lines.length - 1 ? 'Entrée ▸' : 'Entrée · fin';
+  $('talk').classList.add('on'); $('npcb').classList.remove('on');
+}
+function nextTalk() { if (!talkOn()) return; if (++TALK.i >= TALK.lines.length) endTalk(); else showTalk(); }
+function endTalk() { TALK.npc = null; $('talk').classList.remove('on'); }
+
+// ── chaque image : têtes tournées vers le joueur, bulle au-dessus du plus proche
+const _npP = V();
+function updateNpcs(dt) {
+  if (!STORY.on || !NPCS.length) { $('npcb').classList.remove('on'); return; }
+  const t = U.wfTime.value; let show = null, sd = 9;
+  for (const n of NPCS) {
+    const d = npcDist(n);
+    if (d > 70) continue;
+    n.d.animate(n.pose === 'stand' ? 'walk' : n.pose, dt, t, 0);
+    // regarde le joueur quand il est assez près, sinon la mer, avec un petit mouvement de tête
+    let yaw = Math.sin(t * 0.3 + n.x) * 0.15;
+    if (d < 10) { const a = Math.atan2(-(P.x - n.x), -(P.z - n.z)); yaw = clamp(((a - n.ry + Math.PI * 3) % TAU) - Math.PI, -1.1, 1.1); }
+    n.hy = (n.hy ?? 0) + (yaw - (n.hy ?? 0)) * Math.min(1, dt * 3); n.d.head.rotation.y = n.hy;
+    if (P.mode === 'walk' && d < sd && !talkOn()) { sd = d; show = n; }
+    if (d > 12) n.near = false;
+  }
+  if (talkOn() && npcDist(TALK.npc) > 5) endTalk();
+  updateStrayTurtle(dt, t);
+  if (typeof LH !== 'undefined' && LH.trunk) { const L = LH.trunk, k = L.open || sF('malle') ? 1 : 0; L.a = (L.a || 0) + (k - (L.a || 0)) * Math.min(1, dt * 2.5); L.lid.rotation.x = -L.a * 1.75; }
+  const B = $('npcb');
+  if (!show || readOn()) { B.classList.remove('on'); return; }
+  if (!show.near) { show.near = true; show.bark = show.barks[Math.floor(Math.random() * show.barks.length)]; }
+  _npP.copy(show.d.root.position); _npP.y += 1.95; _npP.project(camera);
+  if (_npP.z > 1) { B.classList.remove('on'); return; }
+  B.style.left = ((_npP.x + 1) / 2 * innerWidth) + 'px'; B.style.top = ((1 - _npP.y) / 2 * innerHeight) + 'px';
+  const txt = `<b>${show.name}</b>${show.bark}`; if (B.innerHTML !== txt) B.innerHTML = txt;
+  B.classList.add('on');
+}
+function setupNpcs() {
+  $('talk').addEventListener('click', nextTalk);
+  addEventListener('keydown', e => { if (talkOn() && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) { e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'Escape') endTalk(); else nextTalk(); } }, true);
+}
+
+// ──── 13g-acte2.js
+// ════════════════════════════════════════════════════════════════════
+//  Mode histoire, Acte II (« Le large », voir HISTOIRE.md) :
+//  • Émeraude : la boîte en fer du camp (lettre de Pierre, jour 57) ; la tablette au centre du cercle de pierres,
+//    qu'on dégage en éventant le sable de la main (rester un moment au-dessus du centre, près du fond).
+//  • La nuit sans lune : une fois que Yann l'a demandé, les nuits n'ont plus de lune jusqu'au sillage. Être sur
+//    son îlot (ou tout près) une telle nuit fait apparaître un sillage de plancton lumineux qui file vers Émeraude ;
+//    il reste allumé toute la nuit, le long de sa route, autour du joueur.
+//  • L'escorte : à l'Acte II, au large en bateau, le banc de grands dauphins prend l'étrave et se tient devant,
+//    côté Émeraude ; le rorqual sonde une première fois près de la route.
+//  Les objets d'Émeraude sont construits quand l'île l'est (en approchant).
+// ════════════════════════════════════════════════════════════════════
+const ACT2 = { built: false, tablet: null, ring: null, fan: 0, trail: false, escort: false };
+
+DOCS.lettre1 = { t: 'Lettre de Pierre, jour 57', who: 'Pierre Varène, mousse de l’Émeraude', txt: 'Jour 57. Ils restent. Le capitaine dit qu’on n’a jamais été aussi bien.\nMoi, je veux revoir maman. Je prends l’annexe.' };
+DOCS.lettre2 = { t: 'Dernière lettre de Pierre', who: 'dans la boîte de Pierre, chez Hélène', txt: 'Je ne sais pas comment je suis rentré. Je me suis endormi en mer.\nJe me suis réveillé sur notre plage. Il y avait des traces de pieds nus dans le sable, qui allaient vers l’eau.' };
+DOCS.tablette = { t: 'La tablette du cercle', who: 'recopiée lettre à lettre, au centre des douze pierres', fig: drawTablet, txt: 'Une plaque de pierre gravée de lettres grecques, profondes, que le sable a protégées.\nOn n’en lit presque rien. Un mot revient trois fois, le même que sur la porte de la cité. Hélène saura.' };
+
+// ── Émeraude : objets posés quand l'île est construite
+function buildAct2() {
+  ACT2.built = true;
+  // la boîte en fer, sur la caisse du camp (repère du camp : 06b buildCamp)
+  { const cx = T_CAMP.x, cz = T_CAMP.z, yaw = Math.atan2(TROP.ux, TROP.uz);
+    const P2 = (lx, lz) => [cx + Math.cos(-yaw) * lx - Math.sin(-yaw) * lz, cz + Math.sin(-yaw) * lx + Math.cos(-yaw) * lz];
+    const [kx, kz] = P2(1.9, 0.2), y = procH(kx, kz) + 0.47, g = new THREE.Group();
+    const rust = lam({ color: 0x6a4a34 }), tin = lam({ color: 0x8a7a62 });
+    const a = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.18), rust), b = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.025, 0.19), tin); b.position.y = 0.055; g.add(a, b);
+    g.position.set(kx, y + 0.045, kz); g.rotation.y = yaw + 0.5; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g);
+    storySpot({ doc: 'lettre1', x: kx, y: y + 0.1, z: kz, r: 2.2, how: 'land' }); }   // la boîte reste là : on relit la lettre dans le carnet
+  // la tablette, sous le sable au centre du cercle (on la voit une fois dégagée)
+  if (SECRETS.built) { const c = SECRETS.list.find(s => s.id === 'ring'); if (c) {
+    ACT2.ring = { x: c.x, z: c.z, y: terrainH(c.x, c.z) };
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.07, 0.42), lam({ map: canvasTex(128, 96, (g, w, h) => drawTabletFace(g, w, h)) }));
+    m.position.set(c.x, ACT2.ring.y + 0.03, c.z); m.rotation.set(0.05, 0.7, -0.04); m.castShadow = true; m.visible = STORY.on && sF('tablette'); scene.add(m); ACT2.tablet = m; } }
+}
+function drawTabletFace(g, w, h) {
+  g.fillStyle = '#cfc8b8'; g.fillRect(0, 0, w, h); const r = mulberry32(9);
+  g.fillStyle = 'rgba(60,54,46,.75)'; g.font = 'bold 11px Georgia';
+  const L = 'ΚΑΛΑΓΚΙΑΘΑΛΑΣΣΑΧΕΛΩΝΗΟΦΘΑΛΜΟΣΠΟΝΤΟΣ';
+  for (let y = 14; y < h - 6; y += 13) { let s = ''; for (let k = 0; k < 13; k++) s += L[Math.floor(r() * L.length)]; g.fillText(s, 6, y); }
+  for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(120,110,90,${0.1 + r() * 0.2})`; g.beginPath(); g.arc(r() * w, r() * h, 2 + r() * 8, 0, TAU); g.fill(); }
+}
+function drawTablet() {
+  const cv = document.createElement('canvas'); cv.width = 300; cv.height = 190; const g = cv.getContext('2d'), r = mulberry32(21);
+  g.strokeStyle = 'rgba(48,44,40,.85)'; g.lineWidth = 2; g.strokeRect(14, 14, 272, 150);
+  g.fillStyle = 'rgba(48,44,40,.8)'; g.font = "italic 17px 'Cormorant Garamond', Georgia, serif";
+  const rows = ['ΚΑΛΑΓΚΙΑ … ΧΕΛΩΝ…', '… ΘΑΛΑΣΣΑ … ΚΑΛΑΓΚΙΑ', 'ΠΟΝΤ… ΟΦΘΑΛΜ… …', '… ΚΑΛΑΓΚΙΑ … ΓΛΥΚ…'];
+  rows.forEach((s, i) => g.fillText(s, 28, 48 + i * 30));
+  for (let i = 0; i < 6; i++) { g.strokeStyle = 'rgba(48,44,40,.35)'; g.beginPath(); g.moveTo(20 + r() * 260, 20 + r() * 140); g.lineTo(20 + r() * 260, 20 + r() * 140); g.stroke(); }
+  g.font = "italic 16px 'Cormorant Garamond', Georgia, serif"; g.fillStyle = 'rgba(48,44,40,.6)'; g.textAlign = 'center'; g.fillText('(trois fois le nom de la cité)', 150, 182);
+  cv.className = 'fig'; cv.style.width = '240px'; return cv;
+}
+
+// ── la tablette : rester au-dessus du centre du cercle, près du fond, et éventer le sable
+const _a2B = V();
+function updateTablet(dt) {
+  if (!ACT2.ring || sF('tablette')) return;
+  if (P.mode !== 'dive') { ACT2.fan = 0; return; }
+  const D = diver.root.position, d = Math.hypot(D.x - ACT2.ring.x, D.z - ACT2.ring.z), low = D.y - ACT2.ring.y < 1.6;
+  if (d < 2 && low) {
+    if (ACT2.fan === 0) toast('Au centre du cercle, le sable est plus meuble. On l’évente du plat de la main…', 4);
+    ACT2.fan += dt;
+    if (Math.random() < dt * 6) spawnBubbles(D.x + R(-0.4, 0.4), ACT2.ring.y + 0.15, D.z + R(-0.4, 0.4), 3, 0.3);   // le sable soulevé
+    if (ACT2.fan > 3.5) { ACT2.tablet.visible = true; storyDoc('tablette'); storyFlag('tablette'); audio.secret(); toast('Sous le sable, une tablette de pierre gravée. On recopie les lettres dans le carnet.', 6); }
+  } else ACT2.fan = Math.max(0, ACT2.fan - dt * 0.5);
+}
+
+// ── nuit sans lune et sillage de lumière, de l'îlot de Yann vers Émeraude
+const moonless = () => STORY.on && (ACT2.trail || (STORY.act >= 2 && sF('yann:sillage') && !sF('sillage')) || dameMoonless());
+function updateTrail(dt) {
+  const night = LIGHT.night;
+  if (ACT2.trail && night < 0.25) ACT2.trail = false;   // le jour éteint le sillage
+  const I = ISLETS[3];
+  if (!ACT2.trail && moonless() && night > 0.85 && Math.hypot(P.x - I.x, P.z - I.z) < I.r + 45) {
+    ACT2.trail = true;
+    if (storyFlag('sillage')) toast('Sur l’eau noire, une traînée de lumière part de l’îlot et file vers le nord-est. Elle ne s’éteint pas.', 8);
+  }
+  if (!ACT2.trail || night < 0.5) return;
+  // le long de la route îlot → Émeraude, seulement autour du joueur
+  const ax = I.x, az = I.z, ex = TROP.x, ez = TROP.z, L = Math.hypot(ex - ax, ez - az), ux = (ex - ax) / L, uz = (ez - az) / L;
+  const s0 = clamp((P.x - ax) * ux + (P.z - az) * uz, 0, L), t = U.wfTime.value;
+  const n = Math.round(180 * dt);
+  for (let k = 0; k < n; k++) {
+    const s = clamp(s0 + R(-120, 160), I.r * 0.6, L - 200), w = Math.sin(s * 0.018 + 1.3) * 9 + Math.sin(s * 0.051) * 3;
+    const x = ax + ux * s - uz * w, z = az + uz * s + ux * w;
+    if (terrainH(x, z) > -0.3) continue;
+    const pulse = 0.5 + 0.5 * Math.sin(s * 0.04 - t * 1.6);   // une onde qui avance vers le large
+    if (Math.random() > 0.35 + pulse * 0.65) continue;
+    bioEmit(x, waterH(x, z) + 0.03, z, 1, 1.6, 0, R(1.6, 3));
+  }
+}
+function act2Light() { if (moonless()) skyU.moonK.value = 0; }
+
+// ── l'escorte des dauphins vers Émeraude
+function storyEscort() {
+  if (!STORY.on || STORY.act < 2 || sF('emeraude') || !(P.mode === 'boat' || P.mode === 'moto')) return false;
+  return Math.hypot(P.x, P.z) > 450 && Math.hypot(P.x - TROP.x, P.z - TROP.z) > TROP.Aw * TROP.Rr + 500;
+}
+function escortCenter() {
+  const VB = P.mode === 'moto' ? MOTO : BOAT, dx = TROP.x - VB.x, dz = TROP.z - VB.z, L = Math.hypot(dx, dz) || 1;
+  return { x: VB.x + dx / L * 30, z: VB.z + dz / L * 30 };
+}
+function updateEscort() {
+  if (!CET.built) return;
+  const on = storyEscort();
+  if (on && !ACT2.escort) {
+    ACT2.escort = true; CET.pc = escortCenter(); CET.pod.init = false;
+    const VB = P.mode === 'moto' ? MOTO : BOAT, dx = TROP.x - VB.x, dz = TROP.z - VB.z, L = Math.hypot(dx, dz);
+    CET.wc = { x: VB.x + dx / L * 170 + dz / L * 60, z: VB.z + dz / L * 170 - dx / L * 60 };   // le rorqual, un peu à côté de la route
+    if (storyFlag('escorte')) toast('Des dauphins prennent l’étrave. Ils filent devant, toujours vers le nord-est.', 6);
+  }
+  if (!on) { ACT2.escort = false; return; }
+  CET.pc = escortCenter(); CET.findT = 2;   // pas de réinstallation ailleurs pendant l'escorte
+}
+
+function updateAct2(dt) {
+  if (!STORY.on) return;
+  if (!ACT2.built && typeof TROPA !== 'undefined' && TROPA.built && SECRETS.built) buildAct2();
+  updateTablet(dt); updateTrail(dt); updateEscort();
+}
+
+// ──── 13h-acte3.js
+// ════════════════════════════════════════════════════════════════════
+//  Mode histoire, Acte III (« Les profondeurs », voir HISTOIRE.md) et les dernières cartes d'Augustin :
+//  • Carte 9 (Kalankia, donnée par les pages de l'Anse et des Jarres) → page à la porte de la cité → carte 10 (le Dieu)
+//    → page glissée dans la couronne de Neptune (en apnée : près de la surface).
+//  • Acte III : Yann donne la carte 11 (le Petit Bleu) ; la page au fond du petit trou bleu (−54 m) donne la carte 12
+//    (Émeraude, trois croix). L'inscription du socle de Neptune (−29 m). La coque de l'Émeraude au pied du tombant,
+//    vers −40 m, avec le livre de bord dans la cabine arrière. Le chant du rorqual au bord du tombant. La mesure de
+//    température au fond du Grand Trou Bleu (thermomètre de Yann).
+//  • Pour Pierre : Agnès allume une bougie sous le vitrail du mousse quand on lui apporte le livre de bord.
+// ════════════════════════════════════════════════════════════════════
+const ACT3 = { built: false, ins: null, hull: null, chantT: 0, song: 0, mesure: 0 };
+
+Object.assign(DOCS, {
+  kalankia: { t: 'Carnet d’Augustin — Kalankia', who: 'Augustin, sur une page glissée dans une boîte étanche', pl: ['dieu'], txt: 'Je l’ai trouvée. Quarante-cinq ans que je plonge ici. Hélène va me tuer.\nLa porte regarde le large. Au bout de la rue, un temple. Plus loin, quelqu’un monte la garde.' },
+  dieu: { t: 'Carnet d’Augustin — Le Dieu', who: 'Augustin, sur une page coincée dans la couronne du dieu', txt: 'Il regarde le nord-est. Ils regardent tous le nord-est : la proue, la porte, le dieu.\nSur son socle il y a des lettres. Trop profond pour moi, en apnée.' },
+  yann11: { t: 'Une carte, chez Yann', who: 'Yann, sans un mot de plus', pl: ['petitbleu'], txt: '« Augustin m’a laissé ça avec la clé. Il a dit : si l’autre a ouvert la malle, donne-lui la carte. »\nUne carte du petit trou bleu, à l’est de l’île. Une croix au fond.' },
+  petitbleu: { t: 'Carnet d’Augustin — Le Petit Bleu', who: 'Augustin, sur une page glissée dans une boîte étanche', pl: ['emeraude'], txt: 'Trop profond pour moi en apnée. J’ai ressorti le scaphandre. Pardon, Yann.\nJ’ai dessiné la dernière carte. Trois croix sur l’île où l’eau est chaude.' },
+  socle: { t: 'L’inscription du socle', who: 'recopiée sur le socle du dieu, à −29 m', txt: 'ΤΟΙΣ ΤΑΙΣ ΧΕΛΩΝΑΙΣ ΕΠΟΜΕΝΟΙΣ Η ΘΑΛΑΣΣΑ ΓΛΥΚΕΙΑ ΜΕΝΕΙ\nDes lettres grecques, nettes, à peine usées. Hélène saura les lire.' },
+  livre: { t: 'Le livre de bord de l’Émeraude', who: 'dans la cabine du capitaine, au pied du tombant', txt: 'Jour 57. Pierre est parti ce matin, dans l’annexe. Nous restons.\nL’eau est chaude et la lumière est belle. Que la Dame le ramène.' },
+});
+
+// ── les boîtes des cartes 9 à 11 et l'inscription : construites avec le reste du monde de Calanquière
+function stBox(doc, x, y, z, ry) {
+  const m = new THREE.Mesh(storyBoxGeo(), lam({ vertexColors: true })); m.position.set(x, y, z); m.rotation.set(0.12, ry, -0.18); m.castShadow = true; scene.add(m);
+  storySpot({ doc, x, y, z, r: 2.6, how: 'dive', g: m });
+}
+function buildAct3Static() {
+  // page de Kalankia : à la porte de la cité
+  { const p = CITY_PLACE(), x = p.x + 1.2, z = p.z; stBox('kalankia', x, terrainH(x, z) + 0.07, z, 0.7); }
+  // page du Dieu : dans la couronne, en haut de la statue (on la cherche en descendant depuis au-dessus de la tête)
+  if (NEP.V) { const V = NEP.V; let ly = NEP_AVOID.yh - V.y0 + 3, hit = null;
+    for (const [lx, lz] of [[0, 0], [0, 0.3], [0, -0.3], [0.3, 0], [-0.3, 0]]) { let y = ly; while (y > ly - 8 && V.d(lx, y, lz) > 0) y -= 0.05; if (y > ly - 8 && (!hit || y > hit.y)) hit = { lx, y, lz }; }
+    if (hit) stBox('dieu', V.x + hit.lx * V.c - hit.lz * V.s, V.y0 + hit.y + 0.06, V.z + hit.lx * V.s + hit.lz * V.c, 0.2);
+    // l'inscription, sur la face avant du socle (côté visage, +z local)
+    const lz = 4.32, ly2 = 1.0, x = V.x - lz * V.s, z = V.z + lz * V.c, y = V.y0 + ly2;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.7), new THREE.MeshLambertMaterial({ map: canvasTex(512, 86, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(60,56,48,.85)'; g.font = 'bold 30px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('ΤΟΙΣ ΤΑΙΣ ΧΕΛΩΝΑΙΣ ΕΠΟΜΕΝΟΙΣ', w / 2, h * 0.3); g.fillText('Η ΘΑΛΑΣΣΑ ΓΛΥΚΕΙΑ ΜΕΝΕΙ', w / 2, h * 0.74); }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.position.set(x, y, z); m.rotation.y = Math.atan2(-V.s, V.c); scene.add(m); ACT3.ins = { x, y, z }; }
+  // page du Petit Bleu : au fond (−54 m)
+  { const T = SEA_HOLES[1], x = T.x + 0.8, z = T.z + 0.6; stBox('petitbleu', x, terrainH(x, z) + 0.07, z, 1.1); }
+  // la bougie sous le vitrail du mousse (allumée pour Pierre)
+  if (CHAPEL_B) { const b = CHAPEL_B, W = b.W, c = new THREE.Group();
+    const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 10), lam({ color: 0xf4efe2 })); wax.position.y = 0.11; c.add(wax);
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6).scale(1, 1.8, 1), lampMat); fl.position.y = 0.26; c.add(fl);
+    const p = bW(b, W / 2 - 0.45 - 0.12, 3.5 + 0.28); c.position.set(p.x, b.fy + 0.97, p.z); scene.add(c); ACT3.candle = c; c.visible = sF('bougie'); }
+}
+
+// ── à Émeraude : la coque de la goélette, couchée au pied du tombant (vers −40 m)
+function buildHull() {
+  ACT3.built = true;
+  let spot = null;
+  for (let u = 520; u < 900 && !spot; u += 2) { const [x, z] = tW(u, 60), h = terrainH(x, z); if (h < -38 && h > -50 && !tHoleIn(x, z, 30)) spot = { x, z, h }; }
+  if (!spot) return;
+  const g = new THREE.Group(), dark = lam({ color: 0x3a2c22 }, { vary: 0.3 }), mast = lam({ color: 0x4a3a2c });
+  const hull = new THREE.Mesh(hullGeo(13, 3.8, 2.0, '#4a3a2c', '#2c4a42', '#2a2420', 0.8), lam({ vertexColors: true, side: THREE.DoubleSide }, { vary: 0.3 })); g.add(hull);
+  for (const [z, h, br] of [[-2.2, 6, 0.55], [2.6, 7, 0.4]]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, h * br, 7).translate(0, h * br / 2, 0), mast); m.position.set(0, 0.8, z); m.rotation.x = R(-0.2, 0.2); g.add(m); }   // mâts cassés
+  { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 3.2, 6).translate(0, 1.6, 0), mast); m.position.set(0, 0.9, -6.3); m.rotation.x = -1.2; m.scale.y = 0.55; g.add(m); }   // beaupré brisé (la figure de proue manque)
+  // la cabine du capitaine à l'arrière : un rouf, une porte noire, et le livre posé dedans
+  { const c = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.0, 2.0), dark); c.position.set(0, 1.25, 4.4); g.add(c);
+    const d = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.8, 0.05), lam({ color: 0x0c0e10 })); d.position.set(0, 1.2, 3.38); g.add(d);
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.22), lam({ color: 0x5a2e1e })); bk.position.set(0.3, 0.86, 3.2); g.add(bk); ACT3.book = bk; }
+  g.position.set(spot.x, spot.h + 0.9, spot.z); g.rotation.set(0.08, R(0, TAU), 1.05, 'YXZ'); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(g);
+  g.updateMatrixWorld(); for (let z = -5; z <= 5; z += 2) { const p = g.localToWorld(V(0, 0, z)); addSph({ x: p.x, y: p.y, z: p.z, r: 1.6 }); }
+  const b = g.localToWorld(V(0.3, 0.86, 3.2)); storySpot({ doc: 'livre', x: b.x, y: b.y, z: b.z, r: 2.6, how: 'dive', g: ACT3.book, msg: 'Dans la cabine du capitaine, un livre de bord dans une toile cirée. À lire au sec.' });
+  ACT3.hull = { x: spot.x, z: spot.z };
+}
+
+// ── le chant du rorqual (bord du tombant, acte III) et la mesure au fond du Grand Trou Bleu
+function updateAct3(dt) {
+  if (!STORY.on) return;
+  if (!ACT3.built && typeof TROPA !== 'undefined' && TROPA.built) buildHull();
+  if (ACT3.candle) ACT3.candle.visible = sF('bougie');
+  const wet = P.mode === 'dive' || P.mode === 'swim' || P.mode === 'boat' || P.mode === 'moto';
+  // l'inscription du socle : vue de près
+  if (ACT3.ins && P.mode === 'dive' && !sF('socle')) { const D = diver.root.position, I = ACT3.ins;
+    if (Math.hypot(D.x - I.x, D.z - I.z) < 4 && Math.abs(D.y - I.y) < 2.5) { storyDoc('socle'); storyFlag('socle'); audio.secret(); toast('Sur le socle, des lettres grecques, nettes. On les recopie lettre à lettre.', 6); } }
+  // le chant : au bord du tombant, une phrase, un silence, une phrase (comme tourne un phare)
+  if (STORY.act >= 3 && wet) {
+    const T = TROP_PLACES.tombant;
+    if (T && Math.hypot(P.x - T.x, P.z - T.z) < 160) {
+      if ((ACT3.chantT -= dt) <= 0) { ACT3.chantT = 10; audio.whale(P.mode === 'dive' ? 1 : 0.6); ACT3.song++;
+        if (ACT3.song === 2 && storyFlag('chant')) toast('Un chant monte du bleu. Une phrase, un silence. Une phrase.', 7); }
+    } else { ACT3.chantT = 0; ACT3.song = 0; }
+  }
+  // la mesure : au fond du Grand Trou Bleu, le thermomètre de Yann monte au lieu de descendre
+  if (P.mode === 'dive' && sF('thermo') && !sF('mesure')) { const D = diver.root.position;
+    if (Math.hypot(D.x - T_HOLE.x, D.z - T_HOLE.z) < T_HOLE.R && D.y < -40) { ACT3.mesure += dt;
+      if (ACT3.mesure > 4) { storyFlag('mesure'); toast('Le thermomètre de Yann : 28 °C… 30 °C… 33 °C. Plus on descend, plus l’eau est chaude.', 8); } } }
+}
+
+// ──── 13i-dame.js
+// ════════════════════════════════════════════════════════════════════
+//  Quête 5, « Celle qui ramène », et épilogue (voir HISTOIRE.md §6 et §8) :
+//  • Le réveil : après une syncope, des traces de pieds nus partent d'à côté de soi et descendent vers l'eau
+//    (10b-empreintes, genre 'nu') ; la vague les efface. Même hors histoire.
+//  • La faille : entre les Deux Frères, en plongée près du fond, vers midi, les lames de lumière dessinent
+//    quelques secondes une silhouette sur le sable (drapeau silhouette).
+//  • La nuit : après la dernière lettre de Pierre, les nuits sont sans lune jusqu'à ce qu'on soit sur la plage
+//    de Calanquière une de ces nuits : des pas nus vers l'eau, puis un sillage qui passe sous l'arche, longe la fosse
+//    et file vers le nord-est (drapeau pasNus). Il dure jusqu'au jour.
+//  • L'œil : Acte III, au fond du trou bleu du lagon, près du bénitier (le secret 'clam' de 06c) : l'écran blanchit, une vision (la baie vue de
+//    très haut, un dériveur échoué, un enfant endormi dedans), puis on est au fond, O₂ plein (drapeau vision).
+//    Le carnet d'Augustin apparaît alors à côté du bénitier ; le lire ouvre l'épilogue (Acte IV).
+//  • La seconde lumière : à l'épilogue, les nuits claires, très loin au nord-est, un feu qui a le rythme du nôtre.
+//    La première fois qu'on la voit depuis la galerie du phare, un mot (drapeau secondeLumiere).
+// ════════════════════════════════════════════════════════════════════
+var DAME = { night: false, route: null, sil: null, silT: 0, silOn: false, silAway: true, box: null, vis: -1, visEl: null, light: null };
+
+PRINT_K.nu = { tint: [0.5, 0.46, 0.41], rim: 0.7, life: 140 };
+DOCS.carnetFin = { t: 'Carnet d’Augustin, dernière page', who: 'Augustin Rey, dans sa boîte étanche, près du bénitier', txt: 'La perle éclaire vers le haut. J’ai compris pourquoi Pierre est rentré et pourquoi les autres sont restés. Elle laisse le choix.\nMoi, je reste un peu. Dis à Marius de ne pas toucher à mon dériveur.' };
+
+// ── des pas nus : remonter un peu la plage si besoin, puis descendre la pente jusqu'à l'eau
+function barePath(x, z, lat = 0) {
+  for (let k = 0; k < 24 && terrainH(x, z) < 0.9; k++) { const n = normalAt(x, z, 2), l = Math.hypot(n.x, n.z); if (l < 1e-3) break; x -= n.x / l * 0.6; z -= n.z / l * 0.6; }
+  let side = 1, n0 = null;
+  for (let i = 0; i < 70; i++) {
+    const h = terrainH(x, z); if (h < 0.2) break;
+    const n = normalAt(x, z, 2), l = Math.hypot(n.x, n.z); if (l < 1e-3) break;
+    let dx = n.x / l, dz = n.z / l;
+    if (n0) { dx = dx * 0.4 + n0[0] * 0.6; dz = dz * 0.4 + n0[1] * 0.6; const m = Math.hypot(dx, dz); dx /= m; dz /= m; }   // une marche droite, pas un ruisseau
+    n0 = [dx, dz];
+    if (i === 0 && lat) { x += -dz * lat; z += dx * lat; }
+    const yaw = Math.atan2(-dx, -dz), off = side * 0.09;
+    addPrint(x + Math.cos(yaw) * off, z - Math.sin(yaw) * off, yaw - side * 0.06, side, 'nu');
+    side = -side; x += dx * 0.4; z += dz * 0.4;
+  }
+}
+// appelé au réveil (10-joueur updateBlack), une fois les traces de la téléportation effacées
+function dameWake() {
+  barePath(P.x, P.z, 1.1);
+  setTimeout(() => { if (P.mode === 'walk') toast('Dans le sable, à côté de soi, des traces de pieds nus. Elles descendent vers l’eau.', 6); }, 7000);
+}
+
+// ── la silhouette de midi dans la faille des Frères
+function silTex() {
+  const W = 128, H = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  g.shadowColor = '#fff'; g.shadowBlur = 18; g.fillStyle = 'rgba(255,255,255,.85)';
+  g.beginPath(); g.arc(64, 38, 15, 0, TAU); g.fill();   // la tête
+  g.beginPath(); g.moveTo(52, 58); g.quadraticCurveTo(64, 52, 76, 58); g.lineTo(82, 110); g.quadraticCurveTo(96, 180, 98, 236);
+  g.quadraticCurveTo(64, 246, 30, 236); g.quadraticCurveTo(32, 180, 46, 110); g.closePath(); g.fill();   // une robe longue
+  g.beginPath(); g.moveTo(76, 62); g.quadraticCurveTo(96, 80, 104, 46); g.lineTo(108, 48); g.quadraticCurveTo(100, 92, 80, 84); g.fill();   // un bras levé, vers le large
+  g.shadowBlur = 0; g.globalCompositeOperation = 'destination-out';   // les lames : des bandes obliques
+  for (let i = -6; i < 14; i++) { g.fillStyle = `rgba(0,0,0,${0.35 + (i % 3) * 0.15})`; g.beginPath(); g.moveTo(i * 22, 0); g.lineTo(i * 22 + 9, 0); g.lineTo(i * 22 - 50, H); g.lineTo(i * 22 - 59, H); g.fill(); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function buildSilhouette() {
+  const F = FRERES(), A = ISLETS[1], B = ISLETS[2], ry = Math.atan2(B.x - A.x, B.z - A.z) + Math.PI / 2;   // couchée dans l'axe de la faille
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: silTex(), color: 0xfff2c8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+  m.position.set(F.x, terrainH(F.x, F.z) + 0.06, F.z); m.rotation.y = ry; m.visible = false; m.renderOrder = 2; scene.add(m); DAME.sil = m;
+}
+function updateSilhouette(dt) {
+  if (!DAME.sil) return;
+  const F = FRERES(), dive = P.mode === 'dive', D = dive ? diver.root.position : P, dh = Math.hypot(D.x - F.x, D.z - F.z);
+  if (dh > 24) DAME.silAway = true;
+  const noon = TIME.h > 11.2 && TIME.h < 12.8;
+  if (!DAME.silOn && DAME.silAway && dive && noon && dh < 9 && D.y - terrainH(F.x, F.z) < 6) {
+    DAME.silOn = true; DAME.silAway = false; DAME.silT = 0; DAME.sil.visible = true;
+  }
+  if (!DAME.silOn) return;
+  DAME.silT += dt; const t = DAME.silT;
+  DAME.sil.material.opacity = smooth(0, 2.2, t) * (1 - smooth(6.5, 9, t)) * (0.85 + 0.15 * Math.sin(t * 3.1));
+  if (t > 3 && t - dt <= 3) { toast('Les lames de lumière se posent sur le sable et dessinent quelqu’un. Debout, un bras vers le large.', 7); storyFlag('silhouette'); }
+  if (t > 9) { DAME.silOn = false; DAME.sil.visible = false; }
+}
+
+// ── la nuit des pas nus : la route du sillage (plage → arche → fosse → nord-est)
+function dameRoute() {
+  const b = SITE.beach, a = SITE.arch, F = SEA_CANYON.pts, last = F[F.length - 1];
+  const ux = TROP.x - last[0], uz = TROP.z - last[1], L = Math.hypot(ux, uz);
+  const pts = [[b.x, b.z], [b.x + 60, b.z - 40], [215, -90], [262, 40], [150, 105], [a.x + 30, a.z - 20], [a.x, a.z], [a.x + 40, a.z + 40], ...F, [last[0] + ux / L * 700, last[1] + uz / L * 700]];
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, cum, L: cum[cum.length - 1] };
+}
+function routeAt(R, s) {
+  let i = 1; while (i < R.pts.length - 1 && R.cum[i] < s) i++;
+  const p = R.pts[i - 1], q = R.pts[i], f = clamp((s - R.cum[i - 1]) / (R.cum[i] - R.cum[i - 1] || 1)), dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1;
+  return { x: lerp(p[0], q[0], f), z: lerp(p[1], q[1], f), nx: -dz / l, nz: dx / l };
+}
+function routeNear(R, x, z) {   // abscisse du point de la route le plus proche
+  let best = 1e9, bs = 0;
+  for (let i = 1; i < R.pts.length; i++) {
+    const p = R.pts[i - 1], q = R.pts[i], dx = q[0] - p[0], dz = q[1] - p[1], l2 = dx * dx + dz * dz || 1, f = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / l2);
+    const d = Math.hypot(x - p[0] - dx * f, z - p[1] - dz * f); if (d < best) { best = d; bs = R.cum[i - 1] + f * Math.sqrt(l2); }
+  }
+  return bs;
+}
+function dameMoonless() { return STORY.on && (DAME.night || (STORY.act >= 2 && sF('doc:lettre2') && !sF('pasNus'))); }
+function updateBareNight(dt) {
+  const night = LIGHT.night, b = SITE.beach;
+  if (DAME.night && night < 0.25) DAME.night = false;
+  if (!DAME.night && dameMoonless() && night > 0.85 && Math.hypot(P.x - b.x, P.z - b.z) < 55) {
+    DAME.night = true; DAME.route = DAME.route || dameRoute();
+    barePath(b.x, b.z);
+    if (storyFlag('pasNus')) toast('Sur la plage, des pas nus, tout frais, descendent vers l’eau. Au bord, la mer s’allume et la lumière file vers le large.', 9);
+  }
+  if (!DAME.night || night < 0.5) return;
+  const Rt = DAME.route, s0 = routeNear(Rt, P.x, P.z), t = U.wfTime.value, n = Math.round(200 * dt);
+  for (let k = 0; k < n; k++) {
+    const s = clamp(s0 + R(-110, 170), 0, Rt.L), w = Math.sin(s * 0.02 + 0.4) * 5 + Math.sin(s * 0.057) * 2, p = routeAt(Rt, s);
+    const x = p.x + p.nx * w, z = p.z + p.nz * w, h = terrainH(x, z);
+    if (h > -0.3) continue;
+    const pulse = 0.5 + 0.5 * Math.sin(s * 0.04 - t * 1.6);
+    if (Math.random() > 0.35 + pulse * 0.65) continue;
+    bioEmit(x, waterH(x, z) + 0.03, z, 1, 1.4, 0, R(1.6, 3));
+    // sous l'arche et le long de la fosse, le sillage descend aussi : du plancton entre deux eaux
+    const da = Math.hypot(x - SITE.arch.x, z - SITE.arch.z);
+    if (da < 22) bioEmit(x, SITE.arch.y + R(1, 5), z, 2, 1.2, 0.6, R(2, 3.5));
+    else if (h < -8 && Math.random() < 0.4) bioEmit(x, h * R(0.3, 0.8), z, 1, 1.2, 0.8, R(2, 3.5));
+  }
+}
+
+// ── l'œil : la vision au fond du Grand Trou Bleu
+function drawVision() {
+  const W = 960, H = 600, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), r = mulberry32(57);
+  const sea = g.createRadialGradient(W * 0.5, H * 0.32, 40, W * 0.5, H * 0.4, W * 0.7); sea.addColorStop(0, '#3fb2c2'); sea.addColorStop(0.5, '#1d6f98'); sea.addColorStop(1, '#0e3a5c');
+  g.fillStyle = sea; g.fillRect(0, 0, W, H);
+  const cx = W * 0.52, cy = H * 0.5, R0 = 150;
+  // la terre, autour de la baie ouverte vers le haut (le nord)
+  g.fillStyle = '#a89a72'; g.beginPath(); g.moveTo(0, H * 0.28);
+  for (let x = 0; x <= W; x += 24) g.lineTo(x, H * 0.28 + Math.sin(x * 0.013) * 26 + r() * 10);
+  g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
+  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${60 + r() * 30},${90 + r() * 40},${50 + r() * 20},${0.35 + r() * 0.3})`; g.beginPath(); g.arc(r() * W, H * 0.33 + r() * H * 0.7, 6 + r() * 22, 0, TAU); g.fill(); }   // le maquis
+  g.fillStyle = '#e8d6a8'; g.beginPath(); g.arc(cx, cy, R0 + 18, 0, TAU); g.fill(); g.fillRect(cx - 62, 0, 124, cy);   // la plage
+  const bay = g.createRadialGradient(cx, cy - 30, 10, cx, cy, R0); bay.addColorStop(0, '#2b93ad'); bay.addColorStop(0.75, '#4fc0c4'); bay.addColorStop(1, '#8fdccc');
+  g.fillStyle = bay; g.beginPath(); g.arc(cx, cy, R0, 0, TAU); g.fill(); g.fillStyle = '#2a8eaa'; g.fillRect(cx - 50, 0, 100, cy - R0 + 30);
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R0 - 2, -1.2, Math.PI + 1.2); g.stroke();   // l'écume
+  // le dériveur échoué au fond de la baie, et l'enfant endormi dedans
+  g.save(); g.translate(cx + 30, cy + R0 + 6); g.rotate(-0.35);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(4, 5, 30, 11, 0, 0, TAU); g.fill();
+  g.fillStyle = '#7a5032'; g.beginPath(); g.moveTo(-28, 0); g.quadraticCurveTo(-22, -11, 4, -11); g.quadraticCurveTo(26, -10, 30, 0); g.quadraticCurveTo(26, 10, 4, 11); g.quadraticCurveTo(-22, 11, -28, 0); g.fill();
+  g.fillStyle = '#c9b48a'; g.beginPath(); g.ellipse(2, 0, 22, 7.5, 0, 0, TAU); g.fill();
+  g.fillStyle = '#f0e6d4'; g.beginPath(); g.ellipse(4, 1, 9, 4, 0.2, 0, TAU); g.fill();   // l'enfant, roulé en boule
+  g.fillStyle = '#5a3a22'; g.beginPath(); g.arc(-6, -1, 3.2, 0, TAU); g.fill();
+  g.restore();
+  return cv;
+}
+function visionEl() {
+  if (DAME.visEl) return DAME.visEl;
+  const el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;z-index:40;pointer-events:none;background:#f4f8fa;opacity:0;';
+  const cv = drawVision(); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(1.5px) saturate(.85);-webkit-mask-image:radial-gradient(ellipse at center, #000 45%, transparent 78%);mask-image:radial-gradient(ellipse at center, #000 45%, transparent 78%);';
+  el.appendChild(cv); document.body.appendChild(el); DAME.visEl = el; return el;
+}
+function updateVision(dt) {
+  if (DAME.vis < 0) {
+    if (!STORY.on || STORY.act < 3 || sF('vision') || P.mode !== 'dive' || !SECRETS.built) return;
+    const c = SECRETS.list.find(s => s.id === 'clam'); if (!c) return;
+    const D = diver.root.position; if (Math.hypot(D.x - c.x, D.y - c.y, D.z - c.z) > 6) return;
+    DAME.vis = 0; visionEl(); return;
+  }
+  DAME.vis += dt; const t = DAME.vis, el = DAME.visEl, cv = el.firstChild;
+  P.o2 = 1; P.vx = P.vy = P.vz = 0;
+  el.style.opacity = String(smooth(0, 2.4, t) * (1 - smooth(10.5, 13, t)));
+  cv.style.opacity = String(smooth(2.8, 4.2, t) * (1 - smooth(8.8, 10.4, t)));
+  cv.style.transform = `scale(${1 + t * 0.012})`;
+  if (t > 13) {
+    DAME.vis = -1; el.style.opacity = cv.style.opacity = '0';
+    if (SCUBA.on) SCUBA.bar = Math.max(SCUBA.bar, 200);
+    storyFlag('vision'); audio.secret();
+    toast('On est au fond, près du bénitier. L’O₂ est plein. On ne sait pas combien de temps a passé.', 7);
+  }
+}
+// le carnet d'Augustin, posé à côté du bénitier ; il n'apparaît qu'après la vision
+function buildCarnetFin() {
+  const c = SECRETS.list.find(s => s.id === 'clam'); if (!c) return;
+  const a = 0.6, x = c.x + Math.cos(a) * 1.5, z = c.z + Math.sin(a) * 1.5, y = terrainH(x, z) + 0.07;
+  const m = new THREE.Mesh(storyBoxGeo(), lam({ vertexColors: true })); m.position.set(x, y, z); m.rotation.set(0.1, a, -0.15); m.castShadow = true; scene.add(m);
+  DAME.box = m;
+  storySpot({ doc: 'carnetFin', x, y, z, r: 2.8, how: 'dive', g: m, when: () => sF('vision'),
+    msg: 'Le carnet d’Augustin, dans sa boîte étanche. Pas de corps, pas de scaphandre. On remonte. Le palier est long. On a le temps de penser à Augustin.' });
+}
+
+// ── la seconde lumière : au nord-est, très loin, deux éclats toutes les 10 s, comme notre phare
+function buildSecondLight() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,250,225,1)'); gr.addColorStop(0.18, 'rgba(255,228,160,.8)'); gr.addColorStop(0.5, 'rgba(255,200,120,.18)'); gr.addColorStop(1, 'rgba(255,200,120,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, sizeAttenuation: false }));
+  s.renderOrder = 5; s.visible = false; scene.add(s); DAME.light = s;
+}
+function updateSecondLight() {
+  if (!DAME.light) return;
+  const on = STORY.on && STORY.act >= 4 && LIGHT.night > 0.5 && U.wfUnder.value < 0.5;
+  DAME.light.visible = on; if (!on) return;
+  const dx = TROP.x - LH.x, dz = TROP.z - LH.z, L = Math.hypot(dx, dz), C = camera.position;
+  DAME.light.position.set(C.x + dx / L * 1250, 9, C.z + dz / L * 1250);
+  const p = (U.wfTime.value + 3.3) % 10, k = Math.exp(-p * p / 0.05) + Math.exp(-(p - 1.3) * (p - 1.3) / 0.05);
+  const sz = (0.006 + 0.03 * k) * LIGHT.night; DAME.light.scale.set(sz, sz, 1);
+  DAME.light.material.opacity = 0.35 + 0.65 * Math.min(1, k);
+  if (!sF('secondeLumiere') && P.mode === 'walk' && LH.top && LIGHT.night > 0.7 && P.y - LH.fy > LH.TH - 0.2 && Math.hypot(P.x - LH.x, P.z - LH.z) < 3.2)
+    if (storyFlag('secondeLumiere')) toast('Au nord-est, très loin, une lumière tourne. Deux éclats, une pause. Le même rythme que la nôtre.', 9);
+}
+
+function updateDame(dt) {
+  if (ASSETS) return;
+  if (!DAME.sil) { buildSilhouette(); buildSecondLight(); }
+  updateSilhouette(dt);
+  if (!STORY.on) { DAME.night = false; return; }
+  if (!DAME.box && SECRETS.built) buildCarnetFin();
+  if (DAME.box) DAME.box.visible = sF('vision') && !storyHas('doc:carnetFin');
+  updateBareNight(dt); updateVision(dt); updateSecondLight();
 }
 
 // ──── 14-son.js
@@ -11461,7 +13091,7 @@ const audio = (() => {
   const A = { vol: Math.min(1, Math.max(0, +LS('escale.vol', 0.6) || 0)), muted: LS('escale.muet', '1') === '1', start, setVol, setMuted, update, thunder, splash, breath, blackout, bubble, gull, whale, dolphin, blow, secret, regIn, regOut, alarm, gear };
   const gainNow = () => A.muted ? 0 : A.vol;
   // mixage des ambiances (1 = réglage d'origine)
-  const MIX0 = { mer: 1, vent: 1, cigales: 1, pluie: 1, cascade: 1, sousleau: 1, gabians: 1 };
+  const MIX0 = { mer: 1, vent: 1, cigales: 1, pluie: 1, cascade: 1, sousleau: 1, gabians: 1, moteur: 1 };
   A.mix = (() => { try { return { ...MIX0, ...JSON.parse(localStorage.getItem('escale.mix') || '{}') }; } catch (e) { return { ...MIX0 }; } })();
   A.MIX0 = MIX0;
   A.setMix = (k, v) => { A.mix[k] = v; try { localStorage.setItem('escale.mix', JSON.stringify(A.mix)); } catch (e) {} };
@@ -11622,6 +13252,17 @@ const audio = (() => {
     // cascade et rivière de l'île Émeraude
     const fv = typeof TROPA === 'undefined' ? 0 : (underW ? 0.08 : 0.55) * smooth(240, 10, TROPA.fallD) ** 1.5, rvv = typeof TROPA === 'undefined' || underW ? 0 : 0.07 * smooth(22, 2, TROPA.rivD) * (0.75 + 0.25 * Math.sin(t * 2.3) * Math.sin(t * 0.7));
     fallG.gain.value += (fv * A.mix.cascade - fallG.gain.value) * k; rivG.gain.value += (rvv * A.mix.cascade - rivG.gain.value) * k; rivF.frequency.value = 1500 + 600 * Math.sin(t * 1.7) * Math.sin(t * 0.43);
+    // moteur du pointu : un vieux mono-cylindre, des coups sourds dont la cadence suit le régime
+    if (!A.eng && typeof MOTO !== 'undefined') {
+      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), o2 = ctx.createOscillator(), g2 = ctx.createGain();
+      o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 320; f.Q.value = 2; g.gain.value = 0; g2.gain.value = 0.25;
+      o.connect(f); o2.connect(g2).connect(f); f.connect(g).connect(lp); o.start(); o2.start(); A.eng = { o, o2, f, g };
+    }
+    if (A.eng) {
+      const rpm = typeof MOTO !== 'undefined' && P.mode === 'moto' ? MOTO.rpm : 0, E = A.eng;
+      E.o.frequency.value = 16 + rpm * 30; E.o2.frequency.value = (16 + rpm * 30) * 2.02; E.f.frequency.value = 220 + rpm * 380;
+      E.g.gain.value += ((rpm > 0.03 ? (0.05 + rpm * 0.1) * (underW ? 0.6 : 1) * A.mix.moteur : 0) - E.g.gain.value) * k;
+    }
     // gabians
     if (!underW && (gullT -= dt) < 0) { gullT = R(8, 22); const f = R(1100, 1500); const gk = A.mix.gabians; if (gk > 0) { blip(f, f * 0.7, 0.25, 0.05 * gk, 'triangle'); setTimeout(() => blip(f * 1.05, f * 0.6, 0.35, 0.045 * gk, 'triangle'), 300); } }
     // cœur en hypoxie
@@ -11645,7 +13286,7 @@ async function generate() {
   await step('les fonds…'); buildWater();
   await step('les rochers et les maisons…'); buildRocks(); buildHouse(); buildCabin(); buildCampfire(); buildJetty(); buildChapel(); buildChapelSign(); buildLighthouse(); buildArch(); buildGrottes(); buildCity(); buildNeptune(); buildAmphoras(); buildBuoys();
   await step('les pins et la posidonie…'); buildVegetation(); buildCliffs();
-  await step('les poissons…'); buildFauna(); buildCritters(); buildOctopus(); buildBottomLife(); buildBoat(); buildWreck(); flushBatches();
+  await step('les poissons…'); buildFauna(); buildCritters(); buildOctopus(); buildBottomLife(); buildBoat(); buildPointu(); buildWreck(); buildStoryProps(); buildNpcs(); buildAct3Static(); flushBatches();
   // départ : sur la plage de la crique, le bateau au ponton
   const b = SITE.beach; teleport(b.x + (SITE.jetty.a.x - b.x) * 0.5, b.z + (SITE.jetty.a.z - b.z) * 0.5);
   await step('le monde autour…'); updateChunks(P.x, P.z, 1e9, 3);
@@ -11669,7 +13310,7 @@ function frame() {
     updateWind(dt, t); updateCamKeys(dt); updateAdmin(dt); if (TITLE.on) {} else if (DBG.free) updateFreeCam(dt); else updatePlayer(dt);
     updateBuildings(); updateLighthouse();
     updateLight(dt); placeCamera(dt);
-    updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateDiscoveries(dt); updateCampfire(t); updateBuoys(t);
+    updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateDiscoveries(dt); updateStory(dt); updateNpcs(dt); updateAct2(dt); updateAct3(dt); updateDame(dt); updateCampfire(t); updateBuoys(t);
     updateHUD(dt); audio.update(dt);
     updateMaps();
     if ((mapT -= dt) <= 0) { mapT = 0.2; drawMap($('minimap'), false); if ($('bigmap').classList.contains('on')) drawMap($('bigcv'), true); }
@@ -11685,7 +13326,7 @@ function frame() {
 }
 setTimeout(() => generate().catch(e => { $('loadmsg').textContent = 'Erreur : ' + e.message; console.error(e); }), 30);
 frame();
-window.escale = { biomeCell, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, fauna: { POOL, roamPool, updateFauna, CET, updateCetaces }, disc: { DISC, updateDiscoveries, renderLog, toggleLog }, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
+window.escale = { STORY, storyFlag, storyCheck, biomeCell, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, MOTO, moto: { boardMoto, leaveMoto, motoAnchor, motoRange, get g() { return motoG; } }, action, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, fauna: { POOL, roamPool, updateFauna, CET, updateCetaces }, disc: { DISC, updateDiscoveries, renderLog, toggleLog }, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
 
 // ──── 16-assets.js
 // ════════════════════════════════════════════════════════════════════

@@ -62,7 +62,7 @@
   #wx .top { display:flex; align-items:center; gap:11px; }
   #wx #rose { width:52px; height:52px; flex:none; }
   #roseN, #roseHull, #roseMe { position:absolute; inset:0; transition:transform .25s; }
-  #roseHull { display:none; } body[data-mode=boat] #roseHull { display:block; } body[data-mode=boat] #roseMe { display:none; }
+  #roseHull { display:none; } body[data-mode=boat] #roseHull, body[data-mode=moto] #roseHull { display:block; } body[data-mode=boat] #roseMe, body[data-mode=moto] #roseMe { display:none; }
   #windArrow { display:none; } body[data-mode=boat] #windArrow { display:block; }
   #wx .when { display:flex; flex-direction:column; gap:3px; }
   #wx .when .d { font-size:11px; font-weight:550; opacity:.55; letter-spacing:.02em; }
@@ -78,6 +78,11 @@
   body.night #roseN g[stroke] { stroke:#e2ecf4; } body.night #roseN g[fill] { fill:#e2ecf4; }
   body[data-mode=swim] #wx, body[data-mode=dive] #wx, body[data-mode=black] #wx { display:none; }
   #wx .boat { display:none; margin-top:9px; padding-top:8px; border-top:1px solid var(--line); } body[data-mode=boat] #wx .boat { display:block; }
+  #wx .moto { display:none; margin-top:9px; padding-top:8px; border-top:1px solid var(--line); } body[data-mode=moto] #wx .moto { display:block; }
+  #wx .moto .big { font-size:24px; font-weight:650; line-height:1; display:flex; align-items:baseline; gap:3px; } #wx .moto .big small { font-size:11px; font-weight:500; opacity:.7; }
+  #wx .moto .pt { font-size:12px; font-weight:500; opacity:.75; margin-left:8px; } #wx .moto .sub { font-size:11px; opacity:.7; margin-top:4px; }
+  #wx .moto .gauges { display:grid; grid-template-columns:auto 1fr; gap:4px 8px; align-items:center; margin-top:6px; font-size:11px; }
+  #wx .moto .gauges .sheet { margin-top:0; width:100%; min-width:110px; } #mFuel { height:100%; border-radius:6px; background:#3aa06a; transition:background .4s; } #mThr { height:100%; border-radius:6px; background:var(--acc); }
   #wx .boat .big { font-size:24px; font-weight:650; line-height:1; display:flex; align-items:baseline; gap:3px; } #wx .boat .big small { font-size:11px; font-weight:500; opacity:.7; }
   #wx .boat .pt { font-size:12px; font-weight:500; opacity:.75; margin-left:8px; } #wx .boat .sub { font-size:11px; opacity:.7; margin-top:4px; } #wx .sheet { width:100%; }
   #wx, #helm, #toast, #act button, #setp { transition:background-color .8s, color .8s, border-color .8s; }
@@ -108,6 +113,8 @@
   #gear.on { transform:rotate(60deg); }
   body.night .tb:hover, body.night .tb.on, #comp .tb:hover, #comp .tb.on { background:rgba(255,255,255,.12); }
   body:not(.admin) #tDbg { display:none; }
+  body:not(.admin) #tGo { display:none; }   /* exploration libre : seulement avec ?admin */
+  body:not(.tpmap) .tpOnly { display:none; }
   body.admin:not(.dbg) #ui { display:none; }
   #setp { position:fixed; left:12px; top:0; width:236px; box-sizing:border-box; z-index:30; display:none; padding:12px 13px; border-radius:16px; background:rgba(250,247,240,.94); border:1px solid var(--line);
           box-shadow:0 10px 30px rgba(20,60,90,.22); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
@@ -154,29 +161,32 @@
   #bigmap .wrap { text-align:center; }
   #bigcv { width:min(84vmin, 760px); height:min(84vmin, 760px); border-radius:50%; box-shadow:0 0 0 10px rgba(250,247,240,.9), 0 14px 50px rgba(20,60,90,.35); cursor:crosshair; }
   #bigmap p { margin:20px 0 0; font-size:12px; opacity:.8; }
-  /* carnet de plongée */
-  #log { position:fixed; inset:0; display:none; place-items:center; background:rgba(20,40,56,.4); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); z-index:25; padding:16px; }
-  #log.on { display:grid; }
-  .logbox { width:min(560px, 100%); max-height:calc(100vh - 32px); display:flex; flex-direction:column; background:#fbf8f2; border-radius:18px; box-shadow:0 20px 60px rgba(0,20,40,.35); overflow:hidden; }
-  .lh { display:flex; justify-content:space-between; align-items:center; padding:14px 16px 10px; border-bottom:1px solid var(--line); }
-  .lh b { font-size:15px; letter-spacing:.04em; display:block; }
-  #logSum { font-size:11.5px; opacity:.65; }
-  .lh button, .lf button, .dv button { font:inherit; font-size:11.5px; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:999px; padding:3px 10px; cursor:pointer; }
-  #logList { overflow-y:auto; padding:10px 14px; display:flex; flex-direction:column; gap:10px; }
-  .dv { background:#fff; border:1px solid var(--line); border-radius:12px; padding:9px 11px; }
-  .dv header { display:flex; gap:8px; align-items:baseline; font-size:12px; }
-  .dv header span { opacity:.6; }
-  .dv header em { font-style:normal; font-size:10.5px; color:#fff; background:#c0453a; border-radius:999px; padding:0 7px; margin-left:auto; }
-  .dv .nums { display:flex; gap:16px; margin:5px 0 6px; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; flex-wrap:wrap; }
-  .dv .nums i { display:block; font-style:normal; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:600; opacity:.5; }
-  .prof { display:block; width:100%; height:auto; border-radius:8px; }
-  .prof .bg { fill:#e4f1f8; } .prof .g { stroke:rgba(22,50,74,.12); stroke-width:1; vector-effect:non-scaling-stroke; }
-  .prof .gt { font:9px ui-rounded, system-ui; fill:rgba(22,50,74,.5); text-anchor:end; }
-  .prof .area { fill:rgba(42,127,176,.18); } .prof .ln { fill:none; stroke:#2a7fb0; stroke-width:2; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
-  .prof .ln.black { stroke:#c0453a; }
-  .dv footer { display:flex; align-items:center; gap:8px; margin-top:6px; font-size:11px; opacity:.75; font-variant-numeric:tabular-nums; }
-  .dv footer button { margin-left:auto; }
-  .lf { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; border-top:1px solid var(--line); font-size:11px; color:rgba(22,50,74,.6); }
+  /* carnet de plongée : voir plus bas (« carnet v2 ») */
+  #readp { position:fixed; inset:0; display:none; place-items:center; background:rgba(20,40,56,.35); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); z-index:30; padding:16px; }
+  #readp.on { display:grid; }
+  #readp article { position:relative; width:min(480px, 100%); max-height:calc(100vh - 40px); overflow-y:auto; padding:28px 30px 22px; border-radius:6px; color:#3a2e20;
+    background:linear-gradient(180deg, #f6ecd2, #efe1bf); box-shadow:0 24px 60px rgba(0,20,40,.4), inset 0 0 60px rgba(150,110,50,.18); transform:rotate(-.6deg); }
+  #readp h3 { margin:0 0 12px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.6; }
+  #readX p { margin:0 0 10px; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:20px; line-height:1.35; }
+  #readW { margin-top:14px; text-align:right; font-size:12px; opacity:.65; }
+  #readp.pl article { width:min(940px, 100%); transform:none; padding:18px 18px 14px; }
+  #readX > canvas { display:block; width:100%; height:auto; border-radius:3px; box-shadow:0 6px 18px rgba(60,40,10,.25); margin:4px 0 6px; }
+  #readX > canvas.fig { width:150px; margin:2px auto 10px; box-shadow:none; }
+  .plrow { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .plrow button { font:inherit; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:16px; color:#3a2e20; background:rgba(255,255,255,.35); border:1px solid rgba(120,90,40,.3); border-radius:6px; padding:5px 10px; cursor:pointer; }
+  .plrow button:hover { background:rgba(255,255,255,.6); }
+  #talk { position:fixed; left:50%; bottom:92px; transform:translate(-50%, 10px); width:min(560px, calc(100vw - 24px)); padding:14px 20px 10px; border-radius:8px; color:#3a2e20; z-index:25;
+    background:linear-gradient(180deg, rgba(246,236,210,.97), rgba(239,225,191,.97)); box-shadow:0 14px 40px rgba(0,20,40,.3); opacity:0; pointer-events:none; transition:.25s; cursor:pointer; }
+  #talk.on { opacity:1; pointer-events:auto; transform:translate(-50%, 0); }
+  #talkN { font-size:11px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; opacity:.6; }
+  #talkX { margin:4px 0 6px; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:21px; line-height:1.3; }
+  #talkH { text-align:right; font-size:11px; opacity:.5; }
+  #npcb { position:fixed; transform:translate(-50%, -100%); padding:5px 11px 6px; border-radius:12px; background:rgba(252,248,238,.94); color:#3a2e20; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:16px;
+    box-shadow:0 4px 14px rgba(20,40,60,.2); pointer-events:none; opacity:0; transition:opacity .25s; white-space:nowrap; z-index:6; }
+  #npcb.on { opacity:1; }
+  #npcb::after { content:''; position:absolute; left:50%; bottom:-6px; margin-left:-6px; border:6px solid transparent; border-bottom:0; border-top-color:rgba(252,248,238,.94); }
+  #npcb b { display:block; font:700 9px ui-rounded, system-ui; letter-spacing:.14em; text-transform:uppercase; opacity:.55; font-style:normal; }
+  #readC { position:absolute; top:10px; right:10px; font:inherit; font-size:12px; color:#3a2e20; background:rgba(255,255,255,.4); border:1px solid rgba(120,90,40,.25); border-radius:999px; padding:2px 8px; cursor:pointer; }
   .empty { text-align:center; opacity:.6; padding:30px 0; }
   #toast { position:fixed; left:50%; bottom:78px; transform:translate(-50%, 12px); max-width:min(92vw, 560px); padding:9px 16px; border-radius:999px; background:var(--bg);
            backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border:1px solid var(--line); box-shadow:0 6px 22px rgba(20,60,90,.18); opacity:0; transition:.35s; pointer-events:none; text-align:center; }
@@ -213,22 +223,128 @@
   @keyframes blinkA { 50% { opacity:.55; } }
   #tbtns #bInf, #tbtns #bDef { display:none; font-size:15px; }
   body.scuba[data-mode=dive] #tbtns #bInf, body.scuba[data-mode=dive] #tbtns #bDef, body.scuba[data-mode=swim] #tbtns #bDef { display:block; }
-  /* carnet : onglets apnée / bouteille, remarques */
-  #logTabs { display:flex; gap:6px; padding:8px 14px 0; }
-  #logTabs button { font:inherit; font-size:12px; padding:4px 12px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
-  #logTabs button.on { background:#16324a; color:#fff; border-color:#16324a; }
-  .dc h4 { margin:2px 0 6px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; opacity:.7; display:flex; gap:8px; }
-  .dc h4 span { margin-left:auto; letter-spacing:0; font-variant-numeric:tabular-nums; opacity:.8; }
-  .dc ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:6px; }
-  .dc li { background:#fff; border:1px dashed var(--line); border-radius:10px; padding:6px 9px; opacity:.55; }
-  .dc li.on { border-style:solid; opacity:1; }
-  .dc li b { display:block; font-size:12.5px; font-weight:600; }
-  .dc li.on b::before { content:'✓ '; color:#2f8a5a; }
-  .dc li i { display:block; font-size:10.5px; opacity:.65; }
-  .dc li.on i { font-style:italic; }
-  .dv .notes { display:flex; flex-wrap:wrap; gap:6px; margin:-1px 0 6px; }
+  /* ── carnet v2 : un carnet papier, onglets à compteur, chiffres clés, frise des actes, quêtes suivies */
+  #log { position:fixed; inset:0; display:none; place-items:center; background:rgba(16,34,50,.42); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); z-index:25; padding:16px; }
+  #log.on { display:grid; animation:logIn .22s ease-out; }
+  @keyframes logIn { from { opacity:0; transform:translateY(8px) scale(.985); } }
+  .logbox { --paper:#f8f3e7; --card:#fffdf8; --rule:rgba(120,96,60,.16); --muted:rgba(22,50,74,.58); --sea:#2a7fb0; --ok:#3a8a5a; --gold:#c08a2a;
+    width:min(680px, 100%); height:min(780px, calc(100vh - 32px)); display:flex; flex-direction:column; background:var(--paper); border-radius:20px;
+    box-shadow:0 24px 70px rgba(0,20,40,.38), inset 0 0 0 1px rgba(255,255,255,.6); overflow:hidden; position:relative; }
+  .logbox::before { content:''; position:absolute; left:0; top:0; bottom:0; width:6px; background:linear-gradient(#2a7fb0, #16324a); opacity:.85; }
+  .lh { display:flex; justify-content:space-between; align-items:flex-start; padding:16px 18px 6px 24px; }
+  .lh b { display:block; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:27px; line-height:1; letter-spacing:.01em; }
+  #logSum { display:block; margin-top:4px; font-size:11.5px; color:var(--muted); }
+  #logClose { width:30px; height:30px; border-radius:50%; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; font-size:13px; line-height:1; }
+  #logClose:hover { background:#fff; }
+  #logTabs { display:flex; gap:2px; padding:8px 18px 0 24px; border-bottom:1px solid var(--rule); overflow-x:auto; scrollbar-width:none; }
+  #logTabs button { position:relative; display:flex; align-items:center; gap:6px; font:inherit; font-size:12.5px; font-weight:600; padding:7px 12px 9px; border:0; background:none; color:var(--muted); cursor:pointer; white-space:nowrap; }
+  #logTabs button svg { width:15px; height:15px; flex:none; }
+  #logTabs button b { font-size:10.5px; font-weight:650; min-width:18px; padding:0 5px; border-radius:999px; background:rgba(22,50,74,.08); font-variant-numeric:tabular-nums; }
+  #logTabs button b:empty { display:none; }
+  #logTabs button:hover { color:var(--ink); }
+  #logTabs button.on { color:var(--ink); }
+  #logTabs button.on::after { content:''; position:absolute; left:10px; right:10px; bottom:-1px; height:2.5px; border-radius:2px; background:var(--sea); }
+  #logTabs button.on b { background:var(--sea); color:#fff; }
+  #logTabs .hist { display:none; } body.histoire #logTabs .hist { display:flex; }
+  #logList { flex:1; min-height:0; overflow-y:auto; padding:14px 18px 18px 24px; display:flex; flex-direction:column; gap:12px; scrollbar-width:thin; }
+  #logList > * { flex:none; }
+  .lf { display:flex; justify-content:space-between; align-items:center; padding:9px 18px 9px 24px; border-top:1px solid var(--rule); font-size:11px; color:var(--muted); }
+  .lf button, .dv button { font:inherit; font-size:11.5px; color:var(--ink); background:var(--card); border:1px solid var(--rule); border-radius:999px; padding:3px 11px; cursor:pointer; }
+  .lf button:hover { border-color:#c0453a; color:#c0453a; }
+  .sect { margin:4px 0 -4px; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--muted); display:flex; gap:8px; align-items:baseline; }
+  .sect span { margin-left:auto; letter-spacing:0; font-variant-numeric:tabular-nums; }
+  /* chiffres clés + profondeurs des dernières plongées */
+  .lstats { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+  .lstats div { background:var(--card); border:1px solid var(--rule); border-radius:12px; padding:8px 10px; }
+  .lstats i { display:block; font-style:normal; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:var(--muted); }
+  .lstats b { display:block; margin-top:2px; font-size:19px; font-weight:650; font-variant-numeric:tabular-nums; }
+  .lstats b small { font-size:11px; font-weight:500; opacity:.65; margin-left:1px; }
+  .spark { display:block; width:100%; height:46px; background:var(--card); border:1px solid var(--rule); border-radius:12px; }
+  .spark rect { fill:rgba(42,127,176,.55); } .spark rect.best { fill:#16324a; } .spark rect.black { fill:#c0453a; }
+  /* une plongée */
+  .dv { display:grid; grid-template-columns:92px 1fr; gap:4px 14px; background:var(--card); border:1px solid var(--rule); border-radius:14px; padding:11px 13px; }
+  .dv .dmax { grid-row:span 3; display:flex; flex-direction:column; justify-content:center; align-items:center; border-radius:10px; background:linear-gradient(180deg, #dff0f8, #a9d3e8); color:#0f3550; padding:6px 0; }
+  .dv.deep .dmax { background:linear-gradient(180deg, #a9d3e8, #2a6f9c); color:#fff; }
+  .dv.sc .dmax { background:linear-gradient(180deg, #d9e8ef, #5d8fa8); color:#fff; }
+  .dv .dmax b { font-size:22px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+  .dv .dmax small { font-size:10px; letter-spacing:.12em; text-transform:uppercase; opacity:.75; margin-top:3px; }
+  .dv header { display:flex; gap:8px; align-items:baseline; font-size:12px; min-width:0; }
+  .dv header b { font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dv header span { color:var(--muted); white-space:nowrap; margin-left:auto; font-size:11px; }
+  .dv header em { font-style:normal; font-size:10px; font-weight:650; color:#fff; background:#c0453a; border-radius:999px; padding:1px 7px; }
+  .dv .nums { display:flex; gap:14px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; flex-wrap:wrap; }
+  .dv .nums b { color:var(--ink); font-weight:650; }
+  .prof { display:block; width:100%; height:auto; border-radius:8px; }
+  .prof .bg { fill:#eaf4f9; } .prof .g { stroke:rgba(22,50,74,.12); stroke-width:1; vector-effect:non-scaling-stroke; }
+  .prof .gt { font:9px ui-rounded, system-ui; fill:rgba(22,50,74,.5); text-anchor:end; }
+  .prof .area { fill:rgba(42,127,176,.2); } .prof .ln { fill:none; stroke:var(--sea); stroke-width:2; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+  .prof .ln.black { stroke:#c0453a; }
+  .dv footer { grid-column:1 / -1; display:flex; align-items:center; gap:8px; font-size:10.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .dv footer button { margin-left:auto; }
+  .dv .notes { display:flex; flex-wrap:wrap; gap:6px; }
   .dv .notes span { font-size:10.5px; border-radius:999px; padding:1px 8px; background:#e4f1f8; color:#16324a; }
   .dv .notes .warn { background:#fbe7b8; color:#5b4310; } .dv .notes .bad { background:#c0453a; color:#fff; } .dv .notes .ok { background:#d6efdf; color:#1d5a35; }
+  /* découvertes */
+  .dc h4 { margin:2px 0 7px; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--muted); display:flex; gap:8px; align-items:center; }
+  .dc h4 span { margin-left:auto; letter-spacing:0; font-variant-numeric:tabular-nums; }
+  .dc h4 em { flex:0 0 70px; height:4px; border-radius:2px; background:rgba(22,50,74,.1); overflow:hidden; } .dc h4 em i { display:block; height:100%; background:var(--ok); }
+  .dc ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:6px; }
+  .dc li { background:transparent; border:1px dashed rgba(22,50,74,.2); border-radius:10px; padding:6px 9px; opacity:.6; }
+  .dc li.on { background:var(--card); border:1px solid var(--rule); opacity:1; }
+  .dc li b { display:block; font-size:12.5px; font-weight:600; }
+  .dc li.on b::before { content:'✓ '; color:var(--ok); }
+  .dc li i { display:block; font-size:10.5px; color:var(--muted); }
+  .dc li.on i { font-style:italic; }
+  /* histoire : frise des actes, quêtes */
+  .st-acts { display:grid; grid-template-columns:repeat(4, 1fr); gap:0; position:relative; }
+  .st-acts::before { content:''; position:absolute; left:12.5%; right:12.5%; top:14px; height:2px; background:var(--rule); }
+  .sa { position:relative; text-align:center; font-size:11px; color:var(--muted); }
+  .sa i { display:grid; place-items:center; width:28px; height:28px; margin:0 auto 4px; border-radius:50%; font-style:normal; font-weight:700; font-size:11px; background:var(--paper); border:2px solid var(--rule); color:var(--muted); position:relative; }
+  .sa.done i { background:var(--ok); border-color:var(--ok); color:#fff; }
+  .sa.cur i { background:var(--sea); border-color:var(--sea); color:#fff; box-shadow:0 0 0 4px rgba(42,127,176,.18); }
+  .sa.cur { color:var(--ink); font-weight:600; }
+  .sa em { display:block; font-style:normal; font-size:10px; color:var(--gold); margin-top:1px; }
+  .st-act { background:var(--card); border:1px solid var(--rule); border-radius:14px; padding:11px 14px; }
+  .st-act b { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .st-act p { margin:3px 0 0; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:18px; line-height:1.3; }
+  .st-act .next { margin-top:8px; padding-top:7px; border-top:1px dashed var(--rule); font:12px/1.4 ui-rounded, system-ui, sans-serif; font-style:normal; color:var(--muted); }
+  .st-act .next b { font-size:12px; letter-spacing:0; text-transform:none; color:var(--gold); }
+  .st-q { background:var(--card); border:1px solid var(--rule); border-radius:14px; padding:11px 14px 10px; }
+  .st-q.pinned { border-color:rgba(42,127,176,.55); box-shadow:0 0 0 3px rgba(42,127,176,.12); }
+  .st-q header { display:flex; align-items:center; gap:10px; }
+  .st-q h4 { margin:0; font-size:14px; } .st-q header span { display:block; font-size:11px; color:var(--muted); }
+  .st-q .pin { margin-left:auto; flex:none; font:inherit; font-size:11px; font-weight:600; padding:3px 10px; border-radius:999px; border:1px solid var(--rule); background:none; color:var(--muted); cursor:pointer; }
+  .st-q .pin.on { background:var(--sea); border-color:var(--sea); color:#fff; }
+  .st-q .bar { display:flex; align-items:center; gap:8px; margin:8px 0 2px; font-size:10.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .st-q .bar em { flex:1; height:5px; border-radius:3px; background:rgba(22,50,74,.09); overflow:hidden; } .st-q .bar em i { display:block; height:100%; border-radius:3px; background:var(--sea); transition:width .4s; }
+  .st-q.fini .bar em i { background:var(--ok); }
+  .st-q .cur { margin:7px 0 0; padding:8px 10px; border-radius:10px; background:#eef6fa; font-size:12.5px; font-weight:600; line-height:1.4; display:flex; gap:8px; }
+  .st-q .cur::before { content:'→'; color:var(--sea); }
+  .st-q .cur i { margin-left:auto; flex:none; font-style:normal; font-weight:650; font-size:11px; color:var(--sea); align-self:center; }
+  .st-q .fin { margin:7px 0 0; font-size:12px; color:var(--ok); font-weight:600; }
+  .st-q details { margin-top:6px; } .st-q summary { cursor:pointer; font-size:11px; color:var(--muted); list-style:none; } .st-q summary::-webkit-details-marker { display:none; }
+  .st-q summary::before { content:'▸ '; } .st-q details[open] summary::before { content:'▾ '; }
+  .st-q ul { margin:5px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:3px; font-size:12px; }
+  .st-q li { padding-left:16px; position:relative; color:var(--muted); } .st-q li::before { content:'✓'; position:absolute; left:0; color:var(--ok); }
+  .st-q li.star::after, .st-q .cur.star span::after { content:' ★'; color:var(--gold); }
+  .st-docs { display:flex; flex-wrap:wrap; gap:8px; }
+  .st-docs button { font:inherit; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:16px; color:#3a2e20; background:linear-gradient(180deg, #f6ecd2, #efe1bf); border:1px solid rgba(120,90,40,.25); border-radius:6px; padding:6px 12px; cursor:pointer; box-shadow:0 2px 6px rgba(80,60,20,.12); transform:rotate(-.6deg); }
+  .st-docs button:nth-child(2n) { transform:rotate(.7deg); }
+  .st-docs button.new { box-shadow:0 0 0 2px rgba(42,127,176,.55), 0 2px 6px rgba(80,60,20,.12); }
+  .st-docs button.new::after { content:' · nouveau'; font:600 10px ui-rounded, system-ui; color:var(--sea); }
+  .empty { text-align:center; color:var(--muted); padding:40px 20px; line-height:1.5; }
+  @media (max-width:560px) { .lstats { grid-template-columns:repeat(2, 1fr); } .dv { grid-template-columns:70px 1fr; } .dv .dmax b { font-size:18px; } #logTabs button span { display:none; } }
+  /* suivi de quête, sous la carte infos */
+  #quest { display:none; width:var(--wxw, 252px); box-sizing:border-box; padding:8px 11px 9px; border-radius:14px; background:rgba(250,247,240,.78); border:1px solid var(--line);
+           backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 6px 22px rgba(20,60,90,.12); cursor:pointer; }
+  #quest.on { display:block; } body.titre #quest { display:none; }
+  #quest .qh { display:flex; align-items:center; gap:6px; font-size:10px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:#2a7fb0; }
+  #quest .qh span { margin-left:auto; letter-spacing:0; text-transform:none; font-weight:600; opacity:.7; font-variant-numeric:tabular-nums; }
+  #quest p { margin:3px 0 0; font-size:12px; line-height:1.35; font-weight:550; }
+  #quest p i { font-style:normal; font-weight:700; color:#2a7fb0; margin-left:3px; }
+  #quest.flash { animation:qFlash 1.2s ease-out; } @keyframes qFlash { 0% { box-shadow:0 0 0 0 rgba(58,138,90,.7); } 100% { box-shadow:0 0 0 14px rgba(58,138,90,0); } }
+  body.night #quest { background:rgba(14,26,40,.6); color:#e2ecf4; border-color:rgba(255,255,255,.12); }
+  body[data-mode=dive] #quest, body[data-mode=black] #quest { opacity:.55; }
   /* compas du voilier */
   #helm { display:none; align-items:center; gap:14px; padding:10px 16px 10px 10px; border-radius:22px;
           background:var(--bg); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 8px 26px rgba(20,60,90,.25); font-variant-numeric:tabular-nums; }
@@ -318,7 +434,13 @@
     <div class="big"><span id="bSpeed">0</span><small>nds</small><span class="pt"><span id="bPoint"></span> <span id="bLuff">· faseye</span></span></div>
     <div class="sub">vent apparent <span id="bWind"></span> · écoute <span id="bAuto"></span></div><div class="sheet"><div id="bSheet"></div></div>
   </div>
+  <div class="moto">
+    <div class="big"><span id="mSpeed">0</span><small>nds</small><span class="pt" id="mState"></span></div>
+    <div class="gauges"><span>gaz</span><div class="sheet"><div id="mThr"></div></div><span>essence</span><div class="sheet"><div id="mFuel"></div></div></div>
+    <div class="sub" id="mRange"></div>
+  </div>
 </div>
+<div id="quest" title="Quête suivie · ouvrir le carnet"></div>
 <div id="ui">
   <div class="body">
     <details class="sec" data-k="temps" open><summary>Temps et météo</summary>
@@ -345,6 +467,7 @@
       <div class="btns" id="secBtns"></div>
       <div class="sub">Fonds de Calanquière</div><div class="btns" id="seaBtns"></div>
       <div class="sub">Faune marine</div><div class="btns" id="faunaBtns"></div>
+      <div class="sub">Histoire</div><div class="btns" id="storyBtns"></div>
       <div id="bioLbl" class="sub">Îles rares (la plus proche)</div>
       <div class="btns" id="bioBtns"></div>
       <div class="btns"><button id="bBoatHere">Bateau ici</button><button id="bBoard">Monter à bord</button></div>
@@ -374,9 +497,11 @@
       <label class="row"><span>Cascade</span><input id="sMix_cascade" type="range" min="0" max="2" step="0.05"><span id="sMix_cascadev"></span></label>
       <label class="row"><span>Sous l’eau</span><input id="sMix_sousleau" type="range" min="0" max="2" step="0.05"><span id="sMix_sousleauv"></span></label>
       <label class="row"><span>Gabians</span><input id="sMix_gabians" type="range" min="0" max="2" step="0.05"><span id="sMix_gabiansv"></span></label>
+      <label class="row"><span>Moteur</span><input id="sMix_moteur" type="range" min="0" max="2" step="0.05"><span id="sMix_moteurv"></span></label>
     </details>
     <details class="sec" data-k="debug"><summary>Debug</summary>
       <label class="chk"><input id="sStats" type="checkbox"> afficher les infos</label>
+      <label class="chk"><input id="sTpMap" type="checkbox"> téléportation par la carte et le carnet</label>
       <div class="btns"><button id="bReset">Réglages par défaut</button><a class="lnk" href="assets.html" target="_blank">Page assets ↗</a></div>
     </details>
   </div>
@@ -384,12 +509,12 @@
 </div>
 <div id="stats"></div>
 <canvas id="minimap" width="264" height="264" title="Carte (M)"></canvas>
-<div id="bigmap"><div class="wrap"><canvas id="bigcv" width="1000" height="1000"></canvas><p><span id="seedLbl"></span> · Double-clic pour s’y rendre · Échap pour fermer</p></div></div>
+<div id="bigmap"><div class="wrap"><canvas id="bigcv" width="1000" height="1000"></canvas><p><span id="seedLbl"></span><span class="tpOnly"> · Double-clic pour s’y rendre</span> · Échap pour fermer</p></div></div>
 <div id="log"><div class="logbox">
   <header class="lh"><div><b>Carnet de plongée</b><span id="logSum"></span></div><button id="logClose" aria-label="Fermer">✕</button></header>
-  <div id="logTabs"><button data-t="apnee" class="on">Apnée</button><button data-t="scuba">Bouteille</button><button data-t="decouv">Découvertes</button></div>
+  <div id="logTabs"><button data-t="histoire" class="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg><span>Histoire</span><b id="tcH"></b></button><button data-t="apnee" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="M8 9l4 4 4-4"/><path d="M3 18c1.5 1.2 3 1.2 4.5 0s3-1.2 4.5 0 3 1.2 4.5 0 3-1.2 4.5 0"/></svg><span>Apnée</span><b id="tcA"></b></button><button data-t="scuba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="15" rx="4"/><path d="M10 6V3h4v3M14 3h3"/></svg><span>Bouteille</span><b id="tcS"></b></button><button data-t="decouv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-5 8-6 12-3l3-3v12l-3-3c-4 3-9 2-12-3z"/><circle cx="8" cy="11.5" r=".8" fill="currentColor"/></svg><span>Découvertes</span><b id="tcD"></b></button></div>
   <div id="logList"></div>
-  <footer class="lf"><button id="logClear">Effacer le carnet</button><span>L ou Échap pour fermer</span></footer>
+  <footer class="lf"><button id="logClear">Effacer le carnet</button><span><kbd>L</kbd> ou <kbd>Échap</kbd> pour fermer</span></footer>
 </div></div>
 <div id="setp" role="dialog" aria-label="Réglages">
   <section><h3>Son</h3>
@@ -414,8 +539,9 @@
     <section><b>À pied</b><p><span class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> marcher · <kbd>Maj</kbd> courir · <kbd>Espace</kbd> sauter<br>clic sur le sol : y aller</span><span class="touchonly">joystick : marcher · toucher le sol : y aller</span><br>on entre dans la maison et la chapelle par la porte</p></section>
     <section><b>Dans l’eau</b><p><span class="keys">flèches : nager · <kbd>Espace</kbd> : plonger, descendre<br><kbd>Maj</kbd> : remonter</span><span class="touchonly">▼ plonger · ▲ remonter</span><br>on flotte jusqu’à ~12 m, on coule au-delà : surveille l’oxygène</p></section>
     <section><b>En dériveur</b><p><span class="keys"><kbd>Entrée</kbd> près du bateau : monter à bord<br><kbd>←</kbd><kbd>→</kbd> barrer · <kbd>↑</kbd><kbd>↓</kbd> border, choquer · <kbd>C</kbd> écoute auto</span><span class="touchonly">bouton d’action : monter à bord · joystick : barrer et régler l’écoute</span><br><kbd>Entrée</kbd> mouiller, puis se mettre à l’eau · <kbd>R</kbd> lever l’ancre</p></section>
+    <section><b>Au pointu</b><p><span class="keys"><kbd>Entrée</kbd> au ponton : prendre le pointu<br><kbd>←</kbd><kbd>→</kbd> barrer · <kbd>↑</kbd><kbd>↓</kbd> gaz, point mort, arrière</span><span class="touchonly">joystick : barrer et doser les gaz</span><br>le réservoir s’épuise : le plein se fait au ponton ; à sec, on rentre à la rame</p></section>
     <section><b>En bouteille</b><p>au mouillage, <span class="keys"><kbd>B</kbd></span><span class="touchonly">le bouton</span> « S’équiper », puis <span class="keys"><kbd>Entrée</kbd></span> : bascule arrière<br><span class="keys"><kbd>G</kbd> gonfler la stab · <kbd>V</kbd> purger</span><span class="touchonly">＋ gonfler la stab · − purger</span><br>surveille le bloc, le NDL et les paliers ; on se déséquipe à bord</p></section>
-    <section><b>Caméra et outils</b><p><span class="keys">glisser : tourner · molette : zoom · <kbd>Z</kbd><kbd>S</kbd> incliner<br><kbd>M</kbd> carte (double-clic : s’y rendre) · <kbd>L</kbd> carnet de plongée</span><span class="touchonly">glisser : tourner · pincer : zoom · toucher la carte : grande carte</span><br><kbd>H</kbd> ou la roue crantée : revoir cette aide</p></section>
+    <section><b>Caméra et outils</b><p><span class="keys">glisser : tourner · molette : zoom · <kbd>Z</kbd><kbd>S</kbd> incliner<br><kbd>M</kbd> carte · <kbd>L</kbd> carnet de plongée</span><span class="touchonly">glisser : tourner · pincer : zoom · toucher la carte : grande carte</span><br><kbd>H</kbd> ou la roue crantée : revoir cette aide</p></section>
   </div>
   <p class="tip">Le voilier attend au bout du ponton de la crique. Plus loin, des îles rares : un lagon tropical, des lacs de montagne, une jungle de mangrove.</p>
   <div class="go"><span>Échap ou Entrée pour commencer</span><button id="introGo">Larguer les amarres</button></div>
@@ -423,14 +549,16 @@
 <div id="sleep"><div class="box"><b>Dormir</b><p>Se réveiller…</p>
   <div class="opts"><button id="slMorning"><span>☀︎</span>le matin<small>7h · touche 1</small></button><button id="slNoon"><span>◑</span>à midi<small>12h · touche 2</small></button><button id="slEvening"><span>☾</span>le soir<small>19h · touche 3</small></button></div>
   <button id="slCancel" class="cancel">Pas maintenant</button></div></div>
+<div id="talk" role="dialog" aria-label="Conversation"><div id="talkN"></div><div id="talkX"></div><div id="talkH"></div></div><div id="npcb"></div>
+<div id="readp" role="dialog" aria-label="Lecture"><article><button id="readC" aria-label="Fermer">✕</button><h3 id="readT"></h3><div id="readX"></div><footer id="readW"></footer></article></div>
 <div id="fade"></div>
 <div id="toast"></div>
 <div id="act"></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="tbtns"><button id="bUp" aria-label="Remonter">▲</button><button id="bDown" aria-label="Plonger">▼</button><button id="bInf" aria-label="Gonfler la stab">＋</button><button id="bDef" aria-label="Purger la stab">−</button></div>
 <div id="titre"><div class="mid"><h1>ESCALE</h1><div class="sub">à pied, à la voile ou en apnée</div></div>
-  <div class="bot"><div class="btns"><button class="pri" id="tGo">Débarquer</button><button id="tHelp">Commandes</button></div><div class="hint">Entrée pour commencer</div></div></div>
+  <div class="bot"><div class="btns"><button class="pri" id="tStory">Histoire</button><button id="tGo">Exploration libre</button><button id="tHelp">Commandes</button></div><div class="hint">Entrée pour commencer</div></div></div>
 <div id="loading"><div><b>ESCALE</b><span id="loadmsg">…</span></div></div>
-<script type="module" src="main.js?v=mxdo2lxo"></script>
+<script type="module" src="main.js?v=mxds3gno"></script>
 </body>
 </html>

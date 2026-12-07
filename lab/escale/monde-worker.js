@@ -38,10 +38,10 @@ const POSI = new Uint8Array(HN * HN);       // 0..255 : herbier de posidonie
 const PATH = new Uint8Array(HN * HN);       // 0..255 : sentier
 const COVE = { x: 64, z: -112, r: 34 };     // la crique de départ (nord-est)
 const ISLETS = [
-  { id: 'phare', x: 252, z: -26, r: 24, h: 10, cliff: 1, rot: Math.PI },   // rot : l'îlot et tout ce qu'il porte pivotent autour de son centre
+  { id: 'phare', x: 305, z: -40, r: 24, h: 10, cliff: 1, rot: Math.PI },   // rot : l'îlot et tout ce qu'il porte pivotent autour de son centre
   { id: 'moine1', x: 57, z: 157, r: 9, h: 19, cliff: 1, peak: { e: 1.15, rot: 0.55, ax: -0.12, az: 0.05 } },   // les deux frères : pyramides de roche nue
   { id: 'moine2', x: 81, z: 172, r: 8.5, h: 15, cliff: 1, peak: { e: 1.45, rot: 0.55, ax: -0.3, az: -0.05 } },
-  { id: 'sable', x: -238, z: -128, r: 30, h: 2.6, cliff: 0 },
+  { id: 'sable', x: -352, z: -196, r: 30, h: 2.6, cliff: 0 },   // l'îlot de l'ermite, isolé au large (~400 m)
   { id: 'roc', x: -176, z: 146, r: 17, h: 7, cliff: 0.8 },
   { id: 'ecueil', x: 196, z: 112, r: 4, h: 1.2, cliff: 0.6 },
 ];
@@ -294,7 +294,7 @@ function genRows(j0, j1, H, Rk, Po) {
       h += p * 0.7;   // la « matte » surélève l'herbier
     }
     H[k] = h;
-    if (r >= START_R0) { const t = smooth(START_R0, START_R1, r), p = procSample(x, z); H[k] = lerp(H[k], p.h, t); Rk[k] = lerp(Rk[k], p.rock * 255, t); Po[k] = lerp(Po[k], p.posi * 255, t); }   // l'île de départ se fond dans le monde généré
+    if (r >= START_R0) { const S = ISLETS[3], t = smooth(START_R0, START_R1, r) * smooth(S.r * 1.8, S.r * 3.6, Math.hypot(x - S.x, z - S.z)), p = procSample(x, z); H[k] = lerp(H[k], p.h, t); Rk[k] = lerp(Rk[k], p.rock * 255, t); Po[k] = lerp(Po[k], p.posi * 255, t); }   // l'île de départ se fond dans le monde généré
   }
 }
 // ──── 01b-procedural.js
