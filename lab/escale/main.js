@@ -12323,6 +12323,7 @@ function setupStory() {
       ['Mode histoire', () => storyStart('histoire')], ['Mode libre', () => storyStart('libre')],
       ['Effacer', () => { STORY.act = 1; STORY.f.clear(); STORY.read.clear(); STORY.seen.clear(); STORY.began = false; saveStory(); toast('Histoire effacée'); }],
     ]) { const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', f); B.appendChild(b); } }
+  setupDame();
   addEventListener('keydown', e => { if (readOn() && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); e.stopImmediatePropagation(); closeRead(); } }, true);
 }
 
@@ -13077,6 +13078,28 @@ function updateDame(dt) {
   if (!DAME.box && SECRETS.built) buildCarnetFin();
   if (DAME.box) DAME.box.visible = sF('vision') && !storyHas('doc:carnetFin');
   updateBareNight(dt); updateVision(dt); updateSecondLight();
+}
+
+// ── panneau admin (?admin) : tester chaque étape de la quête de la Dame
+function setupDame() {
+  const B = $('dameBtns'); if (!B) return;
+  const on = () => { if (!STORY.on) storyStart('histoire'); };
+  const STEP = { syncope: 'reveil', legende: 'reveil', silhouette: 'faille', pasNus: 'pas', vision: 'oeil' };   // drapeau → étape annoncée (STORY.seen)
+  const unflag = (...ks) => { for (const k of ks) { STORY.f.delete(k); if (STEP[k]) STORY.seen.delete('dame:' + STEP[k]); } saveStory(); };
+  const look = (x, z) => { camYaw = camYawT = Math.atan2(P.x - x, P.z - z); placeCamera(0, true); };
+  const land = (x, z) => { if (DBG.free) setFreeCam(false); teleport(x, z); placeCamera(0, true); };
+  const dive = (x, z, y) => { if (DBG.free) setFreeCam(false); teleport(x, z); if (P.mode === 'swim') { startDive(); P.y = Math.min(waterH(P.x, P.z) - 1, y); P.vy = 0; } };
+  const clam = () => { if (!SECRETS.built) buildSecrets(); const c = SECRETS.list.find(s => s.id === 'clam'); dive(c.x + 4, c.z, c.y + 2.5); look(c.x, c.z); };
+  for (const [n, f] of [
+    ['Réveil (pas nus)', () => { const b = SITE.beach; land(b.x, b.z); setTimeout(() => { dameWake(); storyEvent('syncope'); }, 400); }],
+    ['Silhouette (midi)', () => { TIME.h = 11.9; DAME.silAway = true; DAME.silOn = false; unflag('silhouette'); const F = FRERES(); dive(F.x + 5, F.z, terrainH(F.x, F.z) + 3); look(F.x, F.z); }],
+    ['Nuit des pas nus', () => { on(); STORY.f.add('doc:lettre2'); unflag('pasNus'); DAME.night = false; TIME.h = 23; const b = SITE.beach; land(b.x, b.z); }],
+    ['Vision', () => { on(); if (STORY.act < 3) { STORY.f.add('malle'); storyCheck(); } unflag('vision', 'doc:carnetFin'); DAME.vis = -1; clam(); }],
+    ['Carnet final', () => { on(); if (STORY.act < 3) { STORY.f.add('malle'); storyCheck(); } STORY.f.add('vision'); unflag('doc:carnetFin'); clam(); }],
+    ['Seconde lumière', () => { on(); STORY.f.add('vision'); STORY.f.add('doc:carnetFin'); storyCheck(); unflag('secondeLumiere'); TIME.h = 22.5;
+      const L = SITE.lighthouse; land(L.x + 3, L.z); setTimeout(() => climbLighthouse(false), 200); }],
+    ['Effacer la Dame', () => { unflag('syncope', 'legende', 'silhouette', 'pasNus', 'vision', 'doc:carnetFin', 'secondeLumiere'); DAME.night = false; if (STORY.act > 3) { STORY.act = 3; saveStory(); } storyCheck(); toast('Quête de la Dame effacée'); }],
+  ]) { const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', f); B.appendChild(b); }
 }
 
 // ──── 14-son.js
