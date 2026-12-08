@@ -186,7 +186,7 @@
   #npcb.on { opacity:1; }
   #npcb::after { content:''; position:absolute; left:50%; bottom:-6px; margin-left:-6px; border:6px solid transparent; border-bottom:0; border-top-color:rgba(252,248,238,.94); }
   #npcb b { display:block; font:700 9px ui-rounded, system-ui; letter-spacing:.14em; text-transform:uppercase; opacity:.55; font-style:normal; }
-  #readC { position:absolute; top:10px; right:10px; font:inherit; font-size:12px; color:#3a2e20; background:rgba(255,255,255,.4); border:1px solid rgba(120,90,40,.25); border-radius:999px; padding:2px 8px; cursor:pointer; }
+  #readC { position:absolute; z-index:3; top:10px; right:10px; width:30px; height:30px; display:grid; place-items:center; font:inherit; font-size:13px; line-height:1; color:#3a2e20; background:rgba(255,255,255,.4); border:1px solid rgba(120,90,40,.25); border-radius:50%; padding:0; cursor:pointer; }
   .empty { text-align:center; opacity:.6; padding:30px 0; }
   #toast { position:fixed; left:50%; bottom:78px; transform:translate(-50%, 12px); max-width:min(92vw, 560px); padding:9px 16px; border-radius:999px; background:var(--bg);
            backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border:1px solid var(--line); box-shadow:0 6px 22px rgba(20,60,90,.18); opacity:0; transition:.35s; pointer-events:none; text-align:center; }
@@ -454,6 +454,7 @@
     </details>
     <details class="sec" data-k="apnee"><summary>Apnée</summary>
       <label class="row"><span>Souffle</span><input id="sBreath" type="range" min="0.6" max="2.2" step="0.1"><span id="sBreathv"></span></label>
+      <div class="row"><span>Entraînement</span><span id="apLv"></span></div><div class="btns" id="apBtns"></div>
       <label class="row"><span>Neutre à</span><input id="sNeutral" type="range" min="2" max="30" step="1"><span id="sNeutralv"></span></label>
       <label class="chk"><input id="sO2" type="checkbox"> oxygène infini</label>
       <div class="btns"><button id="bLog">Carnet de plongée <kbd>L</kbd></button></div>
@@ -530,6 +531,10 @@
     <div class="sd"><input id="pSeed" type="number" min="0" max="99999" inputmode="numeric" aria-label="Graine"><button class="pill pri" id="pSeedGo">Aller</button><button class="pill" id="pSeedRnd" title="Graine au hasard">Hasard</button></div>
     <div class="note">Change les îles autour de la crique (la page se recharge).</div>
   </section>
+  <section><h3>Sauvegarde</h3>
+    <div class="sd"><button class="pill" id="pSaveEx">Exporter</button><button class="pill" id="pSaveIm">Importer</button><input id="pSaveF" type="file" accept=".json,application/json" hidden></div>
+    <div class="note" id="pSaveN"></div>
+  </section>
   <section><button class="pill wide" id="pHelp"><span>Revoir l’intro et les raccourcis</span><kbd class="keys">H</kbd></button></section>
 </div>
 <div id="intro" role="dialog" aria-label="Aide et commandes"><div class="box">
@@ -560,6 +565,6 @@
 <div id="titre"><div class="mid"><h1>ESCALE</h1><div class="sub">à pied, à la voile ou en apnée</div></div>
   <div class="bot"><div class="btns"><button class="pri" id="tStory">Histoire</button><button id="tGo">Exploration libre</button><button id="tHelp">Commandes</button></div><div class="hint">Entrée pour commencer</div></div></div>
 <div id="loading"><div><b>ESCALE</b><span id="loadmsg">…</span></div></div>
-<script type="module" src="main.js?v=mxds7pl6"></script>
+<script type="module" src="main.js?v=mxf326ge"></script>
 </body>
 </html>

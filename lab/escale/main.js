@@ -1398,8 +1398,12 @@ function patch(mat, o = {}) {
             w = (inverse(mat3(instanceMatrix)) * vec3(w.x, 0., w.y)).xz;
           #endif
           transformed.xz += w; }` : ''}
-        ${fish ? `{ float sp = 9. + iph; float tl = clamp(-transformed.z * 1.6 + 0.4, 0., 1.6);
-          transformed.x += sin(wfTime * sp + transformed.z * 4. + iph) * 0.09 * tl * tl; }` : ''}
+        ${fish ? `{ float fph = 0.;   // phase propre à chaque poisson : tirée de son numéro d'instance (sa position bouge, elle ferait sauter la phase à chaque image)
+          #ifdef USE_INSTANCING
+            fph = fract(sin(float(gl_InstanceID) * 12.9898 + 4.1) * 43758.5453);
+          #endif
+          float sp = 4.6 + fph * 1.6, tl = clamp(-transformed.z * 1.6 + 0.4, 0., 1.6);
+          transformed.x += sin(wfTime * sp + transformed.z * 4. + fph * 6.283) * 0.09 * tl * tl; }` : ''}
       }`);
     if (fakeNormal) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
     if (vary) sh.fragmentShader = NOISE_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -9929,7 +9933,7 @@ function updateDive(dt) {
   diver.animate('dive', dt, t, v, effort);
   // oxygène, ordinateur de plongée
   if (SC) updateScubaDive(dt, depth, effort);
-  else P.o2 -= dt * (0.0065 + effort * 0.0085 + depth * 0.00006) / BREATH.k;
+  else { P.o2 -= dt * (0.0065 + effort * 0.0085 + depth * 0.00006) / (BREATH.k * apneeK()); apneeGain(dt, depth); }   // l'entraînement allonge le souffle (10d)
   P.dive.t += dt; P.dive.max = Math.max(P.dive.max, depth);
   if ((P.dive.sT += dt) >= LOG_STEP) { P.dive.sT -= LOG_STEP; P.dive.prof.push(+depth.toFixed(1)); }   // profil pour le carnet P.maxDepth = Math.max(P.maxDepth, depth);
   // quelques bulles qui s'échappent du tuba et du nez
@@ -9940,12 +9944,13 @@ function updateDive(dt) {
   if (P.y > wl - 0.25 && P.vy > -0.05) {
     P.mode = 'swim'; P.vy = 0; P.y = wl - 0.24; P.pitch = 0; P.last = { ...P.dive }; P.dive = null;
     spawnRing(P.x, P.z, 1.6); spawnBubbles(P.x, seaLevel(P.x, P.z) - 0.3, P.z, 6, 0.3);
-    if (SC && P.last.scuba) scubaSurface(P.last); else { logDive(P.last); audio.breath(); showDiveSummary(P.last); }
+    if (SC && P.last.scuba) scubaSurface(P.last); else { logDive(P.last); audio.breath(); showDiveSummary(P.last, apneeCommit(P.last)); }
   }
 }
 function blackout() {
   P.mode = 'black'; P.black = 0; audio.blackout();
   P.last = { ...P.dive, black: true }; P.dive = null;
+  apneeCommit(P.last, true);   // une syncope ne garde que la moitié de l'expérience
   if (P.last.scuba) logDive({ ...P.last, t: P.last.t * SCUBA_TK, kind: 'scuba', b0: Math.round(P.last.scuba.b0), b1: 0, air: Math.round(P.last.scuba.b0 * SCUBA.cap), notes: ['empty'] }); else logDive(P.last);
 }
 // plage la plus proche : sol bas et sableux, en pente douce, hors falaises, sans obstacle
@@ -10281,7 +10286,7 @@ function updateScubaDive(dt, depth, effort) {
   } else {
     if (!D.empty) { D.empty = true; toast('Bloc vide ! Plus d’air : remonte en apnée.', 6); audio.alarm(2); }
     S.lung += (0 - S.lung) * Math.min(1, dt);
-    P.o2 -= dt * (0.0065 + effort * 0.0085 + depth * 0.00006) / BREATH.k * 1.6;   // hors d'haleine : moins que pour une apnée préparée
+    P.o2 -= dt * (0.0065 + effort * 0.0085 + depth * 0.00006) / (BREATH.k * apneeK()) * 1.6;   // hors d'haleine : moins que pour une apnée préparée
   }
   // vitesse de remontée (m/min de plongée), lissée
   const asc = Math.max(0, P.vy) * 60 / SCUBA_TK;
@@ -10355,6 +10360,42 @@ function scubaHUD(m, depth) {
   $('sAsc').className = n === 3 ? 'bad' : n === 2 ? 'warn' : '';
   const kk = 1 + d / 10; $('sBcd').firstElementChild.style.width = `${clamp(S.bcd / kk / S.bcdMax) * 100}%`;
   $('sBcd').classList.toggle('inf', !!S.inflating);
+}
+
+// ──── 10d-entrainement.js
+// ════════════════════════════════════════════════════════════════════
+//  Entraînement d'apnée : chaque apnée rapporte de l'expérience (le temps passé sous l'eau, compté plus
+//  cher en profondeur et quand on approche de sa limite). Les niveaux allongent le souffle : +6 % par niveau,
+//  jusqu'au niveau 12 (×1,66). L'expérience d'une plongée est acquise en refaisant surface ; une syncope
+//  n'en garde que la moitié. Gardé dans le localStorage (escale.apnee), à part de l'histoire.
+// ════════════════════════════════════════════════════════════════════
+const APNEE_KEY = 'escale.apnee', APNEE_MAX = 12;
+const apXp = L => 90 * Math.pow(Math.max(0, L - 1), 1.7);   // expérience totale pour atteindre le niveau L
+const apLevel = xp => { let L = 1; while (L < APNEE_MAX && xp >= apXp(L + 1)) L++; return L; };
+const APNEE = (() => { let xp = 0; try { xp = +localStorage.getItem(APNEE_KEY) || 0; } catch (e) {} return { xp, lv: apLevel(xp) }; })();
+const apneeK = () => 1 + (APNEE.lv - 1) * 0.06;
+// pendant une apnée (pas en bouteille)
+function apneeGain(dt, depth) { if (!P.dive) return; P.dive.xp = (P.dive.xp || 0) + dt * (1 + depth / 10) * (P.o2 < 0.3 ? 1.5 : 1); }
+// en fin de plongée : ajoute l'expérience, renvoie { gain, up } (up = nouveau niveau atteint)
+function apneeCommit(d, black) {
+  if (!d || !d.xp || d.scuba) return null;
+  const gain = Math.round(d.xp * (black ? 0.5 : 1)), L0 = APNEE.lv;
+  APNEE.xp += gain; APNEE.lv = apLevel(APNEE.xp);
+  try { localStorage.setItem(APNEE_KEY, String(Math.round(APNEE.xp))); } catch (e) {}
+  apneeShow();
+  return { gain, up: APNEE.lv > L0 ? APNEE.lv : 0 };
+}
+function apneeProgress() { const L = APNEE.lv; return L >= APNEE_MAX ? 1 : (APNEE.xp - apXp(L)) / (apXp(L + 1) - apXp(L)); }
+function apneeLabel() { return APNEE.lv >= APNEE_MAX ? `niv. ${APNEE_MAX} (max) · ×${apneeK().toFixed(2).replace('.', ',')}` : `niv. ${APNEE.lv} · ${Math.round(apneeProgress() * 100)} % · ×${apneeK().toFixed(2).replace('.', ',')}`; }
+function apneeShow() { const el = $('apLv'); if (el) el.textContent = apneeLabel(); }
+function setupApnee() {
+  apneeShow();
+  const B = $('apBtns'); if (!B) return;
+  for (const [n, f] of [['+1 niveau', () => { APNEE.xp = apXp(Math.min(APNEE_MAX, APNEE.lv + 1)); }], ['Remettre à zéro', () => { APNEE.xp = 0; }]]) {
+    const b = document.createElement('button'); b.textContent = n;
+    b.addEventListener('click', () => { f(); APNEE.lv = apLevel(APNEE.xp); try { localStorage.setItem(APNEE_KEY, String(Math.round(APNEE.xp))); } catch (e) {} apneeShow(); });
+    B.appendChild(b);
+  }
 }
 
 // ──── 11-camera-lumiere.js
@@ -11188,7 +11229,10 @@ function closeBigMap() { $('bigmap').classList.remove('on'); }
 let toastT = null;
 function toast(msg, sec = 4) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), sec * 1000); }
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-function showDiveSummary(d) { if (!d || d.t < 2) return; toast(`Plongée : −${d.max.toFixed(1).replace('.', ',')} m · ${fmtT(d.t)}`, 5); }
+function showDiveSummary(d, xp) { if (!d || d.t < 2) return;
+  const base = `Plongée : −${d.max.toFixed(1).replace('.', ',')} m · ${fmtT(d.t)}`;
+  if (xp && xp.up) toast(`${base}. Souffle : niveau ${xp.up}. On tiendra un peu plus longtemps.`, 7);
+  else toast(xp && xp.gain ? `${base} · entraînement ${Math.round(apneeProgress() * 100)} %` : base, 5); }
 function setupUI() {
   document.body.classList.toggle('admin', ADMIN);
   // chaque réglage retient sa valeur de départ (bouton « Réglages par défaut »)
@@ -11204,6 +11248,7 @@ function setupUI() {
   bind('sBreath', () => BREATH.k, v => BREATH.k = v, v => v < 0.85 ? 'débutant' : v < 1.4 ? 'confirmé' : 'apnéiste');
   bind('sNeutral', () => Math.round(neutralDepth()), v => DIVE.W = (DIVE.VL + DIVE.VN) / (1 + v / 10), v => `${v} m`);
   check('sO2', () => DBG.o2, v => DBG.o2 = v);
+  setupApnee(); setupSave();
   check('sFree', () => DBG.free, v => setFreeCam(v));
   bind('sFreeV', () => DBG.freeV, v => DBG.freeV = v, v => `×${v}`);
   check('sFollow', () => !!DBG.follow, v => { DBG.follow = v; });
@@ -13100,6 +13145,59 @@ function setupDame() {
       const L = SITE.lighthouse; land(L.x + 3, L.z); setTimeout(() => climbLighthouse(false), 200); }],
     ['Effacer la Dame', () => { unflag('syncope', 'legende', 'silhouette', 'pasNus', 'vision', 'doc:carnetFin', 'secondeLumiere'); DAME.night = false; if (STORY.act > 3) { STORY.act = 3; saveStory(); } storyCheck(); toast('Quête de la Dame effacée'); }],
   ]) { const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', f); B.appendChild(b); }
+}
+
+// ──── 13j-sauvegarde.js
+// ════════════════════════════════════════════════════════════════════
+//  Sauvegarde : toute la progression vit dans le localStorage (clés escale.*).
+//  • Stockage persistant : au premier geste du joueur, on demande au navigateur de ne pas effacer ces données
+//    (Chrome l'accorde souvent sans rien demander, Firefox pose la question, Safari ne garantit rien).
+//  • Exporter / Importer (Réglages) : un fichier .json avec toutes les clés escale.* ; l'import remplace
+//    la progression actuelle (après confirmation) et recharge la page. Seul vrai filet contre l'effacement
+//    de Safari après 7 jours sans visite, et moyen de passer d'un appareil à l'autre.
+// ════════════════════════════════════════════════════════════════════
+const SAVE_PREFIX = 'escale.';
+const saveKeys = () => { const ks = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(SAVE_PREFIX)) ks.push(k); } } catch (e) {} return ks; };
+function saveExport() {
+  const data = {}; for (const k of saveKeys()) data[k] = localStorage.getItem(k);
+  const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const blob = new Blob([JSON.stringify({ jeu: 'escale', v: 1, date: d.toISOString(), data }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `escale-sauvegarde-${day}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Sauvegarde exportée. Garde le fichier : il suffit de l’importer pour tout retrouver.', 6);
+}
+function saveImport(file) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    let o = null; try { o = JSON.parse(rd.result); } catch (e) {}
+    if (!o || o.jeu !== 'escale' || !o.data || typeof o.data !== 'object') { toast('Ce fichier n’est pas une sauvegarde d’Escale.', 5); return; }
+    const n = Object.keys(o.data).filter(k => k.startsWith(SAVE_PREFIX)).length;
+    const when = o.date ? new Date(o.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '?';
+    if (!confirm(`Importer la sauvegarde du ${when} ? Elle remplace la progression actuelle de ce navigateur.`)) return;
+    try {
+      for (const k of saveKeys()) localStorage.removeItem(k);
+      for (const [k, v] of Object.entries(o.data)) if (k.startsWith(SAVE_PREFIX) && typeof v === 'string') localStorage.setItem(k, v);
+    } catch (e) { toast('Import impossible : le navigateur refuse d’écrire.', 5); return; }
+    toast(`Sauvegarde importée (${n} éléments). Rechargement…`, 3); setTimeout(() => location.reload(), 900);
+  };
+  rd.readAsText(file);
+}
+function saveNote() {
+  const el = $('pSaveN'); if (!el) return;
+  const st = navigator.storage;
+  if (!st || !st.persisted) { el.textContent = 'Exporte de temps en temps : le navigateur peut effacer la progression.'; return; }
+  st.persisted().then(p => { el.textContent = p ? 'Le navigateur garde la progression. Exporter sert à changer d’appareil.' : 'Exporte de temps en temps : le navigateur peut effacer la progression (Safari, après 7 jours sans visite).'; }).catch(() => {});
+}
+function setupSave() {
+  const ex = $('pSaveEx'), im = $('pSaveIm'), fi = $('pSaveF');
+  if (ex) ex.addEventListener('click', saveExport);
+  if (im && fi) { im.addEventListener('click', () => fi.click()); fi.addEventListener('change', () => { if (fi.files[0]) saveImport(fi.files[0]); fi.value = ''; }); }
+  // stockage persistant : demandé une fois, au premier geste (Firefox affiche une question)
+  const ask = () => { removeEventListener('pointerdown', ask, true); removeEventListener('keydown', ask, true);
+    const st = navigator.storage; if (!st || !st.persist || !st.persisted) return;
+    st.persisted().then(p => p || st.persist()).then(saveNote).catch(() => {}); };
+  addEventListener('pointerdown', ask, true); addEventListener('keydown', ask, true);
+  saveNote();
 }
 
 // ──── 14-son.js
