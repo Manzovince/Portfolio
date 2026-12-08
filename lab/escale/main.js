@@ -12923,7 +12923,7 @@ function updateAct3(dt) {
 //    de Calanquière une de ces nuits : des pas nus vers l'eau, puis un sillage qui passe sous l'arche, longe la fosse
 //    et file vers le nord-est (drapeau pasNus). Il dure jusqu'au jour.
 //  • L'œil : Acte III, au fond du trou bleu du lagon, près du bénitier (le secret 'clam' de 06c) : l'écran blanchit, une vision (la baie vue de
-//    très haut, un dériveur échoué, un enfant endormi dedans), puis on est au fond, O₂ plein (drapeau vision).
+//    très haut, vraie prise de vue du jeu : visionShot, un dériveur échoué, un enfant endormi dedans), puis on est au fond, O₂ plein (drapeau vision).
 //    Le carnet d'Augustin apparaît alors à côté du bénitier ; le lire ouvre l'épilogue (Acte IV).
 //  • La seconde lumière : à l'épilogue, les nuits claires, très loin au nord-est, un feu qui a le rythme du nôtre.
 //    La première fois qu'on la voit depuis la galerie du phare, un mot (drapeau secondeLumiere).
@@ -13035,34 +13035,36 @@ function updateBareNight(dt) {
 }
 
 // ── l'œil : la vision au fond du Grand Trou Bleu
-function drawVision() {
-  const W = 960, H = 600, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), r = mulberry32(57);
-  const sea = g.createRadialGradient(W * 0.5, H * 0.32, 40, W * 0.5, H * 0.4, W * 0.7); sea.addColorStop(0, '#3fb2c2'); sea.addColorStop(0.5, '#1d6f98'); sea.addColorStop(1, '#0e3a5c');
-  g.fillStyle = sea; g.fillRect(0, 0, W, H);
-  const cx = W * 0.52, cy = H * 0.5, R0 = 150;
-  // la terre, autour de la baie ouverte vers le haut (le nord)
-  g.fillStyle = '#a89a72'; g.beginPath(); g.moveTo(0, H * 0.28);
-  for (let x = 0; x <= W; x += 24) g.lineTo(x, H * 0.28 + Math.sin(x * 0.013) * 26 + r() * 10);
-  g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
-  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${60 + r() * 30},${90 + r() * 40},${50 + r() * 20},${0.35 + r() * 0.3})`; g.beginPath(); g.arc(r() * W, H * 0.33 + r() * H * 0.7, 6 + r() * 22, 0, TAU); g.fill(); }   // le maquis
-  g.fillStyle = '#e8d6a8'; g.beginPath(); g.arc(cx, cy, R0 + 18, 0, TAU); g.fill(); g.fillRect(cx - 62, 0, 124, cy);   // la plage
-  const bay = g.createRadialGradient(cx, cy - 30, 10, cx, cy, R0); bay.addColorStop(0, '#2b93ad'); bay.addColorStop(0.75, '#4fc0c4'); bay.addColorStop(1, '#8fdccc');
-  g.fillStyle = bay; g.beginPath(); g.arc(cx, cy, R0, 0, TAU); g.fill(); g.fillStyle = '#2a8eaa'; g.fillRect(cx - 50, 0, 100, cy - R0 + 30);
-  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R0 - 2, -1.2, Math.PI + 1.2); g.stroke();   // l'écume
-  // le dériveur échoué au fond de la baie, et l'enfant endormi dedans
-  g.save(); g.translate(cx + 30, cy + R0 + 6); g.rotate(-0.35);
-  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(4, 5, 30, 11, 0, 0, TAU); g.fill();
-  g.fillStyle = '#7a5032'; g.beginPath(); g.moveTo(-28, 0); g.quadraticCurveTo(-22, -11, 4, -11); g.quadraticCurveTo(26, -10, 30, 0); g.quadraticCurveTo(26, 10, 4, 11); g.quadraticCurveTo(-22, 11, -28, 0); g.fill();
-  g.fillStyle = '#c9b48a'; g.beginPath(); g.ellipse(2, 0, 22, 7.5, 0, 0, TAU); g.fill();
-  g.fillStyle = '#f0e6d4'; g.beginPath(); g.ellipse(4, 1, 9, 4, 0.2, 0, TAU); g.fill();   // l'enfant, roulé en boule
-  g.fillStyle = '#5a3a22'; g.beginPath(); g.arc(-6, -1, 3.2, 0, TAU); g.fill();
-  g.restore();
-  return cv;
+// la vision est une vraie vue du jeu : la baie de Calanquière de très haut, le dériveur échoué sur le sable,
+// un enfant endormi dedans. On la photographie une fois, écran déjà blanc, puis tout est remis en place.
+function visionShot(cv) {
+  const b = SITE.beach, C = camera, st = { p: C.position.clone(), q: C.quaternion.clone(), fov: C.fov, under: U.wfUnder.value, sky: skyDome.position.clone(), fog: scene.fog.density, tilt: S.tilt };
+  // le point d'échouage : on descend la plage jusqu'au bord de l'eau
+  let x = b.x, z = b.z, dx = 0, dz = 1;
+  for (let k = 0; k < 80 && terrainH(x, z) > 0.4; k++) { const n = normalAt(x, z, 2), l = Math.hypot(n.x, n.z); if (l < 1e-3) break; dx = n.x / l; dz = n.z / l; x += dx * 0.5; z += dz * 0.5; }
+  x -= dx * 1.2; z -= dz * 1.2;
+  const bg = boatG ? { p: boatG.position.clone(), r: boatG.rotation.clone(), v: boatG.visible } : null;
+  if (boatG) { boatG.position.set(x, terrainH(x, z) + 0.12, z); boatG.rotation.set(0.04, Math.atan2(dx, dz) + 0.5, 0.2, 'YXZ'); boatG.visible = true; boatG.updateMatrixWorld(true); }
+  // l'enfant, recroquevillé au fond du bateau
+  const kid = makeDiver({ shirt: '#e8e2d4', shorts: '#4a6a8a', hat: 'none', hair: '#5a3a22', skin: '#e9c4a0' }); kid.setGear(false);
+  for (let k = 0; k < 20; k++) kid.animate('sit', 0.05, k * 0.05, 0);
+  kid.root.scale.setScalar(0.62); kid.root.position.set(x, terrainH(x, z) + 0.35, z); kid.root.rotation.set(0, Math.atan2(dx, dz) + 2.2, 1.25, 'YXZ'); scene.add(kid.root);
+  // la caméra : très haut au-dessus de la baie, un peu du côté du large, presque à la verticale
+  C.position.set(x + dx * 34, 150, z + dz * 34); C.fov = 30; C.lookAt(x, 0, z); C.updateProjectionMatrix(); C.updateMatrixWorld();
+  skyDome.position.copy(C.position); U.wfUnder.value = 0; scene.fog.density = st.fog * 0.35; S.tilt = 0.35;
+  renderFrame();
+  cv.width = renderer.domElement.width; cv.height = renderer.domElement.height;
+  cv.getContext('2d').drawImage(renderer.domElement, 0, 0);   // même tâche que le rendu : l'image est encore là
+  // on remet tout comme avant
+  C.position.copy(st.p); C.quaternion.copy(st.q); C.fov = st.fov; C.updateProjectionMatrix(); C.updateMatrixWorld();
+  skyDome.position.copy(st.sky); U.wfUnder.value = st.under; scene.fog.density = st.fog; S.tilt = st.tilt;
+  scene.remove(kid.root);
+  if (bg) { boatG.position.copy(bg.p); boatG.rotation.copy(bg.r); boatG.visible = bg.v; }
 }
 function visionEl() {
   if (DAME.visEl) return DAME.visEl;
   const el = document.createElement('div'); el.style.cssText = 'position:fixed;inset:0;z-index:40;pointer-events:none;background:#f4f8fa;opacity:0;';
-  const cv = drawVision(); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(1.5px) saturate(.85);-webkit-mask-image:radial-gradient(ellipse at center, #000 45%, transparent 78%);mask-image:radial-gradient(ellipse at center, #000 45%, transparent 78%);';
+  const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:brightness(1.12) saturate(.9) blur(.6px);-webkit-mask-image:radial-gradient(ellipse at center, #000 50%, transparent 82%);mask-image:radial-gradient(ellipse at center, #000 50%, transparent 82%);';
   el.appendChild(cv); document.body.appendChild(el); DAME.visEl = el; return el;
 }
 function updateVision(dt) {
@@ -13073,6 +13075,7 @@ function updateVision(dt) {
     DAME.vis = 0; visionEl(); return;
   }
   DAME.vis += dt; const t = DAME.vis, el = DAME.visEl, cv = el.firstChild;
+  if (t >= 2.5 && t - dt < 2.5) visionShot(cv);   // l'écran est blanc : on prend la photo
   P.o2 = 1; P.vx = P.vy = P.vz = 0;
   el.style.opacity = String(smooth(0, 2.4, t) * (1 - smooth(10.5, 13, t)));
   cv.style.opacity = String(smooth(2.8, 4.2, t) * (1 - smooth(8.8, 10.4, t)));
