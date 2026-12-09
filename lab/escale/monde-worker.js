@@ -328,6 +328,8 @@ function cellIslands(i, j) {
   if (!PROC_ISLANDS) { ICELLS.set(k, L = []); return L; }
   L = []; const r = mulberry32(hashI(i, j, 1));
   const cx = (i + 0.5) * CI, cz = (j + 0.5) * CI;
+  if (Math.floor(GRECE.x / CI) === i && Math.floor(GRECE.z / CI) === j) L.push(GRECE);
+  if (Math.hypot(cx - GRECE.x, cz - GRECE.z) < 1300) { ICELLS.set(k, L); return L; }   // de la place autour de l'île grecque
   if (Math.hypot(cx, cz) > PERIM && isleNoTrop(cx, cz) && r() < 0.025) {   // une case sur quarante environ (demande : encore plus rares)
     const u = r(), sz = u < 0.12 ? 0 : u < 0.5 ? 1 : u < 0.88 ? 2 : 3;
     const R = [10 + r() * 15, 25 + r() * 45, 75 + r() * 95, 175 + r() * 125][sz];
@@ -373,6 +375,20 @@ function mkIsland(x, z, R, type, r, bio = 'maquis', sz = 1) {
   }
   return it;
 }
+// ── l'île grecque (unique, au loin) : colline en terrasses d'oliviers, acropole au sommet, ruines antiques,
+//    port antique creusé dans la côte (bassin profond, quais, môle ruiné) où mouille le grand trois-mâts (09c)
+const GRECE = (() => {
+  const r = mulberry32(hashI(91, 37, 5)), x = -2350, z = 2480;
+  const it = mkIsland(x, z, 235, 'grece', r, 'grece', 3);
+  Object.assign(it, { H: 52, asp: 0.78, ca: Math.cos(0.55), sa: Math.sin(0.55), reach: 495, cliff: 0, land: [], needles: [], jetty: -1, special: true, s: 31.7 });
+  // le port : sur le grand axe (+x de l'île), au rivage
+  const Rt0 = it.R * (1 + 0.3 * pn(1.3 + it.s, -it.s) + 0.12 * pn(3.1 - it.s, it.s));
+  it.port = { d: Rt0 * 0.9, rb: 46, hl: 30, depth: -7.5 };   // bassin en « stade » : un quai droit de 60 m côté terre
+  return it;
+})();
+// position monde d'un point du repère de l'île grecque (lx le long du grand axe, lz en travers, non étiré)
+const greceW = (lx, lz) => ({ x: GRECE.x + lx * GRECE.ca - lz * GRECE.sa, z: GRECE.z + lx * GRECE.sa + lz * GRECE.ca });
+const greceL = (x, z) => { const ux = x - GRECE.x, uz = z - GRECE.z; return [ux * GRECE.ca + uz * GRECE.sa, -ux * GRECE.sa + uz * GRECE.ca]; };
 const angD = (a, b) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
 // biome d'une île en un point (les grandes îles mêlent deux biomes par grandes plaques)
 const bioAt = (it, x, z) => it.bio2 && pn(x * 0.004 + it.s, z * 0.004 - it.s) > 0.08 ? it.bio2 : it.bio;
@@ -414,6 +430,11 @@ function islandAt(it, x, z) {
       const ang = it.s, w = (x * Math.cos(ang) + z * Math.sin(ang)) / 26 + pn(x * 0.01, z * 0.01) * 1.6, fr = w - Math.floor(w);
       h = 0.3 + H * (1 - t * t) * (0.7 + 0.3 * n) + (Math.pow(fr, 2.2) - 0.35) * 3.2 * smooth(0, 0.3, q) + Math.min(q * Rt * 0.05, 0.5);
     }
+    else if (it.type === 'grece') {   // colline en terrasses (oliveraies), acropole plate au sommet
+      const hill = H * Math.pow(smooth(0, 1, q), 1.15) * (0.9 + 0.12 * n), st = 4.2, f = hill / st, fl = Math.floor(f);
+      h = lerp(hill, (fl + Math.pow(smooth(0.6, 0.95, f - fl), 2)) * st, 0.75 * smooth(0.12, 0.3, q) * smooth(0.8, 0.6, q)) + Math.min(q * Rt * 0.06, 0.8);
+      h = Math.min(h, H * 0.97 + n * 0.4);   // l'acropole : un plateau
+    }
     else h = H * smooth(0, 0.14, q) * (0.92 + 0.08 * n) + Math.max(0, rg - 0.7) * 6;
   } else {
     const e = t - 1;
@@ -424,6 +445,12 @@ function islandAt(it, x, z) {
   if (t < 1) { const dIn = (1 - t) * Rt, lim = 0.25 + Math.min(dIn, 14) * 0.12 + Math.max(0, dIn - 14) * 0.3; if (h > lim) h = lerp(h, lim, smooth(0.05, 0.3, t)); }
   else { const e = (t - 1) * Rt, shelf = -(0.2 + e * 0.09 + Math.max(0, e - 25) * 0.25); h = lerp(h, Math.max(h, shelf), smooth(Rt * 0.9 + 40, Rt * 0.9, e + Rt * 0.9)); }
   _IW.l = 1;
+  if (it.port) {   // port antique : bassin rond creusé dans la côte, quais de pierre, chenal vers le large
+    const lx = dx, lz = dz * it.asp, P = it.port, e = Math.hypot(lx - P.d, Math.max(0, Math.abs(lz) - P.hl)), dep = P.depth + pn(x * 0.08, z * 0.08) * 0.6;
+    if (e < P.rb) h = Math.min(h, lerp(dep, -2.5, smooth(P.rb - 3.5, P.rb, e)));
+    else if (e < P.rb + 16 && lx < P.d + P.rb * 0.55) { const quay = 1.35 + pn(x * 0.3, z * 0.3) * 0.04; h = lerp(quay, h, smooth(P.rb + 7, P.rb + 16, e)); if (e < P.rb + 1.2) h = lerp(dep * 0.6, quay, smooth(P.rb, P.rb + 1.2, e)); }
+    if (lx > P.d && Math.abs(lz) < P.rb * 0.75 + P.hl) h = Math.min(h, lerp(dep, h, smooth(P.d + 150, P.d + 230, lx)));   // chenal
+  }
   // aiguilles (calanques)
   for (const N of it.needles) {
     const nx = Math.cos(N.a) * N.t * it.R, nz = Math.sin(N.a) * N.t * it.R, e = Math.hypot(dx - nx, dz - nz) / N.r;
@@ -452,7 +479,7 @@ function biomeCell(i, j) {
   if (!PROC_ISLANDS) { BCELLS.set(k, null); return null; }
   let it = null; const r = mulberry32(hashI(i, j, 9));
   const x = (i + 0.3 + r() * 0.4) * CB, z = (j + 0.3 + r() * 0.4) * CB;
-  if (Math.hypot(x, z) > PERIM && isleNoTrop(x, z) && r() < 0.08) {
+  if (Math.hypot(x, z) > PERIM && isleNoTrop(x, z) && Math.hypot(x - GRECE.x, z - GRECE.z) > 1500 && r() < 0.08) {
     const type = BIOMES[Math.floor(r() * 3)], R = 230 + r() * 120, asp = 0.7 + r() * 0.3, rot = r() * Math.PI;
     it = { x, z, R, type, bi: BIOMES.indexOf(type), s: r() * 100, asp, ca: Math.cos(rot), sa: Math.sin(rot), reach: R * 1.7, lakes: [],
       H: type === 'montagne' ? 150 + r() * 60 : type === 'tropicale' ? 40 + r() * 30 : 30 + r() * 20 };
@@ -628,7 +655,7 @@ function procSample(x, z, out = PS) {
   if (isl) {
     const ux = x - isl.x, uz = z - isl.z, dd = Math.hypot(ux * isl.ca + uz * isl.sa, (-ux * isl.sa + uz * isl.ca) / isl.asp), w = smooth(isl.R * 1.9, isl.R * 1.3, dd), b = bioAt(isl, x, z);
     out.ib = w > 0.5 ? b : null;
-    if (b === 'volcan') out.c0 = w; else if (b === 'granite') out.c1 = w; else if (b === 'calanque') out.c2 = w; else if (b === 'oiseaux') out.c2 = w * 0.55; else if (b === 'dunes' || b === 'salins') out.c3 = w;
+    if (b === 'volcan') out.c0 = w; else if (b === 'granite') out.c1 = w; else if (b === 'calanque') out.c2 = w; else if (b === 'oiseaux') out.c2 = w * 0.55; else if (b === 'dunes' || b === 'salins') out.c3 = w; else if (b === 'grece') { out.c2 = w * 0.55; out.c3 = w * 0.6; }
   }
   // grande île à biome
   out.bt = out.bm = out.bj = out.lake = 0;
