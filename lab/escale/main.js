@@ -7540,8 +7540,9 @@ function buildGrece(it, g, put, first, r) {
     for (let lz = -P0.hl + 4; lz <= P0.hl - 4; lz += 9) { const w = at(P0.d - P0.rb - 1.4, lz); B2.add(cyl(0.28, 0.34, 0.75, 10), tone('#a89a80', 0.06), w.x, quayY + 0.37, w.z); if (first) addColl(w.x, w.z, 0.35); }
     for (const lz of [-P0.hl - 4, P0.hl + 2]) for (let k = 0; k < 5; k++) { const w = at(P0.d - P0.rb + 0.3 + k * 0.45, lz); B2.add(box(0.5, 0.3, 3), tone(GR_M2, 0.05), w.x, quayY - 0.3 - k * 0.32, w.z, 0, ry0 + Math.PI / 2); }
     // entrepôt (horreum) : murs bas autour d'une cour, à l'arrière du quai
-    { const c = at(P0.d - P0.rb - 13, -P0.hl + 8); const hb = IB(); for (const [x0, z0, x1, z1] of [[-6, -4, 6, -4], [-6, 4, -2, 4], [2, 4, 6, 4], [-6, -4, -6, 4], [6, -4, 6, 4]]) { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 2)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, hh = 0.6 + r() * 2.2; hb.add(box(x0 === x1 ? 0.7 : len / n, hh, x0 === x1 ? len / n : 0.7), tone(GR_TUF, 0.06), lerp(x0, x1, t), hh / 2, lerp(z0, z1, t)); } }
-      put({ m: hb.mesh(), coll: [[-6, 0, 1], [6, 0, 1], [-4, -4, 1], [0, -4, 1], [4, -4, 1]] }, { x: c.x, z: c.z }, ry0); }
+    { const c = at(P0.d - P0.rb - 13, -P0.hl + 8); const hb = IB(); for (const [x0, z0, x1, z1] of [[-6, -4, 6, -4], [-6, 4, -2, 4], [2, 4, 6, 4], [-6, -4, -6, 4], [6, -4, 6, 4]]) { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 2)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, hh = 0.6 + r() * 2.2; hb.add(box(x0 === x1 ? 0.7 : len / n, hh + 4, x0 === x1 ? len / n : 0.7), tone(GR_TUF, 0.06), lerp(x0, x1, t), (hh - 4) / 2, lerp(z0, z1, t)); } }
+      let yl = 1e9; for (const [dx, dz] of [[-6, -4], [6, -4], [-6, 4], [6, 4], [0, 0]]) { const q = toWorld(c.x, c.z, ry0, dx, dz); yl = Math.min(yl, worldH(q.x, q.z)); }
+      put({ m: hb.mesh(), coll: [[-6, 0, 1], [6, 0, 1], [-4, -4, 1], [0, -4, 1], [4, -4, 1]] }, { x: c.x, z: c.z, y: yl }, ry0); }
     // amphores sur le quai (tas, quelques-unes debout)
     for (let k = 0; k < 4; k++) { const c = at(P0.d - P0.rb - 3.5 - r() * 4, -P0.hl + 12 + k * 13 + r() * 4); for (let q = 0; q < 6; q++) { const lying = q > 2; B2.add(A, tone(['#c0703a', '#b2603a', '#c8804a'][q % 3], 0.06), c.x + R(-1, 1), quayY + (lying ? 0.2 : 0), c.z + R(-1, 1), lying ? Math.PI / 2 : 0, r() * TAU, 0, lying ? 1.6 : 1.7); } if (first) addColl(c.x, c.z, 1.2); }
     // môle : une ligne de blocs qui part de la pointe du bassin, à demi noyée ; phare ruiné au bout
@@ -7743,6 +7744,71 @@ function lizardModel(c, cB, spot) {
   return { g, body, head, tail, legs };
 }
 // ── Catalogue : biomes (poids), rareté par tronçon, taille des groupes, habitat, comportement, cris
+function birdModel(o) {
+  const g = new THREE.Group(), body = piv(g, 0, o.legs ? o.legs : 0, 0), M1 = fMat(o.c), M2 = fMat(o.c2 || o.c);
+  fm(fg('bbody' + o.s, () => new THREE.SphereGeometry(1, 12, 9).scale(o.s * 0.5, o.s * 0.46, o.s).translate(0, 0, 0.05 * o.s)), M1, body);
+  if (o.chestC) fm(ell(o.s * 0.42, o.s * 0.36, o.s * 0.55), fMat(o.chestC), body, 0, -o.s * 0.1, -o.s * 0.4);
+  const head = piv(body, 0, o.s * 0.42, -o.s * 0.85); fm(ell(o.s * 0.4, o.s * 0.4, o.s * 0.44, 10), fMat(o.headC || o.c), head);
+  if (o.collar) fm(fg('collar' + o.s, () => new THREE.TorusGeometry(o.s * 0.3, o.s * 0.05, 5, 12)), fMat(o.collar), head, 0, -o.s * 0.3, o.s * 0.1, Math.PI / 2 - 0.4, 0, 0, false);
+  fm(fg('beak' + o.s + (o.beak || 1), () => new THREE.ConeGeometry(o.s * 0.13, o.s * 0.6 * (o.beak || 1), 6).rotateX(-Math.PI / 2).translate(0, 0, -o.s * 0.3 * (o.beak || 1))), fMat(o.beakC || '#e8a23a'), head, 0, -o.s * 0.06, -o.s * 0.36);
+  for (const sx of [-1, 1]) { fm(ell(o.s * 0.07, o.s * 0.07, o.s * 0.07, 6), fMat('#141210'), head, sx * o.s * 0.3, o.s * 0.1, -o.s * 0.2, 0, 0, 0, false); }
+  const wings = [];
+  for (const sx of [-1, 1]) {
+    const w = piv(body, sx * o.s * 0.38, o.s * 0.18, -o.s * 0.1); w.userData.drop = o.s * 0.3;
+    const sh = new THREE.Shape(); sh.moveTo(0, 0.35); sh.lineTo(sx * 1.5, 0.3); sh.lineTo(sx * 1.4, -0.5); sh.lineTo(0, -0.75); sh.closePath();
+    fm(fg('wingA' + sx + o.s, () => new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2).scale(o.s, o.s, o.s)), fMat(o.c2 || o.c, { side: THREE.DoubleSide }), w);
+    const tip = new THREE.Shape(); tip.moveTo(sx * 1.45, 0.3); tip.lineTo(sx * 2.6, 0.05); tip.lineTo(sx * 2.3, -0.3); tip.lineTo(sx * 1.4, -0.5); tip.closePath();   // rémiges
+    fm(fg('wingB' + sx + o.s, () => new THREE.ShapeGeometry(tip).rotateX(-Math.PI / 2).scale(o.s, o.s, o.s)), fMat(o.tipC || o.c2 || o.c, { side: THREE.DoubleSide }), w);
+    wings.push(w);
+  }
+  const fan = new THREE.Shape(); fan.moveTo(0, 0); fan.lineTo(-0.35, 0.9); fan.quadraticCurveTo(0, 1.05, 0.35, 0.9); fan.closePath();
+  fm(fg('btail' + o.s, () => new THREE.ShapeGeometry(fan).rotateX(Math.PI / 2).scale(o.s, o.s, o.s).translate(0, 0.02, o.s * 0.75)), fMat(o.tailC || o.c2 || o.c, { side: THREE.DoubleSide }), body);
+  const legs = [];
+  if (o.legs) for (const sx of [-1, 1]) { const p = piv(g, sx * o.s * 0.15, o.legs, 0.05); fm(limb(0.012, 0.01, o.legs, 4), fMat(o.legC || '#c8a060'), p); legs.push(p); }
+  return { g, body, head, wings, legs, o };
+}
+const flatShape = (key, pts, opt = {}) => fg('fs' + key, () => { const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]); sh.closePath(); const g = opt.depth ? new THREE.ExtrudeGeometry(sh, { depth: opt.depth, bevelEnabled: false }).translate(0, 0, -opt.depth / 2) : new THREE.ShapeGeometry(sh); return g.rotateX(-Math.PI / 2); });   // plaque horizontale (y du tracé → avant)
+// replie les ailes d'un oiseau le long du dos (k = 1) ou les déploie (k = 0)
+function foldWings(m, k) {   // ordre YXZ : battement (z), puis roulis autour de l'envergure (x) qui rabat l'aile le long du flanc, puis repli vers l'arrière (y)
+  m.wings.forEach((w, i) => { const sx = i ? 1 : -1, u = w.userData; if (u.y0 === undefined) u.y0 = w.position.y; w.position.y = u.y0 - k * (u.drop || 0); w.rotation.order = 'YXZ'; w.rotation.x = 1.3 * k; w.rotation.y = -sx * 1.45 * k; w.scale.x = lerp(1, 0.4, k); if (k > 0.5) w.rotation.z = -sx * 0.08; });
+}
+// bois palmés de l'élan : merrain court, puis une large palette dentelée, relevée en coupe
+function waderModel(o) {
+  const s = o.s, g = new THREE.Group(), body = piv(g, 0, o.leg * s, 0), k = JSON.stringify(o);
+  body.rotation.x = o.tilt || 0;
+  fm(lofted('wd' + k, [{ z: -0.2 * s, w: 0.06 * s, h: 0.06 * s, y: 0.03 * s }, { z: -0.1 * s, w: 0.12 * s, h: 0.115 * s, y: 0.012 * s }, { z: 0.08 * s, w: 0.12 * s, h: 0.11 * s, y: 0 }, { z: 0.24 * s, w: 0.06 * s, h: 0.05 * s, y: -0.015 * s, ct: o.tailC || o.c, cb: o.tailC || o.c }], 7, { c: o.c, cb: o.cB || o.c }), VC(), body);
+  if (o.bustle) fm(fg('wdb' + s, () => new THREE.ConeGeometry(0.075 * s, 0.24 * s, 6).translate(0, 0.12 * s, 0).scale(1.3, 1, 0.7)), fMat(o.bustle), body, 0, 0.02 * s, 0.16 * s, 2.05, 0, 0);   // « tournure » de plumes noires (grue)
+  const wings = [];
+  for (const sx of [-1, 1]) {
+    const w = piv(body, sx * 0.1 * s, 0.07 * s, -0.08 * s), ws = 0.4 * s; w.userData.drop = 0.3 * ws;
+    fm(flatShape('wdwA' + sx + ws, [[0, 0.35], [sx * 1.5, 0.3], [sx * 1.4, -0.5], [0, -0.75]].map(([x, y]) => [x * ws, y * ws])), fMat(o.wingC || o.c, { side: THREE.DoubleSide }), w);
+    fm(flatShape('wdwB' + sx + ws, [[sx * 1.45, 0.3], [sx * 2.6, 0.05], [sx * 2.35, -0.35], [sx * 1.4, -0.5]].map(([x, y]) => [x * ws, y * ws])), fMat(o.tipC || o.wingC || o.c, { side: THREE.DoubleSide }), w);
+    if (o.second) fm(flatShape('wdwC' + sx + ws, [[sx * 0.2, -0.55], [sx * 1.4, -0.45], [sx * 1.3, -0.85], [sx * 0.2, -0.9]].map(([x, y]) => [x * ws, y * ws])), fMat(o.second, { side: THREE.DoubleSide }), w, 0, -0.003, 0);   // rémiges secondaires
+    wings.push(w);
+  }
+  const neck = piv(body, 0, 0.07 * s, -0.17 * s); neck.rotation.x = o.neckA;
+  fm(upc(0.04 * s, 0.03 * s, o.n1 * s, 6), fMat(o.neckC || o.c), neck);
+  const neck2 = piv(neck, 0, o.n1 * s, 0); neck2.rotation.x = o.neck2A;
+  fm(upc(0.03 * s, 0.024 * s, o.n2 * s, 6), fMat(o.neck2C || o.neckC || o.c), neck2);
+  const head = piv(neck2, 0, o.n2 * s, 0); head.rotation.x = -(o.neckA + o.neck2A) + (o.headA || 0);
+  fm(ell(0.035 * s, 0.038 * s, 0.05 * s, 10), fMat(o.headC || o.neck2C || o.c), head);
+  if (o.crown) fm(ell(0.024 * s, 0.012 * s, 0.026 * s, 6), fMat(o.crown), head, 0, 0.034 * s, 0.004 * s, 0, 0, 0, false);
+  if (o.cheek) for (const sx of [-1, 1]) fm(ell(0.008 * s, 0.024 * s, 0.03 * s, 6), fMat(o.cheek), head, sx * 0.03 * s, -0.004 * s, 0.012 * s, 0, 0, 0, false);
+  fm(fg('wdbk' + s + o.beak, () => new THREE.ConeGeometry(0.016 * s, o.beak * s, 5).rotateX(-Math.PI / 2).translate(0, 0, -o.beak * s / 2)), fMat(o.beakC), head, 0, -0.008 * s, -0.035 * s);
+  for (const sx of [-1, 1]) fm(ell(0.008 * s, 0.008 * s, 0.008 * s, 6), fMat(o.eyeC || '#141210'), head, sx * 0.029 * s, 0.01 * s, -0.018 * s, 0, 0, 0, false);
+  if (o.plume) fm(fg('wdpl' + s, () => new THREE.BoxGeometry(0.004 * s, 0.004 * s, 0.14 * s).translate(0, 0, 0.07 * s)), fMat(o.plume), head, 0, 0.02 * s, 0.03 * s, 0.35, 0, 0);
+  const legs = [], Ml = fMat(o.legC), L = o.leg * s;
+  for (const sx of [-1, 1]) {
+    const p = piv(g, sx * 0.045 * s, L, 0.03 * s);
+    fm(limb(0.012 * s, 0.009 * s, L * 0.5, 4), Ml, p);
+    const kn = piv(p, 0, -L * 0.5, 0); fm(ell(0.012 * s, 0.012 * s, 0.012 * s, 6), Ml, kn, 0, 0, 0, 0, 0, 0, false);
+    fm(limb(0.009 * s, 0.008 * s, L * 0.5, 4), Ml, kn);
+    for (const a of [-0.5, 0, 0.5]) fm(fg('wdtoe' + s, () => new THREE.BoxGeometry(0.008 * s, 0.006 * s, 0.07 * s).translate(0, 0, -0.03 * s)), fMat(o.footC || o.legC), kn, 0, -L * 0.5 + 0.003, 0, 0, a, 0, false);
+    legs.push(p);
+  }
+  return { g, body, neck, neck2, head, wings, legs, o };
+}
+// ── Cygne : coque de bateau, ailes relevées, cou en S d'une pièce, bec orange à tubercule noir
 // ── catalogue
 const SP = {
   goat:   { name: 'Chèvres', n: [2, 5], flee: 6, walk: 0.6, run: 3.5, steep: 1, kind: 'quad',
@@ -7760,20 +7826,26 @@ const SP = {
   sheep:  { name: 'Moutons', n: [3, 6], flee: 5, walk: 0.6, run: 3, kind: 'quad',
             make: () => quadruped({ L: 0.78, R: 0.28, W: 0.25, leg: 0.32, legR: 0.028, neckL: 0.1, nR: 0.08, neckA: -1.0, hW: 0.075, hH: 0.085, hL: 0.2, snout: 0.09, c: '#eeeae0', c2: '#2a2622', c3: '#141210', headC: '#2a2622', ear: [0.035, 0.09], earC: '#2a2622', earIn: '#4a3e38', earOut: 1.3, fluffy: 1, tail: [0.1, 0.035], tailC: '#eeeae0' }) },
   rabbit: { name: 'Lapins', n: [1, 3], flee: 7, run: 5, kind: 'hop', make: () => rabbitModel(Math.random() < 0.3 ? '#8a7a6a' : '#b8a088') },
+  crow:    { name: 'Corneilles', n: [2, 4], flee: 6, kind: 'bird', perch: 1, make: () => birdModel({ s: 0.12, c: '#1e1e24', c2: '#16161a', tipC: '#101014', tailC: '#16161a', beakC: '#2a2a2e', legs: 0.075, legC: '#1e1e22' }) },
+  parrot:  { name: 'Perroquets', n: [3, 5], kind: 'bird', make: i => { const cs = [['#d8302a', '#2a5ad8', '#e8c23a'], ['#2a9a3a', '#e8c23a', '#2a5ad8'], ['#2a6ad8', '#e8c23a', '#d8302a']][i % 3]; return birdModel({ s: 0.1, c: cs[0], c2: cs[1], tipC: cs[2], tailC: cs[0], beakC: '#e8e0c8', beak: 0.8 }); } },
+  kestrel: { name: 'Crécerelle', n: [1, 1], kind: 'soar', hover: 1, alt: [7, 11], rad: [8, 14], speed: 5, make: () => birdModel({ s: 0.1, c: '#b8683a', c2: '#a85a30', tipC: '#2a2018', headC: '#8a8a94', tailC: '#8a8a94', chestC: '#ead2a8', beakC: '#3a3430' }) },
+  eagle:   { name: 'Aigle de Bonelli', n: [1, 1], kind: 'soar', alt: [18, 28], rad: [18, 30], speed: 6.5, make: () => birdModel({ s: 0.3, c: '#5a4030', c2: '#4a3426', tipC: '#1e1814', headC: '#b8884a', tailC: '#3a2c22', beakC: '#3a3430', chestC: '#ece2d0' }) },
+  vulture: { name: 'Vautours fauves', n: [2, 4], kind: 'soar', alt: [22, 34], rad: [12, 22], speed: 5, make: () => birdModel({ s: 0.32, c: '#8a6a48', c2: '#6a5038', tipC: '#1e1814', headC: '#e8dcc8', collar: '#ece4d4', tailC: '#2e241e', beakC: '#d8c8a0' }) },
+  stork:   { name: 'Cigognes', n: [1, 3], flee: 9, walk: 0.3, run: 1.4, kind: 'stalk', make: () => waderModel({ s: 0.95, leg: 0.6, c: '#f4f2ec', wingC: '#f4f2ec', tipC: '#1e1e22', second: '#1e1e22', beakC: '#d8402a', beak: 0.2, legC: '#d8503a', n1: 0.13, n2: 0.14, neckA: -0.15, neck2A: 0.1, headA: 0.25 }) },
   lizard: { name: 'Lézards', n: [1, 3], flee: 3.5, kind: 'lizard', make: i => i % 2 ? lizardModel('#c8a46a', '#ece0c0', '#8a6a3a') : lizardModel('#5a8a3a', '#d8d890', '#3a7ad0') },
 };
 // espèces par île (poids)
 const BYBIO = {
-  home:     { goat: 1, rabbit: 1.2, lizard: 1.4, boar: 0.5, fox: 0.4 },
-  maquis:   { goat: 1.3, boar: 0.8, rabbit: 1, lizard: 1.3, fox: 0.3 },
-  calanque: { goat: 1.5, lizard: 1.4, rabbit: 0.4 },
-  granite:  { goat: 1, lizard: 1.3, rabbit: 0.8, sheep: 0.6 },
-  volcan:   { lizard: 1.6, goat: 0.8 },
-  liege:    { boar: 1.2, deer: 0.9, fox: 0.6, rabbit: 1, lizard: 0.5 },
-  dunes:    { rabbit: 1.4, lizard: 1.2, fox: 0.4 },
-  oiseaux:  { lizard: 1 },
-  grece:    { goat: 1.4, sheep: 1.2, rabbit: 0.8, lizard: 1.2, fox: 0.2 },
-  tropique: { lizard: 1.5 },
+  home:     { goat: 1, rabbit: 1.2, lizard: 1.4, boar: 0.5, fox: 0.4, crow: 0.7, kestrel: 0.4, eagle: 0.15 },
+  maquis:   { goat: 1.3, boar: 0.8, rabbit: 1, lizard: 1.3, fox: 0.3, crow: 0.6, kestrel: 0.5 },
+  calanque: { goat: 1.5, lizard: 1.4, rabbit: 0.4, eagle: 0.5, vulture: 0.3, crow: 0.4 },
+  granite:  { goat: 1, lizard: 1.3, rabbit: 0.8, sheep: 0.6, kestrel: 0.5, crow: 0.4 },
+  volcan:   { lizard: 1.6, goat: 0.8, vulture: 0.7, eagle: 0.3 },
+  liege:    { boar: 1.2, deer: 0.9, fox: 0.6, rabbit: 1, lizard: 0.5, crow: 0.6, stork: 0.5 },
+  dunes:    { rabbit: 1.4, lizard: 1.2, fox: 0.4, stork: 0.6, kestrel: 0.5 },
+  oiseaux:  { lizard: 1, kestrel: 0.4 },
+  grece:    { goat: 1.4, sheep: 1.2, rabbit: 0.8, lizard: 1.2, fox: 0.2, crow: 0.6, kestrel: 0.5, stork: 0.4 },
+  tropique: { lizard: 1.5, parrot: 1.4 },
 };
 const _ps = {};
 function bioHere(x, z) {
@@ -7795,8 +7867,8 @@ function spawnGroup() {
   if (worldH(x, z) < 1.2) return;
   const bio = bioHere(x, z), id = pickSp(bio), sp = SP[id], n = sp.n[0] + Math.floor(Math.random() * (sp.n[1] - sp.n[0] + 1));
   for (let i = 0; i < n && animals.length < MAX + 4; i++) {
-    const ax = x + R(-4, 4), az = z + R(-4, 4), a = { id, kind: sp.kind, x: ax, z: az, y: worldH(ax, az), dir: Math.random() * TAU, t: Math.random() * 3, st: 'idle', spd: 0, walkT: 0, ph: Math.random() * 10 };
-    if (!landOk(a, ax, az)) continue;
+    const ax = x + R(-4, 4), az = z + R(-4, 4), a = { id, kind: sp.kind, x: ax, z: az, hx: x, hz: z, slot: i, y: worldH(ax, az), dir: Math.random() * TAU, t: Math.random() * 3, st: 'idle', spd: 0, walkT: 0, ph: Math.random() * 10 };
+    if (sp.kind !== 'soar' && sp.kind !== 'bird' && !landOk(a, ax, az)) continue;
     a.m = sp.make(i); a.m.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(a.m.g); animals.push(a);
   }
 }
@@ -7828,6 +7900,53 @@ function upd(a, dt, t) {
     const air = a.hop > 0 ? Math.sin(Math.PI * (1 - a.hop)) : 0;
     m.body.position.y = 0.12 + air * 0.22; m.body.rotation.x = a.hop > 0 ? -Math.cos(Math.PI * (1 - a.hop)) * 0.35 : 0;
     m.head.rotation.y = a.hop > 0 ? 0 : Math.sin(t * 0.7 + a.ph) * 0.4; m.legs.forEach(l => { l.rotation.x = air * 0.9; });
+  } else if (a.kind === 'bird') {   // corneilles (se posent), perroquets (toujours en vol) : boucles autour de leur coin
+    const perch = sp.perch, gH = (x, z) => Math.max(worldH(x, z), 0);
+    if (a.fly === undefined) { a.fly = perch ? (Math.random() < 0.5 ? 1 : 0) : 1; a.alt = R(5, 10); a.rad = R(6, 14); }
+    if (perch && fleeing && !a.fly) { a.fly = 1; a.t = R(8, 15); }
+    if (a.t <= 0) { a.t = R(6, 18); if (perch) a.fly = a.fly ? (dP > 8 && Math.random() < 0.5 && worldH(a.x, a.z) > 0.8 ? 0 : 1) : (Math.random() < 0.35 ? 1 : 0); a.alt = R(4, 11); a.rad = R(6, 16); }
+    a.lift = (a.lift || 0) + ((a.fly ? 1 : 0) - (a.lift || 0)) * Math.min(1, dt * 0.8);
+    if (a.lift > 0.02) {
+      a.ang = (a.ang || R(0, 6)) + dt * (7 / a.rad) * (a.slot % 2 ? -1 : 1);
+      const tx = a.hx + Math.cos(a.ang) * a.rad, tz = a.hz + Math.sin(a.ang) * a.rad, vx = tx - a.x, vz = tz - a.z;
+      a.x += vx * Math.min(1, dt * 1.2 * a.lift); a.z += vz * Math.min(1, dt * 1.2 * a.lift); if (Math.hypot(vx, vz) > 0.05) a.dir = Math.atan2(-vx, -vz);
+      a.y = gH(a.x, a.z) + 0.05 + a.lift * (a.alt + Math.sin(t * 0.4 + a.ph) * 1.2);
+      const flap = Math.sin(t * (perch ? 7 : 11) + a.ph) * (Math.sin(t * 0.7 + a.ph) > 0.2 ? 0.7 : 0.12);
+      m.wings[0].rotation.z = flap; m.wings[1].rotation.z = -flap; m.body.rotation.z = Math.sin(t * 0.5 + a.ph) * 0.25 * a.lift; m.body.rotation.x = 0;
+      m.legs.forEach(l => { l.visible = a.lift < 0.5; });
+    } else {
+      a.y = gH(a.x, a.z); m.wings[0].rotation.z = m.wings[1].rotation.z = 0; m.body.rotation.z = 0; m.legs.forEach(l => { l.visible = true; });
+      if ((a.hp || 0) <= 0 && Math.random() < dt * 0.5) { a.hp = 1; if (Math.random() < 0.5) a.dir += R(-0.8, 0.8); }
+      if (a.hp > 0) { a.hp -= dt * 3.5; const nx = a.x - Math.sin(a.dir) * dt * 0.6, nz = a.z - Math.cos(a.dir) * dt * 0.6; if (landOk(a, nx, nz)) { a.x = nx; a.z = nz; } a.y += Math.sin(Math.PI * Math.max(0, a.hp)) * 0.05; }
+      if ((a.pk || 0) <= 0 && Math.random() < dt * 0.4) a.pk = 1; a.pk = Math.max(0, (a.pk || 0) - dt * 2.5);
+      m.body.rotation.x = -Math.sin(Math.PI * a.pk) * 0.55;
+    }
+    foldWings(m, clamp(1 - a.lift * 2));
+  } else if (a.kind === 'soar') {   // aigle, vautours : grands cercles ; crécerelle : cercles, surplace et piqué
+    if (a.alt === undefined) { a.alt = R(sp.alt[0], sp.alt[1]); a.rad = R(sp.rad[0], sp.rad[1]); a.base = Math.max(worldH(a.hx, a.hz), 0); a.ang = R(0, 6.28); a.sgn = Math.random() < 0.5 ? -1 : 1; a.st = 'glide'; a.y = a.base + a.alt; }
+    if (sp.hover && a.t <= 0) { a.st = a.st === 'hover' ? (Math.random() < 0.45 ? 'dive' : 'glide') : (Math.random() < 0.65 ? 'hover' : 'glide'); a.t = a.t0 = a.st === 'hover' ? R(3, 6) : a.st === 'dive' ? 2.6 : R(5, 10); }
+    else if (!sp.hover && a.t <= 0) a.t = R(8, 20);
+    const ground = Math.max(worldH(a.x, a.z), 0);
+    if (a.st !== 'hover' && a.st !== 'dive') a.ang += dt * sp.speed / a.rad * a.sgn;
+    const tx = a.hx + Math.cos(a.ang) * a.rad, tz = a.hz + Math.sin(a.ang) * a.rad, vx = tx - a.x, vz = tz - a.z;
+    if (a.st !== 'hover' && a.st !== 'dive') { a.x += vx * Math.min(1, dt * 1.5); a.z += vz * Math.min(1, dt * 1.5); if (Math.hypot(vx, vz) > 0.02) a.dir = Math.atan2(-vx, -vz); }
+    let y = Math.max(a.base + a.alt, ground + a.alt * 0.5) + Math.sin(t * 0.3 + a.ph) * 1.5, pitch = 0, wingZ = 0.12, flap = 0;
+    if (a.st === 'hover') { pitch = 0.55; flap = Math.sin(t * 16 + a.ph) * 0.55; wingZ = 0.1; a.dir += Math.sin(t * 0.7) * dt * 0.2; }
+    else if (a.st === 'dive') { const u = 1 - a.t / a.t0, k = Math.sin(Math.PI * clamp(u)); y = lerp(y, ground + 0.35, k); pitch = u < 0.5 ? -0.9 : 0.6; wingZ = u < 0.5 ? 1.1 : 0.4; flap = u > 0.5 ? Math.sin(t * 12) * 0.5 : 0; a.x -= Math.sin(a.dir) * dt * 2; a.z -= Math.cos(a.dir) * dt * 2; }
+    else if (Math.sin(t * 0.21 + a.ph * 3) > 0.85) flap = Math.sin(t * 5 + a.ph) * 0.45;
+    a.y += (y - a.y) * Math.min(1, dt * (a.st === 'dive' ? 4 : 1.2));
+    m.wings[0].rotation.z = -wingZ + flap; m.wings[1].rotation.z = wingZ - flap;
+    m.body.rotation.x = pitch; m.body.rotation.z = a.st === 'glide' ? -a.sgn * 0.32 : 0;
+  } else if (a.kind === 'stalk') {   // cigognes : marche lente, coups de bec
+    const o = m.o;
+    if (fleeing) { a.dir = Math.atan2(-dx, -dz); stepTo(a, dt, sp.run); a.walkT += dt * 8; a.st = 'walk'; a.t = 1; }
+    else if (a.t <= 0) { const q = Math.random(); a.t = R(2.5, 7); a.st = q < 0.3 ? 'still' : q < 0.7 ? 'walk' : 'peck'; a.act = 1; if (a.st === 'walk') a.dir += R(-1, 1); }
+    if (a.st === 'walk' && !fleeing) { if (!stepTo(a, dt, sp.walk)) a.st = 'still'; a.walkT += dt * 3.4; }
+    a.act = Math.max(0, (a.act || 0) - dt * 1.1);
+    const pk = a.st === 'peck' ? Math.max(0, Math.sin(Math.PI * Math.min(1, (1 - a.act) * 2.4))) : 0, mv = a.st === 'walk' || fleeing ? 1 : 0;
+    m.neck.rotation.x = o.neckA - pk * 1.35 + Math.sin(a.walkT) * 0.05 * mv; m.neck2.rotation.x = o.neck2A + pk * 0.45;
+    m.head.rotation.x = -(m.neck.rotation.x + m.neck2.rotation.x) + (o.headA || 0) + pk * 0.5; m.head.rotation.y = a.st === 'still' ? Math.sin(t * 0.6 + a.ph) * 0.6 : 0;
+    foldWings(m, fleeing ? 0.85 : 1); m.legs.forEach((l, i) => { l.rotation.x = Math.sin(a.walkT + i * Math.PI) * 0.45 * mv; });
   } else {   // lézard : se chauffe, fait des « pompes », file par à-coups
     if (fleeing && !(a.run > 0)) { a.dir = Math.atan2(-dx, -dz) + R(-0.6, 0.6); a.run = 0.7; }
     else if (a.t <= 0) { a.t = R(1.5, 6); const q = Math.random(); if (q < 0.35) { a.run = R(0.25, 0.6); a.dir += R(-2, 2); } else if (q < 0.65) a.bob = 1; }
@@ -7840,7 +7959,7 @@ function upd(a, dt, t) {
     m.tail.forEach((s2, i) => { s2.rotation.y = running ? Math.sin(a.walkT * 0.5 - i) * 0.35 : Math.sin(t * 0.4 + a.ph + i) * 0.12; });
     m.head.rotation.y = running ? 0 : Math.sin(t * 0.5 + a.ph) * 0.35;
   }
-  a.y = worldH(a.x, a.z);
+  if (a.kind !== 'soar' && a.kind !== 'bird') a.y = worldH(a.x, a.z);
   let dd = a.dir - m.g.rotation.y; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); m.g.rotation.y += dd * Math.min(1, dt * 5);
   m.g.position.set(a.x, a.y, a.z);
 }
@@ -10773,7 +10892,7 @@ const SH_RAMPS = [
 ];
 const SH_GANG = { x0: -10.5, x1: -4.6, z0: -2.8, z1: -1.2, y0: 1.35, y1: SHD.DECK };   // passerelle (à quai seulement), le long de x
 const rampY = (R, lx, lz) => R.ax === 'x' ? lerp(R.y0, R.y1, clamp((lx - R.x0) / (R.x1 - R.x0))) : lerp(R.y0, R.y1, clamp((lz - R.z0) / (R.z1 - R.z0)));
-const shGangOn = () => SHIP.built && SHIP.home && SHIP.anchored && Math.hypot(SHIP.x - SHIP.home.x, SHIP.z - SHIP.home.z) < 1.5 && Math.abs(angDiff(SHIP.yaw, SHIP.home.yaw)) < 0.05;
+const shGangOn = () => false;   // plus de passerelle : on monte à bord avec Entrée (shipBoardNear)
 function shLocal(x, z) { const dx = x - SHIP.x, dz = z - SHIP.z, c = Math.cos(SHIP.yaw), s = Math.sin(SHIP.yaw); return [dx * c - dz * s, dx * s + dz * c]; }
 function shWorld(lx, lz) { const c = Math.cos(SHIP.yaw), s = Math.sin(SHIP.yaw); return { x: SHIP.x + lx * c + lz * s, z: SHIP.z - lx * s + lz * c }; }
 // hauteur du sol du navire sous (lx, lz), atteignable depuis yl (local) ; -1e4 : rien
@@ -11061,14 +11180,28 @@ function shipHelmNear() {
   if (!SHIP.built || P.mode !== 'walk') return false;
   const [lx, lz] = shLocal(P.x, P.z); return Math.abs(P.y - SHIP.y - SHD.POOP) < 0.5 && Math.hypot(lx - SHD.WHEEL.x, lz - SHD.WHEEL.z + 0.9) < 1.8;
 }
-function shipSwimNear() {
-  if (!SHIP.built || P.mode !== 'swim') return false;
-  const [lx, lz] = shLocal(P.x, P.z); return lz > SHD.L0 + 1 && lz < SHD.L1 - 3 && Math.abs(lx) < shHW(lz, 0) + 2.6;
+// monter à bord : à la nage le long de la coque, ou à pied sur le quai / la plage à côté
+function shipBoardNear() {
+  if (!SHIP.built || (P.mode !== 'swim' && P.mode !== 'walk')) return false;
+  const [lx, lz] = shLocal(P.x, P.z); if (lz < SHD.L0 + 1 || lz > SHD.L1 - 3) return false;
+  if (P.mode === 'swim') return Math.abs(lx) < shHW(lz, 0) + 2.6;
+  return shipFloorAt(P.x, P.z, P.y + 0.5) < -50 && Math.abs(lx) < shHW(lz, 0) + 10;
+}
+const shipSwimNear = shipBoardNear;
+// sur le navire, à pied (hors barre) : on peut en descendre
+function shipOnDeck() { return SHIP.built && P.mode === 'walk' && shipFloorAt(P.x, P.z, P.y + 0.5) > -50 && Math.abs(P.y - SHIP.y - SHD.LOW) > 0.5; }
+function shipDisembark() {
+  // la terre la plus proche du bord (quai, plage) dans 30 m ; sinon on saute à l'eau le long de la coque
+  const [lx0] = shLocal(P.x, P.z), side = lx0 < 0 ? -1 : 1; let best = null, bd = 1e9;
+  for (let r = 6; r <= 30 && !best; r += 2) for (let k = 0; k < 24; k++) { const a = k / 24 * TAU, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, h = worldH(x, z);
+    if (h < 0.6 || shipFloorAt(x, z, h + 3) > -50 || collides(x, z, 0.4)) continue; const d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; best = { x, z, h }; } }
+  if (best) { P.x = best.x; P.z = best.z; P.y = P.gY = groundAt(best.x, best.z, best.h + 2); P.vx = P.vz = 0; moveTo = null; toast('À terre'); return; }
+  const [, lz] = shLocal(P.x, P.z), w = shWorld(side * (shHW(lz, 0) + 1.6), clamp(lz, -12, 12)); P.x = w.x; P.z = w.z; P.y = waterH(w.x, w.z, 0) - 0.3; P.mode = 'swim'; P.vx = P.vz = 0; moveTo = null; splash(w.x, w.z, 1.5); toast('Plouf !');
 }
 function shipBoardFromWater() {
   const [lx, lz] = shLocal(P.x, P.z), z = clamp(lz, -6, 6), s = lx < 0 ? -1 : 1, w = shWorld(s * (shHW(z, SHD.DECK) - 1.2), z);
   P.x = w.x; P.z = w.z; P.y = P.gY = SHIP.y + SHD.DECK; P.mode = 'walk'; P.vx = P.vz = 0; diver.setGear(false); moveTo = null;
-  toast('À bord du trois-mâts, par l’échelle de coupée');
+  toast('À bord du trois-mâts');
 }
 function shipTakeHelm() {
   P.mode = 'ship'; moveTo = null; SHIP.anchored = false; if (SHIP.sail === 0) SHIP.sail = 1;
@@ -11201,6 +11334,7 @@ function actionLabel() {
   if (P.mode === 'ship') return 'Jeter l’ancre';
   if (shipHelmNear()) return 'Prendre la barre';
   if (shipSwimNear()) return 'Monter à bord du trois-mâts';
+  if (shipOnDeck()) return 'Descendre du navire';
   { const lh = lighthouseAction(); if (lh) return lh.label; }
   { const st = npcAction() || storyAction(); if (st) return st.label; }
   if (bedNear()) return 'Dormir';
@@ -11220,6 +11354,7 @@ function action() {
   if (a === 'Jeter l’ancre') { shipLeaveHelm(); return; }
   if (a === 'Prendre la barre') { shipTakeHelm(); return; }
   if (a === 'Monter à bord du trois-mâts') { shipBoardFromWater(); return; }
+  if (a === 'Descendre du navire') { shipDisembark(); return; }
   if (P.mode === 'moto') { if (a === 'Accoster au ponton') leaveMoto(true); else if (a === 'Mouiller') motoAnchor(); else if (a === 'Se mettre à l’eau') leaveMoto(false); return; }
   if (a === 'Prendre le pointu') boardMoto();
   else if (a === 'Monter à bord') boardBoat();
@@ -13245,7 +13380,7 @@ function setupAdmin() {
   }
   // l'île grecque : sur le quai, devant la passerelle du trois-mâts
   { const b = document.createElement('button'); b.textContent = 'Île grecque · trois-mâts'; $('isleBtns').appendChild(b);
-    b.addEventListener('click', () => { const P0 = GRECE.port, w = greceW(P0.d - P0.rb - 5, -2); go(w.x, w.z); toast('Le port antique · la passerelle du trois-mâts est devant'); }); }
+    b.addEventListener('click', () => { const P0 = GRECE.port, w = greceW(P0.d - P0.rb - 5, -2); go(w.x, w.z); toast('Le port antique · Entrée pour monter à bord du trois-mâts'); }); }
   if (!PROC_ISLANDS) { $("bioBtns").remove(); document.getElementById("bioLbl")?.remove(); }
   if (PROC_ISLANDS) for (const [n, k] of [['Tropicale', 'tropicale'], ['Montagne', 'montagne'], ['Jungle', 'jungle']]) {
     const b = document.createElement('button'); b.textContent = n; $('bioBtns').appendChild(b);
@@ -15052,7 +15187,7 @@ function frame() {
 }
 setTimeout(() => generate().catch(e => { $('loadmsg').textContent = 'Erreur : ' + e.message; console.error(e); }), 30);
 frame();
-window.escale = { FAUNE_T, updateShip, groundAt, collides, actionLabel, shipFloorAt, shipHelmNear, shipTakeHelm, shipLeaveHelm, SHIP, SHD, GRECE, greceW, shLocal, shWorld, STORY, storyFlag, storyCheck, biomeCell, ISLES, cellIslands, isleLanding, CI, procSample, P, teleport, tW, T_CRATER, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, MOTO, moto: { boardMoto, leaveMoto, motoAnchor, motoRange, get g() { return motoG; } }, action, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, fauna: { POOL, roamPool, updateFauna, CET, updateCetaces }, disc: { DISC, updateDiscoveries, renderLog, toggleLog }, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
+window.escale = { FAUNE_T, shipBoardFromWater, shipDisembark, updateShip, groundAt, collides, actionLabel, shipFloorAt, shipHelmNear, shipTakeHelm, shipLeaveHelm, SHIP, SHD, GRECE, greceW, shLocal, shWorld, STORY, storyFlag, storyCheck, biomeCell, ISLES, cellIslands, isleLanding, CI, procSample, P, teleport, tW, T_CRATER, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, MOTO, moto: { boardMoto, leaveMoto, motoAnchor, motoRange, get g() { return motoG; } }, action, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, fauna: { POOL, roamPool, updateFauna, CET, updateCetaces }, disc: { DISC, updateDiscoveries, renderLog, toggleLog }, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
 
 // ──── 16-assets.js
 // ════════════════════════════════════════════════════════════════════
@@ -15217,6 +15352,10 @@ function assetList() {
   const beast = (name, k, n, desc) => studio('Faune', name, 'terre', g => { for (let i = 0; i < n; i++) { const m = FAUNE_T.SP[k].make(i); m.g.position.set((i - (n - 1) / 2) * 1.2, 0, (i % 2) * 0.8); m.g.rotation.y = 0.9 + i * 0.4; m.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(m.g); } }, { desc });
   beast('Chèvres', 'goat', 3, 'Sur les pentes du maquis, des calanques et de l’île grecque'); beast('Sangliers', 'boar', 2, 'Maquis et forêts de chênes-lièges');
   beast('Renard', 'fox', 1, 'Au crépuscule, sur l’île de départ, le maquis et les dunes'); beast('Cerf & biche', 'deer', 2, 'Forêts de chênes-lièges');
+  const bird = (name, k, n, fly, desc) => studio('Faune', name, 'terre', g => { for (let i = 0; i < n; i++) { const m = FAUNE_T.SP[k].make(i); m.g.position.set((i - (n - 1) / 2) * 0.9, fly ? 1.2 + (i % 2) * 0.3 : 0, (i % 2) * 0.5); m.g.rotation.y = 0.9 + i * 0.5; if (fly) m.wings.forEach((w, j) => { w.rotation.z = (j ? 1 : -1) * 0.15; }); m.g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.add(m.g); } }, { desc });
+  bird('Corneilles', 'crow', 3, false, 'Se posent dans le maquis et sur l’île grecque, s’envolent quand on approche'); bird('Crécerelle', 'kestrel', 1, true, 'Fait du surplace au-dessus des landes, puis pique');
+  bird('Aigle de Bonelli', 'eagle', 1, true, 'Grands cercles au-dessus des calanques et du volcan'); bird('Vautours fauves', 'vulture', 2, true, 'Planent très haut au-dessus des falaises et du volcan');
+  bird('Cigognes', 'stork', 2, false, 'Arpentent les dunes, les chênaies et l’île grecque'); bird('Perroquets', 'parrot', 3, true, 'Île Émeraude : bandes colorées au-dessus de la forêt');
   beast('Moutons', 'sheep', 3, 'Île grecque, granite rose'); beast('Lapins', 'rabbit', 2, 'Partout sur les îles basses');
   // personnage
   // petites bêtes (reprises de Lisière) : posées, ailes et pattes animées
