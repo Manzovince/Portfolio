@@ -161,6 +161,13 @@
   #bigmap .wrap { text-align:center; }
   #bigcv { width:min(84vmin, 760px); height:min(84vmin, 760px); border-radius:50%; box-shadow:0 0 0 10px rgba(250,247,240,.9), 0 14px 50px rgba(20,60,90,.35); cursor:crosshair; }
   #bigmap p { margin:20px 0 0; font-size:12px; opacity:.8; }
+  #fmBtns { display:none; }
+  body.fullmap #bigmap .wrap { width:100%; height:100%; }
+  body.fullmap #bigcv { display:block; width:100vw; height:100vh; border-radius:0; box-shadow:none; cursor:grab; touch-action:none; }
+  body.fullmap #bigcv.drag { cursor:grabbing; }
+  body.fullmap #bigmap p { position:fixed; left:0; right:0; bottom:10px; margin:0; pointer-events:none; text-shadow:0 0 4px #fff, 0 0 8px #fff; }
+  body.fullmap #fmBtns { display:flex; flex-direction:column; gap:6px; position:fixed; right:14px; top:14px; }
+  #fmBtns button { width:38px; height:38px; border:0; border-radius:50%; background:rgba(250,247,240,.92); color:#16324a; font:600 18px/1 system-ui, sans-serif; box-shadow:0 3px 12px rgba(20,60,90,.25); cursor:pointer; }
   /* carnet de plongée : voir plus bas (« carnet v2 ») */
   #readp { position:fixed; inset:0; display:none; place-items:center; background:rgba(20,40,56,.35); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); z-index:30; padding:16px; }
   #readp.on { display:grid; }
@@ -504,6 +511,7 @@
     <details class="sec" data-k="debug"><summary>Debug</summary>
       <label class="chk"><input id="sStats" type="checkbox"> afficher les infos</label>
       <label class="chk"><input id="sTpMap" type="checkbox"> téléportation par la carte et le carnet</label>
+      <label class="chk"><input id="sFullMap" type="checkbox"> carte en plein écran (glisser pour explorer)</label>
       <div class="btns"><button id="bReset">Réglages par défaut</button><a class="lnk" href="assets.html" target="_blank">Page assets ↗</a></div>
     </details>
   </div>
@@ -511,7 +519,7 @@
 </div>
 <div id="stats"></div>
 <canvas id="minimap" width="264" height="264" title="Carte (M)"></canvas>
-<div id="bigmap"><div class="wrap"><canvas id="bigcv" width="1000" height="1000"></canvas><p><span id="seedLbl"></span><span class="tpOnly"> · Double-clic pour s’y rendre</span> · Échap pour fermer</p></div></div>
+<div id="bigmap"><div class="wrap"><canvas id="bigcv" width="1000" height="1000"></canvas><p><span id="seedLbl"></span><span class="tpOnly"> · Double-clic pour s’y rendre</span> · Échap pour fermer</p><div id="fmBtns"><button id="fmX" title="Fermer">✕</button><button id="fmIn" title="Zoomer">+</button><button id="fmOut" title="Dézoomer">−</button><button id="fmMe" title="Revenir sur moi">◎</button></div></div></div>
 <div id="log"><div class="logbox">
   <header class="lh"><div><b>Carnet de plongée</b><span id="logSum"></span></div><button id="logClose" aria-label="Fermer">✕</button></header>
   <div id="logTabs"><button data-t="histoire" class="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg><span>Histoire</span><b id="tcH"></b></button><button data-t="apnee" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="M8 9l4 4 4-4"/><path d="M3 18c1.5 1.2 3 1.2 4.5 0s3-1.2 4.5 0 3 1.2 4.5 0 3-1.2 4.5 0"/></svg><span>Apnée</span><b id="tcA"></b></button><button data-t="scuba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="15" rx="4"/><path d="M10 6V3h4v3M14 3h3"/></svg><span>Bouteille</span><b id="tcS"></b></button><button data-t="decouv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-5 8-6 12-3l3-3v12l-3-3c-4 3-9 2-12-3z"/><circle cx="8" cy="11.5" r=".8" fill="currentColor"/></svg><span>Découvertes</span><b id="tcD"></b></button></div>
@@ -565,6 +573,6 @@
 <div id="titre"><div class="mid"><h1>ESCALE</h1><div class="sub">ce que la mer garde</div></div>
   <div class="bot"><div class="btns"><button class="pri" id="tStory">Histoire</button><button id="tGo">Exploration libre</button><button id="tHelp">Commandes</button></div><div class="hint">Entrée pour commencer</div></div></div>
 <div id="loading"><div><b>ESCALE</b><span id="loadmsg">…</span></div></div>
-<script type="module" src="main.js?v=mxg4p1cs"></script>
+<script type="module" src="main.js?v=mxg4tbyd"></script>
 </body>
 </html>

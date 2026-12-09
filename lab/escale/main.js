@@ -11115,22 +11115,22 @@ function updateMaps() {
   const m = MAPS.mini;
   if (!MAPS.miniNext && (!m || Math.hypot(P.x - m.cx, P.z - m.cz) > 70)) startMapJob('mini', Math.round(P.x), Math.round(P.z), 320, 220);
   stepMapJob('mini', 2.5);
-  if ($('bigmap').classList.contains('on')) stepMapJob('big', 22);
+  if ($('bigmap').classList.contains('on')) { if (FMAP.on && !FMAP.drag) fmapJob(false); stepMapJob('big', FMAP.on ? 28 : 22); }
 }
 function drawMap(cv, big) {
   const M = big ? (MAPS.big || MAPS.bigNext) : MAPS.mini; if (!M) return;
-  const g = cv.getContext('2d'), S = cv.width;
-  g.clearRect(0, 0, S, S); g.save();
-  g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, TAU); g.clip();
-  g.fillStyle = M.chart ? CH_DEEP : '#1d4f7a'; g.fillRect(0, 0, S, S);
-  // vue : petite carte = 160 m autour du joueur ; grande = toute l'image
-  const vh = big ? M.half : 160, vx = big ? M.cx : P.x, vz = big ? M.cz : P.z;
-  const w2m = (x, z) => [((x - vx) / vh * 0.5 + 0.5) * S, ((z - vz) / vh * 0.5 + 0.5) * S];
-  const [ox, oz] = w2m(M.cx - M.half, M.cz - M.half), [ex] = w2m(M.cx + M.half, M.cz + M.half);
-  g.imageSmoothingEnabled = true; g.drawImage(M.cv, ox, oz, ex - ox, ex - ox);
+  const full = big && FMAP.on, g = cv.getContext('2d'), W = cv.width, H = cv.height, S = full ? Math.min(W, H) : W;
+  g.clearRect(0, 0, W, H); g.save();
+  if (!full) { g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, TAU); g.clip(); }
+  g.fillStyle = M.chart ? CH_DEEP : '#1d4f7a'; g.fillRect(0, 0, W, H);
+  // vue : petite carte = 160 m autour du joueur ; grande = toute l'image ; plein écran = vue libre (FMAP)
+  const vh = full ? 0.5 * S / FMAP.k : big ? M.half : 160, vx = full ? FMAP.x : big ? M.cx : P.x, vz = full ? FMAP.z : big ? M.cz : P.z;
+  const k = 0.5 * S / vh, w2m = (x, z) => [W / 2 + (x - vx) * k, H / 2 + (z - vz) * k];
+  for (const I of big && MAPS.big && MAPS.bigNext ? [MAPS.big, MAPS.bigNext] : [M]) {   // image finie, puis celle en cours par-dessus
+    const [ox, oz] = w2m(I.cx - I.half, I.cz - I.half); g.imageSmoothingEnabled = true; g.drawImage(I.cv, ox, oz, 2 * I.half * k, 2 * I.half * k); }
   if (M.chart && M.lines) {
     // courbes : segments en coordonnées du monde, tracés nets à la taille de l'écran
-    const k = 0.5 * S / vh, ox2 = S / 2 - vx * k, oz2 = S / 2 - vz * k, lw = Math.max(1, S / 700);
+    const ox2 = W / 2 - vx * k, oz2 = H / 2 - vz * k, lw = Math.max(1, S / 700);
     g.lineCap = 'round';
     for (const ln of M.lines) {
       const a = ln.segs; if (!a.length) continue;
@@ -11141,7 +11141,6 @@ function drawMap(cv, big) {
   }
   // lacs d'eau douce (disques, au-dessus du relief peint)
   if (M.lakes && M.lakes.length) {
-    const k = 0.5 * S / vh;
     for (const L of M.lakes) {
       const [lx, lz] = w2m(L.x, L.z), rr = L.r * k, P = lakePoly(L);
       g.beginPath(); for (let i = 0; i < P.length; i += 2) { const [px, pz] = w2m(P[i], P[i + 1]); if (i) g.lineTo(px, pz); else g.moveTo(px, pz); } g.closePath();
@@ -11155,7 +11154,7 @@ function drawMap(cv, big) {
     const fs = big ? S * 0.018 : S * 0.046;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const o of M.snd) {
-      const [mx, mz] = w2m(o.x, o.z); if (mx < -20 || mz < -20 || mx > S + 20 || mz > S + 20) continue;
+      const [mx, mz] = w2m(o.x, o.z); if (mx < -20 || mz < -20 || mx > W + 20 || mz > H + 20) continue;
       const n = Math.floor(o.d), dec = Math.floor((o.d - n) * 10);
       g.fillStyle = 'rgba(12,30,58,.92)'; g.strokeStyle = 'rgba(240,248,253,.75)'; g.lineWidth = fs * 0.28; g.lineJoin = 'round';   // encre foncée, liseré clair : lisible sur toutes les teintes g.font = `italic 500 ${fs}px Georgia, 'Times New Roman', serif`;
       g.strokeText(String(n), mx, mz); g.fillText(String(n), mx, mz);
@@ -11164,9 +11163,9 @@ function drawMap(cv, big) {
     g.font = `500 ${fs * 0.95}px Georgia, serif`; g.fillStyle = 'rgba(110,72,36,.9)';
     for (const o of M.peaks) { const [mx, mz] = w2m(o.x, o.z); g.beginPath(); g.arc(mx, mz, fs * 0.16, 0, TAU); g.fill(); g.fillText(String(Math.round(o.h)), mx, mz - fs * 0.75); }
     if (big) {   // échelle
-      const m = 500, w = m / vh * 0.5 * S, x0 = S / 2 - w / 2, y0 = S * 0.9;
+      const m = 500, w = m * k, x0 = W / 2 - w / 2, y0 = full ? H - S * 0.07 : S * 0.9;
       g.fillStyle = 'rgba(30,40,60,.85)'; g.fillRect(x0, y0, w, S * 0.004); g.fillRect(x0, y0 - S * 0.008, S * 0.003, S * 0.012); g.fillRect(x0 + w, y0 - S * 0.008, S * 0.003, S * 0.012);
-      g.font = `500 ${S * 0.014}px Georgia, serif`; g.fillText('500 m', S / 2, y0 - S * 0.014);
+      g.font = `500 ${S * 0.014}px Georgia, serif`; g.fillText('500 m', W / 2, y0 - S * 0.014);
     }
   }
   // (lieux non signalés sur la carte : ni noms ni icônes)
@@ -11185,7 +11184,7 @@ function drawMap(cv, big) {
     g.fillStyle = '#fbf8f0'; g.fill(); g.strokeStyle = '#2f86a6'; g.lineWidth = u * 0.35; g.stroke();
     g.fillStyle = '#c49a68'; g.fillRect(-u * 0.3, u * 0.3, u * 0.6, u * 0.6);   // capot du moteur
     g.restore(); }
-  if (big) storyMapMarks(g, S, w2m, 0.5 * S / vh, M.chart);
+  if (big) storyMapMarks(g, S, w2m, k, M.chart);
   const [px, pz] = w2m(P.x, P.z);
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = S * 0.006; g.beginPath(); g.moveTo(px, pz); g.lineTo(px - Math.sin(camYaw) * S * 0.07, pz - Math.cos(camYaw) * S * 0.07); g.stroke();
   g.fillStyle = '#e8463a'; g.beginPath(); g.arc(px, pz, S * (big ? 0.012 : 0.03), 0, TAU); g.fill();
@@ -11224,7 +11223,40 @@ function drawPlaceNames(g, S, w2m, chart) {
     sym(k, mx, mz);   // icônes seules, sans nom
   }
 }
-function toggleBigMap() { $('bigmap').classList.toggle('on'); if ($('bigmap').classList.contains('on')) { MAPS.big = null; startMapJob('big', Math.round(P.x), Math.round(P.z), BIGMAP_HALF, 480); $('seedLbl').textContent = 'Graine ' + SEED; } }
+function toggleBigMap() { $('bigmap').classList.toggle('on'); if ($('bigmap').classList.contains('on')) { MAPS.big = null; MAPS.bigNext = null; $('seedLbl').textContent = 'Graine ' + SEED;
+  if (FMAP.on) { fmapSize(); FMAP.x = P.x; FMAP.z = P.z; FMAP.k = Math.min(innerWidth, innerHeight) / (2 * BIGMAP_HALF) * FMAP.dpr; fmapJob(true); }
+  else startMapJob('big', Math.round(P.x), Math.round(P.z), BIGMAP_HALF, 480); } }
+// ── carte plein écran (option admin) : vue libre, glisser pour se déplacer, molette / boutons pour zoomer.
+//   L'image est repeinte autour du centre de la vue quand on sort de la zone peinte ou que le zoom change trop.
+function fmapSize() { const cv = $('bigcv'); FMAP.dpr = Math.min(devicePixelRatio || 1, 1.5); const w = Math.round(innerWidth * FMAP.dpr), h = Math.round(innerHeight * FMAP.dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+function fmapJob(force) {
+  const cv = $('bigcv'), ex = cv.width / 2 / FMAP.k, ez = cv.height / 2 / FMAP.k, need = Math.max(ex, ez);   // demi-étendue visible (m)
+  const covers = I => I && Math.abs(FMAP.x - I.cx) + ex <= I.half && Math.abs(FMAP.z - I.cz) + ez <= I.half;
+  const sharp = I => I && 2 * I.half / I.N * FMAP.k < 2.2 && I.half < need * 3;   // pas trop flou, pas trop grand
+  const N0 = MAPS.bigNext; if (N0 && !force && covers(N0) && sharp(N0)) return;
+  if (!force && covers(MAPS.big) && sharp(MAPS.big)) return;
+  if (N0 && !force && Math.abs(FMAP.x - N0.cx) < N0.half * 0.6 && Math.abs(FMAP.z - N0.cz) < N0.half * 0.6 && sharp(N0)) return;   // presque bon : on le laisse finir
+  const half = Math.round(need * 1.35), N = Math.round(clamp(2 * half * FMAP.k / 1.6, 320, 900));
+  startMapJob('big', Math.round(FMAP.x), Math.round(FMAP.z), half, N);
+}
+function fmapRedraw() { if ($('bigmap').classList.contains('on')) drawMap($('bigcv'), true); }
+function fmapSet(v) {
+  FMAP.on = v; lsSet('escale.fullmap', v); document.body.classList.toggle('fullmap', v);
+  if (!v) { const cv = $('bigcv'); cv.width = cv.height = 1000; }
+  if ($('bigmap').classList.contains('on')) { closeBigMap(); toggleBigMap(); }
+}
+function fmapZoom(f, sx, sy) {   // zoom autour d'un point de l'écran (px CSS)
+  const cv = $('bigcv'), px = (sx ?? innerWidth / 2) * FMAP.dpr, py = (sy ?? innerHeight / 2) * FMAP.dpr;
+  const wx = FMAP.x + (px - cv.width / 2) / FMAP.k, wz = FMAP.z + (py - cv.height / 2) / FMAP.k;
+  FMAP.k = clamp(FMAP.k * f, 0.04, 12); FMAP.x = wx - (px - cv.width / 2) / FMAP.k; FMAP.z = wz - (py - cv.height / 2) / FMAP.k;
+  fmapRedraw();
+}
+// écran (px CSS sur la grande carte) → monde
+function bigMapWorld(e) {
+  const r = $('bigcv').getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
+  if (FMAP.on) { const cv = $('bigcv'); return [FMAP.x + (u - 0.5) * cv.width / FMAP.k, FMAP.z + (v - 0.5) * cv.height / FMAP.k]; }
+  const M = MAPS.big; return M ? [M.cx + (u - 0.5) * 2 * M.half, M.cz + (v - 0.5) * 2 * M.half] : null;
+}
 function closeBigMap() { $('bigmap').classList.remove('on'); }
 let toastT = null;
 function toast(msg, sec = 4) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), sec * 1000); }
@@ -11285,10 +11317,24 @@ function setupUI() {
   if (ADMIN && STORY.mode === 'libre') { $('tGo').classList.add('pri'); $('tStory').classList.remove('pri'); }
   $('minimap').addEventListener('click', toggleBigMap);
   $('bigcv').addEventListener('dblclick', e => {
-    const M = MAPS.big; if (!M || !TPMAP.on) return;
-    const r = e.target.getBoundingClientRect(), x = M.cx + ((e.clientX - r.left) / r.width - 0.5) * 2 * M.half, z = M.cz + ((e.clientY - r.top) / r.height - 0.5) * 2 * M.half;
-    teleport(x, z); closeBigMap(); placeCamera(0, true);
+    const w = TPMAP.on && bigMapWorld(e); if (!w) return;
+    teleport(w[0], w[1]); closeBigMap(); placeCamera(0, true);
   });
+  // carte plein écran : glisser (souris ou doigt, pincer à deux doigts), molette
+  check('sFullMap', () => FMAP.on, fmapSet); document.body.classList.toggle('fullmap', FMAP.on);
+  { const cv = $('bigcv'), pts = new Map(); let pinch = 0;
+    cv.addEventListener('pointerdown', e => { if (!FMAP.on) return; cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); FMAP.drag = true; cv.classList.add('drag');
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    cv.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return;
+      if (pts.size === 1) { FMAP.x -= (e.clientX - p[0]) * FMAP.dpr / FMAP.k; FMAP.z -= (e.clientY - p[1]) * FMAP.dpr / FMAP.k; p[0] = e.clientX; p[1] = e.clientY; fmapRedraw(); return; }
+      p[0] = e.clientX; p[1] = e.clientY; const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch > 0 && d > 0) fmapZoom(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; });
+    const up = e => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) { FMAP.drag = false; cv.classList.remove('drag'); } };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', e => { if (!FMAP.on) return; e.preventDefault(); fmapZoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+    $('fmIn').addEventListener('click', () => fmapZoom(1.5)); $('fmOut').addEventListener('click', () => fmapZoom(1 / 1.5));
+    $('fmMe').addEventListener('click', () => { FMAP.x = P.x; FMAP.z = P.z; fmapRedraw(); }); $('fmX').addEventListener('click', closeBigMap);
+    addEventListener('resize', () => { if (FMAP.on && $('bigmap').classList.contains('on')) { fmapSize(); fmapRedraw(); } }); }
   $('bigmap').addEventListener('click', e => { if (e.target.id === 'bigmap') closeBigMap(); });
   $('act').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; audio.start(); b.dataset.k === '2' ? action2() : b.dataset.k === '3' ? action3() : action(); });
   // joystick + boutons tactiles
@@ -11503,6 +11549,7 @@ const neutralDepth = () => 10 * ((DIVE.VL + DIVE.VN) / DIVE.W - 1);
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const TPMAP = { on: ADMIN && lsGet('escale.tpmap', false) };   // double-clic sur la grande carte / « Y retourner » du carnet : option du panneau admin, coupée par défaut
+const FMAP = { on: ADMIN && lsGet('escale.fullmap', false), x: 0, z: 0, k: 1, dpr: 1 };   // grande carte en plein écran, vue libre (option admin)
 
 function setFreeCam(on) {
   DBG.free = on; $('sFree').checked = on;
@@ -12374,7 +12421,7 @@ function setupStory() {
 
 // ──── 13f-personnages.js
 // ════════════════════════════════════════════════════════════════════
-//  Personnages du mode histoire (voir HISTOIRE.md, § 4) : Marius au ponton, Hélène devant sa maison de la crique,
+//  Personnages du mode histoire (voir HISTOIRE.md, § 4) : Marius au ponton, Hélène sur la plage de la crique,
 //  Sœur Agnès dans la chapelle (registre, vitrail du mousse, ex-votos, yeux verts de la Vierge), Yann au feu de son îlot
 //  (bêtes à compter, tortue égarée, thermomètre, clé de la malle du phare).
 //  • Modèle : celui du joueur (makeDiver) avec une tenue à eux ; assis, ils tournent la tête vers le joueur.
@@ -12414,7 +12461,7 @@ const MARIUS_TOPICS = [
 const MARIUS_AMB = [
   'L’arche ? J’y ai laissé un filet en 82. Il y est sûrement encore.',
   'Les Frères, à midi, l’eau fait des choses bizarres. Je dis ça, je dis rien.',
-  'Hélène ? Elle cherche sa ville depuis que je suis gamin. Elle est sur son banc, devant la maison de la crique.',
+  'Hélène ? Elle cherche sa ville depuis que je suis gamin. Elle est sur la plage de la crique, assise sur son rocher.',
   'Le vent se lève l’après-midi. Si tu sors au large, sors tôt.',
   'Tu plonges encore ? L’eau, c’est fait pour flotter dessus.',
 ];
@@ -12570,14 +12617,18 @@ function buildNpcs() {
     const m = NPCS[NPCS.length - 1], rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.016, 2.4, 5).translate(0, 1.2, 0), lam({ color: 0x6a4a2a }));
     rod.position.set(0.12, HIP + 0.05, -0.2); rod.rotation.set(-1.0, 0, -0.15); m.d.root.add(rod);
     const line = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 2.6, 3).translate(0, -1.3, 0), lam({ color: 0xdddddd })); line.position.set(0, 2.4, 0); line.rotation.x = 1.0; rod.add(line); }
-  // Hélène : sur le banc devant la maison de la crique, regard vers la mer
-  if (typeof HOUSE_B !== 'undefined' && HOUSE_B) { const b = HOUSE_B, p = bW(b, 2.55, b.D / 2 + 0.38), f = bW(b, 2.55, b.D / 2 + 1.38);
-    const nx = f.x - p.x, nz = f.z - p.z;
-    makeNpc({ id: 'helene', name: 'Hélène', x: p.x, y: b.fy + 0.49 - HIP + 0.005, z: p.z, ry: Math.atan2(-nx, -nz), pose: 'sit',
+  // Hélène : sur la plage de la crique, assise sur un rocher plat, de l'autre côté du ponton, regard vers la mer
+  if (SITE.beach) { const bc = SITE.beach, dir = V(-COVE.x * 0.4, 0, -COVE.z).normalize(), sx = -dir.z, sz = dir.x;   // dir : mer → terre ; s : côté du ponton
+    let p = null; for (let u = 2.5; u < 12 && !p; u += 0.5) { const x = bc.x + dir.x * u - sx * 6, z = bc.z + dir.z * u - sz * 6; if (terrainH(x, z) > 0.55) p = { x, z }; }
+    p = p || { x: bc.x + dir.x * 4 - sx * 6, z: bc.z + dir.z * 4 - sz * 6 };
+    const gy = terrainH(p.x, p.z), nx = -dir.x, nz = -dir.z, seatY = gy + 0.42;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 1).scale(1.25, 0.62, 1.0), lam({ color: 0xb9ad98, flatShading: true }));   // rocher plat qui sert de siège
+    rock.position.set(p.x - nx * 0.12, seatY - 0.31, p.z - nz * 0.12); rock.rotation.y = Math.atan2(nx, nz); rock.castShadow = rock.receiveShadow = true; scene.add(rock);
+    makeNpc({ id: 'helene', name: 'Hélène', x: p.x, y: seatY - HIP + 0.005, z: p.z, ry: Math.atan2(-nx, -nz), pose: 'sit',
       topics: HELENE_TOPICS, amb: HELENE_AMB, barks: HELENE_BARK,
       look: { shirt: 0xe8e2d2, shorts: 0x8a7a5e, pants: 0x8a7a5e, hat: 'none', hair: 0xe9e6e0, bun: true, glasses: true, skin: 0xe7b896, shoes: 0x7a4a32 } });
     const h = NPCS[NPCS.length - 1];   // une tasse posée à côté d'elle sur le banc
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.08, 10), lam({ color: 0xf2efe6 })); cup.position.set(0.38, HIP - 0.07, 0.02); h.d.root.add(cup); }
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.08, 10), lam({ color: 0xf2efe6 })); cup.position.set(0.38, HIP - 0.03, 0.02); h.d.root.add(cup); }
   // Yann : assis sur le rondin au bord de son feu, sur l'îlot du large, face aux flammes
   if (CAMPFIRE) { const g = CAMPFIRE.g, a = 0.9, seat = g.localToWorld(V(Math.cos(a) * 1.75, 0, Math.sin(a) * 1.75)), c = g.position, nx = c.x - seat.x, nz = c.z - seat.z;
     makeNpc({ id: 'yann', name: 'Yann', x: seat.x, y: c.y + 0.37 - HIP, z: seat.z, ry: Math.atan2(-nx, -nz), pose: 'sit',
