@@ -1,7 +1,7 @@
 // Balise : coquille en réseau d'abord, tuiles de carte en cache d'abord (hors-ligne).
-const V = 'balise-v1';
+const V = 'balise-v2';
 const TILES = 'balise-tiles';
-const SHELL = ['./', 'index.html', 'style.css?v=1', 'app.js?v=1', 'geo.js?v=1', 'vendor/leaflet.js', 'vendor/leaflet.css',
+const SHELL = ['./', 'index.html', 'style.css?v=2', 'app.js?v=2', 'geo.js?v=1', 'vendor/leaflet.js', 'vendor/leaflet.css',
   'vendor/images/layers.png', 'vendor/images/marker-icon.png', 'manifest.webmanifest', 'icon.svg', 'icon-180.png'];
 const TILE_HOSTS = /opentopomap\.org|data\.geopf\.fr|waymarkedtrails\.org/;
 

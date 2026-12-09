@@ -15,7 +15,8 @@ const store = {
   },
   del(k) { localStorage.removeItem('balise.' + k); },
 };
-const settings = Object.assign({ base: 'ign', trails: false, alert: 50, pace: 1 }, store.get('settings', {}));
+const settings = Object.assign({ base: 'ign', trails: false, alert: 50, pace: 1, tab: 'mine',
+  ideas: { drive: 100, hours: 10, up: 1000, tags: [], sort: 'drive' }, filtersOpen: innerWidth >= 820 }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
 let trails = store.get('trails', []);
 let outings = store.get('outings', []);
@@ -141,9 +142,14 @@ function thumb(pts) {
   return `<svg class="thumb" viewBox="0 0 44 44"><polyline points="${d}" fill="none" stroke="#e8590c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 
+const tabs = () => `<div class="seg tabs">${[['mine', 'Mes parcours'], ['ideas', 'Idées de randos']].map(([v, l]) =>
+  `<button data-act="tab" data-v="${v}" class="${settings.tab === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+
 function renderHome() {
   view = 'home'; cur = null;
   routeLayer.clearLayers(); walkedLine.setLatLngs([]); map.removeLayer(hoverMarker);
+  if (settings.tab === 'ideas') return renderIdeas(true);
+  ideasLayer.clearLayers();
   const tl = trails.length ? trails.map(t => `
     <div class="item">${thumb(t.pts)}
       <button class="main" data-act="open" data-id="${t.id}">
@@ -162,8 +168,7 @@ function renderHome() {
       <button class="x" data-act="delOuting" data-id="${o.id}" aria-label="Supprimer">×</button>
     </div>`).join('');
   content(`
-    <h2>Balise</h2>
-    <p class="muted small" style="margin:0">Carte topo, trace GPX et suivi GPS en randonnée.</p>
+    ${tabs()}
     <div class="stack"><button class="btn primary big" data-act="import">Importer un GPX</button></div>
     <h3>Mes parcours</h3><div class="list">${tl}</div>
     ${outings.length ? `<h3>Mes sorties</h3><div class="list">${ol}</div>` : ''}
@@ -180,6 +185,7 @@ function openTrail(id, reversed = false) {
   if (!trail) return renderHome();
   const pts = reversed ? trail.pts.slice().reverse() : trail.pts;
   cur = { trail, reversed, r: G.analyse(pts) };
+  ideasLayer.clearLayers();
   if (!inFrance(pts[0]) && settings.base !== 'topo') { setBase('topo'); toast('Hors de France : carte OpenTopoMap.'); }
   drawRoute(cur.r, trail.wpts);
   walkedLine.setLatLngs([]);
@@ -254,7 +260,7 @@ const profile = {
       c.fillStyle = '#6b7468'; c.font = '13px system-ui'; c.textAlign = 'center';
       c.fillText('Pas d’altitude dans ce fichier', w / 2, h / 2); return;
     }
-    let lo = Math.floor((r.min - 5) / 50) * 50, hi = Math.ceil((r.max + 5) / 50) * 50;
+    let lo = Math.floor((r.min >= 0 ? Math.max(0, r.min - 5) : r.min - 5) / 50) * 50, hi = Math.ceil((r.max + 5) / 50) * 50;
     if (hi - lo < 100) hi = lo + 100;
     const X = d => pl + d / r.total * (w - pl - pr);
     const Y = e => pt + (1 - (e - lo) / (hi - lo)) * (h - pt - pb);
@@ -298,7 +304,7 @@ const profile = {
     }
   },
 };
-addEventListener('resize', () => profile.draw());
+addEventListener('resize', () => { profile.draw(); map.invalidateSize(); });
 
 // ---------- import ----------
 async function importFiles(files) {
@@ -662,9 +668,151 @@ function resumeHike() {
   return true;
 }
 
+
+// ---------- idées de randos (sélection autour de Saint-Mandrier) ----------
+const ideasLayer = L.layerGroup().addTo(map);
+let IDEAS = null;
+const TAGS = [['mer', 'Bord de mer'], ['sommet', 'Sommet'], ['baignade', 'Baignade'], ['calanques', 'Calanques'], ['forêt', 'Forêt'],
+  ['gorges', 'Gorges'], ['eau', 'Lac, cascade'], ['famille', 'Facile'], ['île', 'Île'], ['vue', 'Panorama']];
+async function loadIdeas() {
+  if (!IDEAS) IDEAS = await (await fetch('idees/randos.json?v=1')).json();
+  return IDEAS;
+}
+const ideaHours = h => h.hours / settings.pace;
+function filteredIdeas() {
+  const f = settings.ideas;
+  const list = IDEAS.filter(h => h.drive <= f.drive && ideaHours(h) <= f.hours && h.up <= f.up &&
+    f.tags.every(t => h.tags.includes(t)));
+  const key = { drive: h => h.drive, hours: h => h.hours, up: h => h.up, km: h => h.km }[f.sort];
+  return list.sort((a, b) => key(a) - key(b));
+}
+const driveTxt = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+
+async function renderIdeas(fit = false) {
+  view = 'ideas';
+  if (!IDEAS) { content(`${tabs()}<p class="muted">Chargement…</p>`); try { await loadIdeas(); } catch { content(`${tabs()}<div class="empty">Impossible de charger les idées (hors-ligne ?)</div>`); return; } }
+  if (view !== 'ideas') return;
+  const f = settings.ideas;
+  const list = filteredIdeas();
+  const cards = list.map(h => `
+    <button class="idea" data-act="idea" data-id="${h.id}">
+      <div class="idea-img"${h.photos?.[0] ? ` style="background-image:url('${h.photos[0].thumb}')"` : ''}>${h.boat ? '<span class="boat">⛴ bateau</span>' : ''}</div>
+      <div class="idea-body">
+        <div class="name">${esc(h.name)}</div>
+        <div class="meta">${esc(h.area)}</div>
+        <div class="meta"><b>🚗 ~${driveTxt(h.drive)}</b> · ${fr(h.km, 1)} km · ↗ ${fr(h.up)} m · ~${dur(ideaHours(h))}</div>
+      </div>
+    </button>`).join('');
+  const scroll = $('#content').scrollTop;
+  content(`
+    ${tabs()}
+    <p class="muted small" style="margin:10px 0 0">${IDEAS.length} randos à moins d’1 h 40 de Saint-Mandrier, traces des sentiers OpenStreetMap.</p>
+    <details class="fbox" ${settings.filtersOpen ? 'open' : ''}>
+      <summary>Filtres${(f.drive < 100 || f.hours < 10 || f.up < 1000 || f.tags.length) ? ' <span class="dot"></span>' : ''}<span class="muted small">${list.length} / ${IDEAS.length} randos</span></summary>
+    <div class="filters">
+      <label class="range"><span>Trajet voiture</span><b id="fDriveV">≤ ${driveTxt(f.drive)}</b>
+        <input type="range" min="20" max="100" step="5" value="${f.drive}" data-filter="drive"></label>
+      <label class="range"><span>Durée de marche</span><b id="fHoursV">${f.hours >= 10 ? 'toutes' : '≤ ' + dur(f.hours)}</b>
+        <input type="range" min="1" max="10" step="0.5" value="${f.hours}" data-filter="hours"></label>
+      <label class="range"><span>Dénivelé +</span><b id="fUpV">${f.up >= 1000 ? 'tous' : '≤ ' + f.up + ' m'}</b>
+        <input type="range" min="100" max="1000" step="50" value="${f.up}" data-filter="up"></label>
+      <div class="chips">${TAGS.map(([t, l]) => `<button class="chip tog ${f.tags.includes(t) ? 'on' : ''}" data-act="ftag" data-v="${t}">${l}</button>`).join('')}</div>
+      <div class="sortrow"><span class="muted small">${list.length} résultat${list.length > 1 ? 's' : ''} · tri</span>
+        <select data-filter="sort">${[['drive', 'trajet'], ['hours', 'durée'], ['up', 'dénivelé'], ['km', 'distance']].map(([v, l]) => `<option value="${v}" ${f.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    </div></details>
+    <div class="ideas">${cards || '<div class="empty">Aucune rando avec ces filtres.</div>'}</div>
+    <p class="muted small" style="margin-top:18px">Trajet estimé à vol d’oiseau (± 20 %) : vérifiez avec le bouton Google Maps de chaque fiche. Durée de marche : norme DIN 33466, ajustée à votre rythme. En été, l’accès aux massifs du Var dépend du risque incendie : <a href="https://www.risque-prevention-incendie.fr/var/" target="_blank" rel="noopener">carte du jour</a>.</p>`);
+  $('#content').scrollTop = scroll;
+  $('.fbox').ontoggle = e => { settings.filtersOpen = e.target.open; saveSettings(); };
+  sheet('mid');
+  drawIdeas(list, fit);
+}
+
+function drawIdeas(list, fit) {
+  ideasLayer.clearLayers();
+  for (const h of list) {
+    const pl = L.polyline(h.line, { color: '#e8590c', weight: 4, opacity: .85 }).addTo(ideasLayer);
+    const m = L.circleMarker(h.start, { radius: 6, color: '#fff', weight: 2, fillColor: '#2f5d3a', fillOpacity: 1 }).addTo(ideasLayer);
+    for (const o of [pl, m]) o.bindTooltip(esc(h.name), { direction: 'top' }).on('click', () => openIdea(h.id));
+  }
+  if (fit && list.length) {
+    const wide = innerWidth >= 820;
+    map.fitBounds(L.latLngBounds(list.flatMap(h => h.line)), { paddingTopLeft: [wide ? 410 : 20, 70], paddingBottomRight: [20, wide ? 30 : innerHeight * .48] });
+  }
+}
+
+async function openIdea(id) {
+  const h = IDEAS.find(x => x.id === id);
+  view = 'idea';
+  ideasLayer.clearLayers();
+  const g = G.parseGpx(await (await fetch('idees/' + h.gpx)).text(), h.name);
+  const r = G.analyse(g.pts);
+  drawRoute(r);
+  fitRoute(r);
+  const gmaps = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent('Saint-Mandrier-sur-Mer')}&destination=${h.park[0]},${h.park[1]}&travelmode=driving`;
+  const photos = (h.photos || []).map(p => `<figure><a href="${p.page}" target="_blank" rel="noopener"><img src="${p.thumb}" alt="" loading="lazy"></a>
+    <figcaption>${esc(p.artist || 'Wikimedia Commons')} · ${esc(p.license)}</figcaption></figure>`).join('');
+  const added = trails.find(t => t.idea === h.id);
+  content(`
+    <button class="link" data-act="ideas">‹ Idées de randos</button>
+    ${photos ? `<div class="gallery">${photos}</div>` : ''}
+    <h2>${esc(h.name)}</h2>
+    <p class="muted small" style="margin:0">${esc(h.area)}</p>
+    <div class="chips">
+      <span class="chip">${h.ar ? 'Aller-retour' : h.loop ? 'Boucle' : 'Aller simple'}</span>
+      ${h.tags.map(t => `<span class="chip">${(TAGS.find(x => x[0] === t) || [t, t])[1]}</span>`).join('')}
+      ${h.boat ? `<span class="chip warn">${esc(h.boat)}</span>` : ''}
+    </div>
+    <p>${esc(h.desc)}</p>
+    <div class="stats">
+      ${stat('Trajet est.', driveTxt(h.drive))}${stat('Distance', km(r.total))}${stat('Marche est.', dur(G.estimateH(r.total, r.up, r.down, settings.pace)))}
+      ${stat('Dénivelé +', meters(r.up))}${stat('Alt. max', meters(r.max))}${stat('Alt. min', meters(r.min))}
+    </div>
+    <canvas class="profile" id="profile"></canvas>
+    <div class="stack">
+      <button class="btn primary big" data-act="adoptIdea" data-id="${h.id}">${added ? 'Ouvrir dans mes parcours' : 'Ajouter à mes parcours'}</button>
+      <a class="btn" href="${gmaps}" target="_blank" rel="noopener">Itinéraire voiture (Google Maps)</a>
+      <a class="btn" href="idees/${h.gpx}" download="${esc(h.id)}.gpx">Télécharger le GPX</a>
+    </div>
+    <p class="muted small" style="margin-top:14px">${h.src ? `Trace du circuit balisé <a href="${h.src}" target="_blank" rel="noopener">OpenStreetMap</a>` : 'Trace calculée sur les sentiers OpenStreetMap (BRouter) : suivez le balisage sur place'} · altitudes IGN · © contributeurs OpenStreetMap (ODbL).</p>`);
+  sheet('mid');
+  profile.bind($('#profile'), r);
+  openIdea.cache = { id, g };
+}
+
+async function adoptIdea(id) {
+  let t = trails.find(x => x.idea === id);
+  if (!t) {
+    const h = IDEAS.find(x => x.id === id);
+    const g = openIdea.cache?.id === id ? openIdea.cache.g : G.parseGpx(await (await fetch('idees/' + h.gpx)).text(), h.name);
+    const r = G.analyse(g.pts);
+    t = { id: uid(), idea: id, name: h.name, added: Date.now(), pts: g.pts, wpts: [], stats: { total: r.total, up: r.up, down: r.down } };
+    trails.unshift(t); saveTrails();
+  }
+  openTrail(t.id);
+}
+
+document.addEventListener('input', e => {
+  const k = e.target.dataset.filter;
+  if (!k) return;
+  settings.ideas[k] = k === 'sort' ? e.target.value : +e.target.value;
+  saveSettings();
+  clearTimeout(document.ft);
+  if (k === 'sort') return renderIdeas();
+  const v = settings.ideas[k];
+  const lbl = { drive: ['#fDriveV', '≤ ' + driveTxt(v)], hours: ['#fHoursV', v >= 10 ? 'toutes' : '≤ ' + dur(v)], up: ['#fUpV', v >= 1000 ? 'tous' : '≤ ' + v + ' m'] }[k];
+  $(lbl[0]).textContent = lbl[1];
+  document.ft = setTimeout(() => renderIdeas(), 250);
+});
+
 // ---------- actions ----------
 const ACT = {
   import: () => $('#file').click(),
+  tab: b => { settings.tab = b.dataset.v; saveSettings(); renderHome(); },
+  ideas: () => renderIdeas(true),
+  idea: b => openIdea(b.dataset.id),
+  adoptIdea: b => adoptIdea(b.dataset.id),
+  ftag: b => { const t = settings.ideas.tags, v = b.dataset.v; settings.ideas.tags = t.includes(v) ? t.filter(x => x !== v) : [...t, v]; saveSettings(); renderIdeas(); },
   home: () => renderHome(),
   open: b => openTrail(b.dataset.id),
   outing: b => showOuting(b.dataset.id),
