@@ -11115,7 +11115,7 @@ function updateMaps() {
   const m = MAPS.mini;
   if (!MAPS.miniNext && (!m || Math.hypot(P.x - m.cx, P.z - m.cz) > 70)) startMapJob('mini', Math.round(P.x), Math.round(P.z), 320, 220);
   stepMapJob('mini', 2.5);
-  if ($('bigmap').classList.contains('on')) { if (FMAP.on && !FMAP.drag) fmapJob(false); stepMapJob('big', FMAP.on ? 28 : 22); }
+  if ($('bigmap').classList.contains('on')) { if (FMAP.on) fmapJob(false); stepMapJob('big', FMAP.on ? 28 : 22); }
 }
 function drawMap(cv, big) {
   const M = big ? (MAPS.big || MAPS.bigNext) : MAPS.mini; if (!M) return;
@@ -11146,14 +11146,13 @@ function drawMap(cv, big) {
       g.beginPath(); for (let i = 0; i < P.length; i += 2) { const [px, pz] = w2m(P[i], P[i + 1]); if (i) g.lineTo(px, pz); else g.moveTo(px, pz); } g.closePath();
       g.fillStyle = M.chart ? '#cfe8f5' : '#4f9cc0'; g.fill();
       g.lineWidth = Math.max(1, S / 600) * (big ? 1 : 1.5); g.strokeStyle = M.chart ? 'rgba(52,104,156,.9)' : 'rgba(30,70,100,.6)'; g.stroke();
-      if (M.chart && big && rr > 8) { g.fillStyle = 'rgba(30,60,110,.85)'; g.font = `italic 500 ${S * 0.014}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${Math.round(L.L)} m`, lx, lz); }
     }
   }
   if (M.chart) {
     // sondes (en mètres, décimale en indice sous 20 m) et sommets cotés, dessinés nets à la taille de l'écran
     const fs = big ? S * 0.018 : S * 0.046;
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const o of M.snd) {
+    for (const o of []) {   // (sondes de profondeur retirées à la demande)
       const [mx, mz] = w2m(o.x, o.z); if (mx < -20 || mz < -20 || mx > W + 20 || mz > H + 20) continue;
       const n = Math.floor(o.d), dec = Math.floor((o.d - n) * 10);
       g.fillStyle = 'rgba(12,30,58,.92)'; g.strokeStyle = 'rgba(240,248,253,.75)'; g.lineWidth = fs * 0.28; g.lineJoin = 'round';   // encre foncée, liseré clair : lisible sur toutes les teintes g.font = `italic 500 ${fs}px Georgia, 'Times New Roman', serif`;
@@ -11232,12 +11231,12 @@ function fmapSize() { const cv = $('bigcv'); FMAP.dpr = Math.min(devicePixelRati
 function fmapJob(force) {
   const cv = $('bigcv'), ex = cv.width / 2 / FMAP.k, ez = cv.height / 2 / FMAP.k, need = Math.max(ex, ez);   // demi-étendue visible (m)
   const covers = I => I && Math.abs(FMAP.x - I.cx) + ex <= I.half && Math.abs(FMAP.z - I.cz) + ez <= I.half;
-  const sharp = I => I && 2 * I.half / I.N * FMAP.k < 2.2 && I.half < need * 3;   // pas trop flou, pas trop grand
+  const sharp = I => I && I.k && FMAP.k / I.k < 1.7 && FMAP.k / I.k > 0.45;   // zoom proche de celui de l'image (ni trop floue, ni trop grande)
   const N0 = MAPS.bigNext; if (N0 && !force && covers(N0) && sharp(N0)) return;
   if (!force && covers(MAPS.big) && sharp(MAPS.big)) return;
   if (N0 && !force && Math.abs(FMAP.x - N0.cx) < N0.half * 0.6 && Math.abs(FMAP.z - N0.cz) < N0.half * 0.6 && sharp(N0)) return;   // presque bon : on le laisse finir
   const half = Math.round(need * 1.35), N = Math.round(clamp(2 * half * FMAP.k / 1.6, 320, 900));
-  startMapJob('big', Math.round(FMAP.x), Math.round(FMAP.z), half, N);
+  startMapJob('big', Math.round(FMAP.x), Math.round(FMAP.z), half, N); MAPS.bigNext.k = FMAP.k;
 }
 function fmapRedraw() { if ($('bigmap').classList.contains('on')) drawMap($('bigcv'), true); }
 function fmapSet(v) {
