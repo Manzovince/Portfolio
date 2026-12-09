@@ -383,7 +383,8 @@ const GRECE = (() => {
   Object.assign(it, { H: 52, asp: 0.78, ca: Math.cos(0.55), sa: Math.sin(0.55), reach: 495, cliff: 0, land: [], needles: [], jetty: -1, special: true, s: 31.7 });
   // le port : sur le grand axe (+x de l'île), au rivage
   const Rt0 = it.R * (1 + 0.3 * pn(1.3 + it.s, -it.s) + 0.12 * pn(3.1 - it.s, it.s));
-  it.port = { d: Rt0 * 0.9, rb: 46, hl: 30, depth: -7.5 };   // bassin en « stade » : un quai droit de 60 m côté terre
+  it.port = { d: Rt0 * 0.9, rb: 46, hl: 30, depth: -7.5 };
+  it.agora = { lx: it.port.d - it.port.rb - 50, lz: 0, hw: 24, y: 6 };   // replat de l'agora, au-dessus du port   // bassin en « stade » : un quai droit de 60 m côté terre
   return it;
 })();
 // position monde d'un point du repère de l'île grecque (lx le long du grand axe, lz en travers, non étiré)
@@ -450,6 +451,8 @@ function islandAt(it, x, z) {
     if (e < P.rb) h = Math.min(h, lerp(dep, -2.5, smooth(P.rb - 3.5, P.rb, e)));
     else if (e < P.rb + 16 && lx < P.d + P.rb * 0.55) { const quay = 1.35 + pn(x * 0.3, z * 0.3) * 0.04; h = lerp(quay, h, smooth(P.rb + 7, P.rb + 16, e)); if (e < P.rb + 1.2) h = lerp(dep * 0.6, quay, smooth(P.rb, P.rb + 1.2, e)); }
     if (lx > P.d && Math.abs(lz) < P.rb * 0.75 + P.hl) h = Math.min(h, lerp(dep, h, smooth(P.d + 150, P.d + 230, lx)));   // chenal
+    const A = it.agora;
+    if (A && t < 1) { const dr = Math.max(Math.abs(lx - A.lx) - A.hw, Math.abs(lz - A.lz) - A.hw, 0); if (dr < 16) h = lerp(h, A.y + pn(x * 0.2, z * 0.2) * 0.05, smooth(16, 0, dr)); }   // replat de l'agora
   }
   // aiguilles (calanques)
   for (const N of it.needles) {

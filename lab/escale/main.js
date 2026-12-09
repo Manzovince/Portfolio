@@ -794,7 +794,8 @@ const GRECE = (() => {
   Object.assign(it, { H: 52, asp: 0.78, ca: Math.cos(0.55), sa: Math.sin(0.55), reach: 495, cliff: 0, land: [], needles: [], jetty: -1, special: true, s: 31.7 });
   // le port : sur le grand axe (+x de l'île), au rivage
   const Rt0 = it.R * (1 + 0.3 * pn(1.3 + it.s, -it.s) + 0.12 * pn(3.1 - it.s, it.s));
-  it.port = { d: Rt0 * 0.9, rb: 46, hl: 30, depth: -7.5 };   // bassin en « stade » : un quai droit de 60 m côté terre
+  it.port = { d: Rt0 * 0.9, rb: 46, hl: 30, depth: -7.5 };
+  it.agora = { lx: it.port.d - it.port.rb - 50, lz: 0, hw: 24, y: 6 };   // replat de l'agora, au-dessus du port   // bassin en « stade » : un quai droit de 60 m côté terre
   return it;
 })();
 // position monde d'un point du repère de l'île grecque (lx le long du grand axe, lz en travers, non étiré)
@@ -861,6 +862,8 @@ function islandAt(it, x, z) {
     if (e < P.rb) h = Math.min(h, lerp(dep, -2.5, smooth(P.rb - 3.5, P.rb, e)));
     else if (e < P.rb + 16 && lx < P.d + P.rb * 0.55) { const quay = 1.35 + pn(x * 0.3, z * 0.3) * 0.04; h = lerp(quay, h, smooth(P.rb + 7, P.rb + 16, e)); if (e < P.rb + 1.2) h = lerp(dep * 0.6, quay, smooth(P.rb, P.rb + 1.2, e)); }
     if (lx > P.d && Math.abs(lz) < P.rb * 0.75 + P.hl) h = Math.min(h, lerp(dep, h, smooth(P.d + 150, P.d + 230, lx)));   // chenal
+    const A = it.agora;
+    if (A && t < 1) { const dr = Math.max(Math.abs(lx - A.lx) - A.hw, Math.abs(lz - A.lz) - A.hw, 0); if (dr < 16) h = lerp(h, A.y + pn(x * 0.2, z * 0.2) * 0.05, smooth(16, 0, dr)); }   // replat de l'agora
   }
   // aiguilles (calanques)
   for (const N of it.needles) {
@@ -7413,8 +7416,7 @@ function greceSites() {
   const near = (p, q, d) => Math.hypot(p.x - q.x, p.z - q.z) < d;
   const quay = greceW(P0.d - P0.rb, 0);
   // agora : un replat au-dessus du port, hors du quai
-  const ag = pts.filter(p => p.h > 2.2 && p.h < 12 && p.sl < 0.09 && Math.hypot(p.lx - P0.d, Math.max(0, Math.abs(p.lz) - P0.hl)) > P0.rb + 22 && Math.hypot(p.x - quay.x, p.z - quay.z) < 140)
-    .sort((a, b) => Math.hypot(a.x - quay.x, a.z - quay.z) - Math.hypot(b.x - quay.x, b.z - quay.z))[0] || greceW(P0.d - P0.rb - 40, 0);
+  const ag = greceW(it.agora.lx, it.agora.lz);   // sur le replat modelé exprès dans le relief (01b)
   // théâtre : un flanc régulier à mi-hauteur, tourné vers la mer, loin de l'agora et de l'acropole
   const th = pts.filter(p => p.h > 10 && p.h < 30 && p.sl > 0.16 && p.sl < 0.42 && !near(p, ag, 70) && !near(p, top, 60) && Math.hypot(p.lx - P0.d, p.lz) > 110)
     .sort((a, b) => Math.abs(a.sl - 0.27) - Math.abs(b.sl - 0.27))[0];
@@ -7499,6 +7501,8 @@ function mkTheatre(r) {
 function mkAgora(r) {
   const B = IB(), coll = [];
   B.add(box(34, 0.25, 22), '#e2d6bc', 0, 0.06, 0);   // dallage
+  B.add(box(34.6, 10, 22.6), tone(GR_TUF, 0.04), 0, -5.06, 0);   // soubassement : terrasse maçonnée qui descend jusqu'au sol
+  for (let k = -16; k <= 16; k += 4) for (const s of [-1, 1]) B.add(box(0.5, 10, 0.5), tone(GR_TUF, 0.08), k, -5, s * 11.4);   // contreforts
   for (let i = 0; i < 34; i++) for (let j = 0; j < 22; j++) if (r() < 0.06) B.add(box(1, 0.08, 1), tone('#cfc2a6', 0.08), -16.5 + i, 0.2, -10.5 + j);
   // portique : 13 colonnes devant un mur bas
   for (let k = 0; k < 13; k++) { const x = -15 + k * 2.5; if (r() < 0.2) { grDrum(B, x + 1, 0, -6 + R(-1, 1), r); continue; } grColumn(B, x, 0.2, -8, 5.2, r() < 0.5, r); coll.push([x, -8, 0.75]); }
@@ -7523,7 +7527,10 @@ function buildGrece(it, g, put, first, r) {
   { const T = mkTemple(r), p = { x: S.top.x, z: S.top.z, y: S.top.h - 0.2 }; put(T, p, ry0);
     if (first) { const a = toWorld(p.x, p.z, ry0, 0, T.L / 2 + 4.2), b = toWorld(p.x, p.z, ry0, 0, -T.L / 2 - 1); addDeck(a, b, T.W / 2 + 0.6, p.y + T.top, p.y, 3); } }
   if (S.th) put(mkTheatre(r), { x: S.th.x, z: S.th.z, y: worldH(S.th.x, S.th.z) - 0.1 }, S.th.ry);
-  put(mkAgora(r), { x: S.ag.x, z: S.ag.z, y: worldH(S.ag.x, S.ag.z) - 0.05 }, ry0 + Math.PI / 2);
+  { let yh = -1e9; for (let dx = -17; dx <= 17; dx += 8.5) for (let dz = -11; dz <= 11; dz += 5.5) { const q = toWorld(S.ag.x, S.ag.z, ry0 + Math.PI / 2, dx, dz); yh = Math.max(yh, worldH(q.x, q.z)); }
+    put(mkAgora(r), { x: S.ag.x, z: S.ag.z, y: yh - 0.1 }, ry0 + Math.PI / 2);
+    if (first) { const a = toWorld(S.ag.x, S.ag.z, ry0 + Math.PI / 2, 0, -11), b = toWorld(S.ag.x, S.ag.z, ry0 + Math.PI / 2, 0, 11); addDeck(a, b, 17, yh + 0.08, yh - 12, 0);
+      for (let k = -17; k <= 17; k += 2) for (const [dx, dz] of [[k, -11.3], [k, 11.3], [-17.3, k * 0.65], [17.3, k * 0.65]]) { const q = toWorld(S.ag.x, S.ag.z, ry0 + Math.PI / 2, dx, dz); if (worldH(q.x, q.z) < yh - 0.5) addColl(q.x, q.z, 1.05, yh - 14, yh - 0.45); } } }
   // port : quai de blocs le long du bassin (côté terre), bittes, escaliers, entrepôt, amphores
   { const A = grAmphora(), quayY = 1.35, B2 = IB(), at = (lx, lz) => greceW(lx, lz);
     for (let lz = -P0.hl - 18; lz <= P0.hl + 18; lz += 2.1) {   // parement du quai : blocs de tuf, le long du bord droit puis des arrondis
