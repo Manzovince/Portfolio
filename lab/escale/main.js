@@ -10887,8 +10887,8 @@ const SH_FLOORS = [
 ];
 const SH_RAMPS = [
   { x0: -SHD.HATCH.x + 0.1, x1: SHD.HATCH.x - 0.1, z0: SHD.HATCH.z0 - 0.05, z1: SHD.HATCH.z1 - 0.05, y0: SHD.DECK, y1: SHD.LOW },   // échelle de l'écoutille (on descend vers l'avant)
-  { x0: 2.9, x1: 4.1, z0: SHD.POOP_Z + 0.1, z1: SHD.POOP_Z + 4.3, y0: SHD.POOP, y1: SHD.DECK }, { x0: -4.1, x1: -2.9, z0: SHD.POOP_Z + 0.1, z1: SHD.POOP_Z + 4.3, y0: SHD.POOP, y1: SHD.DECK },
-  { x0: 2.5, x1: 3.7, z0: SHD.FORE_Z - 4, z1: SHD.FORE_Z - 0.05, y0: SHD.DECK, y1: SHD.FORE }, { x0: -3.7, x1: -2.5, z0: SHD.FORE_Z - 4, z1: SHD.FORE_Z - 0.05, y0: SHD.DECK, y1: SHD.FORE },
+  { x0: 2.9, x1: 4.1, z0: SHD.POOP_Z - 0.2, z1: SHD.POOP_Z + 4.3, y0: SHD.POOP, y1: SHD.DECK }, { x0: -4.1, x1: -2.9, z0: SHD.POOP_Z - 0.2, z1: SHD.POOP_Z + 4.3, y0: SHD.POOP, y1: SHD.DECK },
+  { x0: 2.5, x1: 3.7, z0: SHD.FORE_Z - 4, z1: SHD.FORE_Z + 0.2, y0: SHD.DECK, y1: SHD.FORE }, { x0: -3.7, x1: -2.5, z0: SHD.FORE_Z - 4, z1: SHD.FORE_Z + 0.2, y0: SHD.DECK, y1: SHD.FORE },
 ];
 const SH_GANG = { x0: -10.5, x1: -4.6, z0: -2.8, z1: -1.2, y0: 1.35, y1: SHD.DECK };   // passerelle (à quai seulement), le long de x
 const rampY = (R, lx, lz) => R.ax === 'x' ? lerp(R.y0, R.y1, clamp((lx - R.x0) / (R.x1 - R.x0))) : lerp(R.y0, R.y1, clamp((lz - R.z0) / (R.z1 - R.z0)));
@@ -11122,7 +11122,7 @@ function buildShip() {
   B.deck.add(cyl(0.55, 0.65, 1.0, 12), '#7a5434', 0, SHD.DECK + 0.5, -4.2); for (let k = 0; k < 6; k++) B.deck.add(box(1.9, 0.08, 0.1), '#9a7650', 0, SHD.DECK + 0.95, -4.2, 0, k * Math.PI / 6); SH_COLL.push({ x: 0, z: -4.2, r: 0.75, y0: SHD.DECK - 0.5, y1: SHD.DECK + 2 });
   { const z = 8.9; B.deck.add(cyl(0.9, 0.6, 4.4, 10), '#e4d8bc', 0, SHD.DECK + 0.75, z, Math.PI / 2, 0, 0, 1, 1, 0.55); B.deck.add(box(1.5, 0.1, 4), '#9a7650', 0, SHD.DECK + 1.15, z);
     for (const dz of [-1.6, 0, 1.6]) SH_COLL.push({ x: 0, z: z + dz, r: 0.95, y0: SHD.DECK - 0.5, y1: SHD.DECK + 2 }); }
-  for (const [x, z] of [[3.6, 3], [3.9, 4.1], [-3.6, 0.8], [1.9, -8.9], [-3.4, 10.5]]) { B.deck.add(cyl(0.38, 0.38, 0.9, 10), '#8a5a34', x, SHD.DECK + 0.45, z); SH_COLL.push({ x, z, r: 0.42, y0: SHD.DECK - 0.5, y1: SHD.DECK + 1.5 }); }
+  for (const [x, z] of [[3.6, 3], [3.9, 4.1], [-3.6, 0.8], [1.9, -8.9], [-4.0, 6.6]]) { B.deck.add(cyl(0.38, 0.38, 0.9, 10), '#8a5a34', x, SHD.DECK + 0.45, z); SH_COLL.push({ x, z, r: 0.42, y0: SHD.DECK - 0.5, y1: SHD.DECK + 1.5 }); }
   for (const [x, z] of [[-3.5, 2.5], [3.3, -2.8], [-2.2, 16.5]]) B.deck.add(new THREE.TorusGeometry(0.45, 0.13, 6, 14), '#c8b48a', x, (z > SHD.FORE_Z ? SHD.FORE : SHD.DECK) + 0.12, z, Math.PI / 2);
   B.deck.add(cyl(0.22, 0.32, 0.45, 10), '#c8963a', 1.6, SHD.FORE + 1.9, SHD.FORE_Z + 1); B.deck.add(box(0.1, 1.9, 0.1), '#6a4a2c', 1.6, SHD.FORE + 1, SHD.FORE_Z + 1);
   { const W = SHD.WHEEL, y = SHD.POOP; B.poop.add(box(0.25, 1.3, 0.25), '#6a4a2c', W.x, y + 0.65, W.z - 0.3); B.poop.add(cyl(0.35, 0.4, 1.1, 10), '#7a5434', W.x, y + 0.55, W.z + 1.4);
@@ -11215,13 +11215,15 @@ function shipLeaveHelm() {
   for (const s of [-1, 1]) { const q = shWorld(s * 3, SHD.L1 - 2); splash(q.x, q.z, 1.2); }
   toast('Ancre jetée · on peut explorer le navire');
 }
-const _shK = { up: false, down: false };
+const _shK = { up: false, down: false }; let _shCarry = null;
 function updateShip(dt, t) {
   if (!SHIP.built) {
     const d = Math.hypot(P.x - GRECE.x, P.z - GRECE.z);
     if (d < 2600) { SHIP.home = shipHome(); Object.assign(SHIP, { x: SHIP.home.x, z: SHIP.home.z, yaw: SHIP.home.yaw }); buildShip(); }
     else return;
   }
+  _shCarry = null;
+  if (P.mode === 'walk' && !P.air && shipFloorAt(P.x, P.z, P.gY + 0.5) > -50 && Math.abs(shipFloorAt(P.x, P.z, P.gY + 0.5) - P.gY) < 0.7) { const [lx, lz] = shLocal(P.x, P.z); _shCarry = { lx, lz, dy: P.gY - SHIP.y, yaw: SHIP.yaw }; }
   // à la barre
   if (P.mode === 'ship') {
     let rud = 0; if (K('ArrowLeft')) rud += 1; if (K('ArrowRight')) rud -= 1; if (joy.id !== null) rud -= joy.x;
@@ -11250,6 +11252,8 @@ function updateShip(dt, t) {
     SHIP.y += (hy - SHIP.y) * Math.min(1, dt * 1.5);
     SHIP.pitch += (Math.atan2(hs - hb, 31) * 0.6 - SHIP.pitch) * Math.min(1, dt * 1.2);
     SHIP.roll += (Math.atan2(ht - hp, 10) * 0.5 + SHIP.rud * SHIP.speed * 0.008 - SHIP.roll) * Math.min(1, dt * 1.2); }
+  // le joueur à pied sur le navire suit ses mouvements (houle, cap, avancée)
+  if (_shCarry) { const c = _shCarry, w = shWorld(c.lx, c.lz), gY = SHIP.y + c.dy; P.x = w.x; P.z = w.z; P.y += gY - P.gY; P.gY = gY; P.yaw += SHIP.yaw - c.yaw; }
   const g = SHIPM.g; g.position.set(SHIP.x, SHIP.y, SHIP.z); g.rotation.set(SHIP.pitch, SHIP.yaw, SHIP.roll);
   // voiles, focs, flamme, barre
   const sS = SHIP.sailS; for (const S of SHIPM.sails) { S.g.scale.set(1, Math.max(0.05, sS), 0.25 + 0.75 * clamp(SHIP.speed / 4)); }
