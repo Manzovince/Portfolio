@@ -313,35 +313,74 @@ const START_NAME = 'Calanquière';        // nom de l'île de départ
 const START_R0 = 330, START_R1 = 480;     // fondu entre l'île de départ et le monde généré
 
 // ── îles (une par cellule au plus, plus ses îlots satellites)
-const PROC_ISLANDS = false;   // îles générées (petites + grandes îles à biome) : désactivées pour l'instant, le large n'est qu'un océan
+//  Elles n'apparaissent qu'au-delà de PERIM (2,8 km du départ), loin de Calanquière et de l'île Émeraude.
+//  Chaque île a un biome (sol, végétation, éléments remarquables : voir 06d-iles.js) et 1 à 3 débarcadères :
+//  des secteurs du rivage en pente douce (plage, haut-fond) où l'on aborde à pied ou en bateau.
+const PROC_ISLANDS = true, PERIM = 2800;
+const ISLE_BIOS = ['maquis', 'calanque', 'granite', 'volcan', 'oiseaux', 'salins', 'liege', 'dunes'];
+const ISLE_W = {   // poids de tirage selon la taille : îlot / petite / moyenne / grande (salins retirés à la demande)
+  maquis: [2, 2, 2, 2], calanque: [2, 2, 2, 1], granite: [2, 2, 1.5, 1], volcan: [0, 0.5, 1, 1.2], oiseaux: [4, 2.5, 0.4, 0],
+  salins: [0, 0, 0, 0], liege: [0, 0.6, 1.5, 1.5], dunes: [0.5, 1.2, 1.2, 0.8] };
+const isleNoTrop = (x, z) => typeof TROP === 'undefined' || Math.hypot(x - TROP.x, z - TROP.z) > 1500;
 const CI = 520, ICELLS = new Map();
 function cellIslands(i, j) {
   const k = i * 65536 + j; let L = ICELLS.get(k); if (L) return L;
   if (!PROC_ISLANDS) { ICELLS.set(k, L = []); return L; }
   L = []; const r = mulberry32(hashI(i, j, 1));
   const cx = (i + 0.5) * CI, cz = (j + 0.5) * CI;
-  if (Math.hypot(cx, cz) > 820 && r() < 0.62) {
-    const u = r(), R = u < 0.55 ? 18 + r() * 28 : u < 0.88 ? 50 + r() * 70 : 130 + r() * 70;
-    const t = r(), type = R < 48 ? (t < 0.45 ? 'roc' : t < 0.75 ? 'sable' : 'mont') : R < 125 ? (t < 0.3 ? 'roc' : t < 0.55 ? 'sable' : t < 0.8 ? 'mont' : 'plateau') : (t < 0.45 ? 'mont' : t < 0.75 ? 'plateau' : 'roc');
+  if (Math.hypot(cx, cz) > PERIM && isleNoTrop(cx, cz) && r() < 0.11) {   // une case sur neuf environ (demande : plus rares)
+    const u = r(), sz = u < 0.12 ? 0 : u < 0.5 ? 1 : u < 0.88 ? 2 : 3;
+    const R = [10 + r() * 15, 25 + r() * 45, 75 + r() * 95, 175 + r() * 125][sz];
     const x = (i + 0.25 + r() * 0.5) * CI, z = (j + 0.25 + r() * 0.5) * CI;
-    if (biomeNear(x, z, R * 2.8 + 80)) { ICELLS.set(k, L); return L; }   // place aux grandes îles à biome
-    const isl = mkIsland(x, z, R, type, r); L.push(isl);
+    if (biomeNear(x, z, R * 2 + 80)) { ICELLS.set(k, L); return L; }   // place aux grandes îles à biome
+    const bio = pickBio(r, sz), isl = mkIsland(x, z, R, isleType(bio, R, r), r, bio, sz);
+    if (sz === 3) { const o = ['maquis', 'liege', 'calanque', 'granite', 'dunes'].filter(b => b !== bio); isl.bio2 = o[Math.floor(r() * o.length)]; }   // grande île : deux biomes qui se partagent le terrain
+    L.push(isl);
     // îlots autour des îles moyennes et grandes
-    if (R > 45) for (let n = Math.floor(r() * 4); n > 0; n--) {
-      const a = r() * TAU, d = R * (1.7 + r() * 1.1), rr = 8 + r() * Math.min(26, R * 0.25);
-      L.push(mkIsland(x + Math.cos(a) * d, z + Math.sin(a) * d, rr, r() < 0.6 ? 'roc' : 'sable', r));
+    if (R > 45) for (let n = Math.floor(r() * 1.7); n > 0; n--) {
+      const a = r() * TAU, d = R * (1.5 + r() * 0.9), rr = 8 + r() * Math.min(22, R * 0.2), b2 = r() < 0.45 ? 'oiseaux' : bio === 'volcan' ? 'volcan' : r() < 0.5 ? 'granite' : 'calanque';
+      L.push(mkIsland(x + Math.cos(a) * d, z + Math.sin(a) * d, rr, b2 === 'volcan' ? 'roc' : isleType(b2, rr, r), r, b2, 0));
     }
   }
   ICELLS.set(k, L); return L;
 }
-function mkIsland(x, z, R, type, r) {
-  const H = type === 'sable' ? 1.6 + R * 0.03 + r() * 1.5 : type === 'roc' ? 6 + R * 0.12 + r() * 6 : type === 'mont' ? 12 + R * 0.42 * (0.7 + r() * 0.5) : 10 + R * 0.16 + r() * 8;
-  const asp = 0.5 + r() * 0.5, rot = r() * Math.PI;   // allongement et orientation
-  return { x, z, R, type, H, s: r() * 100, asp, ca: Math.cos(rot), sa: Math.sin(rot), reach: R * 2.8, cliff: type === 'roc' || type === 'plateau' ? 1 : type === 'mont' ? 0.45 : 0 };
+function pickBio(r, sz) { let t = 0; for (const b of ISLE_BIOS) t += ISLE_W[b][sz]; let q = r() * t; for (const b of ISLE_BIOS) { q -= ISLE_W[b][sz]; if (q <= 0) return b; } return 'maquis'; }
+function isleType(bio, R, r) {
+  const t = r();
+  if (bio === 'granite') return 'tors';
+  if (bio === 'volcan') return R < 40 ? 'mont' : 'volcan';
+  if (bio === 'salins') return 'lagune';
+  if (bio === 'dunes') return 'dunes';
+  if (bio === 'oiseaux') return 'roc';
+  if (bio === 'calanque') return R > 75 && t < 0.5 ? 'plateau' : 'roc';
+  if (bio === 'liege') return t < 0.6 ? 'mont' : 'plateau';
+  return R < 48 ? (t < 0.45 ? 'roc' : t < 0.75 ? 'sable' : 'mont') : R < 125 ? (t < 0.3 ? 'roc' : t < 0.55 ? 'sable' : t < 0.8 ? 'mont' : 'plateau') : (t < 0.45 ? 'mont' : t < 0.75 ? 'plateau' : 'roc');
 }
+function mkIsland(x, z, R, type, r, bio = 'maquis', sz = 1) {
+  const H = type === 'sable' ? 1.6 + R * 0.03 + r() * 1.5 : type === 'roc' ? 6 + R * 0.12 + r() * 6 : type === 'mont' ? 12 + R * (bio === 'liege' ? 0.22 : 0.42) * (0.7 + r() * 0.5)
+    : type === 'tors' ? 4 + R * 0.09 + r() * 4 : type === 'volcan' ? Math.min(190, 22 + R * 0.5 * (0.8 + r() * 0.4)) : type === 'lagune' ? 1.2 + r() * 0.8
+    : type === 'dunes' ? 3 + R * 0.04 + r() * 4 : 10 + R * 0.16 + r() * 8;
+  const asp = 0.5 + r() * 0.5, rot = r() * Math.PI;   // allongement et orientation
+  const it = { x, z, R, type, bio, sz, H: sz === 0 ? H * 0.6 : H, s: r() * 100, asp, ca: Math.cos(rot), sa: Math.sin(rot), reach: Math.min(R * 2.8, R + 270),
+    cliff: type === 'roc' || type === 'plateau' ? 1 : type === 'mont' ? 0.45 : type === 'volcan' ? 0.3 : 0, land: [], needles: [], jetty: -1 };
+  // débarcadères : 1 à 3 secteurs du rivage en pente douce (angle dans le repère de l'île)
+  for (let n = R < 25 ? 1 : 1 + Math.floor(r() * (R > 120 ? 3 : 2)); n > 0; n--) it.land.push({ a: r() * TAU - Math.PI, w: 0.28 + r() * 0.22 });
+  if (R >= 55 && r() < 0.5) it.jetty = 0;   // un ponton au premier débarcadère
+  // calanques : aiguilles de calcaire au large du rivage
+  if (bio === 'calanque' && R > 25) for (let n = 1 + Math.floor(r() * 4); n > 0; n--) {
+    const a = r() * TAU; if (it.land.some(l => Math.abs(angD(a - Math.PI, l.a)) < l.w + 0.3)) continue;
+    it.needles.push({ a, t: 1.06 + r() * 0.2, r: 3 + r() * 4, h: 6 + r() * Math.min(18, R * 0.15) });
+  }
+  return it;
+}
+const angD = (a, b) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
+// biome d'une île en un point (les grandes îles mêlent deux biomes par grandes plaques)
+const bioAt = (it, x, z) => it.bio2 && pn(x * 0.004 + it.s, z * 0.004 - it.s) > 0.08 ? it.bio2 : it.bio;
 // hauteur d'une île en (x, z) ; -999 hors d'influence. Le dessous continue en pente jusqu'au fond.
+// _IW.l : poids « débarcadère » au dernier appel (supprime la falaise)
+const _IW = { l: 0 };
 function islandAt(it, x, z) {
-  const ux = x - it.x, uz = z - it.z;
+  const ux = x - it.x, uz = z - it.z; _IW.l = 0;
   if (Math.abs(ux) > it.reach || Math.abs(uz) > it.reach) return -999;
   // repère de l'île : on étire selon son grand axe (îles longues, presqu'îles)
   const dx = ux * it.ca + uz * it.sa, dz = (-ux * it.sa + uz * it.ca) / it.asp, d = Math.hypot(dx, dz);
@@ -355,12 +394,49 @@ function islandAt(it, x, z) {
     if (it.type === 'sable') h = H * (1 - t * t) * (0.8 + 0.3 * n) + 0.25 + Math.min(q * Rt * 0.08, 0.6);
     else if (it.type === 'roc') h = H * Math.pow(smooth(0, 0.22, q), 0.6) * (0.65 + 0.45 * rg) + n * 1.2;
     else if (it.type === 'mont') h = Math.min(q * Rt * 0.07, 1.2) + H * Math.pow(smooth(0.04, 1, q), 1.35) * (0.7 + 0.45 * rg) + n * 1.5;
+    else if (it.type === 'tors') {   // granite : dômes arrondis et chaos de boules
+      const dome = H * Math.pow(Math.max(0, 1 - Math.pow(t, 1.6)), 0.8) * (0.75 + 0.3 * n);
+      const bl = smooth(0.15, 0.55, pn(x * 0.05 + s, z * 0.05 - s) + 0.35 * pn(x * 0.13, z * 0.13 + s));
+      h = Math.min(q * Rt * 0.1, 0.9) + dome + bl * (2.5 + H * 0.45) * smooth(0, 0.25, q);
+    } else if (it.type === 'volcan') {   // cône, cratère au sommet, coulées figées en rayons
+      const rim = H * Math.pow(0.8, 1.25), cone = H * Math.pow(q, 1.25) * (0.93 + 0.08 * n);
+      h = t < 0.2 ? lerp(H * 0.5 + n * 2, rim, Math.pow(smooth(0.04, 0.2, t), 2)) : cone;
+      h += Math.max(0, pn(a * 4.5 + s, t * 2.5) - 0.12) * 5 * smooth(0, 0.3, q) * smooth(0.15, 0.35, t) + Math.min(q * Rt * 0.06, 1);
+    } else if (it.type === 'lagune') {   // anneau bas autour d'une lagune et de marais salants
+      const ring = 0.35 + H * Math.sin(Math.PI * clamp((t - 0.6) / 0.4)) * (0.8 + 0.4 * n);
+      const k = pfbm(x * 0.006 + s, z * 0.006, 2) + 0.15, u = Math.cos(it.s) * x + Math.sin(it.s) * z, v = -Math.sin(it.s) * x + Math.cos(it.s) * z;
+      const dy = Math.min(Math.abs(u / 18 - Math.round(u / 18)), Math.abs(v / 14 - Math.round(v / 14))) * 16;   // digues des salins
+      const pans = 0.13 + 0.38 * smooth(0.9, 0.3, dy), lag = -0.6 - 1.2 * smooth(0.55, 0.1, t) + n * 0.3;
+      const inner = lerp(lag, pans, smooth(-0.05, 0.08, k));
+      h = t > 0.6 ? Math.max(ring, inner) : inner;
+      h = lerp(h, ring, smooth(0.62, 0.72, t));
+    } else if (it.type === 'dunes') {   // dunes claires : rides de vent sur un dôme de sable
+      const ang = it.s, w = (x * Math.cos(ang) + z * Math.sin(ang)) / 26 + pn(x * 0.01, z * 0.01) * 1.6, fr = w - Math.floor(w);
+      h = 0.3 + H * (1 - t * t) * (0.7 + 0.3 * n) + (Math.pow(fr, 2.2) - 0.35) * 3.2 * smooth(0, 0.3, q) + Math.min(q * Rt * 0.05, 0.5);
+    }
     else h = H * smooth(0, 0.14, q) * (0.92 + 0.08 * n) + Math.max(0, rg - 0.7) * 6;
   } else {
     const e = t - 1;
-    h = it.cliff > 0.5 ? -(3 + e * Rt * 0.9) : it.type === 'mont' ? -(1 + e * Rt * 0.45) : -(e * Rt * 0.12 + e * e * Rt * 0.35);
+    h = it.cliff > 0.5 ? -(3 + e * Rt * 0.9) : it.type === 'mont' || it.type === 'volcan' ? -(1 + e * Rt * 0.45) : -(e * Rt * 0.12 + e * e * Rt * 0.35);
+  }
+  // bords en pente douce tout autour (demande) : plage (≈ 7°) puis le relief monte peu à peu ; devant, un haut-fond
+  //  en pente douce : on aborde partout à pied ou en bateau. Les falaises disparaissent du rivage.
+  if (t < 1) { const dIn = (1 - t) * Rt, lim = 0.25 + Math.min(dIn, 14) * 0.12 + Math.max(0, dIn - 14) * 0.3; if (h > lim) h = lerp(h, lim, smooth(0.05, 0.3, t)); }
+  else { const e = (t - 1) * Rt, shelf = -(0.2 + e * 0.09 + Math.max(0, e - 25) * 0.25); h = lerp(h, Math.max(h, shelf), smooth(Rt * 0.9 + 40, Rt * 0.9, e + Rt * 0.9)); }
+  _IW.l = 1;
+  // aiguilles (calanques)
+  for (const N of it.needles) {
+    const nx = Math.cos(N.a) * N.t * it.R, nz = Math.sin(N.a) * N.t * it.R, e = Math.hypot(dx - nx, dz - nz) / N.r;
+    if (e < 1.6) h = Math.max(h, N.h * Math.pow(smooth(1.5, 0, e), 0.55) - 3 + pn(x * 0.4, z * 0.4) * 0.8);
   }
   return lerp(h, -200, smooth(it.reach * 0.75, it.reach, d));
+}
+// le débarcadère n° k d'une île : point de rivage (h ≈ 0.3) et direction vers le large
+function isleLanding(it, k = 0) {
+  const L = it.land[k]; if (!L) return null;
+  const lx = Math.cos(L.a), lz = Math.sin(L.a) * it.asp, wx = lx * it.ca - lz * it.sa, wz = lx * it.sa + lz * it.ca, n = Math.hypot(wx, wz), ox = wx / n, oz = wz / n;
+  for (let d = it.R * 1.8; d > 0; d -= 1) { const x = it.x + ox * d, z = it.z + oz * d; if (islandAt(it, x, z) > 0.35) return { x: x + ox, z: z + oz, ox, oz }; }   // du large vers la terre
+  return null;
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -376,7 +452,7 @@ function biomeCell(i, j) {
   if (!PROC_ISLANDS) { BCELLS.set(k, null); return null; }
   let it = null; const r = mulberry32(hashI(i, j, 9));
   const x = (i + 0.3 + r() * 0.4) * CB, z = (j + 0.3 + r() * 0.4) * CB;
-  if (Math.hypot(x, z) > 1500 && r() < 0.42) {
+  if (Math.hypot(x, z) > PERIM && isleNoTrop(x, z) && r() < 0.42) {
     const type = BIOMES[Math.floor(r() * 3)], R = 230 + r() * 120, asp = 0.7 + r() * 0.3, rot = r() * Math.PI;
     it = { x, z, R, type, bi: BIOMES.indexOf(type), s: r() * 100, asp, ca: Math.cos(rot), sa: Math.sin(rot), reach: R * 1.7, lakes: [],
       H: type === 'montagne' ? 150 + r() * 60 : type === 'tropicale' ? 40 + r() * 30 : 30 + r() * 20 };
@@ -510,7 +586,7 @@ function pinnacleAt(x, z) {
   return [best, rock];
 }
 // échantillon complet : hauteur + masques (roche, posidonie, falaise)
-const PS = { h: 0, rock: 0, posi: 0, cliff: 0, bt: 0, bm: 0, bj: 0, lake: 0 };
+const PS = { h: 0, rock: 0, posi: 0, cliff: 0, bt: 0, bm: 0, bj: 0, lake: 0, isl: null, ib: null, c0: 0, c1: 0, c2: 0, c3: 0 };
 function procSample(x, z, out = PS) {
   // fond du large : profondeur de base qui ondule très lentement
   const wx = x + pfbm(x * 0.0012 + 3, z * 0.0012, 2) * 260, wz = z + pfbm(x * 0.0012 - 4, z * 0.0012 + 9, 2) * 260;
@@ -539,15 +615,24 @@ function procSample(x, z, out = PS) {
   const [ph, pr] = pinnacleAt(x, z); if (ph > h) { h = ph; rock = Math.max(rock, pr); }
   if (h > -7) h = -7 + 5.6 * (1 - Math.exp(-(h + 7) / 5.6));   // hauts-fonds : le fond s'approche de −1,4 m sans jamais percer ni s'aplatir
   // îles
-  let cliff = 0;
+  let cliff = 0, isl = null;
   const ci = Math.floor(x / CI), cj = Math.floor(z / CI);
   for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) for (const it of cellIslands(a, b)) {
     if (Math.abs(x - it.x) > it.reach || Math.abs(z - it.z) > it.reach) continue;
     const ih = islandAt(it, x, z);
-    if (ih > h) { h = ih; cliff = it.cliff; if (ih < 0) rock = Math.max(rock, it.cliff * smooth(-25, -3, ih)); }
+    if (ih > h) { const c0 = it.cliff * (1 - _IW.l); h = ih; cliff = c0; isl = it; if (ih < 0) rock = Math.max(rock, c0 * smooth(-25, -3, ih)); }
+    else if (!isl && ih > -60) isl = it;
+  }
+  // biome de l'île la plus proche : teintes du sol (canal vC du shader) et décor
+  out.isl = isl; out.ib = null; out.c0 = out.c1 = out.c2 = out.c3 = 0;
+  if (isl) {
+    const ux = x - isl.x, uz = z - isl.z, dd = Math.hypot(ux * isl.ca + uz * isl.sa, (-ux * isl.sa + uz * isl.ca) / isl.asp), w = smooth(isl.R * 1.9, isl.R * 1.3, dd), b = bioAt(isl, x, z);
+    out.ib = w > 0.5 ? b : null;
+    if (b === 'volcan') out.c0 = w; else if (b === 'granite') out.c1 = w; else if (b === 'calanque') out.c2 = w; else if (b === 'oiseaux') out.c2 = w * 0.55; else if (b === 'dunes' || b === 'salins') out.c3 = w;
   }
   // grande île à biome
   out.bt = out.bm = out.bj = out.lake = 0;
+  if (isl && out.ib === 'liege') out.bj = 0.35 * smooth(isl.R * 1.9, isl.R * 1.3, Math.hypot(x - isl.x, z - isl.z));   // chênes-lièges : verts sombres, sous-bois
   const bi = biomeNear(x, z, 0);
   if (bi && bi.fixed) {   // l'île tropicale remplace le fond généré (son tombant doit rester profond)
     const bh = tropShape(x, z, _bo), k = _bo.rep;

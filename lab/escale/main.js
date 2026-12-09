@@ -724,35 +724,74 @@ const START_NAME = 'Calanquière';        // nom de l'île de départ
 const START_R0 = 330, START_R1 = 480;     // fondu entre l'île de départ et le monde généré
 
 // ── îles (une par cellule au plus, plus ses îlots satellites)
-const PROC_ISLANDS = false;   // îles générées (petites + grandes îles à biome) : désactivées pour l'instant, le large n'est qu'un océan
+//  Elles n'apparaissent qu'au-delà de PERIM (2,8 km du départ), loin de Calanquière et de l'île Émeraude.
+//  Chaque île a un biome (sol, végétation, éléments remarquables : voir 06d-iles.js) et 1 à 3 débarcadères :
+//  des secteurs du rivage en pente douce (plage, haut-fond) où l'on aborde à pied ou en bateau.
+const PROC_ISLANDS = true, PERIM = 2800;
+const ISLE_BIOS = ['maquis', 'calanque', 'granite', 'volcan', 'oiseaux', 'salins', 'liege', 'dunes'];
+const ISLE_W = {   // poids de tirage selon la taille : îlot / petite / moyenne / grande (salins retirés à la demande)
+  maquis: [2, 2, 2, 2], calanque: [2, 2, 2, 1], granite: [2, 2, 1.5, 1], volcan: [0, 0.5, 1, 1.2], oiseaux: [4, 2.5, 0.4, 0],
+  salins: [0, 0, 0, 0], liege: [0, 0.6, 1.5, 1.5], dunes: [0.5, 1.2, 1.2, 0.8] };
+const isleNoTrop = (x, z) => typeof TROP === 'undefined' || Math.hypot(x - TROP.x, z - TROP.z) > 1500;
 const CI = 520, ICELLS = new Map();
 function cellIslands(i, j) {
   const k = i * 65536 + j; let L = ICELLS.get(k); if (L) return L;
   if (!PROC_ISLANDS) { ICELLS.set(k, L = []); return L; }
   L = []; const r = mulberry32(hashI(i, j, 1));
   const cx = (i + 0.5) * CI, cz = (j + 0.5) * CI;
-  if (Math.hypot(cx, cz) > 820 && r() < 0.62) {
-    const u = r(), R = u < 0.55 ? 18 + r() * 28 : u < 0.88 ? 50 + r() * 70 : 130 + r() * 70;
-    const t = r(), type = R < 48 ? (t < 0.45 ? 'roc' : t < 0.75 ? 'sable' : 'mont') : R < 125 ? (t < 0.3 ? 'roc' : t < 0.55 ? 'sable' : t < 0.8 ? 'mont' : 'plateau') : (t < 0.45 ? 'mont' : t < 0.75 ? 'plateau' : 'roc');
+  if (Math.hypot(cx, cz) > PERIM && isleNoTrop(cx, cz) && r() < 0.11) {   // une case sur neuf environ (demande : plus rares)
+    const u = r(), sz = u < 0.12 ? 0 : u < 0.5 ? 1 : u < 0.88 ? 2 : 3;
+    const R = [10 + r() * 15, 25 + r() * 45, 75 + r() * 95, 175 + r() * 125][sz];
     const x = (i + 0.25 + r() * 0.5) * CI, z = (j + 0.25 + r() * 0.5) * CI;
-    if (biomeNear(x, z, R * 2.8 + 80)) { ICELLS.set(k, L); return L; }   // place aux grandes îles à biome
-    const isl = mkIsland(x, z, R, type, r); L.push(isl);
+    if (biomeNear(x, z, R * 2 + 80)) { ICELLS.set(k, L); return L; }   // place aux grandes îles à biome
+    const bio = pickBio(r, sz), isl = mkIsland(x, z, R, isleType(bio, R, r), r, bio, sz);
+    if (sz === 3) { const o = ['maquis', 'liege', 'calanque', 'granite', 'dunes'].filter(b => b !== bio); isl.bio2 = o[Math.floor(r() * o.length)]; }   // grande île : deux biomes qui se partagent le terrain
+    L.push(isl);
     // îlots autour des îles moyennes et grandes
-    if (R > 45) for (let n = Math.floor(r() * 4); n > 0; n--) {
-      const a = r() * TAU, d = R * (1.7 + r() * 1.1), rr = 8 + r() * Math.min(26, R * 0.25);
-      L.push(mkIsland(x + Math.cos(a) * d, z + Math.sin(a) * d, rr, r() < 0.6 ? 'roc' : 'sable', r));
+    if (R > 45) for (let n = Math.floor(r() * 1.7); n > 0; n--) {
+      const a = r() * TAU, d = R * (1.5 + r() * 0.9), rr = 8 + r() * Math.min(22, R * 0.2), b2 = r() < 0.45 ? 'oiseaux' : bio === 'volcan' ? 'volcan' : r() < 0.5 ? 'granite' : 'calanque';
+      L.push(mkIsland(x + Math.cos(a) * d, z + Math.sin(a) * d, rr, b2 === 'volcan' ? 'roc' : isleType(b2, rr, r), r, b2, 0));
     }
   }
   ICELLS.set(k, L); return L;
 }
-function mkIsland(x, z, R, type, r) {
-  const H = type === 'sable' ? 1.6 + R * 0.03 + r() * 1.5 : type === 'roc' ? 6 + R * 0.12 + r() * 6 : type === 'mont' ? 12 + R * 0.42 * (0.7 + r() * 0.5) : 10 + R * 0.16 + r() * 8;
-  const asp = 0.5 + r() * 0.5, rot = r() * Math.PI;   // allongement et orientation
-  return { x, z, R, type, H, s: r() * 100, asp, ca: Math.cos(rot), sa: Math.sin(rot), reach: R * 2.8, cliff: type === 'roc' || type === 'plateau' ? 1 : type === 'mont' ? 0.45 : 0 };
+function pickBio(r, sz) { let t = 0; for (const b of ISLE_BIOS) t += ISLE_W[b][sz]; let q = r() * t; for (const b of ISLE_BIOS) { q -= ISLE_W[b][sz]; if (q <= 0) return b; } return 'maquis'; }
+function isleType(bio, R, r) {
+  const t = r();
+  if (bio === 'granite') return 'tors';
+  if (bio === 'volcan') return R < 40 ? 'mont' : 'volcan';
+  if (bio === 'salins') return 'lagune';
+  if (bio === 'dunes') return 'dunes';
+  if (bio === 'oiseaux') return 'roc';
+  if (bio === 'calanque') return R > 75 && t < 0.5 ? 'plateau' : 'roc';
+  if (bio === 'liege') return t < 0.6 ? 'mont' : 'plateau';
+  return R < 48 ? (t < 0.45 ? 'roc' : t < 0.75 ? 'sable' : 'mont') : R < 125 ? (t < 0.3 ? 'roc' : t < 0.55 ? 'sable' : t < 0.8 ? 'mont' : 'plateau') : (t < 0.45 ? 'mont' : t < 0.75 ? 'plateau' : 'roc');
 }
+function mkIsland(x, z, R, type, r, bio = 'maquis', sz = 1) {
+  const H = type === 'sable' ? 1.6 + R * 0.03 + r() * 1.5 : type === 'roc' ? 6 + R * 0.12 + r() * 6 : type === 'mont' ? 12 + R * (bio === 'liege' ? 0.22 : 0.42) * (0.7 + r() * 0.5)
+    : type === 'tors' ? 4 + R * 0.09 + r() * 4 : type === 'volcan' ? Math.min(190, 22 + R * 0.5 * (0.8 + r() * 0.4)) : type === 'lagune' ? 1.2 + r() * 0.8
+    : type === 'dunes' ? 3 + R * 0.04 + r() * 4 : 10 + R * 0.16 + r() * 8;
+  const asp = 0.5 + r() * 0.5, rot = r() * Math.PI;   // allongement et orientation
+  const it = { x, z, R, type, bio, sz, H: sz === 0 ? H * 0.6 : H, s: r() * 100, asp, ca: Math.cos(rot), sa: Math.sin(rot), reach: Math.min(R * 2.8, R + 270),
+    cliff: type === 'roc' || type === 'plateau' ? 1 : type === 'mont' ? 0.45 : type === 'volcan' ? 0.3 : 0, land: [], needles: [], jetty: -1 };
+  // débarcadères : 1 à 3 secteurs du rivage en pente douce (angle dans le repère de l'île)
+  for (let n = R < 25 ? 1 : 1 + Math.floor(r() * (R > 120 ? 3 : 2)); n > 0; n--) it.land.push({ a: r() * TAU - Math.PI, w: 0.28 + r() * 0.22 });
+  if (R >= 55 && r() < 0.5) it.jetty = 0;   // un ponton au premier débarcadère
+  // calanques : aiguilles de calcaire au large du rivage
+  if (bio === 'calanque' && R > 25) for (let n = 1 + Math.floor(r() * 4); n > 0; n--) {
+    const a = r() * TAU; if (it.land.some(l => Math.abs(angD(a - Math.PI, l.a)) < l.w + 0.3)) continue;
+    it.needles.push({ a, t: 1.06 + r() * 0.2, r: 3 + r() * 4, h: 6 + r() * Math.min(18, R * 0.15) });
+  }
+  return it;
+}
+const angD = (a, b) => { let d = a - b; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; };
+// biome d'une île en un point (les grandes îles mêlent deux biomes par grandes plaques)
+const bioAt = (it, x, z) => it.bio2 && pn(x * 0.004 + it.s, z * 0.004 - it.s) > 0.08 ? it.bio2 : it.bio;
 // hauteur d'une île en (x, z) ; -999 hors d'influence. Le dessous continue en pente jusqu'au fond.
+// _IW.l : poids « débarcadère » au dernier appel (supprime la falaise)
+const _IW = { l: 0 };
 function islandAt(it, x, z) {
-  const ux = x - it.x, uz = z - it.z;
+  const ux = x - it.x, uz = z - it.z; _IW.l = 0;
   if (Math.abs(ux) > it.reach || Math.abs(uz) > it.reach) return -999;
   // repère de l'île : on étire selon son grand axe (îles longues, presqu'îles)
   const dx = ux * it.ca + uz * it.sa, dz = (-ux * it.sa + uz * it.ca) / it.asp, d = Math.hypot(dx, dz);
@@ -766,12 +805,49 @@ function islandAt(it, x, z) {
     if (it.type === 'sable') h = H * (1 - t * t) * (0.8 + 0.3 * n) + 0.25 + Math.min(q * Rt * 0.08, 0.6);
     else if (it.type === 'roc') h = H * Math.pow(smooth(0, 0.22, q), 0.6) * (0.65 + 0.45 * rg) + n * 1.2;
     else if (it.type === 'mont') h = Math.min(q * Rt * 0.07, 1.2) + H * Math.pow(smooth(0.04, 1, q), 1.35) * (0.7 + 0.45 * rg) + n * 1.5;
+    else if (it.type === 'tors') {   // granite : dômes arrondis et chaos de boules
+      const dome = H * Math.pow(Math.max(0, 1 - Math.pow(t, 1.6)), 0.8) * (0.75 + 0.3 * n);
+      const bl = smooth(0.15, 0.55, pn(x * 0.05 + s, z * 0.05 - s) + 0.35 * pn(x * 0.13, z * 0.13 + s));
+      h = Math.min(q * Rt * 0.1, 0.9) + dome + bl * (2.5 + H * 0.45) * smooth(0, 0.25, q);
+    } else if (it.type === 'volcan') {   // cône, cratère au sommet, coulées figées en rayons
+      const rim = H * Math.pow(0.8, 1.25), cone = H * Math.pow(q, 1.25) * (0.93 + 0.08 * n);
+      h = t < 0.2 ? lerp(H * 0.5 + n * 2, rim, Math.pow(smooth(0.04, 0.2, t), 2)) : cone;
+      h += Math.max(0, pn(a * 4.5 + s, t * 2.5) - 0.12) * 5 * smooth(0, 0.3, q) * smooth(0.15, 0.35, t) + Math.min(q * Rt * 0.06, 1);
+    } else if (it.type === 'lagune') {   // anneau bas autour d'une lagune et de marais salants
+      const ring = 0.35 + H * Math.sin(Math.PI * clamp((t - 0.6) / 0.4)) * (0.8 + 0.4 * n);
+      const k = pfbm(x * 0.006 + s, z * 0.006, 2) + 0.15, u = Math.cos(it.s) * x + Math.sin(it.s) * z, v = -Math.sin(it.s) * x + Math.cos(it.s) * z;
+      const dy = Math.min(Math.abs(u / 18 - Math.round(u / 18)), Math.abs(v / 14 - Math.round(v / 14))) * 16;   // digues des salins
+      const pans = 0.13 + 0.38 * smooth(0.9, 0.3, dy), lag = -0.6 - 1.2 * smooth(0.55, 0.1, t) + n * 0.3;
+      const inner = lerp(lag, pans, smooth(-0.05, 0.08, k));
+      h = t > 0.6 ? Math.max(ring, inner) : inner;
+      h = lerp(h, ring, smooth(0.62, 0.72, t));
+    } else if (it.type === 'dunes') {   // dunes claires : rides de vent sur un dôme de sable
+      const ang = it.s, w = (x * Math.cos(ang) + z * Math.sin(ang)) / 26 + pn(x * 0.01, z * 0.01) * 1.6, fr = w - Math.floor(w);
+      h = 0.3 + H * (1 - t * t) * (0.7 + 0.3 * n) + (Math.pow(fr, 2.2) - 0.35) * 3.2 * smooth(0, 0.3, q) + Math.min(q * Rt * 0.05, 0.5);
+    }
     else h = H * smooth(0, 0.14, q) * (0.92 + 0.08 * n) + Math.max(0, rg - 0.7) * 6;
   } else {
     const e = t - 1;
-    h = it.cliff > 0.5 ? -(3 + e * Rt * 0.9) : it.type === 'mont' ? -(1 + e * Rt * 0.45) : -(e * Rt * 0.12 + e * e * Rt * 0.35);
+    h = it.cliff > 0.5 ? -(3 + e * Rt * 0.9) : it.type === 'mont' || it.type === 'volcan' ? -(1 + e * Rt * 0.45) : -(e * Rt * 0.12 + e * e * Rt * 0.35);
+  }
+  // bords en pente douce tout autour (demande) : plage (≈ 7°) puis le relief monte peu à peu ; devant, un haut-fond
+  //  en pente douce : on aborde partout à pied ou en bateau. Les falaises disparaissent du rivage.
+  if (t < 1) { const dIn = (1 - t) * Rt, lim = 0.25 + Math.min(dIn, 14) * 0.12 + Math.max(0, dIn - 14) * 0.3; if (h > lim) h = lerp(h, lim, smooth(0.05, 0.3, t)); }
+  else { const e = (t - 1) * Rt, shelf = -(0.2 + e * 0.09 + Math.max(0, e - 25) * 0.25); h = lerp(h, Math.max(h, shelf), smooth(Rt * 0.9 + 40, Rt * 0.9, e + Rt * 0.9)); }
+  _IW.l = 1;
+  // aiguilles (calanques)
+  for (const N of it.needles) {
+    const nx = Math.cos(N.a) * N.t * it.R, nz = Math.sin(N.a) * N.t * it.R, e = Math.hypot(dx - nx, dz - nz) / N.r;
+    if (e < 1.6) h = Math.max(h, N.h * Math.pow(smooth(1.5, 0, e), 0.55) - 3 + pn(x * 0.4, z * 0.4) * 0.8);
   }
   return lerp(h, -200, smooth(it.reach * 0.75, it.reach, d));
+}
+// le débarcadère n° k d'une île : point de rivage (h ≈ 0.3) et direction vers le large
+function isleLanding(it, k = 0) {
+  const L = it.land[k]; if (!L) return null;
+  const lx = Math.cos(L.a), lz = Math.sin(L.a) * it.asp, wx = lx * it.ca - lz * it.sa, wz = lx * it.sa + lz * it.ca, n = Math.hypot(wx, wz), ox = wx / n, oz = wz / n;
+  for (let d = it.R * 1.8; d > 0; d -= 1) { const x = it.x + ox * d, z = it.z + oz * d; if (islandAt(it, x, z) > 0.35) return { x: x + ox, z: z + oz, ox, oz }; }   // du large vers la terre
+  return null;
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -787,7 +863,7 @@ function biomeCell(i, j) {
   if (!PROC_ISLANDS) { BCELLS.set(k, null); return null; }
   let it = null; const r = mulberry32(hashI(i, j, 9));
   const x = (i + 0.3 + r() * 0.4) * CB, z = (j + 0.3 + r() * 0.4) * CB;
-  if (Math.hypot(x, z) > 1500 && r() < 0.42) {
+  if (Math.hypot(x, z) > PERIM && isleNoTrop(x, z) && r() < 0.42) {
     const type = BIOMES[Math.floor(r() * 3)], R = 230 + r() * 120, asp = 0.7 + r() * 0.3, rot = r() * Math.PI;
     it = { x, z, R, type, bi: BIOMES.indexOf(type), s: r() * 100, asp, ca: Math.cos(rot), sa: Math.sin(rot), reach: R * 1.7, lakes: [],
       H: type === 'montagne' ? 150 + r() * 60 : type === 'tropicale' ? 40 + r() * 30 : 30 + r() * 20 };
@@ -921,7 +997,7 @@ function pinnacleAt(x, z) {
   return [best, rock];
 }
 // échantillon complet : hauteur + masques (roche, posidonie, falaise)
-const PS = { h: 0, rock: 0, posi: 0, cliff: 0, bt: 0, bm: 0, bj: 0, lake: 0 };
+const PS = { h: 0, rock: 0, posi: 0, cliff: 0, bt: 0, bm: 0, bj: 0, lake: 0, isl: null, ib: null, c0: 0, c1: 0, c2: 0, c3: 0 };
 function procSample(x, z, out = PS) {
   // fond du large : profondeur de base qui ondule très lentement
   const wx = x + pfbm(x * 0.0012 + 3, z * 0.0012, 2) * 260, wz = z + pfbm(x * 0.0012 - 4, z * 0.0012 + 9, 2) * 260;
@@ -950,15 +1026,24 @@ function procSample(x, z, out = PS) {
   const [ph, pr] = pinnacleAt(x, z); if (ph > h) { h = ph; rock = Math.max(rock, pr); }
   if (h > -7) h = -7 + 5.6 * (1 - Math.exp(-(h + 7) / 5.6));   // hauts-fonds : le fond s'approche de −1,4 m sans jamais percer ni s'aplatir
   // îles
-  let cliff = 0;
+  let cliff = 0, isl = null;
   const ci = Math.floor(x / CI), cj = Math.floor(z / CI);
   for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) for (const it of cellIslands(a, b)) {
     if (Math.abs(x - it.x) > it.reach || Math.abs(z - it.z) > it.reach) continue;
     const ih = islandAt(it, x, z);
-    if (ih > h) { h = ih; cliff = it.cliff; if (ih < 0) rock = Math.max(rock, it.cliff * smooth(-25, -3, ih)); }
+    if (ih > h) { const c0 = it.cliff * (1 - _IW.l); h = ih; cliff = c0; isl = it; if (ih < 0) rock = Math.max(rock, c0 * smooth(-25, -3, ih)); }
+    else if (!isl && ih > -60) isl = it;
+  }
+  // biome de l'île la plus proche : teintes du sol (canal vC du shader) et décor
+  out.isl = isl; out.ib = null; out.c0 = out.c1 = out.c2 = out.c3 = 0;
+  if (isl) {
+    const ux = x - isl.x, uz = z - isl.z, dd = Math.hypot(ux * isl.ca + uz * isl.sa, (-ux * isl.sa + uz * isl.ca) / isl.asp), w = smooth(isl.R * 1.9, isl.R * 1.3, dd), b = bioAt(isl, x, z);
+    out.ib = w > 0.5 ? b : null;
+    if (b === 'volcan') out.c0 = w; else if (b === 'granite') out.c1 = w; else if (b === 'calanque') out.c2 = w; else if (b === 'oiseaux') out.c2 = w * 0.55; else if (b === 'dunes' || b === 'salins') out.c3 = w;
   }
   // grande île à biome
   out.bt = out.bm = out.bj = out.lake = 0;
+  if (isl && out.ib === 'liege') out.bj = 0.35 * smooth(isl.R * 1.9, isl.R * 1.3, Math.hypot(x - isl.x, z - isl.z));   // chênes-lièges : verts sombres, sous-bois
   const bi = biomeNear(x, z, 0);
   if (bi && bi.fixed) {   // l'île tropicale remplace le fond généré (son tombant doit rester profond)
     const bh = tropShape(x, z, _bo), k = _bo.rep;
@@ -2742,8 +2827,8 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
   const prev = groundMat.onBeforeCompile;
   groundMat.onBeforeCompile = (sh) => {
     prev(sh); Object.assign(sh.uniforms, groundU);
-    sh.vertexShader = 'varying vec3 vWN; attribute vec4 aMask, aBio; varying vec4 vM, vB;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vWN = objectNormal; vM = aMask; vB = aBio;');
-    sh.fragmentShader = `varying vec3 vWN; varying vec4 vM, vB; uniform sampler2D tVeg, tDetail; uniform vec3 uMap; uniform float uBump;
+    sh.vertexShader = 'varying vec3 vWN; attribute vec4 aMask, aBio, aBio2; varying vec4 vM, vB, vC;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vWN = objectNormal; vM = aMask; vB = aBio; vC = aBio2;');
+    sh.fragmentShader = `varying vec3 vWN; varying vec4 vM, vB, vC; uniform sampler2D tVeg, tDetail; uniform vec3 uMap; uniform float uBump;
       uniform vec3 cSand, cSoil, cNeedle, cGar, cGarD, cDry, cLime, cLimeD, cPath, cSeaSand, cSeaRock, cAlgR, cAlgG, cMatte;
       ${NOISE_GLSL}
       vec4 gM; float gLand;
@@ -2775,15 +2860,26 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
           veg = mix(veg, can, vB.x * smoothstep(3., 8., h) * smoothstep(0.75, 0.55, slope)); }
         veg = mix(veg, mix(vec3(0.46, 0.56, 0.28), vec3(0.32, 0.42, 0.2), smoothstep(0.35, 0.75, n1 * 0.6 + n2 * 0.4)), vB.y);
         veg = mix(veg, mix(vec3(0.2, 0.34, 0.13), vec3(0.13, 0.25, 0.1), smoothstep(0.3, 0.7, n1)), vB.z);
-        vec3 L = mix(cSoil, veg, smoothstep(0.16, 0.42, n1 * 0.45 + n2 * 0.55 + 0.05));
+        // îles lointaines (vC) : volcan (x), granite rose (y), calcaire blanc (z), sable sec et salins (w)
+        veg = mix(veg, mix(vec3(0.4, 0.39, 0.27), vec3(0.27, 0.27, 0.2), n2), vC.x * 0.85);
+        veg = mix(veg, mix(veg, vec3(0.66, 0.62, 0.44), 0.35), vC.z);
+        veg = mix(veg, cDry * (0.98 + 0.08 * n3), vC.w * 0.75);
+        vec3 soil = mix(cSoil, mix(vec3(0.21, 0.19, 0.18), vec3(0.34, 0.22, 0.17), smoothstep(0.5, 0.8, n2)) * (0.85 + 0.3 * n3), vC.x);
+        soil = mix(soil, vec3(0.8, 0.66, 0.55) * (0.9 + 0.15 * n3), vC.y * 0.8);
+        soil = mix(soil, vec3(0.86, 0.82, 0.72) * (0.9 + 0.12 * n3), vC.z * 0.7);
+        vec3 L = mix(soil, veg, smoothstep(0.16, 0.42, n1 * 0.45 + n2 * 0.55 + 0.05) * (1. - vC.x * 0.45));
         // sous les arbres : litière d'aiguilles, plus sombre
         float lit = clamp(VG.r * 1.6, 0., 1.);
         L = mix(L, cNeedle * (0.9 + 0.2 * n3), lit * 0.75);
         L = mix(L, cPath * (0.92 + 0.12 * n4), M.b);
-        float beach = smoothstep(2.0 - vB.x * 0.35, 0.9 - vB.x * 0.2, h + (n2 - 0.5) * 1.2) * (1. - M.a * 0.85) * (1. - vB.w);
+        float beach = smoothstep(2.0 - vB.x * 0.35 + vC.w * 9., 0.9 - vB.x * 0.2 + vC.w * 6., h + (n2 - 0.5) * 1.2) * (1. - M.a * 0.85) * (1. - vB.w);
         vec3 sandC = mix(cSand, vec3(0.96, 0.92, 0.82), vB.x);
         sandC = mix(sandC, vec3(0.36, 0.3, 0.22), vB.z);   // vase de mangrove
         sandC = mix(sandC, vec3(0.62, 0.6, 0.56), vB.y);   // galets
+        sandC = mix(sandC, vec3(0.17, 0.16, 0.16) * (0.85 + 0.3 * n4), vC.x);   // sable noir volcanique
+        sandC = mix(sandC, vec3(0.95, 0.85, 0.79), vC.y);                     // sable rosé (granite)
+        sandC = mix(sandC, vec3(0.98, 0.96, 0.91), vC.z);                     // sable blanc (calcaire)
+        sandC = mix(sandC, vec3(0.95, 0.89, 0.74), vC.w);                     // dunes claires
         L = mix(L, sandC * (0.94 + 0.1 * n3), beach);
         float strata = vn(vec2(wp.x * 0.25 + wp.z * 0.25, h * 2.6)) * 0.7 + vn(vec2(wp.x * 0.9 - wp.z * 0.7, h * 7.)) * 0.3;
         vec3 lime = mix(cLime, cLimeD, smoothstep(0.45, 0.85, strata) * 0.75);
@@ -2799,12 +2895,17 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
         lime = mix(lime, mix(vec3(0.3, 0.28, 0.27) * (0.85 + 0.3 * n3), vec3(0.2, 0.3, 0.14), smoothstep(0.55, 0.85, n2 * 0.6 + n4 * 0.4) * 0.55), vB.x);   // basalte, mousses et fougères accrochées
         lime = mix(lime, mix(vec3(0.6, 0.59, 0.57), vec3(0.4, 0.4, 0.4), smoothstep(0.4, 0.8, strata)), vB.y);   // granite
         lime = mix(lime, mix(vec3(0.33, 0.36, 0.27), vec3(0.24, 0.3, 0.18), n3), vB.z);   // roche moussue
+        lime = mix(lime, mix(vec3(0.21, 0.19, 0.19), vec3(0.38, 0.22, 0.17), smoothstep(0.55, 0.85, strata)) * (0.85 + 0.3 * n3), vC.x);   // basalte, scories rouges
+        lime = mix(lime, mix(vec3(0.82, 0.66, 0.6), vec3(0.62, 0.5, 0.48), smoothstep(0.45, 0.85, strata)) * (0.9 + 0.18 * step(0.82, n4)), vC.y);   // granite rose moucheté
+        lime = mix(lime, vec3(0.95, 0.93, 0.88) * (0.9 + 0.1 * n3), vC.z * 0.85);   // calcaire blanc, fientes
         float rk = smoothstep(0.3 + vB.x * 0.3, 0.52 + vB.x * 0.3, slope + (n2 - 0.5) * 0.2 + M.a * 0.08) * (1. - M.b * 0.9);   // le sentier reste en terre battue ; sous les tropiques la forêt s'accroche aux pentes raides
         L = mix(L, lime, rk);
         // neige au-dessus de ~115 m (moins sur les parois raides) ; fond des lacs vaseux
         float snow = vB.y * smoothstep(108., 126., h + (n1 - 0.5) * 14.) * (1. - smoothstep(0.55, 0.85, slope) * 0.7);
         L = mix(L, vec3(0.93, 0.95, 0.97) * (0.94 + 0.06 * n3), snow);
         L = mix(L, vec3(0.3, 0.32, 0.26) * (0.9 + 0.2 * n2), smoothstep(0.6, 1., vB.w));
+        // salins : croûte de sel blanche et bassins rosés sur les replats juste au-dessus de l'eau
+        L = mix(L, mix(vec3(0.97, 0.96, 0.94), vec3(0.92, 0.74, 0.76), smoothstep(0.45, 0.7, n2)), vC.w * smoothstep(0.34, 0.2, h) * smoothstep(0.04, 0.1, h) * smoothstep(0.06, 0.01, slope));
         // masque du détail : gravier (sentier, sable, calcaire), litière (sous les arbres)
         gM = vec4(clamp(max(max(M.b, beach * 0.55), rk * 0.6), 0., 1.), lit, 0., 0.);
         gLand = smoothstep(-0.2, 0.4, h);
@@ -2823,6 +2924,11 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
         rock = mix(rock, mix(mix(vec3(0.85, 0.52, 0.48), vec3(0.92, 0.74, 0.5), n2), vec3(0.62, 0.5, 0.66), smoothstep(0.6, 0.9, n4)), vB.x);   // corail
         S = mix(S, vec3(0.97, 0.94, 0.86) * (0.92 + 0.1 * n2), vB.x * (1. - rr));      // sable corallien
         S = mix(S, vec3(0.45, 0.4, 0.3) * (0.9 + 0.2 * n2), vB.z * smoothstep(-4., -0.5, h) * (1. - rr));   // vase
+        S = mix(S, vec3(0.22, 0.21, 0.21) * (0.9 + 0.2 * n2), vC.x * (1. - rr));
+        S = mix(S, vec3(0.96, 0.88, 0.82) * (0.92 + 0.1 * n2), vC.y * (1. - rr));
+        S = mix(S, vec3(0.98, 0.96, 0.9) * (0.93 + 0.08 * n2), vC.z * (1. - rr));
+        rock = mix(rock, vec3(0.2, 0.19, 0.19) * (0.85 + 0.3 * n3), vC.x * 0.85);
+        rock = mix(rock, vec3(0.72, 0.58, 0.54) * (0.85 + 0.25 * n3), vC.y * 0.6);
         S = mix(S, rock, rr);
         S = mix(S, cMatte * (0.8 + 0.4 * n3), M.g * (1. - rr));
         S *= 0.93 + 0.14 * texture2D(tDetail, wp.xz * 0.2).g;   // grains et graviers sur le sable
@@ -2848,7 +2954,7 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
         vec2 dh = vec2(gH(vFogWP.xz + dx) - h0, gH(vFogWP.xz + dy) - h0) * uBump * (1. + gM.r * 0.8) * gLand;
         normal = gPerturb(-vViewPosition, normal, dh, faceDirection); }`);
   };
-  groundMat.customProgramCacheKey = () => 'ground6';
+  groundMat.customProgramCacheKey = () => 'ground7';
 }
 // ════════════════════════════════════════════════════════════════════
 //  Tronçons de 64 m chargés autour du joueur, du plus proche au plus loin, avec un budget de temps par image :
@@ -2865,25 +2971,25 @@ function sampleAll(x, z, out) {
   if (inStart(x, z)) {
     out.h = sampleGrid(HMAP, x, z); out.rock = maskAt(ROCK, x, z); out.posi = maskAt(POSI, x, z); out.path = maskAt(PATH, x, z);
     const r = Math.hypot(x, z); out.cliff = r < START_R0 ? cliffAt(x, z) : lerp(cliffAt(x, z), procSample(x, z, _ps).cliff, smooth(START_R0, START_R1, r));
-    out.bt = out.bm = out.bj = out.lake = 0;
-  } else { procSample(x, z, _ps); out.h = _ps.h; out.rock = _ps.rock; out.posi = _ps.posi; out.path = 0; out.cliff = _ps.cliff; out.bt = _ps.bt; out.bm = _ps.bm; out.bj = _ps.bj; out.lake = _ps.lake; }
+    out.bt = out.bm = out.bj = out.lake = 0; out.c0 = out.c1 = out.c2 = out.c3 = 0;
+  } else { procSample(x, z, _ps); out.h = _ps.h; out.rock = _ps.rock; out.posi = _ps.posi; out.path = 0; out.cliff = _ps.cliff; out.bt = _ps.bt; out.bm = _ps.bm; out.bj = _ps.bj; out.lake = _ps.lake; out.c0 = _ps.c0; out.c1 = _ps.c1; out.c2 = _ps.c2; out.c3 = _ps.c3; }
   return out;
 }
-const _sa = { h: 0, rock: 0, posi: 0, path: 0, cliff: 0, bt: 0, bm: 0, bj: 0, lake: 0 };
+const _sa = { h: 0, rock: 0, posi: 0, path: 0, cliff: 0, bt: 0, bm: 0, bj: 0, lake: 0, c0: 0, c1: 0, c2: 0, c3: 0 };
 function buildChunkMesh(ci, cj, step) {
   const x0 = ci * CHK, z0 = cj * CHK, n = CHK / step, N1 = n + 1, G = n + 3;
   // hauteurs avec une marge d'un pas (normales par différences centrées, sans couture)
-  const Hg = new Float32Array(G * G), Mk = new Float32Array(N1 * N1 * 4), Bk = new Float32Array(N1 * N1 * 4);
+  const Hg = new Float32Array(G * G), Mk = new Float32Array(N1 * N1 * 4), Bk = new Float32Array(N1 * N1 * 4), Ck = new Float32Array(N1 * N1 * 4);
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
     const x = x0 + (i - 1) * step, z = z0 + (j - 1) * step, inner = i >= 1 && j >= 1 && i <= N1 && j <= N1;
-    if (inner) { sampleAll(x, z, _sa); Hg[j * G + i] = _sa.h; const m = ((j - 1) * N1 + (i - 1)) * 4; Mk[m] = _sa.rock; Mk[m + 1] = _sa.posi; Mk[m + 2] = _sa.path; Mk[m + 3] = _sa.cliff; Bk[m] = _sa.bt; Bk[m + 1] = _sa.bm; Bk[m + 2] = _sa.bj; Bk[m + 3] = _sa.lake; }
+    if (inner) { sampleAll(x, z, _sa); Hg[j * G + i] = _sa.h; const m = ((j - 1) * N1 + (i - 1)) * 4; Mk[m] = _sa.rock; Mk[m + 1] = _sa.posi; Mk[m + 2] = _sa.path; Mk[m + 3] = _sa.cliff; Bk[m] = _sa.bt; Bk[m + 1] = _sa.bm; Bk[m + 2] = _sa.bj; Bk[m + 3] = _sa.lake; Ck[m] = _sa.c0; Ck[m + 1] = _sa.c1; Ck[m + 2] = _sa.c2; Ck[m + 3] = _sa.c3; }
     else Hg[j * G + i] = worldH(x, z);
   }
-  const pos = [], nor = [], msk = [], bio = [], idx = [];
+  const pos = [], nor = [], msk = [], bio = [], bio2 = [], idx = [];
   for (let j = 0; j < N1; j++) for (let i = 0; i < N1; i++) {
     const k = (j + 1) * G + (i + 1), hx = Hg[k + 1] - Hg[k - 1], hz = Hg[k + G] - Hg[k - G], l = Math.hypot(hx, 2 * step, hz);
     pos.push(x0 + i * step, Hg[k], z0 + j * step); nor.push(-hx / l, 2 * step / l, -hz / l);
-    const m = (j * N1 + i) * 4; msk.push(Mk[m], Mk[m + 1], Mk[m + 2], Mk[m + 3]); bio.push(Bk[m], Bk[m + 1], Bk[m + 2], Bk[m + 3]);
+    const m = (j * N1 + i) * 4; msk.push(Mk[m], Mk[m + 1], Mk[m + 2], Mk[m + 3]); bio.push(Bk[m], Bk[m + 1], Bk[m + 2], Bk[m + 3]); bio2.push(Ck[m], Ck[m + 1], Ck[m + 2], Ck[m + 3]);
   }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * N1 + i, b = a + 1, c = a + N1, d = c + 1; idx.push(a, c, b, b, c, d); }
   // jupe : masque les fentes entre tronçons de pas différents
@@ -2894,13 +3000,14 @@ function buildChunkMesh(ci, cj, step) {
   for (let j = n - 1; j >= 1; j--) ring.push(j * N1);
   ring.push(0);
   const base = pos.length / 3, drop = step * 1.5 + 2;
-  for (const k of ring) { pos.push(pos[k * 3], pos[k * 3 + 1] - drop, pos[k * 3 + 2]); nor.push(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); msk.push(msk[k * 4], msk[k * 4 + 1], msk[k * 4 + 2], msk[k * 4 + 3]); bio.push(bio[k * 4], bio[k * 4 + 1], bio[k * 4 + 2], bio[k * 4 + 3]); }
+  for (const k of ring) { pos.push(pos[k * 3], pos[k * 3 + 1] - drop, pos[k * 3 + 2]); nor.push(nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]); msk.push(msk[k * 4], msk[k * 4 + 1], msk[k * 4 + 2], msk[k * 4 + 3]); bio.push(bio[k * 4], bio[k * 4 + 1], bio[k * 4 + 2], bio[k * 4 + 3]); bio2.push(bio2[k * 4], bio2[k * 4 + 1], bio2[k * 4 + 2], bio2[k * 4 + 3]); }
   for (let s2 = 0; s2 < ring.length - 1; s2++) { const a = ring[s2], b = ring[s2 + 1], c = base + s2, d = base + s2 + 1; idx.push(a, b, c, b, d, c); }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   geo.setAttribute('aMask', new THREE.Float32BufferAttribute(msk, 4));
   geo.setAttribute('aBio', new THREE.Float32BufferAttribute(bio, 4));
+  geo.setAttribute('aBio2', new THREE.Float32BufferAttribute(bio2, 4));
   geo.setIndex(idx); geo.computeBoundingSphere();
   const me = new THREE.Mesh(geo, groundMat); me.receiveShadow = true; me.castShadow = step === 1;
   // grille de 1 m gardée pour la physique (terrainH)
@@ -5822,6 +5929,7 @@ function buildDeco(ci, cj) {
   const BL = {};   // décor des îles à biome : listes par prototype
   for (let n = 0; n < 900; n++) {
     const x = x0 + r() * CHK, z = z0 + r() * CHK, p = procSample(x, z, _ps), h = p.h;
+    if (p.ib && p.ib !== 'maquis' && isleDeco(BL, p, x, z, r, first, n)) continue;   // îles lointaines (06d)
     if (p.bt + p.bm + p.bj > 0.5) { bioDeco(BL, p, x, z, r, first, n); continue; }
     if (h > 0.5) {
       if (n > 520) continue;
@@ -5900,6 +6008,7 @@ function bioDeco(BL, p, x, z, r, first, n) {
 }
 function bioInst(g, BL) {
   if (!Object.keys(BL).length) return;
+  isleInst(g, BL);
   const B = getBio();
   const trees = (k, arr) => { const byV = {}; for (const o of BL[k] || []) (byV[o.i % arr.length] = byV[o.i % arr.length] || []).push(o);
     for (const v in byV) { const t = arr[v]; if (t.trunk) decoInst(g, t.trunk, LM.bark, byV[v], { shadow: true }); decoInst(g, t.leaves, t.leafMat || (t.needles ? LM.needles : LM.leaves), byV[v], { shadow: true, depth: t.leafDepth || (t.needles ? LDM.needles : LDM.leaves) }); } };
@@ -6722,6 +6831,466 @@ function updateSecrets(dt, t) {
     if (n === SECRET_N) setTimeout(() => toast('L’île Émeraude a livré tous ses secrets… vraiment tous ?', 6), 9500);
     break;
   }
+}
+
+// ──── 06d-iles.js
+// ════════════════════════════════════════════════════════════════════
+//  Îles lointaines (au-delà de 2,8 km, voir cellIslands dans 01b) : végétation propre à chaque biome
+//  et éléments remarquables, construits quand on s'approche d'une île et retirés quand on s'en éloigne.
+//   maquis    : tour génoise, moulin, ermitage, village déserté, dolmen, source chaude
+//   calanque  : calcaire blanc, aiguilles, pins d'Alep ; tour, balise, ermitage, arche ; corail rouge
+//   granite   : boules de granite rose ; dolmen, village, balise, carrière antique, arche ; corail rouge
+//   volcan    : sable noir, cratère et fumerolles, source chaude, arche ; bulles qui montent du fond
+//   oiseaux   : rocher blanchi, colonie de goélands ; balise
+//   salins    : lagune, marais salants, flamants roses, cabane du saunier et tas de sel
+//   liege     : forêt de chênes-lièges ; ermitage, village, source, dolmen, moulin
+//   dunes     : dunes claires, oyats, figuiers de Barbarie, palmiers ; barque échouée, village, balise
+//  Partout : débarcadères en pente douce (01b) et, pour la moitié des îles moyennes et grandes, un ponton.
+//  Sous l'eau, autour des îles moyennes et grandes : parfois une petite épave ; colonnes tombées près d'une carrière.
+// ════════════════════════════════════════════════════════════════════
+const ISLE_FEAT = {
+  maquis: ['tour', 'moulin', 'ermitage', 'village', 'dolmen', 'source'],
+  calanque: ['tour', 'balise', 'ermitage', 'arche'],
+  granite: ['dolmen', 'village', 'balise', 'carriere', 'arche'],
+  volcan: ['source', 'arche'],
+  oiseaux: ['balise'],
+  salins: ['balise'],
+  liege: ['ermitage', 'village', 'source', 'dolmen', 'moulin'],
+  dunes: ['barque', 'village', 'balise'],
+};
+const ISLE_ROCK = { volcan: '#3a3533', granite: '#ffc6b6', calanque: '#eee8dc', oiseaux: '#e4e0d6', maquis: '#cdbfa6', liege: '#a99a82', dunes: '#d9cba8', salins: '#d6cdb8' };
+const ISLES = { near: new Map(), t: 0, M: null };
+
+// ── modèles propres aux îles (faits une fois)
+function isleModels() {
+  if (ISLES.M) return ISLES.M;
+  const M = ISLES.M = {};
+  PAL.cork = ['#1a2e17', '#33502a', '#6e8a48']; PAL.tamaris = ['#45553a', '#8a9a6c', '#dba8c2'];
+  BARK.cork = { c0: '#5a2a18', c1: '#b8572c', ridges: 3, ridgeAmp: 0.08, knob: 0.1 };
+  M.cork = [0, 1, 2].map(makeCork);
+  M.figue = [0, 1].map(makeFigue);
+  M.tamaris = [makeBush(PAL.tamaris, 0.5, 1.1)];
+  M.coral = makeBranchCoral();
+  M.bird = (() => { const m = gabianModel(); m.foldWings(true); return bakeGeo(m.g); })(); M.birdFly = bakeGeo(gabianModel().g);
+  M.flam = flamingoGeo();
+  M.birdMat = lam({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }, { caus: false });
+  M.steamTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+    gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+  M.waterMat = lam({ color: 0x67bfc8, transparent: true, opacity: 0.82 }, { caus: false });
+  M.glow = new THREE.MeshBasicMaterial({ color: 0xffe2a0 });
+  return M;
+}
+// chêne-liège : tronc écorcé rouge orangé jusqu'aux premières branches, houppier rond et dense, vert sombre
+function makeCork() {
+  const gb = new GB(), parts = [], H = R(2.2, 2.9), lean = V(R(-0.6, 0.6), 0, R(-0.6, 0.6)), crotch = V(lean.x, H, lean.z);
+  parts.push(trunkGeo([V(0, -0.3, 0), V(lean.x * 0.3, H * 0.5, lean.z * 0.3), crotch], 0.32, 0.2, BARK.cork, { n: 7, flare: 1 }));
+  const clumps = [];
+  for (let i = 0, k = 4 + (rnd() * 2 | 0); i < k; i++) {
+    const a = i / k * TAU + R(-.4, .4), end = crotch.clone().add(V(Math.cos(a) * R(1.2, 2), R(0.9, 1.8), Math.sin(a) * R(1.2, 2)));
+    parts.push(limbGeo(crotch.clone().add(V(0, -0.1, 0)), end, 0.15, 0.06, BARK.olive, 0.35));
+    clumps.push({ c: end.clone().add(V(0, 0.4, 0)), r: R(1.1, 1.45) });
+  }
+  clumps.push({ c: crotch.clone().add(V(0, 2.4, 0)), r: 1.5 });
+  canopy(gb, clumps, PAL.cork, 0.55, 26);
+  return scaled({ trunk: mergeNI(parts), leaves: gb.build() });
+}
+// figuier de Barbarie : raquettes ovales empilées, quelques figues rouges et jaunes sur les bords
+function makeFigue() {
+  const parts = [], pad = (p, a, tilt, s) => {
+    const g = new THREE.SphereGeometry(1, 9, 7).scale(0.3 * s, 0.4 * s, 0.07 * s).rotateZ(tilt).rotateY(a).translate(p.x, p.y, p.z);
+    parts.push(colorGeo(g, tone('#5e8a3a', 0.12)));
+    if (rnd() < 0.5) for (let k = 0; k < 3; k++) { const f = new THREE.SphereGeometry(0.06 * s, 5, 4).translate(p.x + Math.cos(a) * R(-0.2, 0.2) * s, p.y + 0.4 * s, p.z - Math.sin(a) * R(-0.2, 0.2) * s); parts.push(colorGeo(f, rnd() < 0.5 ? '#c8402e' : '#e2b23a')); }
+  };
+  const grow = (p, a, lvl) => { const tilt = R(-0.5, 0.5), s = 1 - lvl * 0.12; pad(p.clone().add(V(0, 0.38 * s, 0)), a, tilt, s);
+    if (lvl < 3) for (let k = 0, n = 1 + (rnd() < 0.6 ? 1 : 0); k < n; k++) grow(p.clone().add(V(Math.sin(tilt) * -0.3 + R(-0.2, 0.2), 0.68 * s, R(-0.15, 0.15))), a + R(-1, 1), lvl + 1); };
+  for (let i = 0; i < 3; i++) grow(V(R(-0.4, 0.4), 0, R(-0.4, 0.4)), R(0, TAU), 0);
+  return mergeGeometries(parts).scale(1.3, 1.3, 1.3);
+}
+// modèle fait de plusieurs maillages colorés → une géométrie à couleurs de sommets (pour l'instanciation)
+function bakeGeo(root) {
+  root.updateMatrixWorld(true); const parts = [];
+  root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld); if (g.attributes.uv) g.deleteAttribute('uv'); parts.push(colorGeo(g, o.material.color || C('#ffffff'))); });
+  return mergeGeometries(parts.map(g => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); if (!g.attributes.normal) g.computeVertexNormals(); return g; }));
+}
+// flamant rose : corps, cou en S, tête et bec coudé noir au bout, longues pattes (≈ 1,3 m)
+function flamingoGeo() {
+  const P = [], pink = C('#f2a2a8'), deep = C('#e6707e');
+  P.push(colorGeo(new THREE.SphereGeometry(1, 10, 8).scale(0.17, 0.15, 0.3).translate(0, 0.95, 0), pink));
+  P.push(colorGeo(new THREE.SphereGeometry(1, 8, 6).scale(0.12, 0.08, 0.2).translate(0, 0.98, -0.2), deep));   // plumes de la queue
+  const neck = new THREE.CatmullRomCurve3([V(0, 1.0, 0.24), V(0, 1.22, 0.3), V(0, 1.42, 0.18), V(0, 1.6, 0.22), V(0, 1.68, 0.32)]);
+  P.push(colorGeo(new THREE.TubeGeometry(neck, 12, 0.03, 5), pink));
+  P.push(colorGeo(new THREE.SphereGeometry(0.055, 7, 5).translate(0, 1.69, 0.34), pink));
+  P.push(colorGeo(new THREE.ConeGeometry(0.03, 0.12, 5).rotateX(Math.PI / 2 + 0.9).translate(0, 1.65, 0.41), C('#f0e2d0')));
+  P.push(colorGeo(new THREE.ConeGeometry(0.018, 0.05, 5).rotateX(Math.PI + 0.3).translate(0, 1.6, 0.44), C('#1a1a1a')));
+  for (const s of [-1, 1]) {
+    P.push(colorGeo(new THREE.CylinderGeometry(0.012, 0.014, 0.85, 4).translate(s * 0.05, 0.42, 0.02), deep));
+    P.push(colorGeo(new THREE.BoxGeometry(0.02, 0.12, 0.3).rotateX(0.15).translate(s * 0.15, 0.98, -0.06), deep));
+    P.push(colorGeo(new THREE.BoxGeometry(0.02, 0.06, 0.12).translate(s * 0.15, 0.95, -0.26), C('#1a1a1a')));
+  }
+  return mergeGeometries(P.map(g => { if (g.attributes.uv) g.deleteAttribute('uv'); return g; }));
+}
+
+// ── décor point par point (appelé par buildDeco, 06) : renvoie true si le point est traité ici
+function isleDeco(BL, p, x, z, r, first, n) {
+  const h = p.h, b = p.ib, add = (k, o) => (BL[k] = BL[k] || []).push(o);
+  const one = (s, extra) => ({ x, y: h, z, s, ry: r() * TAU, c: tone('#ffffff', 0.08), i: Math.floor(r() * 8), ...extra });
+  const T = (k, o, coll = 0.5) => { add(k, o); if (first && coll) addColl(x, z, coll); };
+  if (h < -1.2) {   // sous l'eau : corail rouge sur les tombants des calanques et du granite, le reste comme partout
+    if ((b === 'calanque' || b === 'granite') && h < -10 && h > -40 && p.rock > 0.3 && r() < 0.12) { add('i_coral', one(0.7 + r() * 0.6, { y: h - 0.05, c: C('#c8303a').multiplyScalar(0.85 + r() * 0.3) })); return true; }
+    return false;
+  }
+  if (h < 0.3) return false;
+  { const it = p.isl; if (it && it.jetty >= 0) { const L = it.L0 !== undefined ? it.L0 : (it.L0 = isleLanding(it, it.jetty)); if (L && Math.hypot(x - L.x, z - L.z) < 9) return true; } }   // dégagé au pied du ponton
+  if (b === 'maquis') return false;
+  if (n > 600) return true;
+  const nn = normalAt(x, z, 1), slope = 1 - nn.y, q = r();
+  if (slope > 0.5) return true;
+  const rock = (s, col) => add('i_rock', one(s, { y: h - s * 0.25, sy: 0.6 + r() * 0.4, c: tone(col || ISLE_ROCK[b], 0.08) }));
+  const bush = (k, s) => add('b_' + k, one(s, { y: h - 0.15 }));
+  const grass = (c0, c1, sy = 1) => add('grass', one(0.7 + r() * 0.6, { y: h - 0.05, sy, c: _c.set(c0).lerp(C(c1), r()).clone() }));
+  if (b === 'calanque') {
+    if (q < 0.016) T('t_alep', one(0.75 + r() * 0.35));
+    else if (q < 0.07) bush(r() < 0.6 ? 'lent' : r() < 0.5 ? 'romarin' : 'sauge', 0.6 + r() * 0.5);
+    else if (q < 0.1) rock(0.4 + r() * 1.1);
+    else if (q < 0.2) grass('#c8bc84', '#a2a462');
+  } else if (b === 'granite') {
+    if (q < 0.025) { const s = 1.2 + r() * 2.6; add('i_boulder', one(s, { y: h - s * 0.3, sy: 0.7 + r() * 0.3, c: tone(ISLE_ROCK.granite, 0.1) })); if (first && s > 1.6) addColl(x, z, s * 0.8); }
+    else if (q < 0.03) T('t_olivier', one(0.7 + r() * 0.3));
+    else if (q < 0.09) bush(r() < 0.5 ? 'ciste' : 'lent', 0.6 + r() * 0.5);
+    else if (q < 0.22) grass('#c4b07a', '#94a058');
+  } else if (b === 'volcan') {
+    if (h > 25 && q > 0.04) return true;   // les pentes hautes restent nues
+    if (q < 0.03) bush('genet', 0.5 + r() * 0.5);
+    else if (q < 0.06) rock(0.4 + r() * 1.3);
+    else if (q < 0.008 + 0.06 && h < 12) T('i_figue', one(0.8 + r() * 0.4), 0.6);
+    else if (q < 0.16) grass('#a89c68', '#7e7a4a');
+  } else if (b === 'oiseaux') {
+    if (q < 0.06) rock(0.5 + r() * 1.4);
+    else if (q < 0.12) grass('#b8b088', '#8e9258', 0.7);
+  } else if (b === 'salins') {
+    if (h < 0.4 && slope < 0.04) { if (q < 0.04) grass('#a04a3a', '#7a8a4a', 0.6); return true; }   // salicornes au bord des bassins
+    if (q < 0.04) add('i_tamaris', one(0.8 + r() * 0.6, { y: h - 0.15 }));
+    else if (q < 0.3) grass('#9a6a48', '#88964e', 0.7);
+  } else if (b === 'liege') {
+    const forest = smooth(-0.2, 0.25, pfbm(x * 0.012 + 7, z * 0.012 - 2, 2));
+    if (q < 0.045 * forest + 0.006) T('i_cork', one(0.8 + r() * 0.35));
+    else if (q < 0.12) bush(r() < 0.5 ? 'lent' : r() < 0.6 ? 'ciste' : 'genet', 0.7 + r() * 0.6);
+    else if (q < 0.3) add('fern', one(0.7 + r() * 0.5, { y: h - 0.05, c: tone('#c8d0a0', 0.15) }));
+  } else if (b === 'dunes') {
+    if (q < 0.004) { T('palm', one(0.8 + r() * 0.3, { y: h - 0.1 }), 0.4); }
+    else if (q < 0.018 && h > 1.5) T('i_figue', one(0.8 + r() * 0.5), 0.6);
+    else if (q < 0.03) bush('genet', 0.5 + r() * 0.4);
+    else if (q < 0.28) grass('#d8cc96', '#b8b47a', 1.3);   // oyats
+  }
+  return true;
+}
+// instanciation des listes du décor des îles (appelée par bioInst)
+function isleInst(g, BL) {
+  if (!Object.keys(BL).some(k => k.startsWith('i_') || k.startsWith('b_') || k.startsWith('t_'))) return;
+  const M = isleModels();
+  const trees = (list, arr) => { if (!list) return; const byV = {}; for (const o of list) (byV[o.i % arr.length] = byV[o.i % arr.length] || []).push(o);
+    for (const v in byV) { const t = arr[v]; if (t.trunk) decoInst(g, t.trunk, LM.bark, byV[v], { shadow: true }); decoInst(g, t.leaves, t.needles ? LM.needles : LM.leaves, byV[v], { shadow: true, depth: t.needles ? LDM.needles : LDM.leaves }); } };
+  trees(BL.i_cork, M.cork);
+  for (const k of ['alep', 'parasol', 'olivier']) trees(BL['t_' + k], DECO.kinds[k]);
+  for (const k in DECO.bushes) if (BL['b_' + k]) decoInst(g, DECO.bushes[k][0], LM.bush, BL['b_' + k], { shadow: true, depth: LDM.bush });
+  if (BL.i_tamaris) decoInst(g, M.tamaris[0], LM.bush, BL.i_tamaris, { shadow: true, depth: LDM.bush });
+  if (BL.i_figue) for (let v = 0; v < 2; v++) decoInst(g, M.figue[v], LM.coral, BL.i_figue.filter(o => o.i % 2 === v), { shadow: true });
+  if (BL.i_rock) for (let i = 0; i < 4; i++) decoInst(g, ROCKG.land[i], LM.stone, BL.i_rock.filter(o => o.i % 4 === i), { shadow: true });
+  if (BL.i_boulder) decoInst(g, ROCKG.land[2], LM.stone, BL.i_boulder, { shadow: true });
+  if (BL.i_coral) decoInst(g, M.coral, LM.coral, BL.i_coral);
+}
+
+// ════════════════════════════════════════════════════════════════════
+//  Éléments remarquables : par île, construits à l'approche (une île par passage), retirés au loin.
+// ════════════════════════════════════════════════════════════════════
+// assembleur : géométries colorées fusionnées en un maillage
+function IB() {
+  const geos = [];
+  return {
+    add(geo, col, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
+      const g = geo.attributes.color ? (geo.index ? geo.toNonIndexed() : geo.clone()) : colorGeo(geo, col && col.isColor ? col : tone(col, 0.06));
+      if (g.attributes.uv) g.deleteAttribute('uv'); if (!g.attributes.normal) g.computeVertexNormals();
+      g.applyMatrix4(mat4(x, y, z, rx, ry, rz, sx, sy, sz)); geos.push(g); return g;
+    },
+    mesh(mat = propMat) { if (!geos.length) return null; const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = m.receiveShadow = true; geos.forEach(q => q.dispose()); return m; },
+  };
+}
+// place un groupe local (x, z = origine, ry) dans le monde
+function placeG(par, child, x, y, z, ry = 0) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; if (child) g.add(child); par.add(g); return g; }
+const toWorld = (x, z, ry, lx, lz) => ({ x: x + lx * Math.cos(ry) + lz * Math.sin(ry), z: z - lx * Math.sin(ry) + lz * Math.cos(ry) });
+
+// relevé du terrain d'une île (une fois) : points avec hauteur et pente
+function isleSurvey(it) {
+  if (it.sv) return it.sv;
+  const ext = it.R * 1.5 + 30, st = Math.max(3, it.R / 30), pts = [];
+  for (let z = it.z - ext; z <= it.z + ext; z += st) for (let x = it.x - ext; x <= it.x + ext; x += st) {
+    const h = worldH(x, z); if (h < -45) continue;
+    const sl = Math.hypot(worldH(x + 2, z) - h, worldH(x, z + 2) - h) / 2;
+    pts.push({ x, z, h, sl });
+  }
+  return (it.sv = pts);
+}
+function isleSites(it) {
+  const pts = isleSurvey(it), used = [];
+  const free = (p, d) => used.every(u => Math.hypot(u.x - p.x, u.z - p.z) > d + u.d);
+  const take = (p, d = 10) => { if (!p) return null; used.push({ x: p.x, z: p.z, d }); return p; };
+  const pick = (f, r, d = 10) => { const c = pts.filter(p => f(p) && free(p, d)); return c.length ? take(c[Math.floor(r() * c.length)], d) : null; };
+  return { pts, used, take, pick,
+    high(d = 10) { let b = null; for (const p of pts) if (p.sl < 0.35 && p.h > 1 && free(p, d) && (!b || p.h > b.h)) b = p; return take(b, d); } };
+}
+
+// tour génoise : ronde, légèrement évasée, porte en hauteur, mâchicoulis et créneaux en partie écroulés
+function mkTour(r) {
+  const B = IB(), c = '#cdbd9e';
+  B.add(cyl(2.9, 3.4, 9, 16), c, 0, 4.2, 0);
+  B.add(cyl(3.25, 3.25, 0.45, 16), '#bba88a', 0, 8.3, 0);
+  for (let k = 0; k < 14; k++) { if (r() < 0.3) continue; const a = k / 14 * TAU; B.add(box(1.0, 0.7 + r() * 0.5, 0.55), c, Math.cos(a) * 3.0, 8.9, Math.sin(a) * 3.0, 0, -a + Math.PI / 2); }
+  B.add(box(1.0, 1.8, 0.3), '#3a3028', 0, 5.4, 3.05); B.add(box(1.3, 0.2, 0.6), '#a89a80', 0, 4.45, 3.2);
+  for (const a of [1.3, 2.6, 4.4]) B.add(box(0.3, 0.8, 0.3), '#3a3028', Math.cos(a) * 3.08, 6.6, Math.sin(a) * 3.08, 0, -a);
+  return { m: B.mesh(), coll: [[0, 0, 3.5]] };
+}
+// moulin à vent : tour blanche, toit conique de bardeaux, quatre ailes entoilées qui tournent
+function mkMoulin(r) {
+  const B = IB();
+  B.add(cyl(2.1, 2.5, 6.2, 18), '#efe9dc', 0, 3.1, 0);
+  B.add(new THREE.ConeGeometry(2.55, 2.3, 18), '#7a5638', 0, 7.35, 0);
+  B.add(box(1.0, 1.9, 0.3), '#5a4030', 0, 0.95, 2.45); B.add(box(0.6, 0.7, 0.2), '#3a3028', 0, 4.2, 2.25);
+  const S = IB();
+  S.add(cyl(0.25, 0.25, 0.9, 8), '#5a4030', 0, 0, 0, Math.PI / 2);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2;
+    S.add(box(0.16, 5.4, 0.12), '#6a4c34', Math.sin(a) * 2.7, Math.cos(a) * 2.7, 0.35, 0, 0, -a);
+    S.add(box(1.1, 3.6, 0.03), '#ece2cc', Math.sin(a) * 3.2 + Math.cos(a) * 0.62, Math.cos(a) * 3.2 - Math.sin(a) * 0.62, 0.38, 0, 0, -a); }
+  const sail = S.mesh(); sail.position.set(0, 6.3, 2.65);
+  const g = new THREE.Group(); g.add(B.mesh()); g.add(sail);
+  return { m: g, coll: [[0, 0, 2.7]], anim: (dt) => { sail.rotation.z -= dt * (0.25 + WIND.base * 0.05); } };
+}
+// mur en ruine : bloc dont le sommet est irrégulier (2 à 4 tronçons)
+function ruinWall(B, r, col, x, z, len, H, ry, th = 0.55, coll, gap = null) {
+  const n = Math.max(1, Math.round(len / 1.5)), seg = len / n;
+  for (let k = 0; k < n; k++) {
+    const u = -len / 2 + (k + 0.5) * seg; if (gap && Math.abs(u - gap[0]) < gap[1] / 2) continue;
+    const hh = H * (0.45 + 0.55 * r()) * (r() < 0.15 ? 0.3 : 1), p = toWorld(x, z, ry, u, 0);
+    B.add(box(seg + 0.02, hh, th), tone(col, 0.07), p.x, hh / 2, p.z, 0, ry);
+    if (coll && hh > 0.5) coll.push([p.x, p.z, Math.max(th, seg * 0.6)]);
+  }
+}
+// ermitage : petite chapelle sans toit, clocher-mur au-dessus de la porte, autel de pierre
+function mkErmitage(r) {
+  const B = IB(), c = '#d8cbb2', W = 5, D = 7, H = 3.4, coll = [];
+  ruinWall(B, r, c, -W / 2, 0, D, H, Math.PI / 2, 0.6, coll); ruinWall(B, r, c, W / 2, 0, D, H, Math.PI / 2, 0.6, coll);
+  ruinWall(B, r, c, 0, -D / 2, W, H, 0, 0.6, coll);
+  B.add(box(1.6, H, 0.6), c, -1.7, H / 2, D / 2); B.add(box(1.6, H, 0.6), c, 1.7, H / 2, D / 2); B.add(box(1.8, 0.8, 0.6), c, 0, H - 0.4, D / 2);
+  coll.push([-1.7, D / 2, 0.9], [1.7, D / 2, 0.9]);
+  B.add(box(1.8, 1.7, 0.6), c, 0, H + 0.85, D / 2); B.add(box(0.7, 0.9, 0.7), '#3a3028', 0, H + 0.95, D / 2);   // clocher-mur
+  B.add(box(1.6, 1.0, 0.8), '#c4b69c', 0, 0.5, -D / 2 + 0.9);   // autel
+  B.add(box(W, 0.08, D), '#b98a6a', 0, 0.04, 0);
+  B.add(box(0.08, 0.6, 0.08), '#5a4a3a', 0, 1.3, -D / 2 + 0.9); B.add(box(0.36, 0.08, 0.08), '#5a4a3a', 0, 1.45, -D / 2 + 0.9);
+  return { m: B.mesh(), coll };
+}
+// village déserté : 3 à 5 maisons, murs écroulés, quelques toits encore debout
+function mkVillage(r, n = 3 + Math.floor(r() * 3)) {
+  const B = IB(), coll = [];
+  for (let k = 0; k < n; k++) {
+    const a = k / n * TAU + r() * 0.6, d = n === 1 ? 0 : 7 + r() * 4, cx = Math.cos(a) * d, cz = Math.sin(a) * d, ry = -a + Math.PI / 2 + R(-0.2, 0.2);
+    const W = 3.6 + r() * 1.4, D = 4.4 + r() * 1.6, H = 2.6 + r() * 0.8, c = r() < 0.5 ? '#d9cdb6' : '#c9b79a', roofed = r() < 0.4;
+    const w = (lx, lz, len, rot, gap) => { const p = toWorld(cx, cz, ry, lx, lz); if (roofed) { B.add(box(len, H, 0.5), tone(c, 0.05), p.x, H / 2, p.z, 0, ry + rot); const q = toWorld(cx, cz, ry, lx, lz); coll.push([q.x, q.z, len * 0.45]); } else ruinWall(B, r, c, p.x, p.z, len, H, ry + rot, 0.5, coll, gap); };
+    w(0, -D / 2, W, 0); w(-W / 2, 0, D, Math.PI / 2); w(W / 2, 0, D, Math.PI / 2);
+    if (roofed) { for (const s of [-1, 1]) { const p = toWorld(cx, cz, ry, s * (W / 2 - 0.9), D / 2); B.add(box(1.4, H, 0.5), c, p.x, H / 2, p.z, 0, ry); }
+      const p = toWorld(cx, cz, ry, 0, 0); B.add(roof(W + 0.4, D + 0.4, 1.3), null, p.x, H, p.z, 0, ry + Math.PI / 2); }
+    else w(0, D / 2, W, 0, [0, 1.1]);
+  }
+  return { m: B.mesh(), coll };
+}
+function mkDolmen(r) {
+  const B = IB(), c = '#9d978c';
+  B.add(box(0.5, 1.7, 2.0), tone(c, 0.08), -1.05, 0.7, 0, 0, 0, 0.05); B.add(box(0.5, 1.6, 2.0), tone(c, 0.08), 1.05, 0.66, 0.1, 0, 0, -0.04);
+  B.add(box(2.4, 1.6, 0.45), tone(c, 0.08), 0, 0.66, -0.95);
+  B.add(new THREE.DodecahedronGeometry(1, 0), tone('#8f897e', 0.05), 0.1, 1.72, 0, 0.05, 0.3, 0.08, 1.8, 0.28, 1.35);
+  return { m: B.mesh(), coll: [[0, 0, 1.9]] };
+}
+// balise : petite tourelle blanche à bande rouge, lanterne qui s'allume la nuit
+function mkBalise(r) {
+  const B = IB();
+  B.add(cyl(0.85, 1.1, 4.4, 12), '#f1ede4', 0, 2.2, 0); B.add(cyl(0.9, 0.9, 1.0, 12), '#c23a30', 0, 3.6, 0);
+  B.add(cyl(1.15, 1.15, 0.12, 12), '#3a3d40', 0, 4.45, 0); B.add(cyl(0.42, 0.42, 0.65, 8), '#4a5258', 0, 4.85, 0); B.add(new THREE.ConeGeometry(0.55, 0.5, 8), '#c23a30', 0, 5.42, 0);
+  const g = new THREE.Group(); g.add(B.mesh()); const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), ISLES.M.glow); lamp.position.y = 4.85; g.add(lamp);
+  return { m: g, coll: [[0, 0, 1.3]], anim: (dt, t) => { lamp.visible = LIGHT.night > 0.4 && (t % 4) < 0.7; } };
+}
+// colonne cannelée (fût de 16 pans alternés)
+function flutedCyl(rad, len) { const g = new THREE.CylinderGeometry(rad, rad, len, 16, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 - 0.06 * (0.5 + 0.5 * Math.cos(a * 16)); if (Math.hypot(p.getX(i), p.getZ(i)) > rad * 0.5) { p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } } g.computeVertexNormals(); return g; }
+// carrière antique : gradins taillés, blocs équarris, tambours de colonne abandonnés, une colonne debout
+function mkCarriere(r) {
+  const B = IB(), c = '#e4dac6', coll = [];
+  for (let k = 0; k < 6; k++) { const s = 1.2 + r() * 1.3, x = R(-6, 6), z = R(-6, 6); B.add(box(s * 1.4, s, s), tone(c, 0.06), x, s / 2 - 0.1, z, 0, r() * 0.4); coll.push([x, z, s * 0.8]); }
+  for (let k = 0; k < 4; k++) { const x = R(-7, 7), z = R(-7, 7); B.add(flutedCyl(0.55, 2.2), tone(c, 0.05), x, 0.5, z, 0, r() * TAU, Math.PI / 2); coll.push([x, z, 1.1]); }
+  for (let k = 0; k < 3; k++) B.add(flutedCyl(0.5, 1.6), tone(c, 0.04), 8, 0.8 + k * 1.6, 3);
+  B.add(box(1.4, 0.5, 1.4), c, 8, 5.05, 3); coll.push([8, 3, 0.8]);
+  return { m: B.mesh(), coll };
+}
+// fumée qui monte (sprites) : vapeur des fumerolles et de la source chaude
+function steam(par, x, y, z, n = 8, size = 1.2, hgt = 5, spread = 0.4) {
+  const M = isleModels(), S = [];
+  for (let k = 0; k < n; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: M.steamTex, transparent: true, depthWrite: false, opacity: 0.5, fog: false })); sp.userData.t = k / n; par.add(sp); S.push(sp); }
+  return (dt) => { for (const sp of S) { const u = sp.userData.t = (sp.userData.t + dt / 6) % 1; sp.position.set(x + Math.sin(u * 7 + sp.id) * spread * (1 + u * 2), y + u * hgt, z + Math.cos(u * 5 + sp.id) * spread * (1 + u * 2)); const s = size * (0.6 + u * 1.8); sp.scale.set(s, s, s); sp.material.opacity = 0.45 * Math.sin(Math.PI * u); } };
+}
+// source chaude : bassin d'eau turquoise cerclé de pierres, vapeur
+function mkSource(r, par, wx, wy, wz) {
+  const B = IB(), M = isleModels(), g = new THREE.Group();
+  for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; B.add(new THREE.IcosahedronGeometry(0.5, 0), tone('#8a8276', 0.1), Math.cos(a) * 2.5, 0.05, Math.sin(a) * 2.2, r(), r(), r(), 1 + r() * 0.5, 0.6, 1); }
+  g.add(B.mesh());
+  const w = new THREE.Mesh(new THREE.CircleGeometry(2.4, 24).scale(1, 0.9, 1).rotateX(-Math.PI / 2), M.waterMat); w.position.y = 0.12; g.add(w);
+  const anim = steam(g, 0, 0.3, 0, 7, 1.4, 3.5, 0.8);
+  return { m: g, coll: [], anim };
+}
+// arche marine : arc de roche, un pied sur le rivage et l'autre dans l'eau ; on passe dessous à la nage ou en bateau
+function mkArche(r, col) {
+  const S = 5 + r() * 3, H = 5 + r() * 3, th = 1.6 + r() * 0.6;
+  const curve = new THREE.CatmullRomCurve3([V(0, -4, -S), V(0, H * 0.55, -S * 0.9), V(0, H, 0), V(0, H * 0.55, S * 0.9), V(0, -4, S)]);
+  const g = new THREE.TubeGeometry(curve, 28, th, 9, false), p = g.attributes.position, o = r() * 50;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = noise(x * 0.5 + o, y * 0.5 + z * 0.3) * 0.6 + noise(z * 1.3, y * 1.1 + o) * 0.25; p.setXYZ(i, x * (1 + n * 0.5) + n * 0.4, y + n * 0.3, z + n * 0.4); }
+  g.computeVertexNormals();
+  const B = IB(); B.add(g, col); B.add(new THREE.DodecahedronGeometry(th * 1.6, 1), col, 0, -2, -S, 0, 0, 0, 1.1, 1.4, 1); B.add(new THREE.DodecahedronGeometry(th * 1.5, 1), col, 0, -2, S, 0, 0, 0, 1, 1.3, 1.1);
+  const m = B.mesh(flatMat), sph = [];
+  for (let k = 0; k <= 16; k++) { const q = curve.getPointAt(k / 16); sph.push([q.x, q.y, q.z, th * 1.05]); }
+  return { m, coll: [[0, -S, th * 1.6], [0, S, th * 1.6]], sph };
+}
+// barque échouée (sur la plage) ou petite épave (sous l'eau, couchée et sombre)
+function mkBarque(r, wreck) {
+  const hull = wreck ? hullGeo(5.2, 1.9, 0.8, '#6a604e', '#3e4a46', '#4a3a30', 0.5, true, false) : hullGeo(4.4, 1.7, 0.7, '#e4d6bc', '#2f6f8a', '#9a4a36', 0.5, true, false);
+  const B = IB(); B.add(hull, null);
+  if (!wreck) for (let k = 0; k < 2; k++) B.add(box(1.5, 0.06, 0.25), '#8a6a4a', 0, 0.42, -0.8 + k * 1.4);
+  return { m: B.mesh(), coll: [[0, 0, 1.4]] };
+}
+// cabane du saunier (une maison au toit de tuiles) et tas de sel
+function mkSaunier(r) { const v = mkVillage(r, 1); return v; }
+function mkSel(r) { const B = IB(); for (let k = 0; k < 4; k++) B.add(new THREE.ConeGeometry(0.9 + r() * 0.5, 0.9 + r() * 0.4, 9), tone('#f4f2ee', 0.03), k * 2.4 + R(-0.3, 0.3), 0.4, R(-0.4, 0.4)); return { m: B.mesh(), coll: [] }; }
+// ponton de bois sur pilotis, depuis la plage du débarcadère vers le large
+function mkPonton(it, par, Lnd, first) {
+  const y = 0.85, dir = { x: Lnd.ox, z: Lnd.oz }, L = 14 + (it.R % 9);
+  let back = 0; while (back < 12 && worldH(Lnd.x - dir.x * back, Lnd.z - dir.z * back) < y + 0.08) back += 0.25;
+  back += 1.2; const a = { x: Lnd.x - dir.x * back, z: Lnd.z - dir.z * back }, b = { x: Lnd.x + dir.x * L, z: Lnd.z + dir.z * L };
+  const dx = b.x - a.x, dz = b.z - a.z, LL = Math.hypot(dx, dz), ry = Math.atan2(dx, dz), B = IB();
+  if (first) addDeck(a, b, 1.05, y + 0.08);
+  for (let t = 0; t < LL; t += 0.42) { const x = a.x + dx / LL * t, z = a.z + dz / LL * t; if (worldH(x, z) > y + 0.3) continue; B.add(box(2.1, 0.08, 0.36), tone('#a8865c', 0.1), x - a.x, y + 0.06, z - a.z, 0, ry, R(-0.01, 0.01)); }
+  for (let t = 2.5; t <= LL; t += 2.8) for (const s of [-1, 1]) {
+    const x = a.x + dx / LL * t + Math.cos(ry) * s * 0.95, z = a.z + dz / LL * t - Math.sin(ry) * s * 0.95, gnd = worldH(x, z); if (y - gnd < 0.25) continue;
+    const hh = y - gnd + 0.25; B.add(cyl(0.11, 0.12, hh, 7).translate(0, hh / 2, 0), '#6f5a43', x - a.x, gnd - 0.1, z - a.z);
+    if (first && t > LL - 4) addSph({ x, y: gnd + hh / 2, z, r: 0.4 });
+  }
+  B.add(cyl(0.13, 0.17, 0.5, 8).translate(0, 0.3, 0), '#3b3d40', b.x - dx / LL * 1.1 + Math.cos(ry) * 0.8 - a.x, y, b.z - dz / LL * 1.1 - Math.sin(ry) * 0.8 - a.z);
+  placeG(par, B.mesh(), a.x, 0, a.z);
+  it.dock = { x: b.x, z: b.z, dir };
+}
+// colonie d'oiseaux : goélands posés (et quelques-uns qui tournent au-dessus)
+function mkColonie(it, par, S, r) {
+  const M = isleModels(), pts = S.pts.filter(p => p.h > 0.6 && p.sl < 0.6), n = Math.min(60, Math.max(14, Math.round(it.R * 1.2)));
+  if (!pts.length) return null;
+  const im = new THREE.InstancedMesh(M.bird, M.birdMat, n), imF = new THREE.InstancedMesh(M.birdFly, M.birdMat, 8), o = new THREE.Object3D(), fly = [];
+  for (let k = 0; k < n; k++) { const p = pts[Math.floor(r() * pts.length)]; o.position.set(p.x + R(-1, 1), p.h + 0.12, p.z + R(-1, 1)); o.rotation.set(0, r() * TAU, 0); o.scale.setScalar(1); o.updateMatrix(); im.setMatrixAt(k, o.matrix); }
+  for (let k = 0; k < 8; k++) fly.push({ r: it.R * (0.5 + r()), a: r() * TAU, y: 12 + r() * 25, w: (0.15 + r() * 0.2) * (r() < 0.5 ? -1 : 1) });
+  im.castShadow = true; par.add(im, imF); imF.frustumCulled = false;
+  return (dt) => { fly.forEach((f, k) => { f.a += f.w * dt; o.position.set(it.x + Math.cos(f.a) * f.r, f.y + Math.sin(f.a * 3) * 1.5, it.z + Math.sin(f.a) * f.r); o.rotation.set(0, -f.a - Math.sign(f.w) * Math.PI / 2 + Math.PI, Math.sign(f.w) * 0.3); o.scale.setScalar(1); o.updateMatrix(); imF.setMatrixAt(k, o.matrix); }); imF.instanceMatrix.needsUpdate = true; };
+}
+// flamants roses : dans l'eau peu profonde de la lagune, ils avancent lentement
+function mkFlamants(it, par, S, r) {
+  const M = isleModels(), pts = S.pts.filter(p => p.h < -0.15 && p.h > -1 && Math.hypot(p.x - it.x, p.z - it.z) < it.R * 0.8);
+  if (!pts.length) return null;
+  const c = pts[Math.floor(r() * pts.length)], n = 14 + Math.floor(r() * 18), im = new THREE.InstancedMesh(M.flam, propMat, n), o = new THREE.Object3D(), F = [];
+  for (let k = 0; k < n; k++) {   // dans l'eau peu profonde seulement (pas sur le sel)
+    let x = 0, z = 0; for (let q = 0; q < 12; q++) { const p = pts[Math.floor(r() * pts.length)], near = r() < 0.75; x = near ? c.x + R(-12, 12) : p.x; z = near ? c.z + R(-12, 12) : p.z; const g = worldH(x, z); if (g < -0.15 && g > -1) break; x = p.x; z = p.z; }
+    F.push({ x, z, a: r() * TAU, v: 0.05 + r() * 0.1, ph: r() * 10 }); }
+  im.castShadow = true; par.add(im);
+  const upd = (dt, t) => { F.forEach((f, k) => { const nx = f.x + Math.sin(f.a) * f.v * dt, nz = f.z + Math.cos(f.a) * f.v * dt, g = terrainH(nx, nz); f.cd = Math.max(0, (f.cd || 0) - dt);
+    if (g < -0.1 && g > -1.1) { f.x = nx; f.z = nz; f.y = g; } else if (!f.cd) { f.a += Math.PI * (0.7 + 0.3 * Math.sin(f.ph)); f.cd = 4; }   // bord : demi-tour une fois, pas de toupie
+    if (!f.cd) f.a += Math.sin(t * 0.2 + f.ph) * dt * 0.08;
+    o.position.set(f.x, (f.y ?? (f.y = terrainH(f.x, f.z))) + Math.sin(t * 0.8 + f.ph) * 0.02, f.z); o.rotation.set(Math.max(0, Math.sin(t * 0.3 + f.ph)) * 0.5, f.a, 0); o.scale.setScalar(1); o.updateMatrix(); im.setMatrixAt(k, o.matrix); }); im.instanceMatrix.needsUpdate = true; };
+  upd(0, 0); return upd;
+}
+// bulles qui montent du fond (volcan) : colonnes de points qui bouclent jusqu'à la surface
+function mkBulles(par, list) {
+  const n = 26, pos = new Float32Array(list.length * n * 3), B = [];
+  list.forEach((p, i) => { for (let k = 0; k < n; k++) B.push({ x: p.x, z: p.z, y0: p.h, u: k / n, sw: R(0, 10) }); });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pt = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xdff4ff, size: 0.16, transparent: true, opacity: 0.8, depthWrite: false, fog: false })); pt.frustumCulled = false; par.add(pt);
+  return (dt, t) => { B.forEach((b, k) => { b.u = (b.u + dt * 0.12) % 1; pos[k * 3] = b.x + Math.sin(t * 2 + b.sw) * 0.25; pos[k * 3 + 1] = lerp(b.y0, -0.05, b.u); pos[k * 3 + 2] = b.z + Math.cos(t * 1.7 + b.sw) * 0.25; }); geo.attributes.position.needsUpdate = true; };
+}
+
+// construit tous les éléments d'une île ; first = première fois (collisions, pontons praticables)
+function buildIsle(it) {
+  const r = mulberry32(hashI(Math.round(it.x), Math.round(it.z), 77)), M = isleModels(), g = new THREE.Group(), anim = [], S = isleSites(it), first = !it.built;
+  it.built = true; const L0 = it.land.length ? isleLanding(it, 0) : null;
+  const put = (o, p, ry = r() * TAU, dy = 0) => {
+    if (!o || !p) return null; const y = (p.y ?? worldH(p.x, p.z)) + dy;
+    placeG(g, o.m, p.x, y, p.z, ry); if (o.anim) anim.push(o.anim);
+    if (first) { for (const [lx, lz, rr] of o.coll || []) { const q = toWorld(p.x, p.z, ry, lx, lz); addColl(q.x, q.z, rr, y - 1, y + 12); }
+      for (const [lx, ly, lz, rr] of o.sph || []) { const q = toWorld(p.x, p.z, ry, lx, lz); addSph({ x: q.x, y: y + ly, z: q.z, r: rr }); } }
+    return p;
+  };
+  const flat = (lo, hi, d = 12, sl = 0.12) => S.pick(p => p.h > lo && p.h < hi && p.sl < sl, r, d);
+  const facing = p => Math.atan2(p.x - it.x, p.z - it.z);   // vers le large
+  // ponton
+  if (it.jetty >= 0 && L0) { mkPonton(it, g, L0, first); S.take({ x: L0.x, z: L0.z }, 10); }
+  // éléments propres au biome
+  const bio = it.bio, list = [...ISLE_FEAT[bio]];
+  if (it.type === 'volcan') {   // fumerolles autour du cratère : vapeur et taches de soufre
+    for (let k = 0; k < 5; k++) { const a = r() * TAU, d = it.R * (0.04 + r() * 0.12), x = it.x + Math.cos(a) * d, z = it.z + Math.sin(a) * d, y = worldH(x, z);
+      anim.push(steam(g, x, y + 0.2, z, 8, 2.2, 9, 0.6));
+      const sB = IB(); for (let q = 0; q < 5; q++) sB.add(new THREE.CircleGeometry(0.6 + r() * 1.2, 10).rotateX(-Math.PI / 2), tone('#d8c040', 0.12), R(-2, 2), 0.06, R(-2, 2)); placeG(g, sB.mesh(propMat), x, y, z); }
+  }
+  if (bio === 'oiseaux') { const a = mkColonie(it, g, S, r); if (a) anim.push(a); }
+  if (bio === 'salins') { const a = mkFlamants(it, g, S, r); if (a) anim.push(a); const p = flat(0.4, 3, 12, 0.1); put(mkSaunier(r), p); const q = S.pick(p => p.h > 0.15 && p.h < 0.6 && p.sl < 0.05, r, 6); put(mkSel(r), q); }
+  let n = it.sz === 0 ? (r() < 0.25 ? 1 : 0) : it.sz === 1 ? 1 : it.sz === 2 ? 2 : 3;
+  if (bio === 'oiseaux' || bio === 'salins') n = Math.min(n, 1);
+  const done = new Set();
+  const feat = k => {
+    if (done.has(k)) return; done.add(k);
+    if (k === 'tour') put(mkTour(r), S.high(14));
+    else if (k === 'moulin') { const p = S.high(14); put(mkMoulin(r), p, p ? facing(p) : 0); }
+    else if (k === 'ermitage') put(mkErmitage(r), flat(2, 60, 14));
+    else if (k === 'village') put(mkVillage(r), flat(1.5, 30, 22, 0.1));
+    else if (k === 'dolmen') put(mkDolmen(r), flat(2, 80, 8));
+    else if (k === 'balise') { const p = S.pick(q => q.h > 1 && q.h < 8 && q.sl < 0.3 && Math.hypot(q.x - it.x, q.z - it.z) > it.R * 0.6, r, 8); put(mkBalise(r), p); }
+    else if (k === 'carriere') { const p = flat(1.5, 40, 16, 0.15); if (put(mkCarriere(r), p)) {   // tambours tombés à l'eau tout près
+        const u = S.pick(q => q.h < -4 && q.h > -14 && Math.hypot(q.x - p.x, q.z - p.z) < 60, r, 4); if (u) { const B = IB(); for (let j = 0; j < 4; j++) B.add(flutedCyl(0.55, 2.2), tone('#d8d0bc', 0.06), R(-3, 3), 0.3, R(-3, 3), 0, r() * TAU, Math.PI / 2 + R(-0.2, 0.2)); placeG(g, B.mesh(), u.x, u.h, u.z); } } }
+    else if (k === 'source') put(mkSource(r), flat(0.8, 40, 8, 0.08), 0, 0);
+    else if (k === 'barque') { const p = S.pick(q => q.h > 0.35 && q.h < 1.0 && q.sl < 0.15, r, 6); if (p) put(mkBarque(r, false), { x: p.x, z: p.z, y: p.h + 0.25 }, r() * TAU); }
+    else if (k === 'arche') { const p = S.pick(q => q.h > -1.2 && q.h < 0.6 && q.sl > 0.25, r, 20); if (p) { const ry = facing(p); const o = toWorld(p.x, p.z, ry, 0, 5); put(mkArche(r, ISLE_ROCK[bio]), { x: o.x, z: o.z, y: 0 }, ry); } }
+  };
+  for (let k = 0; k < n && list.length; k++) feat(list.splice(Math.floor(r() * list.length), 1)[0]);
+  if (it.bio2 && ISLE_FEAT[it.bio2]) { const l2 = ISLE_FEAT[it.bio2]; feat(l2[Math.floor(r() * l2.length)]); }
+  if (it.type === 'volcan') feat('arche');
+  // sous l'eau
+  if (bio === 'volcan' && it.sz > 0) { const pts = []; for (let k = 0; k < 6; k++) { const p = S.pick(q => q.h < -3 && q.h > -25 && q.sl < 0.3, r, 6); if (p) pts.push(p); } if (pts.length) anim.push(mkBulles(g, pts)); }
+  if (it.sz >= 2 && r() < 0.4) { const p = S.pick(q => q.h < -9 && q.h > -28 && q.sl < 0.12, r, 10); if (p) put(mkBarque(r, true), { x: p.x, z: p.z, y: p.h + 0.2 }, r() * TAU); }
+  scene.add(g); return { it, g, anim };
+}
+function disposeIsle(e) {
+  scene.remove(e.g);
+  e.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh || o.isPoints) { if (o.geometry && o.geometry !== ISLES.M.bird && o.geometry !== ISLES.M.birdFly && o.geometry !== ISLES.M.flam) o.geometry.dispose(); } if (o.isSprite) o.material.dispose(); });
+}
+// à chaque image : construit l'île la plus proche qui n'est pas encore là (au plus une par demi-seconde), anime, retire au loin
+function updateIsles(dt, t) {
+  if (!PROC_ISLANDS) return;
+  for (const e of ISLES.near.values()) for (const a of e.anim) a(dt, t);
+  if ((ISLES.t -= dt) > 0) return; ISLES.t = 0.5;
+  const px = P.mode === 'dive' ? diver.root.position.x : P.x, pz = P.mode === 'dive' ? diver.root.position.z : P.z;
+  if (Math.hypot(px, pz) < PERIM - 900) { for (const [k, e] of ISLES.near) { disposeIsle(e); ISLES.near.delete(k); } return; }
+  for (const [k, e] of ISLES.near) if (Math.hypot(e.it.x - px, e.it.z - pz) > e.it.R + 700) { disposeIsle(e); ISLES.near.delete(k); }
+  const ci = Math.floor(px / CI), cj = Math.floor(pz / CI); let best = null, bd = 1e9;
+  for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) for (const it of cellIslands(a, b)) {
+    const d = Math.hypot(it.x - px, it.z - pz) - it.R; if (d < 450 && d < bd && !ISLES.near.has(it)) { bd = d; best = it; }
+  }
+  if (best) ISLES.near.set(best, buildIsle(best));
+}
+// l'île la plus proche d'un biome (admin) ; avecPonton : seulement celles qui ont un ponton
+function findIsle(bio, avecPonton = false) {
+  const i0 = Math.floor(P.x / CI), j0 = Math.floor(P.z / CI); let best = null, bd = 1e12;
+  for (let rr = 0; rr <= 16 && !best; rr++) for (let i = i0 - rr; i <= i0 + rr; i++) for (let j = j0 - rr; j <= j0 + rr; j++) {
+    if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) !== rr) continue;
+    for (const it of cellIslands(i, j)) { if ((bio && it.bio !== bio) || (avecPonton && it.jetty < 0) || (bio !== 'oiseaux' && it.sz === 0)) continue;
+      const d = Math.hypot(it.x - P.x, it.z - P.z); if (d < bd) { bd = d; best = it; } }
+  }
+  return best;
 }
 
 // ──── 07-faune.js
@@ -11547,7 +12116,7 @@ function setWindFrom(deg) { const b = deg * Math.PI / 180; WIND.a0 = Math.atan2(
 const neutralDepth = () => 10 * ((DIVE.VL + DIVE.VN) / DIVE.W - 1);
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const TPMAP = { on: ADMIN && lsGet('escale.tpmap', false) };   // double-clic sur la grande carte / « Y retourner » du carnet : option du panneau admin, coupée par défaut
+const TPMAP = { on: ADMIN && lsGet('escale.tpmap', true) };   // double-clic sur la grande carte / « Y retourner » du carnet : option du panneau admin, coupée par défaut
 const FMAP = { on: ADMIN && lsGet('escale.fullmap', false), x: 0, z: 0, k: 1, dpr: 1 };   // grande carte en plein écran, vue libre (option admin)
 
 function setFreeCam(on) {
@@ -11683,6 +12252,15 @@ function setupAdmin() {
       $('faunaBtns').appendChild(b);
     } }
   $('bBoatHere').addEventListener('click', boatHere);
+  // îles lointaines : on arrive au premier débarcadère (au bout du ponton s'il y en a un)
+  for (const [n, k, j] of [['Maquis', 'maquis'], ['Calanques', 'calanque'], ['Granite rose', 'granite'], ['Volcan', 'volcan'], ['Oiseaux', 'oiseaux'], ['Chênes-lièges', 'liege'], ['Dunes', 'dunes'], ['Avec ponton', null, true]]) {
+    const b = document.createElement('button'); b.textContent = n; $('isleBtns').appendChild(b);
+    b.addEventListener('click', () => {
+      const it = findIsle(k, !!j); if (!it) { toast('Aucune île de ce type par ici.'); return; }
+      const L = isleLanding(it, it.jetty >= 0 ? it.jetty : 0) || { x: it.x, z: it.z, ox: 0, oz: 0 };
+      go(L.x - L.ox * 4, L.z - L.oz * 4); toast(`Île ${n.toLowerCase()} (${['îlot', 'petite', 'moyenne', 'grande'][it.sz]}${it.bio2 ? ' + ' + it.bio2 : ''}) · à ${Math.round(Math.hypot(it.x, it.z))} m du départ`);
+    });
+  }
   if (!PROC_ISLANDS) { $("bioBtns").remove(); document.getElementById("bioLbl")?.remove(); }
   if (PROC_ISLANDS) for (const [n, k] of [['Tropicale', 'tropicale'], ['Montagne', 'montagne'], ['Jungle', 'jungle']]) {
     const b = document.createElement('button'); b.textContent = n; $('bioBtns').appendChild(b);
@@ -12420,7 +12998,7 @@ function setupStory() {
 
 // ──── 13f-personnages.js
 // ════════════════════════════════════════════════════════════════════
-//  Personnages du mode histoire (voir HISTOIRE.md, § 4) : Marius au ponton, Hélène sur la plage de la crique,
+//  Personnages du mode histoire (voir HISTOIRE.md, § 4) : Marius au ponton, Hélène sur la plage de la calanque du sud-est,
 //  Sœur Agnès dans la chapelle (registre, vitrail du mousse, ex-votos, yeux verts de la Vierge), Yann au feu de son îlot
 //  (bêtes à compter, tortue égarée, thermomètre, clé de la malle du phare).
 //  • Modèle : celui du joueur (makeDiver) avec une tenue à eux ; assis, ils tournent la tête vers le joueur.
@@ -12460,7 +13038,7 @@ const MARIUS_TOPICS = [
 const MARIUS_AMB = [
   'L’arche ? J’y ai laissé un filet en 82. Il y est sûrement encore.',
   'Les Frères, à midi, l’eau fait des choses bizarres. Je dis ça, je dis rien.',
-  'Hélène ? Elle cherche sa ville depuis que je suis gamin. Elle est sur la plage de la crique, assise sur son rocher.',
+  'Hélène ? Elle cherche sa ville depuis que je suis gamin. Elle est de l’autre côté de l’île, sur la petite plage de la calanque, assise sur son rocher.',
   'Le vent se lève l’après-midi. Si tu sors au large, sors tôt.',
   'Tu plonges encore ? L’eau, c’est fait pour flotter dessus.',
 ];
@@ -12616,11 +13194,12 @@ function buildNpcs() {
     const m = NPCS[NPCS.length - 1], rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.016, 2.4, 5).translate(0, 1.2, 0), lam({ color: 0x6a4a2a }));
     rod.position.set(0.12, HIP + 0.05, -0.2); rod.rotation.set(-1.0, 0, -0.15); m.d.root.add(rod);
     const line = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 2.6, 3).translate(0, -1.3, 0), lam({ color: 0xdddddd })); line.position.set(0, 2.4, 0); line.rotation.x = 1.0; rod.add(line); }
-  // Hélène : sur la plage de la crique, assise sur un rocher plat, de l'autre côté du ponton, regard vers la mer
-  if (SITE.beach) { const bc = SITE.beach, dir = V(-COVE.x * 0.4, 0, -COVE.z).normalize(), sx = -dir.z, sz = dir.x;   // dir : mer → terre ; s : côté du ponton
-    let p = null; for (let u = 2.5; u < 12 && !p; u += 0.5) { const x = bc.x + dir.x * u - sx * 6, z = bc.z + dir.z * u - sz * 6; if (terrainH(x, z) > 0.55) p = { x, z }; }
-    p = p || { x: bc.x + dir.x * 4 - sx * 6, z: bc.z + dir.z * 4 - sz * 6 };
-    const gy = terrainH(p.x, p.z), nx = -dir.x, nz = -dir.z, seatY = gy + 0.42;
+  // Hélène : de l'autre côté de l'île, sur la petite plage de la calanque du sud-est (cove() dans 01-monde),
+  //  assise sur un rocher plat, regard vers la mer
+  { const cx = 89.4, cz = 55.2, ux = -0.32, uz = -0.95;   // axe mer → terre de la plage
+    let p = null; for (let u = 1; u < 9 && !p; u += 0.25) { const x = cx + ux * u, z = cz + uz * u; if (terrainH(x, z) > 0.5) p = { x, z }; }
+    p = p || { x: cx + ux * 3, z: cz + uz * 3 };
+    const gy = terrainH(p.x, p.z), nx = -ux, nz = -uz, seatY = gy + 0.42;
     const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5, 1).scale(1.25, 0.62, 1.0), lam({ color: 0xb9ad98, flatShading: true }));   // rocher plat qui sert de siège
     rock.position.set(p.x - nx * 0.12, seatY - 0.31, p.z - nz * 0.12); rock.rotation.y = Math.atan2(nx, nz); rock.castShadow = rock.receiveShadow = true; scene.add(rock);
     makeNpc({ id: 'helene', name: 'Hélène', x: p.x, y: seatY - HIP + 0.005, z: p.z, ry: Math.atan2(-nx, -nz), pose: 'sit',
@@ -13484,7 +14063,7 @@ function frame() {
     updateWind(dt, t); updateCamKeys(dt); updateAdmin(dt); if (TITLE.on) {} else if (DBG.free) updateFreeCam(dt); else updatePlayer(dt);
     updateBuildings(); updateLighthouse();
     updateLight(dt); placeCamera(dt);
-    updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateDiscoveries(dt); updateStory(dt); updateNpcs(dt); updateAct2(dt); updateAct3(dt); updateDame(dt); updateCampfire(t); updateBuoys(t);
+    updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateDiscoveries(dt); updateStory(dt); updateNpcs(dt); updateAct2(dt); updateAct3(dt); updateDame(dt); updateCampfire(t); updateBuoys(t); updateIsles(dt, t);
     updateHUD(dt); audio.update(dt);
     updateMaps();
     if ((mapT -= dt) <= 0) { mapT = 0.2; drawMap($('minimap'), false); if ($('bigmap').classList.contains('on')) drawMap($('bigcv'), true); }
@@ -13500,7 +14079,7 @@ function frame() {
 }
 setTimeout(() => generate().catch(e => { $('loadmsg').textContent = 'Erreur : ' + e.message; console.error(e); }), 30);
 frame();
-window.escale = { STORY, storyFlag, storyCheck, biomeCell, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, MOTO, moto: { boardMoto, leaveMoto, motoAnchor, motoRange, get g() { return motoG; } }, action, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, fauna: { POOL, roamPool, updateFauna, CET, updateCetaces }, disc: { DISC, updateDiscoveries, renderLog, toggleLog }, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
+window.escale = { STORY, storyFlag, storyCheck, biomeCell, ISLES, cellIslands, isleLanding, CI, procSample, P, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, MOTO, moto: { boardMoto, leaveMoto, motoAnchor, motoRange, get g() { return motoG; } }, action, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, fauna: { POOL, roamPool, updateFauna, CET, updateCetaces }, disc: { DISC, updateDiscoveries, renderLog, toggleLog }, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
 
 // ──── 16-assets.js
 // ════════════════════════════════════════════════════════════════════
