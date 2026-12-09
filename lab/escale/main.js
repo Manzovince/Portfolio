@@ -1167,7 +1167,7 @@ const T_FALL_U = T_LIP - 0.3 + 2.2 * Math.sqrt(2 * (T_UP0 - 0.2 - T_POOL.L) / 9.
 //    creusée sous la montagne, autour d'un lac intérieur (même niveau que le bassin). La grille n'est creusée
 //    qu'au puits ; tout le reste est un volume de roche enfoui (06b).
 const T_CAVE = { wc: 0, L: T_POOL.L,
-  tube: [[49.5, -4, -4.6], [49.5, -4, -8], [44.5, -3.6, -8.4], [40.5, -3.2, -7.9], [36.5, -2.9, -6.4], [33.5, -2.6, -4.6], [31, -2.2, -2.6]],   // (u, w', y − L) ; le 1er tronçon est le puits
+  tube: [[44, -3.2, 0.6], [39, -3.2, 0.6], [35, -3, 0.5], [31, -2.5, 0.4]],   // (u, w', y − L) : un passage à fleur d'eau, ouvert derrière la chute (demande : on y entre en nageant en surface)
   tR: 2.6, tRy: 2.2, shR: 5.2, pitR: 6.6,   // siphon (rayons), puits (rayon), entonnoir dans la grille
   // salle : plusieurs chambres fondues (ellipsoïdes, y − L) — la nef, le fond haut, la galerie latérale
   halls: [{ u: 17, w: -3, rU: 17, rW: 13, y: 4, rY: 12 }, { u: 1, w: 2, rU: 10, rW: 10, y: 6, rY: 13 }, { u: 21, w: -16.5, rU: 12, rW: 6, y: 2, rY: 6.5 }],
@@ -1200,7 +1200,8 @@ function tHallFloor(u, wp) {
   return T_CAVE.L + lerp(-4.4, 0.75, k) + gours + 0.25 * noise(u * 0.3 + 7, wp * 0.3) + 0.12 * noise(u * 1.1, wp * 1.1 - 4) + 0.45 * smooth(1.3, 2.3, d);
 }
 // le puits : distance en plan à son bord (99 loin), pour la grille (creux) et les décors (rien au-dessus)
-const tCavePD = (u, w) => { const P = T_CAVE.tube[0]; return Math.abs(u - P[0]) < 11 ? Math.hypot(u - P[0], w - T_CAVE.wc - P[1]) - T_CAVE.pitR : 99; };
+const tCavePD = (u, w) => u > 37.5 && u < 45 ? tTubePlan(u, w - T_CAVE.wc)[0] : 99;   // l'entrée : distance en plan au bord du passage (99 loin)
+const T_MOUTH = { u: 40.3, w: -3.2, rw: 2.5, ry: 2.1, y: 0.6 };   // la bouche du passage dans la face de la falaise (le shader du sol y perce la paroi)
 const tCaveNear = (u, w) => u > -15 && u < 57 && Math.abs(w - T_CAVE.wc + 5) < 22;
 // sol sous la montagne (salle, siphon) pour qui s'y trouve (y sous la voûte) ; null ailleurs
 function tCaveFloorAt(x, z, y) {
@@ -1211,8 +1212,7 @@ function tCaveFloorAt(x, z, y) {
   // large (la roche, c'est caveSDF) ; là où le siphon passe sous la salle ou le bassin, son plancher pour qui est dedans
   let f = tHallPlan(u, wp) < 1.12 ? tHallFloor(u, wp) : null;
   const [d, fy] = tTubePlan(u, wp);
-  if (d < 1.5 && y < fy + 2 * T_CAVE.tRy + 0.2) f = f === null ? fy : Math.min(f, fy);
-  const S = T_CAVE.tube[0]; if (Math.hypot(u - S[0], wp - S[1]) < T_CAVE.shR + 1.5 && y < T_CAVE.L - 1.5) f = f === null ? T_CAVE.L - 9.4 : Math.min(f, T_CAVE.L - 9.4);   // fond du puits
+  if (d < 1.5 && u < 40.6 && y < fy + 2 * T_CAVE.tRy + 0.2) f = f === null ? fy : Math.min(f, fy);   // dans la montagne seulement (dehors : le fond du bassin)
   return f;
 }
 // sol « d'avant le puits », pour le volume de roche
@@ -1325,9 +1325,9 @@ function tropShape(x, z, o) {
       lake = Math.max(lake, smooth(rv.rw + 0.6, rv.rw - 0.4, rv.d) * (rv.S > 0.3 ? 1 : 0));
     }
   }
-  // le puits de la grotte, au fond du bassin : un entonnoir (la roche du volume enfoui en fait les parois, 06b)
+  // l'entrée de la grotte, derrière la chute
   let caveRock = 0;
-  if (!(o && o.noCave) && tCaveNear(u, w)) { const pd = tCavePD(u, w); if (pd < 0.8) { land = Math.min(land, lerp(T_CAVE.L - 9.8, land, smooth(-1.2, 0.8, pd))); caveRock = 1; } }
+  if (!(o && o.noCave) && tCaveNear(u, w)) { const pd = tCavePD(u, w); if (pd < 0.8 && u > 40.65) { land = Math.min(land, lerp(T_CAVE.L - 1.7, land, smooth(-0.6, 0.8, pd))); caveRock = 1; } }   // un chenal dans le bassin jusqu'au pied de la falaise ; la falaise reste entière (le sol y ouvre une fenêtre, 03)
   // le campement : un replat
   { const d = Math.hypot(x - T_CAMP.x, z - T_CAMP.z); if (d < 11) land = lerp(land, 1.75 + 0.1 * noise(x * 0.3, z * 0.3), smooth(11, 6, d)); }
   // ── le lagon : sable corallien, trous bleus, patates de corail
@@ -2825,6 +2825,7 @@ const C = c => new THREE.Color(c);
 // puis texture de détail tuilable (brins d'herbe couchée, gravier, aiguilles tombées) qui module la couleur
 // et donne du relief à l'éclairage ; litière et ombre douce sous les arbres (masque tVeg).
 const groundU = {
+  uMouth: { value: new THREE.Vector4() }, uMouthAx: { value: new THREE.Vector2(1, 0) },
   tVeg: { value: null }, tDetail: { value: groundDetail }, uBump: { value: 0.9 }, uMap: { value: new THREE.Vector3(HO, HO, HN * HC) },
   cSand: { value: C('#e8d6aa') }, cSoil: { value: C('#a07658') }, cNeedle: { value: C('#7a5c3c') }, cGar: { value: C('#9a9658') }, cGarD: { value: C('#6a7240') },
   cDry: { value: C('#c4b47a') }, cLime: { value: C('#e2dccd') }, cLimeD: { value: C('#a49c8b') }, cPath: { value: C('#d2bd96') },
@@ -2836,7 +2837,7 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
   groundMat.onBeforeCompile = (sh) => {
     prev(sh); Object.assign(sh.uniforms, groundU);
     sh.vertexShader = 'varying vec3 vWN; attribute vec4 aMask, aBio, aBio2; varying vec4 vM, vB, vC;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vWN = objectNormal; vM = aMask; vB = aBio; vC = aBio2;');
-    sh.fragmentShader = `varying vec3 vWN; varying vec4 vM, vB, vC; uniform sampler2D tVeg, tDetail; uniform vec3 uMap; uniform float uBump;
+    sh.fragmentShader = `varying vec3 vWN; varying vec4 vM, vB, vC; uniform sampler2D tVeg, tDetail; uniform vec3 uMap; uniform float uBump; uniform vec4 uMouth; uniform vec2 uMouthAx;
       uniform vec3 cSand, cSoil, cNeedle, cGar, cGarD, cDry, cLime, cLimeD, cPath, cSeaSand, cSeaRock, cAlgR, cAlgG, cMatte;
       ${NOISE_GLSL}
       vec4 gM; float gLand;
@@ -2854,6 +2855,8 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
       }\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       {
         vec3 wp = vFogWP; float h = wp.y; vec3 n = normalize(vWN); float slope = 1. - n.y;
+        if (uMouth.w > 0.5) { vec2 dm = wp.xz - uMouth.xy; float mu = dot(dm, uMouthAx), mw = dot(dm, vec2(-uMouthAx.y, uMouthAx.x));   // bouche de la grotte de la cascade : la paroi s'ouvre
+          if (mu > -2.5 && mu < 0.9 && n.y < 0.55 && pow(mw / 2.5, 2.) + pow((wp.y - uMouth.z) / 2.1, 2.) < 1.) discard; }
         vec2 vuv = (wp.xz - uMap.xy) / uMap.z; vec4 M = vM, VG = texture2D(tVeg, vuv) * step(abs(vuv.x - 0.5), 0.49) * step(abs(vuv.y - 0.5), 0.49);
         float n1 = vn(wp.xz * 0.06), n2 = vn(wp.xz * 0.35 + 7.), n3 = vn(wp.xz * 1.6 - 3.), n4 = vn(wp.xz * 5.);
         // ── terre : maquis clair / foncé, herbes sèches, terre rouge par endroits
@@ -2962,7 +2965,7 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
         vec2 dh = vec2(gH(vFogWP.xz + dx) - h0, gH(vFogWP.xz + dy) - h0) * uBump * (1. + gM.r * 0.8) * gLand;
         normal = gPerturb(-vViewPosition, normal, dh, faceDirection); }`);
   };
-  groundMat.customProgramCacheKey = () => 'ground7';
+  groundMat.customProgramCacheKey = () => 'ground8';
 }
 // ════════════════════════════════════════════════════════════════════
 //  Tronçons de 64 m chargés autour du joueur, du plus proche au plus loin, avec un budget de temps par image :
@@ -6296,9 +6299,9 @@ function buildStreams() {
   geo.setIndex(idx); geo.computeBoundingSphere();
   const m = new THREE.Mesh(geo, streamMat); m.renderOrder = 2; m.frustumCulled = false; scene.add(m);
   TROPA.falls = { x: fx, y: fy, z: fz, top: tW(T_LIP, wc), y0 };
-  { const S = T_CAVE.tube[0], [px, pz] = tW(S[0], T_CAVE.wc + S[1]); streamU.uPit.value.set(px, pz); }
   streamU.uFall.value.set(fx, fz); streamU.uFlow.value.set(TROP.ux, TROP.uz);
-  buildCascadeCave(); buildPoolStones();
+  buildCascadeCave();   // (plus de colonnes de basalte : demande)
+  { const [mx, mz] = tW(T_MOUTH.u, T_CAVE.wc + T_MOUTH.w); groundU.uMouth.value.set(mx, mz, T_CAVE.L + T_MOUTH.y, 1); groundU.uMouthAx.value.set(TROP.ux, TROP.uz); }
   buildMist();
   // rochers moussus autour du pied de la chute et le long du ruisseau du haut
   const rk = [[], [], [], []];
@@ -6491,8 +6494,6 @@ function tCaveCav(u, wp, y) {
   hall += n3(u * 0.13, y * 0.11, wp * 0.13) * 3 + (n3(u * 0.5, y * 0.28, wp * 0.5) * 0.7 + (smooth(0.55, 0.85, st) - 0.5) * 0.8 + Math.abs(n3(u * 1.4, y * 0.5, wp * 1.4)) * 0.25) * up;
   hall = Math.max(hall, tHallFloor(u, wp) - y);   // le sol est exact (la marche le suit)
   let cav = sminG(hall, tTubeD(u, wp, y) + n3(u * 0.5, y * 0.5, wp * 0.5) * 0.22, 0.9);
-  // le puits : large cheminée sous l'entonnoir du bassin, qui s'évase vers le haut
-  { const S = C.tube[0], r = Math.hypot(u - S[0], wp - S[1]); if (r < C.shR + 5) cav = sminG(cav, Math.max(r - C.shR - 0.9 * smooth(L - 6, L - 1.5, y) + n3(u * 0.6, y * 0.4, wp * 0.6) * 0.5, L - 9.4 - y), 1.2); }
   for (const [pu, pw, r] of C.pil) { if (Math.abs(u - pu) > r + 4 || Math.abs(wp - pw) > r + 4) continue; cav = smaxG(cav, r + n3(u * 0.9, y * 0.25, wp * 0.9) * 0.4 + 0.5 * smooth(L + 4, L + 14, y) - Math.hypot(u - pu, wp - pw), 1.1); }
   const F = C.feat; if (F) for (const s of F) { if (Math.abs(u - s.u) > s.b || Math.abs(wp - s.w) > s.b) continue; cav = smaxG(cav, -s.d(u, wp, y), s.k); }
   return cav;
@@ -6596,15 +6597,16 @@ function buildCascadeCave() {
     min: [gx0 + 0.5, L - 12 - y0, gz0 + 0.5], max: [gx0 + (GX - 2) * st, L + 25 - y0, gz0 + (GZ - 2) * st],
     sdf(lx, ly, lz, V) {
       const u = U0 + lx, wp = W0 + lz, y = V.y0 + ly, cav = tCaveCav(u, wp, y);
-      return smaxG(Math.max(cav - 2.5, y - (bil(lx, lz) - 0.25)), -cav, 0.4);   // coque : 2,5 m de roche autour du vide, sous le relief
+      return smaxG(Math.max(cav - 2.5, y - (bil(lx, lz) - 0.25)), -cav, 0.4);   // coque : 2,5 m de roche autour du vide, sous le relief (pleine à l'entrée)
     },
     drop: (lx, ly, lz) => tCaveCav(U0 + lx, W0 + lz, ly + y0) > 1.3 });   // face extérieure de la coque : jamais vue
   // ── le lac intérieur : eau noire, immobile ; une lueur bleue monte du siphon (le jour du bassin, par en dessous)
   const S = C.tube[C.tube.length - 2], [sx, sz] = tW(S[0] - 1, C.wc + S[1]);
-  { const pos = [], aw = [], ak = [], idx = [], gs = 0.6, NU = 62, NW = 42, u0 = C.lake.u - C.lake.rU - 4, w0 = C.lake.w - C.lake.rW - 4.5, id = new Int32Array((NU + 1) * (NW + 1)).fill(-1);
+  { const pos = [], aw = [], ak = [], idx = [], gs = 0.6, NU = 61, NW = 42, u0 = C.lake.u - C.lake.rU - 4, w0 = C.lake.w - C.lake.rW - 4.5, id = new Int32Array((NU + 1) * (NW + 1)).fill(-1);
     for (let j = 0; j <= NW; j++) for (let i = 0; i <= NU; i++) {
-      const u = u0 + i * gs, wp = w0 + j * gs; if (tHallPlan(u, wp) > 1.1 || tHallFloor(u, wp) > L + 0.5) continue;
-      const [x, z] = tW(u, C.wc + wp); id[j * (NU + 1) + i] = pos.length / 3; pos.push(x, L + 0.02, z); aw.push(0, Math.hypot(x - sx, z - sz), Math.max(0, L - tHallFloor(u, wp)), 0); ak.push(4);
+      const u = u0 + i * gs, wp = w0 + j * gs, tp = tTubePlan(u, wp), inT = tp[0] < 0.4 && u < 40.8;
+      if (!inT && (tHallPlan(u, wp) > 1.1 || tHallFloor(u, wp) > L + 0.5)) continue;
+      const [x, z] = tW(u, C.wc + wp); id[j * (NU + 1) + i] = pos.length / 3; pos.push(x, L + 0.02, z); aw.push(0, Math.hypot(x - sx, z - sz), Math.max(0, L - (inT ? Math.min(tp[1], tHallFloor(u, wp)) : tHallFloor(u, wp))), 0); ak.push(4);
     }
     for (let j = 0; j < NW; j++) for (let i = 0; i < NU; i++) { const a = id[j * (NU + 1) + i], b = id[j * (NU + 1) + i + 1], c = id[(j + 1) * (NU + 1) + i], d = id[(j + 1) * (NU + 1) + i + 1]; if (a < 0 || b < 0 || c < 0 || d < 0) continue; idx.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(aw, 4)); g.setAttribute('aKind', new THREE.Float32BufferAttribute(ak, 1)); g.setIndex(idx); g.computeBoundingSphere();

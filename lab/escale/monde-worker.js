@@ -695,7 +695,7 @@ const T_FALL_U = T_LIP - 0.3 + 2.2 * Math.sqrt(2 * (T_UP0 - 0.2 - T_POOL.L) / 9.
 //    creusée sous la montagne, autour d'un lac intérieur (même niveau que le bassin). La grille n'est creusée
 //    qu'au puits ; tout le reste est un volume de roche enfoui (06b).
 const T_CAVE = { wc: 0, L: T_POOL.L,
-  tube: [[49.5, -4, -4.6], [49.5, -4, -8], [44.5, -3.6, -8.4], [40.5, -3.2, -7.9], [36.5, -2.9, -6.4], [33.5, -2.6, -4.6], [31, -2.2, -2.6]],   // (u, w', y − L) ; le 1er tronçon est le puits
+  tube: [[44, -3.2, 0.6], [39, -3.2, 0.6], [35, -3, 0.5], [31, -2.5, 0.4]],   // (u, w', y − L) : un passage à fleur d'eau, ouvert derrière la chute (demande : on y entre en nageant en surface)
   tR: 2.6, tRy: 2.2, shR: 5.2, pitR: 6.6,   // siphon (rayons), puits (rayon), entonnoir dans la grille
   // salle : plusieurs chambres fondues (ellipsoïdes, y − L) — la nef, le fond haut, la galerie latérale
   halls: [{ u: 17, w: -3, rU: 17, rW: 13, y: 4, rY: 12 }, { u: 1, w: 2, rU: 10, rW: 10, y: 6, rY: 13 }, { u: 21, w: -16.5, rU: 12, rW: 6, y: 2, rY: 6.5 }],
@@ -728,7 +728,8 @@ function tHallFloor(u, wp) {
   return T_CAVE.L + lerp(-4.4, 0.75, k) + gours + 0.25 * noise(u * 0.3 + 7, wp * 0.3) + 0.12 * noise(u * 1.1, wp * 1.1 - 4) + 0.45 * smooth(1.3, 2.3, d);
 }
 // le puits : distance en plan à son bord (99 loin), pour la grille (creux) et les décors (rien au-dessus)
-const tCavePD = (u, w) => { const P = T_CAVE.tube[0]; return Math.abs(u - P[0]) < 11 ? Math.hypot(u - P[0], w - T_CAVE.wc - P[1]) - T_CAVE.pitR : 99; };
+const tCavePD = (u, w) => u > 37.5 && u < 45 ? tTubePlan(u, w - T_CAVE.wc)[0] : 99;   // l'entrée : distance en plan au bord du passage (99 loin)
+const T_MOUTH = { u: 40.3, w: -3.2, rw: 2.5, ry: 2.1, y: 0.6 };   // la bouche du passage dans la face de la falaise (le shader du sol y perce la paroi)
 const tCaveNear = (u, w) => u > -15 && u < 57 && Math.abs(w - T_CAVE.wc + 5) < 22;
 // sol sous la montagne (salle, siphon) pour qui s'y trouve (y sous la voûte) ; null ailleurs
 function tCaveFloorAt(x, z, y) {
@@ -739,8 +740,7 @@ function tCaveFloorAt(x, z, y) {
   // large (la roche, c'est caveSDF) ; là où le siphon passe sous la salle ou le bassin, son plancher pour qui est dedans
   let f = tHallPlan(u, wp) < 1.12 ? tHallFloor(u, wp) : null;
   const [d, fy] = tTubePlan(u, wp);
-  if (d < 1.5 && y < fy + 2 * T_CAVE.tRy + 0.2) f = f === null ? fy : Math.min(f, fy);
-  const S = T_CAVE.tube[0]; if (Math.hypot(u - S[0], wp - S[1]) < T_CAVE.shR + 1.5 && y < T_CAVE.L - 1.5) f = f === null ? T_CAVE.L - 9.4 : Math.min(f, T_CAVE.L - 9.4);   // fond du puits
+  if (d < 1.5 && u < 40.6 && y < fy + 2 * T_CAVE.tRy + 0.2) f = f === null ? fy : Math.min(f, fy);   // dans la montagne seulement (dehors : le fond du bassin)
   return f;
 }
 // sol « d'avant le puits », pour le volume de roche
@@ -853,9 +853,9 @@ function tropShape(x, z, o) {
       lake = Math.max(lake, smooth(rv.rw + 0.6, rv.rw - 0.4, rv.d) * (rv.S > 0.3 ? 1 : 0));
     }
   }
-  // le puits de la grotte, au fond du bassin : un entonnoir (la roche du volume enfoui en fait les parois, 06b)
+  // l'entrée de la grotte, derrière la chute
   let caveRock = 0;
-  if (!(o && o.noCave) && tCaveNear(u, w)) { const pd = tCavePD(u, w); if (pd < 0.8) { land = Math.min(land, lerp(T_CAVE.L - 9.8, land, smooth(-1.2, 0.8, pd))); caveRock = 1; } }
+  if (!(o && o.noCave) && tCaveNear(u, w)) { const pd = tCavePD(u, w); if (pd < 0.8 && u > 40.65) { land = Math.min(land, lerp(T_CAVE.L - 1.7, land, smooth(-0.6, 0.8, pd))); caveRock = 1; } }   // un chenal dans le bassin jusqu'au pied de la falaise ; la falaise reste entière (le sol y ouvre une fenêtre, 03)
   // le campement : un replat
   { const d = Math.hypot(x - T_CAMP.x, z - T_CAMP.z); if (d < 11) land = lerp(land, 1.75 + 0.1 * noise(x * 0.3, z * 0.3), smooth(11, 6, d)); }
   // ── le lagon : sable corallien, trous bleus, patates de corail
