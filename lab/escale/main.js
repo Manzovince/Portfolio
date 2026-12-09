@@ -739,7 +739,7 @@ function cellIslands(i, j) {
   if (!PROC_ISLANDS) { ICELLS.set(k, L = []); return L; }
   L = []; const r = mulberry32(hashI(i, j, 1));
   const cx = (i + 0.5) * CI, cz = (j + 0.5) * CI;
-  if (Math.hypot(cx, cz) > PERIM && isleNoTrop(cx, cz) && r() < 0.05) {   // une case sur vingt environ (demande : encore plus rares)
+  if (Math.hypot(cx, cz) > PERIM && isleNoTrop(cx, cz) && r() < 0.025) {   // une case sur quarante environ (demande : encore plus rares)
     const u = r(), sz = u < 0.12 ? 0 : u < 0.5 ? 1 : u < 0.88 ? 2 : 3;
     const R = [10 + r() * 15, 25 + r() * 45, 75 + r() * 95, 175 + r() * 125][sz];
     const x = (i + 0.25 + r() * 0.5) * CI, z = (j + 0.25 + r() * 0.5) * CI;
@@ -863,7 +863,7 @@ function biomeCell(i, j) {
   if (!PROC_ISLANDS) { BCELLS.set(k, null); return null; }
   let it = null; const r = mulberry32(hashI(i, j, 9));
   const x = (i + 0.3 + r() * 0.4) * CB, z = (j + 0.3 + r() * 0.4) * CB;
-  if (Math.hypot(x, z) > PERIM && isleNoTrop(x, z) && r() < 0.15) {
+  if (Math.hypot(x, z) > PERIM && isleNoTrop(x, z) && r() < 0.08) {
     const type = BIOMES[Math.floor(r() * 3)], R = 230 + r() * 120, asp = 0.7 + r() * 0.3, rot = r() * Math.PI;
     it = { x, z, R, type, bi: BIOMES.indexOf(type), s: r() * 100, asp, ca: Math.cos(rot), sa: Math.sin(rot), reach: R * 1.7, lakes: [],
       H: type === 'montagne' ? 150 + r() * 60 : type === 'tropicale' ? 40 + r() * 30 : 30 + r() * 20 };
@@ -6650,6 +6650,7 @@ function buildPoolStones() {
   const cluster = (u0, w0, nu, nw, hf) => {
     for (let j = 0; j < nw; j++) for (let i = 0; i < nu; i++) {
       const lu = (i + (j % 2) * 0.5) * Math.sqrt(3) * r, lw = j * 1.5 * r, u = u0 + lu, w = wc + w0 + lw, [x, z] = tW(u, w);
+      if (Math.hypot(u - T_CAVE.tube[0][0], w - wc - T_CAVE.tube[0][1]) < T_CAVE.pitR + 1.8) continue;   // rien dans le puits ni sur son bord
       const g = procH(x, z), tp = hf(lu, lw, i, j); if (tp === null || tp < g + 0.12) continue;
       const bot = Math.min(g, L - 0.8) - 0.6, h = tp - bot, cg = new THREE.CylinderGeometry(r * 0.94, r * 0.98, h, 6, 1);
       cg.rotateX(R(-0.02, 0.02)); cg.rotateZ(R(-0.02, 0.02)); cg.translate(0, bot + h / 2, 0);
@@ -6668,7 +6669,7 @@ function buildPoolStones() {
   // escalier : de l'eau jusqu'à ~3 m, marches de 33 cm en s'éloignant du bassin
   cluster(45.5, 5.2, 7, 9, (lu, lw) => { const k = Math.round(clamp((lw - 0.3) / 3.1) * 8 + (lu > 1.4 && lu < 2.8 ? 0 : -1)); return k < 0 ? null : L + 0.22 + k * 0.33 + R(-0.03, 0.03); });
   // colonnes basses, à demi noyées, de l'autre côté
-  cluster(48, -8.6, 6, 4, () => rnd() < 0.2 ? null : L + R(-0.35, 0.9));
+  cluster(47, -15.5, 6, 4, () => rnd() < 0.2 ? null : L + R(-0.35, 0.9));
   if (!parts.length) return;
   const g = mergeGeometries(parts); g.computeVertexNormals();
   const m = new THREE.Mesh(g, lam({ vertexColors: true }, { vary: 0.08 })); m.castShadow = m.receiveShadow = true; scene.add(m);
