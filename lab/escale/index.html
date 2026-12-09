@@ -332,6 +332,9 @@
   .st-q details { margin-top:6px; } .st-q summary { cursor:pointer; font-size:11px; color:var(--muted); list-style:none; } .st-q summary::-webkit-details-marker { display:none; }
   .st-q summary::before { content:'▸ '; } .st-q details[open] summary::before { content:'▾ '; }
   .st-q ul { margin:5px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:3px; font-size:12px; }
+  .st-q ul.todo { margin-top:7px; gap:4px; } .st-q ul.todo li { display:flex; gap:8px; padding:6px 10px 6px 24px; border-radius:9px; background:#eef6fa; color:inherit; font-size:12.5px; font-weight:600; line-height:1.4; }
+  .st-q ul.todo li::before { content:'○'; left:9px; top:6px; color:var(--sea); } .st-q ul.todo li i { margin-left:auto; flex:none; font-style:normal; font-size:11px; color:var(--sea); align-self:center; }
+  .st-q ul.todo li.star::after { content:none; } .st-q ul.todo li.star span::after { content:' ★'; color:var(--gold); }
   .st-q li { padding-left:16px; position:relative; color:var(--muted); } .st-q li::before { content:'✓'; position:absolute; left:0; color:var(--ok); }
   .st-q li.star::after, .st-q .cur.star span::after { content:' ★'; color:var(--gold); }
   .st-docs { display:flex; flex-wrap:wrap; gap:8px; }
@@ -447,7 +450,6 @@
     <div class="sub" id="mRange"></div>
   </div>
 </div>
-<div id="quest" title="Quête suivie · ouvrir le carnet"></div>
 <div id="ui">
   <div class="body">
     <details class="sec" data-k="temps" open><summary>Temps et météo</summary>
@@ -575,6 +577,6 @@
 <div id="titre"><div class="mid"><h1>ESCALE</h1><div class="sub">ce que la mer garde</div></div>
   <div class="bot"><div class="btns"><button class="pri" id="tStory">Histoire</button><button id="tGo">Exploration libre</button><button id="tHelp">Commandes</button></div><div class="hint">Entrée pour commencer</div></div></div>
 <div id="loading"><div><b>ESCALE</b><span id="loadmsg">…</span></div></div>
-<script type="module" src="main.js?v=mxg5xkk2"></script>
+<script type="module" src="main.js?v=mxg64s1m"></script>
 </body>
 </html>

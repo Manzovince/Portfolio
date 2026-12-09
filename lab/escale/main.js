@@ -1168,7 +1168,7 @@ const T_FALL_U = T_LIP - 0.3 + 2.2 * Math.sqrt(2 * (T_UP0 - 0.2 - T_POOL.L) / 9.
 //    qu'au puits ; tout le reste est un volume de roche enfoui (06b).
 const T_CAVE = { wc: 0, L: T_POOL.L,
   tube: [[49.5, -4, -4.6], [49.5, -4, -8], [44.5, -3.6, -8.4], [40.5, -3.2, -7.9], [36.5, -2.9, -6.4], [33.5, -2.6, -4.6], [31, -2.2, -2.6]],   // (u, w', y − L) ; le 1er tronçon est le puits
-  tR: 1.9, tRy: 1.6, shR: 3.6, pitR: 4.6,   // siphon (rayons), puits (rayon), entonnoir dans la grille
+  tR: 2.6, tRy: 2.2, shR: 5.2, pitR: 6.6,   // siphon (rayons), puits (rayon), entonnoir dans la grille
   // salle : plusieurs chambres fondues (ellipsoïdes, y − L) — la nef, le fond haut, la galerie latérale
   halls: [{ u: 17, w: -3, rU: 17, rW: 13, y: 4, rY: 12 }, { u: 1, w: 2, rU: 10, rW: 10, y: 6, rY: 13 }, { u: 21, w: -16.5, rU: 12, rW: 6, y: 2, rY: 6.5 }],
   lake: { u: 21, w: -3, rU: 12.5, rW: 8 },                    // lac intérieur (le reste : grèves de galets, gours)
@@ -1200,7 +1200,7 @@ function tHallFloor(u, wp) {
   return T_CAVE.L + lerp(-4.4, 0.75, k) + gours + 0.25 * noise(u * 0.3 + 7, wp * 0.3) + 0.12 * noise(u * 1.1, wp * 1.1 - 4) + 0.45 * smooth(1.3, 2.3, d);
 }
 // le puits : distance en plan à son bord (99 loin), pour la grille (creux) et les décors (rien au-dessus)
-const tCavePD = (u, w) => { const P = T_CAVE.tube[0]; return Math.abs(u - P[0]) < 8 ? Math.hypot(u - P[0], w - T_CAVE.wc - P[1]) - T_CAVE.pitR : 99; };
+const tCavePD = (u, w) => { const P = T_CAVE.tube[0]; return Math.abs(u - P[0]) < 11 ? Math.hypot(u - P[0], w - T_CAVE.wc - P[1]) - T_CAVE.pitR : 99; };
 const tCaveNear = (u, w) => u > -15 && u < 57 && Math.abs(w - T_CAVE.wc + 5) < 22;
 // sol sous la montagne (salle, siphon) pour qui s'y trouve (y sous la voûte) ; null ailleurs
 function tCaveFloorAt(x, z, y) {
@@ -6064,6 +6064,7 @@ function buildTropLand(ci, cj) {
   for (let n = 0; n < 1500; n++) {
     const x = x0 + r() * CHK, z = z0 + r() * CHK, p = procSample(x, z, _ps), h = p.h;
     if (h < 0.3 || p.bt < 0.5) continue;
+    { const [cu, cw] = tLoc(x, z); if (Math.hypot(cu - T_CRATER.u, cw - T_CRATER.w) < 16) continue; }   // clairière autour de la stèle du cratère
     const motu = _bo.motu, [u, w] = tLoc(x, z), rv = tRiver(u, w), q = r();
     if (tCaveNear(u, w) && tCavePD(u, w) < 2.4) continue;   // dessus et intérieur de la grotte de la cascade
     if (rv && rv.d < rv.rw + 1.2) { if (q < 0.04) add('rock', one(x, h - 0.15, z, 0.25 + r() * 0.5, { sy: 0.6, c: C(pick(T_BASALT)) })); continue; }   // lit de la rivière : galets
@@ -6185,7 +6186,7 @@ function updateTropUW(cx, cz) {
 // ════════════════════════════════════════════════════════════════════
 //  Eaux vives : rivière, ruisseau du haut, cascade, écume et embruns
 // ════════════════════════════════════════════════════════════════════
-const streamU = { uSkyC: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uRefl: { value: new THREE.Color() }, uFall: { value: new THREE.Vector2() }, uFlow: { value: new THREE.Vector2(1, 0) }, uSump: { value: 1 } };
+const streamU = { uSkyC: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uRefl: { value: new THREE.Color() }, uFall: { value: new THREE.Vector2() }, uPit: { value: new THREE.Vector2(1e5, 1e5) }, uFlow: { value: new THREE.Vector2(1, 0) }, uSump: { value: 1 } };
 const streamMat = new THREE.ShaderMaterial({
   uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...U, ...streamU },
   vertexShader: /* glsl */`
@@ -6199,7 +6200,7 @@ const streamMat = new THREE.ShaderMaterial({
       #include <fog_vertex>
     }`,
   fragmentShader: /* glsl */`
-    uniform vec3 uSkyC, uSunC, uSunD, uRefl; uniform vec2 uFall, uFlow; uniform float uSump;
+    uniform vec3 uSkyC, uSunC, uSunD, uRefl; uniform vec2 uFall, uFlow, uPit; uniform float uSump;
     varying vec4 vW; varying float vK; varying vec3 vWP;
     #include <fog_pars_fragment>
     float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -6250,6 +6251,7 @@ const streamMat = new THREE.ShaderMaterial({
       vec3 irr = uSkyC + uSunC * max(uSunD.y, 0.) * 0.8;
       vec3 c = vK > 3.5 ? col : col * irr * 0.32;   // sous la montagne : ni ciel ni soleil
       c = mix(c, uRefl * 0.45, 0.14 * (1. - smoothstep(0.5, 0.9, dot(col, vec3(0.33)))));
+      if (vK > 1.5 && vK < 3.5) a *= mix(0.3, 1., smoothstep(4., 8.5, length(vWP.xz - uPit)));   // eau claire et sans écume au-dessus du puits : on voit l'entrée
       if (a < 0.02) discard;
       gl_FragColor = vec4(c, a);
       #include <fog_fragment>
@@ -6294,6 +6296,7 @@ function buildStreams() {
   geo.setIndex(idx); geo.computeBoundingSphere();
   const m = new THREE.Mesh(geo, streamMat); m.renderOrder = 2; m.frustumCulled = false; scene.add(m);
   TROPA.falls = { x: fx, y: fy, z: fz, top: tW(T_LIP, wc), y0 };
+  { const S = T_CAVE.tube[0], [px, pz] = tW(S[0], T_CAVE.wc + S[1]); streamU.uPit.value.set(px, pz); }
   streamU.uFall.value.set(fx, fz); streamU.uFlow.value.set(TROP.ux, TROP.uz);
   buildCascadeCave(); buildPoolStones();
   buildMist();
@@ -6333,6 +6336,58 @@ function buildMist() {
 //  Le vieux campement : un abri de bois et de palmes séchées, un foyer éteint, un banc de bois flotté,
 //  une caisse, une corde tendue entre deux cocotiers, des encoches qui comptent les jours sur une planche.
 // ════════════════════════════════════════════════════════════════════
+// ── la stèle du cratère : un grand monolithe ancien au fond de la cuvette du mont Hiva, couvert de signes
+//    inconnus (spirales, yeux, soleils, rangées de traits) ; les signes luisent faiblement à la tombée du jour
+function steleTex(seed, glow) {
+  let sd = seed; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  return canvasTex(256, 768, (c, W, H) => {
+    if (!glow) {   // pierre : basalte gris-vert, veines, lichens
+      c.fillStyle = '#6d7068'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 2600; i++) { const v = 90 + r() * 50 | 0; c.fillStyle = `rgba(${v},${v + 4},${v - 4},0.25)`; c.fillRect(r() * W, r() * H, 2 + r() * 5, 2 + r() * 5); }
+      for (let i = 0; i < 40; i++) { c.fillStyle = r() < 0.5 ? 'rgba(150,165,90,0.35)' : 'rgba(200,190,140,0.3)'; c.beginPath(); c.arc(r() * W, H * (0.55 + r() * 0.45), 4 + r() * 16, 0, 7); c.fill(); }
+    } else { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); }
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    const groove = (f) => { if (glow) { c.strokeStyle = '#7fe8d0'; c.lineWidth = 4; c.stroke(); } else { c.strokeStyle = 'rgba(25,28,24,0.85)'; c.lineWidth = 5; c.stroke(); c.save(); c.translate(1.5, 1.5); c.strokeStyle = 'rgba(170,175,160,0.35)'; c.lineWidth = 2; f(); c.stroke(); c.restore(); } };
+    const glyph = (x, y, s, k) => {
+      const path = () => { c.beginPath();
+        if (k === 0) { for (let a = 0; a < 14; a += 0.3) { const rr = s * a / 14; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } }                 // spirale
+        else if (k === 1) { c.ellipse(x, y, s, s * 0.55, 0, 0, 7); c.moveTo(x + s * 0.25, y); c.arc(x, y, s * 0.25, 0, 7); }                            // œil
+        else if (k === 2) { c.arc(x, y, s * 0.45, 0, 7); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.moveTo(x + Math.cos(a) * s * 0.65, y + Math.sin(a) * s * 0.65); c.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); } }   // soleil
+        else if (k === 3) { c.moveTo(x - s, y + s); c.lineTo(x, y - s); c.lineTo(x + s, y + s); c.moveTo(x - s * 0.5, y + s * 0.2); c.lineTo(x + s * 0.5, y + s * 0.2); }   // montagne
+        else if (k === 4) { c.moveTo(x - s, y); for (let i = 0; i <= 8; i++) c.lineTo(x - s + i * s / 4, y + (i % 2 ? -s * 0.5 : s * 0.5)); }               // vague
+        else if (k === 5) { c.arc(x, y, s, Math.PI, 0); c.moveTo(x, y - s); c.lineTo(x, y + s); c.moveTo(x - s * 0.6, y + s * 0.5); c.lineTo(x + s * 0.6, y + s * 0.5); }   // arc et croix
+        else { for (let i = 0; i < 4; i++) { c.moveTo(x - s + i * s * 0.6, y - s); c.lineTo(x - s + i * s * 0.6 + (r() - 0.5) * 6, y + s); } }       // traits de compte
+      };
+      path(); groove(path);
+    };
+    // cadre gravé, grand symbole en haut, puis des registres de petits signes
+    c.beginPath(); c.rect(14, 14, W - 28, H - 28); groove(() => { c.beginPath(); c.rect(14, 14, W - 28, H - 28); });
+    glyph(W / 2, 100, 62, 0);
+    let sd0 = sd;
+    for (let row = 0; row < 9; row++) { const y = 210 + row * 58; c.beginPath(); c.moveTo(24, y - 30); c.lineTo(W - 24, y - 30); groove(() => { c.beginPath(); c.moveTo(24, y - 30); c.lineTo(W - 24, y - 30); });
+      for (let i = 0; i < 4; i++) glyph(48 + i * 53, y, 16, Math.floor(r() * 7)); }
+  }, {});
+}
+function buildStele() {
+  const [x, z] = tW(T_CRATER.u, T_CRATER.w), y = procH(x, z);
+  const geo = new THREE.BoxGeometry(2.2, 6.4, 0.75, 4, 10, 1), pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const py = pos.getY(i), k = 1 - 0.18 * (py + 3.2) / 6.4; pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * (k + 0.05));
+    if (py > 3.1) pos.setY(i, py + 0.35 * Math.cos(pos.getX(i) * 1.1) - 0.3);                                 // sommet arrondi
+    pos.setX(i, pos.getX(i) + noise(i * 0.7, py) * 0.04); }
+  geo.computeVertexNormals();
+  const mat = lam({ map: steleTex(7, false), emissiveMap: steleTex(7, true), emissive: 0x2ad4b0, emissiveIntensity: 0 });
+  const side = lam({ color: 0x5f625b });
+  const st = new THREE.Mesh(geo, [side, side, side, side, mat, mat]);
+  st.position.set(x, y + 3.2 - 0.6, z); st.rotation.set(0.04, Math.atan2(TROP.ux, TROP.uz) + 0.5, -0.05);   // légèrement penchée, face vers l'est
+  st.castShadow = st.receiveShadow = true; scene.add(st);
+  // socle : dalles et blocs à demi enterrés
+  const blocks = new THREE.Group();
+  for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + R(-0.2, 0.2), d = R(2.2, 3.6), b = new THREE.Mesh(new THREE.DodecahedronGeometry(R(0.35, 0.7), 0), side);
+    b.scale.set(1.3, 0.55, 1); b.position.set(x + Math.cos(a) * d, procH(x + Math.cos(a) * d, z + Math.sin(a) * d) + 0.05, z + Math.sin(a) * d); b.rotation.y = R(0, TAU); b.castShadow = true; blocks.add(b); }
+  scene.add(blocks);
+  addColl(x, z, 1.4);
+  TROPA.stele = { mat, x, z };
+}
 function buildCamp() {
   const g = new THREE.Group(), cx = T_CAMP.x, cz = T_CAMP.z, cy = procH(cx, cz);
   const yaw = Math.atan2(TROP.ux, TROP.uz);   // l'abri ouvert vers la mer (vers +u)
@@ -6642,9 +6697,10 @@ function updateTropics(dt, t) {
   if (!CLOUDS.length) buildClouds();
   const cx = camTarget.x, cz = camTarget.z, d = Math.hypot(cx - TROP.x, cz - TROP.z), R0 = TROP.Aw * TROP.Rr;
   TROPA.near = d < R0 + 500;
-  if (TROPA.near && !TROPA.built) { TROPA.built = true; buildStreams(); buildCamp(); }
+  if (TROPA.near && !TROPA.built) { TROPA.built = true; buildStreams(); buildCamp(); buildStele(); }
   tCaveCheck(); if (TROPA.sumpLight) TROPA.sumpLight.intensity = 14 * (1 - 0.85 * LIGHT.night) * (tCaveInside() ? 1 : 0);   // la lueur du siphon (seulement pour qui est dedans)
   streamU.uSump.value = 1 - 0.85 * LIGHT.night;
+  if (TROPA.stele) TROPA.stele.mat.emissiveIntensity = (0.08 + 1.1 * LIGHT.night) * (0.75 + 0.25 * Math.sin(t * 0.9));   // les signes de la stèle luisent la nuit
   TROPA.k = smooth(R0 + 420, R0 + 60, d);
   U.wfTropK.value = TROPA.k;
   updateTropUW(cx, cz);
@@ -12936,9 +12992,7 @@ function storyReset() {
 // la bouteille : libre en exploration, donnée par la malle du phare en histoire
 const storyScubaOk = () => !STORY.on || sF('malle');
 
-// ── onglet « Histoire » du carnet : frise des actes, ce qui ouvre la suite, les quêtes (une est suivie à l'écran), les documents
-const QPIN_KEY = 'escale.suivi';
-let qPin = (() => { try { return localStorage.getItem(QPIN_KEY); } catch (e) { return null; } })();
+// ── onglet « Histoire » du carnet : frise des actes, ce qui ouvre la suite, les quêtes (indépendantes), les documents
 const starTotal = a => { let n = 0; for (const Q of QUESTS) for (const s of Q.steps) if (s.star === a) n++; return n; };
 function storyNext() {
   if (STORY.act === 1) { const n = starsOf(1); return `Pour ouvrir l’acte II : <b>★ ${Math.min(n, 3)}/3</b> jalons de l’acte I, ou trouver d’où vient l’eau chaude du large.`; }
@@ -12948,21 +13002,22 @@ function storyNext() {
 }
 const vSteps = Q => Q.steps.filter(s => !s.act || STORY.act >= s.act);
 function renderStory(box) {
-  const A = ACTS[STORY.act], pinQ = trackedQuest();
+  const A = ACTS[STORY.act];
   $('logSum').textContent = `${A.t} · ${A.n} · ${QUESTS.reduce((a, Q) => a + vSteps(Q).filter(stepDone).length, 0)} étapes faites`;
   let h = '<section class="st-acts">' + [1, 2, 3, 4].map(a => { const T = starTotal(a);
     return `<div class="sa ${a < STORY.act ? 'done' : a === STORY.act ? 'cur' : ''}"><i>${a < STORY.act ? '✓' : ['', 'I', 'II', 'III', 'Ép'][a]}</i>${ACTS[a].n}${T && a <= STORY.act ? `<em>★ ${starsOf(a)}/${T}</em>` : ''}</div>`; }).join('') + '</section>';
   h += `<section class="st-act"><b>${A.t} — ${A.n}</b><p>${A.s}</p><div class="next">${storyNext()}</div></section>`;
+  // quêtes : des pistes indépendantes, sans ordre ; chaque étape se fait quand on veut (demande)
   const order = QUESTS.slice().sort((a, b) => (!curStep(a)) - (!curStep(b)));   // les quêtes finies en bas
   h += '<div class="sect">Quêtes</div>';
   for (const Q of order) {
-    const vis = vSteps(Q), done = vis.filter(stepDone), cur = curStep(Q), pinned = pinQ === Q;
-    h += `<section class="st-q${cur ? '' : ' fini'}${pinned ? ' pinned' : ''}"><header><div><h4>${Q.t}</h4><span>${Q.who}</span></div>`
-      + (cur ? `<button class="pin${pinned ? ' on' : ''}" data-pin="${Q.id}">${pinned ? 'Suivie' : 'Suivre'}</button>` : '') + '</header>'
+    const vis = vSteps(Q), done = vis.filter(stepDone), todo0 = vis.filter(s => !stepDone(s)), fin = !todo0.length;
+    const todo = todo0.filter((s, i) => !(s.n && todo0.slice(i + 1).some(o => o.n === s.n)));   // 2/4 puis 4/4 du même compte : une seule ligne
+    h += `<section class="st-q${fin ? ' fini' : ''}"><header><div><h4>${Q.t}</h4><span>${Q.who}</span></div></header>`
       + `<div class="bar"><em><i style="width:${done.length / vis.length * 100}%"></i></em>${done.length}/${vis.length}</div>`;
-    if (cur) { const n = cur.n ? cur.n() : null; h += `<p class="cur${cur.star ? ' star' : ''}"><span>${cur.h}</span>${n ? `<i>${n[0]}/${cur.need || n[1]}</i>` : ''}</p>`; }
+    if (todo.length) h += '<ul class="todo">' + todo.map(s => { const n = s.n ? s.n() : null; return `<li${s.star ? ' class="star"' : ''}><span>${s.h}</span>${n ? `<i>${n[0]}/${s.need || n[1]}</i>` : ''}</li>`; }).join('') + '</ul>';
     else h += '<p class="fin">✓ Quête terminée</p>';
-    if (done.length) h += `<details${cur ? '' : ' open'}><summary>${done.length} étape${done.length > 1 ? 's' : ''} faite${done.length > 1 ? 's' : ''}</summary><ul>` + done.map(s => `<li${s.star ? ' class="star"' : ''}>${s.d}</li>`).join('') + '</ul></details>';
+    if (done.length) h += `<details${fin ? ' open' : ''}><summary>${done.length} étape${done.length > 1 ? 's' : ''} faite${done.length > 1 ? 's' : ''}</summary><ul>` + done.map(s => `<li${s.star ? ' class="star"' : ''}>${s.d}</li>`).join('') + '</ul></details>';
     h += '</section>';
   }
   const pls = PLANCHES.filter(Pl => storyHas('pl:' + Pl.id));
@@ -12971,23 +13026,12 @@ function renderStory(box) {
   if (docs.length) h += `<div class="sect">Lettres et pages<span>${docs.length}</span></div><section class="st-docs">` + docs.map(id => `<button data-doc="${id}" class="${STORY.read.has(id) ? '' : 'new'}">${DOCS[id].t}</button>`).join('') + '</section>';
   box.innerHTML = h;
 }
-// ── suivi à l'écran : la quête choisie (sinon la première pas finie), son étape en cours
-function trackedQuest() { return QUESTS.find(Q => Q.id === qPin && curStep(Q)) || QUESTS.find(Q => curStep(Q)) || null; }
-let _qtKey = '';
-function questTrack() {
-  const el = $('quest'); if (!el) return;
-  const Q = STORY.on ? trackedQuest() : null; el.classList.toggle('on', !!Q); if (!Q) { _qtKey = ''; return; }
-  const cur = curStep(Q), n = cur.n ? cur.n() : null, vis = vSteps(Q), key = Q.id + cur.k + (n ? n[0] : '');
-  if (key === _qtKey) return;
-  if (_qtKey && _qtKey.startsWith(Q.id)) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }   // une étape de la quête suivie vient d'avancer
-  _qtKey = key;
-  el.innerHTML = `<div class="qh">◆ ${Q.t}<span>${vis.filter(stepDone).length}/${vis.length}</span></div><p>${cur.h}${n ? `<i>${n[0]}/${cur.need || n[1]}</i>` : ''}</p>`;
-}
+// plus de suivi à l'écran (demande) : l'histoire se suit uniquement dans le carnet
+function questTrack() {}
 function setupStory() {
   $('logList').addEventListener('click', e => { const b = e.target.closest('[data-doc]'); if (b) openRead(b.dataset.doc);
     const pl = e.target.closest('[data-pl]'); if (pl) openPlanche(pl.dataset.pl);
-    const p = e.target.closest('[data-pin]'); if (p) { qPin = p.dataset.pin; try { localStorage.setItem(QPIN_KEY, qPin); } catch (er) {} _qtKey = ''; questTrack(); renderLog(); } });
-  $('quest').addEventListener('click', () => { logTab = 'histoire'; if (!$('log').classList.contains('on')) { logOpened = true; renderLog(); $('log').classList.add('on'); } else renderLog(); });
+  });
   $('readp').addEventListener('click', e => { const pl = e.target.closest('[data-pl]'); if (pl) { openPlanche(pl.dataset.pl); return; } if (e.target.id === 'readp' || e.target.id === 'readC') closeRead(); });
   // ?skip : pas d'écran titre ; ?histoire ou ?libre pour choisir
   if (SKIP) storyStart(/[?&]libre\b/.test(location.search) ? 'libre' : /[?&]histoire\b/.test(location.search) ? 'histoire' : STORY.mode);

@@ -696,7 +696,7 @@ const T_FALL_U = T_LIP - 0.3 + 2.2 * Math.sqrt(2 * (T_UP0 - 0.2 - T_POOL.L) / 9.
 //    qu'au puits ; tout le reste est un volume de roche enfoui (06b).
 const T_CAVE = { wc: 0, L: T_POOL.L,
   tube: [[49.5, -4, -4.6], [49.5, -4, -8], [44.5, -3.6, -8.4], [40.5, -3.2, -7.9], [36.5, -2.9, -6.4], [33.5, -2.6, -4.6], [31, -2.2, -2.6]],   // (u, w', y − L) ; le 1er tronçon est le puits
-  tR: 1.9, tRy: 1.6, shR: 3.6, pitR: 4.6,   // siphon (rayons), puits (rayon), entonnoir dans la grille
+  tR: 2.6, tRy: 2.2, shR: 5.2, pitR: 6.6,   // siphon (rayons), puits (rayon), entonnoir dans la grille
   // salle : plusieurs chambres fondues (ellipsoïdes, y − L) — la nef, le fond haut, la galerie latérale
   halls: [{ u: 17, w: -3, rU: 17, rW: 13, y: 4, rY: 12 }, { u: 1, w: 2, rU: 10, rW: 10, y: 6, rY: 13 }, { u: 21, w: -16.5, rU: 12, rW: 6, y: 2, rY: 6.5 }],
   lake: { u: 21, w: -3, rU: 12.5, rW: 8 },                    // lac intérieur (le reste : grèves de galets, gours)
@@ -728,7 +728,7 @@ function tHallFloor(u, wp) {
   return T_CAVE.L + lerp(-4.4, 0.75, k) + gours + 0.25 * noise(u * 0.3 + 7, wp * 0.3) + 0.12 * noise(u * 1.1, wp * 1.1 - 4) + 0.45 * smooth(1.3, 2.3, d);
 }
 // le puits : distance en plan à son bord (99 loin), pour la grille (creux) et les décors (rien au-dessus)
-const tCavePD = (u, w) => { const P = T_CAVE.tube[0]; return Math.abs(u - P[0]) < 8 ? Math.hypot(u - P[0], w - T_CAVE.wc - P[1]) - T_CAVE.pitR : 99; };
+const tCavePD = (u, w) => { const P = T_CAVE.tube[0]; return Math.abs(u - P[0]) < 11 ? Math.hypot(u - P[0], w - T_CAVE.wc - P[1]) - T_CAVE.pitR : 99; };
 const tCaveNear = (u, w) => u > -15 && u < 57 && Math.abs(w - T_CAVE.wc + 5) < 22;
 // sol sous la montagne (salle, siphon) pour qui s'y trouve (y sous la voûte) ; null ailleurs
 function tCaveFloorAt(x, z, y) {
