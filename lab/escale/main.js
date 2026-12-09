@@ -10148,7 +10148,9 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
   const ys = new Set(); for (let y = -0.01; y < 0.535; y += 0.0122) ys.add(+y.toFixed(4)); for (let k = 0; k <= 11; k++) ys.add(+(k * 0.44 / 9).toFixed(4)); ys.add(0.535);
   const bust = lathe([[0.001, -0.01], ...[...ys].filter(y => y >= -0.01 && y <= 0.535).sort((a, b) => a - b).map(y => [rAt(y), y]), [0.001, 0.54]], 22, 0.8);
   add(shirtM ? bust : stripes(bust, 0, 0.44, 9), shirtM || striped, 0, 0, 0, torso);
-  add(lathe([[0.072, 0.47], [0.082, 0.535], [0.07, 0.548]], 14, 0.85), shirtM || lam({ color: 0xf6f3ec }), 0, 0, 0, torso);   // col bateau
+  if (o.collar === 'roll') add(new THREE.TorusGeometry(0.066, 0.03, 8, 16).rotateX(Math.PI / 2).scale(1, 1.3, 0.9), shirtM, 0, 0.555, 0, torso);   // col roulé
+  else if (o.collar === 'guimpe') add(new THREE.CylinderGeometry(0.075, 0.185, 0.13, 18).scale(1, 1, 0.82), lam({ color: 0xf4f1ea }), 0, 0.5, 0, torso);   // guimpe blanche
+  else add(lathe([[0.072, 0.47], [0.082, 0.535], [0.07, 0.548]], 14, 0.85), shirtM || lam({ color: 0xf6f3ec }), 0, 0, 0, torso);   // col bateau
   add(new THREE.CylinderGeometry(0.05, 0.056, 0.1, 10).translate(0, 0.57, 0), skin, 0, 0, 0, torso);   // cou
   // short : ceinture, fesses, ouvertures de jambes évasées (sur les hanches, voir plus bas)
   add(lathe([[0.001, -0.12], [0.15, -0.12], [0.172, -0.08], [0.172, 0.0], [0.163, 0.05], [0.001, 0.05]], 18, 0.85), navy, 0, 0, 0, torso);
@@ -10169,9 +10171,9 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
       add(new THREE.CylinderGeometry(0.19, 0.185, 0.05, 18), capM, 0, 0.15, 0.01, head);
       add(new THREE.BoxGeometry(0.2, 0.014, 0.1).translate(0, 0, -0.05), lam({ color: 0x14151a }), 0, 0.08, -0.15, head); }
     if (o.hat === 'veil') { const vM = lam({ color: o.veilC ?? 0x22242c, side: THREE.DoubleSide }), wM = lam({ color: 0xf4f1ea });   // voile sombre, bandeau blanc, pan dans le dos
-      add(new THREE.SphereGeometry(0.19, 16, 10, -Math.PI * 0.78, Math.PI * 1.56, 0, Math.PI * 0.62), vM, 0, 0.03, 0.02, head);
-      add(new THREE.TorusGeometry(0.168, 0.022, 5, 20, Math.PI * 1.1).rotateX(Math.PI / 2).rotateY(Math.PI * 1.05), wM, 0, 0.06, 0.0, head);
-      add(new THREE.CylinderGeometry(0.17, 0.24, 0.42, 14, 1, true, -Math.PI * 0.7, Math.PI * 1.4).translate(0, -0.2, 0).rotateY(Math.PI), vM, 0, 0.0, 0.03, head); }
+      add(new THREE.SphereGeometry(0.19, 16, 10, -Math.PI * 0.27, Math.PI * 1.54, 0, Math.PI * 0.62), vM, 0, 0.03, 0.02, head);
+      add(new THREE.TorusGeometry(0.168, 0.022, 5, 20, Math.PI * 1.1).rotateX(Math.PI / 2).rotateY(Math.PI * 1.05), wM, 0, 0.095, 0.0, head);
+      add(new THREE.CylinderGeometry(0.17, 0.24, 0.42, 14, 1, true, -Math.PI * 0.62, Math.PI * 1.24).translate(0, -0.2, 0), vM, 0, 0.0, 0.03, head); }
     if (o.hat === 'none') { add(new THREE.SphereGeometry(0.178, 18, 10, 0, TAU, 0, Math.PI * 0.5), hairM, 0, 0.035, 0.012, head);
       if (o.bun) add(new THREE.SphereGeometry(0.07, 12, 10), hairM, 0, 0.13, 0.14, head); }
     if (o.beard) { const bM = lam({ color: o.beard });   // barbe courte et moustache
@@ -10180,6 +10182,42 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
     if (o.glasses) { const gM = lam({ color: 0x2a2420 });
       for (const s2 of [-1, 1]) add(new THREE.TorusGeometry(0.035, 0.006, 5, 14), gM, s2 * 0.065, 0.0, -0.172, head);
       add(new THREE.BoxGeometry(0.04, 0.006, 0.006), gM, 0, 0.005, -0.174, head); } }
+  // gilet de laine ouvert devant, boutonné de corne
+  if (o.vest != null) { const vM = lam({ color: o.vest, side: THREE.DoubleSide }), gap = 0.42;
+    const vg = new THREE.LatheGeometry([[0.172, -0.04], [0.168, 0.05], [0.158, 0.14], [0.172, 0.25], [0.184, 0.34], [0.18, 0.4], [0.162, 0.46], [0.12, 0.51]].map(([r, y]) => new THREE.Vector2(r, y)), 22, Math.PI + gap, TAU - gap * 2); vg.scale(1, 1, 0.82);
+    add(vg, vM, 0, 0, 0, torso);
+    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.03, 0.5, 0.02), vM, sx * Math.sin(gap) * 0.17, 0.22, -0.135, torso).rotation.z = sx * 0.04;   // bandes de boutonnage
+    for (let k = 0; k < 4; k++) add(new THREE.SphereGeometry(0.011, 6, 4), lam({ color: 0x5a4030 }), -Math.sin(gap) * 0.17, 0.08 + k * 0.1, -0.148, torso);
+    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.07, 0.06, 0.012), vM, sx * 0.1, 0.06, -0.142, torso).rotation.y = sx * 0.4; }   // poches
+  // robe longue (habit) jusqu'aux chevilles, ceinture de corde
+  if (o.robe != null) { const rM = lam({ color: o.robe });
+    add(lathe([[0.001, 0.06], [0.168, 0.06], [0.176, -0.06], [0.19, -0.2], [0.21, -0.38], [0.235, -0.55], [0.001, -0.55]], 22, 0.86), rM, 0, 0, 0, body);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + 0.2; add(new THREE.CylinderGeometry(0.012, 0.022, 0.5, 5), rM, Math.sin(a) * 0.205, -0.3, Math.cos(a) * 0.205 * 0.86, body).rotation.set(Math.cos(a) * 0.06, 0, -Math.sin(a) * 0.06); }   // plis
+    const cM = lam({ color: o.cord ?? 0xe8e0cc });
+    add(new THREE.TorusGeometry(0.168, 0.01, 4, 22).rotateX(Math.PI / 2).scale(1, 1, 0.86), cM, 0, 0.05, 0, torso);
+    add(new THREE.CylinderGeometry(0.008, 0.008, 0.32, 5), cM, 0.06, -0.11, -0.15, torso); add(new THREE.SphereGeometry(0.016, 6, 4), cM, 0.06, -0.28, -0.152, torso); }
+  // croix au bout d'une chaînette
+  if (o.cross) { const xM = lam({ color: o.cross });
+    add(new THREE.TorusGeometry(0.085, 0.004, 3, 16).rotateX(Math.PI / 2 - 0.5), xM, 0, 0.49, -0.04, torso);
+    add(new THREE.BoxGeometry(0.018, 0.08, 0.012), xM, 0, 0.36, -0.165, torso); add(new THREE.BoxGeometry(0.055, 0.016, 0.012), xM, 0, 0.375, -0.165, torso); }
+  // jumelles sur la poitrine, courroie autour du cou
+  if (o.binoc) { const bM = lam({ color: 0x2a2c2a }), lM = lam({ color: 0x6a4a2e });
+    for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(0.03, 0.026, 0.12, 10).rotateX(Math.PI / 2), bM, sx * 0.034, 0.3, -0.19, torso); add(new THREE.CylinderGeometry(0.032, 0.032, 0.014, 10).rotateX(Math.PI / 2), lam({ color: 0x5a6a72 }), sx * 0.034, 0.3, -0.252, torso); }
+    add(new THREE.BoxGeometry(0.03, 0.03, 0.06), bM, 0, 0.31, -0.19, torso);
+    add(new THREE.TorusGeometry(0.15, 0.006, 3, 20, Math.PI * 1.3).rotateZ(-Math.PI * 0.15).rotateX(0.35), lM, 0, 0.42, -0.06, torso); }
+  // foulard noué au cou
+  if (o.scarf != null) { const fM = lam({ color: o.scarf });
+    add(new THREE.TorusGeometry(0.066, 0.022, 6, 16).rotateX(Math.PI / 2).scale(1, 1, 0.9), fM, 0, 0.535, 0, torso);
+    add(new THREE.ConeGeometry(0.06, 0.1, 3).rotateX(Math.PI).scale(1, 1, 0.3), fM, 0.02, 0.47, -0.135, torso); }
+  // visage : sourcils (couleur des cheveux), bouche, pipe ; cachés derrière le masque
+  const face = new THREE.Group(); head.add(face);
+  { const bM = lam({ color: o.brow ?? o.beard ?? o.hair ?? 0x5a3b26 });
+    for (const s of [-1, 1]) add(new THREE.CapsuleGeometry(0.008, 0.036, 2, 6).rotateZ(Math.PI / 2 - s * 0.15), bM, s * 0.066, 0.047, -0.151, face);
+    if (!o.beard) add(new THREE.TorusGeometry(0.024, 0.0055, 4, 10, Math.PI * 0.7).rotateZ(-Math.PI * 0.85), lam({ color: 0x9a4a3e }), 0, -0.045, -0.153, face);
+    if (o.pipe) { const pM = lam({ color: 0x5a3220 });
+      add(new THREE.CylinderGeometry(0.006, 0.007, 0.1, 6).rotateX(Math.PI / 2 - 0.35), pM, 0.035, -0.075, -0.2, face);
+      add(new THREE.CylinderGeometry(0.022, 0.017, 0.045, 10), pM, 0.035, -0.07, -0.25, face);
+      add(new THREE.CylinderGeometry(0.016, 0.016, 0.004, 10), lam({ color: 0x2a1a12 }), 0.035, -0.047, -0.25, face); } }
   // équipement d'apnée
   const gear = new THREE.Group(); head.add(gear);
   add(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 16).rotateX(Math.PI / 2).scale(1.35, 0.85, 1), glass, 0, 0.01, -0.16, gear);
@@ -10221,9 +10259,11 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
   const arms = [];
   for (const s of [-1, 1]) {
     const sh = new THREE.Group(); sh.position.set(s * 0.2, 0.4, 0); torso.add(sh);
-    { const cg = new THREE.CapsuleGeometry(0.058, 0.13, 3, 10, 12).translate(0, -0.095, 0); add(shirtM ? cg : stripes(cg, -0.2, 0.0, 3), shirtM || striped, 0, 0, 0, sh); }
+    { const cg = new THREE.CapsuleGeometry(o.vest != null ? 0.062 : 0.058, 0.13, 3, 10, 12).translate(0, -0.095, 0); add(shirtM ? cg : stripes(cg, -0.2, 0.0, 3), o.vest != null ? lam({ color: o.vest }) : shirtM || striped, 0, 0, 0, sh); }
     const el = new THREE.Group(); el.position.y = -0.21; sh.add(el);
-    add(lathe([[0.001, 0.035], [0.03, 0.03], [0.044, 0.005], [0.046, -0.04], [0.036, -0.15], [0.031, -0.19], [0.022, -0.215], [0.001, -0.22]], 12), skin, 0, 0, 0, el);   // avant-bras
+    add(lathe([[0.001, 0.035], [0.03, 0.03], [0.044, 0.005], [0.046, -0.04], [0.036, -0.15], [0.031, -0.19], [0.022, -0.215], [0.001, -0.22]], 12), skin, 0, 0, 0, el);
+    if (o.sleeves != null) { add(lathe([[0.001, 0.04], [0.035, 0.035], [0.05, 0.005], [0.052, -0.04], [0.043, -0.15], [0.04, -0.17], [0.001, -0.17]], 12), lam({ color: o.sleeves }), 0, 0, 0, el); add(new THREE.SphereGeometry(0.047, 12, 10), lam({ color: o.sleeves }), 0, 0, 0, el); }   // manche longue
+    else if (o.rolled) add(new THREE.TorusGeometry(0.046, 0.016, 5, 12).rotateX(Math.PI / 2), shirtM || striped, 0, -0.01, 0, el);   // manche retroussée   // avant-bras
     add(new THREE.SphereGeometry(0.041, 12, 10), skin, 0, 0, 0, el);   // coude (rotule cachée sous la manche)
     add(new THREE.SphereGeometry(0.042, 12, 10).scale(0.78, 1.2, 0.98), skin, 0, -0.212, -0.004, el);   // main
     add(new THREE.SphereGeometry(0.018, 6, 5).scale(1, 1.4, 1), skin, s * -0.022, -0.19, -0.03, el);    // pouce
@@ -10251,7 +10291,7 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
     legs.push({ hp, kn, ft, fin, blade, bm, s });
   }
   const st = { gear: true, walkPh: 0, kickPh: 0, blink: 0, scuba: false };
-  function setGear(on) { if (st.gear === on) return; st.gear = on; gear.visible = on; reg.visible = on && st.scuba; legs.forEach(l => { l.fin.visible = on; }); }
+  function setGear(on) { if (st.gear === on) return; st.gear = on; gear.visible = on; face.visible = !on; reg.visible = on && st.scuba; legs.forEach(l => { l.fin.visible = on; }); }
   setGear(false);
   // en bouteille : bloc et stab sur le dos, détendeur à la place du tuba, palmes plus courtes
   function setScuba(on) { st.scuba = on; scuba.visible = on; reg.visible = on && st.gear; snork.visible = !on; legs.forEach(l => { l.blade.scale.z = on ? 0.62 : 1; }); }
@@ -14384,6 +14424,29 @@ DOCS.registre = { t: 'Le registre des naufrages, 1937', who: 'tenu à Notre-Dame
 
 DOCS.tesson = { t: 'Le tesson d’Hélène', who: 'croqué dans le carnet, chez Hélène', fig: drawSeal, txt: 'Un éclat de terre cuite rouge, gros comme la paume. Dessus, un sceau : une spirale dans une vague.\nHélène l’a ramassé il y a quarante ans dans les galets de la crique. Depuis, elle cherche la ville qui l’a fabriqué.' };
 
+// ── tenues (aussi utilisées par la page assets)
+const NPC_LOOKS = {
+  // Marius : vieux pêcheur, chandail bleu à col roulé, casquette de marin, barbe blanche, pipe
+  marius: { shirt: 0x2f4f7a, collar: 'roll', sleeves: 0x2f4f7a, shorts: 0x3a3630, pants: 0x3a3630, hat: 'cap', hair: 0xd8d4cc, beard: 0xe6e2da, skin: 0xd9a582, shoes: 0x3b2a1e, pipe: true },
+  // Hélène : chemisier crème, gilet de laine sauge, lunettes, chignon blanc
+  helene: { shirt: 0xe8e2d2, vest: 0x8f9a72, sleeves: 0x8f9a72, shorts: 0x8a7a5e, pants: 0x8a7a5e, hat: 'none', hair: 0xe9e6e0, bun: true, glasses: true, skin: 0xe7b896, shoes: 0x7a4a32 },
+  // Yann : naturaliste, chemise kaki retroussée, foulard rouge, jumelles
+  yann: { shirt: 0x7d8466, rolled: true, scarf: 0xa8402e, binoc: true, shorts: 0x4a5866, hat: 'none', hair: 0x6e6256, beard: 0x8a8076, skin: 0xc88e66, shoes: 0x5a4632 },
+  // Sœur Agnès : habit noir jusqu'aux chevilles, guimpe blanche, voile, cordelière, croix de bois
+  agnes: { shirt: 0x2a2c36, robe: 0x2a2c36, sleeves: 0x2a2c36, collar: 'guimpe', cross: 0x8a5a32, shorts: 0x2a2c36, pants: 0x2a2c36, hat: 'veil', hair: 0x2a2c36, skin: 0xeec4a4, shoes: 0x1e1e22 },
+};
+// accessoires posés avec chacun : canne de Marius, tasse d'Hélène, carnet de Yann
+function npcProps(id, root) {
+  if (id === 'marius') { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.016, 2.4, 5).translate(0, 1.2, 0), lam({ color: 0x6a4a2a }));
+    rod.position.set(0.12, HIP + 0.05, -0.2); rod.rotation.set(-1.0, 0, -0.15); root.add(rod);
+    const line = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 2.6, 3).translate(0, -1.3, 0), lam({ color: 0xdddddd })); line.position.set(0, 2.4, 0); line.rotation.x = 1.0; rod.add(line);
+    const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 12).rotateZ(Math.PI / 2), lam({ color: 0x8a8f94 })); reel.position.set(0.03, 0.35, 0); rod.add(reel); }
+  if (id === 'helene') { const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.08, 10), lam({ color: 0xf2efe6 })); cup.position.set(0.38, HIP - 0.03, 0.02); root.add(cup);
+    const tea = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.005, 10), lam({ color: 0x8a5a32 })); tea.position.y = 0.035; cup.add(tea);
+    const ear = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 4, 10), lam({ color: 0xf2efe6 })); ear.position.x = 0.045; cup.add(ear); }
+  if (id === 'yann') { const nb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.22), lam({ color: 0x3e5a4a })); nb.position.set(0.42, HIP - 0.2, 0.05); nb.rotation.y = 0.4; root.add(nb);
+    const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.13, 5).rotateZ(Math.PI / 2), lam({ color: 0xc8a040 })); pen.position.set(0, 0.016, 0.03); pen.rotation.y = 0.3; nb.add(pen); }
+}
 // ── construction
 function makeNpc(o) {
   const d = makeDiver(o.look); d.setGear(false);
@@ -14401,11 +14464,8 @@ function buildNpcs() {
     const nx = px * side, nz = pz * side;   // regarde vers le large, côté pointu
     makeNpc({ id: 'marius', name: 'Marius', x, y: j.y + 0.1 - HIP + 0.01, z, ry: Math.atan2(-nx, -nz), pose: 'sit', cx: x - nx * 0.15, cz: z - nz * 0.15,
       topics: MARIUS_TOPICS, amb: MARIUS_AMB, barks: MARIUS_BARK,
-      look: { shirt: 0x2f4f7a, shorts: 0x3a3630, pants: 0x3a3630, hat: 'cap', hair: 0xd8d4cc, beard: 0xe6e2da, skin: 0xd9a582, shoes: 0x3b2a1e } });
-    // sa canne, posée en travers des genoux, la ligne dans l'eau
-    const m = NPCS[NPCS.length - 1], rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.016, 2.4, 5).translate(0, 1.2, 0), lam({ color: 0x6a4a2a }));
-    rod.position.set(0.12, HIP + 0.05, -0.2); rod.rotation.set(-1.0, 0, -0.15); m.d.root.add(rod);
-    const line = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 2.6, 3).translate(0, -1.3, 0), lam({ color: 0xdddddd })); line.position.set(0, 2.4, 0); line.rotation.x = 1.0; rod.add(line); }
+      look: NPC_LOOKS.marius });
+    npcProps('marius', NPCS[NPCS.length - 1].d.root); }
   // Hélène : de l'autre côté de l'île, sur la petite plage de la calanque du sud-est (cove() dans 01-monde),
   //  assise sur un rocher plat, regard vers la mer
   { const cx = 89.4, cz = 55.2, ux = -0.32, uz = -0.95;   // axe mer → terre de la plage
@@ -14416,23 +14476,21 @@ function buildNpcs() {
     rock.position.set(p.x - nx * 0.12, seatY - 0.31, p.z - nz * 0.12); rock.rotation.y = Math.atan2(nx, nz); rock.castShadow = rock.receiveShadow = true; scene.add(rock);
     makeNpc({ id: 'helene', name: 'Hélène', x: p.x, y: seatY - HIP + 0.005, z: p.z, ry: Math.atan2(-nx, -nz), pose: 'sit',
       topics: HELENE_TOPICS, amb: HELENE_AMB, barks: HELENE_BARK,
-      look: { shirt: 0xe8e2d2, shorts: 0x8a7a5e, pants: 0x8a7a5e, hat: 'none', hair: 0xe9e6e0, bun: true, glasses: true, skin: 0xe7b896, shoes: 0x7a4a32 } });
-    const h = NPCS[NPCS.length - 1];   // une tasse posée à côté d'elle sur le banc
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.08, 10), lam({ color: 0xf2efe6 })); cup.position.set(0.38, HIP - 0.03, 0.02); h.d.root.add(cup); }
+      look: NPC_LOOKS.helene });
+    npcProps('helene', NPCS[NPCS.length - 1].d.root); }
   // Yann : assis sur le rondin au bord de son feu, sur l'îlot du large, face aux flammes
   if (CAMPFIRE) { const g = CAMPFIRE.g, a = 0.9, seat = g.localToWorld(V(Math.cos(a) * 1.75, 0, Math.sin(a) * 1.75)), c = g.position, nx = c.x - seat.x, nz = c.z - seat.z;
     makeNpc({ id: 'yann', name: 'Yann', x: seat.x, y: c.y + 0.37 - HIP, z: seat.z, ry: Math.atan2(-nx, -nz), pose: 'sit',
       topics: YANN_TOPICS, amb: YANN_AMB, barks: YANN_BARK,
-      look: { shirt: 0x7d8466, shorts: 0x4a5866, hat: 'none', hair: 0x6e6256, beard: 0x8a8076, skin: 0xc88e66, shoes: 0x5a4632 } });
-    // son carnet d'observations posé sur le rondin
-    const nb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.22), lam({ color: 0x3e5a4a })); nb.position.set(0.42, HIP - 0.2, 0.05); nb.rotation.y = 0.4; NPCS[NPCS.length - 1].d.root.add(nb); }
+      look: NPC_LOOKS.yann });
+    npcProps('yann', NPCS[NPCS.length - 1].d.root); }
   buildStrayTurtle();
   // Sœur Agnès : debout près du pupitre du registre, au pied du chœur, tournée vers la nef
   if (CHAPEL_B && CHAPEL_SPOT) { const b = CHAPEL_B, p = bW(b, CHAPEL_SPOT.lx + 0.6, CHAPEL_SPOT.lz + 0.35), f = bW(b, CHAPEL_SPOT.lx + 0.6, CHAPEL_SPOT.lz + 1.35);
     const nx = f.x - p.x, nz = f.z - p.z;
     makeNpc({ id: 'agnes', name: 'Sœur Agnès', x: p.x, y: b.fy, z: p.z, ry: Math.atan2(-nx, -nz), pose: 'stand',
       topics: AGNES_TOPICS, amb: AGNES_AMB, barks: AGNES_BARK,
-      look: { shirt: 0x2a2c36, shorts: 0x2a2c36, pants: 0x2a2c36, hat: 'veil', hair: 0x2a2c36, skin: 0xeec4a4, shoes: 0x1e1e22 } }); }
+      look: NPC_LOOKS.agnes }); }
   storyNpcVis();
 }
 function storyNpcVis() { for (const n of NPCS) n.d.root.visible = STORY.on; }
@@ -15474,6 +15532,16 @@ function assetList() {
   studio('Personnage', 'Nage en surface', 'mer', g => { const d = makeStudioDiver('surface'); d.root.position.set(0, -0.12, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'surface', yaw: 2.3, look: [0, -0.1, 0], d: 6, pitch: 0.55, desc: 'Masque, tuba, palmes longues' });
   studio('Personnage', 'En apnée', 'fond', g => { const d = makeStudioDiver('dive'); d.root.position.set(0, -1.9, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'dive', yaw: 2.1, look: [0, -1.9, 0], d: 5, pitch: 0.12 });
   studio('Personnage', 'En bouteille', 'fond', g => { const d = makeStudioDiver('dive'); d.setScuba(true); d.root.position.set(0, -1.9, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'dive', yaw: 2.6, look: [0, -1.9, 0], d: 5, pitch: 0.2, desc: 'Bloc, stab, détendeur et octopus ; s’équipe au mouillage, depuis le voilier' });
+  // personnages de l'histoire : tenue et accessoires du jeu, assis sur un bloc de pierre ou debout
+  const npc = (id, name, pose, desc, yaw) => studio('Personnages', name, 'terre', g => {
+    const d = makeDiver(NPC_LOOKS[id]); d.setGear(false); d.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    for (let i = 0; i < 30; i++) d.animate(pose, 0.05, i * 0.05, 0); g.add(d.root); g.userData.diver = d; npcProps(id, d.root);
+    if (pose === 'sit') { const b = new THREE.Mesh(new THREE.BoxGeometry(1.05, HIP, 0.5), lam({ color: 0xb9ad98, flatShading: true })); b.position.set(0, HIP / 2, 0.12); b.castShadow = b.receiveShadow = true; g.add(b); }
+  }, { pose, v: 0, yaw, look: [0, 0.75, 0], d: 3.6, pitch: 0.2, desc });
+  npc('marius', 'Marius', 'sit', 'Vieux pêcheur du ponton : chandail à col roulé, casquette, pipe et canne à pêche', 4.0);
+  npc('helene', 'Hélène', 'sit', 'Sur la plage de la calanque : gilet de laine, lunettes, chignon, sa tasse de thé', 3.6);
+  npc('yann', 'Yann', 'sit', 'Naturaliste de l’îlot du large : chemise retroussée, foulard, jumelles, carnet', 3.6);
+  npc('agnes', 'Sœur Agnès', 'walk', 'Gardienne de la chapelle : habit, guimpe, voile, cordelière et croix de bois', 3.5);
   return L;
 }
 
@@ -15536,7 +15604,7 @@ function showShot(s) {
 }
 function renderShot(s, w, h, t, dt) {
   showShot(s);
-  if (s.g && s.g.userData.diver) s.g.userData.diver.animate(s.pose, dt, t, s.pose === 'walk' ? 0.45 : 0.6, 0.6);
+  if (s.g && s.g.userData.diver) s.g.userData.diver.animate(s.pose, dt, t, s.v ?? (s.pose === 'walk' ? 0.45 : 0.6), 0.6);
   if (AS.size[0] !== w || AS.size[1] !== h) { renderer.setSize(w, h, false); AS.size = [w, h]; }
   shotCam(s);
   if (s.cut) setCut(s.cut(), true);
