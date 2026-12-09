@@ -7446,80 +7446,173 @@ function grAmphora() {
   const p = [[0, 0], [0.05, 0.02], [0.09, 0.12], [0.19, 0.35], [0.21, 0.5], [0.17, 0.66], [0.08, 0.76], [0.06, 0.9], [0.075, 0.93], [0, 0.93]].map(([a, b]) => new THREE.Vector2(a, b));
   return new THREE.LatheGeometry(p, 10);
 }
-// colonne dorique : fût cannelé (entier ou brisé), chapiteau si entière
-function grColumn(B, x, y, z, H, full, r, col = GR_M) {
-  const h = full ? H : H * (0.2 + r() * 0.6);
-  B.add(flutedCyl(0.62, h), tone(col, 0.05), x, y + h / 2, z, 0, r() * TAU);
-  if (full) { B.add(cyl(0.78, 0.6, 0.35, 16), tone(col, 0.04), x, y + h + 0.17, z); B.add(box(1.7, 0.3, 1.7), tone(col, 0.04), x, y + h + 0.5, z); }
-  else B.add(cyl(0.64, 0.62, 0.25, 9), tone(col, 0.08), x, y + h, z, (r() - 0.5) * 0.4, 0, (r() - 0.5) * 0.4);   // cassure
+// colonne dorique : fût cannelé légèrement galbé, annelets, échine, abaque ; brisée : cassure en biseau
+function grColumn(B, x, y, z, H, full, r, col = GR_M, rad = 0.62) {
+  const h = full ? H : H * (0.2 + r() * 0.6), c = tone(col, 0.05), ry = r() * TAU;
+  B.add(cyl(rad * 1.04, rad * 1.04, 0.12, 16), tone(col, 0.07), x, y + 0.06, z);   // assise
+  const n = Math.max(1, Math.round(h / 1.6));   // tambours, raccords visibles
+  for (let k = 0; k < n; k++) { const hk = h / n, rr = rad * (1 - 0.14 * Math.pow((k + 0.5) / n * h / H, 1.4)); B.add(flutedCyl(rr, hk - 0.03), tone(col, 0.07), x, y + hk * (k + 0.5), z, 0, ry + k * 0.3); }
+  if (full) {
+    const t = y + h, rt = rad * 0.86;
+    B.add(cyl(rt * 1.02, rt * 1.02, 0.05, 16), tone(col, 0.1).multiplyScalar(0.85), x, t + 0.12, z);   // annelets
+    B.add(cyl(rt * 1.42, rt * 1.02, 0.36, 16), c, x, t + 0.33, z);   // échine
+    B.add(box(rad * 2.75, 0.28, rad * 2.75), tone(col, 0.04), x, t + 0.65, z);   // abaque
+  } else {   // cassure : deux éclats inclinés
+    B.add(cyl(rad * 0.98, rad, 0.3, 10), c, x, y + h + 0.05, z, (r() - 0.5) * 0.5, 0, (r() - 0.5) * 0.5);
+    B.add(box(rad * 1.1, 0.25, rad * 0.9), tone(col, 0.08), x + R(-0.2, 0.2), y + h + 0.22, z + R(-0.2, 0.2), r() * 0.6, r() * 3, r() * 0.6);
+  }
   return h;
 }
 function grDrum(B, x, y, z, r, col = GR_M) { B.add(flutedCyl(0.6, 1.1 + r() * 0.8), tone(col, 0.06), x, y + 0.55, z, 0, r() * TAU, Math.PI / 2); }
+// colonne tombée d'un bloc : tambours couchés en file, un peu décalés, le chapiteau au bout
+function grFallen(B, x, y, z, ang, n, r, col = GR_M) {
+  const dx = Math.cos(ang), dz = Math.sin(ang);
+  for (let k = 0; k < n; k++) { const d = k * 1.55 + R(-0.1, 0.25), o = R(-0.25, 0.25); B.add(flutedCyl(0.6 - k * 0.02, 1.45), tone(col, 0.07), x + dx * d - dz * o, y + 0.58, z + dz * d + dx * o, 0, -ang + R(-0.15, 0.15), Math.PI / 2); }
+  const d = n * 1.55 + 0.5; B.add(box(1.7, 0.6, 1.7), tone(col, 0.05), x + dx * d, y + 0.3, z + dz * d, 0.15, -ang + 0.4, 0.2);
+}
+// assise de blocs taillés le long d'un segment (murs, marches) ; manque = proportion de blocs absents
+function grCourse(B, x0, z0, x1, z1, y, h, th, col, r, manque = 0, bl = 1.3) {
+  const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / bl)), a = Math.atan2(z1 - z0, x1 - x0);
+  for (let k = 0; k < n; k++) { if (r() < manque) continue; const t = (k + 0.5) / n, off = r() < 0.15 ? R(-0.12, 0.12) : 0;
+    B.add(box(L / n - 0.04, h, th), tone(col, 0.07), lerp(x0, x1, t) - Math.sin(a) * off, y + h / 2, lerp(z0, z1, t) + Math.cos(a) * off, 0, -a + (off ? R(-0.05, 0.05) : 0)); }
+}
+// taches de lichen et d'usure sur les marbres
+function grLichen(B, n, w, d, y, r) { for (let k = 0; k < n; k++) B.add(box(R(0.3, 1.2), 0.015, R(0.3, 1)), r() < 0.6 ? '#c9a85a' : '#8a8f6a', R(-w, w), y, R(-d, d), 0, r() * 3); }
 function mkTemple(r) {
-  const B = IB(), coll = [], W = 14, L = 28, top = 1.05;
-  for (let k = 0; k < 3; k++) B.add(box(W + 2.4 - k * 0.8, 0.35, L + 2.4 - k * 0.8), tone(GR_M2, 0.03), 0, 0.17 + k * 0.35, 0);
-  B.add(box(W + 2.6, 4, L + 2.6), GR_TUF, 0, -2.0, 0);   // fondation (sous le sol)
+  const B = IB(), coll = [], W = 14, L = 28, top = 1.05, M = GR_M, M2 = GR_M2;
+  // crépis : trois marches en blocs, quelques-uns manquants ou déplacés ; fondation dessous
+  B.add(box(W + 2.8, 4, L + 2.8), GR_TUF, 0, -2.0, 0);
+  for (let k = 0; k < 3; k++) { const w = W + 2.4 - k * 0.8, l = L + 2.4 - k * 0.8, y = k * 0.35;
+    B.add(box(w - 0.8, 0.35, l - 0.8), tone(M2, 0.03), 0, y + 0.17, 0);
+    for (const s of [-1, 1]) { grCourse(B, -w / 2, s * l / 2 - s * 0.4, w / 2, s * l / 2 - s * 0.4, y, 0.35, 0.8, M2, r, k ? 0.05 : 0.12, 1.4); grCourse(B, s * w / 2 - s * 0.4, -l / 2, s * w / 2 - s * 0.4, l / 2, y, 0.35, 0.8, M2, r, k ? 0.05 : 0.12, 1.4); } }
+  B.add(box(4.5, top, 6), tone(M2, 0.03), 0, top / 2, L / 2 + 3.6);   // rampe d'accès sur la façade
+  grLichen(B, 22, W / 2 + 0.5, L / 2 + 0.5, top + 0.01, r);
+  // péristyle 6 × 12
   const xs = [-5.6, -3.36, -1.12, 1.12, 3.36, 5.6], zs = []; for (let k = 0; k < 12; k++) zs.push(-12.6 + k * 2.29);
-  const cols = [];
+  const cols = [], stand = new Set();
   for (const x of xs) for (const z of [zs[0], zs[11]]) cols.push([x, z]);
   for (const z of zs.slice(1, 11)) for (const x of [xs[0], xs[5]]) cols.push([x, z]);
   for (const [x, z] of cols) {
-    const front = z > 12, q = r(); if (!front && q < 0.22) { grDrum(B, x + (x > 0 ? 2.2 : -2.2) + R(-0.5, 0.5), top, z + R(-1, 1), r); continue; }
-    const full = front || (z > 7 && Math.abs(x) > 5) || q < 0.55;
-    grColumn(B, x, top, z, 7.4, full, r); coll.push([x, z, 0.75]);
+    const front = z > 12, q = r();
+    if (!front && q < 0.2) { grFallen(B, x + (x > 0 ? 1.2 : -1.2), 0, z, x > 0 ? R(-0.4, 0.4) : Math.PI + R(-0.4, 0.4), 4, r); continue; }   // tombée vers l'extérieur
+    const full = front || (z > 7 && Math.abs(x) > 5) || q < 0.55; if (full) stand.add(x + ',' + z);
+    grColumn(B, x, top, z, 7.4, full, r, M); coll.push([x, z, 0.75]);
   }
-  // entablement et fronton sur la façade, un morceau sur le côté
-  const ey = top + 7.4 + 0.65;
-  B.add(box(W, 1.1, 1.6), tone(GR_M, 0.03), 0, ey + 0.55, zs[11]); B.add(box(W + 0.4, 0.9, 1.8), tone(GR_M2, 0.03), 0, ey + 1.55, zs[11]);
-  for (let k = -3; k <= 3; k++) B.add(box(0.5, 0.75, 0.1), '#cfc6b2', k * 2, ey + 1.55, zs[11] + 0.92);   // triglyphes
-  { const s = new THREE.Shape(); s.moveTo(-W / 2 - 0.2, 0); s.lineTo(W / 2 + 0.2, 0); s.lineTo(0, 2.6); s.lineTo(-W / 2 - 0.2, 0);
-    const g = new THREE.ExtrudeGeometry(s, { depth: 1.6, bevelEnabled: false }); g.translate(0, ey + 2.0, zs[11] - 0.8); B.add(g, tone(GR_M, 0.03)); }
-  B.add(box(1.6, 1.1, 2.29 * 2.5), tone(GR_M, 0.03), xs[5], ey + 0.55, zs[11] - 2.29 * 1.3);
-  // cella : murs arasés à hauteurs inégales, porte vers la façade ; base de statue
-  for (const [x0, z0, x1, z1] of [[-3.6, -9, -3.6, 8], [3.6, -9, 3.6, 8], [-3.6, -9, 3.6, -9], [-3.6, 8, -1.1, 8], [1.1, 8, 3.6, 8]]) {
-    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 1.4));
-    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, hh = 0.5 + r() * 2.6; B.add(box(x0 === x1 ? 0.8 : len / n, hh, x0 === x1 ? len / n : 0.8), tone(GR_M2, 0.05), lerp(x0, x1, t), top + hh / 2, lerp(z0, z1, t)); coll.push([lerp(x0, x1, t), lerp(z0, z1, t), 0.6]); }
-  }
-  B.add(box(2.2, 1.2, 2.2), tone(GR_M2, 0.03), 0, top + 0.6, -5); coll.push([0, -5, 1.3]);
-  for (let k = 0; k < 6; k++) { const a = r() * TAU, d = 11 + r() * 7; grDrum(B, Math.cos(a) * d, 0, Math.sin(a) * d * 1.6, r); }
+  // entablement : architrave, frise (triglyphes bleus passés, métopes), corniche à mutules — sur la façade et un pan du côté est
+  const ey = top + 7.4 + 0.8;
+  const entab = (x0, z0, x1, z1) => { const L2 = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(z1 - z0, x1 - x0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ry = -a;
+    B.add(box(L2 + 1.6, 1.05, 1.5), tone(M, 0.03), cx, ey + 0.52, cz, 0, ry);
+    B.add(box(L2 + 1.6, 0.12, 1.6), tone(M2, 0.03), cx, ey + 1.1, cz, 0, ry);   // taenia
+    const n = Math.round((L2 + 1.6) / 1.15); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n - 0.5, px = cx + Math.cos(a) * t * (L2 + 1.6), pz = cz + Math.sin(a) * t * (L2 + 1.6);
+      B.add(box((L2 + 1.6) / n - 0.05, 0.95, 1.4), k % 2 ? tone('#d9c8a8', 0.06) : tone('#8796a6', 0.06), px, ey + 1.65, pz, 0, ry); }
+    B.add(box(L2 + 2.2, 0.38, 2.0), tone(M, 0.03), cx, ey + 2.3, cz, 0, ry);   // corniche
+    B.add(box(L2 + 2.4, 0.12, 2.1), tone(M2, 0.03), cx, ey + 2.52, cz, 0, ry); };
+  entab(-5.6, zs[11], 5.6, zs[11]);
+  entab(5.6, zs[11] - 2.29 * 3, 5.6, zs[11]);
+  // fronton : tympan en retrait, rampants en saillie, acrotères ; sculptures à demi effondrées
+  { const fy = ey + 2.58, hw = W / 2 + 0.6, ph = 2.7, z = zs[11];
+    const tri = (w, h, d, zz, c) => { const s = new THREE.Shape(); s.moveTo(-w, 0); s.lineTo(w, 0); s.lineTo(0, h); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, fy, zz - d / 2); B.add(g, c); };
+    tri(hw - 0.4, ph - 0.25, 0.9, z - 0.2, tone(M2, 0.02));
+    for (const s of [-1, 1]) { const len = Math.hypot(hw, ph), a = Math.atan2(ph, hw); B.add(box(len + 0.3, 0.32, 2.1), tone(M, 0.03), s * hw / 2, fy + ph / 2 + 0.05, z, 0, 0, -s * a); }
+    for (const [x, y] of [[0, ph + 0.35], [-hw, 0.4], [hw, 0.4]]) B.add(new THREE.ConeGeometry(0.4, 0.9, 6), tone(M, 0.04), x, fy + y + 0.3, z + 0.2);
+    // groupe sculpté : figures debout, assises, une couchée dans l'angle
+    for (const [x, hh, lie] of [[0, 1.9, 0], [-1.6, 1.6, 0], [1.6, 1.5, 0], [-3.4, 0.9, 0], [3.4, 1.0, 0], [-5.4, 0.45, 1], [5.6, 0.45, 1]]) {
+      if (r() < 0.2) continue;
+      if (lie) B.add(cyl(0.22, 0.28, 1.6, 8), tone(M, 0.05), x, fy + 0.3, z + 0.5, 0, 0, Math.PI / 2);
+      else { B.add(cyl(0.2, 0.32, hh, 8), tone(M, 0.05), x, fy + hh / 2, z + 0.5); if (r() < 0.7) B.add(new THREE.SphereGeometry(0.17, 8, 6), tone(M, 0.04), x, fy + hh + 0.15, z + 0.5); } } }
+  // cella : orthostates en bas, assises au-dessus, arasées à hauteurs inégales ; antes et porte ; base de la statue de culte
+  for (const [x0, z0, x1, z1] of [[-3.6, -9, -3.6, 8], [3.6, -9, 3.6, 8], [-3.6, -9, 3.6, -9], [-3.6, 8, -1.2, 8], [1.2, 8, 3.6, 8]]) {
+    grCourse(B, x0, z0, x1, z1, top, 1.0, 0.85, M2, r, 0.04, 1.2);
+    const L2 = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L2 / 1.4));
+    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, hh = Math.max(0, r() * 2.8 - 0.4), x = lerp(x0, x1, t), z = lerp(z0, z1, t); coll.push([x, z, 0.6]);
+      for (let c = 0; c * 0.55 < hh; c++) B.add(box(x0 === x1 ? 0.8 : L2 / n - 0.05, 0.52, x0 === x1 ? L2 / n - 0.05 : 0.8), tone(M2, 0.07), x + R(-0.04, 0.04), top + 1.0 + c * 0.55 + 0.26, z); } }
+  for (const s of [-1, 1]) { B.add(box(1.0, 3.4, 1.2), tone(M, 0.04), s * 3.6, top + 1.7, 8.6); coll.push([s * 3.6, 8.6, 0.7]); }   // antes
+  B.add(box(3.0, 0.5, 3.0), tone(M2, 0.03), 0, top + 0.25, -5); B.add(box(2.2, 1.1, 2.2), tone(M, 0.03), 0, top + 1.05, -5); coll.push([0, -5, 1.6]);
+  for (const s of [-1, 1]) { B.add(box(0.42, 0.75, 0.9), tone(M, 0.04), s * 0.32, top + 1.98, -4.9); B.add(box(0.44, 0.18, 1.1), tone(M, 0.04), s * 0.32, top + 1.68, -4.75); }   // pieds de la statue, seuls restes
+  // autel devant la façade, colonnes tombées alentour
+  { const z = L / 2 + 10; B.add(box(5.2, 0.4, 2.6), tone(M2, 0.04), 0, 0.2, z); B.add(box(4.4, 1.1, 1.9), tone(M, 0.04), 0, 0.95, z); B.add(box(4.7, 0.2, 2.2), tone(M2, 0.04), 0, 1.6, z); coll.push([-1.6, z, 1.2], [0, z, 1.2], [1.6, z, 1.2]); }
+  grFallen(B, -11, 0, 6, 2.6, 4, r); grFallen(B, 10, 0, -9, -0.3, 3, r);
+  for (let k = 0; k < 8; k++) { const a = r() * TAU, d = 11 + r() * 7; B.add(box(R(0.8, 1.6), R(0.5, 0.9), R(0.6, 1.1)), tone(r() < 0.5 ? M : M2, 0.08), Math.cos(a) * d, 0.3, Math.sin(a) * d * 1.6, r() * 0.3, r() * 3, r() * 0.3); }
   return { m: B.mesh(), coll, top, W, L };
 }
 function mkTheatre(r) {
   const B = IB(), coll = [];
-  B.add(cyl(8, 8, 0.25, 32), '#e2d6bc', 0, 0.05, 0);
-  for (let k = 0; k < 12; k++) {
-    const rad = 9.2 + k * 1.08, y = 0.25 + k * 0.42, n = Math.round(rad * 3.4 / 1.4);
-    for (let i = 0; i < n; i++) { if (r() < 0.1 + k * 0.012) continue; const a = -1.7 + 3.4 * (i + 0.5) / n, x = Math.sin(a) * rad, z = Math.cos(a) * rad;
-      B.add(box(rad * 3.4 / n + 0.04, 3, 1.08), tone(k % 4 === 3 ? GR_M2 : GR_TUF, 0.05), x, y - 1.5, z, 0, a); }
+  // orchestra : dallage, bordure de pierre, autel de Dionysos au centre
+  B.add(cyl(8, 8, 0.25, 40), '#e4d8bc', 0, 0.05, 0);
+  for (let k = 0; k < 40; k++) { const a = k / 40 * TAU; B.add(box(1.28, 0.3, 0.5), tone(GR_M2, 0.06), Math.sin(a) * 8.1, 0.15, Math.cos(a) * 8.1, 0, a); }
+  B.add(cyl(0.6, 0.7, 0.9, 12), tone(GR_M, 0.04), 0, 0.5, 0); B.add(cyl(0.75, 0.75, 0.15, 12), tone(GR_M, 0.04), 0, 1.0, 0); coll.push([0, 0, 0.8]);
+  // gradins : sièges à rebord, escaliers rayonnants (kerkides) plus clairs, rangées effondrées par endroits
+  const a0 = -1.7, a1 = 1.7, aisles = [-1.7, -1.13, -0.57, 0, 0.57, 1.13, 1.7];
+  for (let k = 0; k < 13; k++) {
+    const rad = 9.2 + k * 1.08, y = 0.25 + k * 0.45, n = Math.round(rad * 3.4 / 1.25);
+    for (let i = 0; i < n; i++) {
+      const a = a0 + (a1 - a0) * (i + 0.5) / n, x = Math.sin(a) * rad, z = Math.cos(a) * rad, aisle = aisles.some(q => Math.abs(q - a) * rad < 0.55);
+      if (!aisle && r() < 0.06 + k * 0.014) { if (r() < 0.4) B.add(box(1.1, 0.42, 0.75), tone(GR_TUF, 0.08), x * 0.94, y - 0.25, z * 0.94, r() * 0.4, a + r(), r() * 0.3); continue; }
+      const w = rad * 3.4 / n + 0.03;
+      if (aisle) { for (const st of [0, 1]) B.add(box(w, 3.2, 0.54), tone(GR_M2, 0.04), Math.sin(a) * (rad - 0.27 + st * 0.54), y - 1.6 - (1 - st) * 0.22, Math.cos(a) * (rad - 0.27 + st * 0.54), 0, a); continue; }
+      B.add(box(w, 3, 1.08), tone(k % 5 === 4 ? GR_M2 : GR_TUF, 0.06), x, y - 1.5, z, 0, a);
+      B.add(box(w, 0.1, 0.25), tone(GR_M2, 0.05), Math.sin(a) * (rad - 0.48), y + 0.02, Math.cos(a) * (rad - 0.48), 0, a);   // rebord du siège
+    }
   }
-  for (const s of [-1, 1]) B.add(box(0.6, 5.5, 13), tone(GR_TUF, 0.05), s * 9.6 * Math.sin(1.7), 1.2, 9.6 * Math.cos(1.7) + 5.5, 0, s * 1.7);   // murs des parodoi
-  // scène : mur percé de trois portes, colonnes du proscenium
-  for (const [x, w] of [[-8.5, 5], [-2.6, 3.2], [2.6, 3.2], [8.5, 5]]) { const hh = 2.5 + r() * 2.5; B.add(box(w, hh, 1.2), tone(GR_TUF, 0.05), x, hh / 2, -10.5); coll.push([x - w / 4, -10.5, 0.9], [x + w / 4, -10.5, 0.9]); }
-  for (let k = -4; k <= 4; k++) { if (r() < 0.3) continue; grColumn(B, k * 2.3, 0, -8.6, 3.4, r() < 0.4, r, GR_M2); coll.push([k * 2.3, -8.6, 0.7]); }
+  // proédrie : trônes de marbre au premier rang
+  for (let i = 0; i < 9; i++) { if (r() < 0.25) continue; const a = -1.3 + i * 0.325, rad = 8.75; const x = Math.sin(a) * rad, z = Math.cos(a) * rad;
+    B.add(box(0.9, 0.5, 0.75), tone(GR_M, 0.04), x, 0.5, z, 0, a); B.add(box(0.9, 0.8, 0.15), tone(GR_M, 0.04), Math.sin(a) * (rad + 0.38), 0.95, Math.cos(a) * (rad + 0.38), 0, a);
+    for (const s of [-1, 1]) B.add(box(0.12, 0.3, 0.7), tone(GR_M, 0.04), x + Math.cos(a) * s * 0.42, 0.9, z - Math.sin(a) * s * 0.42, 0, a); }
+  // analemmata : murs de soutènement aux extrémités, en assises
+  for (const s of [-1, 1]) { const a = s * 1.72; for (let c = 0; c < 9; c++) grCourse(B, Math.sin(a) * 9, Math.cos(a) * 9, Math.sin(a) * 23, Math.cos(a) * 23, -1 + c * 0.62, 0.6, 0.8, GR_TUF, r, c > 6 ? 0.3 : 0.03, 1.6); }
+  // skènè : façade à trois portes avec linteaux, niches, proskenion à colonnes ioniques simplifiées
+  { const z = -11.2;
+    for (let c = 0; c < 7; c++) for (const [x0, x1] of [[-13, -4.3], [-2.2, -1.25], [1.25, 2.2], [4.3, 13]]) {
+      if (x1 <= x0) continue; const hh = c * 0.6; if (hh > 2 + Math.abs(x0) * 0.25 * r() + r() * 2) continue; grCourse(B, x0, z, x1, z, hh, 0.58, 1.2, GR_TUF, r, 0.05, 1.5); }
+    for (const x of [-3.25, 3.25]) { for (const s of [-1, 1]) B.add(box(0.5, 3.0, 1.25), tone(GR_M2, 0.04), x + s * 1.0, 1.5, z); B.add(box(2.7, 0.5, 1.3), tone(GR_M, 0.04), x, 3.25, z); }   // portes latérales encadrées
+    B.add(box(0.8, 2.6, 1.25), tone(GR_M2, 0.04), -1.6, 1.3, z); B.add(box(0.8, 2.6, 1.25), tone(GR_M2, 0.04), 1.6, 1.3, z); B.add(box(4.0, 0.55, 1.35), tone(GR_M, 0.04), 0, 2.9, z);   // porte royale
+    for (let x = -12; x <= 12; x += 3) coll.push([x, z, 1.0]);
+    B.add(box(26, 0.3, 2.6), tone(GR_M2, 0.04), 0, 1.1, z + 2.0); B.add(box(26, 1.1, 0.4), tone(GR_TUF, 0.05), 0, 0.55, z + 3.2);   // plate-forme du proskenion
+    for (let k = -5; k <= 5; k++) { if (r() < 0.3) continue; const x = k * 2.3; grColumn(B, x, 1.25, z + 3.0, 2.6, r() < 0.45, r, GR_M2, 0.3); coll.push([x, z + 3.0, 0.45]); } }
   return { m: B.mesh(), coll };
 }
 function mkAgora(r) {
   const B = IB(), coll = [];
   B.add(box(34, 0.25, 22), '#e2d6bc', 0, 0.06, 0);   // dallage
-  B.add(box(34.6, 10, 22.6), tone(GR_TUF, 0.04), 0, -5.06, 0);   // soubassement : terrasse maçonnée qui descend jusqu'au sol
-  for (let k = -16; k <= 16; k += 4) for (const s of [-1, 1]) B.add(box(0.5, 10, 0.5), tone(GR_TUF, 0.08), k, -5, s * 11.4);   // contreforts
-  for (let i = 0; i < 34; i++) for (let j = 0; j < 22; j++) if (r() < 0.06) B.add(box(1, 0.08, 1), tone('#cfc2a6', 0.08), -16.5 + i, 0.2, -10.5 + j);
-  // portique : 13 colonnes devant un mur bas
-  for (let k = 0; k < 13; k++) { const x = -15 + k * 2.5; if (r() < 0.2) { grDrum(B, x + 1, 0, -6 + R(-1, 1), r); continue; } grColumn(B, x, 0.2, -8, 5.2, r() < 0.5, r); coll.push([x, -8, 0.75]); }
-  for (let k = 0; k < 10; k++) { const hh = 0.6 + r() * 1.8; B.add(box(3.3, hh, 0.7), tone(GR_TUF, 0.05), -15 + k * 3.3, hh / 2, -11.5); coll.push([-15 + k * 3.3, -11.5, 1.2], [-13.5 + k * 3.3, -11.5, 1.0]); }
-  // statue colossale brisée : socle, jambes et drapé, la tête tombée à côté
-  B.add(box(3.2, 2, 3.2), tone(GR_M2, 0.03), 4, 1, 4); coll.push([4, 4, 2.2]);
-  for (const s of [-1, 1]) B.add(cyl(0.45, 0.55, 3.2, 10), tone(GR_M, 0.04), 4 + s * 0.55, 3.6, 4);
-  B.add(cyl(1.0, 1.25, 2.2, 12), tone(GR_M, 0.04), 4, 4.1, 4.15, 0.06, 0, 0, 1, 1, 0.8);
-  B.add(new THREE.SphereGeometry(1.2, 14, 10), tone(GR_M, 0.03), 8.2, 1.05, 6.2, 0.4, 0.8, 1.3, 1, 1.15, 1); B.add(box(0.5, 0.6, 0.6), tone(GR_M, 0.03), 9.25, 1.1, 6.6, 0, 0.8);   // tête (et son nez)
-  B.add(box(2.6, 0.7, 1.1), tone(GR_M, 0.05), 6.6, 0.45, 2.1, 0, 0.5); coll.push([8.2, 6.2, 1.3], [6.6, 2.1, 1.1]);
-  for (const [x, z] of [[-8, 5], [-4, 6]]) { B.add(box(1.4, 1.3, 1.4), tone(GR_M2, 0.04), x, 0.65, z); coll.push([x, z, 0.9]); }
+  B.add(box(34.6, 10, 22.6), tone(GR_TUF, 0.04), 0, -5.06, 0);   // soubassement (enterré sur le replat)
+  for (let i = 0; i < 17; i++) for (let j = 0; j < 11; j++) { const q = r(); if (q < 0.5) B.add(box(1.96, 0.06, 1.96), tone(q < 0.25 ? '#ddd0b4' : '#d4c6a8', 0.06), -16 + i * 2, 0.2, -10 + j * 2); else if (q < 0.55) B.add(box(1.8, 0.12, 1.8), tone('#cfc2a6', 0.08), -16 + i * 2 + R(-0.2, 0.2), 0.24, -10 + j * 2, R(-0.06, 0.06), R(-0.2, 0.2), R(-0.06, 0.06)); }
+  grLichen(B, 16, 15, 9, 0.22, r);
+  // stoa : marches, colonnade dorique, rangée intérieure, mur du fond en assises, un pan d'architrave encore en place
+  for (let k = 0; k < 2; k++) grCourse(B, -16.5, -6.6 - k * 0.5, 16.5, -6.6 - k * 0.5, 0.18 + k * 0.28, 0.3, 0.55, GR_M2, r, 0.06, 1.5);
+  B.add(box(33, 0.4, 5.6), '#ddd2b8', 0, 0.38, -9.6);
+  for (let k = 0; k < 13; k++) { const x = -15 + k * 2.5; if (r() < 0.18) { grFallen(B, x, 0.3, -5.4, Math.PI / 2 + R(-0.3, 0.3), 2, r); continue; } grColumn(B, x, 0.58, -7.4, 5.2, k >= 4 && k <= 7 ? true : r() < 0.45, r, GR_M, 0.5); coll.push([x, -7.4, 0.65]); }
+  for (let k = 0; k < 6; k++) { const x = -12.5 + k * 5; if (r() < 0.35) continue; grColumn(B, x, 0.58, -10, 5.6, false, r, GR_M2, 0.38); coll.push([x, -10, 0.5]); }
+  B.add(box(8.6, 0.9, 1.1), tone(GR_M, 0.03), 0, 0.58 + 5.2 + 0.95 + 0.45, -7.4); B.add(box(8.8, 0.6, 1.1), tone('#7a8aa0', 0.06), 0, 0.58 + 5.2 + 1.4 + 0.3, -7.4);   // architrave et frise sur 4 colonnes
+  for (let c = 0; c < 5; c++) grCourse(B, -16.5, -12.3, 16.5, -12.3, 0.58 + c * 0.55, 0.54, 0.75, GR_TUF, r, 0.05 + c * 0.12, 1.4);
+  for (let k = -16; k <= 16; k += 2) coll.push([k, -12.3, 0.9]);
+  // fontaine : bassin, margelle, deux têtes de lion (bouches)
+  { const x = -10, z = 5; B.add(box(6, 0.9, 3.2), tone(GR_M2, 0.04), x, 0.65, z); B.add(box(5.4, 0.1, 2.6), '#5e8a8e', x, 1.05, z); B.add(box(6.2, 1.8, 0.6), tone(GR_M, 0.04), x, 1.1, z - 1.9);
+    for (const s of [-1, 1]) { B.add(new THREE.SphereGeometry(0.3, 8, 6), tone('#c8b48a', 0.05), x + s * 1.5, 1.7, z - 1.55); B.add(box(0.18, 0.12, 0.3), '#8a7a5a', x + s * 1.5, 1.6, z - 1.3); }
+    coll.push([x - 2, z, 1.6], [x + 2, z, 1.6], [x, z, 1.6]); }
+  // statue colossale brisée : socle mouluré, jambes et drapé, la tête tombée, un bras
+  B.add(box(3.6, 0.4, 3.6), tone(GR_M2, 0.03), 4, 0.4, 4); B.add(box(3.2, 1.6, 3.2), tone(GR_M2, 0.03), 4, 1.4, 4); B.add(box(3.5, 0.3, 3.5), tone(GR_M2, 0.03), 4, 2.35, 4); coll.push([4, 4, 2.3]);
+  for (const s of [-1, 1]) B.add(cyl(0.42, 0.55, 3.0, 10), tone(GR_M, 0.04), 4 + s * 0.55, 4.0, 4);
+  B.add(cyl(0.95, 1.3, 2.4, 12), tone(GR_M, 0.04), 4, 4.3, 4.15, 0.06, 0, 0, 1, 1, 0.8);
+  for (let k = 0; k < 5; k++) B.add(box(0.12, 2.2, 0.15), tone(GR_M, 0.06), 4 - 0.9 + k * 0.45, 4.3, 4.15 + 0.85, 0.06);   // plis du drapé
+  B.add(new THREE.SphereGeometry(1.2, 14, 10), tone(GR_M, 0.03), 8.2, 1.05, 6.2, 0.4, 0.8, 1.3, 1, 1.15, 1); B.add(box(0.5, 0.6, 0.6), tone(GR_M, 0.03), 9.25, 1.1, 6.6, 0, 0.8);
+  for (let k = 0; k < 7; k++) B.add(new THREE.SphereGeometry(0.32, 6, 5), tone(GR_M, 0.06), 8.2 + Math.cos(k) * 0.9, 1.9 + Math.sin(k * 2) * 0.2, 6.2 + Math.sin(k) * 0.9);   // boucles de la chevelure
+  B.add(cyl(0.3, 0.38, 2.6, 8), tone(GR_M, 0.05), 6.4, 0.45, 1.9, 0, 0.5, Math.PI / 2); coll.push([8.2, 6.2, 1.3], [6.4, 1.9, 1.2]);
+  // stèle inscrite, hermès, autel, exèdre (banc semi-circulaire)
+  B.add(box(1.2, 2.4, 0.32), tone(GR_M, 0.03), -3, 1.4, 6.5, 0, 0.3); B.add(box(1.5, 0.3, 0.7), tone(GR_M2, 0.03), -3, 0.35, 6.5, 0, 0.3);
+  B.add(box(0.5, 1.7, 0.45), tone(GR_M, 0.04), 13, 1.0, 3); B.add(new THREE.SphereGeometry(0.3, 8, 6), tone(GR_M, 0.04), 13, 2.05, 3, 0, 0, 0, 1, 1.15, 1);   // hermès
+  B.add(box(2.2, 1.1, 1.4), tone(GR_M2, 0.04), 13, 0.75, -2); B.add(box(2.4, 0.15, 1.6), tone(GR_M, 0.04), 13, 1.35, -2);   // autel
+  for (let k = 0; k <= 10; k++) { const a = Math.PI * (0.15 + 0.7 * k / 10), rr = 4.2; B.add(box(1.25, 0.5, 0.7), tone(GR_M2, 0.05), Math.cos(a) * rr + 2, 0.45, Math.sin(a) * rr - 2 + 0, 0, -a + Math.PI / 2); B.add(box(1.25, 0.8, 0.22), tone(GR_M2, 0.05), Math.cos(a) * (rr + 0.42) + 2, 0.8, Math.sin(a) * (rr + 0.42) - 2, 0, -a + Math.PI / 2); }
+  for (const [x, z] of [[-6, -1], [8, -4], [-14, 8]]) { B.add(box(1.4, 1.3, 1.4), tone(GR_M2, 0.04), x, 0.85, z); B.add(box(1.6, 0.2, 1.6), tone(GR_M, 0.04), x, 1.58, z); coll.push([x, z, 0.9]); }   // bases de statues vides
+  coll.push([13, 3, 0.4], [13, -2, 1.1], [-3, 6.5, 0.8]);
   return { m: B.mesh(), coll };
 }
 function mkPhareRuine(r) {
-  const B = IB(); B.add(cyl(4.2, 4.8, 3, 20), tone(GR_TUF, 0.05), 0, 0.5, 0);
-  for (let k = 0; k < 14; k++) { const a = k / 14 * TAU, hh = 3 + r() * 6; B.add(box(1.7, hh, 1.2), tone(GR_TUF, 0.06), Math.cos(a) * 3.3, 2 + hh / 2, Math.sin(a) * 3.3, 0, -a); }
-  return { m: B.mesh(), coll: [[0, 0, 4.4]] };
+  const B = IB();
+  // base carrée à trois gradins en assises, tour octogonale brisée, blocs tombés à l'eau
+  for (let t = 0; t < 3; t++) { const w = 10 - t * 2.2, y0 = -2 + t * 1.8; for (let c = 0; c < 3; c++) { const y = y0 + c * 0.6; for (const s of [-1, 1]) { grCourse(B, -w / 2, s * w / 2, w / 2, s * w / 2, y, 0.58, 1.1, GR_TUF, r, t === 2 ? 0.2 : 0.04, 1.6); grCourse(B, s * w / 2, -w / 2, s * w / 2, w / 2, y, 0.58, 1.1, GR_TUF, r, t === 2 ? 0.2 : 0.04, 1.6); } } B.add(box(w - 1, 1.8, w - 1), tone(GR_TUF, 0.05), 0, y0 + 0.9, 0); }
+  for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, hh = 2 + r() * 6; for (let c = 0; c * 0.6 < hh; c++) B.add(box(1.75, 0.58, 0.9), tone(GR_TUF, 0.08), Math.cos(a) * 2.3, 3.4 + c * 0.6 + 0.29, Math.sin(a) * 2.3, 0, -a + Math.PI / 2); }
+  for (let k = 0; k < 10; k++) { const a = r() * TAU, d = 6 + r() * 5; B.add(box(R(1, 1.8), R(0.6, 0.9), R(0.8, 1.2)), tone(GR_TUF, 0.08), Math.cos(a) * d, -0.8 + r() * 0.6, Math.sin(a) * d, r() * 0.5, r() * 3, r() * 0.5); }
+  return { m: B.mesh(), coll: [[0, 0, 5.2], [3, 3, 2], [-3, -3, 2], [3, -3, 2], [-3, 3, 2]] };
 }
 function buildGrece(it, g, put, first, r) {
   const S = greceSites(), P0 = it.port, ry0 = S.ry;
