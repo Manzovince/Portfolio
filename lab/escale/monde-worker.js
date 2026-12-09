@@ -655,7 +655,7 @@ function procSample(x, z, out = PS) {
   if (isl) {
     const ux = x - isl.x, uz = z - isl.z, dd = Math.hypot(ux * isl.ca + uz * isl.sa, (-ux * isl.sa + uz * isl.ca) / isl.asp), w = smooth(isl.R * 1.9, isl.R * 1.3, dd), b = bioAt(isl, x, z);
     out.ib = w > 0.5 ? b : null;
-    if (b === 'volcan') out.c0 = w; else if (b === 'granite') out.c1 = w; else if (b === 'calanque') out.c2 = w; else if (b === 'oiseaux') out.c2 = w * 0.55; else if (b === 'dunes' || b === 'salins') out.c3 = w; else if (b === 'grece') { out.c2 = w * 0.55; out.c3 = w * 0.6; }
+    if (b === 'volcan') out.c0 = w; else if (b === 'granite') out.c1 = w; else if (b === 'calanque') out.c2 = w; else if (b === 'oiseaux') out.c2 = w * 0.55; else if (b === 'dunes' || b === 'salins') out.c3 = w; else if (b === 'grece') { out.c2 = w * 0.12; }
   }
   // grande île à biome
   out.bt = out.bm = out.bj = out.lake = 0;
