@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f4f1ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Balise">
+<title>Balise</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="map"></div>
+
+<div id="offroute" class="banner" hidden>
+  <span class="arrow" id="offArrow">↑</span>
+  <div><b>Hors du sentier</b><span id="offText"></span></div>
+</div>
+
+<div class="fabs">
+  <button class="fab" data-act="layers" aria-label="Fond de carte">
+    <svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5Zm-8.2 9L2 13l10 5 10-5-1.8-1L12 16l-8.2-4Zm0 4L2 17l10 5 10-5-1.8-1L12 20l-8.2-4Z"/></svg>
+  </button>
+  <button class="fab" data-act="locate" id="locateBtn" aria-label="Ma position">
+    <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm9 3h-2.1A7 7 0 0 0 13 5.1V3h-2v2.1A7 7 0 0 0 5.1 11H3v2h2.1a7 7 0 0 0 5.9 5.9V21h2v-2.1a7 7 0 0 0 5.9-5.9H21v-2Zm-9 6a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/></svg>
+  </button>
+</div>
+
+<div id="layers" class="pop" hidden>
+  <div class="pop-title">Fond de carte</div>
+  <label><input type="radio" name="base" value="ign"> Plan IGN</label>
+  <label><input type="radio" name="base" value="topo"> OpenTopoMap</label>
+  <label><input type="radio" name="base" value="sat"> Satellite IGN</label>
+  <hr>
+  <label><input type="checkbox" id="ovTrails"> Sentiers balisés</label>
+</div>
+
+<section id="sheet">
+  <button class="grip" data-act="sheet" aria-label="Agrandir ou réduire"></button>
+  <div id="content"></div>
+</section>
+
+<div id="toast" hidden></div>
+<input type="file" id="file" accept=".gpx,application/gpx+xml,application/octet-stream,text/xml" multiple hidden>
+
+<script src="vendor/leaflet.js"></script>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
