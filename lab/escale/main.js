@@ -4020,7 +4020,7 @@ function buildHouse() {
   // table de terrasse, chaises, pots
   bAdd(b, 'inside', cyl(0.55, 0.55, 0.05, 16), '#f0ece2', 1.3, 0.74, tz); bAdd(b, 'inside', cyl(0.05, 0.08, 0.72, 8), '#4a4a4a', 1.3, 0.36, tz);
   bChair(b, 0.55, tz, Math.PI / 2, '#5a7aa0', '#5a7aa0'); bChair(b, 2.05, tz, -Math.PI / 2, '#5a7aa0', '#5a7aa0'); bColl(b, 1.3, tz, 0.65);
-  bPot(b, 'low', doorX - 0.9, 0, D / 2 + 0.35, 1.1); bPot(b, 'low', doorX + 0.85, 0, D / 2 + 0.35, 0.9, '#e8e0f0'); bPot(b, 'low', -W / 2 - 0.4, 0.45, D / 2 + 0.6, 1, '#d2402e');
+  bPot(b, 'low', doorX - 0.9, 0, D / 2 + 0.35, 1.1); bPot(b, 'low', doorX + 0.85, 0, D / 2 + 0.35, 0.9, '#e8e0f0'); bPot(b, 'low', -W / 2 - 0.4, 0, D / 2 + 0.6, 1, '#d2402e');   // posé au sol (le muret a été retiré)
   // marches vers le terrain
   const st = Math.min(0.9, Math.max(0, -b.low0 - 0.4));
   for (let k = 0; k < 3; k++) bAdd(b, 'low', box(2.2, 0.16, 0.42), '#cbbfa6', -1.5, -st * (k + 1) / 3.2, D / 2 + 3.2 + k * 0.4);
