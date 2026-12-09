@@ -679,6 +679,7 @@ function tInterp(K, u) {
   for (let i = 1; i < K.length; i++) if (u <= K[i][0]) { const a = K[i - 1], b = K[i], t = (u - a[0]) / (b[0] - a[0]); return lerp(a[1], b[1], t * t * (3 - 2 * t) * 0.35 + t * 0.65); }
   return K[K.length - 1][1];
 }
+const T_CRATER = { u: -45, w: 55, r: 46, top: 116, d: 38, rim: 6 };   // cratère du mont Hiva (u, w, rayon, niveau du bord, profondeur, bourrelet)
 const T_LIP = 40, T_CLIFF = 3.2, T_UP0 = 44;          // rebord de la cascade (u), largeur de la chute de la paroi, altitude du rebord
 const T_POOL = { u: 51, r: 10.5, L: 14.3, d: 3.4 };   // bassin au pied de la cascade (sa rive amont mord dans la falaise)
 // surface de la rivière (u → m) : rapides entre 80 et 115
@@ -832,6 +833,13 @@ function tropShape(x, z, o) {
     m *= smooth(edge + 0.2, edge - 0.14, t);
   }
   land += m;
+  // ── cratère d'un ancien volcan au sommet du mont Hiva (demande) : une cuvette fermée, bordée d'un bourrelet
+  { const C = T_CRATER, du = u - C.u, dw = w - C.w, a = Math.atan2(dw, du), q = Math.hypot(du, dw) / (C.r * (1 + 0.1 * noise(Math.cos(a) * 1.5 + 3, Math.sin(a) * 1.5 - 7)));
+    if (q < 1.8) {
+      land += C.rim * Math.exp(-(((q - 1) / 0.24) ** 2));                                   // bourrelet du cratère
+      const bowl = C.top - C.d * Math.pow(Math.max(0, 1 - q * q), 0.7) + fbm(x * 0.05 + 2, z * 0.05, 2) * 0.8;   // fond plat qui remonte vers le bord
+      if (q < 1.1 && bowl < land) land = lerp(land, bowl, smooth(1.1, 0.92, q));
+    } }
   // ── la vallée de la cascade
   let lake = 0, rock = 0;
   if (u > -60 && u < 300) {
