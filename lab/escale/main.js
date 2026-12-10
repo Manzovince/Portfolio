@@ -10157,14 +10157,19 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
   add(new THREE.TorusGeometry(0.158, 0.012, 4, 22).rotateX(Math.PI / 2).scale(1, 1, 0.85), lam({ color: 0xd9c49a }), 0, 0.045, 0, torso);   // cordelette
   const head = new THREE.Group(); head.position.set(0, 0.6, 0); torso.add(head);
   add(new THREE.SphereGeometry(0.17, 16, 12), skin, 0, 0.02, 0, head);
-  if (!o.hat) { add(new THREE.SphereGeometry(0.18, 16, 10, 0, TAU, 0, Math.PI * 0.55), red, 0, 0.04, 0.01, head);
-  add(new THREE.TorusGeometry(0.17, 0.035, 6, 18).rotateX(Math.PI / 2), red, 0, 0.05, 0.01, head); }
+  // bonnet de laine : côtes du tricot (le rayon ondule autour de la tête), revers plus épais, mèches aux tempes
+  const rib = (g, n, amp) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), k = 1 + Math.cos(Math.atan2(z, x) * n) * amp; p.setX(i, x * k); p.setZ(i, z * k); } g.computeVertexNormals(); return g; };
+  if (!o.hat) { add(rib(new THREE.SphereGeometry(0.18, 48, 10, 0, TAU, 0, Math.PI * 0.55), 24, 0.018), red, 0, 0.04, 0.01, head);
+    add(rib(new THREE.TorusGeometry(0.172, 0.037, 8, 64).rotateX(Math.PI / 2), 32, 0.022), lam({ color: 0xb53029 }), 0, 0.05, 0.01, head);
+    const hM = lam({ color: o.hair ?? 0x5a3b26 });
+    for (const s of [-1, 1]) { add(new THREE.SphereGeometry(0.04, 8, 6).scale(0.4, 1, 0.9), hM, s * 0.158, 0.02, -0.045, head); add(new THREE.SphereGeometry(0.03, 8, 6).scale(0.5, 0.8, 1), hM, s * 0.12, 0.025, -0.115, head); } }
   const eyes = [];
-  for (const s of [-1, 1]) { eyes.push(add(new THREE.SphereGeometry(0.022, 8, 6), dark, s * 0.065, 0.0, -0.155, head)); add(new THREE.SphereGeometry(0.025, 8, 6), lam({ color: 0xe9988a }), s * 0.1, -0.05, -0.135, head).scale.set(1.3, 0.6, 0.5); }
+  for (const s of [-1, 1]) { { const e = add(new THREE.SphereGeometry(0.022, 10, 8), dark, s * 0.065, 0.0, -0.155, head); eyes.push(e); add(new THREE.SphereGeometry(0.0065, 6, 4), lam({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.4 }), 0.007, 0.008, -0.018, e); } add(new THREE.SphereGeometry(0.025, 8, 6), lam({ color: 0xe9988a }), s * 0.1, -0.05, -0.135, head).scale.set(1.3, 0.6, 0.5); }
   add(new THREE.SphereGeometry(0.028, 8, 6).scale(0.9, 1, 1.1), skin, 0, -0.025, -0.168, head);
   for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.036, 8, 6).scale(0.45, 1, 0.8), skin, s * 0.166, -0.01, 0.01, head);   // oreilles
   add(new THREE.SphereGeometry(0.176, 24, 8, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.42, Math.PI * 0.2), lam({ color: o.hair ?? 0x5a3b26 }), 0, 0.03, 0.03, head);   // cheveux sur la nuque
-  if (!o.hat) add(new THREE.SphereGeometry(0.035, 8, 6), red, 0, 0.2, 0.01, head);   // pompon du bonnet
+  if (!o.hat) { add(new THREE.SphereGeometry(0.03, 8, 6), red, 0, 0.205, 0.01, head);   // pompon en boules de laine
+    for (let k = 0; k < 9; k++) { const a = k * 2.4, e = (k / 8 - 0.4) * 2.2; add(new THREE.SphereGeometry(0.017, 6, 5), red, Math.cos(a) * Math.cos(e) * 0.026, 0.21 + Math.sin(e) * 0.024, 0.01 + Math.sin(a) * Math.cos(e) * 0.026, head); } }
   { const hairM = lam({ color: o.hair ?? 0x5a3b26 });
     if (o.hat === 'cap') { const capM = lam({ color: o.capC ?? 0x1f2d4a });   // casquette de marin : calotte plate, visière
       add(new THREE.SphereGeometry(0.178, 16, 8, 0, TAU, 0, Math.PI * 0.42), capM, 0, 0.045, 0.01, head);
@@ -10282,6 +10287,8 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
     // espadrille : semelle de corde, toile bleue arrondie sur le dessus
     add(new THREE.CylinderGeometry(0.048, 0.05, 0.026, 14).scale(1, 1, 2.05), lam({ color: 0xd9c49a }), 0, -0.038, -0.038, ft);
     add(new THREE.SphereGeometry(0.049, 12, 8, 0, TAU, 0, Math.PI / 2).scale(0.98, 0.78, 2), lam({ color: o.shoes ?? 0x2b4c8c }), 0, -0.026, -0.04, ft);
+    for (const y of [-0.031, -0.045]) add(new THREE.TorusGeometry(0.05, 0.0055, 4, 24).rotateX(Math.PI / 2).scale(1, 1, 2.05), lam({ color: 0xc4ad80 }), 0, y, -0.038, ft);   // tresse de jute
+    add(new THREE.TorusGeometry(0.046, 0.004, 4, 20, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 1, 1.6), lam({ color: o.shoes != null ? 0x2a2420 : 0xe8e2d4 }), 0, -0.024, -0.052, ft);   // surpiqûre de l'empeigne
     // palme longue (environ 70 cm, voilure souple)
     const fin = new THREE.Group(); ft.add(fin);
     add(new THREE.BoxGeometry(0.11, 0.08, 0.22).translate(0, -0.02, -0.02), dark, 0, 0, 0, fin);
