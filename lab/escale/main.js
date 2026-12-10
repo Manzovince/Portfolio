@@ -10155,12 +10155,6 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
   // short : ceinture, fesses, ouvertures de jambes évasées (sur les hanches, voir plus bas)
   add(lathe([[0.001, -0.12], [0.15, -0.12], [0.172, -0.08], [0.172, 0.0], [0.163, 0.05], [0.001, 0.05]], 18, 0.85), navy, 0, 0, 0, torso);
   add(new THREE.TorusGeometry(0.158, 0.012, 4, 22).rotateX(Math.PI / 2).scale(1, 1, 0.85), lam({ color: 0xd9c49a }), 0, 0.045, 0, torso);   // cordelette
-  if (o.pants == null && o.robe == null) { const nd = lam({ color: o.shorts ?? 0x24375e }).clone(); nd.color.multiplyScalar(0.78);
-    add(new THREE.BoxGeometry(0.006, 0.09, 0.006), nd, 0, -0.035, -0.146, torso);   // braguette
-    for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(0.006, 0.075, 0.035).rotateX(0.5), nd, sx * 0.146, -0.02, -0.066, torso).rotation.y = -sx * 0.55;   // poches en biais
-      add(new THREE.BoxGeometry(0.07, 0.065, 0.008), nd, sx * 0.075, -0.05, 0.149, torso).rotation.y = sx * 0.25; }   // poches arrière
-    for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.009, 6, 4), lam({ color: 0xd9c49a }), sx * 0.018, 0.015, -0.15, torso);   // glands de la cordelette
-    add(new THREE.CylinderGeometry(0.003, 0.003, 0.05, 4), lam({ color: 0xd9c49a }), -0.018, -0.01, -0.152, torso); add(new THREE.CylinderGeometry(0.003, 0.003, 0.04, 4), lam({ color: 0xd9c49a }), 0.018, -0.005, -0.152, torso); }
   const head = new THREE.Group(); head.position.set(0, 0.6, 0); torso.add(head);
   add(new THREE.SphereGeometry(0.17, 16, 12), skin, 0, 0.02, 0, head);
   // bonnet de laine : côtes du tricot (le rayon ondule autour de la tête), revers plus épais, mèches aux tempes
@@ -10276,11 +10270,8 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
     if (o.sleeves != null) { add(lathe([[0.001, 0.04], [0.035, 0.035], [0.05, 0.005], [0.052, -0.04], [0.043, -0.15], [0.04, -0.17], [0.001, -0.17]], 12), lam({ color: o.sleeves }), 0, 0, 0, el); add(new THREE.SphereGeometry(0.047, 12, 10), lam({ color: o.sleeves }), 0, 0, 0, el); }   // manche longue
     else if (o.rolled) add(new THREE.TorusGeometry(0.046, 0.016, 5, 12).rotateX(Math.PI / 2), shirtM || striped, 0, -0.01, 0, el);   // manche retroussée   // avant-bras
     add(new THREE.SphereGeometry(0.041, 12, 10), skin, 0, 0, 0, el);   // coude (rotule cachée sous la manche)
-    // main : paume, doigts serrés et légèrement repliés, pouce détaché, poignet
-    add(new THREE.CylinderGeometry(0.027, 0.03, 0.03, 10).scale(1, 1, 0.9), skin, 0, -0.19, -0.003, el);
-    add(new THREE.SphereGeometry(0.04, 12, 10).scale(0.62, 0.95, 1.0), skin, 0, -0.218, -0.004, el);
-    const fg = add(new THREE.CapsuleGeometry(0.024, 0.032, 3, 10).scale(0.62, 1, 1.25), skin, 0, -0.262, -0.012, el); fg.rotation.x = 0.35;
-    const th = add(new THREE.CapsuleGeometry(0.0125, 0.03, 3, 8), skin, s * -0.024, -0.215, -0.03, el); th.rotation.set(-0.45, 0, s * 0.45);
+    add(new THREE.SphereGeometry(0.042, 12, 10).scale(0.78, 1.2, 0.98), skin, 0, -0.212, -0.004, el);   // main
+    add(new THREE.SphereGeometry(0.018, 6, 5).scale(1, 1.4, 1), skin, s * -0.022, -0.19, -0.03, el);    // pouce
     arms.push({ sh, el, s });
   }
   // jambes et palmes
@@ -10289,12 +10280,10 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
     const hp = new THREE.Group(); hp.position.set(s * 0.085, -0.04, 0); body.add(hp);
     add(lathe([[0.001, 0.02], [0.07, 0.0], [0.068, -0.12], [0.056, -0.24], [0.054, -0.27], [0.03, -0.31], [0.001, -0.315]], 14), legM, 0, 0, 0, hp);   // cuisse
     add(lathe([[0.078, 0.06], [0.082, -0.02], [0.084, -0.09], [0.072, -0.09]], 14).translate(s * 0.008, 0, 0), navy, 0, 0, 0, hp);   // jambe du short
-    if (o.pants == null && o.robe == null) add(new THREE.TorusGeometry(0.081, 0.011, 5, 18).rotateX(Math.PI / 2), navy, s * 0.008, -0.083, 0, hp);   // ourlet retourné
     const kn = new THREE.Group(); kn.position.y = -0.27; hp.add(kn);
     add(lathe([[0.001, 0.045], [0.03, 0.04], [0.054, 0.0], [0.058, -0.07], [0.042, -0.18], [0.034, -0.23], [0.001, -0.24]], 14), legM, 0, 0, 0, kn);   // mollet
     add(new THREE.SphereGeometry(0.051, 14, 10), legM, 0, 0, 0, kn);   // rotule
     const ft = new THREE.Group(); ft.position.y = -0.24; kn.add(ft);
-    add(new THREE.SphereGeometry(0.034, 10, 8).scale(1, 1, 1.15), legM, 0, -0.005, 0, ft);   // cheville
     // espadrille : semelle de corde, toile bleue arrondie sur le dessus
     add(new THREE.CylinderGeometry(0.048, 0.05, 0.026, 14).scale(1, 1, 2.05), lam({ color: 0xd9c49a }), 0, -0.038, -0.038, ft);
     add(new THREE.SphereGeometry(0.049, 12, 8, 0, TAU, 0, Math.PI / 2).scale(0.98, 0.78, 2), lam({ color: o.shoes ?? 0x2b4c8c }), 0, -0.026, -0.04, ft);
@@ -15546,7 +15535,7 @@ function assetList() {
     [[1.1, 0.4], [1.45, 2.2], [0.8, 4]].forEach(([hy, ang], i) => { const m = cicadaModel(), a = {}; cicadaOn(a, T, hy, ang); m.g.position.set(a.x, a.y, a.z); m.g.rotation.set(Math.PI / 2, a.dir, 0, 'YXZ'); g.add(m.g); CR_STUDIO.push(t => { const on = Math.sin(t * 0.4 + i * 2) > -0.2 ? 1 : 0; m.abd.scale.y = 1 + on * Math.max(0, Math.sin(t * 95 + i)) * 0.12; }); }); },
     { look: [0, 1.1, 0], d: 1.6, pitch: 0.15, desc: 'Cigales grises sur les troncs des pins et des oliviers ; chantent aux heures chaudes, se taisent si on approche' });
   studio('Faune', 'Libellules', 'terre', g => { ['#d8402a', '#3a7ad8'].forEach((c, i) => { const m = dragonflyModel(c); m.g.position.set((i - 0.5) * 0.22, 0.25 + i * 0.06, i * 0.08); m.g.rotation.y = 0.6 - i * 1.4; g.add(m.g); CR_STUDIO.push(t => { m.wings.forEach((w, j) => { w.rotation.z = Math.sin(t * 70 + j * 1.7) * 0.35 * (j ? -1 : 1); }); m.g.position.y = 0.25 + i * 0.06 + Math.sin(t * 3 + i) * 0.01; }); }); }, { look: [0, 0.27, 0], d: 0.9, pitch: 0.3, desc: 'Sympétrum rouge, anax bleu : près des lacs et des prés du bord de mer' });
-  studio('Personnage', 'À terre', 'terre', g => { const d = makeStudioDiver('walk'); d.root.position.set(0, 0, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'walk', yaw: 3.7, look: [0, 0.75, 0], d: 3, pitch: 0.15, desc: 'Marinière, bonnet de laine, short à cordelette, espadrilles' });
+  studio('Personnage', 'À terre', 'terre', g => { const d = makeStudioDiver('walk'); d.root.position.set(0, 0, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'walk', yaw: 3.7, look: [0, 0.85, 0], d: 5.5, desc: 'Marinière et bonnet rouge' });
   studio('Personnage', 'Nage en surface', 'mer', g => { const d = makeStudioDiver('surface'); d.root.position.set(0, -0.12, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'surface', yaw: 2.3, look: [0, -0.1, 0], d: 6, pitch: 0.55, desc: 'Masque, tuba, palmes longues' });
   studio('Personnage', 'En apnée', 'fond', g => { const d = makeStudioDiver('dive'); d.root.position.set(0, -1.9, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'dive', yaw: 2.1, look: [0, -1.9, 0], d: 5, pitch: 0.12 });
   studio('Personnage', 'En bouteille', 'fond', g => { const d = makeStudioDiver('dive'); d.setScuba(true); d.root.position.set(0, -1.9, 0); g.add(d.root); g.userData.diver = d; }, { pose: 'dive', yaw: 2.6, look: [0, -1.9, 0], d: 5, pitch: 0.2, desc: 'Bloc, stab, détendeur et octopus ; s’équipe au mouillage, depuis le voilier' });
