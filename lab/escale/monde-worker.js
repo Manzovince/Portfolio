@@ -193,6 +193,38 @@ function neptRelief(x, z, h) {
   const f = NEPT.floor + 0.5 * noise(x * 0.06, z * 0.06) + 0.15 * noise(x * 0.25 + 3, z * 0.25) + 3.5 * smooth(0.45, 1.05, e) ** 1.5;
   return Math.min(h, lerp(f, h, smooth(0.95, 1.5, e)));
 }
+// l'Abîme (sud-est, au bout de la fosse) : le plateau s'arrête net sur un grand tombant en trois gradins
+//  (−38 → vire à −62 → vire à −95 → fond de sable vers −150), un amphithéâtre allongé vers le large ;
+//  au milieu monte l'aiguille de l'Abîme, dont la tête est à −52 m
+const ABYSS = { x: 398, z: 406, ang: Math.PI / 4, rx: 92, rz: 58, lip: -38, steps: [[1, -62], [0.78, -95], [0.56, -152]], needle: { x: 426, z: 434, r: 8, top: -52 }, name: 'l’Abîme' };
+function abyssE(x, z) {
+  const A = ABYSS, dx = x - A.x, dz = z - A.z, c = Math.cos(A.ang), s = Math.sin(A.ang), u = (dx * c + dz * s) / A.rx, v = (-dx * s + dz * c) / A.rz, a = Math.atan2(v, u);
+  return Math.hypot(u, v) / (1 + 0.13 * noise(Math.cos(a) * 1.6 + 7, Math.sin(a) * 1.6) + 0.035 * noise(x * 0.12, z * 0.12));
+}
+// appliqué après le fondu avec le monde généré (l'Abîme est au bord de la grille) : relief, roche, pas d'herbier
+const _abO = { rock: 0 };
+function abyssCell(x, z, k, H, Rk, Po) {
+  if (Math.abs(x - ABYSS.x) > 130 || Math.abs(z - ABYSS.z) > 130) return;
+  _abO.rock = 0; const h = abyssRelief(x, z, H[k], _abO); if (h >= H[k]) return;
+  H[k] = h; Rk[k] = Math.max(Rk[k], _abO.rock * 255); if (h < -32) Po[k] = 0;
+}
+function abyssRelief(x, z, h, o) {
+  const A = ABYSS; if (Math.abs(x - A.x) > 130 || Math.abs(z - A.z) > 130) return h;
+  const e = abyssE(x, z); if (e > 1.3) return h;
+  let f = Math.min(h, A.lip) + noise(x * 0.15, z * 0.15) * 0.8, prev = Math.min(h, A.lip), rk = 0;
+  for (const [e0, lv] of A.steps) {
+    const ww = 0.045 + 0.02 * noise(x * 0.05 + e0 * 9, z * 0.05), k = smooth(e0, e0 - ww, e), sk = Math.floor(k * 4 + noise(x * 0.3, z * 0.3) * 0.25) / 4;   // paroi en ressauts
+    f += (lv - prev) * lerp(k, sk, 0.5); rk = Math.max(rk, smooth(e0 + 0.02, e0 - ww * 0.3, e) * smooth(e0 - ww - 0.03, e0 - ww * 0.6, e)); prev = lv;
+  }
+  f -= 2.5 * smooth(0.78, 0.6, e) * (1 - smooth(0.56, 0.5, e));   // les vires penchent un peu vers le vide
+  if (e < 0.5) f += 2 * (e / 0.5) ** 2 + noise(x * 0.06, z * 0.06) * 0.8;   // fond de sable, à peine en cuvette
+  // l'aiguille : un piton en strates qui monte du fond jusqu'à −52 m
+  { const N = ABYSS.needle, dx = x - N.x, dz = z - N.z, a = Math.atan2(dz, dx), d = Math.hypot(dx, dz) / (N.r * (1 + 0.22 * noise(Math.cos(a) * 2 + 5, Math.sin(a) * 2) + 0.08 * noise(x * 0.4, z * 0.4)));
+    if (d < 4) { let hn = N.top + noise(x * 0.5, z * 0.5) * 1.2 - Math.pow(d, 2.2) * N.r * 1.25; hn = Math.floor(hn / 3) * 3 + (hn % 3 + 3) % 3 * 0.45; if (hn > f) { f = hn; rk = 1; } } }
+  const hh = lerp(f, h, smooth(1.02, 1.25, e));
+  if (o && rk > (o.rock || 0)) o.rock = rk;
+  return Math.min(h, hh);
+}
 const neptIn = (x, z, k = 1.5) => Math.hypot(x - NEPT.x, z - NEPT.z) < NEPT.r * k;
 const cityIn = (x, z, k = 1.5) => Math.hypot((x - CITY.x) / CITY.rx, (z - CITY.z - 3) / CITY.rz) < k;
 const seaHash = (i, j, k) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -231,7 +263,7 @@ function seaRelief(x, z, h, o) {
     if (hn > h) { h = hn; rk = 1; }
   }
   h = cityRelief(x, z, h); h = neptRelief(x, z, h);
-  const r = Math.hypot(x, z), deepOK = h < -7 && r < 420 && !cityIn(x, z) && !neptIn(x, z);
+  const r = Math.hypot(x, z), deepOK = h < -7 && r < 420 && !cityIn(x, z) && !neptIn(x, z) && abyssE(x, z) > 1.3;
   // failles : fractures droites du calcaire (diaclases), un peu brisées, en familles parallèles par zone
   if (deepOK) {
     const S = 64, i = Math.floor(x / S), j = Math.floor(z / S);
@@ -267,7 +299,7 @@ const _sr = {};
 function genRows(j0, j1, H, Rk, Po) {
   for (let j = j0; j < j1; j++) for (let i = 0; i < HN; i++) {
     const x = HO + (i + 0.5) * HC, z = HO + (j + 0.5) * HC, k = (j - j0) * HN + i, r = Math.hypot(x, z);
-    if (r >= START_R1) { const p = procSample(x, z); H[k] = p.h; Rk[k] = p.rock * 255; Po[k] = p.posi * 255; continue; }   // au-delà du fondu : seulement le monde généré
+    if (r >= START_R1) { const p = procSample(x, z); H[k] = p.h; Rk[k] = p.rock * 255; Po[k] = p.posi * 255; abyssCell(x, z, k, H, Rk, Po); continue; }   // au-delà du fondu : seulement le monde généré
     let h = islandH(x, z);
     for (const it of ISLETS) if (Math.abs(x - it.x) < it.r * 7 + 40 && Math.abs(z - it.z) < it.r * 7 + 40) h = Math.max(h, isletH(it, x, z));
     const floor = seaFloor(x, z);
@@ -295,6 +327,7 @@ function genRows(j0, j1, H, Rk, Po) {
     }
     H[k] = h;
     if (r >= START_R0) { const S = ISLETS[3], t = smooth(START_R0, START_R1, r) * smooth(S.r * 1.8, S.r * 3.6, Math.hypot(x - S.x, z - S.z)), p = procSample(x, z); H[k] = lerp(H[k], p.h, t); Rk[k] = lerp(Rk[k], p.rock * 255, t); Po[k] = lerp(Po[k], p.posi * 255, t); }   // l'île de départ se fond dans le monde généré
+    abyssCell(x, z, k, H, Rk, Po);
   }
 }
 // ──── 01b-procedural.js

@@ -94,6 +94,18 @@
   /* dormir */
   #sleep { position:fixed; inset:0; z-index:38; display:none; place-items:center; background:rgba(10,20,34,.45); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
   #sleep.on { display:grid; }
+  #defis { position:fixed; inset:0; z-index:38; display:none; place-items:center; background:rgba(10,20,34,.45); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+  #defis.on { display:grid; }
+  #defis .box { background:#fbf8f2; border-radius:18px; padding:18px 20px 14px; box-shadow:0 20px 60px rgba(0,20,40,.35); text-align:center; width:min(460px, calc(100vw - 32px)); }
+  #defis b { font-size:16px; letter-spacing:.06em; } #defis p { margin:4px 0 8px; font-size:12.5px; opacity:.7; } #defis #dfSub { opacity:.9; font-weight:600; margin-bottom:12px; }
+  #defis .opts { display:grid; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:8px; }
+  #defis .opts button { font:inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px 4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; font-weight:600; }
+  #defis .opts button:hover:not(:disabled) { border-color:var(--acc); background:rgba(42,127,176,.06); }
+  #defis .opts button.cur { border-color:var(--acc); box-shadow:inset 0 0 0 1px var(--acc); }
+  #defis .opts button.ok small { color:#2e8a5a; opacity:1; }
+  #defis .opts button:disabled { opacity:.45; cursor:default; }
+  #defis .opts span { font-size:18px; line-height:1.1; } #defis .opts small { font-weight:400; font-size:10.5px; opacity:.6; }
+  #defis .cancel { margin-top:10px; font:inherit; font-size:12px; color:rgba(22,50,74,.7); background:none; border:0; cursor:pointer; }
   #sleep .box { background:#fbf8f2; border-radius:18px; padding:18px 20px 14px; box-shadow:0 20px 60px rgba(0,20,40,.35); text-align:center; width:min(420px, calc(100vw - 32px)); }
   #sleep b { font-size:16px; letter-spacing:.06em; } #sleep p { margin:4px 0 12px; font-size:12.5px; opacity:.7; }
   #sleep .opts { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
@@ -463,7 +475,7 @@
     </details>
     <details class="sec" data-k="apnee"><summary>Apnée</summary>
       <label class="row"><span>Souffle</span><input id="sBreath" type="range" min="0.6" max="2.2" step="0.1"><span id="sBreathv"></span></label>
-      <div class="row"><span>Entraînement</span><span id="apLv"></span></div><div class="btns" id="apBtns"></div>
+      <div class="row"><span>Entraînement</span><span id="apLv"></span></div><div class="row"><span>Défis (poids constant)</span><span id="dfRec"></span></div><div class="btns" id="apBtns"></div>
       <label class="row"><span>Neutre à</span><input id="sNeutral" type="range" min="2" max="30" step="1"><span id="sNeutralv"></span></label>
       <label class="chk"><input id="sO2" type="checkbox"> oxygène infini</label>
       <div class="btns"><button id="bLog">Carnet de plongée <kbd>L</kbd></button></div>
@@ -471,19 +483,27 @@
     </details>
     <details class="sec" data-k="monde"><summary>Monde</summary>
       <div class="row seed"><span>Graine</span><input id="sSeed" type="number" min="0" max="99999"><button id="bNew" title="Un autre monde autour de Calanquière">Nouveau</button></div>
-      <div class="sub">Aller à</div>
-      <div class="btns" id="tpBtns"></div>
-      <div class="sub">Secrets de l’île Émeraude</div>
-      <div class="btns" id="secBtns"></div>
-      <div class="sub">Fonds de Calanquière</div><div class="btns" id="seaBtns"></div>
-      <div class="sub">Faune marine</div><div class="btns" id="faunaBtns"></div>
-      <div class="sub">Histoire</div><div class="btns" id="storyBtns"></div>
-      <div class="sub">La Dame</div><div class="btns" id="dameBtns"></div>
-      <div class="sub">Îles lointaines (la plus proche, au débarcadère)</div>
-      <div class="btns" id="isleBtns"></div>
-      <div id="bioLbl" class="sub">Îles rares (la plus proche)</div>
-      <div class="btns" id="bioBtns"></div>
       <div class="btns"><button id="bBoatHere">Bateau ici</button><button id="bBoard">Monter à bord</button></div>
+    </details>
+    <details class="sec" data-k="lieux"><summary>Lieux</summary>
+      <div class="sub">Calanquière · à terre</div><div class="btns" id="tpBtns"></div>
+      <div class="sub">Calanquière · sous l’eau</div><div class="btns" id="seaBtns"></div>
+      <div class="sub">Bateaux</div><div class="btns" id="boatTp"></div>
+      <div class="sub">Personnages</div><div class="btns" id="npcBtns"></div>
+      <div class="sub">Île Émeraude</div><div class="btns" id="tropBtns"></div>
+      <div class="sub">Secrets de l’île Émeraude</div><div class="btns" id="secBtns"></div>
+      <div class="sub">Îles lointaines (la plus proche, au débarcadère)</div><div class="btns" id="isleBtns"></div>
+      <div id="bioLbl" class="sub">Îles rares (la plus proche)</div><div class="btns" id="bioBtns"></div>
+    </details>
+    <details class="sec" data-k="faune"><summary>Faune</summary>
+      <div class="sub">Calanquière</div><div class="btns" id="faunaBtns"></div>
+      <div class="sub">Île Émeraude</div><div class="btns" id="faunaTrop"></div>
+      <div class="sub">Au large</div><div class="btns" id="faunaCet"></div>
+      <div class="sub">Rencontres rares</div><div class="btns" id="rareBtns"></div>
+    </details>
+    <details class="sec" data-k="histoire"><summary>Histoire</summary>
+      <div class="sub">Avancer</div><div class="btns" id="storyBtns"></div>
+      <div class="sub">La Dame</div><div class="btns" id="dameBtns"></div>
     </details>
     <details class="sec" data-k="camera"><summary>Caméra</summary>
       <label class="chk"><input id="sFree" type="checkbox"> caméra libre <kbd>F</kbd></label>
@@ -564,6 +584,7 @@
   <p class="tip">Le voilier attend au bout du ponton de la crique. Plus loin, des îles rares : un lagon tropical, des lacs de montagne, une jungle de mangrove.</p>
   <div class="go"><span>Échap ou Entrée pour commencer</span><button id="introGo">Larguer les amarres</button></div>
 </div></div>
+<div id="defis"><div class="box"><b>Défis d’apnée · poids constant</b><p>Descendre le long de la ligne, prendre une étiquette sur le plateau, remonter. Sans bouteille.</p><p id="dfSub"></p><div class="opts" id="dfOpts"></div><button class="cancel">Fermer</button></div></div>
 <div id="sleep"><div class="box"><b>Dormir</b><p>Se réveiller…</p>
   <div class="opts"><button id="slMorning"><span>☀︎</span>le matin<small>7h · touche 1</small></button><button id="slNoon"><span>◑</span>à midi<small>12h · touche 2</small></button><button id="slEvening"><span>☾</span>le soir<small>19h · touche 3</small></button></div>
   <button id="slCancel" class="cancel">Pas maintenant</button></div></div>
@@ -577,6 +598,6 @@
 <div id="titre"><div class="mid"><h1>ESCALE</h1><div class="sub">ce que la mer garde</div></div>
   <div class="bot"><div class="btns"><button class="pri" id="tStory">Histoire</button><button id="tGo">Exploration libre</button><button id="tHelp">Commandes</button></div><div class="hint">Entrée pour commencer</div></div></div>
 <div id="loading"><div><b>ESCALE</b><span id="loadmsg">…</span></div></div>
-<script type="module" src="main.js?v=mxhc4jw1"></script>
+<script type="module" src="main.js?v=mxj23hh4"></script>
 </body>
 </html>

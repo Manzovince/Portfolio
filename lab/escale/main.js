@@ -336,6 +336,38 @@ function neptRelief(x, z, h) {
   const f = NEPT.floor + 0.5 * noise(x * 0.06, z * 0.06) + 0.15 * noise(x * 0.25 + 3, z * 0.25) + 3.5 * smooth(0.45, 1.05, e) ** 1.5;
   return Math.min(h, lerp(f, h, smooth(0.95, 1.5, e)));
 }
+// l'Abîme (sud-est, au bout de la fosse) : le plateau s'arrête net sur un grand tombant en trois gradins
+//  (−38 → vire à −62 → vire à −95 → fond de sable vers −150), un amphithéâtre allongé vers le large ;
+//  au milieu monte l'aiguille de l'Abîme, dont la tête est à −52 m
+const ABYSS = { x: 398, z: 406, ang: Math.PI / 4, rx: 92, rz: 58, lip: -38, steps: [[1, -62], [0.78, -95], [0.56, -152]], needle: { x: 426, z: 434, r: 8, top: -52 }, name: 'l’Abîme' };
+function abyssE(x, z) {
+  const A = ABYSS, dx = x - A.x, dz = z - A.z, c = Math.cos(A.ang), s = Math.sin(A.ang), u = (dx * c + dz * s) / A.rx, v = (-dx * s + dz * c) / A.rz, a = Math.atan2(v, u);
+  return Math.hypot(u, v) / (1 + 0.13 * noise(Math.cos(a) * 1.6 + 7, Math.sin(a) * 1.6) + 0.035 * noise(x * 0.12, z * 0.12));
+}
+// appliqué après le fondu avec le monde généré (l'Abîme est au bord de la grille) : relief, roche, pas d'herbier
+const _abO = { rock: 0 };
+function abyssCell(x, z, k, H, Rk, Po) {
+  if (Math.abs(x - ABYSS.x) > 130 || Math.abs(z - ABYSS.z) > 130) return;
+  _abO.rock = 0; const h = abyssRelief(x, z, H[k], _abO); if (h >= H[k]) return;
+  H[k] = h; Rk[k] = Math.max(Rk[k], _abO.rock * 255); if (h < -32) Po[k] = 0;
+}
+function abyssRelief(x, z, h, o) {
+  const A = ABYSS; if (Math.abs(x - A.x) > 130 || Math.abs(z - A.z) > 130) return h;
+  const e = abyssE(x, z); if (e > 1.3) return h;
+  let f = Math.min(h, A.lip) + noise(x * 0.15, z * 0.15) * 0.8, prev = Math.min(h, A.lip), rk = 0;
+  for (const [e0, lv] of A.steps) {
+    const ww = 0.045 + 0.02 * noise(x * 0.05 + e0 * 9, z * 0.05), k = smooth(e0, e0 - ww, e), sk = Math.floor(k * 4 + noise(x * 0.3, z * 0.3) * 0.25) / 4;   // paroi en ressauts
+    f += (lv - prev) * lerp(k, sk, 0.5); rk = Math.max(rk, smooth(e0 + 0.02, e0 - ww * 0.3, e) * smooth(e0 - ww - 0.03, e0 - ww * 0.6, e)); prev = lv;
+  }
+  f -= 2.5 * smooth(0.78, 0.6, e) * (1 - smooth(0.56, 0.5, e));   // les vires penchent un peu vers le vide
+  if (e < 0.5) f += 2 * (e / 0.5) ** 2 + noise(x * 0.06, z * 0.06) * 0.8;   // fond de sable, à peine en cuvette
+  // l'aiguille : un piton en strates qui monte du fond jusqu'à −52 m
+  { const N = ABYSS.needle, dx = x - N.x, dz = z - N.z, a = Math.atan2(dz, dx), d = Math.hypot(dx, dz) / (N.r * (1 + 0.22 * noise(Math.cos(a) * 2 + 5, Math.sin(a) * 2) + 0.08 * noise(x * 0.4, z * 0.4)));
+    if (d < 4) { let hn = N.top + noise(x * 0.5, z * 0.5) * 1.2 - Math.pow(d, 2.2) * N.r * 1.25; hn = Math.floor(hn / 3) * 3 + (hn % 3 + 3) % 3 * 0.45; if (hn > f) { f = hn; rk = 1; } } }
+  const hh = lerp(f, h, smooth(1.02, 1.25, e));
+  if (o && rk > (o.rock || 0)) o.rock = rk;
+  return Math.min(h, hh);
+}
 const neptIn = (x, z, k = 1.5) => Math.hypot(x - NEPT.x, z - NEPT.z) < NEPT.r * k;
 const cityIn = (x, z, k = 1.5) => Math.hypot((x - CITY.x) / CITY.rx, (z - CITY.z - 3) / CITY.rz) < k;
 const seaHash = (i, j, k) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -374,7 +406,7 @@ function seaRelief(x, z, h, o) {
     if (hn > h) { h = hn; rk = 1; }
   }
   h = cityRelief(x, z, h); h = neptRelief(x, z, h);
-  const r = Math.hypot(x, z), deepOK = h < -7 && r < 420 && !cityIn(x, z) && !neptIn(x, z);
+  const r = Math.hypot(x, z), deepOK = h < -7 && r < 420 && !cityIn(x, z) && !neptIn(x, z) && abyssE(x, z) > 1.3;
   // failles : fractures droites du calcaire (diaclases), un peu brisées, en familles parallèles par zone
   if (deepOK) {
     const S = 64, i = Math.floor(x / S), j = Math.floor(z / S);
@@ -410,7 +442,7 @@ const _sr = {};
 function genRows(j0, j1, H, Rk, Po) {
   for (let j = j0; j < j1; j++) for (let i = 0; i < HN; i++) {
     const x = HO + (i + 0.5) * HC, z = HO + (j + 0.5) * HC, k = (j - j0) * HN + i, r = Math.hypot(x, z);
-    if (r >= START_R1) { const p = procSample(x, z); H[k] = p.h; Rk[k] = p.rock * 255; Po[k] = p.posi * 255; continue; }   // au-delà du fondu : seulement le monde généré
+    if (r >= START_R1) { const p = procSample(x, z); H[k] = p.h; Rk[k] = p.rock * 255; Po[k] = p.posi * 255; abyssCell(x, z, k, H, Rk, Po); continue; }   // au-delà du fondu : seulement le monde généré
     let h = islandH(x, z);
     for (const it of ISLETS) if (Math.abs(x - it.x) < it.r * 7 + 40 && Math.abs(z - it.z) < it.r * 7 + 40) h = Math.max(h, isletH(it, x, z));
     const floor = seaFloor(x, z);
@@ -438,9 +470,12 @@ function genRows(j0, j1, H, Rk, Po) {
     }
     H[k] = h;
     if (r >= START_R0) { const S = ISLETS[3], t = smooth(START_R0, START_R1, r) * smooth(S.r * 1.8, S.r * 3.6, Math.hypot(x - S.x, z - S.z)), p = procSample(x, z); H[k] = lerp(H[k], p.h, t); Rk[k] = lerp(Rk[k], p.rock * 255, t); Po[k] = lerp(Po[k], p.posi * 255, t); }   // l'île de départ se fond dans le monde généré
+    abyssCell(x, z, k, H, Rk, Po);
   }
 }
 // ouvrier⟧
+// l'URL du Worker porte la version du build (celle de main.js?v=…) : sinon le navigateur garde l'ancien relief en cache
+const WORKER_Q = (() => { const q = new URLSearchParams(location.search); try { q.set('wv', new URL(import.meta.url).searchParams.get('v') || ''); } catch (e) {} return q.toString(); })();
 async function generateWorld() {
   const t0 = performance.now();
   let ok = false;
@@ -459,7 +494,7 @@ function genWorkers() {
     const fail = e => { if (done) return; done = true; ws.forEach(w => w.terminate()); rej(e); };
     const tm = setTimeout(() => fail(new Error('délai dépassé')), 20000);
     for (let w = 0; w < n; w++) {
-      const wk = new Worker(new URL('monde-worker.js' + location.search, location.href)); ws.push(wk);
+      const wk = new Worker(new URL('monde-worker.js?' + WORKER_Q, location.href)); ws.push(wk);
       wk.onerror = fail;
       wk.onmessage = ({ data: d }) => {
         const o = d.j0 * HN; HMAP.set(d.H, o); ROCK.set(d.R, o); POSI.set(d.P, o);
@@ -5117,6 +5152,7 @@ const SEA_PLACES = () => [
   CITY_PLACE(),
   ...GROT.filter(V => V.name).map(V => V.place ? V.place(V) : ({ id: V.id, name: V.name, x: V.x + V.c * V.min[0] * 0.95, z: V.z + V.s * V.min[0] * 0.95, y: V.y0 + 3, look: { x: V.x, z: V.z } })),
   ...SEA_HOLES.filter(T => T.name).map(T => ({ id: T.name, name: T.name, x: T.x + T.r * 1.3, z: T.z, y: terrainH(T.x + T.r * 1.3, T.z) + 2.5, look: { x: T.x, z: T.z } })),
+  (() => { const A = ABYSS, c = Math.cos(A.ang), s = Math.sin(A.ang), x = A.x - c * A.rx * 1.05, z = A.z - s * A.rx * 1.05; return { id: 'abime', name: A.name, x, z, y: terrainH(x, z) + 3, look: { x: A.x, z: A.z } }; })(),
   { id: 'fosse', name: SEA_CANYON.name, x: SEA_CANYON.pts[2][0], z: SEA_CANYON.pts[2][1], y: terrainH(SEA_CANYON.pts[2][0], SEA_CANYON.pts[2][1]) + 3, look: { x: SEA_CANYON.pts[4][0], z: SEA_CANYON.pts[4][1] } },
 ];
 
@@ -10112,6 +10148,199 @@ function updateCetaces(dt, t, who) {
   updateSpray(dt);
 }
 
+// ──── 07g-rencontres.js
+// ════════════════════════════════════════════════════════════════════
+//  Rencontres rares, en apnée (une à la fois, de loin en loin) :
+//  • le mérou curieux : un vieux mérou arrive, vient voir le plongeur de près, le suit une quarantaine de secondes, repart ;
+//  • le tourbillon de barracudas : un banc s'enroule en colonne autour d'un point, à côté du plongeur (ou autour de lui) ;
+//  • la pastenague : une raie à demi ensablée sur un fond de sable plat ; elle s'envole si on approche trop ;
+//  • l'aigle de mer : une raie aux ailes pointues qui passe en pleine eau, au-dessus des fonds profonds ;
+//  • l'hippocampe : accroché dans l'herbier de posidonie, peu profond ; il faut s'approcher tout près pour le voir.
+//  Chacune a ses conditions (profondeur, fond) ; une chance par seconde d'apnée, puis un long répit.
+//  La première fois : une ligne au carnet, groupe « Rencontres rares » (13d).
+// ════════════════════════════════════════════════════════════════════
+const RARE = { built: false, cur: null, cd: 45, tk: 0 };
+const RARE_N = { merou: 'Le mérou curieux', tourbillon: 'Le tourbillon de barracudas', pastenague: 'La pastenague ensablée', aigle: 'L’aigle de mer', hippocampe: 'L’hippocampe de l’herbier' };
+const RARE_TXT = {
+  merou: 'Un vieux mérou sort de l’ombre et vient vous regarder sous le nez. Il vous suit, l’air de rien.',
+  tourbillon: 'Les barracudas se mettent à tourner, en colonne, tout autour. On est au milieu d’un tourbillon d’argent.',
+  pastenague: 'Une forme plate sous le sable : une pastenague, les yeux qui dépassent.',
+  aigle: 'Un aigle de mer passe dans le bleu, d’un battement d’ailes lent.',
+  hippocampe: 'Accroché à une feuille de posidonie par la queue : un hippocampe.',
+};
+const rareFound = id => { const k = 'r_' + id; if (DISC.sp.has(k)) return false; DISC.sp.add(k); saveDisc(); if ($('log').classList.contains('on') && logTab === 'decouv') renderLog(); return true; };
+
+// ── modèles : les raies (une nappe souple qu'on fait onduler), l'hippocampe
+function rayModel(kind) {
+  const eagle = kind === 'aigle', NU = 12, NV = 12, span = eagle ? 0.95 : 0.42, Lf = eagle ? 0.42 : 0.38, Lb = eagle ? 0.34 : 0.42;
+  const hw = v => { const z = lerp(-Lb, Lf, v); return z > 0 ? span * Math.pow(1 - z / Lf, eagle ? 0.6 : 0.9) * (eagle ? 1 - 0.25 * smooth(0.25, 0, z) : 1) : span * Math.pow(1 + z / Lb, eagle ? 1.8 : 0.85); };
+  const pos = [], col = [], idx = [], base = [], c = new THREE.Color();
+  const top0 = C(eagle ? '#3a3a40' : '#8a7a62'), top1 = C(eagle ? '#24252a' : '#6a5c48'), belly = C('#e8e6dc');
+  for (let j = 0; j <= NV; j++) for (let i = -NU; i <= NU; i++) {
+    const v = j / NV, u = i / NU, z = lerp(-Lb, Lf, v), x = u * hw(v), th = (eagle ? 0.07 : 0.05) * (1 - u * u) * Math.sin(Math.PI * clamp(v * 1.05));
+    pos.push(x, th, z); base.push(x, th, z, Math.abs(u));
+    c.copy(top0).lerp(top1, noise(x * 6, z * 6) * 0.8 + 0.2);
+    if (eagle && noise(x * 9 + 2, z * 9) > 0.45) c.lerp(C('#d8dcdc'), 0.8);   // les taches claires de l'aigle
+    col.push(c.r, c.g, c.b);
+  }
+  const W = 2 * NU + 1;
+  for (let j = 0; j < NV; j++) for (let i = 0; i < 2 * NU; i++) { const q = j * W + i; idx.push(q, q + W, q + 1, q + 1, q + W, q + W + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const g = new THREE.Group(), m = new THREE.Mesh(geo, lam({ vertexColors: true, side: THREE.DoubleSide })); m.castShadow = true; m.frustumCulled = false; g.add(m);
+  // dessous clair, à peine en retrait
+  const under = new THREE.Mesh(geo, lam({ color: belly, side: THREE.DoubleSide })); under.position.y = -0.012; under.scale.y = 0.2; g.add(under);
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.02, eagle ? 1.3 : 0.8, 5).rotateX(Math.PI / 2).translate(0, 0.01, -Lb - (eagle ? 0.65 : 0.4)), lam({ color: top1 })); g.add(tail);
+  if (eagle) { const h = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8).scale(0.9, 0.7, 1.3), lam({ color: '#2a2b30' })); h.position.set(0, 0.04, Lf - 0.02); g.add(h); }
+  else for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), lam({ color: '#2a2622' })); e.position.set(s * 0.07, 0.05, 0.16); g.add(e); }
+  return { g, geo, base, tail, kind };
+}
+// ondulation : bord des ailes, une onde qui court de l'avant vers l'arrière (lente posée, ample en nage)
+function rayFlap(R, t, amp) {
+  const p = R.geo.attributes.position, B = R.base, eagle = R.kind === 'aigle';
+  for (let k = 0, i = 0; k < p.count; k++, i += 4) {
+    const a = B[i + 3], z = B[i + 2], w = eagle ? Math.sin(t * 2.2) * Math.pow(a, 1.4) * 0.32 : Math.sin(t * 5 - z * 9) * Math.pow(a, 2) * 0.06;
+    p.setY(k, B[i + 1] + w * amp);
+  }
+  p.needsUpdate = true; R.tail.rotation.y = Math.sin(t * 1.3) * 0.15 * amp;
+}
+function seahorseModel() {
+  const g = new THREE.Group(), body = lam({ color: '#c79a3a' });
+  const curve = new THREE.CatmullRomCurve3([V(0, 0.16, 0.0), V(0, 0.13, -0.02), V(0, 0.08, -0.015), V(0, 0.04, 0.0), V(0, 0.01, -0.02), V(0, -0.01, -0.045), V(0, 0.005, -0.06), V(0, 0.02, -0.05)]);
+  const tube = new THREE.TubeGeometry(curve, 24, 1, 7), P2 = tube.attributes.position;
+  for (let k = 0; k < P2.count; k++) { const u = Math.floor(k / 8) / 24, r = (0.006 + 0.016 * Math.sin(Math.PI * clamp(u * 1.6)) * (u < 0.6 ? 1 : 0.4)), pt = curve.getPoint(u); P2.setXYZ(k, pt.x + (P2.getX(k) - pt.x) * r, pt.y + (P2.getY(k) - pt.y) * r, pt.z + (P2.getZ(k) - pt.z) * r); }
+  tube.computeVertexNormals(); g.add(new THREE.Mesh(tube, body));
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6).scale(1, 1, 1.3), body); head.position.set(0, 0.165, 0.004); g.add(head);
+  const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, 0.03, 6).rotateX(Math.PI / 2), body); snout.position.set(0, 0.162, 0.026); g.add(snout);
+  const fin = new THREE.Mesh(new THREE.CircleGeometry(0.012, 8, 0, Math.PI), lam({ color: '#e8c070', side: THREE.DoubleSide, transparent: true, opacity: 0.7 })); fin.position.set(0, 0.08, -0.03); fin.rotation.y = Math.PI / 2; g.add(fin); g.userData.fin = fin;
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+// ── construction (une fois les bancs faits : on reprend la forme et le matériau des poissons)
+function buildRare() {
+  RARE.built = true;
+  const im = (sp, n, s) => { const m = new THREE.InstancedMesh(SPECIES[sp].geo(), fishMat, n); m.frustumCulled = false; m.receiveShadow = true; for (let i = 0; i < n; i++) m.setColorAt(i, tone('#ffffff', 0.12)); m.count = 0; m.userData.s = s; scene.add(m); return m; };
+  RARE.merouM = im('merou', 1, 1.7);
+  RARE.baraM = im('barracuda', 64, 1.15);
+  RARE.ray = { pastenague: rayModel('pastenague'), aigle: rayModel('aigle') };
+  for (const k in RARE.ray) { RARE.ray[k].g.visible = false; scene.add(RARE.ray[k].g); }
+  RARE.horse = seahorseModel(); RARE.horse.visible = false; scene.add(RARE.horse);
+}
+const _rm4 = new THREE.Matrix4(), _rq = new THREE.Quaternion(), _re = new THREE.Euler(), _rs = V(), _rv = V();
+const rareSet = (M, i, x, y, z, yaw, pitch = 0, roll = 0, s = 1) => { _rq.setFromEuler(_re.set(pitch, yaw, roll, 'YXZ')); _rm4.compose(_rv.set(x, y, z), _rq, _rs.setScalar(s * M.userData.s)); M.setMatrixAt(i, _rm4); };
+
+// un fond de sable plat, le plus près de la crique (raccourci admin de la pastenague)
+function rareSandSpot() { let best = null, bd = 1e9; for (let x = -300; x < 300; x += 5) for (let z = -300; z < 300; z += 5) { const h = terrainH(x, z); if (h > -6 || h < -24 || normalAt(x, z, 1.5).y < 0.97 || maskAt(ROCK, x, z) > 0.1 || maskAt(POSI, x, z) > 0.15) continue; const d = Math.hypot(x - COVE.x, z - COVE.z); if (d < bd) { bd = d; best = { x, z }; } } return best || SITE.amphoras; }
+// ── où chaque rencontre est possible, autour du plongeur (null sinon)
+const rareFloor = (x, z) => terrainH(x, z);
+function rareWhere(k, D, force) {
+  const fl = rareFloor(D.x, D.z), dep = -fl;
+  const around = (r0, r1, ok, n = 30) => { for (let i = 0; i < n; i++) { const a = R(0, TAU), r = R(r0, r1), x = D.x + Math.cos(a) * r, z = D.z + Math.sin(a) * r; if (ok(x, z, rareFloor(x, z))) return { x, z, h: rareFloor(x, z) }; } return null; };
+  if (k === 'merou') return (force || (dep > 8 && dep < 42)) ? around(10, 14, (x, z, h) => h < -6 && waterH(x, z) - h > 5) : null;
+  if (k === 'tourbillon') return (force || dep > 15) ? around(5, 7, (x, z, h) => h < -12) : null;
+  if (k === 'aigle') return (force || dep > 14) ? around(18, 24, (x, z, h) => h < -10) : null;
+  if (k === 'pastenague') return (force || (dep > 4 && dep < 32)) ? around(7, 13, (x, z, h) => h < -3 && h > -34 && normalAt(x, z, 1.5).y > 0.96 && maskAt(ROCK, x, z) < 0.15 && maskAt(POSI, x, z) < 0.2, force ? 200 : 30) : null;
+  if (k === 'hippocampe') return (force || (dep > 2.5 && dep < 14)) ? around(2.5, 4, (x, z, h) => h < -2 && (maskAt(POSI, x, z) > 0.35 || force), force ? 120 : 30) : null;
+  return null;
+}
+// démarrer une rencontre (force : depuis le panneau admin, sans tirage ni répit)
+function rareStart(k, force) {
+  if (!RARE.built) buildRare();
+  const D = diver.root.position, w = rareWhere(k, D, force); if (!w) return false;
+  rareEnd();
+  const c = { k, t: 0, x: w.x, z: w.z, h: w.h, seen: false, st: 'come', yaw: Math.atan2(D.x - w.x, D.z - w.z) };
+  if (k === 'merou') { c.y = clamp(D.y, w.h + 1.5, waterH(w.x, w.z) - 2); c.life = R(38, 50); RARE.merouM.count = 1; }
+  if (k === 'tourbillon') { c.cx = w.x; c.cz = w.z; c.cy = clamp(D.y, w.h + 5, waterH(w.x, w.z) - 5); c.life = R(45, 60); c.form = 0; RARE.baraM.count = 64;
+    c.f = Array.from({ length: 64 }, (_, i) => ({ a: R(0, TAU), r: R(3.2, 5.2), y: (i / 63 - 0.5) * R(7, 9), w: R(0.38, 0.5), ox: R(-30, 30), oz: R(-30, 30), oy: R(-3, 3) })); }
+  if (k === 'pastenague') { const R2 = RARE.ray.pastenague; c.y = w.h + 0.03; c.fyaw = R(0, TAU); R2.g.visible = true; R2.g.position.set(w.x, c.y, w.z); R2.g.rotation.set(0, c.fyaw, 0); }
+  if (k === 'aigle') { const a = Math.atan2(D.x - w.x, D.z - w.z) + R(-0.6, 0.6); c.dir = { x: Math.sin(a), z: Math.cos(a) }; c.y = clamp(D.y + R(-3, 2), w.h + 4, waterH(w.x, w.z) - 3); c.life = 30; RARE.ray.aigle.g.visible = true; }
+  if (k === 'hippocampe') { c.y = w.h + 0.25; RARE.horse.visible = true; RARE.horse.position.set(w.x, c.y, w.z); RARE.horse.rotation.y = R(0, TAU); }
+  RARE.cur = c; return true;
+}
+function rareEnd() {
+  const c = RARE.cur; RARE.cur = null; if (!c) return;
+  RARE.merouM.count = 0; RARE.baraM.count = 0; for (const k in RARE.ray) RARE.ray[k].g.visible = false; RARE.horse.visible = false;
+  RARE.cd = R(90, 160);
+}
+function rareSeen(c) {
+  if (c.seen) return; c.seen = true;
+  const first = rareFound(c.k);
+  toast((first ? 'Rencontre rare · ' : '') + RARE_TXT[c.k], 7);
+}
+
+// ── chaque image
+function updateRare(dt, t) {
+  if (ASSETS) return;
+  if (!RARE.built) { if (SCHOOLS.length) buildRare(); return; }
+  const dive = P.mode === 'dive', D = diver.root.position;
+  // un tirage par seconde d'apnée, quand rien n'est en cours
+  if (!RARE.cur) {
+    if (!dive) return;
+    if ((RARE.cd -= dt) > 0) return;
+    if ((RARE.tk += dt) < 1) return; RARE.tk = 0;
+    if (Math.random() > 1 / 70) return;
+    const ks = ['merou', 'tourbillon', 'pastenague', 'aigle', 'hippocampe'].sort(() => Math.random() - 0.5);
+    for (const k of ks) if (rareStart(k)) break;
+    return;
+  }
+  const c = RARE.cur; c.t += dt;
+  const far = Math.hypot(D.x - c.x, D.z - c.z);
+  if (far > 90 || (!dive && P.mode !== 'swim' && P.mode !== 'black')) { rareEnd(); return; }
+  if (c.k === 'merou') {
+    // il vient à 2,5 m, se place de trois quarts face au plongeur, suit ; puis s'en va lentement
+    if (c.t > c.life) c.st = 'go';
+    const want = c.st === 'go' ? null : { x: D.x + Math.sin(c.t * 0.25) * 2.6, z: D.z + Math.cos(c.t * 0.25) * 2.6 };
+    let tx, tz, sp;
+    if (want) { tx = want.x; tz = want.z; sp = Math.min(1.6, Math.hypot(tx - c.x, tz - c.z) * 0.6); }
+    else { if (!c.away) c.away = Math.atan2(c.x - D.x, c.z - D.z); tx = c.x + Math.sin(c.away) * 5; tz = c.z + Math.cos(c.away) * 5; sp = 0.9; if (far > 40) { rareEnd(); return; } }
+    const dx = tx - c.x, dz = tz - c.z, l = Math.hypot(dx, dz) || 1;
+    c.x += dx / l * sp * dt; c.z += dz / l * sp * dt;
+    const ty = c.st === 'go' ? c.y - dt * 0.2 : clamp(D.y + Math.sin(c.t * 0.6) * 0.3, rareFloor(c.x, c.z) + 0.8, waterH(c.x, c.z) - 1.5); c.y += (ty - c.y) * dt * 0.8;
+    c.y = Math.max(c.y, rareFloor(c.x, c.z) + 0.6);
+    const look = Math.atan2(D.x - c.x, D.z - c.z), mv = Math.atan2(dx, dz), ya = sp > 0.5 ? mv : look;   // à l'arrêt, il vous regarde
+    c.yaw += clamp(((ya - c.yaw + Math.PI * 3) % TAU) - Math.PI, -dt * 1.2, dt * 1.2);
+    rareSet(RARE.merouM, 0, c.x, c.y, c.z, c.yaw, 0, Math.sin(c.t * 0.7) * 0.05); RARE.merouM.instanceMatrix.needsUpdate = true;
+    if (far < 5) rareSeen(c);
+  } else if (c.k === 'tourbillon') {
+    // le banc arrive de partout, s'enroule en colonne ; si on entre dedans, il s'écarte un peu et tourne autour
+    if (c.t > c.life) c.st = 'go';
+    c.form = c.st === 'go' ? Math.max(0, c.form - dt * 0.25) : Math.min(1, c.form + dt * 0.3);
+    if (c.st === 'go' && c.form <= 0) { rareEnd(); return; }
+    const inside = Math.hypot(D.x - c.cx, D.z - c.cz), push = inside < 3 ? (3 - inside) * 0.5 : 0, M = RARE.baraM;
+    for (let i = 0; i < c.f.length; i++) {
+      const f = c.f[i], a = f.a + t * f.w, r = f.r + push, k = smooth(0, 1, c.form);
+      const x = lerp(c.cx + f.ox, c.cx + Math.cos(a) * r, k), z = lerp(c.cz + f.oz, c.cz + Math.sin(a) * r, k), y = lerp(c.cy + f.oy, c.cy + f.y + Math.sin(a * 2 + i) * 0.2, k);
+      const yaw = k > 0.5 ? Math.atan2(-Math.sin(a), Math.cos(a)) : Math.atan2(c.cx - x, c.cz - z);   // tangente au cercle (sens des aiguilles vu d'en haut)
+      rareSet(M, i, x, clamp(y, rareFloor(x, z) + 0.5, waterH(x, z) - 0.6), z, yaw, 0, k * 0.25);
+    }
+    M.instanceMatrix.needsUpdate = true;
+    if (c.form > 0.6 && inside < 14) rareSeen(c);
+  } else if (c.k === 'pastenague') {
+    const R2 = RARE.ray.pastenague, d = Math.hypot(D.x - c.x, D.y - c.y, D.z - c.z);
+    if (c.st === 'come' && d < 6) rareSeen(c);
+    if (c.st === 'come' && d < 2.4) { c.st = 'flee'; c.vy = 0; c.away = Math.atan2(c.x - D.x, c.z - D.z); spawnBubbles(c.x, c.y + 0.1, c.z, 10, 0.5); }
+    if (c.st === 'flee') {
+      c.fyaw += clamp(((c.away - c.fyaw + Math.PI * 3) % TAU) - Math.PI, -dt * 2, dt * 2);
+      c.x += Math.sin(c.fyaw) * 1.6 * dt; c.z += Math.cos(c.fyaw) * 1.6 * dt; c.y = Math.min(c.y + dt * 0.4, rareFloor(c.x, c.z) + 1.2);
+      if (c.t > 120 || Math.hypot(D.x - c.x, D.z - c.z) > 30) { rareEnd(); return; }
+    }
+    R2.g.position.set(c.x, Math.max(c.y, rareFloor(c.x, c.z) + 0.03), c.z); R2.g.rotation.set(0, c.fyaw, 0);
+    rayFlap(R2, t, c.st === 'flee' ? 3.5 : 0.25);
+  } else if (c.k === 'aigle') {
+    // passe en ligne droite, ailes battantes, en léger plané ; disparaît au loin
+    c.x += c.dir.x * 1.3 * dt; c.z += c.dir.z * 1.3 * dt;
+    c.y = clamp(c.y + Math.sin(c.t * 0.5) * dt * 0.3, rareFloor(c.x, c.z) + 3, waterH(c.x, c.z) - 2.5);
+    const R2 = RARE.ray.aigle; R2.g.position.set(c.x, c.y, c.z); R2.g.rotation.set(Math.sin(t * 2.2) * 0.06, Math.atan2(c.dir.x, c.dir.z), Math.sin(c.t * 0.4) * 0.12, 'YXZ'); R2.g.scale.setScalar(1.3);
+    rayFlap(R2, t, 1);
+    if (Math.hypot(D.x - c.x, D.y - c.y, D.z - c.z) < 16) rareSeen(c);
+    if (c.t > c.life) { rareEnd(); return; }
+  } else if (c.k === 'hippocampe') {
+    const H = RARE.horse; H.position.y = c.y + Math.sin(t * 1.1) * 0.02; H.rotation.z = Math.sin(t * 0.8) * 0.08; H.userData.fin.rotation.x = Math.sin(t * 14) * 0.5;
+    if (Math.hypot(D.x - c.x, D.y - c.y, D.z - c.z) < 1.8) rareSeen(c);
+    if (c.t > 240) { rareEnd(); return; }
+  }
+}
+
 // ──── 08-personnage.js
 // ════════════════════════════════════════════════════════════════════
 //  Personnage : petite silhouette en marinière et bonnet rouge.
@@ -10122,10 +10351,30 @@ function updateCetaces(dt, t, who) {
 // ════════════════════════════════════════════════════════════════════
 const HIP = 0.6;
 const _ikV = new THREE.Vector3();
+// ── voilure de palme : grille 6 × 14, largeur de 17 à 22 cm, pointe arrondie ; nervures et dégradé en couleurs de sommets
+const FIN_L = 0.6, finW = f => lerp(0.082, 0.11, Math.pow(f, 0.8));
+function finBladeGeo() {
+  const NX = 6, NZ = 14, pos = [], col = [], idx = [], c = new THREE.Color(), c0 = new THREE.Color('#163a6e'), c1 = new THREE.Color('#3f8fd0'), rib = new THREE.Color('#0f2a52');
+  for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
+    const f = j / NZ, u = i / NX * 2 - 1, w = finW(f), z = -f * FIN_L - (j === NZ ? 0.035 * (1 - u * u) : 0);
+    pos.push(u * w, 0, z);
+    c.copy(c0).lerp(c1, Math.pow(f, 0.9));
+    if ((i === 2 || i === 4) && f > 0.05 && f < 0.85) c.lerp(rib, 0.45 * (1 - f));   // nervures
+    col.push(c.r, c.g, c.b);
+  }
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + NX + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.userData.by = new Float32Array(g.attributes.position.count); return g;
+}
+function finRailGeo(side) {   // rail latéral : un petit boudin le long du bord, qui s'affine vers la pointe
+  const g = new THREE.BoxGeometry(0.012, 0.016, FIN_L * 0.9, 1, 1, 12), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) { const z = P.getZ(i) - FIN_L * 0.45, f = -z / FIN_L, k = 1 - f * 0.7; P.setXYZ(i, side * (finW(f) - 0.004) + P.getX(i) * k, 0.004 + P.getY(i) * k, z); }
+  g.computeVertexNormals(); g.userData.by = Float32Array.from({ length: P.count }, (_, i) => P.getY(i)); return g;
+}
 function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pants, hat 'cap'|'none', hair, bun, beard, glasses, skin) ; vide = le joueur
   const root = new THREE.Group(), body = new THREE.Group(); body.position.y = HIP; root.add(body);
   const skin = lam({ color: o.skin ?? 0xf0c3a0 }), navy = lam({ color: o.shorts ?? 0x24375e }), shirtM = o.shirt != null ? lam({ color: o.shirt }) : null, legM = o.pants != null ? lam({ color: o.pants }) : skin, red = lam({ color: 0xc7372f }), dark = lam({ color: 0x1d2026 }),
-    glass = lam({ color: 0x2a4f66, emissive: 0x1a3c55, emissiveIntensity: 0.2 }), yellow = lam({ color: 0xf0c330 }), finM = lam({ color: 0x2f6fb0 });
+    glass = lam({ color: 0x2a4f66, emissive: 0x1a3c55, emissiveIntensity: 0.2 }), yellow = lam({ color: 0xf0c330 }), finM = lam({ color: 0x2f6fb0 }), pocketM = lam({ color: 0x1c232c }), finBladeM = lam({ vertexColors: true, side: THREE.DoubleSide });
   // marinière : rayures en couleurs de sommets
   const striped = lam({ vertexColors: true });
   const stripes = (geo, y0, y1, n) => {
@@ -10289,13 +10538,16 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
     add(new THREE.SphereGeometry(0.049, 12, 8, 0, TAU, 0, Math.PI / 2).scale(0.98, 0.78, 2), lam({ color: o.shoes ?? 0x2b4c8c }), 0, -0.026, -0.04, ft);
     for (const y of [-0.031, -0.045]) add(new THREE.TorusGeometry(0.05, 0.0055, 4, 24).rotateX(Math.PI / 2).scale(1, 1, 2.05), lam({ color: 0xc4ad80 }), 0, y, -0.038, ft);   // tresse de jute
     add(new THREE.TorusGeometry(0.046, 0.004, 4, 20, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 1, 1.6), lam({ color: o.shoes != null ? 0x2a2420 : 0xe8e2d4 }), 0, -0.024, -0.052, ft);   // surpiqûre de l'empeigne
-    // palme longue (environ 70 cm, voilure souple)
+    // palme d'apnée longue (environ 75 cm) : chausson moulé, raccord, voilure effilée qui s'élargit vers la pointe,
+    // rails latéraux plus sombres, nervures, bout légèrement arrondi ; dégradé du bleu nuit au bleu clair
     const fin = new THREE.Group(); ft.add(fin);
-    add(new THREE.BoxGeometry(0.11, 0.08, 0.22).translate(0, -0.02, -0.02), dark, 0, 0, 0, fin);
-    const blade = new THREE.Group(); blade.position.set(0, -0.02, -0.12); fin.add(blade);
-    const bg = new THREE.PlaneGeometry(0.2, 0.62, 1, 6).rotateX(-Math.PI / 2).translate(0, 0, -0.31);
-    const bm = add(bg, lam({ color: 0x2f6fb0, side: THREE.DoubleSide }), 0, 0, 0, blade);
-    legs.push({ hp, kn, ft, fin, blade, bm, s });
+    add(new THREE.CapsuleGeometry(0.058, 0.15, 4, 12).rotateX(Math.PI / 2).scale(1, 0.72, 1), pocketM, 0, -0.03, -0.05, fin);           // chausson
+    add(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 12, 1, true, Math.PI * 0.15, Math.PI * 1.7).rotateX(Math.PI / 2).rotateY(Math.PI).scale(1, 0.8, 1), pocketM, 0, -0.03, 0.06, fin);   // talon ouvert
+    add(new THREE.BoxGeometry(0.13, 0.024, 0.1).translate(0, 0, -0.05), pocketM, 0, -0.06, -0.12, fin);                                      // raccord sous le chausson
+    const blade = new THREE.Group(); blade.position.set(0, -0.06, -0.16); fin.add(blade);
+    const bms = [add(finBladeGeo(), finBladeM, 0, 0, 0, blade)];
+    for (const k of [-1, 1]) bms.push(add(finRailGeo(k), pocketM, 0, 0, 0, blade));
+    legs.push({ hp, kn, ft, fin, blade, bms, s });
   }
   const st = { gear: true, walkPh: 0, kickPh: 0, blink: 0, scuba: false };
   function setGear(on) { if (st.gear === on) return; st.gear = on; gear.visible = on; face.visible = !on; reg.visible = on && st.scuba; legs.forEach(l => { l.fin.visible = on; }); }
@@ -10304,9 +10556,11 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
   function setScuba(on) { st.scuba = on; scuba.visible = on; reg.visible = on && st.gear; snork.visible = !on; legs.forEach(l => { l.blade.scale.z = on ? 0.62 : 1; }); }
   // la palme se courbe : on plie le maillage de la lame selon la vitesse du battement
   function bendBlade(l, k) {
-    const P = l.bm.geometry.attributes.position;
-    for (let i = 0; i < P.count; i++) { const z = P.getZ(i); P.setY(i, -k * z * z * 0.9); }
-    P.needsUpdate = true;
+    for (const m of l.bms) {
+      const P = m.geometry.attributes.position, B = m.geometry.userData.by;
+      for (let i = 0; i < P.count; i++) { const z = P.getZ(i); P.setY(i, B[i] - k * z * z * 0.9); }
+      P.needsUpdate = true;
+    }
   }
   // anim : mode ('walk' | 'surface' | 'dive' | 'sit'), v = vitesse normalisée, kick = intensité du palmage
   function animate(mode, dt, t, v, kick = 0, gnd = null) {
@@ -10351,7 +10605,20 @@ function makeDiver(o = {}) {   // o : tenue des personnages (shirt, shorts, pant
       const s = Math.sin(st.kickPh), amp = 0.12 + kick * 0.42;
       bodyPitch = -Math.PI / 2; headX = 0.1;
       hipX = [s * amp, -s * amp]; knee = [-Math.max(0, s) * amp * 0.5, -Math.max(0, -s) * amp * 0.5];
-      armX = [-0.1, -0.1]; armZ = [0.06, 0.06]; elb = [0, 0]; footX = [-1.25, -1.25];
+      // bras le long du corps, qui flottent un peu ; de temps en temps un geste : petite brasse pour corriger,
+      // une main qui godille pour s'équilibrer, ou les deux bras qui s'ouvrent quand on ralentit
+      armX = [-0.1 + Math.sin(t * 0.7) * 0.04, -0.1 + Math.sin(t * 0.7 + 1.7) * 0.04]; armZ = [0.07 + Math.sin(t * 0.5) * 0.025, 0.07 + Math.sin(t * 0.5 + 2.3) * 0.025]; elb = [0.06, 0.06]; footX = [-1.25, -1.25];
+      st.gT = (st.gT ?? R(3, 6)) - dt;
+      if (st.gT <= 0 && !st.g) { st.g = { k: kick < 0.15 && Math.random() < 0.5 ? 'open' : Math.random() < 0.5 ? 'stroke' : 'scull', u: 0, d: R(1.4, 2.4), i: Math.random() < 0.5 ? 0 : 1 }; }
+      if (st.g) {
+        const g = st.g; g.u += dt / g.d; const u = Math.min(1, g.u), w = Math.sin(Math.PI * u);
+        if (g.k === 'stroke') for (let i = 0; i < 2; i++) {   // les mains partent vers l'avant et l'extérieur, puis ramènent l'eau le long du corps
+          armZ[i] += 0.7 * w; armX[i] += 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.6)) - 0.15 * smooth(0.6, 1, u) * w; elb[i] += 0.8 * w * (1 - u * 0.6);
+        } else if (g.k === 'scull') {   // une main dehors, qui godille
+          const i = g.i; armZ[i] += 0.45 * w; armX[i] += 0.25 * w; elb[i] += 0.35 * w + Math.sin(t * 6) * 0.18 * w; roll += (i ? 1 : -1) * 0.07 * w;
+        } else for (let i = 0; i < 2; i++) { armZ[i] += 0.55 * w; elb[i] += 0.5 * w; armX[i] += 0.15 * w; }   // à l'arrêt : bras ouverts, en suspension
+        if (g.u >= 1) { st.g = null; st.gT = R(4, 10); }
+      }
     } else if (mode === 'sit') {
       bodyPitch = 0.1; hipX = [1.45, 1.3]; knee = [-1.4, -1.3]; armX = [-0.6, -0.2]; armZ = [0.2, 0.3]; elb = [0.6, 0.3]; headX = 0.05;
     }
@@ -11427,6 +11694,212 @@ function updateShip(dt, t) {
   }
 }
 
+// ──── 09d-flotte.js
+// ════════════════════════════════════════════════════════════════════
+//  La flotte : la vie sur l'eau autour de Calanquière.
+//  • trois voiliers de croisière qui tirent des bords d'un point à l'autre, au vent (jamais face au vent),
+//    gîtent, la grand-voile bordée du bon côté ; un barreur assis à l'arrière ;
+//  • trois pointus de pêcheurs au mouillage, sur 6 à 20 m de fond : un pêcheur assis, canne et ligne ;
+//    de temps en temps il ferre ; la nuit, le lamparo s'allume à l'étrave ;
+//  • une vedette qui file d'un point à l'autre, avec son sillage ;
+//  • un chalutier, lent, au large, qui fait le tour de l'île.
+//  Les bateaux en route ralentissent et s'arrêtent si le joueur est sur leur chemin.
+// ════════════════════════════════════════════════════════════════════
+const FLEET = [];
+const FL_LOOKS = [
+  { shirt: 0xf2f0ea, shorts: 0x2a3a5a, pants: 0x2a3a5a, hat: 'cap', hair: 0x4a3a2a, skin: 0xd9a582, shoes: 0xe8e8e8 },
+  { shirt: 0xc84a3a, shorts: 0xe8e2d2, pants: 0xe8e2d2, hat: 'none', hair: 0xc8a060, skin: 0xf0c3a0, shoes: 0x3a3a3a },
+  { shirt: 0x3a6a8a, shorts: 0x3a3630, pants: 0x3a3630, hat: 'cap', hair: 0x8a8076, beard: 0x9a9088, skin: 0xc88e66, shoes: 0x3b2a1e },
+  { shirt: 0x6a7a4a, shorts: 0x4a4038, pants: 0x4a4038, hat: 'cap', hair: 0xd8d4cc, beard: 0xe6e2da, skin: 0xd9a582, shoes: 0x3b2a1e },
+  { shirt: 0xe8c840, shorts: 0x2a3a5a, pants: 0x2a3a5a, hat: 'none', hair: 0x2a2018, skin: 0xb07850, shoes: 0x2a2a2a },
+];
+// un personnage assis (même modèle que les habitants)
+function flSailor(look, pose = 'sit') {
+  const d = makeDiver(look); d.setGear(false); d.root.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  for (let k = 0; k < 20; k++) d.animate(pose === 'stand' ? 'walk' : pose, 0.05, k * 0.05, 0);
+  return d;
+}
+const flAdd = (g, geo, color, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, lam({ color, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+const flRope = (g, a, b, c = 0x9aa0a6) => { const d = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, d.length(), 3).translate(0, d.length() / 2, 0), lam({ color: c }, { caus: false })); m.position.copy(a); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); g.add(m); return m; };
+// voile triangulaire un peu creusée : guindant sur l'axe y, bordure vers +z (l'arrière)
+function flSail(foot, luff, depth = 0.09, head = 0.12) {
+  const g = new THREE.PlaneGeometry(1, 1, 6, 10), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) { const u = P.getX(i) + 0.5, v = P.getY(i) + 0.5, w = (1 - v) + head * v; P.setXYZ(i, Math.sin(Math.PI * u) * w * foot * depth, v * luff, u * w * foot); }
+  g.computeVertexNormals(); return g;
+}
+
+// ── voilier de croisière (≈ 8 m) : coque, roof, cockpit, mât, grand-voile sur bôme, foc
+function sloopModel(hullCol = '#f4f1ea', stripe = '#2f5f9a', sailCol = 0xf4efe2) {
+  const g = new THREE.Group(), L = 8, B = 2.7, deck = 0.95;
+  const hull = new THREE.Mesh(hullGeo(L, B, 1.25, hullCol, stripe, '#2a2e36', 0.75), lam({ vertexColors: true, side: THREE.DoubleSide }, { vary: 0.04 })); hull.castShadow = hull.receiveShadow = true; g.add(hull);
+  flAdd(g, new THREE.BoxGeometry(B * 0.72, 0.05, L * 0.8), 0xc49a68, 0, deck - 0.12, 0.1);                  // pont teck
+  flAdd(g, new THREE.BoxGeometry(1.5, 0.42, 2.4), 0xf0ece2, 0, deck + 0.08, -0.6);                            // roof
+  for (const s of [-1, 1]) flAdd(g, new THREE.BoxGeometry(0.02, 0.14, 1.4), 0x2a3440, s * 0.76, deck + 0.14, -0.6);   // hublots
+  flAdd(g, new THREE.BoxGeometry(1.4, 0.04, 1.6), 0xa8784a, 0, deck - 0.2, 2.6);                              // cockpit
+  for (const s of [-1, 1]) flAdd(g, new THREE.BoxGeometry(0.03, 0.03, L * 0.75), 0xc8ccd0, s * (B / 2 - 0.12), deck + 0.45, 0.3);   // filières
+  for (let k = -3; k <= 3; k++) for (const s of [-1, 1]) flAdd(g, new THREE.CylinderGeometry(0.012, 0.012, 0.45, 4), 0xc8ccd0, s * (B / 2 - 0.12) * (1 - Math.abs(k) * 0.03), deck + 0.22, k * 1.0 + 0.3);
+  flAdd(g, new THREE.BoxGeometry(0.06, 1.2, 0.5), 0x2a2e36, 0, -0.9, 3.3);                                    // safran
+  const mastZ = -1.6, mastH = 10.5;
+  flAdd(g, new THREE.CylinderGeometry(0.06, 0.08, mastH, 8).translate(0, mastH / 2, 0), 0xd9dde2, 0, deck, mastZ);
+  flAdd(g, new THREE.BoxGeometry(1.3, 0.04, 0.05), 0xd9dde2, 0, deck + 6.2, mastZ);
+  flRope(g, V(0, deck + 0.05, -L / 2 + 0.2), V(0, deck + mastH - 0.2, mastZ));                                 // étai
+  flRope(g, V(0, deck + 0.2, L / 2 - 0.1), V(0, deck + mastH - 0.2, mastZ));                                   // pataras
+  for (const s of [-1, 1]) { flRope(g, V(s * (B / 2 - 0.1), deck + 0.1, mastZ + 0.3), V(s * 0.65, deck + 6.2, mastZ)); flRope(g, V(s * 0.65, deck + 6.2, mastZ), V(0, deck + mastH - 0.3, mastZ)); }
+  const sailM = lam({ color: sailCol, side: THREE.DoubleSide }, { caus: false });
+  const boom = new THREE.Group(); boom.position.set(0, deck + 1.3, mastZ); g.add(boom);
+  flAdd(boom, new THREE.CylinderGeometry(0.05, 0.05, 3.9, 6).rotateX(Math.PI / 2).translate(0, 0, 1.95), 0xd9dde2, 0, 0, 0);
+  const main = new THREE.Mesh(flSail(3.8, mastH - 1.7), sailM); main.castShadow = true; main.position.y = 0.05; boom.add(main);
+  const jib = new THREE.Group(); jib.position.set(0, deck + 0.3, -L / 2 + 0.35); g.add(jib);
+  // le foc : du point d'amure (étrave) au haut de l'étai, puis un point d'écoute en arrière du mât
+  const jg = new THREE.BufferGeometry(); jg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, mastH - 1.3, mastZ + L / 2 - 0.35, 0, 0.5, 3.4], 3)); jg.computeVertexNormals();
+  const jm = new THREE.Mesh(jg, sailM); jm.castShadow = true; jib.add(jm);
+  const sk = flSailor(FL_LOOKS[0]); sk.root.position.set(0.55, deck - 0.35 - HIP + 0.4, 3.1); sk.root.rotation.y = Math.PI * 0.5; g.add(sk.root);
+  g.userData = { boom, jib, kind: 'voilier' };
+  return g;
+}
+// ── pointu de pêcheur, au mouillage : pêcheur assis, canne, ligne ; lamparo à l'étrave
+function fisherModel(look, stripe = '#2f86a6') {
+  const g = new THREE.Group(), L = 4.8, B = 1.8, top = 0.62;
+  const hull = new THREE.Mesh(hullGeo(L, B, 0.55, '#f3eee3', stripe, '#a8402f', top, true, false), lam({ vertexColors: true, side: THREE.DoubleSide }, { vary: 0.05 })); hull.castShadow = hull.receiveShadow = true; g.add(hull);
+  const lin = new THREE.Mesh(hullGeo(L * 0.95, B * 0.9, 0.48, '#b58a5c', '#9c7148', '#8a6440', top - 0.03, true, false), lam({ vertexColors: true, side: THREE.DoubleSide })); g.add(lin);
+  flAdd(g, new THREE.BoxGeometry(B * 0.62, 0.04, L * 0.6), 0xc49a68, 0, 0.22, 0);
+  flAdd(g, new THREE.BoxGeometry(B * 0.8, 0.05, 0.3), 0xa8784a, 0, 0.45, 0.9);
+  flAdd(g, new THREE.BoxGeometry(B * 0.85, 0.05, 0.3), 0xa8784a, 0, 0.45, -0.5);
+  flAdd(g, new THREE.BoxGeometry(0.08, 0.7, 0.14), 0x6a4a30, 0, top + 0.18, -L / 2 + 0.05, -0.22);              // capian
+  flAdd(g, new THREE.BoxGeometry(0.4, 0.3, 0.5), 0xc49a68, 0, 0.37, 0.1);                                         // capot moteur
+  flAdd(g, new THREE.BoxGeometry(0.5, 0.28, 0.35), 0x3a6a8a, -0.35, 0.36, -1.1);                                   // caisse à poissons
+  // lamparo : perche et lampe
+  flAdd(g, new THREE.CylinderGeometry(0.025, 0.03, 1.3, 5).translate(0, 0.65, 0), 0x6a4a30, 0.2, top, -L / 2 + 0.5, -0.35);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshBasicMaterial({ color: 0x4a4030 })); lamp.position.set(0.2, top + 1.15, -L / 2 + 0.05); g.add(lamp);
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd890, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.copy(lamp.position); g.add(glow);
+  const f = flSailor(look); f.root.position.set(0, 0.45 - HIP + 0.02, 0.9); f.root.rotation.y = Math.PI / 2; g.add(f.root);
+  // canne (pivot à la main du pêcheur), ligne qui pend jusqu'à l'eau
+  const rod = new THREE.Group(); rod.position.set(0.25, 0.95, 0.7); rod.rotation.y = Math.PI / 2 - 0.25; g.add(rod);
+  flAdd(rod, new THREE.CylinderGeometry(0.008, 0.02, 2.8, 5).translate(0, 1.4, 0), 0x3a2a1a, 0, 0, 0, -1.05);
+  const tip = V(0, Math.cos(1.05) * 2.8, -Math.sin(1.05) * 2.8);   // bout de canne (repère de la canne)
+  const line = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1, 3).translate(0, -0.5, 0), new THREE.MeshBasicMaterial({ color: 0xe8e8e0, transparent: true, opacity: 0.6 })); line.position.copy(tip); rod.add(line);
+  g.userData = { rod, line, tip, glow, lamp, kind: 'pecheur' };
+  return g;
+}
+// ── vedette (≈ 6 m) : coque blanche, console, pare-brise, pilote debout
+function launchModel() {
+  const g = new THREE.Group(), L = 6.2, B = 2.3;
+  const hull = new THREE.Mesh(hullGeo(L, B, 0.9, '#f6f6f2', '#1e3a6a', '#1e3a6a', 0.55, false, true), lam({ vertexColors: true, side: THREE.DoubleSide })); hull.castShadow = hull.receiveShadow = true; g.add(hull);
+  flAdd(g, new THREE.BoxGeometry(B * 0.7, 0.05, L * 0.62), 0xe0dcd2, 0, 0.5, 0.5);
+  flAdd(g, new THREE.BoxGeometry(0.8, 0.9, 0.6), 0xf0f0ec, 0, 0.95, 0.1);
+  flAdd(g, new THREE.BoxGeometry(0.85, 0.4, 0.04), 0x2a4f66, 0, 1.55, -0.18, -0.4).material.transparent = true;
+  flAdd(g, new THREE.BoxGeometry(1.4, 0.5, 0.6), 0x1e3a6a, 0, 0.75, 2.3);                                         // banquette
+  flAdd(g, new THREE.BoxGeometry(0.5, 0.75, 0.55), 0x2a2a2a, 0, 0.6, L / 2 + 0.2);                                // hors-bord
+  const d = flSailor(FL_LOOKS[4], 'stand'); d.root.position.set(0, 0.52, 0.8); d.root.rotation.y = Math.PI; g.add(d.root);
+  g.userData = { kind: 'vedette' };
+  return g;
+}
+// ── chalutier (≈ 15 m) : coque bleue, timonerie blanche, mât de charge, portique arrière
+function trawlerModel() {
+  const g = new THREE.Group(), L = 15, B = 4.6;
+  const hull = new THREE.Mesh(hullGeo(L, B, 2.2, '#24456e', '#f2ece0', '#8a2f26', 1.6, false, true), lam({ vertexColors: true, side: THREE.DoubleSide })); hull.castShadow = hull.receiveShadow = true; g.add(hull);
+  flAdd(g, new THREE.BoxGeometry(B * 0.8, 0.08, L * 0.85), 0x7a6a58, 0, 1.45, 0);
+  flAdd(g, new THREE.BoxGeometry(3, 2.2, 3.2), 0xf2ece0, 0, 2.6, -2.2);
+  flAdd(g, new THREE.BoxGeometry(3.1, 0.6, 0.05), 0x2a4f66, 0, 3.2, -3.82);
+  for (const s of [-1, 1]) flAdd(g, new THREE.BoxGeometry(0.05, 0.6, 2.4), 0x2a4f66, s * 1.52, 3.2, -2.2);
+  flAdd(g, new THREE.BoxGeometry(3.3, 0.15, 3.5), 0x8a2f26, 0, 3.78, -2.2);
+  flAdd(g, new THREE.CylinderGeometry(0.15, 0.18, 1.4, 8), 0x2a2a2a, 0.8, 4.4, -1.4);                            // cheminée
+  flAdd(g, new THREE.CylinderGeometry(0.09, 0.12, 8, 6).translate(0, 4, 0), 0xd8d2c4, 0, 1.4, -5);              // mât
+  flAdd(g, new THREE.CylinderGeometry(0.06, 0.06, 5.5, 5).translate(0, 2.75, 0), 0xd8d2c4, 0, 1.6, -4.8, 0.9);   // mât de charge
+  for (const s of [-1, 1]) flAdd(g, new THREE.BoxGeometry(0.2, 4.2, 0.2), 0xd8a030, s * 1.8, 3.4, L / 2 - 1);    // portique
+  flAdd(g, new THREE.BoxGeometry(3.8, 0.25, 0.25), 0xd8a030, 0, 5.4, L / 2 - 1);
+  flAdd(g, new THREE.CylinderGeometry(0.6, 0.6, 1.8, 10).rotateZ(Math.PI / 2), 0x5a4a3a, 0, 2.0, L / 2 - 3);     // enrouleur du chalut
+  for (const s of [-1, 1]) flAdd(g, new THREE.BoxGeometry(0.15, 1.1, 0.8), 0x3a3a3a, s * 2.35, 1.6, 2);          // panneaux
+  { const nm = textMesh('PIERRE-ET-ANNE', 2.6, 0.3, '#f2ece0', '#24456e'); nm.position.set(0, 1.0, L / 2 + 0.01); g.add(nm); }
+  g.userData = { kind: 'chalutier' };
+  return g;
+}
+
+// ── la route : des points en eau profonde, et une ligne droite qui ne touche pas le fond
+function flClear(ax, az, bx, bz, depth) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 6); for (let i = 0; i <= n; i++) { const k = i / n; if (terrainH(lerp(ax, bx, k), lerp(az, bz, k)) > -depth) return false; } return true; }
+function flPick(b) {
+  for (let i = 0; i < 80; i++) {
+    const a = R(0, TAU), r = R(b.r0, b.r1), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const d = Math.hypot(x - b.x, z - b.z); if (d < 60 || d > 380) continue;
+    if (terrainH(x, z) > -b.depth || !flClear(b.x, b.z, x, z, b.depth)) continue;
+    if (b.sail) { const hd = Math.atan2(x - b.x, z - b.z), wf = Math.atan2(-Math.cos(WIND.a), -Math.sin(WIND.a)); if (Math.abs(((hd - wf + Math.PI * 3) % TAU) - Math.PI) < 0.85) continue; }   // pas face au vent
+    b.tx = x; b.tz = z; return true;
+  }
+  return false;
+}
+function buildFleet() {
+  const sails = [['#f4f1ea', '#2f5f9a', 0xf4efe2], ['#1f3a5a', '#f4f1ea', 0xf2ead6], ['#f4f1ea', '#a8402e', 0xf6f2ea]];
+  const place = (b, r0, r1, depth) => { for (let i = 0; i < 400; i++) { const a = R(0, TAU), r = R(r0, r1), x = Math.cos(a) * r, z = Math.sin(a) * r; if (terrainH(x, z) < -depth && Math.hypot(x - COVE.x, z - COVE.z) > 70) { b.x = x; b.z = z; return true; } } return false; };
+  for (const s of sails) { const b = { kind: 'voilier', g: sloopModel(...s), sail: true, sp: 0, vmax: R(2.6, 3.4), r0: 180, r1: 470, depth: 4, yaw: R(0, TAU), heel: 0, ph: R(0, 9) }; if (place(b, 200, 460, 6)) FLEET.push(b); }
+  { const b = { kind: 'vedette', g: launchModel(), sp: 0, vmax: 8, r0: 150, r1: 470, depth: 3, yaw: 0, heel: 0, ph: 1, wake: new Trail(90, 9) }; if (place(b, 200, 400, 5)) FLEET.push(b); }
+  { const b = { kind: 'chalutier', g: trawlerModel(), sp: 0, vmax: 2.2, r0: 420, r1: 500, depth: 12, yaw: 0, heel: 0, ph: 2, wake: new Trail(90, 12) }; if (place(b, 430, 500, 14)) FLEET.push(b); }
+  // pêcheurs : sur 6 à 20 m de fond, pas trop loin d'une côte, loin les uns des autres
+  const stripes = ['#2f86a6', '#c0392b', '#3a8a5a'];
+  for (let k = 0; k < 3; k++) {
+    let p = null;
+    for (let i = 0; i < 600 && !p; i++) {
+      const a = R(0, TAU), r = R(120, 440), x = Math.cos(a) * r, z = Math.sin(a) * r, h = terrainH(x, z);
+      if (h > -6 || h < -20 || Math.hypot(x - COVE.x, z - COVE.z) < 90 || FLEET.some(f => f.kind === 'pecheur' && Math.hypot(f.x - x, f.z - z) < 120)) continue;
+      let land = false; for (let j = 0; j < 8 && !land; j++) { const b2 = j / 8 * TAU; land = terrainH(x + Math.cos(b2) * 90, z + Math.sin(b2) * 90) > 0; }
+      if (land) p = { x, z };
+    }
+    if (!p) continue;
+    const b = { kind: 'pecheur', g: fisherModel(FL_LOOKS[1 + k], stripes[k]), x: p.x, z: p.z, yaw: R(0, TAU), ax: p.x, az: p.z, ph: R(0, 9), bite: R(8, 30), heel: 0 };
+    FLEET.push(b); addColl(p.x, p.z, 1.6, -2, 3);
+  }
+  for (const b of FLEET) { scene.add(b.g); if (b.tx === undefined && b.kind !== 'pecheur') flPick(b); }
+}
+const _flP = V();
+function updateFleet(dt, t) {
+  if (ASSETS || !FLEET.length) return;
+  const night = LIGHT.night || 0, me = P.mode === 'boat' ? BOAT : P.mode === 'moto' ? MOTO : P;
+  for (const b of FLEET) {
+    const far = Math.hypot(b.x - camera.position.x, b.z - camera.position.z) > 900;
+    if (b.kind === 'pecheur') {
+      // au mouillage : il tourne doucement sur son ancre, sous le vent ; il ferre de temps en temps
+      const wy = Math.atan2(Math.cos(WIND.a), Math.sin(WIND.a)) + Math.sin(t * 0.05 + b.ph) * 0.4;
+      b.yaw += clamp(((wy - b.yaw + Math.PI * 3) % TAU) - Math.PI, -dt * 0.05, dt * 0.05);
+      const u = b.g.userData; b.bite -= dt;
+      let lift = 0; if (b.bite < 0) { lift = Math.sin(Math.min(1, -b.bite / 1.2) * Math.PI); if (b.bite < -1.2) b.bite = R(12, 40); }
+      u.rod.rotation.x = -lift * 0.6 + Math.sin(t * 1.3 + b.ph) * 0.03;
+      // ligne : du bout de la canne à la surface
+      const tipW = u.rod.localToWorld(_flP.copy(u.tip)); u.line.scale.y = Math.max(0.2, tipW.y - waterH(tipW.x, tipW.z) + 0.05);
+      u.line.rotation.x = -u.rod.rotation.x;
+      u.glow.material.opacity = night * (0.32 + 0.06 * Math.sin(t * 7 + b.ph)); u.lamp.material.color.setHex(night > 0.3 ? 0xffe6b0 : 0x4a4030);
+    } else if (!far || b.tx !== undefined) {
+      if (b.tx === undefined || Math.hypot(b.tx - b.x, b.tz - b.z) < 15) { if (!flPick(b)) { b.tx = undefined; b.sp = Math.max(0, b.sp - dt); } }
+      if (b.tx !== undefined) {
+        const want = Math.atan2(-(b.tx - b.x), -(b.tz - b.z));
+        b.yaw += clamp(((want - b.yaw + Math.PI * 3) % TAU) - Math.PI, -dt * 0.18, dt * 0.18);
+        const fx = -Math.sin(b.yaw), fz = -Math.cos(b.yaw);
+        // quelqu'un sur la route (le joueur, ou un autre bateau) : on ralentit, puis on s'arrête
+        let block = 1; const ah = (ox, oz, r) => { const dx = ox - b.x, dz = oz - b.z, f = dx * fx + dz * fz, s = Math.abs(dx * fz - dz * fx); if (f > 0 && f < 28 && s < r) block = Math.min(block, clamp((f - 8) / 20)); };
+        ah(me.x, me.z, 6); if (DF.built) ah(DF.c.x, DF.c.z, 9); for (const o of FLEET) if (o !== b && o.kind !== 'pecheur') ah(o.x, o.z, 8); else if (o.kind === 'pecheur') ah(o.x, o.z, 6);
+        let vmax = b.vmax * block;
+        if (b.sail) { const wf = Math.atan2(-Math.cos(WIND.a), -Math.sin(WIND.a)), hd = Math.atan2(fx, fz), off = Math.abs(((hd - wf + Math.PI * 3) % TAU) - Math.PI); vmax *= clamp((off - 0.6) / 0.8) * (0.6 + WIND.s / 16); }
+        b.sp += clamp(vmax - b.sp, -dt * 0.8, dt * 0.4);
+        // ne jamais monter sur le fond : si le prochain pas touche, on cherche une autre route
+        const nx = b.x + fx * b.sp * dt, nz = b.z + fz * b.sp * dt;
+        if (terrainH(nx + fx * 12, nz + fz * 12) > -b.depth + 1) { b.tx = undefined; b.sp *= 0.95; } else { b.x = nx; b.z = nz; }
+      }
+      if (b.sail) {
+        // la bôme sous le vent : angle du vent apparent, côté opposé à celui d'où il vient
+        const fx = -Math.sin(b.yaw), fz = -Math.cos(b.yaw), wx = Math.cos(WIND.a), wz = Math.sin(WIND.a), side = Math.sign(wx * -fz + wz * fx) || 1;
+        const off = Math.acos(clamp(-(wx * fx + wz * fz))), sheet = clamp(off / 2, 0.15, 1.3);
+        const u = b.g.userData; u.boom.rotation.y += ((-side * sheet) - u.boom.rotation.y) * dt; u.jib.rotation.y = u.boom.rotation.y * 0.6;
+        b.heel += ((side * clamp(Math.sin(off) * WIND.s / 40, 0, 0.3) * (b.sp > 0.3 ? 1 : 0.2)) - b.heel) * dt * 0.6;
+      }
+      if (b.wake && b.sp > 0.6) { const fx = -Math.sin(b.yaw), fz = -Math.cos(b.yaw), Lh = b.kind === 'chalutier' ? 7.5 : 3.2, st = clamp(b.sp / b.vmax); b.wake.add(b.x - fx * Lh, b.z - fz * Lh, fz, -fx, b.kind === 'chalutier' ? 1.2 : 0.5, 0.25, 0.8 * st); }
+      if (b.wake) b.wake.update();
+    }
+    if (far) { b.g.visible = false; continue; }
+    b.g.visible = true;
+    const y = waterH(b.x, b.z), sz = b.kind === 'chalutier' ? 0.3 : 1;
+    b.g.position.set(b.x, y - (b.kind === 'chalutier' ? 0.75 : b.kind === 'voilier' ? 0.35 : 0.12), b.z);
+    b.g.rotation.set(Math.sin(t * 1.1 + b.ph) * 0.03 * sz - b.sp * 0.006 * (b.kind === 'vedette' ? 3 : 0), b.yaw, b.heel + Math.sin(t * 0.9 + b.ph * 2) * 0.04 * sz, 'YXZ');
+  }
+}
+
 // ──── 10-joueur.js
 // ════════════════════════════════════════════════════════════════════
 //  Le joueur : à pied, à la nage en surface, en apnée, à la barre du voilier.
@@ -11487,6 +11960,7 @@ function actionLabel() {
   if (shipSwimNear()) return 'Monter à bord du trois-mâts';
   if (shipOnDeck()) return 'Descendre du navire';
   { const lh = lighthouseAction(); if (lh) return lh.label; }
+  { const df = defiAction(); if (df) return df.label; }   // plateforme d'apnée (10e)
   { const st = npcAction() || storyAction(); if (st) return st.label; }
   if (bedNear()) return 'Dormir';
   { // le dériveur ou le pointu : le plus proche des deux
@@ -11500,6 +11974,7 @@ function nearJettyEnd(r) { const j = SITE.jetty; return segDist(BOAT.x, BOAT.z, 
 function action() {
   const a = actionLabel(); if (!a) return;
   { const lh = lighthouseAction(); if (lh && lh.label === a) { lh.run(); return; } }
+  { const df = defiAction(); if (df && df.label === a) { df.run(); return; } }
   { const st = npcAction() || storyAction(); if (st && st.label === a) { st.run(); return; } }
   if (a === 'Dormir') { openSleep(); return; }
   if (a === 'Jeter l’ancre') { shipLeaveHelm(); return; }
@@ -11767,7 +12242,7 @@ function updateDive(dt) {
   diver.animate('dive', dt, t, v, effort);
   // oxygène, ordinateur de plongée
   if (SC) updateScubaDive(dt, depth, effort);
-  else { P.o2 -= dt * (0.0065 + effort * 0.0085 + depth * 0.00006) / (BREATH.k * apneeK()); apneeGain(dt, depth); }   // l'entraînement allonge le souffle (10d)
+  else { P.o2 -= dt * (0.0065 + effort * 0.0085 + depth * 0.00006) / (BREATH.k * apneeK() * defiPrep()); apneeGain(dt, depth); }   // défi : souffle préparé (10e)   // l'entraînement allonge le souffle (10d)
   P.dive.t += dt; P.dive.max = Math.max(P.dive.max, depth);
   if ((P.dive.sT += dt) >= LOG_STEP) { P.dive.sT -= LOG_STEP; P.dive.prof.push(+depth.toFixed(1)); }   // profil pour le carnet P.maxDepth = Math.max(P.maxDepth, depth);
   // quelques bulles qui s'échappent du tuba et du nez
@@ -11778,12 +12253,12 @@ function updateDive(dt) {
   if (P.y > wl - 0.25 && P.vy > -0.05) {
     P.mode = 'swim'; P.vy = 0; P.y = wl - 0.24; P.pitch = 0; P.last = { ...P.dive }; P.dive = null;
     spawnRing(P.x, P.z, 1.6); spawnBubbles(P.x, seaLevel(P.x, P.z) - 0.3, P.z, 6, 0.3);
-    if (SC && P.last.scuba) scubaSurface(P.last); else { logDive(P.last); audio.breath(); showDiveSummary(P.last, apneeCommit(P.last)); }
+    if (SC && P.last.scuba) scubaSurface(P.last); else { logDive(P.last); audio.breath(); const dm = defiSurface(P.last), xp = apneeCommit(P.last); if (dm) toast(dm + (xp && xp.up ? ` Souffle : niveau ${xp.up}.` : ''), 8); else showDiveSummary(P.last, xp); }
   }
 }
 function blackout() {
   P.mode = 'black'; P.black = 0; audio.blackout();
-  P.last = { ...P.dive, black: true }; P.dive = null;
+  P.last = { ...P.dive, black: true }; P.dive = null; defiBlack();
   apneeCommit(P.last, true);   // une syncope ne garde que la moitié de l'expérience
   if (P.last.scuba) logDive({ ...P.last, t: P.last.t * SCUBA_TK, kind: 'scuba', b0: Math.round(P.last.scuba.b0), b1: 0, air: Math.round(P.last.scuba.b0 * SCUBA.cap), notes: ['empty'] }); else logDive(P.last);
 }
@@ -11806,14 +12281,15 @@ function updateBlack(dt) {
   P.black += dt;
   if (P.black > 3.2) {
     // perte de connaissance : on se réveille allongé sur la plage la plus proche
-    const b = nearestBeach(P.x, P.z);
+    const raft = defiWake(P.x, P.z), b = raft || nearestBeach(P.x, P.z);   // près de la plateforme d'apnée : on se réveille dessus (10e)
     P.x = b.x; P.z = b.z; P.y = P.gY = groundAt(b.x, b.z); P.vx = P.vy = P.vz = 0; P.pitch = 0;
     P.mode = 'walk'; P.o2 = 0.5; moveTo = null; diver.setGear(false);
     if (SCUBA.on) { scubaOff(); SCUBA.bar = 200; TIS.fill(inspN2(0)); }   // le matériel est retrouvé à bord
     // face à la mer
-    const nn = normalAt(b.x, b.z, 3); P.yaw = Math.atan2(-nn.x, -nn.z);
+    if (raft) P.yaw = raft.yaw; else { const nn = normalAt(b.x, b.z, 3); P.yaw = Math.atan2(-nn.x, -nn.z); }
     camYawT = camYaw = P.yaw; P.wake = WAKE_T;
     diver.root.position.set(P.x, P.y, P.z); placeCamera(0, true);
+    if (raft) { setTimeout(() => toast('Syncope. On reprend ses esprits sur la plateforme, la bouée à côté. Défi manqué. On recommence quand on veut, en plus doux.', 7), 2300); return; }
     setTimeout(() => toast(STORY.on && STORY.act >= 4 ? 'On a été ramené sur la côte. Cette fois, on sait par qui.' : 'On a été ramené sur la côte. Est-ce le courant, ou quelque chose d’autre… ?', 7), 2300);
     setTimeout(dameWake, 300);   // les pas nus (13i), une fois les traces de la téléportation effacées
     setTimeout(() => storyEvent('syncope'), 9500);
@@ -12202,10 +12678,10 @@ function scubaHUD(m, depth) {
 // ════════════════════════════════════════════════════════════════════
 //  Entraînement d'apnée : chaque apnée rapporte de l'expérience (le temps passé sous l'eau, compté plus
 //  cher en profondeur et quand on approche de sa limite). Les niveaux allongent le souffle : +6 % par niveau,
-//  jusqu'au niveau 12 (×1,66). L'expérience d'une plongée est acquise en refaisant surface ; une syncope
+//  jusqu'au niveau 14 (×1,78). L'expérience d'une plongée est acquise en refaisant surface ; une syncope
 //  n'en garde que la moitié. Gardé dans le localStorage (escale.apnee), à part de l'histoire.
 // ════════════════════════════════════════════════════════════════════
-const APNEE_KEY = 'escale.apnee', APNEE_MAX = 12;
+const APNEE_KEY = 'escale.apnee', APNEE_MAX = 14;
 const apXp = L => 90 * Math.pow(Math.max(0, L - 1), 1.7);   // expérience totale pour atteindre le niveau L
 const apLevel = xp => { let L = 1; while (L < APNEE_MAX && xp >= apXp(L + 1)) L++; return L; };
 const APNEE = (() => { let xp = 0; try { xp = +localStorage.getItem(APNEE_KEY) || 0; } catch (e) {} return { xp, lv: apLevel(xp) }; })();
@@ -12234,11 +12710,213 @@ function setupApnee() {
   }
 }
 
+// ──── 10e-defis.js
+// ════════════════════════════════════════════════════════════════════
+//  Défis d'apnée au-dessus de l'Abîme (Calanquière, au sud-est, au bout de la fosse : 130 m de fond) :
+//  une plateforme flottante au-dessus du vide, une potence,
+//  une bouée, une ligne graduée (repère tous les 5 m, rouge tous les 10 m), un plateau d'étiquettes réglé à la
+//  profondeur du défi et un lest en dessous.
+//  • Sur la plateforme, Entrée : choisir la profondeur (poids constant, sans bouteille). Les profondeurs s'ouvrent
+//    avec le niveau d'entraînement (10d), de 10–15 m au niveau 1 jusqu'à 100 m au 12, 120 m au 13 et 140 m au 14 (DF_REQ).
+//  • Souffle préparé : pendant un défi, la ventilation faite sur la plateforme ralentit la consommation d'oxygène.
+//    Le facteur est calculé avec la même physique de nage (dfPrep) pour que le défi le plus profond du niveau
+//    se fasse en palmant franchement avec ~20 % de marge ; en dessous de ce niveau, il ne passe pas.
+//  • On se met à l'eau, on plonge le long de la ligne, on prend une étiquette sur le plateau, on remonte.
+//    Réussi : bonus d'entraînement (profondeur × 5 la première fois, × 1 ensuite), record gardé (escale.defis).
+//  • Syncope près de la plateforme : on se réveille dessus (et non sur une plage).
+// ════════════════════════════════════════════════════════════════════
+const DF_KEY = 'escale.defis', DF_DY = 0.42, DF_L = 4.4, DF_W = 3.2;
+const DF_DEPTHS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100, 120, 140];
+const DF_REQ = { 10: 1, 15: 1, 20: 2, 25: 2, 30: 3, 35: 4, 40: 5, 45: 6, 50: 7, 55: 7, 60: 8, 65: 9, 70: 10, 80: 11, 90: 12, 100: 12, 120: 13, 140: 14 };
+const dfReq = d => DF_REQ[d] ?? APNEE_MAX;   // niveau qu'il faut pour ce défi
+// oxygène qu'il faut pour un aller-retour vertical à d m en palmant à fond (même modèle que updateDive, sans entraînement)
+function dfO2Need(D) {
+  let y = 0, v = 0, o = 0, t = 0, up = false; const dt = 0.05;
+  while (t < 600) {
+    const d = -y; if (!up && d >= D) up = true; if (up && y >= 0) break;
+    let a = buoyancyN(d) / DIVE.m + (up ? 1 : -1) * DIVE.thrust / DIVE.m; a -= v * 0.5 * 1025 * DIVE.CdA * Math.abs(v) / DIVE.m;
+    v += a * dt; y += v * dt; o += dt * (0.0065 + 0.0085 + d * 0.00006); t += dt;
+  }
+  return o;
+}
+const _dfPrep = {};
+function dfPrep(lv) {
+  if (_dfPrep[lv]) return _dfPrep[lv];
+  const top = Math.max(...DF_DEPTHS.filter(d => dfReq(d) <= lv)), K = 1 + (lv - 1) * 0.06;
+  return (_dfPrep[lv] = Math.max(1, dfO2Need(top) / (K * 0.8)));
+}
+const defiPrep = () => DF.run ? dfPrep(APNEE.lv) : 1;
+const DF = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(DF_KEY) || '{}') || {}; } catch (e) {} return { done: new Set(o.done || []), built: false, target: 0, plateY: -10, run: null }; })();
+const dfSave = () => { try { localStorage.setItem(DF_KEY, JSON.stringify({ done: [...DF.done] })); } catch (e) {} };
+const dfBest = () => Math.max(0, ...DF.done);
+
+// ── modèle : plateforme (pontons, plancher, échelle, potence, pavillon), bouée ; la ligne et le plateau à part
+function defiRaftModel() {
+  const g = new THREE.Group(), wood = lam({ color: 0x9a7650 }), wood2 = lam({ color: 0x7c5c3c }), white = lam({ color: 0xeef0ee }), orange = lam({ color: 0xe8642a }), metal = lam({ color: 0x9aa2a8 });
+  // quatre bidons flotteurs, à moitié dans l'eau
+  [-1.55, -0.52, 0.52, 1.55].forEach((z, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, DF_W - 0.3, 14).rotateZ(Math.PI / 2), i % 3 ? white : orange); m.position.set(0, 0.04, z); g.add(m); });
+  // longerons et lames du plancher
+  for (const x of [-1.35, 0, 1.35]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, DF_L), wood2); m.position.set(x, DF_DY - 0.13, 0); g.add(m); }
+  for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(DF_W, 0.05, DF_L / 16 - 0.03), i % 3 ? wood : wood2); m.position.set(0, DF_DY - 0.03, -DF_L / 2 + (i + 0.5) * DF_L / 16); g.add(m); }
+  // échelle de bain, à l'arrière
+  for (const x of [-0.25, 0.25]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.6, 6), metal); m.position.set(x, DF_DY - 0.45, -DF_L / 2 - 0.08); m.rotation.x = -0.12; g.add(m);
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 5, 10, Math.PI), metal); h.position.set(x, DF_DY + 0.35, -DF_L / 2 + 0.06); h.rotation.y = Math.PI / 2; g.add(h); }
+  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.07), metal); m.position.set(0, DF_DY - 0.3 - k * 0.32, -DF_L / 2 - 0.1 + k * 0.04); g.add(m); }
+  // potence à l'avant : un mât, un bras, une poulie ; la ligne en descend
+  { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.9, 8), metal); p.position.set(0, DF_DY + 0.95, DF_L / 2 - 0.15); g.add(p);
+    const a = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.85, 6).rotateX(Math.PI / 2), metal); a.position.set(0, DF_DY + 1.85, DF_L / 2 + 0.25); g.add(a);
+    const pu = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.025, 6, 12), lam({ color: 0x2a2c30 })); pu.position.set(0, DF_DY + 1.76, DF_L / 2 + 0.6); pu.rotation.y = Math.PI / 2; g.add(pu); }
+  // pavillon Alpha (« plongeur en bas ») au sommet d'une hampe, coin arrière
+  { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 2.4, 6), wood2); h.position.set(DF_W / 2 - 0.2, DF_DY + 1.2, -DF_L / 2 + 0.25); g.add(h);
+    const tex = canvasTex(128, 80, (c, w, hh) => { c.fillStyle = '#f4f4f0'; c.fillRect(0, 0, w / 2, hh); c.fillStyle = '#1f4fa0'; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w, 0); c.lineTo(w * 0.78, hh / 2); c.lineTo(w, hh); c.lineTo(w / 2, hh); c.fill(); });
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.44), lam({ map: tex, side: THREE.DoubleSide, transparent: true, alphaTest: 0.5 })); f.position.set(DF_W / 2 - 0.2, DF_DY + 2.15, -DF_L / 2 + 0.25 - 0.36); f.rotation.y = Math.PI / 2; g.add(f); g.userData.flag = f; }
+  // caisse à matériel, palmes posées dessus
+  { const b = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.5), lam({ color: 0x2f6f8a })); b.position.set(-DF_W / 2 + 0.5, DF_DY + 0.21, -0.6); g.add(b);
+    for (const z of [-0.08, 0.08]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.02, 0.14), lam({ color: 0x1a1c20 })); p.position.set(-DF_W / 2 + 0.5, DF_DY + 0.44, -0.6 + z); p.rotation.y = 0.1; g.add(p); } }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+// la bouée (anneau orange) que la ligne traverse, à la surface
+function defiBuoyModel() { const m = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.16, 8, 20).rotateX(Math.PI / 2), lam({ color: 0xf0762e })); m.castShadow = true; return m; }
+// le plateau : disque blanc, étiquettes de couleur accrochées au bord ; le lest en dessous
+function defiPlateModel() {
+  const g = new THREE.Group(), tags = [];
+  const d = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.03, 20), lam({ color: 0xf2f2ee, emissive: 0x404040 })); g.add(d);
+  ['#e8642a', '#f2c230', '#3aa0d8', '#e8642a', '#f2c230', '#3aa0d8'].forEach((c, i) => { const a = i / 6 * TAU, t = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.015), lam({ color: c, emissive: c, emissiveIntensity: 0.25 }));
+    t.position.set(Math.cos(a) * 0.33, -0.09, Math.sin(a) * 0.33); t.rotation.y = -a; g.add(t); tags.push(t); });
+  const w = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.32, 10), lam({ color: 0x3a3c40 })); w.position.y = -1.6; g.add(w);
+  g.userData.tags = tags; return g;
+}
+
+// ── construction, au-dessus de l'Abîme : la ligne tombe sur le fond de sable le plus proche du bord du plateau,
+//    loin de l'aiguille ; la plateforme a l'arrière tourné vers le bord (et la fosse)
+function buildDefis() {
+  DF.built = true;
+  // la plateforme pointe vers l'île ; la ligne tombe au centre du trou, au bout de la potence
+  const A = ABYSS, ca = Math.cos(A.ang), sa = Math.sin(A.ang);
+  let best = null;
+  for (let t = -70; t <= 40 && !best; t += 2) for (const w of [0, -6, 6, -12, 12]) {
+    const x = A.x + ca * t - sa * w, z = A.z + sa * t + ca * w;
+    if (Math.hypot(x - A.needle.x, z - A.needle.z) < 30) continue;
+    const need = -(Math.max(...DF_DEPTHS) + 4); let ok = terrainH(x, z) < need; for (let k = 0; k < 8 && ok; k++) ok = terrainH(x + Math.cos(k * TAU / 8) * 6, z + Math.sin(k * TAU / 8) * 6) < need + 2;   // la ligne et le plateau ne touchent rien
+    if (ok) { best = { x, z }; break; }
+  }
+  best = best || { x: A.x - ca * 20, z: A.z - sa * 20 };
+  DF.u = { x: -ca, z: -sa }; DF.w = { x: -DF.u.z, z: DF.u.x };
+  DF.line = best;
+  const back = DF_L / 2 + 0.6; DF.c = { x: best.x + DF.u.x * back, z: best.z + DF.u.z * back };   // l'avant (potence) est côté vide
+  const yaw = Math.atan2(-DF.u.x, -DF.u.z);   // +z local = vers la ligne
+  const raft = defiRaftModel(); raft.position.set(DF.c.x, 0, DF.c.z); raft.rotation.y = yaw; scene.add(raft); DF.raft = raft;
+  addDeck({ x: DF.c.x - DF.u.x * -DF_L / 2, z: DF.c.z - DF.u.z * -DF_L / 2 }, { x: DF.c.x - DF.u.x * DF_L / 2, z: DF.c.z - DF.u.z * DF_L / 2 }, DF_W / 2, DF_DY);
+  for (const k of [-1.2, 0, 1.2]) addColl(DF.c.x - DF.u.x * k, DF.c.z - DF.u.z * k, 1.55, -3, DF_DY - 0.15);   // on nage autour, on marche dessus
+  DF.buoy = defiBuoyModel(); scene.add(DF.buoy);
+  // la ligne (cylindre d'un mètre étiré) et ses repères tous les 5 m
+  DF.lineM = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 5).translate(0, -0.5, 0), lam({ color: 0xf4ecc8, emissive: 0x8a8060, emissiveIntensity: 0.35 }));
+  DF.lineM.position.set(DF.line.x, DF_DY + 1.76, DF.line.z); scene.add(DF.lineM);
+  DF.marks = [];
+  for (let d = 5; d <= Math.max(...DF_DEPTHS); d += 5) { const red = d % 10 === 0, m = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, red ? 0.2 : 0.12, 8), lam({ color: red ? 0xd8402a : 0xf2c230, emissive: red ? 0xd8402a : 0xf2c230, emissiveIntensity: 0.3 }));
+    m.position.set(DF.line.x, -d, DF.line.z); scene.add(m); DF.marks.push({ d, m }); }
+  DF.plate = defiPlateModel(); DF.plate.position.set(DF.line.x, DF.plateY, DF.line.z); scene.add(DF.plate);
+  defiTarget(DF.target || defiDefault(), true);
+}
+const defiOpen = d => APNEE.lv >= dfReq(d);
+// par défaut : le plus profond déjà ouvert et pas encore réussi, sinon le plus profond ouvert
+function defiDefault() { const open = DF_DEPTHS.filter(defiOpen); return open.find(d => !DF.done.has(d)) || open[open.length - 1]; }
+function defiTarget(d, quiet) {
+  DF.target = d; DF.run = null;
+  if (DF.plate) for (const t of DF.plate.userData.tags) t.visible = true;
+  defiLine();
+  if (!quiet) toast(`Plateau réglé à ${d} m. Poids constant : on descend le long de la ligne, on prend une étiquette, on remonte.`, 6);
+}
+function defiLine() { if (!DF.built) return; for (const k of DF.marks) k.m.visible = k.d < -DF.plateY - 0.5; DF.lineM.scale.y = DF_DY + 1.76 - (DF.plateY - 1.75); }
+
+// ── chaque image
+const _dfD = V();
+function updateDefis(dt) {
+  if (ASSETS) return;
+  if (!DF.built) { buildDefis(); return; }
+  // le plateau glisse jusqu'à sa profondeur (on le voit descendre depuis la plateforme)
+  const ty = -DF.target; if (Math.abs(DF.plateY - ty) > 0.01) { DF.plateY += clamp(ty - DF.plateY, -dt * 12, dt * 12); DF.plate.position.y = DF.plateY; defiLine(); }
+  { const t = U.wfTime.value, wy = waterH(DF.line.x, DF.line.z); DF.buoy.position.set(DF.line.x, wy - 0.06, DF.line.z); DF.buoy.rotation.set(Math.sin(t * 0.9) * 0.06, 0, Math.cos(t * 0.7) * 0.06);
+    DF.plate.rotation.y = Math.sin(t * 0.3) * 0.4; DF.raft.userData.flag.rotation.x = Math.sin(t * 2.3) * 0.12; }
+  if (P.mode !== 'dive' || !P.dive) return;
+  const D = diver.root.position;
+  // départ : une apnée qui commence près de la ligne, sans bouteille
+  if (!DF.run && P.dive.t < 4 && Math.hypot(D.x - DF.line.x, D.z - DF.line.z) < 8) {
+    if (SCUBA.on) { if (!P.dive.dfWarn) { P.dive.dfWarn = true; toast('Les défis se font en apnée : sans bouteille.', 4); } return; }
+    DF.run = { d: DF.target, at: P.dive.at, tag: false };
+  }
+  if (!DF.run || DF.run.at !== P.dive.at) return;
+  // l'étiquette : la main sur le plateau
+  if (!DF.run.tag && _dfD.copy(D).sub(DF.plate.position).length() < 1.7) {
+    DF.run.tag = true; audio.secret();
+    const t = DF.plate.userData.tags.find(t => t.visible); if (t) t.visible = false;
+    toast(`Étiquette ! −${DF.run.d} m. On remonte, sans se presser.`, 4);
+  }
+}
+// en refaisant surface (10-joueur) : renvoie le message du défi (et ajoute le bonus avant le calcul de l'entraînement)
+function defiSurface(d) {
+  const r = DF.run; if (!r || !d || r.at !== d.at) return null;
+  DF.run = null; for (const t of DF.plate.userData.tags) t.visible = true;
+  if (!r.tag) return `Défi manqué : demi-tour à ${d.max.toFixed(1).replace('.', ',')} m sur ${r.d}. Le plateau attend toujours.`;
+  const first = !DF.done.has(r.d), bonus = r.d * (first ? 5 : 1); d.xp = (d.xp || 0) + bonus;
+  const best0 = dfBest(); DF.done.add(r.d); dfSave(); defiShow();
+  return `Défi réussi : ${r.d} m en poids constant, en ${fmtT(d.t)}. ${first ? 'Premier passage : ' : ''}+${bonus} d’entraînement.` + (r.d > best0 ? ` Nouveau record !` : '');
+}
+// syncope : défi manqué ; on se réveille sur la plateforme si elle est proche (sinon null : la plage, comme avant)
+function defiBlack() { if (DF.run) { DF.run = null; for (const t of DF.plate.userData.tags) t.visible = true; } }
+function defiWake(x, z) {
+  if (!DF.built || Math.hypot(x - DF.c.x, z - DF.c.z) > 300) return null;
+  return { x: DF.c.x - DF.u.x * 1.1, z: DF.c.z - DF.u.z * 1.1, yaw: Math.atan2(-DF.u.x, -DF.u.z) };
+}
+// pour l'ordinateur d'apnée (13-interface)
+function defiHud() {
+  if (!DF.built) return '';
+  if (DF.run && P.mode === 'dive') return `défi ${DF.run.d} m · ${DF.run.tag ? 'étiquette ✓' : 'plateau ↓'}`;
+  if (P.mode === 'swim' && Math.hypot(P.x - DF.line.x, P.z - DF.line.z) < 12) return `défi ${DF.target} m · prêt`;
+  return '';
+}
+
+// ── actions : sur la plateforme, choisir le défi ; dans l'eau, remonter par l'échelle
+const dfLocal = (x, z) => { const dx = x - DF.c.x, dz = z - DF.c.z; return { u: dx * DF.u.x + dz * DF.u.z, w: dx * DF.w.x + dz * DF.w.z }; };
+function defiAction() {
+  if (!DF.built) return null;
+  const L = dfLocal(P.x, P.z);
+  if (P.mode === 'walk' && Math.abs(L.u) < DF_L / 2 + 0.2 && Math.abs(L.w) < DF_W / 2 + 0.2 && Math.abs(P.y - DF_DY) < 0.6) return { label: 'Défis d’apnée', run: openDefis };
+  if (P.mode === 'swim' && Math.abs(L.u) < DF_L / 2 + 2.2 && Math.abs(L.w) < DF_W / 2 + 2.2) return { label: 'Monter sur la plateforme', run: () => {
+    const u = clamp(L.u, -DF_L / 2 + 0.5, DF_L / 2 - 0.7), w = clamp(L.w, -DF_W / 2 + 0.5, DF_W / 2 - 0.5);
+    P.x = DF.c.x + DF.u.x * u + DF.w.x * w; P.z = DF.c.z + DF.u.z * u + DF.w.z * w; P.y = P.gY = DF_DY; P.vx = P.vz = 0; P.mode = 'walk'; diver.setGear(false); moveTo = null; } };
+  return null;
+}
+function openDefis() {
+  const box = $('dfOpts'); box.innerHTML = '';
+  for (const d of DF_DEPTHS) {
+    const b = document.createElement('button'), open = defiOpen(d), ok = DF.done.has(d);
+    b.className = (d === DF.target ? 'cur ' : '') + (ok ? 'ok' : ''); b.disabled = !open;
+    b.innerHTML = `<span>${d} m</span><small>${!open ? '🔒 niveau ' + dfReq(d) : ok ? '✓ réussi' : 'à tenter'}</small>`;
+    b.addEventListener('click', () => { closeDefis(); defiTarget(d); });
+    box.appendChild(b);
+  }
+  $('dfSub').textContent = `Souffle : ${apneeLabel()} · préparé ×${dfPrep(APNEE.lv).toFixed(1).replace('.', ',')} pendant le défi · record ${dfBest() ? dfBest() + ' m' : '—'}`;
+  $('defis').classList.add('on');
+}
+function closeDefis() { $('defis').classList.remove('on'); }
+const defisOn = () => $('defis').classList.contains('on');
+function defiShow() { const el = $('dfRec'); if (el) el.textContent = dfBest() ? `record ${dfBest()} m · ${DF.done.size}/${DF_DEPTHS.length}` : 'aucun'; }
+function setupDefis() {
+  defiShow();
+  $('defis').addEventListener('click', e => { if (e.target.id === 'defis' || e.target.closest('.cancel')) closeDefis(); });
+  addEventListener('keydown', e => { if (defisOn() && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeDefis(); } }, true);
+  const B = $('apBtns'); if (B) { const b = document.createElement('button'); b.textContent = 'Effacer les défis'; b.addEventListener('click', () => { DF.done.clear(); dfSave(); defiShow(); }); B.appendChild(b); }
+}
+
 // ──── 11-camera-lumiere.js
 // ════════════════════════════════════════════════════════════════════
 //  Caméra orbitale (comme Lisière : on tourne autour du personnage, pas de panoramique)
 //  et lumière du jour : la course du soleil donne le ciel, l'eau, la brume et l'étalonnage.
 // ════════════════════════════════════════════════════════════════════
+// sous l'eau, la caméra tourne dans tous les sens : on peut passer sous le perso et regarder vers la surface
+const camPitchMin = () => (DBG.free ? false : P.mode === 'dive' || P.mode === 'black') ? -1.4 : 0.05;
 let camYaw = 0.6, camYawT = camYaw, camPitch = 0.5, camPitchT = camPitch, camDist = 30, camDistT = 30, camUnder = 0;
 const camTarget = V();
 const _lakeTint = new THREE.Color();
@@ -12303,6 +12981,7 @@ function placeCamera(dt, snap = false) {
     const boat = P.mode === 'boat', moto = P.mode === 'moto', ship = P.mode === 'ship', ref = boat ? BOAT.yaw : moto ? MOTO.yaw : ship ? SHIP.yaw : P.yaw, sp = boat ? BOAT.speed : moto ? MOTO.speed : ship ? SHIP.speed : P.mode === 'walk' ? speedNow : Math.hypot(P.vx || 0, P.vz || 0);
     camYawT += angDiff(ref, camYawT) * Math.min(1, dt * 1.6 * Math.min(1, sp / 1.2));
   }
+  if (camPitchT < camPitchMin()) camPitchT = Math.min(0.05, camPitchT + dt * 2.5);   // revenu en surface : la caméra repasse au-dessus
   camYaw += angDiff(camYawT, camYaw) * k; camPitch += (camPitchT - camPitch) * k; camDist += (camDistT - camDist) * k;
   const free = DBG.free, diving = free ? FREECAM.y < waterH(FREECAM.x, FREECAM.z) - 0.3 : P.mode === 'dive' || (P.mode === 'black');
   camUnder += ((diving ? 1 : 0) - camUnder) * (snap ? 1 : Math.min(1, dt * 2.2));
@@ -12371,11 +13050,11 @@ canvas.addEventListener('pointermove', e => {
   if (ptrs.size === 2) {
     const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
     if (pinch0 > 0) camDistT = clamp(camDistT * pinch0 / d, CAMLIM.min, CAMLIM.max); pinch0 = d;
-    camYawT -= dx * 0.003; camPitchT = clamp(camPitchT + dy * 0.002, 0.05, 1.4); return;
+    camYawT -= dx * 0.003; camPitchT = clamp(camPitchT + dy * 0.002, camPitchMin(), 1.4); return;
   }
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
   drag.moved = true; canvas.style.cursor = 'grabbing';
-  camYawT -= dx * 0.006; camPitchT = clamp(camPitchT + dy * 0.004, 0.05, 1.4);
+  camYawT -= dx * 0.006; camPitchT = clamp(camPitchT + dy * 0.004, camPitchMin(), 1.4);
 });
 function endPtr(e) {
   if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
@@ -12395,7 +13074,7 @@ canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointerca
 // caméra au clavier : touches imprimées (Z/Q/S/D en AZERTY), A/E zoom
 function updateCamKeys(dt) {
   if (camKeys.has('q')) camYawT += dt * 1.6; if (camKeys.has('d')) camYawT -= dt * 1.6;
-  if (camKeys.has('z')) camPitchT = clamp(camPitchT + dt * 0.9, 0.05, 1.4); if (camKeys.has('s')) camPitchT = clamp(camPitchT - dt * 0.9, 0.05, 1.4);
+  if (camKeys.has('z')) camPitchT = clamp(camPitchT + dt * 0.9, camPitchMin(), 1.4); if (camKeys.has('s')) camPitchT = clamp(camPitchT - dt * 0.9, camPitchMin(), 1.4);
   if (camKeys.has('a')) camDistT = clamp(camDistT * (1 - dt * 0.9), CAMLIM.min, CAMLIM.max); if (camKeys.has('e')) camDistT = clamp(camDistT * (1 + dt * 0.9), CAMLIM.min, CAMLIM.max);
 }
 
@@ -13116,7 +13795,7 @@ function setupUI() {
   bind('sBreath', () => BREATH.k, v => BREATH.k = v, v => v < 0.85 ? 'débutant' : v < 1.4 ? 'confirmé' : 'apnéiste');
   bind('sNeutral', () => Math.round(neutralDepth()), v => DIVE.W = (DIVE.VL + DIVE.VN) / (1 + v / 10), v => `${v} m`);
   check('sO2', () => DBG.o2, v => DBG.o2 = v);
-  setupApnee(); setupSave();
+  setupApnee(); setupDefis(); setupSave();
   check('sFree', () => DBG.free, v => setFreeCam(v));
   bind('sFreeV', () => DBG.freeV, v => DBG.freeV = v, v => `×${v}`);
   check('sFollow', () => !!DBG.follow, v => { DBG.follow = v; });
@@ -13339,7 +14018,7 @@ function updateHUD(dt) {
     const depth = Math.max(0, seaLevel(P.x, P.z) - P.y), o2 = clamp(P.o2);
     $('dDepth').textContent = (m === 'dive' ? depth : 0).toFixed(1).replace('.', ',');
     $('dTime').textContent = P.dive ? fmtT(P.dive.t) : P.last ? fmtT(P.last.t) : '0:00';
-    $('dMax').textContent = 'max ' + (P.dive ? P.dive.max : P.last ? P.last.max : 0).toFixed(1).replace('.', ',') + ' m';
+    $('dMax').textContent = defiHud() || 'max ' + (P.dive ? P.dive.max : P.last ? P.last.max : 0).toFixed(1).replace('.', ',') + ' m';
     const circ = 2 * Math.PI * 26; $('o2ring').style.strokeDasharray = `${circ * o2} ${circ}`;
     $('o2ring').style.stroke = o2 < 0.25 ? '#ff6a4f' : o2 < 0.5 ? '#ffc65a' : '#7fe3e8';
     // flottabilité indiquée
@@ -13451,15 +14130,36 @@ function setupAdmin() {
   // sections pliables : on retient lesquelles sont ouvertes
   const open = lsGet('escale.sections', null);
   for (const d of document.querySelectorAll('#ui details.sec')) {
-    if (open) d.open = open.includes(d.dataset.k);
+    if (open) d.open = open.includes(d.dataset.k) || (['lieux', 'faune'].includes(d.dataset.k) && open.includes('monde') && !open.some(q => ['lieux', 'faune', 'histoire'].includes(q)));
     d.addEventListener('toggle', () => lsSet('escale.sections', [...document.querySelectorAll('#ui details.sec[open]')].map(e => e.dataset.k)));
   }
   // téléportation vers les lieux de l'île
   const go = (x, z, look) => { if (DBG.free) setFreeCam(false); teleport(x, z); if (look) camYaw = camYawT = Math.atan2(P.x - look.x, P.z - look.z); placeCamera(0, true); };
-  const places = [['Calanquière', SITE.beach], ['Ponton', SITE.jetty.a], ['Maison', SITE.house], ['Chapelle', SITE.chapel], ['Phare', SITE.lighthouse], ['Épave', SITE.wreck], ['Arche', SITE.arch], ['Amphores', SITE.amphoras]];
-  for (const [n, s] of places) { if (!s) continue; const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', () => go(s.x, s.z)); $('tpBtns').appendChild(b); }
-  { const b = document.createElement('button'); b.textContent = 'Bateau'; b.addEventListener('click', () => { if (P.mode !== 'boat') { teleport(BOAT.x, BOAT.z); placeCamera(0, true); } }); $('tpBtns').appendChild(b); }
-  for (const [n, s] of [['Île Émeraude', TROP_PLACES.plage], ['Cascade', TROP_PLACES.cascade], ['Grotte (cascade)', TROP_PLACES.grotte], ['Campement', TROP_PLACES.campement], ['Passe', TROP_PLACES.passe], ['Motu', TROP_PLACES.motu], ['Tombant', TROP_PLACES.tombant], ['Grand trou bleu', TROP_PLACES.trouBleu]]) { const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', () => { go(s.x, s.z, s.look); if (s.y !== undefined && P.mode === 'swim') { startDive(); P.y = s.y; P.vy = 0; placeCamera(0, true); } }); $('tpBtns').appendChild(b); }
+  const btn = (box, n, f) => { const b = document.createElement('button'); b.textContent = n; b.addEventListener('click', () => { if (DBG.free) setFreeCam(false); f(); }); $(box).appendChild(b); };
+  // en apnée, à y, tourné vers look (si on arrive dans l'eau)
+  const diveTo = (x, z, y, look) => { go(x, z, look); if (P.mode === 'swim') { startDive(); P.y = Math.min(waterH(P.x, P.z) - 1, y); P.vy = 0; placeCamera(0, true); } };
+  // l'île Émeraude ne se construit qu'en approchant : on y passe d'abord, puis on attend qu'elle soit là
+  const atTrop = fn => { if (TROPA.built) { fn(); return; } const s = TROP_PLACES.passe; go(s.x, s.z); let n = 0; const w = () => { if (TROPA.built) fn(); else if (n++ < 20) setTimeout(w, 400); else toast('L’île Émeraude n’est pas encore là.'); }; setTimeout(w, 400); };
+  // Calanquière, à terre
+  for (const [n, s] of [['Crique', SITE.beach], ['Ponton', SITE.jetty.a], ['Maison', SITE.house], ['Chapelle', SITE.chapel], ['Phare', SITE.lighthouse]]) if (s) btn('tpBtns', n, () => go(s.x, s.z));
+  btn('tpBtns', 'Galerie du phare', () => { const L = SITE.lighthouse; go(L.x + 3, L.z); setTimeout(() => climbLighthouse(false), 200); });
+  btn('tpBtns', 'Calanque du sud-est', () => go(89.4 - 0.32 * 6, 55.2 - 0.95 * 6, { x: 89.4, z: 55.2 }));
+  btn('tpBtns', 'Îlot de l’ermite', () => { const c = CAMPFIRE || ISLETS[3]; go(c.x + 3, c.z, c); });
+  btn('tpBtns', 'Le Roc', () => go(ISLETS[4].x, ISLETS[4].z));
+  // bateaux
+  btn('boatTp', 'Dériveur', () => { if (P.mode !== 'boat') { teleport(BOAT.x, BOAT.z); placeCamera(0, true); } });
+  btn('boatTp', 'Pointu', () => { if (P.mode !== 'moto') { teleport(MOTO.x, MOTO.z); placeCamera(0, true); } });
+  btn('boatTp', 'Trois-mâts', () => { const P0 = GRECE.port, w = greceW(P0.d - P0.rb - 5, -2); go(w.x, w.z); toast('Le port antique · Entrée pour monter à bord du trois-mâts'); });
+  // personnages (mode histoire) : debout à côté, tourné vers eux
+  for (const [id, n] of [['marius', 'Marius'], ['helene', 'Hélène'], ['agnes', 'Sœur Agnès'], ['yann', 'Yann']]) btn('npcBtns', n, () => {
+    const q = NPCS.find(o => o.id === id); if (!q) { toast('Personnage absent (mode histoire seulement).'); return; }
+    if (!STORY.on) toast('Visible en mode histoire.');
+    teleport(q.x + 1.3, q.z + 0.5); camYaw = camYawT = Math.atan2(P.x - q.x, P.z - q.z); placeCamera(0, true); });
+  // île Émeraude
+  for (const [n, k] of [['Plage', 'plage'], ['Cascade', 'cascade'], ['Grotte (cascade)', 'grotte'], ['Campement', 'campement'], ['Passe', 'passe'], ['Motu', 'motu'], ['Tombant', 'tombant'], ['Grand trou bleu', 'trouBleu']]) btn('tropBtns', n, () => {
+    const s = TROP_PLACES[k]; go(s.x, s.z, s.look); if (s.y !== undefined && P.mode === 'swim') { startDive(); P.y = s.y; P.vy = 0; placeCamera(0, true); } });
+  btn('tropBtns', 'Cratère · stèle', () => { const [x, z] = tW(T_CRATER.u, T_CRATER.w); go(x + 9, z, { x, z }); });
+  btn('tropBtns', 'Coque de l’Émeraude', () => atTrop(() => { if (!ACT3.built) buildHull(); const h = ACT3.hull; if (!h) { toast('Pas de coque.'); return; } diveTo(h.x + 9, h.z, terrainH(h.x, h.z) + 5, h); }));
   // secrets de l'île Émeraude : téléportation (sous l'eau : on arrive en apnée, juste au-dessus)
   { const names = { cairn: 'Cairn', glyph: 'Pierre gravée', bottle: 'Bouteille', figure: 'Figure de proue', clam: 'Bénitier', ring: 'Cercle', bell: 'Cloche', anchor: 'Ancre' };
     for (const id in names) {
@@ -13475,11 +14175,14 @@ function setupAdmin() {
       $('secBtns').appendChild(b);
     } }
   // fonds de Calanquière : on arrive en apnée devant l'entrée, tourné vers le lieu
+  for (const [n, s] of [['Épave', SITE.wreck], ['Porte de pierre', SITE.arch], ['Amphores', SITE.amphoras]]) if (s) btn('seaBtns', n, () => diveTo(s.x + 6, s.z, terrainH(s.x, s.z) + 4, s));
   for (const s of SEA_PLACES()) {
-    const b = document.createElement('button'); b.textContent = s.name[0].toUpperCase() + s.name.slice(1).replace('le petit ', 'petit ');
+    const b = document.createElement('button'); b.textContent = s.name.replace(/^(le |la |les |l’)/i, '').replace(/^./, c => c.toUpperCase());
     b.addEventListener('click', () => { if (DBG.free) setFreeCam(false); teleport(s.x, s.z); if (P.mode === 'swim') { startDive(); P.y = Math.min(waterH(P.x, P.z) - 1, s.y); P.vy = 0; } camYaw = camYawT = Math.atan2(P.x - s.look.x, P.z - s.look.z); placeCamera(0, true); });
     $('seaBtns').appendChild(b);
   }
+  btn('seaBtns', 'Faille des Frères', () => { const F = FRERES(), A = ISLETS[1]; diveTo(F.x, F.z, terrainH(F.x, F.z) + 3, A); });
+  btn('seaBtns', 'Plateforme d’apnée', () => { if (!DF.built) buildDefis(); go(DF.c.x, DF.c.z); const a = defiAction(); if (a && P.mode === 'swim') a.run(); placeCamera(0, true); });
   // faune marine : on arrive en apnée à quelques mètres de l'individu le plus proche, tourné vers lui.
   // Les animaux de l'île Émeraude n'existent que près d'elle : on y passe d'abord, le temps qu'ils apparaissent ;
   // dauphins et rorqual vivent autour du joueur (hors Émeraude) : on attend qu'ils soient placés.
@@ -13517,8 +14220,18 @@ function setupAdmin() {
         if (where === 'cet') { const w = away(); if (w) { teleport(w.x, w.z); placeCamera(0, true); } tries(get, d, 15); return; }
         tries(get, d, 3);
       });
-      $('faunaBtns').appendChild(b);
+      $(where === 'trop' ? 'faunaTrop' : where === 'cet' ? 'faunaCet' : 'faunaBtns').appendChild(b);
     } }
+  { const spot = { merou: () => SITE.arch, tourbillon: () => SEA_HOLES[0], aigle: () => SEA_HOLES[0], pastenague: () => RARE.sand || (RARE.sand = rareSandSpot()), hippocampe: () => ({ x: COVE.x - 6, z: COVE.z + 4 }) };
+    for (const k in RARE_N) { const b = document.createElement('button'); b.textContent = RARE_N[k].replace(/^(Le |La |L’)/, '').replace(/^./, c => c.toUpperCase()); $('rareBtns').appendChild(b);
+      b.addEventListener('click', () => { if (DBG.free) setFreeCam(false);
+        const D = diver.root.position, ok = P.mode === 'dive' && rareWhere(k, D, false);
+        if (!ok) { const s = spot[k](); teleport(s.x + 4, s.z); if (P.mode === 'swim') { startDive(); const fl = terrainH(P.x, P.z); P.y = Math.max(fl + 2.5, Math.min(waterH(P.x, P.z) - 2, fl + 6)); P.vy = 0; } }
+        diver.root.position.set(P.x, P.y, P.z);
+        if (!rareStart(k, true)) toast('Pas d’endroit pour ça ici.'); else { const c = RARE.cur; camYaw = camYawT = Math.atan2(P.x - c.x, P.z - c.z); } placeCamera(0, true); }); } }
+  { const nm = { voilier: 'Voilier', pecheur: 'Pêcheur', vedette: 'Vedette', chalutier: 'Chalutier' }, cnt = {};
+    for (const f of FLEET) { cnt[f.kind] = (cnt[f.kind] || 0) + 1; const n = FLEET.filter(o => o.kind === f.kind).length;
+      btn('boatTp', nm[f.kind] + (n > 1 ? ' ' + cnt[f.kind] : ''), () => { if (DBG.free) setFreeCam(false); const s = f.kind === 'chalutier' ? 14 : 6, a = f.yaw + Math.PI / 2; teleport(f.x + Math.sin(a) * s, f.z + Math.cos(a) * s); camYaw = camYawT = Math.atan2(P.x - f.x, P.z - f.z); placeCamera(0, true); }); } }
   $('bBoatHere').addEventListener('click', boatHere);
   // îles lointaines : on arrive au premier débarcadère (au bout du ponton s'il y en a un)
   for (const [n, k, j] of [['Maquis', 'maquis'], ['Calanques', 'calanque'], ['Granite rose', 'granite'], ['Volcan', 'volcan'], ['Oiseaux', 'oiseaux'], ['Chênes-lièges', 'liege'], ['Dunes', 'dunes'], ['Avec ponton', null, true]]) {
@@ -13530,7 +14243,7 @@ function setupAdmin() {
     });
   }
   // l'île grecque : sur le quai, devant la passerelle du trois-mâts
-  { const b = document.createElement('button'); b.textContent = 'Île grecque · trois-mâts'; $('isleBtns').appendChild(b);
+  { const b = document.createElement('button'); b.textContent = 'Île grecque'; $('isleBtns').appendChild(b);
     b.addEventListener('click', () => { const P0 = GRECE.port, w = greceW(P0.d - P0.rb - 5, -2); go(w.x, w.z); toast('Le port antique · Entrée pour monter à bord du trois-mâts'); }); }
   if (!PROC_ISLANDS) { $("bioBtns").remove(); document.getElementById("bioLbl")?.remove(); }
   if (PROC_ISLANDS) for (const [n, k] of [['Tropicale', 'tropicale'], ['Montagne', 'montagne'], ['Jungle', 'jungle']]) {
@@ -13664,7 +14377,7 @@ const DISC = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(DISC
 const saveDisc = () => { try { localStorage.setItem(DISC_KEY, JSON.stringify({ sp: [...DISC.sp], pl: [...DISC.pl] })); } catch (e) {} };
 
 // id, nom, nom latin, groupe ; r = distance (m) à laquelle on la reconnaît
-const DISC_GROUPS = [['med', 'Poissons de Méditerranée'], ['fond', 'Autres habitants des fonds'], ['trop', 'Île Émeraude'], ['ceta', 'Cétacés'], ['terre', 'À terre et dans les airs']];
+const DISC_GROUPS = [['med', 'Poissons de Méditerranée'], ['fond', 'Autres habitants des fonds'], ['trop', 'Île Émeraude'], ['ceta', 'Cétacés'], ['rare', 'Rencontres rares'], ['terre', 'À terre et dans les airs']];
 const DISC_SP = [
   ['saupe', 'Saupe', 'Sarpa salpa', 'med'], ['castagnole', 'Castagnole', 'Chromis chromis', 'med'], ['sar', 'Sar commun', 'Diplodus sargus', 'med'],
   ['girelle', 'Girelle', 'Coris julis', 'med'], ['serran', 'Serran écriture', 'Serranus scriba', 'med'], ['sardine', 'Sardine', 'Sardina pilchardus', 'med'],
@@ -13680,6 +14393,8 @@ const DISC_SP = [
   ['clown', 'Poisson-clown', 'Amphiprion', 'trop'], ['fusilier', 'Fusilier', 'Caesio', 'trop'], ['carangue', 'Carangue', 'Caranx', 'trop'],
   ['tortue', 'Tortue verte', 'Chelonia mydas', 'trop'], ['manta', 'Raie manta', 'Mobula birostris', 'trop'],
   ['dauphin', 'Grand dauphin', 'Tursiops truncatus', 'ceta'], ['rorqual', 'Rorqual commun', 'Balaenoptera physalus', 'ceta'], ['bosse', 'Baleine à bosse', 'Megaptera novaeangliae', 'ceta'],
+  ['r_merou', 'Le mérou curieux', 'Epinephelus marginatus', 'rare'], ['r_tourbillon', 'Le tourbillon de barracudas', 'Sphyraena viridensis', 'rare'], ['r_pastenague', 'La pastenague ensablée', 'Dasyatis pastinaca', 'rare'],
+  ['r_aigle', 'L’aigle de mer', 'Myliobatis aquila', 'rare'], ['r_hippocampe', 'L’hippocampe de l’herbier', 'Hippocampus guttulatus', 'rare'],
   ['gabian', 'Goéland leucophée', 'Larus michahellis', 'terre'], ['crab', 'Crabe marbré', 'Pachygrapsus marmoratus', 'terre'], ['lizard', 'Lézard', 'Podarcis, Timon', 'terre'],
   ['cicada', 'Cigale grise', 'Cicada orni', 'terre'], ['butterfly', 'Papillons', 'Lepidoptera', 'terre'], ['dragonfly', 'Libellules', 'Odonata', 'terre'],
 ].map(([id, n, l, g]) => ({ id, n, l, g }));
@@ -13814,15 +14529,15 @@ const QUESTS = [
     { k: 'croix', h: 'Suivre les croix des quatre premières cartes : les cercles de crayon sur la carte (M).', d: 'Deux croix : deux pages du carnet.', n: croixN, need: 2, star: 1 },
     { k: 'croix4', h: 'Les autres croix des quatre premières cartes.', d: 'Les quatre premières croix.', n: croixN, need: 4, star: 1 },
     { k: 'suite', h: 'Les pages du carnet renvoient à d’autres cartes : le tunnel, le bleu, la fosse, la grotte.', d: 'Le tunnel, le bleu, la fosse et la grotte.', n: () => [sCount(['doc:tunnel', 'doc:bleu', 'doc:fosse', 'doc:grotte'].map(sF)), 4] },
-    { k: 'cite', h: 'Augustin parle d’une cité. Ses croix finiront par y mener.', d: 'Kalankia, sous la baie.', ok: () => sPl('cite'), star: 1 },
+    { k: 'cite', h: 'Augustin parle d’une cité. Ses croix finiront par y mener.', d: 'Kalankia, sous la baie.', ok: () => sPl('cite') || sF('doc:kalankia'), star: 1 },
     { k: 'dieu', h: '« Il regarde le nord-est. » Qui donc ?', d: 'La statue du dieu, qui regarde le nord-est.', ok: () => sPl('sea:neptune'), star: 2 },
     { k: 'petitbleu', h: 'Le petit trou bleu : « trop profond pour moi en apnée ».', d: 'Au fond du petit trou bleu, la dernière carte.', ok: () => sF('doc:petitbleu'), act: 3 },
     { k: 'fin', h: 'La dernière carte : trois croix sur l’île Émeraude.', d: 'Le carnet d’Augustin, au fond du Grand Trou Bleu.', ok: () => sF('doc:carnetFin'), star: 3, act: 3 },
   ] },
   { id: 'kalankia', t: 'Kalankia', who: 'Hélène Varène', steps: [
-    { k: 'tesson', h: 'Hélène Varène, sur le banc devant la maison de la crique, cherche une cité depuis quarante ans.', d: 'Le tesson d’Hélène et son sceau en spirale.', ok: () => sF('helene:tesson') },
+    { k: 'tesson', h: 'Hélène Varène, assise sur un rocher de la petite plage de la calanque, au sud-est, cherche une cité depuis quarante ans.', d: 'Le tesson d’Hélène et son sceau en spirale.', ok: () => sF('helene:tesson') },
     { k: 'jarres', h: 'Le même sceau, sur des jarres, quelque part sous l’eau.', d: 'Les amphores au sceau de la cité.', ok: () => sPl('amphores'), star: 1 },
-    { k: 'porte', h: '« Les jarres coulaient près des quais. » Le port n’est pas loin.', d: 'La porte : « ΚΑΛΑΓΚΙΑ ».', ok: () => sPl('cite'), star: 1 },
+    { k: 'porte', h: '« Les jarres coulaient près des quais. » Le port n’est pas loin.', d: 'La porte : « ΚΑΛΑΓΚΙΑ ».', ok: () => sPl('cite') || sF('doc:kalankia'), star: 1 },
     { k: 'mosaique', h: 'Hélène voudrait savoir ce que montre le sol de la cella.', d: 'La mosaïque : une île verte, une tortue, une femme aux yeux verts.', ok: () => sF('mosaique') },
     { k: 'cercle', h: '« Ils ne sont pas morts ici. Ils sont partis. » Vers une île verte…', d: 'Au centre du cercle de pierres, une tablette.', ok: () => sF('tablette'), star: 2 },
     { k: 'socle', h: 'Le socle du dieu porte une inscription, trop profond pour l’apnée.', d: 'Le socle : « À ceux qui suivent les tortues, la mer reste douce. »', ok: () => sF('socle'), star: 3, act: 3 },
@@ -13833,7 +14548,7 @@ const QUESTS = [
     { k: 'vitrail', h: 'Un vitrail de la chapelle a été offert en 1938. Sœur Agnès sait lequel.', d: 'Le vitrail du mousse : une goélette sous une lumière dorée.', ok: () => sF('vitrail') },
     { k: 'noeud', h: 'Marius, au ponton, connaît tous les nœuds. Et l’ancre du dériveur en porte un drôle.', d: 'Un nœud de goélette : le dériveur était son annexe.', ok: () => sF('noeud') },
     { k: 'morceaux', h: 'Des morceaux d’un navire, dispersés quelque part au large.', d: 'La cloche, la figure de proue, l’ancre, la bouteille.', n: () => [sCount(['bell', 'figure', 'anchor', 'bottle'].map(sSec)), 4], need: 2, star: 2 },
-    { k: 'camp', h: 'Quelqu’un a vécu sur cette île et compté ses jours.', d: 'Le camp aux cinquante-sept encoches.', ok: () => sPl('camp'), star: 2 },
+    { k: 'camp', h: 'Quelqu’un a vécu sur cette île et compté ses jours.', d: 'Le camp aux cinquante-sept encoches.', ok: () => sPl('camp') || sF('doc:lettre1'), star: 2 },
     { k: 'lettre', h: 'Une boîte en fer, au camp.', d: 'La lettre du mousse : « Jour 57. Ils restent. »', ok: () => sF('doc:lettre1') },
     { k: 'boite', h: 'Montrer la lettre à Hélène.', d: 'La boîte de Pierre, enfin ouverte.', ok: () => sF('doc:lettre2') },
     { k: 'coque', h: 'La coque doit reposer quelque part au pied du tombant.', d: 'Le livre de bord, arrêté au jour 57.', ok: () => sF('doc:livre'), star: 3, act: 3 },
@@ -14218,11 +14933,12 @@ function renderStory(box) {
   const order = QUESTS.slice().sort((a, b) => (!curStep(a)) - (!curStep(b)));   // les quêtes finies en bas
   h += '<div class="sect">Quêtes</div>';
   for (const Q of order) {
-    const vis = vSteps(Q), done = vis.filter(stepDone), todo0 = vis.filter(s => !stepDone(s)), fin = !todo0.length;
+    const vis = vSteps(Q), done = vis.filter(stepDone), todo0 = vis.filter(s => !stepDone(s)), fin = !todo0.length && !Q.steps.some(s => s.act > STORY.act);
     const todo = todo0.filter((s, i) => !(s.n && todo0.slice(i + 1).some(o => o.n === s.n)));   // 2/4 puis 4/4 du même compte : une seule ligne
     h += `<section class="st-q${fin ? ' fini' : ''}"><header><div><h4>${Q.t}</h4><span>${Q.who}</span></div></header>`
       + `<div class="bar"><em><i style="width:${done.length / vis.length * 100}%"></i></em>${done.length}/${vis.length}</div>`;
     if (todo.length) h += '<ul class="todo">' + todo.map(s => { const n = s.n ? s.n() : null; return `<li${s.star ? ' class="star"' : ''}><span>${s.h}</span>${n ? `<i>${n[0]}/${s.need || n[1]}</i>` : ''}</li>`; }).join('') + '</ul>';
+    else if (Q.steps.some(s => s.act > STORY.act)) h += `<p class="fin">La suite à l’acte ${['', 'I', 'II', 'III'][STORY.act + 1]}</p>`;
     else h += '<p class="fin">✓ Quête terminée</p>';
     if (done.length) h += `<details${fin ? ' open' : ''}><summary>${done.length} étape${done.length > 1 ? 's' : ''} faite${done.length > 1 ? 's' : ''}</summary><ul>` + done.map(s => `<li${s.star ? ' class="star"' : ''}>${s.d}</li>`).join('') + '</ul></details>';
     h += '</section>';
@@ -14310,12 +15026,6 @@ const HELENE_TOPICS = [
     'Tenez, regardez. Une spirale dans une vague : le sceau de la ville. Si vous voyez ça sous l’eau, ouvrez l’œil.' ],
     then: () => storyDoc('tesson') },
   { k: 'helene:epi', when: () => sF('doc:carnetFin'), lines: ['Mon père aurait aimé vous connaître. Il aurait détesté que vous plongiez si profond.'] },
-  { k: 'helene:socle', when: () => sF('socle'), lines: [
-    'Montrez-moi ça. … « À ceux qui suivent les tortues, la mer reste douce. »',
-    'Les tortues. La mosaïque. Ils ont suivi les tortues, toute une ville. Et la mer est restée douce.' ] },
-  { k: 'helene:livre', when: () => sF('doc:livre'), lines: [
-    '« Que la Dame le ramène. » … Elle l’a ramené, pas vrai ? Il est rentré.',
-    'Portez-le à Agnès, s’il vous plaît. Qu’elle allume une bougie sous son vitrail. Moi, je n’ai jamais su prier.' ] },
   { k: 'helene:boite', when: () => sF('doc:lettre1'), lines: [
     'Montrez. … C’est l’écriture de mon père. « Jour 57. » Il avait quinze ans.',
     'Pierre Varène était mon père. Je ne vous l’avais pas dit : la cité, c’est mon métier. Lui, c’est autre chose.',
@@ -14326,7 +15036,13 @@ const HELENE_TOPICS = [
     'Donnez. … « Nous avons quitté Kalankia derrière les tortues. Là-bas, la mer est restée douce. »',
     'Et là : « …au fond du grand bleu, où dort l’œil de la Dame. »',
     'Merci. Maintenant je peux arrêter de chercher. Enfin… presque.' ] },
-  { k: 'helene:cite', when: () => sPl('cite'), lines: [
+  { k: 'helene:socle', when: () => sF('socle'), lines: [
+    'Montrez-moi ça. … « À ceux qui suivent les tortues, la mer reste douce. »',
+    'Les tortues. La mosaïque. Ils ont suivi les tortues, toute une ville. Et la mer est restée douce.' ] },
+  { k: 'helene:livre', when: () => sF('doc:livre'), lines: [
+    '« Que la Dame le ramène. » … Elle l’a ramené, pas vrai ? Il est rentré.',
+    'Portez-le à Agnès, s’il vous plaît. Qu’elle allume une bougie sous son vitrail. Moi, je n’ai jamais su prier.' ] },
+  { k: 'helene:cite', when: () => sPl('cite') || sF('doc:kalankia'), lines: [
     'Vous l’avez vue ? La porte, avec son nom ?',
     '…',
     'Excusez-moi. Quarante ans. Laissez-moi une minute.',
@@ -14335,7 +15051,7 @@ const HELENE_TOPICS = [
     'Montrez-moi votre croquis. … Une île verte. Une tortue. Et elle, avec ses yeux verts, qui montre le large.',
     'Ils ne sont pas morts ici. Ils sont partis.',
     'Toute une ville, partie derrière une tortue. Il faudrait savoir vers où.' ] },
-  { k: 'helene:jarres', when: () => sPl('amphores'), lines: [
+  { k: 'helene:jarres', when: () => sPl('amphores') && !sPl('cite') && !sF('doc:kalankia'), lines: [
     'Le même sceau, sur des jarres ? Alors le port n’est pas loin.',
     'Les jarres coulaient près des quais. Cherchez du côté où le fond monte vers la côte.' ] },
   { k: 'helene:augustin', when: () => sF('doc:jarres'), lines: [
@@ -14779,7 +15495,7 @@ function buildAct3Static() {
 function buildHull() {
   ACT3.built = true;
   let spot = null;
-  for (let u = 520; u < 900 && !spot; u += 2) { const [x, z] = tW(u, 60), h = terrainH(x, z); if (h < -38 && h > -50 && !tHoleIn(x, z, 30)) spot = { x, z, h }; }
+  for (let u = 520; u < 900 && !spot; u += 2) { const [x, z] = tW(u, 60), h = terrainH(x, z); if (h < -38 && h > -50 && !tHoleIn(x, z, 1 + 30 / T_HOLE.R)) spot = { x, z, h }; }
   if (!spot) return;
   const g = new THREE.Group(), dark = lam({ color: 0x3a2c22 }, { vary: 0.3 }), mast = lam({ color: 0x4a3a2c });
   const hull = new THREE.Mesh(hullGeo(13, 3.8, 2.0, '#4a3a2c', '#2c4a42', '#2a2420', 0.8), lam({ vertexColors: true, side: THREE.DoubleSide }, { vary: 0.3 })); g.add(hull);
@@ -15316,7 +16032,7 @@ async function generate() {
   await step('les fonds…'); buildWater();
   await step('les rochers et les maisons…'); buildRocks(); buildHouse(); buildCabin(); buildCampfire(); buildJetty(); buildChapel(); buildChapelSign(); buildLighthouse(); buildArch(); buildGrottes(); buildCity(); buildNeptune(); buildAmphoras(); buildBuoys();
   await step('les pins et la posidonie…'); buildVegetation(); buildCliffs();
-  await step('les poissons…'); buildFauna(); buildCritters(); buildOctopus(); buildBottomLife(); buildBoat(); buildPointu(); buildWreck(); buildStoryProps(); buildNpcs(); buildAct3Static(); flushBatches();
+  await step('les poissons…'); buildFauna(); buildCritters(); buildOctopus(); buildBottomLife(); buildBoat(); buildPointu(); buildFleet(); buildWreck(); buildStoryProps(); buildNpcs(); buildAct3Static(); flushBatches();
   // départ : sur la plage de la crique, le bateau au ponton
   const b = SITE.beach; teleport(b.x + (SITE.jetty.a.x - b.x) * 0.5, b.z + (SITE.jetty.a.z - b.z) * 0.5);
   await step('le monde autour…'); updateChunks(P.x, P.z, 1e9, 3);
@@ -15340,7 +16056,7 @@ function frame() {
     updateWind(dt, t); updateCamKeys(dt); updateAdmin(dt); updateShip(dt, t); FAUNE_T.update(dt, t); if (TITLE.on) {} else if (DBG.free) updateFreeCam(dt); else updatePlayer(dt);
     updateBuildings(); updateLighthouse();
     updateLight(dt); placeCamera(dt);
-    updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateDiscoveries(dt); updateStory(dt); updateNpcs(dt); updateAct2(dt); updateAct3(dt); updateDame(dt); updateCampfire(t); updateBuoys(t); updateIsles(dt, t);
+    updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateDiscoveries(dt); updateStory(dt); updateNpcs(dt); updateAct2(dt); updateAct3(dt); updateDame(dt); updateDefis(dt); updateRare(dt, t); updateFleet(dt, t); updateCampfire(t); updateBuoys(t); updateIsles(dt, t);
     updateHUD(dt); audio.update(dt);
     updateMaps();
     if ((mapT -= dt) <= 0) { mapT = 0.2; drawMap($('minimap'), false); if ($('bigmap').classList.contains('on')) drawMap($('bigcv'), true); }
@@ -15357,6 +16073,7 @@ function frame() {
 setTimeout(() => generate().catch(e => { $('loadmsg').textContent = 'Erreur : ' + e.message; console.error(e); }), 30);
 frame();
 window.escale = { FAUNE_T, shipBoardFromWater, shipDisembark, updateShip, groundAt, collides, actionLabel, shipFloorAt, shipHelmNear, shipTakeHelm, shipLeaveHelm, SHIP, SHD, GRECE, greceW, shLocal, shWorld, STORY, storyFlag, storyCheck, biomeCell, ISLES, cellIslands, isleLanding, CI, procSample, P, teleport, tW, T_CRATER, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, MOTO, moto: { boardMoto, leaveMoto, motoAnchor, motoRange, get g() { return motoG; } }, action, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, fauna: { POOL, roamPool, updateFauna, CET, updateCetaces }, disc: { DISC, updateDiscoveries, renderLog, toggleLog }, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
+if (ADMIN) window.escale.ev = s => eval(s);   // console (admin) : évaluer dans le module, pour tester l'histoire
 
 // ──── 16-assets.js
 // ════════════════════════════════════════════════════════════════════
@@ -15430,6 +16147,10 @@ function assetList() {
   // bateaux
   site('Bateaux', 'Dériveur au ponton', 'air', () => ({ x: BOAT.x, y: 1.2, z: BOAT.z }), 11, { desc: 'Le voilier de départ, amarré', pitch: 0.32, yaw: BOAT.yaw + 1.2 });
   studio('Bateaux', 'Dériveur', 'mer', g => { const b = boatG.clone(true); b.position.set(0, 0, 0); b.rotation.set(0, 0, 0.08); b.traverse(o => { if (o.isMesh && o.geometry === sailMesh.geometry) o.visible = true; if (o.isMesh && o.geometry === furl.geometry) o.visible = false; }); g.add(b); }, { desc: '3,7 m, un mât, une voile lattée', look: [0, 1.9, 0], d: 12, yaw: 1.9, pitch: 0.2 });
+  studio('Bateaux', 'Voilier de croisière', 'mer', g => { const b = sloopModel(); b.position.y = -0.35; b.userData.boom.rotation.y = -0.5; b.userData.jib.rotation.y = -0.3; b.rotation.z = 0.08; g.add(b); }, { desc: '8 m, grand-voile et foc ; trois croisent autour de l’île, au vent', look: [0, 4, 0], d: 22, yaw: 1.9, pitch: 0.15 });
+  studio('Bateaux', 'Pointu de pêcheur', 'mer', g => { const b = fisherModel(FL_LOOKS[3]); b.position.y = -0.12; g.add(b); const u = b.userData; u.line.scale.y = 1.6; }, { desc: 'Au mouillage sur 6 à 20 m de fond ; le pêcheur ferre de temps en temps ; lamparo allumé la nuit', look: [0, 0.8, 0], d: 9, yaw: 2.2, pitch: 0.3 });
+  studio('Bateaux', 'Vedette', 'mer', g => { const b = launchModel(); b.position.y = -0.12; g.add(b); }, { desc: '6 m, hors-bord ; file d’un point à l’autre avec son sillage', look: [0, 1, 0], d: 11, yaw: 2.2, pitch: 0.25 });
+  studio('Bateaux', 'Chalutier', 'mer', g => { const b = trawlerModel(); b.position.y = -0.75; g.add(b); }, { desc: '15 m, fait lentement le tour de l’île, au large', look: [0, 2.5, 0], d: 28, yaw: 2.3, pitch: 0.2 });
   studio('Bateaux', 'Ancre', 'fond', g => { const a = makeAnchor(); a.position.set(0, -3.12, 0); a.rotation.set(Math.PI / 2, 0.7, 0.2); g.add(a); }, { desc: 'Ancre à jas rouillée, pattes et organeau' });
   // arbres
   studio('Arbres', 'Pin d’Alep', 'terre', g => tree(g, K.alep[0], [one()]), { variants: K.alep.length, vbuild: (g, i) => tree(g, K.alep[i], [one()]) });
@@ -15507,11 +16228,17 @@ function assetList() {
     rnd = r0; const den = new THREE.Mesh(mergeGeometries(parts), flatMat); den.castShadow = den.receiveShadow = true; g.add(den);
     const m = mureneModel(); m.g.position.set(Math.sin(0.5) * 0.16, y0 + 0.13, Math.cos(0.5) * 0.16); m.g.rotation.set(-0.2, 0.5, 0, 'YXZ'); m.g.scale.setScalar(1.2); g.add(m.g);
     CR_STUDIO.push(t => { m.jaw.rotation.x = 0.18 + 0.25 * Math.max(0, Math.sin(t * 2.4)); m.neck.rotation.y = Math.sin(t * 0.4) * 0.3; }); }, { look: [0, fy + 0.3, -0.2], d: 2.4, pitch: 0.3, yaw: 0.9, desc: 'Murène de Méditerranée : la tête sort d’une faille entre des blocs ; curieuse, elle rentre d’un coup si on vient trop près' });
+  studio('Faune', 'Pastenague', 'fond', g => { const r = rayModel('pastenague'); r.g.position.y = fy + 0.03; g.add(r.g); CR_STUDIO.push(t => rayFlap(r, t, 0.6)); }, { look: [0, fy + 0.05, 0], d: 1.8, pitch: 0.6, desc: 'Rencontre rare : à demi ensablée sur les fonds de sable plat ; s’envole quand on s’approche' });
+  studio('Faune', 'Aigle de mer', 'fond', g => { const r = rayModel('aigle'); r.g.position.y = fy + 1.2; r.g.scale.setScalar(1.3); g.add(r.g); CR_STUDIO.push(t => rayFlap(r, t, 1)); }, { look: [0, fy + 1.2, 0], d: 3.4, pitch: 0.35, desc: 'Rencontre rare : passe en pleine eau au-dessus des fonds profonds' });
+  studio('Faune', 'Hippocampe', 'fond', g => { const h = seahorseModel(); h.position.y = fy + 0.05; h.scale.setScalar(2); g.add(h); CR_STUDIO.push(t => { h.userData.fin.rotation.x = Math.sin(t * 14) * 0.5; }); }, { look: [0, fy + 0.25, 0], d: 0.9, pitch: 0.1, desc: 'Rencontre rare : accroché dans l’herbier de posidonie, peu profond (agrandi ×2 ici)' });
   studio('Faune', 'Méduses', 'fond', g => { [['pelagie', -0.55, 0.1], ['cotylo', 0, -0.2], ['rhizo', 0.6, 0.15]].forEach(([k, x, z], i) => { const m = jellyModel(k); m.g.position.set(x, fy + 1.1 + i * 0.1, z); g.add(m.g); CR_STUDIO.push(t => jellyAnim(m, t, 1 / 60, null)); }); }, { look: [0, fy + 1, 0], d: 3, pitch: 0.1, desc: 'Pélagie (pique, luit la nuit), Cotylorhiza « œuf au plat », rhizostome : dérivent entre deux eaux' });
   // île grecque et trois-mâts
   const shipClone = cut => g => { buildShip(); SHIPM.g.visible = false; const c = SHIPM.g.clone(true); c.visible = true; c.position.set(0, 0, 0); c.rotation.set(0, 0, 0);
     if (cut) { const ch = SHIPM.g.children; for (const k of ['deck', 'poop']) c.children[ch.indexOf(SHIPM.parts[k])].visible = false; } g.add(c); };
   studio('Bateaux', 'Trois-mâts « Thalassa »', 'mer', shipClone(false), { yaw: 2.3, pitch: 0.3, desc: 'Amarré au port antique de l’île grecque : on y monte, on l’explore, on prend la barre' });
+  studio('Bateaux', 'Plateforme d’apnée', 'mer', g => { const z = DF_L / 2 + 0.6; g.add(defiRaftModel()); const b = defiBuoyModel(); b.position.set(0, -0.06, z); g.add(b);
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, DF_DY + 1.76 + 5.6, 5).translate(0, -(DF_DY + 1.76 + 5.6) / 2, 0), lam({ color: 0xf4ecc8 })); l.position.set(0, DF_DY + 1.76, z); g.add(l);
+    const p = defiPlateModel(); p.position.set(0, -3.8, z); g.add(p); }, { yaw: 2.2, pitch: 0.35, desc: 'Au-dessus de l’Abîme (Calanquière, 150 m de fond) : défis d’apnée en poids constant, plateau d’étiquettes réglé de 10 à 80 m selon le niveau' });
   studio('Bateaux', 'Trois-mâts (entrepont)', 'mer', shipClone(true), { yaw: 2.0, pitch: 0.95, desc: 'Carré des officiers, cuisine, poste d’équipage ; chambre du capitaine sous la dunette' });
   const gr = (name, f, desc) => studio('Île grecque', name, 'terre', g => { const o = f(mulberry32(7)); g.add(o.m); }, { desc });
   gr('Temple dorique', mkTemple, 'Sur l’acropole : colonnes debout ou brisées, fronton, cella arasée'); gr('Théâtre', mkTheatre, 'Gradins adossés à la colline, mur de scène');
