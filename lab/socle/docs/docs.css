@@ -20,6 +20,9 @@ html { scroll-padding-top: var(--space-07); }
 .doc-section { padding-bottom: var(--space-10); display: flex; flex-direction: column; gap: var(--space-05); }
 .doc-main > .doc-section { min-height: 60vh; }
 .doc-lead { max-width: 60ch; }
+.doc-bd-stage > :is(.page-header, .desc-list, .timeline, .banner, .data-table, .settings, .footer, .auth) { width: 100%; }
+.doc-demo-auth .auth, .doc-bd-stage .auth { min-height: 0; }
+.doc-bd-stage:has(.combobox) { min-height: 380px; align-items: flex-start; }
 .doc-list { display: flex; flex-direction: column; gap: var(--space-03); padding-left: var(--space-06); max-width: 75ch; }
 .doc-grid-2 .card { gap: var(--space-02); }
 .doc-grid-2 .card strong .icon { color: var(--color-text-accent); margin-right: var(--space-02); }

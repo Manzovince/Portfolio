@@ -264,6 +264,155 @@ ${s.icon ? `  ${ic(ALERT_ICON[s.tone], 'alert-icon')}\n` : ''}  <div><strong cla
 ${s.close ? `  <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte">${ic('x')}</button>\n` : ''}</div>`,
   };
 
+  P['input-number'] = {
+    js: true,
+    usage: {
+      do: ['Pour de petites quantités qu\'on ajuste d\'un cran : invités, exemplaires, étapes.', 'min, max et step sur le champ : les boutons s\'arrêtent aux bornes.', 'L\'unité en .input-addon après le bouton +.'],
+      dont: ['Pour un numéro (téléphone, code postal, carte) : un champ texte avec inputmode="numeric".', 'Pour une grande plage : préférer un Slider ou une saisie libre.'],
+    },
+    controls: [text('label', 'Libellé', 'Quantité'), num('value', 'Valeur', 0, 20, 2), num('min', 'Minimum', 0, 10, 1), num('max', 'Maximum', 5, 20, 10), seg('step', 'Pas', [['1', '1'], ['0.5', '0,5'], ['5', '5']]), text('unit', 'Unité', ''), STATE, SIZE],
+    stage: 'narrow',
+    render: (s) => `<label class="field" style="width: 180px">
+  <span class="label">${esc(s.label)}</span>
+  <div class="${cx('input-group input-number', sz(s))}">
+    <button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer">${ic('minus')}</button>
+    <input class="input" type="number" value="${s.value}" min="${s.min}" max="${s.max}" step="${s.step}"${attr(s.state === 'error', 'aria-invalid="true"')}${attr(s.state === 'disabled', 'disabled')}>
+    <button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter">${ic('plus')}</button>${s.unit ? `\n    <span class="input-addon">${esc(s.unit)}</span>` : ''}
+  </div>
+</label>`,
+  };
+
+  P.combobox = {
+    js: true,
+    usage: {
+      do: ['Au-delà d\'une dizaine d\'options, quand on connaît ce qu\'on cherche.', 'Un libellé visible et un placeholder qui dit qu\'on peut taper.', 'data-value sur les options si la valeur envoyée diffère du texte.'],
+      dont: ['Pour 2 à 6 options : un Radio ou un Segmented control montre tout d\'un coup.', 'Des options avec icônes ou deux lignes : le filtre ne garde que le texte.'],
+    },
+    controls: [text('label', 'Libellé', 'Pays'), text('options', 'Options (séparées par des virgules)', 'Allemagne, Belgique, Canada, Espagne, France, Italie, Portugal, Québec, Suisse'), text('placeholder', 'Placeholder', 'Tapez pour filtrer…'), toggle('icon', 'Icône loupe', true), SIZE],
+    stage: 'narrow',
+    render: (s) => `<label class="field" for="cb-demo">
+  <span class="label">${esc(s.label)}</span>
+  <div class="combobox">
+    <div class="${cx('input-group', sz(s))}">${s.icon ? '\n      ' + ic('magnifying-glass') : ''}
+      <input class="input" role="combobox" id="cb-demo" placeholder="${esc(s.placeholder)}">
+      <button class="btn btn-ghost btn-icon tone-neutral size-xs combobox-toggle" tabindex="-1" aria-label="Afficher les options">${ic('caret-down')}</button>
+    </div>
+    <ul class="menu combobox-list" role="listbox" aria-label="${esc(s.label)}">
+${list(s.options).map((o) => `      <li role="option">${esc(o)}</li>`).join('\n')}
+    </ul>
+  </div>
+</label>`,
+  };
+
+  P.banner = {
+    js: true,
+    usage: {
+      do: ['Une seule phrase, et au plus un lien ou un bouton.', 'Tout en haut de la page, avant la navbar.', 'data-dismiss-key pour qu\'une annonce fermée ne revienne pas.'],
+      dont: ['Pour un message lié à une partie de la page : utiliser une Alert à cet endroit.', 'Plusieurs bandeaux empilés.', 'Une croix sur une information indispensable (compte suspendu, mode démo obligatoire).'],
+    },
+    controls: [text('text', 'Texte', 'Les tableaux se trient maintenant par colonne.'), toggle('solid', 'Plein'), { ...TONE, value: 'brand' }, toggle('icon', 'Icône', true), toggle('link', 'Lien', true), toggle('close', 'Croix de fermeture', true)],
+    stage: 'flush',
+    render: (s) => `<div class="${cx('banner', s.solid && 'banner-solid', 'tone-' + s.tone)}" role="region" aria-label="Annonce">
+  <div class="banner-content">${s.icon ? ic(ALERT_ICON[s.tone] || 'sparkle') : ''}<p>${esc(s.text)}</p>${s.link ? '<a class="link" href="#">En savoir plus</a>' : ''}</div>${s.close ? `
+  <button class="btn btn-ghost btn-icon size-xs banner-close" aria-label="Fermer l'annonce">${ic('x')}</button>` : ''}
+</div>`,
+  };
+
+  P['input-group'] = {
+    js: true,
+    usage: {
+      do: ['Une icône qui dit à quoi sert le champ : recherche, e-mail, lien.', 'Un préfixe ou une unité fixe (https://, €, km) en .input-addon plutôt que dans la valeur.', 'Le bouton .input-clear sur une recherche : il n\'apparaît que s\'il y a du texte.'],
+      dont: ['Une icône à la place du libellé : le champ garde un label visible ou un aria-label.', 'Plus d\'un élément de chaque côté du champ.'],
+    },
+    controls: [seg('start', 'Début', [['icon', 'Icône'], ['addon', 'Préfixe'], ['none', 'Rien']]), seg('end', 'Fin', [['clear', 'Effacer'], ['kbd', 'Raccourci'], ['addon', 'Unité'], ['button', 'Bouton'], ['none', 'Rien']]),
+      text('placeholder', 'Placeholder', 'Rechercher…'), text('value', 'Valeur', 'Atlas'), STATE, SIZE],
+    stage: 'narrow',
+    render: (s) => {
+      const start = { icon: '  ' + ic('magnifying-glass') + '\n', addon: '  <span class="input-addon">https://</span>\n', none: '' }[s.start];
+      const end = {
+        clear: `  <button class="btn btn-ghost btn-icon tone-neutral size-xs input-clear" aria-label="Effacer">${ic('x')}</button>\n`,
+        kbd: '  <kbd class="kbd">⌘K</kbd>\n', addon: '  <span class="input-addon">€</span>\n',
+        button: `  <button class="btn btn-soft size-xs">${ic('copy')}Copier</button>\n`, none: '',
+      }[s.end];
+      const input = `<input class="input"${s.end === 'clear' ? ' type="search"' : ''} placeholder="${esc(s.placeholder)}"${s.value ? ` value="${esc(s.value)}"` : ''} aria-label="Rechercher"${attr(s.state === 'error', 'aria-invalid="true"')}${attr(s.state === 'disabled', 'disabled')}>`;
+      return `<div class="${cx('input-group', sz(s))}">\n${start}  ${input}\n${end}</div>`;
+    },
+  };
+
+  P.stat = {
+    usage: {
+      do: ['Quatre tuiles au plus sur une rangée, pour les chiffres qu\'on regarde en premier.', 'Une évolution avec sa référence (« vs période précédente »).', 'La couleur selon le jugement : une baisse du délai est verte.'],
+      dont: ['Une couleur seule pour dire si c\'est bien : le signe et la flèche restent.', 'Des décimales inutiles : 82 % plutôt que 82,04 %.'],
+    },
+    controls: [text('label', 'Libellé', 'Disponibilité du parc'), text('value', 'Valeur', '82,0 %'), num('delta', 'Évolution (%)', -20, 20, 3.1, 0.1),
+      toggle('invert', 'Une baisse est une bonne nouvelle'), toggle('spark', 'Mini-courbe', true), toggle('icon', 'Icône', true)],
+    stage: 'narrow',
+    render: (s) => {
+      const d = Number(s.delta), good = s.invert ? d < 0 : d > 0;
+      const cls = d === 0 ? 'is-flat' : good ? 'is-good' : 'is-bad';
+      const arrow = d > 0 ? 'arrow-up-right' : d < 0 ? 'arrow-down-right' : 'minus';
+      const txt = (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(1).replace('.', ',') + ' %';
+      const ys = [24, 20, 26, 18, 22, 14, 17, 10, 13, 6, 8], pts = (d < 0 ? ys.slice().reverse() : ys).map((y, i) => `${i * 10},${y}`).join(' ');
+      const spark = s.spark ? `\n    <svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>` : '';
+      return `<article class="card stat">
+  <span class="stat-label">${s.icon ? ic('gauge') : ''}${esc(s.label)}</span>
+  <span class="stat-value">${esc(s.value)}</span>
+  <div class="stat-foot">
+    <span><span class="delta ${cls}">${ic(arrow)}${txt}</span> vs période précédente</span>${spark}
+  </div>
+</article>`;
+    },
+  };
+
+  P.timeline = {
+    usage: {
+      do: ['Du plus récent au plus ancien, avec une heure relative (« il y a 5 min »).', 'Qui a fait quoi : le nom en gras, l\'action en texte courant.', 'Un ton sur les événements qui comptent (résolu, alerte), neutre pour le reste.'],
+      dont: ['Des étapes à suivre dans l\'ordre : c\'est un Stepper.', 'Un fil sans fin : paginer ou proposer « Voir tout ».'],
+    },
+    controls: [num('items', 'Événements', 2, 5, 4), seg('marker', 'Marqueur', [['icon', 'Icônes'], ['dot', 'Points'], ['avatar', 'Avatars']]), toggle('tones', 'Tons', true)],
+    stage: 'narrow',
+    render: (s) => {
+      const E = [['check', 'success', 'NO', 'Noé', 'a résolu l\'incident', 'il y a 5 min'], ['chat-text', 'neutral', 'CL', 'Camille', 'a ajouté une note', 'il y a 20 min'],
+        ['arrows-left-right', 'info', 'SA', 'Sacha', 'a basculé le trafic', 'il y a 35 min'], ['warning', 'warning', 'IN', 'Inès', 'a déclaré l\'incident', 'il y a 47 min'],
+        ['bell-ringing', 'danger', 'SV', 'Supervision', 'a déclenché une alerte', 'il y a 52 min']];
+      const items = E.slice(0, s.items).map(([icon, tone, ini, who, what, when]) => {
+        const t = s.tones && tone !== 'neutral' ? ' tone-' + tone : '';
+        const marker = s.marker === 'avatar' ? `<span class="avatar size-sm">${ini}</span>` : `<span class="timeline-marker">${s.marker === 'icon' ? ic(icon) : ''}</span>`;
+        return `  <li class="timeline-item${t}">\n    ${marker}\n    <div class="timeline-body"><strong>${who}</strong> ${what}<time>${when}</time></div>\n  </li>`;
+      });
+      return `<ol class="timeline">\n${items.join('\n')}\n</ol>`;
+    },
+  };
+
+  P['desc-list'] = {
+    usage: {
+      do: ['Pour la fiche d\'un objet : ses propriétés et leurs valeurs.', 'Des libellés courts, toujours dans le même ordre d\'une fiche à l\'autre.', 'En colonnes pour 3 à 6 chiffres résumés en haut d\'une page.'],
+      dont: ['Pour comparer plusieurs objets : utiliser un Table.', 'Des valeurs vides : afficher « — » ou « À déterminer ».'],
+    },
+    controls: [seg('layout', 'Disposition', [['rows', 'Lignes'], ['stacked', 'Colonnes']]), num('items', 'Paires', 2, 6, 4)],
+    render: (s) => {
+      const D = [['Service', 'Paiements'], ['Responsable', 'Camille L.'], ['Gravité', '<span class="badge tone-danger size-sm">SEV1</span>'],
+        ['Ouvert', '12 déc., 14 h 02'], ['Canal', '<a class="link" href="#">#inc-2041</a>'], ['Cause', 'À déterminer']];
+      return `<dl class="${cx('desc-list', s.layout === 'stacked' && 'desc-list-stacked')}">\n${D.slice(0, s.items).map(([k, v]) => `  <div><dt>${k}</dt><dd>${v}</dd></div>`).join('\n')}\n</dl>`;
+    },
+  };
+
+  P['page-header'] = {
+    usage: {
+      do: ['Un seul par page, en haut du contenu, avec le titre en h1.', 'L\'action principale à droite, en bouton plein ; les secondaires avant elle.', 'Un fil d\'Ariane quand la page est profonde dans l\'arborescence.'],
+      dont: ['Plus de trois actions : regrouper les autres dans un Dropdown.', 'Répéter le titre de la navbar sans rien ajouter.'],
+    },
+    controls: [text('title', 'Titre', 'Projets'), toggle('crumb', 'Fil d\'Ariane', true), toggle('desc', 'Description', true), seg('actions', 'Actions', [['two', 'Deux'], ['one', 'Une'], ['none', 'Aucune']])],
+    render: (s) => {
+      const acts = s.actions === 'none' ? '' : `\n  <div class="page-header-actions">\n${s.actions === 'two' ? `    <button class="btn btn-outline tone-neutral">${ic('download-simple')}Exporter</button>\n` : ''}    <button class="btn">${ic('plus')}Nouveau</button>\n  </div>`;
+      return `<header class="page-header">
+  <div class="page-header-text">${s.crumb ? `\n    <nav class="breadcrumb size-sm" aria-label="Fil d'Ariane"><ol><li><a href="#">Espace</a></li><li aria-current="page">${esc(s.title)}</li></ol></nav>` : ''}
+    <h1 class="h2 page-header-title">${esc(s.title)}</h1>${s.desc ? '\n    <p class="page-header-desc">Tous les projets de l\'équipe, actifs et archivés.</p>' : ''}
+  </div>${acts}
+</header>`;
+    },
+  };
+
   P.progress = {
     usage: {
       do: ['Une barre avec valeur quand la durée est connue (import, envoi).', 'Un spinner pour une attente courte et inconnue.', 'aria-busy="true" sur un bouton qui attend : il garde sa taille.'],
@@ -608,6 +757,159 @@ ${L.slice(0, s.items).map(([i, l, b], k) => `    <a class="nav-link" href="#"${k
   </nav>${s.footer ? `
   <div class="sidebar-footer"><span class="avatar size-sm">CL</span><div class="text-sm"><strong>Camille L.</strong><br><span class="text-muted">Admin</span></div></div>` : ''}
 </aside>`;
+    },
+  };
+
+  /* ============================== Patterns de page ============================== */
+
+  P['data-table'] = {
+    js: true,
+    usage: {
+      do: ['Pour une liste qu\'on parcourt, trie et traite par lots.', 'La recherche à gauche, les filtres à côté, l\'action principale à droite.', 'data-sort sur les cellules dont le texte trie mal (dates relatives, durées).'],
+      dont: ['Des actions groupées sans confirmation quand elles détruisent.', 'Trier côté navigateur une liste paginée par le serveur : trier côté serveur.'],
+    },
+    controls: [toggle('search', 'Recherche', true), toggle('filters', 'Filtres', true), toggle('select', 'Sélection de lignes', true), toggle('sort', 'Colonnes triables', true), toggle('footer', 'Pied et pagination', true)],
+    render: (s) => {
+      const R = [['DR-0831', 'Compagnie Alpha', 'todo', 'il y a 5 min', 5, '4,2 t'], ['DR-0830', 'Escadron Charlie', 'todo', 'il y a 18 min', 18, '12,8 t'],
+        ['DR-0829', 'Compagnie Bravo', 'done', 'il y a 42 min', 42, '6,5 t'], ['DR-0828', 'Compagnie Alpha', 'blocked', 'il y a 1 h', 60, '18,0 t'], ['DR-0827', 'Compagnie Bravo', 'done', 'il y a 2 h', 120, '3,1 t']];
+      const ST = { todo: ['warning', 'clock', 'À traiter'], done: ['success', 'check', 'Livrée'], blocked: ['danger', 'warning', 'Bloquée'] };
+      const th = (label, cls = '') => s.sort ? `<th${cls ? ` class="${cls}"` : ''} aria-sort="none"><button class="th-sort">${label}</button></th>` : `<th${cls ? ` class="${cls}"` : ''}>${label}</th>`;
+      const toolbar = s.search || s.filters ? `
+  <div class="data-table-toolbar">${s.search ? `
+    <div class="input-group size-sm">${ic('magnifying-glass')}<input class="input" type="search" placeholder="Rechercher une demande…" aria-label="Rechercher"></div>` : ''}${s.filters ? `
+    <select class="select size-sm" aria-label="Statut" style="width: auto"><option>Tous les statuts</option><option>À traiter</option><option>Livrée</option><option>Bloquée</option></select>` : ''}
+    <div class="data-table-toolbar-end"><button class="btn size-sm">${ic('plus')}Nouvelle demande</button></div>
+  </div>` : '';
+      const bulk = s.select ? `
+  <div class="data-table-bulk" hidden>
+    <span><span data-selected-count>0</span> sélectionnée(s)</span>
+    <button class="btn btn-soft size-xs">${ic('check')}Valider</button>
+    <button class="btn btn-soft tone-danger size-xs">${ic('trash')}Annuler</button>
+    <button class="btn btn-ghost tone-neutral size-xs" data-select-none>Tout désélectionner</button>
+  </div>` : '';
+      const rows = R.map(([id, unit, st, when, mins, vol]) => {
+        const [tone, icon, label] = ST[st];
+        return `        <tr>${s.select ? `<td class="col-check"><input type="checkbox" class="checkbox size-sm" data-select-row aria-label="Sélectionner ${id}"></td>` : ''}<td><a class="link" href="#">${id}</a></td><td>${unit}</td><td><span class="badge tone-${tone} size-sm">${ic(icon)}${label}</span></td><td data-sort="${String(mins).padStart(4, '0')}">${when}</td><td class="num">${vol}</td></tr>`;
+      }).join('\n');
+      return `<div class="data-table">${toolbar}${bulk}
+  <div class="table-wrap">
+    <table class="table size-sm">
+      <thead><tr>${s.select ? '<th class="col-check"><input type="checkbox" class="checkbox size-sm" data-select-all aria-label="Tout sélectionner"></th>' : ''}${th('Demande')}${th('Unité')}${th('Statut')}${th('Date')}${th('Volume', 'num')}</tr></thead>
+      <tbody>
+${rows}
+      </tbody>
+    </table>
+  </div>${s.footer ? `
+  <div class="data-table-footer">
+    <span>5 demandes sur 312</span>
+    <nav class="pagination size-sm" aria-label="Pagination"><a class="page" href="#" aria-label="Précédent">${ic('caret-left')}</a><a class="page" href="#" aria-current="page">1</a><a class="page" href="#">2</a><a class="page" href="#">3</a><a class="page" href="#" aria-label="Suivant">${ic('caret-right')}</a></nav>
+  </div>` : ''}
+</div>`;
+    },
+  };
+
+  P.auth = {
+    usage: {
+      do: ['Un seul objectif par page : se connecter, ou créer un compte.', 'autocomplete="email" et "current-password" pour que le navigateur remplisse.', 'Le lien vers l\'autre parcours sous la carte.'],
+      dont: ['Masquer le mot de passe sans moyen de l\'afficher.', 'Des erreurs vagues : dire quoi corriger, sans révéler si le compte existe.'],
+    },
+    controls: [seg('mode', 'Parcours', [['login', 'Connexion'], ['signup', 'Inscription']]), toggle('providers', 'Fournisseurs d\'identité', true), toggle('remember', 'Se souvenir de moi', true)],
+    stage: 'flush',
+    render: (s) => {
+      const signup = s.mode === 'signup';
+      return `<main class="auth">
+  <div class="auth-card">
+    <div class="auth-header">
+      <span class="avatar avatar-square">${ic('cube')}</span>
+      <h1 class="h4">${signup ? 'Créer un compte' : 'Se connecter'}</h1>
+      <p>${signup ? 'Gratuit pendant 30 jours, sans carte bancaire.' : 'Content de vous revoir.'}</p>
+    </div>${s.providers ? `
+    <div class="auth-providers">
+      <button class="btn btn-outline tone-neutral">${ic('google-logo')}Continuer avec Google</button>
+      <button class="btn btn-outline tone-neutral">${ic('key')}Connexion d'entreprise (SSO)</button>
+    </div>
+    <div class="divider-label" role="separator">ou avec un e-mail</div>` : ''}
+    <form class="auth-form">${signup ? `
+      <label class="field"><span class="label">Nom</span><input class="input" autocomplete="name"></label>` : ''}
+      <label class="field"><span class="label">E-mail</span><input class="input" type="email" autocomplete="email" placeholder="vous@exemple.fr"></label>
+      <label class="field"><span class="label">Mot de passe</span><input class="input" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}">${signup ? '<span class="hint">12 caractères au moins.</span>' : ''}</label>${!signup && s.remember ? `
+      <div class="auth-row"><label class="check"><input type="checkbox" class="checkbox"> Se souvenir de moi</label><a class="link" href="#">Mot de passe oublié ?</a></div>` : ''}
+      <button class="btn" type="submit">${signup ? 'Créer mon compte' : 'Se connecter'}</button>
+    </form>
+    <p class="auth-footer">${signup ? 'Déjà un compte ? <a class="link" href="#">Se connecter</a>' : 'Pas encore de compte ? <a class="link" href="#">Créer un compte</a>'}</p>
+  </div>
+</main>`;
+    },
+  };
+
+  P.settings = {
+    usage: {
+      do: ['Une section par thème, avec une phrase qui dit à quoi elle sert.', 'Un interrupteur pour ce qui s\'applique tout de suite, un bouton Enregistrer pour un formulaire.', 'Les réglages dangereux (supprimer le compte) en dernier, en ton danger.'],
+      dont: ['Une seule page interminable sans navigation.', 'Mélanger enregistrement immédiat et bouton Enregistrer dans la même section.'],
+    },
+    controls: [toggle('nav', 'Navigation à gauche', true), toggle('danger', 'Zone sensible', true)],
+    render: (s) => `<div class="settings">${s.nav ? `
+  <nav class="settings-nav" aria-label="Réglages">
+    <a class="nav-link" href="#" aria-current="page">${ic('user')}Profil</a>
+    <a class="nav-link" href="#">${ic('bell')}Notifications</a>
+    <a class="nav-link" href="#">${ic('lock')}Sécurité</a>
+    <a class="nav-link" href="#">${ic('credit-card')}Facturation</a>
+  </nav>` : ''}
+  <div class="settings-main">
+    <section class="settings-section">
+      <div class="settings-section-head">
+        <h2 class="settings-section-title">Profil</h2>
+        <p class="settings-section-desc">Ce que voient les autres membres de l'équipe.</p>
+      </div>
+      <div class="settings-section-body">
+        <label class="field"><span class="label">Nom</span><input class="input" value="Camille Laurent"></label>
+        <label class="field"><span class="label">Fonction</span><input class="input" value="Responsable logistique"></label>
+        <div class="settings-actions"><button class="btn btn-ghost tone-neutral">Annuler</button><button class="btn">Enregistrer</button></div>
+      </div>
+    </section>
+    <section class="settings-section">
+      <div class="settings-section-head">
+        <h2 class="settings-section-title">Notifications</h2>
+        <p class="settings-section-desc">Appliqué tout de suite.</p>
+      </div>
+      <div class="settings-section-body">
+        <div class="settings-row"><div class="settings-row-text"><strong>Résumé quotidien</strong><span>Un e-mail chaque matin à 8 h.</span></div><input type="checkbox" role="switch" class="switch" checked aria-label="Résumé quotidien"></div>
+        <div class="settings-row"><div class="settings-row-text"><strong>Mentions</strong><span>Quand quelqu'un vous cite.</span></div><input type="checkbox" role="switch" class="switch" checked aria-label="Mentions"></div>
+        <div class="settings-row"><div class="settings-row-text"><strong>Nouveautés du produit</strong><span>Une fois par mois au plus.</span></div><input type="checkbox" role="switch" class="switch" aria-label="Nouveautés du produit"></div>
+      </div>
+    </section>${s.danger ? `
+    <section class="settings-section">
+      <div class="settings-section-head">
+        <h2 class="settings-section-title">Supprimer le compte</h2>
+        <p class="settings-section-desc">Définitif : vos projets seront effacés après 30 jours.</p>
+      </div>
+      <div class="settings-section-body"><div><button class="btn btn-outline tone-danger">${ic('trash')}Supprimer mon compte</button></div></div>
+    </section>` : ''}
+  </div>
+</div>`,
+  };
+
+  P.footer = {
+    usage: {
+      do: ['Les liens qu\'on cherche en dernier recours : contact, aide, mentions légales.', 'Trois ou quatre colonnes courtes, titrées.', 'Un aria-label sur chaque nav de colonne.'],
+      dont: ['Répéter toute la navigation principale.', 'Des icônes de réseaux sans aria-label.'],
+    },
+    controls: [num('cols', 'Colonnes de liens', 1, 4, 3), toggle('brand', 'Marque et phrase', true), toggle('social', 'Réseaux sociaux', true)],
+    stage: 'flush',
+    render: (s) => {
+      const C = [['Produit', ['Fonctionnalités', 'Tarifs', 'Nouveautés']], ['Ressources', ['Guides', 'Blog', 'État du service']], ['Société', ['À propos', 'Recrutement', 'Contact']], ['Légal', ['Mentions légales', 'Confidentialité', 'Cookies']]];
+      return `<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-grid">${s.brand ? `
+      <div class="footer-brand"><span class="navbar-brand"><span class="avatar avatar-square size-sm">${ic('cube')}</span>Socle</span><p>Une base simple et accessible pour construire des interfaces.</p></div>` : ''}
+${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-label="${t}"><span class="footer-title">${t}</span>${links.map((l) => `<a href="#">${l}</a>`).join('')}</nav>`).join('\n')}
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Socle</span>${s.social ? `
+      <div class="row" style="--gap: var(--space-02)"><a class="btn btn-ghost btn-icon tone-neutral size-sm" href="#" aria-label="GitHub">${ic('github-logo')}</a><a class="btn btn-ghost btn-icon tone-neutral size-sm" href="#" aria-label="LinkedIn">${ic('linkedin-logo')}</a></div>` : ''}
+    </div>
+  </div>
+</footer>`;
     },
   };
 

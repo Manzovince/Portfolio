@@ -46,12 +46,14 @@
     </header>
 
     <main class="app-content" id="contenu" tabindex="-1">
-      <div class="page-head">
-        <div>
-          <h1 class="h2">Incidents</h1>
-          <p class="text-muted">Tout ce qui touche les services de production, du signalement au post-mortem.</p>
+      <div class="page-header">
+        <div class="page-header-text">
+          <h1 class="h2 page-header-title">Incidents</h1>
+          <p class="page-header-desc">Tout ce qui touche les services de production, du signalement au post-mortem.</p>
         </div>
-        <button class="btn tone-danger" data-modal="declare"><i class="icon ph-plus" aria-hidden="true"></i>Déclarer un incident <kbd class="kbd size-xs">N</kbd></button>
+        <div class="page-header-actions">
+          <button class="btn tone-danger" data-modal="declare"><i class="icon ph-plus" aria-hidden="true"></i>Déclarer un incident <kbd class="kbd size-xs">N</kbd></button>
+        </div>
       </div>
 
       <div class="alert tone-danger" role="alert" id="major">
@@ -78,7 +80,7 @@
             <select class="select size-sm" id="f-sev" aria-label="Sévérité" style="width: auto">
               <option value="">Toutes sévérités</option><option>SEV1</option><option>SEV2</option><option>SEV3</option><option>SEV4</option>
             </select>
-            <label class="inc-search"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input size-sm" type="search" id="f-q" placeholder="Titre, service, numéro…" aria-label="Rechercher"></label>
+            <div class="input-group size-sm inc-search"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" type="search" id="f-q" placeholder="Titre, service, numéro…" aria-label="Rechercher"><button class="btn btn-ghost btn-icon tone-neutral size-xs input-clear" aria-label="Effacer la recherche"><i class="icon ph-x" aria-hidden="true"></i></button></div>
             <label class="check text-sm"><input type="checkbox" class="checkbox size-sm" id="f-mine"> Assignés à moi</label>
           </div>
           <div class="table-wrap">
@@ -120,7 +122,7 @@
   </div>
   <div class="drawer-body">
     <div class="row" id="d-badges"></div>
-    <dl class="inc-meta" id="d-meta"></dl>
+    <dl class="desc-list" id="d-meta"></dl>
     <div class="tab-list size-sm" role="tablist" aria-label="Détail">
       <button class="tab" role="tab" aria-selected="true" aria-controls="p-timeline" id="t-timeline">Chronologie</button>
       <button class="tab" role="tab" aria-selected="false" aria-controls="p-actions" id="t-actions" tabindex="-1">Actions <span class="badge size-xs tone-neutral">3</span></button>
@@ -171,9 +173,7 @@
 <style>
   .inc-oncall { display: flex; flex-direction: column; gap: var(--space-03); margin: 0 var(--space-02); padding: var(--space-04); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-bg-surface); }
   .inc-filters { padding: var(--space-04) var(--inset-lg); }
-  .inc-search { position: relative; display: flex; align-items: center; flex: 1; min-width: 180px; max-width: 280px; }
-  .inc-search > .icon { position: absolute; left: var(--space-03); color: var(--color-text-subtle); pointer-events: none; }
-  .inc-search .input { padding-left: calc(var(--space-03) + 1.5em); }
+  .inc-search { flex: 1; min-width: 180px; max-width: 280px; }
   .inc-table tbody tr { cursor: pointer; }
   .inc-table td:not(:first-child) { white-space: nowrap; }
   .inc-table tbody tr:focus-visible { outline: var(--focus-width) solid var(--color-border-focus); outline-offset: -2px; }
@@ -189,9 +189,6 @@
   .inc-uptime span.is-warn { background: var(--color-warning-solid); }
   .inc-uptime span.is-down { background: var(--color-danger-solid); }
   .inc-drawer { width: min(520px, 100vw); }
-  .inc-meta { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-03) var(--space-06); margin: var(--space-05) 0; font-size: var(--font-size-sm); }
-  .inc-meta dt { color: var(--color-text-muted); }
-  .inc-meta dd { margin: 0; }
   .inc-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-05); }
   @media (max-width: 640px) { .inc-live { display: none; } }
   @media (max-width: 640px) { .inc-table th:nth-child(4), .inc-table td:nth-child(4) { display: none; } }

@@ -43,7 +43,10 @@
     <a href="#link">Link</a>
     <a href="#nav-link">Nav link</a>
     <a href="#input">Input</a>
+    <a href="#input-group">Input group</a>
+    <a href="#input-number">Number input</a>
     <a href="#select">Select</a>
+    <a href="#combobox">Combobox</a>
     <a href="#checkbox">Checkbox</a>
     <a href="#radio">Radio</a>
     <a href="#switch">Switch</a>
@@ -54,8 +57,10 @@
     <a href="#avatar">Avatar</a>
     <a href="#kbd">Kbd</a>
     <a href="#card">Card</a>
+    <a href="#stat">Stat</a>
     <a href="#divider">Divider</a>
     <a href="#alert">Alert</a>
+    <a href="#banner">Banner</a>
     <a href="#progress">Spinner &amp; Progress</a>
     <a href="#skeleton">Skeleton</a>
     <a href="#tooltip">Tooltip</a>
@@ -69,12 +74,19 @@
     <a href="#breadcrumb">Breadcrumb</a>
     <a href="#pagination">Pagination</a>
     <a href="#stepper">Stepper</a>
+    <a href="#timeline">Timeline</a>
     <a href="#table">Table</a>
+    <a href="#desc-list">Description list</a>
     <p class="caption text-subtle">Patterns</p>
     <a href="#field">Champ de formulaire</a>
     <a href="#empty">Empty state</a>
+    <a href="#page-header">Page header</a>
     <a href="#navbar">Navbar</a>
     <a href="#sidebar">Sidebar</a>
+    <a href="#data-table">Tableau de données</a>
+    <a href="#auth">Connexion</a>
+    <a href="#settings">Réglages</a>
+    <a href="#footer">Pied de page</a>
     <p class="caption text-subtle">Ressources</p>
     <a href="#tokens">Design tokens</a>
     <a href="examples/dashboard.html">Exemple : dashboard</a>
@@ -150,7 +162,7 @@
       <div class="doc-grid-2">
         <div class="card"><strong><i class="icon ph-person-arms-spread" aria-hidden="true"></i> Accessible par défaut</strong><p class="text-sm text-muted">Contrastes AA mesurés, focus visible, navigation au clavier, couleurs forcées de Windows et mouvement réduit pris en charge.</p></div>
         <div class="card"><strong><i class="icon ph-palette" aria-hidden="true"></i> Thémable sur une ligne</strong><p class="text-sm text-muted">Marque, gris, rayons, densité et mode sombre se règlent par des attributs sur <code>&lt;html&gt;</code>. Rien à recompiler.</p></div>
-        <div class="card"><strong><i class="icon ph-feather" aria-hidden="true"></i> Sobre</strong><p class="text-sm text-muted">31 composants et 4 patterns, sans dépendance. Le CSS fait l'essentiel ; le script n'ajoute que ce qui bouge.</p></div>
+        <div class="card"><strong><i class="icon ph-feather" aria-hidden="true"></i> Sobre</strong><p class="text-sm text-muted">38 composants et 9 patterns, sans dépendance. Le CSS fait l'essentiel ; le script n'ajoute que ce qui bouge.</p></div>
         <div class="card"><strong><i class="icon ph-brackets-curly" aria-hidden="true"></i> Tokens standards</strong><p class="text-sm text-muted">Les valeurs vivent dans des fichiers JSON au format W3C DTCG, transformés en variables CSS au build.</p></div>
       </div>
 
@@ -539,6 +551,44 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
     </section>
 
+    <section id="input-group" class="doc-section">
+      <h2 class="h3">Input group</h2>
+      <p class="text-muted">Un champ et ce qui l'accompagne dans le même cadre : icône, préfixe ou unité (<code>.input-addon</code>), raccourci clavier, bouton. Le cadre <code>.input-group</code> porte la bordure, la taille et le focus ; le <code>.input</code> dedans n'a plus de bordure. Un bouton <code>.input-clear</code> vide le champ et n'apparaît que s'il y a du texte (le champ doit avoir un <code>placeholder</code>).</p>
+      <div class="doc-demo doc-grid-2">
+        <label class="field"><span class="label">Recherche</span>
+          <div class="input-group"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" type="search" placeholder="Rechercher…" value="Atlas"><button class="btn btn-ghost btn-icon tone-neutral size-xs input-clear" aria-label="Effacer"><i class="icon ph-x" aria-hidden="true"></i></button></div></label>
+        <label class="field"><span class="label">Raccourci</span>
+          <div class="input-group"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" type="search" placeholder="Unité, véhicule…"><kbd class="kbd">⌘K</kbd></div></label>
+        <label class="field"><span class="label">Site web</span>
+          <div class="input-group"><span class="input-addon">https://</span><input class="input" value="socle.design"><button class="btn btn-soft size-xs"><i class="icon ph-copy" aria-hidden="true"></i>Copier</button></div></label>
+        <label class="field"><span class="label">Budget</span>
+          <div class="input-group"><input class="input" inputmode="decimal" value="1 200"><span class="input-addon">€ HT</span></div></label>
+        <label class="field"><span class="label">E-mail</span>
+          <div class="input-group"><i class="icon ph-envelope-simple" aria-hidden="true"></i><input class="input" value="ada@" aria-invalid="true"></div><span class="hint">Adresse incomplète.</span></label>
+        <label class="field"><span class="label">Désactivé</span>
+          <div class="input-group"><i class="icon ph-lock-simple" aria-hidden="true"></i><input class="input" value="Lecture seule" disabled></div></label>
+      </div>
+      <div class="doc-demo">
+        <div class="row">
+          <div class="input-group size-sm" style="width: 220px"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" type="search" placeholder="size-sm"></div>
+          <div class="input-group size-lg" style="width: 260px"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" type="search" placeholder="size-lg"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="input-number" class="doc-section">
+      <h2 class="h3">Number input</h2>
+      <p class="text-muted">Un nombre avec des boutons − et + de part et d'autre : un <code>.input-group.input-number</code> autour d'un <code>&lt;input type="number"&gt;</code>. <code>socle.js</code> fait avancer la valeur selon <code>step</code> et désactive le bouton à la borne <code>min</code> ou <code>max</code>. Au clavier, les flèches haut et bas du champ font la même chose ; les boutons restent hors de l'ordre de tabulation.</p>
+      <div class="doc-demo">
+        <div class="row" style="--gap: var(--space-06); align-items: flex-end">
+          <div class="field" style="width: 140px"><span class="label">Quantité</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ph-minus" aria-hidden="true"></i></button><input class="input" type="number" value="1" min="1" max="10" step="1" aria-label="Quantité"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ph-plus" aria-hidden="true"></i></button></div></div>
+          <div class="field" style="width: 170px"><span class="label">Poids</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ph-minus" aria-hidden="true"></i></button><input class="input" type="number" value="2.5" min="0" max="50" step="0.5" aria-label="Poids en kilos"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ph-plus" aria-hidden="true"></i></button><span class="input-addon">kg</span></div></div>
+          <div class="field" style="width: 120px"><span class="label">Petit</span><div class="input-group input-number size-sm"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ph-minus" aria-hidden="true"></i></button><input class="input" type="number" value="4" min="0" max="12" step="1" aria-label="Invités"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ph-plus" aria-hidden="true"></i></button></div></div>
+          <div class="field" style="width: 140px"><span class="label">Désactivé</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ph-minus" aria-hidden="true"></i></button><input class="input" type="number" value="3" min="0" max="10" step="1" aria-label="Places" disabled><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ph-plus" aria-hidden="true"></i></button></div></div>
+        </div>
+      </div>
+    </section>
+
     <section id="select" class="doc-section">
       <h2 class="h3">Select</h2>
       <p class="text-muted"><code>&lt;select&gt;</code> natif, restylé : accessible et utilisable au clavier et sur mobile sans JS.</p>
@@ -547,6 +597,25 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <select class="select"><option>France</option><option>Belgique</option><option>Suisse</option><option>Canada</option></select></label>
         <label class="field"><span class="label">Taille lg</span>
           <select class="select size-lg"><option>Grand</option><option>Moyen</option></select></label>
+      </div>
+    </section>
+
+    <section id="combobox" class="doc-section">
+      <h2 class="h3">Combobox</h2>
+      <p class="text-muted">Un select où l'on tape pour filtrer : un <code>input[role="combobox"]</code> et une liste <code>[role="listbox"]</code> d'options <code>[role="option"]</code> dans un <code>.combobox</code>. Le filtre ignore accents et majuscules et souligne ce qui correspond ; flèches pour parcourir, Entrée pour choisir, Échap pour fermer. Le choix émet <code>change</code> et <code>socle:select</code> (<code>detail.value</code>, ou <code>data-value</code> de l'option).</p>
+      <div class="doc-demo doc-grid-2 doc-demo-tall" style="align-items: start">
+        <label class="field" for="cb-pays"><span class="label">Pays</span>
+          <div class="combobox">
+            <div class="input-group"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" role="combobox" id="cb-pays" placeholder="Tapez pour filtrer…"><button class="btn btn-ghost btn-icon tone-neutral size-xs combobox-toggle" tabindex="-1" aria-label="Afficher les options"><i class="icon ph-caret-down" aria-hidden="true"></i></button></div>
+            <ul class="menu combobox-list" role="listbox" aria-label="Pays"><li role="option">Allemagne</li><li role="option">Autriche</li><li role="option">Belgique</li><li role="option">Canada</li><li role="option">Danemark</li><li role="option">Espagne</li><li role="option">Estonie</li><li role="option">Finlande</li><li role="option">France</li><li role="option">Grèce</li><li role="option">Irlande</li><li role="option">Italie</li><li role="option">Luxembourg</li><li role="option">Norvège</li><li role="option">Pays-Bas</li><li role="option">Pologne</li><li role="option">Portugal</li><li role="option">Québec</li><li role="option">Suède</li><li role="option">Suisse</li></ul>
+          </div>
+        </label>
+        <label class="field" for="cb-unite"><span class="label">Unité</span>
+          <div class="combobox">
+            <div class="input-group"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" role="combobox" id="cb-unite" placeholder="Choisir une unité" value="Compagnie Bravo"><button class="btn btn-ghost btn-icon tone-neutral size-xs combobox-toggle" tabindex="-1" aria-label="Afficher les options"><i class="icon ph-caret-down" aria-hidden="true"></i></button></div>
+            <ul class="menu combobox-list" role="listbox" aria-label="Unités"><li role="option">Compagnie Alpha</li><li role="option" aria-selected="true">Compagnie Bravo</li><li role="option">Escadron Charlie</li><li role="option">Section Delta</li><li role="option">Groupement de soutien</li></ul>
+          </div>
+        </label>
       </div>
     </section>
 
@@ -708,6 +777,23 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
     </section>
 
+    <section id="stat" class="doc-section">
+      <h2 class="h3">Stat</h2>
+      <p class="text-muted">Tuile de chiffre clé, sur une <code>.card</code> : libellé, grande valeur, évolution et mini-courbe facultative. La couleur de <code>.delta</code> dit si l'évolution est bonne (<code>.is-good</code>) ou mauvaise (<code>.is-bad</code>), indépendamment de son sens : une baisse du délai est une bonne nouvelle. <code>.stat-spark</code> accueille un SVG ou le graphique de votre bibliothèque.</p>
+      <div class="doc-demo">
+        <div class="doc-grid-2">
+          <article class="card stat"><span class="stat-label"><i class="icon ph-gauge" aria-hidden="true"></i>Disponibilité du parc</span><span class="stat-value">82,0 %</span>
+            <div class="stat-foot"><span><span class="delta is-good"><i class="icon ph-arrow-up-right" aria-hidden="true"></i>+3,1 %</span> vs période précédente</span><svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,24 10,20 20,26 30,18 40,22 50,14 60,17 70,10 80,13 90,6 100,8" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></article>
+          <article class="card stat"><span class="stat-label"><i class="icon ph-timer" aria-hidden="true"></i>Délai de ravitaillement</span><span class="stat-value">18,5 h</span>
+            <div class="stat-foot"><span><span class="delta is-good"><i class="icon ph-arrow-down-right" aria-hidden="true"></i>−11,9 %</span> vs période précédente</span><svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,8 10,6 20,12 30,10 40,16 50,13 60,20 70,18 80,24 90,22 100,27" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></article>
+          <article class="card stat"><span class="stat-label"><i class="icon ph-gas-pump" aria-hidden="true"></i>Carburant consommé</span><span class="stat-value">328 m³</span>
+            <div class="stat-foot"><span><span class="delta is-bad"><i class="icon ph-arrow-up-right" aria-hidden="true"></i>+14,2 %</span> vs période précédente</span><svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,24 10,20 20,26 30,18 40,22 50,14 60,17 70,10 80,13 90,6 100,8" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></article>
+          <article class="card stat"><span class="stat-label"><i class="icon ph-users-three" aria-hidden="true"></i>Effectif présent</span><span class="stat-value">412</span>
+            <div class="stat-foot"><span><span class="delta is-flat"><i class="icon ph-minus" aria-hidden="true"></i>0 %</span> stable</span></div></article>
+        </div>
+      </div>
+    </section>
+
     <section id="divider" class="doc-section">
       <h2 class="h3">Divider</h2>
       <p class="text-muted"><code>&lt;hr class="divider"&gt;</code>, avec libellé <code>.divider-label</code>, ou vertical <code>.divider-vertical</code> dans une rangée.</p>
@@ -758,6 +844,24 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <i class="icon ph-warning alert-icon" aria-hidden="true"></i>
           <div><strong class="alert-title">Brouillon non enregistré</strong>Vos dernières modifications ne sont que sur cet appareil.</div>
           <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"><i class="icon ph-x" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="banner" class="doc-section">
+      <h2 class="h3">Banner</h2>
+      <p class="text-muted">Bandeau d'annonce sur toute la largeur, tout en haut de la page (avant la navbar) : nouveauté, maintenance prévue, mode démo. Doux par défaut, plein avec <code>.banner-solid</code>, et un ton. Avec un bouton <code>.banner-close</code>, on peut le fermer ; <code>data-dismiss-key="…"</code> le garde fermé aux visites suivantes.</p>
+      <div class="doc-demo doc-demo-flush stack" style="--gap: var(--space-05); padding-block: var(--space-05)">
+        <div class="banner tone-brand" role="region" aria-label="Annonce">
+          <div class="banner-content"><i class="icon ph-sparkle" aria-hidden="true"></i><p><strong>Nouveau :</strong> les tableaux se trient par colonne.</p><a class="link" href="#">Voir les nouveautés</a></div>
+          <button class="btn btn-ghost btn-icon size-xs banner-close" aria-label="Fermer l'annonce"><i class="icon ph-x" aria-hidden="true"></i></button>
+        </div>
+        <div class="banner banner-solid tone-warning" role="region" aria-label="Annonce">
+          <div class="banner-content"><i class="icon ph-wrench" aria-hidden="true"></i><p>Maintenance prévue dimanche de 2 h à 4 h : l'export sera indisponible.</p></div>
+        </div>
+        <div class="banner banner-solid tone-neutral" role="region" aria-label="Annonce">
+          <div class="banner-content"><p>Vous consultez une version de démonstration.</p><a class="link" href="#">Créer un compte</a></div>
+          <button class="btn btn-ghost btn-icon size-xs banner-close" aria-label="Fermer l'annonce"><i class="icon ph-x" aria-hidden="true"></i></button>
         </div>
       </div>
     </section>
@@ -1031,6 +1135,23 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
     </section>
 
+    <section id="timeline" class="doc-section">
+      <h2 class="h3">Timeline</h2>
+      <p class="text-muted">Fil d'activité ou historique, du plus récent au plus ancien. Chaque <code>.timeline-item</code> a un marqueur (icône, point si vide, ou <code>.avatar</code>) relié au suivant, et un <code>.timeline-body</code> avec son <code>&lt;time&gt;</code>. Un ton sur l'élément colore son marqueur.</p>
+      <div class="doc-demo doc-grid-2">
+        <ol class="timeline">
+          <li class="timeline-item tone-success"><span class="timeline-marker"><i class="icon ph-check" aria-hidden="true"></i></span><div class="timeline-body"><strong>Noé</strong> a résolu l'incident<time>il y a 5 min</time></div></li>
+          <li class="timeline-item"><span class="timeline-marker"><i class="icon ph-chat-text" aria-hidden="true"></i></span><div class="timeline-body"><strong>Camille</strong> a ajouté une note : « trafic basculé vers le fournisseur de secours »<time>il y a 20 min</time></div></li>
+          <li class="timeline-item tone-warning"><span class="timeline-marker"><i class="icon ph-warning" aria-hidden="true"></i></span><div class="timeline-body"><strong>Inès</strong> a déclaré l'incident<time>il y a 47 min</time></div></li>
+        </ol>
+        <ol class="timeline">
+          <li class="timeline-item tone-success"><span class="avatar size-sm">NO</span><div class="timeline-body"><strong>Adj Noé</strong> a validé 12 livraisons<time>il y a 8 min</time></div></li>
+          <li class="timeline-item"><span class="timeline-marker"></span><div class="timeline-body">Convoi Bravo arrivé à destination<time>il y a 1 h</time></div></li>
+          <li class="timeline-item tone-danger"><span class="timeline-marker"></span><div class="timeline-body">Demande DR-0828 bloquée au dépôt<time>hier, 17 h 02</time></div></li>
+        </ol>
+      </div>
+    </section>
+
     <section id="table" class="doc-section">
       <h2 class="h3">Table</h2>
       <p class="text-muted">La hauteur de ligne suit la taille t-shirt : <code>.size-sm</code> pour une table dense.</p>
@@ -1046,6 +1167,27 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
             </tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <section id="desc-list" class="doc-section">
+      <h2 class="h3">Description list</h2>
+      <p class="text-muted">Paires libellé / valeur pour la fiche d'un objet, sur un <code>&lt;dl&gt;</code>. En lignes par défaut (libellé à gauche) ; <code>.desc-list-stacked</code> les pose en colonnes, libellé au-dessus (chaque paire dans un <code>&lt;div&gt;</code>).</p>
+      <div class="doc-demo">
+        <dl class="desc-list">
+          <div><dt>Service</dt><dd>Paiements</dd></div>
+          <div><dt>Responsable</dt><dd>Camille L.</dd></div>
+          <div><dt>Gravité</dt><dd><span class="badge tone-danger size-sm">SEV1</span></dd></div>
+          <div><dt>Canal</dt><dd><a class="link" href="#">#inc-2041</a></dd></div>
+        </dl>
+      </div>
+      <div class="doc-demo">
+        <dl class="desc-list desc-list-stacked">
+          <div><dt>Ouvert</dt><dd>12 déc., 14 h 02</dd></div>
+          <div><dt>Durée</dt><dd>47 min</dd></div>
+          <div><dt>Clients touchés</dt><dd>≈ 18 %</dd></div>
+          <div><dt>Statut</dt><dd><span class="badge tone-warning size-sm">Investigation</span></dd></div>
+        </dl>
       </div>
     </section>
 
@@ -1077,6 +1219,24 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <p class="empty-text">Vérifiez l'orthographe ou retirez des filtres.</p>
           <div class="empty-actions"><button class="btn btn-outline tone-neutral size-sm">Effacer les filtres</button></div>
         </div>
+      </div>
+    </section>
+
+    <section id="page-header" class="doc-section">
+      <h2 class="h3">Page header</h2>
+      <p class="text-muted">En-tête d'une page d'application : <code>.page-header-text</code> (fil d'Ariane facultatif, titre <code>.page-header-title</code>, description <code>.page-header-desc</code>) et <code>.page-header-actions</code> à droite. Les actions passent sous le titre quand la place manque.</p>
+      <div class="doc-demo">
+        <header class="page-header">
+          <div class="page-header-text">
+            <nav class="breadcrumb size-sm" aria-label="Fil d'Ariane"><ol><li><a href="#">Espace</a></li><li aria-current="page">Projets</li></ol></nav>
+            <h1 class="h2 page-header-title">Projets</h1>
+            <p class="page-header-desc">Tous les projets de l'équipe, actifs et archivés.</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-outline tone-neutral"><i class="icon ph-download-simple" aria-hidden="true"></i>Exporter</button>
+            <button class="btn"><i class="icon ph-plus" aria-hidden="true"></i>Nouveau projet</button>
+          </div>
+        </header>
       </div>
     </section>
 
@@ -1135,6 +1295,31 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         </div>
       </div>
     </section>
+
+    <section id="data-table" class="doc-section">
+      <h2 class="h3">Tableau de données</h2>
+      <p class="text-muted">Un Table complet dans <code>.data-table</code> : barre d'outils (recherche, filtres, actions), barre d'actions groupées qui apparaît quand des lignes sont cochées, colonnes triables et pied avec pagination. <code>socle.js</code> trie au clic sur <code>.th-sort</code> (ordre naturel, <code>data-sort</code> sur une cellule pour trier sur une autre valeur, une date par exemple) et tient la sélection : case <code>[data-select-all]</code>, cases <code>[data-select-row]</code>, compteur <code>[data-selected-count]</code>.</p>
+      <div class="doc-demo" data-render="data-table"></div>
+    </section>
+
+    <section id="auth" class="doc-section">
+      <h2 class="h3">Connexion</h2>
+      <p class="text-muted">Page de connexion ou d'inscription : <code>.auth</code> centre une <code>.auth-card</code> avec en-tête (logo, titre, phrase), formulaire, fournisseurs d'identité et lien vers l'autre parcours. Sur mobile, la carte prend tout l'écran.</p>
+      <div class="doc-demo doc-demo-flush doc-demo-auth" data-render="auth"></div>
+    </section>
+
+    <section id="settings" class="doc-section">
+      <h2 class="h3">Réglages</h2>
+      <p class="text-muted">Page de réglages : une navigation à gauche (<code>.settings-nav</code>, des <code>.nav-link</code>), puis des <code>.settings-section</code> avec titre et explication à gauche, champs à droite. <code>.settings-row</code> aligne un réglage et son interrupteur ; <code>.settings-actions</code> porte Annuler / Enregistrer. Tout passe sur une colonne sous 900 px.</p>
+      <div class="doc-demo" data-render="settings"></div>
+    </section>
+
+    <section id="footer" class="doc-section">
+      <h2 class="h3">Pied de page</h2>
+      <p class="text-muted">Pied de site : <code>.footer-brand</code> (marque et phrase), des colonnes <code>.footer-col</code> de liens avec <code>.footer-title</code>, puis <code>.footer-bottom</code> (mentions, réseaux). Les colonnes passent à la ligne d'elles-mêmes ; <code>--footer-max</code> règle la largeur du contenu.</p>
+      <div class="doc-demo doc-demo-flush" data-render="footer"></div>
+    </section>
+
 
     <!-- Tokens -->
     <section id="tokens" class="doc-section">

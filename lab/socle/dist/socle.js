@@ -28,11 +28,14 @@
     }
 
     // Alerte : la croix .alert-close la retire (événement « socle:dismiss » annulable)
-    const dismiss = e.target.closest('.alert-close');
+    // (Bandeau : pareil avec .banner-close ; data-dismiss-key="…" le garde fermé aux visites suivantes)
+    const dismiss = e.target.closest('.alert-close, .banner-close');
     if (dismiss) {
-      const alert = dismiss.closest('.alert');
+      const alert = dismiss.closest('.alert, .banner');
       if (alert && alert.dispatchEvent(new CustomEvent('socle:dismiss', { bubbles: true, cancelable: true }))) {
         alert.classList.add('is-leaving');
+        const key = alert.dataset.dismissKey;
+        if (key) try { localStorage.setItem('socle-dismiss-' + key, '1'); } catch {}
         setTimeout(() => alert.remove(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150);
       }
     }
@@ -247,7 +250,158 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.sidebar-responsive.is-open')) closeSidebars(true); });
   sbMQ.addEventListener('change', () => { if (!sbMQ.matches) closeSidebars(false); });
 
-  const refresh = () => { document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); sidebarsAll(); };
+  // Input group : un clic dans le cadre place le curseur ; .input-clear vide le champ (et émet « input »)
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest?.('.input-group');
+    const input = g?.querySelector(':scope > .input');
+    if (!input) return;
+    if (e.target.closest('.input-clear')) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus(); return; }
+    if (!e.target.closest('input, button, a, select, textarea, label')) input.focus();
+  });
+
+  // Bandeaux déjà fermés (data-dismiss-key)
+  const bannersAll = () => document.querySelectorAll('.banner[data-dismiss-key]').forEach((b) => {
+    try { if (localStorage.getItem('socle-dismiss-' + b.dataset.dismissKey)) b.remove(); } catch {}
+  });
+
+  // Number input : boutons − / + (data-step="-1" / "1"), désactivés aux bornes min / max
+  function syncNumber(input) {
+    const g = input.closest('.input-number');
+    if (!g) return;
+    const v = input.valueAsNumber;
+    g.querySelector('[data-step="-1"]')?.toggleAttribute('disabled', input.disabled || (input.min !== '' && v <= Number(input.min)));
+    g.querySelector('[data-step="1"]')?.toggleAttribute('disabled', input.disabled || (input.max !== '' && v >= Number(input.max)));
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('.input-number [data-step]');
+    const input = b?.closest('.input-number').querySelector(':scope > .input');
+    if (!input || input.disabled) return;
+    if (Number.isNaN(input.valueAsNumber)) input.value = input.min || 0;
+    else if (Number(b.dataset.step) > 0) input.stepUp(); else input.stepDown();
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  document.addEventListener('input', (e) => { if (e.target.closest?.('.input-number')) syncNumber(e.target); });
+
+  // Combobox : <div class="combobox"> avec un input[role=combobox] et une liste [role=listbox] d'options [role=option]
+  let cbN = 0;
+  const norm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const escH = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function cbParts(el) {
+    const box = el.closest('.combobox');
+    return box && { box, input: box.querySelector('[role="combobox"]'), list: box.querySelector('[role="listbox"]') };
+  }
+  function cbInit(box) {
+    const { input, list } = cbParts(box) || {};
+    if (!input || !list || box.dataset.ready) return;
+    box.dataset.ready = '1';
+    if (!list.id) list.id = 'socle-cb-' + ++cbN;
+    input.setAttribute('aria-controls', list.id);
+    input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('autocomplete', 'off');
+    list.querySelectorAll('[role="option"]').forEach((o, i) => { if (!o.id) o.id = list.id + '-' + i; o.dataset.label ??= o.textContent.trim(); o.classList.add('menu-item'); });
+    list.hidden = true;
+  }
+  const cbOptions = (list) => [...list.querySelectorAll('[role="option"]')];
+  const cbVisible = (list) => cbOptions(list).filter((o) => !o.hidden);
+  function cbOpen({ input, list }, open) {
+    list.hidden = !open;
+    input.setAttribute('aria-expanded', open);
+    if (!open) { input.removeAttribute('aria-activedescendant'); cbOptions(list).forEach((o) => o.classList.remove('is-active')); }
+  }
+  function cbFilter(p, q) {
+    const n = norm(q.trim());
+    let count = 0;
+    for (const o of cbOptions(p.list)) {
+      const label = o.dataset.label, k = norm(label).indexOf(n);
+      o.hidden = n !== '' && k < 0;
+      if (!o.hidden) count++;
+      o.innerHTML = '<span>' + (n && k >= 0 ? escH(label.slice(0, k)) + '<mark>' + escH(label.slice(k, k + n.length)) + '</mark>' + escH(label.slice(k + n.length)) : escH(label)) + '</span>';
+    }
+    let empty = p.list.querySelector('.combobox-empty');
+    if (!count && !empty) { empty = document.createElement('li'); empty.className = 'combobox-empty'; empty.setAttribute('role', 'presentation'); empty.textContent = p.box.dataset.empty || 'Aucun résultat'; p.list.append(empty); }
+    if (empty) empty.hidden = count > 0;
+  }
+  function cbActive(p, o) {
+    cbOptions(p.list).forEach((x) => x.classList.toggle('is-active', x === o));
+    if (o) { p.input.setAttribute('aria-activedescendant', o.id); o.scrollIntoView({ block: 'nearest' }); } else p.input.removeAttribute('aria-activedescendant');
+  }
+  function cbSelect(p, o) {
+    cbOptions(p.list).forEach((x) => x.setAttribute('aria-selected', x === o));
+    p.input.value = o.dataset.label;
+    p.input.dataset.value = o.dataset.value ?? o.dataset.label;
+    cbFilter(p, '');
+    cbOpen(p, false);
+    p.input.dispatchEvent(new Event('change', { bubbles: true }));
+    p.box.dispatchEvent(new CustomEvent('socle:select', { bubbles: true, detail: { value: p.input.dataset.value, label: o.dataset.label } }));
+  }
+  document.addEventListener('input', (e) => {
+    const p = e.target.matches?.('.combobox [role="combobox"]') && cbParts(e.target);
+    if (!p) return;
+    cbInit(p.box); cbFilter(p, p.input.value); cbOpen(p, true); cbActive(p, cbVisible(p.list)[0]);
+  });
+  document.addEventListener('keydown', (e) => {
+    const p = e.target.matches?.('.combobox [role="combobox"]') && cbParts(e.target);
+    if (!p) return;
+    cbInit(p.box);
+    const vis = cbVisible(p.list), cur = vis.findIndex((o) => o.classList.contains('is-active'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (p.list.hidden) { cbFilter(p, ''); cbOpen(p, true); }
+      const v = cbVisible(p.list), d = e.key === 'ArrowDown' ? 1 : -1;
+      cbActive(p, v[cur < 0 ? (d > 0 ? 0 : v.length - 1) : (cur + d + v.length) % v.length]);
+    } else if (e.key === 'Enter' && !p.list.hidden && cur >= 0) { e.preventDefault(); cbSelect(p, vis[cur]); }
+    else if (e.key === 'Escape') { if (!p.list.hidden) { e.stopPropagation(); cbOpen(p, false); } else { p.input.value = ''; cbFilter(p, ''); } }
+    else if (e.key === 'Tab') cbOpen(p, false);
+  });
+  document.addEventListener('mousedown', (e) => { if (e.target.closest?.('.combobox [role="listbox"], .combobox-toggle')) e.preventDefault(); });
+  document.addEventListener('click', (e) => {
+    const o = e.target.closest?.('.combobox [role="option"]');
+    if (o) { cbSelect(cbParts(o), o); return; }
+    const t = e.target.closest?.('.combobox-toggle');
+    if (t) { const p = cbParts(t); cbInit(p.box); cbFilter(p, ''); cbOpen(p, p.list.hidden); p.input.focus(); }
+  });
+  document.addEventListener('focusout', (e) => {
+    const p = e.target.matches?.('.combobox [role="combobox"]') && cbParts(e.target);
+    if (p && !p.box.contains(e.relatedTarget)) cbOpen(p, false);
+  });
+  const combosAll = () => document.querySelectorAll('.combobox').forEach(cbInit);
+
+  // Data table : tri par colonne (th > .th-sort, data-sort sur une cellule pour une autre clé) et sélection de lignes
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('th .th-sort');
+    if (btn) {
+      const th = btn.closest('th'), table = th.closest('table'), body = table.tBodies[0];
+      const idx = [...th.parentElement.children].indexOf(th);
+      const dir = th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+      th.parentElement.querySelectorAll('th[aria-sort]').forEach((x) => x.setAttribute('aria-sort', 'none'));
+      th.setAttribute('aria-sort', dir);
+      const key = (tr) => { const c = tr.children[idx]; return c ? (c.dataset.sort ?? c.textContent.trim()) : ''; };
+      const rows = [...body.rows].sort((a, b) => key(a).localeCompare(key(b), 'fr', { numeric: true, sensitivity: 'base' }) * (dir === 'ascending' ? 1 : -1));
+      body.append(...rows);
+      return;
+    }
+    const none = e.target.closest?.('[data-select-none]');
+    if (none) { const box = none.closest('.data-table'); box?.querySelectorAll('[data-select-row]').forEach((r) => { r.checked = false; }); const t = box?.querySelector('table'); if (t) syncSelection(t); }
+  });
+  function syncSelection(table) {
+    const rows = [...table.querySelectorAll('[data-select-row]')], n = rows.filter((r) => r.checked).length;
+    rows.forEach((r) => r.closest('tr')?.classList.toggle('is-selected', r.checked));
+    const all = table.querySelector('[data-select-all]');
+    if (all) { all.checked = n > 0 && n === rows.length; all.indeterminate = n > 0 && n < rows.length; }
+    const box = table.closest('.data-table');
+    box?.querySelectorAll('[data-selected-count]').forEach((el) => { el.textContent = n; });
+    const bulk = box?.querySelector('.data-table-bulk');
+    if (bulk) bulk.hidden = n === 0;
+  }
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.matches?.('[data-select-all]')) { const table = t.closest('table'); table.querySelectorAll('[data-select-row]').forEach((r) => { r.checked = t.checked; }); syncSelection(table); }
+    else if (t.matches?.('[data-select-row]')) syncSelection(t.closest('table'));
+  });
+
+  const refresh = () => { document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); sidebarsAll(); bannersAll(); combosAll(); document.querySelectorAll('.input-number > .input').forEach(syncNumber); };
   document.addEventListener('input', (e) => { if (e.target.matches?.('input.slider')) fillSlider(e.target); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
 

@@ -32,19 +32,19 @@
     </details>
   </nav>
   <div class="navbar-end">
-    <label class="dash-search">
+    <div class="input-group size-sm dash-search">
       <i class="icon ph-magnifying-glass" aria-hidden="true"></i>
-      <input class="input size-sm" type="search" placeholder="Unité, véhicule, demande…" aria-label="Rechercher">
+      <input class="input" type="search" placeholder="Unité, véhicule, demande…" aria-label="Rechercher">
       <kbd class="kbd">⌘K</kbd>
-    </label>
+    </div>
     <button class="btn btn-ghost btn-icon tone-neutral size-sm" popovertarget="notifs" aria-label="Notifications" data-tooltip="Notifications" data-tooltip-pos="bottom"><i class="icon ph-bell" aria-hidden="true"></i></button>
     <div class="popover" popover id="notifs" data-placement="bottom-end">
       <strong class="popover-title">Notifications</strong>
-      <ul class="feed">
-        <li><i class="icon ph-wrench text-muted" aria-hidden="true"></i><div>Échéance d'entretien dépassée : <strong>VAB 6214</strong><time>il y a 12 min</time></div></li>
-        <li><i class="icon ph-truck text-muted" aria-hidden="true"></i><div>Convoi Bravo arrivé à destination<time>il y a 1 h</time></div></li>
-        <li><i class="icon ph-warning text-muted" aria-hidden="true"></i><div>Demande DR-0828 bloquée au dépôt<time>hier</time></div></li>
-      </ul>
+      <ol class="timeline">
+        <li class="timeline-item"><span class="timeline-marker"><i class="icon ph-wrench" aria-hidden="true"></i></span><div class="timeline-body">Échéance d'entretien dépassée : <strong>VAB 6214</strong><time>il y a 12 min</time></div></li>
+        <li class="timeline-item"><span class="timeline-marker"><i class="icon ph-truck" aria-hidden="true"></i></span><div class="timeline-body">Convoi Bravo arrivé à destination<time>il y a 1 h</time></div></li>
+        <li class="timeline-item"><span class="timeline-marker"><i class="icon ph-warning" aria-hidden="true"></i></span><div class="timeline-body">Demande DR-0828 bloquée au dépôt<time>hier</time></div></li>
+      </ol>
     </div>
     <details class="dropdown align-end">
       <summary class="btn btn-ghost tone-neutral size-sm" aria-label="Compte"><span class="avatar size-xs">CL</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
@@ -60,13 +60,13 @@
 </header>
 
 <main class="app-content" id="contenu" tabindex="-1">
-  <div class="page-head">
-    <div>
+  <div class="page-header">
+    <div class="page-header-text">
       <nav class="breadcrumb size-sm" aria-label="Fil d'Ariane"><ol><li><a href="#">Groupement de soutien</a></li><li aria-current="page">Situation logistique</li></ol></nav>
-      <h1 class="h2" style="margin-top: var(--space-03)">Situation logistique</h1>
+      <h1 class="h2 page-header-title">Situation logistique</h1>
     </div>
     <!-- Filtres : une seule rangée, au-dessus de tout ce qu'ils filtrent -->
-    <div class="toolbar">
+    <div class="page-header-actions">
       <div class="segmented size-sm" role="radiogroup" aria-label="Période" id="period">
         <label><input type="radio" name="period" value="7">7 jours</label>
         <label><input type="radio" name="period" value="30" checked>30 jours</label>
@@ -155,22 +155,19 @@
       </section>
       <section class="card" aria-labelledby="act-title">
         <h2 class="card-title" id="act-title">Journal</h2>
-        <ul class="feed">
-          <li><span class="avatar size-sm tone-success">NO</span><div><strong>Adj Noé</strong> a validé 12 livraisons<time>il y a 8 min</time></div></li>
-          <li><span class="avatar size-sm tone-neutral">IN</span><div><strong>Sgt Inès</strong> a déclaré une panne sur le VBL 3307<time>il y a 40 min</time></div></li>
-          <li><span class="avatar size-sm">CL</span><div><strong>Cne Camille</strong> a ouvert l'exercice « Hivernal »<time>il y a 2 h</time></div></li>
-          <li><span class="avatar size-sm tone-warning">SA</span><div><strong>Ltn Sacha</strong> a annulé la demande DR-0790<time>hier, 17 h 02</time></div></li>
-        </ul>
+        <ol class="timeline">
+          <li class="timeline-item"><span class="avatar size-sm tone-success">NO</span><div class="timeline-body"><strong>Adj Noé</strong> a validé 12 livraisons<time>il y a 8 min</time></div></li>
+          <li class="timeline-item"><span class="avatar size-sm tone-neutral">IN</span><div class="timeline-body"><strong>Sgt Inès</strong> a déclaré une panne sur le VBL 3307<time>il y a 40 min</time></div></li>
+          <li class="timeline-item"><span class="avatar size-sm">CL</span><div class="timeline-body"><strong>Cne Camille</strong> a ouvert l'exercice « Hivernal »<time>il y a 2 h</time></div></li>
+          <li class="timeline-item"><span class="avatar size-sm tone-warning">SA</span><div class="timeline-body"><strong>Ltn Sacha</strong> a annulé la demande DR-0790<time>hier, 17 h 02</time></div></li>
+        </ol>
       </section>
     </div>
   </div>
 </main>
 
 <style>
-  .dash-search { position: relative; display: flex; align-items: center; width: 260px; }
-  .dash-search > .icon { position: absolute; left: var(--space-04); color: var(--color-text-subtle); pointer-events: none; }
-  .dash-search .input { padding-left: calc(var(--space-04) + 1.5em); padding-right: 3.5em; background: var(--color-bg-subtle); }
-  .dash-search .kbd { position: absolute; right: var(--space-03); }
+  .dash-search { width: 260px; }
   .dash-hero { display: flex; align-items: baseline; gap: var(--space-04); }
   .dash-hero #rav-total { font-size: var(--font-size-6xl); font-weight: var(--font-weight-semibold); line-height: 1; letter-spacing: -0.02em; }
   .dash-hero .delta { font-size: var(--font-size-sm); }

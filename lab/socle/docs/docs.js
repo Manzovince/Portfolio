@@ -124,6 +124,11 @@
 
   /* ---------- démos ---------- */
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // démos générées depuis le builder (data-render="id") : réglages par défaut
+  for (const demo of $$('.doc-demo[data-render]')) {
+    const cfg = window.DocBuilder?.pages[demo.dataset.render];
+    if (cfg) demo.innerHTML = '\n' + cfg.render(Object.fromEntries(cfg.controls.map((c) => [c.k, c.value]))) + '\n';
+  }
   for (const demo of $$('.doc-demo')) {
     const lines = demo.innerHTML.replace(/^\n+|\s+$/g, '').split('\n');
     const indent = Math.min(...lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length));
