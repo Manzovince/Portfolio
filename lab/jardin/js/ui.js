@@ -1,6 +1,6 @@
-import * as E from './engine.js?v=15';
-import { botMove } from './bot.js?v=15';
-import { faceSVG, backSVG, isDark } from './art.js?v=15';
+import * as E from './engine.js?v=16';
+import { botMove } from './bot.js?v=16';
+import { faceSVG, backSVG, isDark } from './art.js?v=16';
 
 const { FACES, WEATHERS, DECK } = E;
 const app = document.getElementById('app');
@@ -24,13 +24,7 @@ function faceHTML(c, cls = '') {
   return `<div class="card face ${cls}">${faceSVG(c)}</div>`;
 }
 function backHTML(w, { text = true, cls = '' } = {}) {
-  const W = WEATHERS[w];
-  return `<div class="card back ${isDark(w) ? 'dark' : ''} ${text ? '' : 'mini'} ${cls}">${backSVG(w)}${text ? `
-    <div class="bk-text">
-      <div class="bk-name">${W.name}</div>
-      ${W.event ? '<div class="bk-tag">⚡ événement</div>' : ''}
-      <div class="bk-fx">${E.weatherText(w, S && S.rules)}</div>
-    </div>` : ''}</div>`;
+  return `<div class="card back ${isDark(w) ? 'dark' : ''} ${text ? '' : 'mini'} ${cls}">${backSVG(w, { text })}</div>`;
 }
 
 // L'animation d'apparition ne se joue qu'une fois par carte, pas à chaque redessin de la table.
@@ -167,6 +161,7 @@ function renderGame() {
       </button>
       <div class="info">
         ${S.seasons > 1 ? `<div class="season">Saison ${S.season}/${S.seasons}</div>` : ''}
+        ${w ? `<div class="wfx"><b>${WEATHERS[w].emoji} ${WEATHERS[w].name}</b> · ${E.weatherText(w, S.rules)}</div>` : ''}
         <div class="chips">${chipsHTML()}${S.turn.composted ? '<span class="chip gold">météo imposée</span>' : ''}</div>
         <div class="hint">${hintHTML()}</div>
         <div class="btns">
