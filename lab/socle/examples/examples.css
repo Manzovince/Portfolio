@@ -113,7 +113,7 @@
 }
 .ex-switcher a, .ex-switcher button {
   display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--radius-full);
-  background: none; color: inherit; opacity: 0.7; cursor: pointer; font-size: 18px;
+  background: none; color: inherit; opacity: 0.7; cursor: pointer; font-size: 18px; text-decoration: none;
 }
 .ex-switcher a:hover, .ex-switcher button:hover { opacity: 1; background: color-mix(in oklab, currentColor 14%, transparent); }
 .ex-switcher [aria-current="page"] { opacity: 1; background: var(--color-accent-9); color: var(--color-accent-contrast); }
