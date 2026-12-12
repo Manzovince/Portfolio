@@ -4,7 +4,7 @@
 // les contenus ajoutés ensuite (builder, toasts, panneau) sont traduits à la volée.
 (() => {
   const KEY = 'socle-doc-lang';
-  const SKIP = 'script, style, pre, code, kbd, svg, textarea, [translate="no"], [data-cat]';
+  const SKIP = 'script, style, pre, code, kbd, textarea, svg .icon, [translate="no"], [data-cat]';
   const ATTRS = ['aria-label', 'placeholder', 'title', 'alt', 'data-tooltip'];
   const norm = (s) => s.replace(/\s+/g, ' ').trim();
   const wordy = (s) => /\p{L}{2}/u.test(s);

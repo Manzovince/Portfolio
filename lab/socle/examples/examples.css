@@ -106,3 +106,5 @@
   .ch-line, .ch-area, .ch-dot, .ch-key, .ch-swatch, .ch-line-key, .ch-bar, .ch-seg-bar > *, .ch-spark { forced-color-adjust: none; }
   .ch-dot { stroke: Canvas; }
 }
+
+.ex-switcher .ex-lang { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); letter-spacing: 0.04em; }
