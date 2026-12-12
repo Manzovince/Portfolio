@@ -2362,6 +2362,7 @@ a.card:hover { border-color: var(--color-border-strong); }
 .dropdown > summary::-webkit-details-marker { display: none; }
 .menu {
   position: absolute; z-index: 50; top: calc(100% + var(--space-02)); left: 0; min-width: 200px;
+  width: max-content; max-width: calc(100vw - var(--space-05) * 2); /* s'élargit selon les items plutôt que de couper le texte */
   display: flex; flex-direction: column; padding: var(--space-02);
   background: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
   animation: socle-pop var(--duration-normal) var(--easing-out);
@@ -2371,7 +2372,7 @@ a.card:hover { border-color: var(--color-border-strong); }
   display: flex; align-items: center; gap: var(--c-gap); width: 100%;
   height: calc(var(--c-h) * 0.85); padding: 0 var(--space-03);
   background: none; border: 0; border-radius: calc(var(--c-radius) * 0.75);
-  font-size: var(--c-fs); color: var(--color-text-default); text-align: left; text-decoration: none; cursor: pointer;
+  font-size: var(--c-fs); color: var(--color-text-default); text-align: left; text-decoration: none; cursor: pointer; white-space: nowrap;
 }
 .menu-item:hover, .menu-item:focus-visible { background: var(--color-bg-hover); outline: none; }
 .menu-item:focus-visible { outline: var(--focus-width) solid var(--color-border-focus); outline-offset: calc(var(--focus-width) * -1); }
@@ -2852,7 +2853,7 @@ a.card:hover { border-color: var(--color-border-strong); }
   /* le menu d'un onglet prend toute la largeur sous la barre, au lieu de déborder à droite */
   .navbar:not(.navbar-sticky) { position: relative; }
   .navbar-links .dropdown { position: static; }
-  .navbar-links .dropdown > .menu { top: calc(100% + var(--space-02)); left: var(--inset-sm); right: var(--inset-sm); }
+  .navbar-links .dropdown > .menu { top: calc(100% + var(--space-02)); left: var(--inset-sm); right: var(--inset-sm); width: auto; max-width: none; }
 }
 
 /* ---------- Sidebar : en-tête + groupes de nav-link + pied ---------- */
