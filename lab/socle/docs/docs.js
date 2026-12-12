@@ -187,7 +187,7 @@
   const SIZES = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', '8xl', '9xl'];
   $('#doc-sizes').innerHTML = SIZES.map((s) => `<div><code>.fs-${s}</code><span class="caption text-subtle" data-px="--font-size-${s}"></span><p class="fs-${s}">Hyperlisible</p></div>`).join('');
 
-  const SPACE = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13'];
+  const SPACE = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14'];
   $('#doc-spacing').innerHTML = SPACE.map((s) => `<div><code>--space-${s}</code><span class="text-muted" data-px="--space-${s}"></span><i style="width:var(--space-${s})"></i></div>`).join('');
 
   const TS = ['xs', 'sm', 'md', 'lg', 'xl'];

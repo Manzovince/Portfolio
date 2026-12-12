@@ -1,5 +1,5 @@
 {
-  "$description": "Primitives hors couleur : typographie, espacements (échelle IBM Carbon), rayons, tailles, ombres, mouvement. Valeurs brutes, jamais utilisées directement par les composants.",
+  "$description": "Primitives hors couleur : typographie, espacements, rayons, tailles, ombres, mouvement. Valeurs brutes, jamais utilisées directement par les composants.",
   "font": {
     "family": {
       "$type": "fontFamily",
@@ -60,7 +60,7 @@
   },
   "space": {
     "$type": "dimension",
-    "$description": "Échelle d'espacement IBM Carbon (spacing-01 → spacing-13).",
+    "$description": "Échelle d'espacement (space-01 → space-14) : base 8, demi-pas en bas d'échelle.",
     "0": { "$value": "0px" },
     "01": { "$value": "2px" },
     "02": { "$value": "4px" },
@@ -74,7 +74,8 @@
     "10": { "$value": "64px" },
     "11": { "$value": "80px" },
     "12": { "$value": "96px" },
-    "13": { "$value": "160px" }
+    "13": { "$value": "128px" },
+    "14": { "$value": "160px" }
   },
   "radius": {
     "$type": "dimension",

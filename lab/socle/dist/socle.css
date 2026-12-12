@@ -66,7 +66,8 @@
   --space-10: 64px;
   --space-11: 80px;
   --space-12: 96px;
-  --space-13: 160px;
+  --space-13: 128px;
+  --space-14: 160px;
   --space-01: 2px;
   --space-02: 4px;
   --space-03: 8px;
@@ -2039,7 +2040,7 @@ main[tabindex="-1"]:focus { outline: none; }
 .tone-warning { --t-bg: var(--color-warning-bg); --t-bg-hover: var(--color-warning-bg-hover); --t-bg-active: var(--color-warning-bg-active); --t-border: var(--color-warning-border); --t-solid: var(--color-warning-solid); --t-solid-hover: var(--color-warning-solid-hover); --t-text: var(--color-warning-text); --t-contrast: var(--color-warning-contrast); }
 .tone-info { --t-bg: var(--color-info-bg); --t-bg-hover: var(--color-info-bg-hover); --t-bg-active: var(--color-info-bg-active); --t-border: var(--color-info-border); --t-solid: var(--color-info-solid); --t-solid-hover: var(--color-info-solid-hover); --t-text: var(--color-info-text); --t-contrast: var(--color-info-contrast); }
 
-/* Utilitaires d'espacement (échelle Carbon) — juste l'essentiel */
+/* Utilitaires d'espacement — juste l'essentiel */
 .stack { display: flex; flex-direction: column; gap: var(--gap, var(--space-05)); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap, var(--space-04)); }
 
