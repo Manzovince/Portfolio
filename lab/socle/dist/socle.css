@@ -2151,6 +2151,8 @@ p { margin: 0; }
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
 .icon::before { display: block; }
+/* En Fill, la croix de Phosphor est un carré plein : on garde une croix simple (Bold) */
+.icon.ph-x:is([data-icon-weight="fill"] *, .icon-fill) { font-family: var(--font-family-icon-bold); }
 .icon:is(.size-xs, .size-sm, .size-md, .size-lg, .size-xl),
 :is(.btn, .nav-link, .menu-item, .tab, .page, .segmented label, .check) > .icon { font-size: var(--c-icon); vertical-align: middle; }
 .badge > .icon { font-size: 1.1em; }
