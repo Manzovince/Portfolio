@@ -65,96 +65,8 @@
   const BRIGHT = ['sky', 'mint', 'lime', 'yellow', 'amber'];
   const TONE_OF = { red: 'danger', green: 'success', amber: 'warning', blue: 'info' };
 
-  /* ---------- application du thème ---------- */
-  const dark = matchMedia('(prefers-color-scheme: dark)');
-  function apply() {
-    root.dataset.theme = state.mode === 'auto' ? (dark.matches ? 'dark' : 'light') : state.mode;
-    root.dataset.accent = state.accent;
-    if (state.accent === 'custom') {
-      root.style.setProperty('--accent-custom', state.custom);
-      root.style.setProperty('--accent-custom-contrast', luminance(state.custom) > 0.45 ? 'rgba(0, 0, 0, 0.9)' : '#fff');
-    } else {
-      root.style.removeProperty('--accent-custom');
-      root.style.removeProperty('--accent-custom-contrast');
-    }
-    root.dataset.neutral = state.neutralAuto ? (state.accent === 'custom' ? 'gray' : pairOf(state.accent)) : state.neutral;
-    root.dataset.iconWeight = state.icon;
-    root.style.setProperty('--theme-radius', state.radius);
-    root.style.setProperty('--theme-density', state.density);
-    root.style.fontSize = state.font === 100 ? '' : state.font + '%';
-    localStorage.setItem('socle-theme', JSON.stringify(state));
-    syncPanel();
-    requestAnimationFrame(renderValues);
-  }
-  dark.addEventListener('change', () => state.mode === 'auto' && apply());
-
-  /* ---------- panneau ---------- */
-  const accentBox = $('#t-accent');
-  for (const h of HUES) {
-    const b = document.createElement('button');
-    b.style.background = `var(--color-${h}-9)`; b.title = h; b.setAttribute('aria-label', h); b.dataset.v = h;
-    b.onclick = () => { state.accent = h; apply(); };
-    accentBox.append(b);
-  }
-  const neutralBox = $('#t-neutral');
-  for (const g of GRAYS) {
-    const b = document.createElement('button');
-    const tint = { gray: 'pur', mauve: 'violacé', slate: 'bleuté', sage: 'vert froid', olive: 'vert-jaune', sand: 'chaud' }[g];
-    b.className = 'doc-gray'; b.dataset.v = g;
-    b.innerHTML = `<span><b>${g}</b> <span class="text-muted">${tint}</span></span><span class="doc-gray-strip">${[3, 6, 8, 9, 11, 12].map((i) => `<i style="background:var(--color-${g}-${i})"></i>`).join('')}</span>`;
-    b.onclick = () => { state.neutral = g; state.neutralAuto = false; apply(); };
-    neutralBox.append(b);
-  }
-  $('#t-custom').addEventListener('input', (e) => { state.custom = e.target.value; state.accent = 'custom'; apply(); });
-  $('#t-custom').addEventListener('click', () => { if (state.accent !== 'custom') { state.accent = 'custom'; apply(); } });
-  $('#t-neutral-auto').addEventListener('change', (e) => { state.neutralAuto = e.target.checked; if (!state.neutralAuto) state.neutral = root.dataset.neutral; apply(); });
-  for (const i of $$('#t-mode input')) i.onchange = () => { state.mode = i.value; apply(); };
-  for (const i of $$('#t-icon input')) i.onchange = () => { state.icon = i.value; apply(); };
-  const range = (id, key, fmt) => {
-    const el = $('#' + id);
-    el.addEventListener('input', () => { state[key] = parseFloat(el.value); apply(); });
-    return () => { el.value = state[key]; $('#' + id + '-out').textContent = fmt(state[key]); };
-  };
-  const syncRanges = [
-    range('t-radius', 'radius', (v) => (v === 0 ? 'carrés' : '×' + v)),
-    range('t-density', 'density', (v) => '×' + v.toFixed(2)),
-    range('t-font', 'font', (v) => Math.round(16 * v / 100 * 10) / 10 + ' px'),
-  ];
-  function syncPanel() {
-    for (const i of $$('#t-mode input')) i.checked = i.value === state.mode;
-    for (const i of $$('#t-icon input')) i.checked = i.value === state.icon;
-    for (const b of $$('button', accentBox)) b.setAttribute('aria-pressed', b.dataset.v === state.accent);
-    liveContrast();
-    for (const b of $$('button', neutralBox)) b.setAttribute('aria-pressed', b.dataset.v === root.dataset.neutral);
-    $('.doc-custom').classList.toggle('is-on', state.accent === 'custom');
-    $('#t-custom').value = state.custom;
-    $('#t-neutral-auto').checked = state.neutralAuto;
-    syncRanges.forEach((f) => f());
-    Socle.refresh();
-  }
-  $('#t-reset').onclick = () => { state = { ...DEFAULT }; apply(); };
-  $('#t-copy').onclick = async () => {
-    const attrs = [`data-theme="${state.mode === 'auto' ? 'auto' : state.mode}"`, `data-accent="${state.accent}"`, `data-neutral="${root.dataset.neutral}"`];
-    if (state.icon !== 'regular') attrs.push(`data-icon-weight="${state.icon}"`);
-    const vars = [`--theme-radius: ${state.radius};`, `--theme-density: ${state.density};`];
-    if (state.accent === 'custom') vars.push(`--accent-custom: ${state.custom};`, `--accent-custom-contrast: ${root.style.getPropertyValue('--accent-custom-contrast')};`);
-    if (state.font !== 100) vars.push(`font-size: ${state.font}%;`);
-    const txt = `<html ${attrs.join(' ').replace('data-theme="auto" ', '')}>\n\n:root {\n  ${vars.join('\n  ')}\n}`;
-    try { await navigator.clipboard.writeText(txt); Socle.toast({ title: 'Thème copié', text: 'Attributs HTML et variables CSS dans le presse-papiers.', tone: 'success' }); }
-    catch { Socle.toast({ title: 'Copie impossible', text: txt, tone: 'danger', duration: 10000 }); }
-  };
-  // Contraste du texte sur l'aplat de la marque, en direct sous les pastilles
-  function liveContrast() {
-    const bg = rgbaOf('var(--color-accent-9)'), fg = rgbaOf('var(--color-accent-contrast)');
-    const r = contrast(fg, bg), dark = fg[0] < 128;
-    $('#t-contrast').innerHTML = `${verdict(r)} <span>Texte ${dark ? 'foncé' : 'blanc'} sur l'aplat : <b>${ratioTxt(r)}</b>${r < 4.5 ? ' (AA demande 4,5:1)' : ''}</span>`;
-    for (const b of $$('button', accentBox)) {
-      const h = b.dataset.v, hr = contrast(BRIGHT.includes(h) ? [0, 0, 0, 0.9] : [255, 255, 255, 1], rgbaOf(`var(--color-${h}-9)`));
-      b.classList.toggle('is-low', hr < 4.5);
-      b.title = `${h} · texte ${ratioTxt(hr)}${hr < 4.5 ? ' · insuffisant pour du texte courant' : ''}`;
-      b.setAttribute('aria-label', `${h}, contraste du texte ${ratioTxt(hr)}, ${verdictWord(hr)}`);
-    }
-  }
+  /* ---------- thème : géré par theme-panel.js, la doc suit ---------- */
+  document.addEventListener('socle:theme', () => requestAnimationFrame(renderValues));
 
   // Tableau « Texte sur les aplats » : nuance 9 de chaque échelle, clair et sombre
   fetch(new URL('dist/tokens.resolved.json', document.baseURI)).then((r) => r.json()).then((res) => {
@@ -171,7 +83,6 @@
     }).join('');
   }).catch(() => { $('#doc-contrast tbody').innerHTML = '<tr><td colspan="5">Tableau indisponible (ouvrir la doc via un serveur).</td></tr>'; });
 
-  for (const b of $$('[data-theme-toggle]')) b.onclick = () => $('#theme-panel').classList.toggle('is-open');
 
   /* ---------- fondations ---------- */
   for (const el of $$('.doc-scale')) {
@@ -362,6 +273,6 @@
   $('.skip-link').addEventListener('click', (e) => { e.preventDefault(); $('#contenu').focus(); });
   show(location.hash.slice(1));
 
-  apply();
+  requestAnimationFrame(renderValues);
   document.fonts?.ready.then(renderValues);
 })();

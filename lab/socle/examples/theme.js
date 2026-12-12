@@ -34,12 +34,14 @@
   dark.addEventListener('change', () => apply());
   addEventListener('storage', (e) => e.key === 'socle-theme' && apply());
 
-  // Bascule clair/sombre rapide depuis la barre des exemples (enregistrée comme dans la doc)
-  function toggleMode() {
-    const s = read();
-    s.mode = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('socle-theme', JSON.stringify(s));
-    apply(s);
+  // Panneau de réglages complet, partagé avec la doc (chargé à la demande de la page)
+  function loadPanel() {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = '../docs/theme-panel.css';
+    document.head.append(css);
+    const js = document.createElement('script');
+    js.src = '../docs/theme-panel.js';
+    document.body.append(js);
   }
 
   addEventListener('DOMContentLoaded', () => {
@@ -55,8 +57,8 @@
     ];
     bar.innerHTML = links.map(([href, icon, label]) =>
       `<a href="${href}" ${href === here ? 'aria-current="page"' : ''} data-tooltip="${label}"><i class="icon ${icon}" aria-hidden="true"></i><span class="sr-only">${label}</span></a>`).join('') +
-      '<span class="divider-vertical"></span><button type="button" data-tooltip="Clair / sombre" aria-label="Basculer clair ou sombre"><i class="icon ph-circle-half" aria-hidden="true"></i></button>';
-    bar.querySelector('button').onclick = toggleMode;
+      '<span class="divider-vertical"></span><button type="button" data-tooltip="Thème" aria-label="Réglages du thème" data-theme-toggle aria-controls="theme-panel" aria-expanded="false"><i class="icon ph-palette" aria-hidden="true"></i></button>';
     document.body.append(bar);
+    loadPanel();
   });
 })();

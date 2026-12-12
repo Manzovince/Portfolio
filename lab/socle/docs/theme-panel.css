@@ -1,0 +1,52 @@
+/* Panneau de réglages du thème (doc + exemples) */
+.doc-theme {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--space-06); padding: var(--space-06) var(--space-05);
+  border-left: 1px solid var(--color-border-subtle); background: var(--color-bg-surface);
+}
+.doc-theme-head { display: flex; align-items: center; justify-content: space-between; }
+.doc-theme-close { display: none; }
+.doc-theme-group { display: flex; flex-direction: column; gap: var(--space-03); }
+.doc-theme-group .label { display: flex; justify-content: space-between; }
+.doc-out { font-weight: var(--font-weight-regular); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.doc-swatches { display: grid; grid-template-columns: repeat(auto-fill, 26px); gap: 6px; }
+.doc-swatches button { width: 26px; height: 26px; border-radius: var(--radius-full); border: 0; cursor: pointer; box-shadow: inset 0 0 0 1px var(--color-black-a-3); }
+.doc-swatches button[aria-pressed="true"] { outline: 2px solid var(--color-text-default); outline-offset: 2px; }
+.doc-custom input[type="color"] { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
+.doc-custom input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.doc-custom input[type="color"]::-webkit-color-swatch { border: 0; border-radius: var(--radius-full); }
+.doc-custom.is-on input { outline: 2px solid var(--color-text-default); outline-offset: 2px; border-radius: var(--radius-full); }
+.doc-theme-actions { display: flex; gap: var(--space-03); margin-top: auto; }
+.doc-theme-actions .btn { flex: 1; }
+.doc-grays { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.doc-gray { display: flex; flex-direction: column; gap: 6px; padding: 6px 8px; text-align: left; cursor: pointer; font-size: var(--font-size-xs); background: none; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); }
+.doc-gray:hover { border-color: var(--color-border-strong); }
+.doc-gray[aria-pressed="true"] { border-color: var(--color-text-default); box-shadow: inset 0 0 0 1px var(--color-text-default); }
+.doc-gray b { font-weight: var(--font-weight-semibold); }
+.doc-gray-strip { display: flex; align-self: stretch; height: 14px; border-radius: var(--radius-xs); overflow: hidden; }
+.doc-gray-strip i { flex: 1; }
+.doc-contrast-live { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-02); margin: var(--space-03) 0 0; color: var(--color-text-muted); }
+.doc-contrast-live:empty { display: none; }
+.doc-swatches button.is-low { position: relative; }
+.doc-swatches button.is-low::after {
+  content: ""; position: absolute; right: -2px; bottom: -2px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--color-danger-solid); box-shadow: 0 0 0 2px var(--color-bg-surface);
+}
+.doc-theme-actions { flex-wrap: wrap; }
+.doc-theme-actions .doc-theme-random { flex-basis: 100%; }
+
+/* Flottant : à droite, par-dessus la page (exemples ; la doc l'utilise sous 1200 px via docs.css) */
+.doc-theme.is-floating {
+  position: fixed; z-index: 95; top: 0; right: 0; bottom: 0; height: auto; width: 320px; max-width: 100%;
+  box-shadow: var(--shadow-lg); translate: 100% 0; visibility: hidden;
+  transition: translate var(--duration-slow) var(--easing-standard), visibility 0s linear var(--duration-slow);
+}
+.doc-theme.is-floating.is-open { translate: 0 0; visibility: visible; transition-delay: 0s; }
+.doc-theme.is-floating .doc-theme-close { display: inline-flex; }
+
+@media (forced-colors: active) {
+  .doc-swatches button, .doc-gray-strip i { forced-color-adjust: none; }
+  .doc-swatches button.is-low::after { background: CanvasText; box-shadow: 0 0 0 2px Canvas; }
+  .doc-gray[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: 1px; }
+  .doc-theme.is-floating { border-left: 1px solid CanvasText; }
+}

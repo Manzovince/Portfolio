@@ -10,6 +10,7 @@
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="dist/socle.css">
   <link rel="stylesheet" href="dist/icons.css">
+  <link rel="stylesheet" href="docs/theme-panel.css">
   <link rel="stylesheet" href="docs/docs.css">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
@@ -953,64 +954,13 @@
     <footer class="doc-footer caption text-subtle">Socle · Atkinson Hyperlegible Next © Braille Institute (OFL) · Couleurs © Radix (MIT)</footer>
   </main>
 
-  <!-- Panneau de thème -->
-  <aside class="doc-theme" id="theme-panel" aria-label="Réglages du thème">
-    <div class="doc-theme-head">
-      <h2 class="h6">Thème</h2>
-      <button class="btn btn-ghost btn-icon tone-neutral size-sm doc-theme-close" aria-label="Fermer le panneau" data-theme-toggle><i class="icon ph-x" aria-hidden="true"></i></button>
-    </div>
-
-    <div class="doc-theme-group">
-      <span class="label">Apparence</span>
-      <div class="segmented is-full size-sm" role="radiogroup" aria-label="Apparence" id="t-mode">
-        <label><input type="radio" name="t-mode" value="light">Clair</label><label><input type="radio" name="t-mode" value="dark">Sombre</label><label><input type="radio" name="t-mode" value="auto">Auto</label>
-      </div>
-    </div>
-
-    <div class="doc-theme-group">
-      <span class="label">Couleur de marque</span>
-      <div class="doc-swatches" id="t-accent"></div>
-      <p class="caption doc-contrast-live" id="t-contrast" aria-live="polite"></p>
-      <label class="check size-sm doc-custom"><input type="color" id="t-custom" value="#e54d2e"> Couleur personnalisée</label>
-    </div>
-
-    <div class="doc-theme-group">
-      <span class="label">Gris</span>
-      <div class="doc-grays" id="t-neutral"></div>
-      <label class="check size-sm"><input type="checkbox" class="checkbox" id="t-neutral-auto" checked> Accordé à la marque</label>
-    </div>
-
-    <div class="doc-theme-group">
-      <span class="label">Graisse des icônes</span>
-      <div class="segmented is-full size-sm" role="radiogroup" aria-label="Graisse des icônes" id="t-icon">
-        <label title="Thin"><input type="radio" name="t-icon" value="thin"><i class="icon icon-thin ph-star" aria-hidden="true"></i><span class="sr-only">Thin</span></label><label title="Light"><input type="radio" name="t-icon" value="light"><i class="icon icon-light ph-star" aria-hidden="true"></i><span class="sr-only">Light</span></label><label title="Regular"><input type="radio" name="t-icon" value="regular"><i class="icon icon-regular ph-star" aria-hidden="true"></i><span class="sr-only">Regular</span></label><label title="Bold"><input type="radio" name="t-icon" value="bold"><i class="icon icon-bold ph-star" aria-hidden="true"></i><span class="sr-only">Bold</span></label><label title="Fill"><input type="radio" name="t-icon" value="fill"><i class="icon icon-fill ph-star" aria-hidden="true"></i><span class="sr-only">Fill</span></label>
-      </div>
-    </div>
-
-    <div class="doc-theme-group">
-      <label class="label" for="t-radius">Rayons <output id="t-radius-out" class="doc-out"></output></label>
-      <input type="range" class="slider size-sm" id="t-radius" min="0" max="3" step="0.25" value="1">
-    </div>
-
-    <div class="doc-theme-group">
-      <label class="label" for="t-density">Densité des composants <output id="t-density-out" class="doc-out"></output></label>
-      <input type="range" class="slider size-sm" id="t-density" min="0.75" max="1.25" step="0.05" value="1">
-    </div>
-
-    <div class="doc-theme-group">
-      <label class="label" for="t-font">Taille du texte <output id="t-font-out" class="doc-out"></output></label>
-      <input type="range" class="slider size-sm" id="t-font" min="87.5" max="125" step="6.25" value="100">
-    </div>
-
-    <div class="doc-theme-actions">
-      <button class="btn btn-outline tone-neutral size-sm" id="t-reset">Réinitialiser</button>
-      <button class="btn size-sm" id="t-copy">Copier le thème</button>
-    </div>
-  </aside>
+  <!-- Panneau de thème : construit par docs/theme-panel.js -->
+  <aside class="doc-theme" id="theme-panel" aria-label="Réglages du thème"></aside>
   <button class="btn doc-theme-fab" data-theme-toggle aria-controls="theme-panel">Thème</button>
 </div>
 
 <script src="dist/socle.js" defer></script>
+<script src="docs/theme-panel.js" defer></script>
 <script src="docs/builder.js" defer></script>
 <script src="docs/docs.js" defer></script>
 </body>
