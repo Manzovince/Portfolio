@@ -2716,6 +2716,82 @@ a.card:hover { border-color: var(--color-border-strong); }
 @keyframes socle-pop { from { opacity: 0; transform: scale(0.97) translateY(4px); } }
 @keyframes socle-fade { from { opacity: 0; } }
 @keyframes socle-slide { from { opacity: 0; transform: translateY(8px); } }
+/* ---------- Couleurs forcées (Windows : thèmes de contraste) ----------
+   Le navigateur remplace toutes les couleurs par la palette système et supprime ombres et dégradés.
+   On redonne ici, avec les couleurs système (Canvas, CanvasText, Highlight…), ce qui ne tenait qu'à un fond ou une ombre.
+   forced-color-adjust: none = l'élément garde les couleurs écrites ici (toujours des couleurs système). */
+@media (forced-colors: active) {
+  /* Focus : l'ombre des champs disparaît → contour */
+  .input:focus, .select:focus { outline: 2px solid Highlight; outline-offset: 1px; }
+  .input[aria-invalid="true"] { border-style: dashed; }
+  /* Select : la flèche est un dégradé */
+  .select {
+    forced-color-adjust: none; background-color: Field; color: FieldText; border-color: FieldText;
+    background-image: linear-gradient(45deg, transparent 50%, FieldText 50%), linear-gradient(135deg, FieldText 50%, transparent 50%);
+  }
+  .select:disabled { color: GrayText; border-color: GrayText; }
+
+  /* Case, radio : la coche et le point sont des fonds */
+  .checkbox:checked, .checkbox:indeterminate, .radio:checked { background: Highlight; border-color: Highlight; }
+  .checkbox::before, .radio::before { background: HighlightText; }
+  .checkbox:disabled, .radio:disabled { border-color: GrayText; }
+  .checkbox:disabled:is(:checked, :indeterminate), .radio:disabled:checked { background: GrayText; border-color: GrayText; }
+  .checkbox:disabled::before, .radio:disabled::before { background: Canvas; }
+
+  /* Switch : piste et pastille sont des fonds */
+  .switch { background: Canvas; border: 1px solid CanvasText; }
+  .switch::before { top: 1px; left: 1px; background: CanvasText; }
+  .switch:checked { background: Highlight; border-color: Highlight; }
+  .switch:checked::before { background: HighlightText; }
+  .switch:disabled { border-color: GrayText; }
+  .switch:disabled::before { background: GrayText; }
+
+  /* Slider : la piste remplie est un dégradé, le curseur un fond + une ombre */
+  .slider { forced-color-adjust: none; }
+  .slider::-webkit-slider-runnable-track { background: linear-gradient(to right, Highlight var(--fill, 50%), CanvasText var(--fill, 50%)); }
+  .slider::-webkit-slider-thumb { background: ButtonText; box-shadow: 0 0 0 2px Canvas; }
+  .slider::-moz-range-track { background: CanvasText; }
+  .slider:disabled::-webkit-slider-runnable-track { background: GrayText; }
+  .slider:disabled::-moz-range-track, .slider:disabled::-moz-range-progress { background: GrayText; }
+  .slider::-moz-range-progress { background: Highlight; }
+  .slider::-moz-range-thumb { background: ButtonText; box-shadow: 0 0 0 2px Canvas; }
+  .slider:focus-visible { outline: 2px solid Highlight; outline-offset: 4px; }
+  .slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px Canvas; }
+  .slider:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px Canvas; }
+
+  /* Éléments choisis : fond de couleur → Highlight */
+  .segmented { border: 1px solid CanvasText; }
+  /* forced-color-adjust: none, sinon le navigateur pose un fond Canvas derrière le texte et le masque */
+  .segmented label:has(:checked), .page[aria-current="page"], .nav-link[aria-current="page"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .nav-link[aria-current="page"] .badge { forced-color-adjust: none; background: HighlightText; color: Highlight; }
+  .segmented label:has(:focus-visible) { outline-color: CanvasText; outline-offset: 2px; }
+  .tab[aria-selected="true"]::after { background: Highlight; }
+  .menu-item:hover { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+
+  /* Stepper */
+  .step:not(:last-child)::after { background: GrayText; }
+  .step.is-done:not(:last-child)::after { background: Highlight; }
+  .step[aria-current="step"] .step-marker { border-color: Highlight; }
+  .step.is-done .step-marker { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: Highlight; }
+  .step.is-done .step-marker::after { background: HighlightText; }
+
+  /* Progression, spinner, skeleton */
+  .progress { border: 1px solid CanvasText; }
+  .progress::-webkit-progress-bar { background: Canvas; }
+  .progress::-webkit-progress-value { background: Highlight; }
+  .progress::-moz-progress-bar { background: Highlight; }
+  .progress:indeterminate { forced-color-adjust: none; background: linear-gradient(90deg, transparent 0 30%, Highlight 30% 60%, transparent 60%) Canvas; background-size: 200% 100%; }
+  .spinner { forced-color-adjust: none; border-color: CanvasText; border-right-color: transparent; }
+  .btn[aria-busy="true"] { forced-color-adjust: none; background: ButtonFace; color: transparent; border-color: ButtonText; }
+  .btn[aria-busy="true"]::after { border-color: ButtonText; border-right-color: transparent; }
+  .skeleton { background: Canvas; outline: 1px solid GrayText; outline-offset: -1px; }
+
+  /* Superpositions sans bordure (l'ombre les détachait du fond) */
+  .modal, .drawer { border: 1px solid CanvasText; }
+  [data-tooltip]::before { border: 1px solid CanvasText; }
+  .toast::before { background: CanvasText; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
   .spinner, .btn[aria-busy="true"]::after, .progress:indeterminate { animation-duration: 2s !important; }

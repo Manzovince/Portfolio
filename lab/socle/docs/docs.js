@@ -23,7 +23,7 @@
 
   /* ---------- utilitaires de lecture ---------- */
   const probe = document.createElement('div');
-  probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;top:0;left:0';
+  probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;top:0;left:0;forced-color-adjust:none'; // sinon les couleurs forcées faussent la lecture
   document.body.append(probe);
   const px = (expr) => { probe.style.width = expr; const v = parseFloat(getComputedStyle(probe).width); probe.style.width = ''; return Math.round(v * 100) / 100; };
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;

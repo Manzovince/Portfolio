@@ -119,3 +119,9 @@
 .ex-switcher [aria-current="page"] { opacity: 1; background: var(--color-accent-9); color: var(--color-accent-contrast); }
 .ex-switcher .divider-vertical { background: currentColor; opacity: 0.25; min-height: 20px; margin: 0 var(--space-01); }
 .ex-switcher [data-tooltip]::before { background: var(--color-neutral-1); color: var(--color-neutral-12); }
+
+/* Couleurs forcées : les séries gardent leurs couleurs (légendes et valeurs restent en couleurs système) */
+@media (forced-colors: active) {
+  .ch-line, .ch-area, .ch-dot, .ch-key, .ch-swatch, .ch-line-key, .ch-bar, .ch-seg-bar > *, .ch-spark { forced-color-adjust: none; }
+  .ch-dot { stroke: Canvas; }
+}
