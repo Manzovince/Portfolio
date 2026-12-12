@@ -1,7 +1,7 @@
 // Illustrations SVG des cartes (viewBox 100×140, format carte 5:7).
 // Faces : la tige passe toujours par x=50 en y=140 et y=70, pour se prolonger
 // d'une carte à l'autre quand on les superpose à moitié.
-import { FACES, WEATHERS } from './engine.js?v=17';
+import { FACES, WEATHERS } from './engine.js?v=18';
 
 const STEM = '#4f8f3a', STEM_D = '#2f5a22', STEM_L = '#9fd27a';
 const EDGE = '#2f5a22';

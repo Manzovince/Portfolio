@@ -1,6 +1,6 @@
-import * as E from './engine.js?v=17';
-import { botMove } from './bot.js?v=17';
-import { faceSVG, backSVG, isDark } from './art.js?v=17';
+import * as E from './engine.js?v=18';
+import { botMove } from './bot.js?v=18';
+import { faceSVG, backSVG, isDark } from './art.js?v=18';
 
 const { FACES, WEATHERS, DECK } = E;
 const app = document.getElementById('app');
@@ -135,6 +135,18 @@ function oppHTML(p, pi) {
   </div>`;
 }
 
+// Plusieurs humains : tous les jardins côte à côte, à l'endroit, toujours à la même place.
+function duoSideHTML(p, pi, targets) {
+  const active = S.cur === pi && !S.over, mine = pi === ui.viewer;
+  return `<div class="side duo${active ? ' active' : ''}${mine ? ' mine' : ''}">
+    <div class="ohead">
+      <div class="oname"><b>${esc(p.name)}</b> ${p.bot ? '🤖' : '🧑'} <span class="oscore">${scoreTxt(p)}</span></div>
+      ${mine ? '' : `<div class="ohand">${p.hand.map(c => backHTML(c.weather, { text: false })).join('')}</div>`}
+    </div>
+    <div class="garden">${p.garden.map((_, i) => slotHTML(p, pi, i, mine ? targets : [])).join('')}</div>
+  </div>`;
+}
+
 function renderGame() {
   const me = S.players[ui.viewer];
   const active = viewerIsActive();
@@ -149,8 +161,11 @@ function renderGame() {
   const pileChanged = ui.lastPile !== (S.deck[0] && S.deck[0].id);
   ui.lastPile = S.deck[0] && S.deck[0].id;
 
-  app.innerHTML = `<div class="table n${N}">
-    <div class="opps" style="--k:${others.length}">${others.map(i => oppHTML(S.players[i], i)).join('')}</div>
+  const duo = humans() > 1;
+  app.innerHTML = `<div class="table n${N}${duo ? ' duo-mode' : ''}">
+    ${duo
+      ? `<div class="gardens" style="--k:${N}">${S.players.map((p, i) => duoSideHTML(p, i, targets)).join('')}</div>`
+      : `<div class="opps" style="--k:${others.length}">${others.map(i => oppHTML(S.players[i], i)).join('')}</div>`}
 
     <div class="center">
       <div class="disc" aria-label="Défausse">${disc ? faceHTML(disc) : '<div class="card ghost"></div>'}<span class="lab">défausse</span></div>
@@ -160,6 +175,7 @@ function renderGame() {
         <span class="count">${S.deck.length}</span>
       </button>
       <div class="info">
+        ${duo ? `<div class="ibar"><span>Main de <b>${esc(me.name)}</b></span><button class="icon-btn" data-act="menu" aria-label="Menu">☰</button><button class="icon-btn" data-act="rules" aria-label="Règles">?</button></div>` : ''}
         ${S.seasons > 1 ? `<div class="season">Saison ${S.season}/${S.seasons}</div>` : ''}
         ${w ? `<div class="wfx"><b>${WEATHERS[w].emoji} ${WEATHERS[w].name}</b> · ${E.weatherText(w, S.rules)}</div>` : ''}
         <div class="chips">${chipsHTML()}${S.turn.composted ? '<span class="chip gold">météo imposée</span>' : ''}</div>
@@ -171,14 +187,14 @@ function renderGame() {
       </div>
     </div>
 
-    <div class="side me${S.cur === ui.viewer && !S.over ? ' active' : ''}">
+    ${duo ? '' : `<div class="side me${S.cur === ui.viewer && !S.over ? ' active' : ''}">
       <div class="mybar">
         <div class="myname"><b>${esc(me.name)}</b> <span>${scoreTxt(me)}</span></div>
         <button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>
         <button class="icon-btn" data-act="rules" aria-label="Règles">?</button>
       </div>
       <div class="garden">${me.garden.map((_, i) => slotHTML(me, ui.viewer, i, targets)).join('')}</div>
-    </div>
+    </div>`}
 
     <div class="hand${active ? '' : ' locked'}">${me.hand.map((c, i, h) => {
       const playable = active && E.cardTargets(S, c).length > 0;
@@ -210,12 +226,19 @@ function layout() {
   const h = sel => { const e = t.querySelector(sel); return e ? e.getBoundingClientRect().height : 0; };
   const pad = parseFloat(getComputedStyle(t).paddingTop) + parseFloat(getComputedStyle(t).paddingBottom);
   const avail = Math.max(200, H - pad - (wide ? 0 : h('.center')) - h('.mybar') - h('.ohead') - (hch + 40) - 4 * 3);
-  const gMe = Math.floor(avail * (N === 2 ? 0.6 : 0.56)), gOpp = Math.floor(avail - gMe);
   const tallest = pls => Math.max(3, ...pls.flatMap(p => p.garden.map(pl => pl ? 1 + pl.stack.length : 0)));
   const fit = (g, m) => (g - 28) / (1 + (m - 1) / 2);
+  if (t.classList.contains('duo-mode')) {
+    // jardins côte à côte : même hauteur et même taille de carte pour tous
+    const gh = Math.floor(avail);
+    const ch = Math.min(fit(gh, tallest(S.players)), ((W - (N - 1) * 8) / N / 4 - 6) / 0.714, 210);
+    for (const [v, x] of Object.entries({ pch: ch, och: ch, gall: gh })) t.style.setProperty('--' + v, `${Math.floor(x)}px`);
+  } else {
+  const gMe = Math.floor(avail * (N === 2 ? 0.6 : 0.56)), gOpp = Math.floor(avail - gMe);
   const pch = Math.min(fit(gMe, tallest([S.players[ui.viewer]])), (W / 4 - 10) / 0.714, 210);
   const och = Math.min(fit(gOpp, tallest(S.players.filter((_, i) => i !== ui.viewer))), (W / k / 4 - 6) / 0.714, pch);
   for (const [v, x] of Object.entries({ pch, och, gme: gMe, gopp: gOpp })) t.style.setProperty('--' + v, `${Math.floor(x)}px`);
+  }
   // éventail de la main : marge pour l'inclinaison des cartes du bord (proportionnelle à leur taille)
   const hand = t.querySelector('.hand');
   const hcw = hch * 0.714;
@@ -515,7 +538,8 @@ try { autoResume = sessionStorage.getItem('pbt-autoresume') === '1'; sessionStor
 const savedAtStart = LS.get('pbt-save');
 
 if (DEMO >= 2 && DEMO <= 4) {
-  S = E.newGame(Array.from({ length: DEMO }, (_, i) => ({ name: i ? BOT_NAMES[i - 1] : 'Toi', bot: i > 0 })), 11);
+  const duoDemo = new URLSearchParams(location.search).has('duo');
+  S = E.newGame(Array.from({ length: DEMO }, (_, i) => ({ name: duoDemo ? ['Alice', 'Bruno', 'Chloé', 'Denis'][i] : i ? BOT_NAMES[i - 1] : 'Toi', bot: !duoDemo && i > 0 })), 11);
   let g = 0;
   while (!S.over && S.turnNo < 12 * DEMO && g++ < 3000) E.apply(S, botMove(S));
   while (S.cur !== 0 && g++ < 4000) E.apply(S, botMove(S));
