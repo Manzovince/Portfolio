@@ -2288,6 +2288,11 @@ a.card:hover { border-color: var(--color-border-strong); }
 .alert-icon { flex: none; width: 1.25em; height: 1.25em; color: var(--t-text); margin-top: 0.05em; }
 .alert-icon.icon { font-size: 1.25em; width: 1em; height: 1em; margin-top: 0; }
 .alert-title { display: block; font-weight: var(--font-weight-bold); color: var(--t-text); margin-bottom: var(--space-01); }
+/* Croix de fermeture : <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"> en dernier ; socle.js retire l'alerte */
+.alert > div { flex: 1; min-width: 0; }
+.alert-close { flex: none; margin: calc(var(--space-02) * -1) calc(var(--space-03) * -1) 0 0; }
+.alert-close:hover { background: var(--t-bg-hover); }
+.alert.is-leaving { opacity: 0; transition: opacity var(--duration-fast); }
 
 /* ---------- 9. Tabs ---------- */
 .tab-list { display: flex; gap: var(--space-02); border-bottom: 1px solid var(--color-border-subtle); overflow-x: auto; }

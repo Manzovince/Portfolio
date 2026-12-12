@@ -1,58 +1,60 @@
-// Dashboard d'exemple : données fictives, filtres qui pilotent toute la page.
+// Dashboard d'exemple : situation logistique d'un groupement de soutien fictif.
+// Données inventées, filtres qui pilotent toute la page.
 (() => {
   const $ = (s) => document.querySelector(s);
-  const eur = (v) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v);
-  const eurK = (v) => (v >= 1000 ? (v / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' k€' : v + ' €');
-  const int = (v) => Math.round(v).toLocaleString('fr-FR');
+  const num = (v, d = 0) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const tons = (v) => num(v, v < 100 ? 1 : 0) + ' t';
+  const int = (v) => num(Math.round(v));
 
   // Générateur pseudo-aléatoire stable (mêmes chiffres à chaque chargement)
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const DAYS = 180;
+  // Tonnes livrées par jour : creux le week-end, hausse progressive (montée en puissance d'exercice)
   const base = Array.from({ length: DAYS }, (_, i) => {
-    const week = [0.8, 0.9, 0.95, 1, 1.15, 1.4, 1.25][i % 7];
-    return (900 + i * 4.2) * week * (0.85 + rnd() * 0.3);
+    const week = [1.1, 1.15, 1.2, 1.1, 1, 0.55, 0.45][i % 7];
+    return (11 + i * 0.045) * week * (0.85 + rnd() * 0.3);
   });
-  const SHARE = { all: 1, web: 0.58, market: 0.27, shop: 0.15 };
+  const SHARE = { all: 1, a: 0.36, b: 0.4, c: 0.24 };
   const today = new Date(2026, 11, 11);
   const dayLabel = (offset) => new Date(today - offset * 864e5).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 
-  const ORDERS = [
-    ['#4831', 'Léa Martin', 'todo', 'Il y a 5 min', 86.4],
-    ['#4830', 'Hugo Bernard', 'todo', 'Il y a 18 min', 142],
-    ['#4829', 'Chloé Petit', 'sent', 'Il y a 42 min', 39.9],
-    ['#4828', 'Nathan Roux', 'issue', 'Il y a 1 h', 210.5],
-    ['#4827', 'Manon Girard', 'sent', 'Il y a 2 h', 64],
-    ['#4826', 'Louis Fontaine', 'todo', 'Il y a 3 h', 18.5],
-    ['#4825', 'Jade Morel', 'sent', 'Hier', 97.2],
-    ['#4824', 'Arthur Lefèvre', 'todo', 'Hier', 55],
+  const REQUESTS = [
+    ['DR-0831', 'Compagnie Alpha', 'todo', 'Il y a 5 min', 4.2],
+    ['DR-0830', 'Escadron Charlie', 'todo', 'Il y a 18 min', 12.8],
+    ['DR-0829', 'Compagnie Bravo', 'done', 'Il y a 42 min', 6.5],
+    ['DR-0828', 'Compagnie Alpha', 'blocked', 'Il y a 1 h', 18],
+    ['DR-0827', 'Compagnie Bravo', 'done', 'Il y a 2 h', 3.1],
+    ['DR-0826', 'Escadron Charlie', 'todo', 'Il y a 3 h', 0.8],
+    ['DR-0825', 'Compagnie Alpha', 'done', 'Hier', 9.4],
+    ['DR-0824', 'Compagnie Bravo', 'todo', 'Hier', 5.6],
   ];
   const STATUS = {
     todo: ['À traiter', 'tone-warning', 'ph-clock'],
-    sent: ['Expédiée', 'tone-success', 'ph-check'],
-    issue: ['Problème', 'tone-danger', 'ph-warning'],
+    done: ['Livrée', 'tone-success', 'ph-check'],
+    blocked: ['Bloquée', 'tone-danger', 'ph-warning'],
   };
 
-  let draw = {};
   function render() {
     const n = +document.querySelector('[name=period]:checked').value;
-    const k = SHARE[$('#channel').value];
+    const k = SHARE[$('#unit').value];
     const cur = base.slice(DAYS - n).map((v) => v * k);
     const prev = base.slice(DAYS - 2 * n, DAYS - n).map((v) => v * k * 0.97);
     const sum = (a) => a.reduce((x, y) => x + y, 0);
     const total = sum(cur), totalPrev = sum(prev);
     const pct = (a, b) => ((a - b) / b) * 100;
-    const fmtPct = (p) => (p > 0 ? '+' : '') + p.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' %';
+    const fmtPct = (p) => (p > 0 ? '+' : '') + num(p, 1) + ' %';
 
-    // ---- tuiles de stat
-    const orders = total / 61, ordersPrev = totalPrev / 63;
-    const conv = 2.8 + (n === 7 ? 0.3 : 0), convPrev = 2.6;
-    const ret = 4.8, retPrev = 4.1;
+    // ---- tuiles de stat : [libellé, icône, valeur, évolution, la hausse est-elle bonne, tendance]
+    const avail = 82 + (n === 7 ? 1.5 : 0), availPrev = 79.5;
+    const staff = 412 * k, staffPrev = 405 * k;
+    const fuel = total * 0.62, fuelPrev = totalPrev * 0.6;
+    const delay = 18.5 - (n === 7 ? 1.2 : 0), delayPrev = 21;
     const tiles = [
-      ['Commandes', 'ph-receipt', int(orders), pct(orders, ordersPrev), true, cur.map((v) => v / 61)],
-      ['Panier moyen', 'ph-shopping-cart', eur(total / orders), pct(61, 63), true, cur.map((v, i) => 55 + ((v + i * 7) % 12))],
-      ['Taux de conversion', 'ph-cursor-click', conv.toLocaleString('fr-FR') + ' %', pct(conv, convPrev), true, cur.map((v, i) => 2.4 + ((v * 13 + i) % 9) / 10)],
-      ['Taux de retour', 'ph-arrow-u-up-left', ret.toLocaleString('fr-FR') + ' %', pct(ret, retPrev), false, cur.map((v, i) => 3.8 + ((v * 7 + i) % 11) / 10)],
+      ['Disponibilité du parc', 'ph-truck', num(avail, 1) + ' %', pct(avail, availPrev), true, cur.map((v, i) => 78 + ((v * 13 + i) % 7))],
+      ['Effectif présent', 'ph-users-three', int(staff), pct(staff, staffPrev), true, cur.map((v, i) => 395 + ((v * 7 + i * 3) % 20))],
+      ['Carburant consommé', 'ph-gas-pump', num(fuel, 0) + ' m³', pct(fuel, fuelPrev), false, cur.map((v) => v * 0.62)],
+      ['Délai de ravitaillement', 'ph-timer', num(delay, 1) + ' h', pct(delay, delayPrev), false, cur.map((v, i) => 17 + ((v * 11 + i) % 6))],
     ];
     $('#stats').replaceChildren(...tiles.map(([label, icon, value, d, upIsGood, spark]) => {
       const card = document.createElement('article');
@@ -67,13 +69,13 @@
       return card;
     }));
 
-    // ---- chiffre d'affaires
+    // ---- ravitaillement livré
     const labels = cur.map((_, i) => dayLabel(n - 1 - i));
-    $('#rev-total').textContent = eur(total);
+    $('#rav-total').textContent = tons(total);
     const d = pct(total, totalPrev);
-    $('#rev-delta').className = 'delta ' + (d >= 0 ? 'is-good' : 'is-bad');
-    $('#rev-delta').innerHTML = `<i class="icon ${d >= 0 ? 'ph-arrow-up-right' : 'ph-arrow-down-right'}" aria-hidden="true"></i>${fmtPct(d)}`;
-    $('#rev-sub').textContent = `${n} derniers jours, par jour · ${$('#channel').selectedOptions[0].text.toLowerCase()}`;
+    $('#rav-delta').className = 'delta ' + (d >= 0 ? 'is-good' : 'is-bad');
+    $('#rav-delta').innerHTML = `<i class="icon ${d >= 0 ? 'ph-arrow-up-right' : 'ph-arrow-down-right'}" aria-hidden="true"></i>${fmtPct(d)}`;
+    $('#rav-sub').textContent = `${n} derniers jours, en tonnes par jour · ${$('#unit').selectedOptions[0].text.toLowerCase()}`;
     const series = [
       { name: 'Cette période', values: cur, cls: 'ch-current' },
       { name: 'Période précédente', values: prev, cls: 'ch-previous' },
@@ -82,55 +84,55 @@
       const wk = (a) => Array.from({ length: Math.ceil(a.length / 7) }, (_, i) => sum(a.slice(i * 7, i * 7 + 7)));
       series.forEach((s) => (s.values = wk(s.values)));
       labels.splice(0, labels.length, ...series[0].values.map((_, i) => dayLabel(n - 1 - i * 7)));
-      $('#rev-sub').textContent = $('#rev-sub').textContent.replace('par jour', 'par semaine (date de début)');
+      $('#rav-sub').textContent = $('#rav-sub').textContent.replace('par jour', 'par semaine (date de début)');
     }
-    Charts.line($('#rev-chart'), { labels, series, format: eur, axisFormat: eurK });
-    Charts.table($('#rev-table'), ['Date', 'Cette période', 'Période précédente'], labels.map((l, i) => [l, eur(series[0].values[i]), eur(series[1].values[i])]));
+    Charts.line($('#rav-chart'), { labels, series, format: tons, axisFormat: (v) => num(v) + ' t' });
+    Charts.table($('#rav-table'), ['Date', 'Cette période', 'Période précédente'], labels.map((l, i) => [l, tons(series[0].values[i]), tons(series[1].values[i])]));
 
-    // ---- meilleures ventes (une seule série : une seule couleur, classée)
-    Charts.bars($('#channels'), [
-      ['Théière fonte 1 L', 0.14], ['Planche chêne', 0.11], ['Moulin à poivre', 0.09], ['Torchons lin ×3', 0.07], ['Bol grès', 0.05],
-    ].map(([label, s]) => ({ label, value: total * s })), eurK);
+    // ---- consommation par classe d'approvisionnement (une seule série : une seule couleur, classée)
+    Charts.bars($('#classes'), [
+      ['Carburant', 0.38], ['Vivres', 0.21], ['Pièces détachées', 0.14], ['Eau', 0.12], ['Munitions d\'exercice', 0.08],
+    ].map(([label, s]) => ({ label, value: total * s })), tons);
 
-    // ---- appareils : une totalité en trois parts (couleurs catégorielles fixes)
-    Charts.segbar($('#devices'), [
-      { label: 'Mobile', value: orders * 0.62, cls: 'ch-s1' },
-      { label: 'Ordinateur', value: orders * 0.31, cls: 'ch-s2' },
-      { label: 'Tablette', value: orders * 0.07, cls: 'ch-s3' },
-    ], (v) => int(v) + ' commandes');
+    // ---- acheminement : une totalité en trois parts (couleurs catégorielles fixes)
+    Charts.segbar($('#modes'), [
+      { label: 'Route', value: total * 0.71, cls: 'ch-s1' },
+      { label: 'Rail', value: total * 0.22, cls: 'ch-s2' },
+      { label: 'Air', value: total * 0.07, cls: 'ch-s3' },
+    ], tons);
   }
 
-  // ---- table des commandes + onglets
+  // ---- table des demandes + onglets
   let filter = 'all';
-  function renderOrders() {
-    const rows = ORDERS.filter((o) => filter === 'all' || o[2] === filter);
-    $('#orders').replaceChildren(...rows.map(([id, name, st, date, amount]) => {
+  function renderRequests() {
+    const rows = REQUESTS.filter((r) => filter === 'all' || r[2] === filter);
+    $('#requests').replaceChildren(...rows.map(([id, unit, st, date, vol]) => {
       const [label, tone, icon] = STATUS[st];
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td><a class="link link-plain fw-semibold" href="#"></a></td><td><span class="dash-client"><span class="avatar size-xs tone-neutral"></span><span></span></span></td>
+      tr.innerHTML = `<td><a class="link link-plain fw-semibold" href="#"></a></td><td><span class="dash-unit"><span class="avatar avatar-square size-xs tone-neutral"></span><span></span></span></td>
         <td><span class="badge ${tone} size-sm"><i class="icon ${icon}" aria-hidden="true"></i>${label}</span></td><td class="text-muted"></td><td class="num"></td>
         <td class="num"><details class="dropdown align-end"><summary class="btn btn-ghost btn-icon tone-neutral size-xs" aria-label="Actions"><i class="icon ph-dots-three" aria-hidden="true"></i></summary>
-        <div class="menu" role="menu"><a class="menu-item" role="menuitem" href="#"><i class="icon ph-eye" aria-hidden="true"></i>Voir</a><a class="menu-item" role="menuitem" href="#"><i class="icon ph-printer" aria-hidden="true"></i>Bon de livraison</a><hr class="menu-sep"><a class="menu-item tone-danger" role="menuitem" href="#"><i class="icon ph-x-circle" aria-hidden="true"></i>Annuler</a></div></details></td>`;
+        <div class="menu" role="menu"><a class="menu-item" role="menuitem" href="#"><i class="icon ph-eye" aria-hidden="true"></i>Voir</a><a class="menu-item" role="menuitem" href="#"><i class="icon ph-printer" aria-hidden="true"></i>Bordereau d'expédition</a><hr class="menu-sep"><a class="menu-item tone-danger" role="menuitem" href="#"><i class="icon ph-x-circle" aria-hidden="true"></i>Annuler</a></div></details></td>`;
       tr.querySelector('a').textContent = id;
-      tr.querySelector('.avatar').textContent = name.split(' ').map((w) => w[0]).join('');
-      tr.querySelector('.dash-client > span:last-child').textContent = name;
+      tr.querySelector('.avatar').textContent = unit.split(' ')[1][0];
+      tr.querySelector('.dash-unit > span:last-child').textContent = unit;
       tr.cells[3].textContent = date;
-      tr.cells[4].textContent = eur(amount);
+      tr.cells[4].textContent = tons(vol);
       return tr;
     }));
-    $('#orders-count').textContent = `${rows.length} commande${rows.length > 1 ? 's' : ''} sur 1 284`;
+    $('#req-count').textContent = `${rows.length} demande${rows.length > 1 ? 's' : ''} sur 312`;
   }
 
-  for (const t of document.querySelectorAll('#order-tabs .tab')) {
-    t.addEventListener('click', () => { filter = t.dataset.f; renderOrders(); });
+  for (const t of document.querySelectorAll('#req-tabs .tab')) {
+    t.addEventListener('click', () => { filter = t.dataset.f; renderRequests(); });
   }
   for (const i of document.querySelectorAll('[name=period]')) i.addEventListener('change', render);
-  $('#channel').addEventListener('change', render);
-  $('#export').addEventListener('click', () => Socle.toast({ title: 'Export lancé', text: 'Vous recevrez le fichier CSV par e-mail.', tone: 'success' }));
+  $('#unit').addEventListener('change', render);
+  $('#export').addEventListener('click', () => Socle.toast({ title: 'Export lancé', text: 'Le compte rendu (CSV) sera disponible dans Rapports.', tone: 'success' }));
 
   // Les graphiques lisent les couleurs du thème : redessiner si le thème change
   document.addEventListener('socle:theme', () => requestAnimationFrame(render));
 
   render();
-  renderOrders();
+  renderRequests();
 })();

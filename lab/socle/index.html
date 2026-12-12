@@ -93,7 +93,7 @@
       <h2 class="h5 doc-sub">Exemples complets</h2>
       <p class="text-muted text-sm">Trois pages construites uniquement avec Socle. Elles reprennent le thème réglé ici.</p>
       <div class="doc-examples">
-        <a class="card" href="examples/dashboard.html"><i class="icon ph-chart-line-up" aria-hidden="true"></i><strong>Dashboard</strong><span class="text-sm text-muted">Statistiques, graphiques, filtres, commandes</span></a>
+        <a class="card" href="examples/dashboard.html"><i class="icon ph-shield-chevron" aria-hidden="true"></i><strong>Dashboard</strong><span class="text-sm text-muted">Situation logistique : indicateurs, graphiques, filtres, demandes</span></a>
         <a class="card" href="examples/incidents.html"><i class="icon ph-siren" aria-hidden="true"></i><strong>Gestion d'incidents</strong><span class="text-sm text-muted">Liste filtrable, détail en drawer, déclaration</span></a>
         <a class="card" href="examples/vitrine.html"><i class="icon ph-storefront" aria-hidden="true"></i><strong>Site vitrine</strong><span class="text-sm text-muted">Hero, fonctionnalités, tarifs, FAQ</span></a>
       </div>
@@ -516,10 +516,12 @@
 
     <section id="alert" class="doc-section">
       <h2 class="h3">Alert</h2>
+      <p class="text-muted">Pour qu'on puisse la fermer, ajouter en dernier un bouton <code>.alert-close</code> (croix à droite) : <code>socle.js</code> retire l'alerte au clic et émet <code>socle:dismiss</code>, annulable avec <code>preventDefault()</code> pour garder l'alerte ou mémoriser le choix.</p>
       <div class="doc-demo stack" style="--gap: var(--space-04)">
         <div class="alert tone-info" role="status">
           <i class="icon ph-info alert-icon" aria-hidden="true"></i>
           <div><strong class="alert-title">Mise à jour disponible</strong>La version 0.2 ajoute un composant Tooltip.</div>
+          <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"><i class="icon ph-x" aria-hidden="true"></i></button>
         </div>
         <div class="alert tone-success" role="status">
           <i class="icon ph-check-circle alert-icon" aria-hidden="true"></i>

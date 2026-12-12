@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex">
   <link rel="icon" href="../icon.svg">
   <link rel="apple-touch-icon" href="../icon-180.png">
-  <title>Comptoir — Vue d'ensemble</title>
+  <title>Bastion — Situation logistique</title>
   <link rel="stylesheet" href="../dist/socle.css">
   <link rel="stylesheet" href="../dist/icons.css">
   <link rel="stylesheet" href="examples.css">
@@ -14,189 +14,174 @@
 </head>
 <body>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
-<div class="app">
 
-  <aside class="sidebar">
-    <div class="sidebar-header"><span class="avatar avatar-square size-sm"><i class="icon ph-storefront" aria-hidden="true"></i></span><strong>Comptoir</strong></div>
-    <nav class="sidebar-nav" aria-label="Application">
-      <a class="nav-link" href="#" aria-current="page"><i class="icon ph-squares-four" aria-hidden="true"></i>Vue d'ensemble</a>
-      <a class="nav-link" href="#"><i class="icon ph-receipt" aria-hidden="true"></i>Commandes<span class="badge size-sm">18</span></a>
-      <a class="nav-link" href="#"><i class="icon ph-package" aria-hidden="true"></i>Produits</a>
-      <a class="nav-link" href="#"><i class="icon ph-users" aria-hidden="true"></i>Clients</a>
-      <a class="nav-link" href="#"><i class="icon ph-megaphone" aria-hidden="true"></i>Marketing</a>
-      <a class="nav-link" href="#"><i class="icon ph-chart-bar" aria-hidden="true"></i>Rapports</a>
-      <span class="sidebar-label">Boutique</span>
-      <a class="nav-link" href="#"><i class="icon ph-truck" aria-hidden="true"></i>Livraison</a>
-      <a class="nav-link" href="#"><i class="icon ph-gear" aria-hidden="true"></i>Réglages</a>
-    </nav>
-    <div class="sidebar-footer"><span class="avatar size-sm">CL</span><div class="text-sm"><strong>Camille L.</strong><br><span class="text-muted">Gérante</span></div></div>
-  </aside>
-
-  <div class="app-main">
-    <header class="navbar">
-      <button class="btn btn-ghost btn-icon tone-neutral size-sm app-menu-btn" data-modal="menu" aria-label="Menu"><i class="icon ph-list" aria-hidden="true"></i></button>
-      <label class="dash-search">
-        <i class="icon ph-magnifying-glass" aria-hidden="true"></i>
-        <input class="input size-sm" type="search" placeholder="Rechercher une commande, un client…" aria-label="Rechercher">
-        <kbd class="kbd">⌘K</kbd>
-      </label>
-      <div class="navbar-end">
-        <button class="btn btn-ghost btn-icon tone-neutral size-sm" popovertarget="notifs" aria-label="Notifications" data-tooltip="Notifications" data-tooltip-pos="bottom"><i class="icon ph-bell" aria-hidden="true"></i></button>
-        <div class="popover" popover id="notifs" data-placement="bottom-end">
-          <strong class="popover-title">Notifications</strong>
-          <ul class="feed">
-            <li><i class="icon ph-warning text-muted" aria-hidden="true"></i><div>Stock faible : <strong>Moulin à poivre</strong><time>il y a 12 min</time></div></li>
-            <li><i class="icon ph-star text-muted" aria-hidden="true"></i><div>Nouvel avis 5 étoiles sur la théière<time>il y a 1 h</time></div></li>
-            <li><i class="icon ph-arrow-u-up-left text-muted" aria-hidden="true"></i><div>Demande de retour #4812<time>hier</time></div></li>
-          </ul>
-        </div>
-        <details class="dropdown align-end">
-          <summary class="btn btn-ghost tone-neutral size-sm" aria-label="Compte"><span class="avatar size-xs">CL</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
-          <div class="menu" role="menu">
-            <span class="menu-label">camille@comptoir.fr</span>
-            <a class="menu-item" role="menuitem" href="#"><i class="icon ph-user" aria-hidden="true"></i>Profil</a>
-            <a class="menu-item" role="menuitem" href="#"><i class="icon ph-gear" aria-hidden="true"></i>Réglages</a>
-            <hr class="menu-sep">
-            <a class="menu-item tone-danger" role="menuitem" href="#"><i class="icon ph-sign-out" aria-hidden="true"></i>Déconnexion</a>
-          </div>
-        </details>
+<header class="navbar navbar-sticky">
+  <a class="navbar-brand" href="#"><span class="avatar avatar-square size-sm"><i class="icon ph-shield-chevron" aria-hidden="true"></i></span>Bastion</a>
+  <nav class="navbar-links" aria-label="Principale">
+    <a class="nav-link" href="#" aria-current="page"><i class="icon ph-gauge" aria-hidden="true"></i>Situation</a>
+    <a class="nav-link" href="#"><i class="icon ph-clipboard-text" aria-hidden="true"></i>Demandes<span class="badge size-sm">18</span></a>
+    <a class="nav-link" href="#"><i class="icon ph-truck" aria-hidden="true"></i>Parc</a>
+    <a class="nav-link" href="#"><i class="icon ph-users-three" aria-hidden="true"></i>Personnel</a>
+    <details class="dropdown">
+      <summary class="nav-link">Rapports<i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <div class="menu" role="menu">
+        <a class="menu-item" role="menuitem" href="#"><i class="icon ph-file-text" aria-hidden="true"></i>Compte rendu quotidien</a>
+        <a class="menu-item" role="menuitem" href="#"><i class="icon ph-calendar-check" aria-hidden="true"></i>Bilan mensuel</a>
+        <a class="menu-item" role="menuitem" href="#"><i class="icon ph-map-trifold" aria-hidden="true"></i>Carte des convois</a>
       </div>
-    </header>
-
-    <main class="app-content" id="contenu" tabindex="-1">
-      <div class="page-head">
-        <div>
-          <nav class="breadcrumb size-sm" aria-label="Fil d'Ariane"><ol><li><a href="#">Comptoir</a></li><li aria-current="page">Vue d'ensemble</li></ol></nav>
-          <h1 class="h2" style="margin-top: var(--space-03)">Vue d'ensemble</h1>
-        </div>
-        <!-- Filtres : une seule rangée, au-dessus de tout ce qu'ils filtrent -->
-        <div class="toolbar">
-          <div class="segmented size-sm" role="radiogroup" aria-label="Période" id="period">
-            <label><input type="radio" name="period" value="7">7 jours</label>
-            <label><input type="radio" name="period" value="30" checked>30 jours</label>
-            <label><input type="radio" name="period" value="90">90 jours</label>
-          </div>
-          <select class="select size-sm" id="channel" aria-label="Canal" style="width: auto">
-            <option value="all">Tous les canaux</option><option value="web">Site web</option><option value="market">Marketplaces</option><option value="shop">Boutique physique</option>
-          </select>
-          <button class="btn btn-outline tone-neutral size-sm" id="export"><i class="icon ph-download-simple" aria-hidden="true"></i>Exporter</button>
-        </div>
-      </div>
-
-      <div class="alert tone-warning" role="status">
-        <i class="icon ph-warning alert-icon" aria-hidden="true"></i>
-        <div><strong class="alert-title">3 produits en rupture d'ici 5 jours</strong>Moulin à poivre, Théière fonte 1 L et Torchons lin (lot de 3). <a class="link" href="#">Réapprovisionner</a></div>
-      </div>
-
-      <section class="grid grid-4" id="stats" aria-label="Indicateurs"></section>
-
-      <div class="grid grid-main">
-        <section class="card" aria-labelledby="rev-title">
-          <div class="card-head">
-            <div>
-              <h2 class="card-title" id="rev-title">Chiffre d'affaires</h2>
-              <p class="card-sub" id="rev-sub"></p>
-            </div>
-            <div class="ch-legend">
-              <span class="ch-legend-item"><i class="ch-line-key ch-current"></i>Cette période</span>
-              <span class="ch-legend-item"><i class="ch-line-key ch-previous"></i>Période précédente</span>
-            </div>
-          </div>
-          <div class="dash-hero"><span id="rev-total"></span><span class="delta" id="rev-delta"></span></div>
-          <div id="rev-chart"></div>
-          <details class="ch-data"><summary>Voir les données</summary><div id="rev-table" class="dash-table-scroll"></div></details>
-        </section>
-
-        <div class="stack">
-          <section class="card" aria-labelledby="ch-title">
-            <h2 class="card-title" id="ch-title">Meilleures ventes</h2>
-            <div id="channels"></div>
-          </section>
-          <section class="card" aria-labelledby="dev-title">
-            <h2 class="card-title" id="dev-title">Commandes par appareil</h2>
-            <div id="devices"></div>
-          </section>
-        </div>
-      </div>
-
-      <div class="grid grid-main">
-        <section class="card card-flush" aria-labelledby="orders-title">
-          <div class="card-head">
-            <div><h2 class="card-title" id="orders-title">Dernières commandes</h2><p class="card-sub">Mises à jour en temps réel</p></div>
-            <a class="link link-plain text-sm" href="#">Tout voir</a>
-          </div>
-          <div class="tab-list size-sm dash-tabs" role="tablist" aria-label="Statut des commandes" id="order-tabs">
-            <button class="tab" role="tab" aria-selected="true" data-f="all">Toutes</button>
-            <button class="tab" role="tab" aria-selected="false" data-f="todo" tabindex="-1">À traiter <span class="badge size-xs tone-warning">4</span></button>
-            <button class="tab" role="tab" aria-selected="false" data-f="sent" tabindex="-1">Expédiées</button>
-            <button class="tab" role="tab" aria-selected="false" data-f="issue" tabindex="-1">Problèmes</button>
-          </div>
-          <div class="table-wrap">
-            <table class="table size-sm">
-              <thead><tr><th>Commande</th><th>Client</th><th>Statut</th><th>Date</th><th class="num">Montant</th><th><span class="sr-only">Actions</span></th></tr></thead>
-              <tbody id="orders"></tbody>
-            </table>
-          </div>
-          <div class="dash-table-foot">
-            <span class="text-sm text-muted" id="orders-count"></span>
-            <nav class="pagination size-sm tone-neutral" aria-label="Pagination des commandes">
-              <a class="page" href="#" aria-disabled="true" aria-label="Page précédente"><i class="icon ph-caret-left" aria-hidden="true"></i></a>
-              <a class="page" href="#" aria-current="page">1</a><a class="page" href="#">2</a><a class="page" href="#">3</a>
-              <a class="page" href="#" aria-label="Page suivante"><i class="icon ph-caret-right" aria-hidden="true"></i></a>
-            </nav>
-          </div>
-        </section>
-
-        <div class="stack">
-          <section class="card" aria-labelledby="goals-title">
-            <h2 class="card-title" id="goals-title">Objectifs de décembre</h2>
-            <div class="stack" style="--gap: var(--space-05)">
-              <div class="field"><span class="label dash-goal">Chiffre d'affaires <span class="text-muted fw-regular">38 200 € / 50 000 €</span></span><progress class="progress" value="76" max="100">76 %</progress></div>
-              <div class="field"><span class="label dash-goal">Nouveaux clients <span class="text-muted fw-regular">412 / 400</span></span><progress class="progress tone-success" value="100" max="100">100 %</progress><span class="hint"><i class="icon ph-check-circle" aria-hidden="true"></i> Objectif atteint</span></div>
-              <div class="field"><span class="label dash-goal">Taux de retour <span class="text-muted fw-regular">4,8 % (max 4 %)</span></span><progress class="progress tone-danger" value="100" max="100">Dépassé</progress><span class="hint" style="color: var(--color-danger-text)"><i class="icon ph-warning-circle" aria-hidden="true"></i> Au-dessus du seuil</span></div>
-            </div>
-          </section>
-          <section class="card" aria-labelledby="act-title">
-            <h2 class="card-title" id="act-title">Activité</h2>
-            <ul class="feed">
-              <li><span class="avatar size-sm tone-success">NO</span><div><strong>Noé</strong> a expédié 12 commandes<time>il y a 8 min</time></div></li>
-              <li><span class="avatar size-sm tone-neutral">IN</span><div><strong>Inès</strong> a ajouté « Planche à découper chêne »<time>il y a 40 min</time></div></li>
-              <li><span class="avatar size-sm">CL</span><div><strong>Camille</strong> a lancé la promo « Fêtes −15 % »<time>il y a 2 h</time></div></li>
-              <li><span class="avatar size-sm tone-warning">SA</span><div><strong>Sacha</strong> a remboursé la commande #4790<time>hier, 17 h 02</time></div></li>
-            </ul>
-          </section>
-        </div>
-      </div>
-    </main>
-  </div>
-</div>
-
-<dialog class="drawer drawer-left" id="menu" aria-label="Menu">
-  <div class="drawer-header"><strong>Comptoir</strong><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button></div>
-  <nav class="drawer-body sidebar-nav" aria-label="Application (mobile)" style="gap: var(--space-01)">
-    <a class="nav-link" href="#" aria-current="page"><i class="icon ph-squares-four" aria-hidden="true"></i>Vue d'ensemble</a>
-    <a class="nav-link" href="#"><i class="icon ph-receipt" aria-hidden="true"></i>Commandes<span class="badge size-sm">18</span></a>
-    <a class="nav-link" href="#"><i class="icon ph-package" aria-hidden="true"></i>Produits</a>
-    <a class="nav-link" href="#"><i class="icon ph-users" aria-hidden="true"></i>Clients</a>
-    <a class="nav-link" href="#"><i class="icon ph-chart-bar" aria-hidden="true"></i>Rapports</a>
+    </details>
   </nav>
-</dialog>
+  <div class="navbar-end">
+    <label class="dash-search">
+      <i class="icon ph-magnifying-glass" aria-hidden="true"></i>
+      <input class="input size-sm" type="search" placeholder="Unité, véhicule, demande…" aria-label="Rechercher">
+      <kbd class="kbd">⌘K</kbd>
+    </label>
+    <button class="btn btn-ghost btn-icon tone-neutral size-sm" popovertarget="notifs" aria-label="Notifications" data-tooltip="Notifications" data-tooltip-pos="bottom"><i class="icon ph-bell" aria-hidden="true"></i></button>
+    <div class="popover" popover id="notifs" data-placement="bottom-end">
+      <strong class="popover-title">Notifications</strong>
+      <ul class="feed">
+        <li><i class="icon ph-wrench text-muted" aria-hidden="true"></i><div>Échéance d'entretien dépassée : <strong>VAB 6214</strong><time>il y a 12 min</time></div></li>
+        <li><i class="icon ph-truck text-muted" aria-hidden="true"></i><div>Convoi Bravo arrivé à destination<time>il y a 1 h</time></div></li>
+        <li><i class="icon ph-warning text-muted" aria-hidden="true"></i><div>Demande DR-0828 bloquée au dépôt<time>hier</time></div></li>
+      </ul>
+    </div>
+    <details class="dropdown align-end">
+      <summary class="btn btn-ghost tone-neutral size-sm" aria-label="Compte"><span class="avatar size-xs">CL</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <div class="menu" role="menu">
+        <span class="menu-label">Cne Camille L. · officier logistique</span>
+        <a class="menu-item" role="menuitem" href="#"><i class="icon ph-user" aria-hidden="true"></i>Profil</a>
+        <a class="menu-item" role="menuitem" href="#"><i class="icon ph-gear" aria-hidden="true"></i>Réglages</a>
+        <hr class="menu-sep">
+        <a class="menu-item tone-danger" role="menuitem" href="#"><i class="icon ph-sign-out" aria-hidden="true"></i>Déconnexion</a>
+      </div>
+    </details>
+  </div>
+</header>
+
+<main class="app-content" id="contenu" tabindex="-1">
+  <div class="page-head">
+    <div>
+      <nav class="breadcrumb size-sm" aria-label="Fil d'Ariane"><ol><li><a href="#">Groupement de soutien</a></li><li aria-current="page">Situation logistique</li></ol></nav>
+      <h1 class="h2" style="margin-top: var(--space-03)">Situation logistique</h1>
+    </div>
+    <!-- Filtres : une seule rangée, au-dessus de tout ce qu'ils filtrent -->
+    <div class="toolbar">
+      <div class="segmented size-sm" role="radiogroup" aria-label="Période" id="period">
+        <label><input type="radio" name="period" value="7">7 jours</label>
+        <label><input type="radio" name="period" value="30" checked>30 jours</label>
+        <label><input type="radio" name="period" value="90">90 jours</label>
+      </div>
+      <select class="select size-sm" id="unit" aria-label="Unité" style="width: auto">
+        <option value="all">Toutes les unités</option><option value="a">Compagnie Alpha</option><option value="b">Compagnie Bravo</option><option value="c">Escadron Charlie</option>
+      </select>
+      <button class="btn btn-outline tone-neutral size-sm" id="export"><i class="icon ph-download-simple" aria-hidden="true"></i>Exporter</button>
+    </div>
+  </div>
+
+  <div class="alert tone-warning" role="status">
+    <i class="icon ph-wrench alert-icon" aria-hidden="true"></i>
+    <div><strong class="alert-title">3 véhicules ont dépassé leur échéance d'entretien</strong>VAB 6214, VBL 3307 et camion GBC 1182. <a class="link" href="#">Planifier la maintenance</a></div>
+    <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"><i class="icon ph-x" aria-hidden="true"></i></button>
+  </div>
+
+  <section class="grid grid-4" id="stats" aria-label="Indicateurs"></section>
+
+  <div class="grid grid-main">
+    <section class="card" aria-labelledby="rav-title">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="rav-title">Ravitaillement livré</h2>
+          <p class="card-sub" id="rav-sub"></p>
+        </div>
+        <div class="ch-legend">
+          <span class="ch-legend-item"><i class="ch-line-key ch-current"></i>Cette période</span>
+          <span class="ch-legend-item"><i class="ch-line-key ch-previous"></i>Période précédente</span>
+        </div>
+      </div>
+      <div class="dash-hero"><span id="rav-total"></span><span class="delta" id="rav-delta"></span></div>
+      <div id="rav-chart"></div>
+      <details class="ch-data"><summary>Voir les données</summary><div id="rav-table" class="dash-table-scroll"></div></details>
+    </section>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="cls-title">
+        <h2 class="card-title" id="cls-title">Consommation par classe</h2>
+        <div id="classes"></div>
+      </section>
+      <section class="card" aria-labelledby="mode-title">
+        <h2 class="card-title" id="mode-title">Acheminement par mode</h2>
+        <div id="modes"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="grid grid-main">
+    <section class="card card-flush" aria-labelledby="req-title">
+      <div class="card-head">
+        <div><h2 class="card-title" id="req-title">Demandes de ravitaillement</h2><p class="card-sub">Mises à jour en temps réel</p></div>
+        <a class="link link-plain text-sm" href="#">Tout voir</a>
+      </div>
+      <div class="tab-list size-sm dash-tabs" role="tablist" aria-label="Statut des demandes" id="req-tabs">
+        <button class="tab" role="tab" aria-selected="true" data-f="all">Toutes</button>
+        <button class="tab" role="tab" aria-selected="false" data-f="todo" tabindex="-1">À traiter <span class="badge size-xs tone-warning">4</span></button>
+        <button class="tab" role="tab" aria-selected="false" data-f="done" tabindex="-1">Livrées</button>
+        <button class="tab" role="tab" aria-selected="false" data-f="blocked" tabindex="-1">Bloquées</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table size-sm">
+          <thead><tr><th>Demande</th><th>Unité</th><th>Statut</th><th>Date</th><th class="num">Volume</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody id="requests"></tbody>
+        </table>
+      </div>
+      <div class="dash-table-foot">
+        <span class="text-sm text-muted" id="req-count"></span>
+        <nav class="pagination size-sm tone-neutral" aria-label="Pagination des demandes">
+          <a class="page" href="#" aria-disabled="true" aria-label="Page précédente"><i class="icon ph-caret-left" aria-hidden="true"></i></a>
+          <a class="page" href="#" aria-current="page">1</a><a class="page" href="#">2</a><a class="page" href="#">3</a>
+          <a class="page" href="#" aria-label="Page suivante"><i class="icon ph-caret-right" aria-hidden="true"></i></a>
+        </nav>
+      </div>
+    </section>
+
+    <div class="stack">
+      <section class="card" aria-labelledby="goals-title">
+        <h2 class="card-title" id="goals-title">Objectifs de décembre</h2>
+        <div class="stack" style="--gap: var(--space-05)">
+          <div class="field"><span class="label dash-goal">Disponibilité du parc <span class="text-muted fw-regular">82 % / 90 %</span></span><progress class="progress" value="91" max="100">91 % de l'objectif</progress></div>
+          <div class="field"><span class="label dash-goal">Conducteurs qualifiés <span class="text-muted fw-regular">64 / 60</span></span><progress class="progress tone-success" value="100" max="100">100 %</progress><span class="hint"><i class="icon ph-check-circle" aria-hidden="true"></i> Objectif atteint</span></div>
+          <div class="field"><span class="label dash-goal">Casse matériel <span class="text-muted fw-regular">4,8 % (max 4 %)</span></span><progress class="progress tone-danger" value="100" max="100">Dépassé</progress><span class="hint" style="color: var(--color-danger-text)"><i class="icon ph-warning-circle" aria-hidden="true"></i> Au-dessus du seuil</span></div>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="act-title">
+        <h2 class="card-title" id="act-title">Journal</h2>
+        <ul class="feed">
+          <li><span class="avatar size-sm tone-success">NO</span><div><strong>Adj Noé</strong> a validé 12 livraisons<time>il y a 8 min</time></div></li>
+          <li><span class="avatar size-sm tone-neutral">IN</span><div><strong>Sgt Inès</strong> a déclaré une panne sur le VBL 3307<time>il y a 40 min</time></div></li>
+          <li><span class="avatar size-sm">CL</span><div><strong>Cne Camille</strong> a ouvert l'exercice « Hivernal »<time>il y a 2 h</time></div></li>
+          <li><span class="avatar size-sm tone-warning">SA</span><div><strong>Ltn Sacha</strong> a annulé la demande DR-0790<time>hier, 17 h 02</time></div></li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</main>
 
 <style>
-  .dash-search { position: relative; display: flex; align-items: center; flex: 1; max-width: 420px; }
+  .dash-search { position: relative; display: flex; align-items: center; width: 260px; }
   .dash-search > .icon { position: absolute; left: var(--space-04); color: var(--color-text-subtle); pointer-events: none; }
   .dash-search .input { padding-left: calc(var(--space-04) + 1.5em); padding-right: 3.5em; background: var(--color-bg-subtle); }
   .dash-search .kbd { position: absolute; right: var(--space-03); }
   .dash-hero { display: flex; align-items: baseline; gap: var(--space-04); }
-  .dash-hero #rev-total { font-size: var(--font-size-6xl); font-weight: var(--font-weight-semibold); line-height: 1; letter-spacing: -0.02em; }
+  .dash-hero #rav-total { font-size: var(--font-size-6xl); font-weight: var(--font-weight-semibold); line-height: 1; letter-spacing: -0.02em; }
   .dash-hero .delta { font-size: var(--font-size-sm); }
   .dash-table-scroll { max-height: 240px; overflow-y: auto; }
   .dash-tabs { padding: 0 var(--inset-lg); margin-top: var(--space-04); border-bottom: 0; }
   .dash-table-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-04); padding: var(--space-04) var(--inset-lg); border-top: 1px solid var(--color-border-subtle); flex-wrap: wrap; }
-  .dash-client { display: inline-flex; align-items: center; gap: var(--space-03); white-space: nowrap; }
+  .dash-unit { display: inline-flex; align-items: center; gap: var(--space-03); white-space: nowrap; }
   .dash-goal { display: flex; justify-content: space-between; gap: var(--space-04); }
   .hint .icon { vertical-align: -0.15em; }
-  @media (max-width: 640px) { .dash-search .kbd { display: none; } .dash-hero #rev-total { font-size: var(--font-size-5xl); } }
+  @media (max-width: 1100px) { .dash-search { display: none; } }
+  @media (max-width: 640px) { .dash-hero #rav-total { font-size: var(--font-size-5xl); } }
 </style>
 <script src="../dist/socle.js" defer></script>
 <script src="charts.js" defer></script>

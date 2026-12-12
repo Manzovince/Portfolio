@@ -27,6 +27,16 @@
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close();
     }
 
+    // Alerte : la croix .alert-close la retire (événement « socle:dismiss » annulable)
+    const dismiss = e.target.closest('.alert-close');
+    if (dismiss) {
+      const alert = dismiss.closest('.alert');
+      if (alert && alert.dispatchEvent(new CustomEvent('socle:dismiss', { bubbles: true, cancelable: true }))) {
+        alert.classList.add('is-leaving');
+        setTimeout(() => alert.remove(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150);
+      }
+    }
+
     // Dropdown : clic hors menu ou sur un item = fermer
     for (const d of document.querySelectorAll('details.dropdown[open]')) {
       if (!d.contains(e.target) || e.target.closest('.menu-item')) d.open = false;

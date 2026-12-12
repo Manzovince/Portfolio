@@ -256,12 +256,12 @@ ${s.badge ? '  <span class="badge tone-success" style="align-self: flex-start">A
   P.alert = {
     usage: {
       do: ['Un titre qui dit ce qui se passe, un texte qui dit quoi faire.', 'role="alert" pour une erreur urgente, role="status" sinon.', 'Une icône en plus de la couleur.'],
-      dont: ['Pour un retour bref après une action : utiliser un Toast.', 'Plusieurs alertes empilées en haut d\'une page.'],
+      dont: ['Pour un retour bref après une action : utiliser un Toast.', 'Plusieurs alertes empilées en haut d\'une page.', 'Une croix sur une erreur bloquante : elle doit rester tant que le problème existe.'],
     },
-    controls: [text('title', 'Titre', 'Quota bientôt atteint'), text('body', 'Texte', 'Il vous reste 3 exports ce mois-ci.'), { ...TONE, value: 'warning' }, toggle('icon', 'Icône', true)],
+    controls: [text('title', 'Titre', 'Quota bientôt atteint'), text('body', 'Texte', 'Il vous reste 3 exports ce mois-ci.'), { ...TONE, value: 'warning' }, toggle('icon', 'Icône', true), toggle('close', 'Croix de fermeture', true)],
     render: (s) => `<div class="${cx('alert', 'tone-' + s.tone)}" role="${s.tone === 'danger' ? 'alert' : 'status'}">
 ${s.icon ? `  ${ic(ALERT_ICON[s.tone], 'alert-icon')}\n` : ''}  <div><strong class="alert-title">${esc(s.title)}</strong>${esc(s.body)}</div>
-</div>`,
+${s.close ? `  <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte">${ic('x')}</button>\n` : ''}</div>`,
   };
 
   P.progress = {
