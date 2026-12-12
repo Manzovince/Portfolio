@@ -13,7 +13,7 @@ html { scroll-padding-top: var(--space-07); }
 .doc-nav a.is-active:not(.doc-logo) { color: var(--color-text-accent); background: var(--color-accent-3); font-weight: var(--font-weight-semibold); }
 .doc-nav .caption { margin: var(--space-04) 0 var(--space-02); padding: var(--space-05) calc(var(--control-sm-padding-x) * 0.75) 0; border-top: 1px solid var(--color-border-subtle); }
 .doc-nav .doc-nav-sub { margin: var(--space-04) 0 var(--space-01); padding-top: 0; border-top: 0; color: var(--color-text-subtle); font-weight: var(--font-weight-regular); font-style: italic; text-transform: none; letter-spacing: 0; }
-.doc-nav-caption + .doc-nav-sub { margin-top: var(--space-01); }
+.doc-nav .caption:not(.doc-nav-sub) + .doc-nav-sub { margin-top: var(--space-01); }
 .doc-nav-caption { display: flex; align-items: center; justify-content: space-between; gap: var(--space-03); }
 .doc-lang { --c-h: 20px; --c-px: 6px; --c-fs: 10px; opacity: 0.75; transition: opacity var(--duration-fast); }
 .doc-lang:hover, .doc-lang:focus-within { opacity: 1; }
