@@ -553,8 +553,9 @@ ${st.map((x, i) => `  <li class="${cx('step', i + 1 < c && 'is-done')}"${i + 1 =
   };
 
   P.navbar = {
+    js: true,
     usage: {
-      do: ['Pour un site ou une app avec 2 à 6 sections principales.', 'navbar-sticky pour la garder visible au défilement.', 'Sur mobile, au-delà de 4 liens, passer à un menu en Drawer.'],
+      do: ['Pour un site ou une app avec 2 à 6 sections principales.', 'navbar-sticky pour la garder visible au défilement.', 'Laisser socle.js gérer le mode mobile : le bouton menu apparaît seul quand les liens ne tiennent plus.'],
       dont: ['Plus de 6 liens : préférer une Sidebar.'],
     },
     controls: [text('brand', 'Marque', 'Socle'), text('links', 'Liens (séparés par des virgules)', 'Tableau de bord, Projets, Équipe, Rapports'), num('active', 'Lien actif', 1, 6, 1),

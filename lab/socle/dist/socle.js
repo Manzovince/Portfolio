@@ -111,10 +111,77 @@
     document.getElementById(id).textContent = txt;
   }
   const tipsAll = (rootEl = document) => rootEl.querySelectorAll?.('[data-tooltip]').forEach(tipA11y);
+  // Navbar responsive : si les liens ne tiennent pas entre la marque et les actions, la barre passe en mode mobile
+  // (.is-collapsed) : un bouton menu (.navbar-toggle, créé s'il manque) ouvre les liens en panneau sous la barre.
+  let navN = 0;
+  function navToggle(nav) { return nav.querySelector(':scope > .navbar-toggle'); }
+  function setNavOpen(nav, open) {
+    nav.classList.toggle('is-open', open);
+    const b = navToggle(nav);
+    if (!b) return;
+    b.setAttribute('aria-expanded', open);
+    b.setAttribute('aria-label', open ? 'Fermer le menu' : 'Menu');
+    const i = b.querySelector('.icon');
+    if (i) { i.classList.toggle('ph-list', !open); i.classList.toggle('ph-x', open); } else b.textContent = open ? '×' : '☰';
+  }
+  function fitNavbar(nav) {
+    const links = nav.querySelector(':scope > .navbar-links');
+    if (!links || !nav.offsetParent) return;
+    if (!nav.classList.contains('is-managed')) {
+      nav.classList.add('is-managed');
+      let b = navToggle(nav);
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn btn-ghost btn-icon tone-neutral size-sm navbar-toggle';
+        b.innerHTML = hasIcons() ? '<i class="icon ph-list" aria-hidden="true"></i>' : '☰';
+        nav.append(b);
+      }
+      if (!links.id) links.id = 'socle-nav-' + ++navN;
+      b.setAttribute('aria-controls', links.id);
+      setNavOpen(nav, false);
+    }
+    // mesure en mode « large » (synchrone, sans rendu intermédiaire), avec la largeur naturelle des liens
+    const was = nav.classList.contains('is-collapsed');
+    nav.classList.remove('is-collapsed');
+    const w = (el) => el.getBoundingClientRect().width;
+    const gapOf = (el) => parseFloat(getComputedStyle(el).columnGap) || 0;
+    const kids = [...links.children];
+    const items = [...nav.children].filter((c) => getComputedStyle(c).display !== 'none');
+    const need = kids.reduce((s, c) => s + w(c), 0) + gapOf(links) * Math.max(0, kids.length - 1)
+      + items.filter((c) => c !== links).reduce((s, c) => s + w(c), 0) + gapOf(nav) * Math.max(0, items.length - 1);
+    const cs = getComputedStyle(nav);
+    const collapse = need > nav.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 0.5;
+    nav.classList.toggle('is-collapsed', collapse);
+    if (was && !collapse) setNavOpen(nav, false);
+  }
+  const navRO = new ResizeObserver((entries) => entries.forEach((e) => fitNavbar(e.target)));
+  const navsAll = (rootEl = document) => {
+    if (rootEl.matches?.('.navbar')) { navRO.observe(rootEl); fitNavbar(rootEl); }
+    rootEl.querySelectorAll?.('.navbar').forEach((n) => { navRO.observe(n); fitNavbar(n); });
+  };
+  document.fonts?.ready.then(() => navsAll());
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest?.('.navbar-toggle');
+    if (t) { const nav = t.closest('.navbar'); setNavOpen(nav, !nav.classList.contains('is-open')); return; }
+    for (const nav of document.querySelectorAll('.navbar.is-open')) {
+      // clic hors de la barre, ou sur un lien (pas sur l'en-tête d'un sous-menu) : on referme
+      if (!nav.contains(e.target) || (e.target.closest('a.nav-link, a.menu-item') && nav.querySelector(':scope > .navbar-links').contains(e.target))) setNavOpen(nav, false);
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    for (const nav of document.querySelectorAll('.navbar.is-open')) {
+      if (nav.querySelector('details.dropdown[open]')) continue; // Échap ferme d'abord le sous-menu
+      const had = nav.contains(document.activeElement);
+      setNavOpen(nav, false);
+      if (had) navToggle(nav)?.focus();
+    }
+  });
+
   new MutationObserver((muts) => {
     for (const m of muts) {
       if (m.type === 'attributes') tipA11y(m.target);
-      else for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches('[data-tooltip]')) tipA11y(n); tipsAll(n); }
+      else for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches('[data-tooltip]')) tipA11y(n); tipsAll(n); navsAll(n); }
     }
   }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-tooltip'] });
 
@@ -153,7 +220,7 @@
     const min = +el.min || 0, max = el.max === '' ? 100 : +el.max;
     el.style.setProperty('--fill', ((el.value - min) / (max - min)) * 100 + '%');
   }
-  const refresh = () => { document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); };
+  const refresh = () => { document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); };
   document.addEventListener('input', (e) => { if (e.target.matches?.('input.slider')) fillSlider(e.target); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
 
@@ -202,7 +269,7 @@
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
-  let iconsLoaded;
+  var iconsLoaded; // var : hasIcons() peut être appelé (navbar) avant cette ligne
   function hasIcons() {
     if (iconsLoaded === undefined) {
       const i = document.createElement('i'); i.className = 'ph-x'; document.body.append(i);

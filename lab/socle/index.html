@@ -856,7 +856,7 @@
 
     <section id="navbar" class="doc-section">
       <h2 class="h3">Navbar</h2>
-      <p class="text-muted">Barre du haut : <code>.navbar-brand</code>, <code>.navbar-links</code> (des <code>.nav-link</code>, la page active avec <code>aria-current="page"</code>) et <code>.navbar-end</code>. Un onglet peut ouvrir un menu : un Dropdown dont le <code>summary</code> porte <code>.nav-link</code>. <code>.navbar-sticky</code> la colle en haut. Sur mobile, les liens passent sur une seconde ligne qui défile ; pour un vrai menu, utiliser un Drawer.</p>
+      <p class="text-muted">Barre du haut : <code>.navbar-brand</code>, <code>.navbar-links</code> (des <code>.nav-link</code>, la page active avec <code>aria-current="page"</code>) et <code>.navbar-end</code>. Un onglet peut ouvrir un menu : un Dropdown dont le <code>summary</code> porte <code>.nav-link</code>. <code>.navbar-sticky</code> la colle en haut. Responsive : quand les liens ne tiennent plus à côté de la marque et des actions, <code>socle.js</code> passe la barre en mode mobile (<code>.is-collapsed</code>) : les liens se rangent derrière un bouton menu <code>.navbar-toggle</code> (ajouté automatiquement, ou le vôtre s'il existe) et s'ouvrent en panneau sous la barre ; les sous-menus s'y déplient en place. Échap, un clic dehors ou sur un lien referment le panneau. Sans JS, sous 640 px, les liens passent sur une seconde ligne qui défile.</p>
       <div class="doc-demo doc-demo-flush">
         <header class="navbar">
           <a class="navbar-brand" href="#"><span class="doc-logo-mark"></span>Socle</a>

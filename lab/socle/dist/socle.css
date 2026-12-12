@@ -2834,7 +2834,8 @@ a.card:hover { border-color: var(--color-border-strong); }
 /* ---------- Navbar : marque + nav-link + actions ---------- */
 .navbar {
   display: flex; align-items: center; gap: var(--space-06);
-  min-height: calc(var(--c-h) + var(--inset-sm) * 2); padding: 0 var(--inset-lg);
+  --nav-px: var(--inset-lg);
+  min-height: calc(var(--c-h) + var(--inset-sm) * 2); padding: 0 var(--nav-px);
   background: var(--color-bg-surface); border-bottom: 1px solid var(--color-border-subtle);
 }
 .navbar-brand { display: flex; align-items: center; gap: var(--space-03); font-weight: var(--font-weight-extrabold); font-size: var(--font-size-lg); color: var(--color-text-default); text-decoration: none; white-space: nowrap; }
@@ -2847,13 +2848,32 @@ a.card:hover { border-color: var(--color-border-strong); }
 .navbar-links .dropdown[open] > .nav-link { background: var(--color-bg-hover); color: var(--color-text-default); }
 .navbar-links .dropdown[open] > .nav-link > .ph-caret-down { transform: rotate(180deg); }
 .navbar-links:has(.dropdown[open]) { overflow: visible; } /* sinon le défilement horizontal coupe le menu */
+
+/* Mode mobile : quand les liens ne tiennent plus entre la marque et les actions, socle.js pose .is-collapsed :
+   les liens se rangent derrière un bouton menu (.navbar-toggle, ajouté s'il manque) et s'ouvrent en panneau sous la barre. */
+.navbar-toggle { display: none; }
+.navbar.is-collapsed .navbar-toggle { display: inline-flex; }
+.navbar.is-collapsed:not(.navbar-sticky) { position: relative; }
+.navbar.is-collapsed > .navbar-links { display: none; }
+.navbar.is-collapsed.is-open > .navbar-links {
+  display: flex; flex-direction: column; align-items: stretch; gap: var(--space-01);
+  position: absolute; z-index: 40; top: 100%; left: 0; right: 0; margin: 0;
+  max-height: calc(100dvh - 100%); overflow-y: auto; padding: var(--space-03) var(--nav-px) var(--space-05);
+  background: var(--color-bg-surface); border-bottom: 1px solid var(--color-border-subtle); box-shadow: var(--shadow-md);
+  animation: socle-fade var(--duration-normal) var(--easing-out);
+}
+.navbar.is-collapsed .navbar-links .nav-link { height: var(--c-h); }
+.navbar.is-collapsed .navbar-links .dropdown { position: static; }
+.navbar.is-collapsed .navbar-links .dropdown > .nav-link > .ph-caret-down { margin-left: auto; }
+.navbar.is-collapsed .navbar-links .dropdown > .menu {
+  position: static; width: auto; min-width: 0; max-width: none; margin: var(--space-01) 0 0 var(--space-06); padding: 0;
+  background: none; border: 0; border-left: 1px solid var(--color-border-subtle); border-radius: 0; box-shadow: none; animation: none;
+}
 @media (max-width: 640px) {
-  .navbar { flex-wrap: wrap; row-gap: 0; padding: 0 var(--inset-sm); }
-  .navbar-links { order: 3; width: calc(100% + var(--inset-sm) * 2); margin: 0 calc(var(--inset-sm) * -1); padding: var(--space-02) var(--inset-sm); border-top: 1px solid var(--color-border-subtle); }
-  /* le menu d'un onglet prend toute la largeur sous la barre, au lieu de déborder à droite */
-  .navbar:not(.navbar-sticky) { position: relative; }
-  .navbar-links .dropdown { position: static; }
-  .navbar-links .dropdown > .menu { top: calc(100% + var(--space-02)); left: var(--inset-sm); right: var(--inset-sm); width: auto; max-width: none; }
+  .navbar { --nav-px: var(--inset-sm); }
+  /* Sans socle.js : les liens passent sur une 2e ligne qui défile */
+  .navbar:not(.is-managed) { flex-wrap: wrap; row-gap: 0; }
+  .navbar:not(.is-managed) .navbar-links { order: 3; width: calc(100% + var(--nav-px) * 2); margin: 0 calc(var(--nav-px) * -1); padding: var(--space-02) var(--nav-px); border-top: 1px solid var(--color-border-subtle); }
 }
 
 /* ---------- Sidebar : en-tête + groupes de nav-link + pied ---------- */
