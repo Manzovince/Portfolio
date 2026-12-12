@@ -2674,7 +2674,7 @@ a.card:hover { border-color: var(--color-border-strong); }
 .step-marker {
   position: relative; flex: none; display: grid; place-items: center; width: var(--marker); height: var(--marker);
   border: 2px solid var(--color-border-default); border-radius: var(--radius-full);
-  font-size: calc(var(--c-fs) * 0.85); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums;
+  font-size: calc(var(--c-fs) * 0.85); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; line-height: 1;
 }
 .step-label { display: flex; flex-direction: column; font-weight: var(--font-weight-medium); white-space: nowrap; }
 .step-desc { font-size: 0.85em; font-weight: var(--font-weight-regular); color: var(--color-text-subtle); }
