@@ -57,7 +57,6 @@
     <a href="#avatar">Avatar</a>
     <a href="#kbd">Kbd</a>
     <a href="#card">Card</a>
-    <a href="#stat">Stat</a>
     <a href="#divider">Divider</a>
     <a href="#alert">Alert</a>
     <a href="#banner">Banner</a>
@@ -81,6 +80,7 @@
     <a href="#field">Champ de formulaire</a>
     <a href="#empty">Empty state</a>
     <a href="#page-header">Page header</a>
+    <a href="#stat">Stat</a>
     <a href="#navbar">Navbar</a>
     <a href="#sidebar">Sidebar</a>
     <a href="#data-table">Tableau de données</a>
@@ -162,7 +162,7 @@
       <div class="doc-grid-2">
         <div class="card"><strong><i class="icon ph-person-arms-spread" aria-hidden="true"></i> Accessible par défaut</strong><p class="text-sm text-muted">Contrastes AA mesurés, focus visible, navigation au clavier, couleurs forcées de Windows et mouvement réduit pris en charge.</p></div>
         <div class="card"><strong><i class="icon ph-palette" aria-hidden="true"></i> Thémable sur une ligne</strong><p class="text-sm text-muted">Marque, gris, rayons, densité et mode sombre se règlent par des attributs sur <code>&lt;html&gt;</code>. Rien à recompiler.</p></div>
-        <div class="card"><strong><i class="icon ph-feather" aria-hidden="true"></i> Sobre</strong><p class="text-sm text-muted">38 composants et 9 patterns, sans dépendance. Le CSS fait l'essentiel ; le script n'ajoute que ce qui bouge.</p></div>
+        <div class="card"><strong><i class="icon ph-feather" aria-hidden="true"></i> Sobre</strong><p class="text-sm text-muted">37 composants et 10 patterns, sans dépendance. Le CSS fait l'essentiel ; le script n'ajoute que ce qui bouge.</p></div>
         <div class="card"><strong><i class="icon ph-brackets-curly" aria-hidden="true"></i> Tokens standards</strong><p class="text-sm text-muted">Les valeurs vivent dans des fichiers JSON au format W3C DTCG, transformés en variables CSS au build.</p></div>
       </div>
 
@@ -173,7 +173,7 @@
             <tr><td><strong>Démarrer</strong></td><td class="text-muted">Ces pages : présentation, intégration dans un projet, thème, accessibilité.</td></tr>
             <tr><td><strong>Fondations</strong></td><td class="text-muted">Couleurs, typographie, espacement, tailles, rayons et ombres, icônes : les valeurs de base, affichées en direct.</td></tr>
             <tr><td><strong>Composants</strong></td><td class="text-muted">Une page par composant : exemples, quand l'utiliser ou pas, et un <strong>builder</strong> pour régler ses paramètres et copier le code.</td></tr>
-            <tr><td><strong>Patterns</strong></td><td class="text-muted">Des assemblages de composants (champ de formulaire, empty state, navbar, sidebar) : surtout de la mise en page.</td></tr>
+            <tr><td><strong>Patterns</strong></td><td class="text-muted">Des assemblages de composants (champ de formulaire, chiffres clés, tableau de données, navbar, réglages) : surtout de la mise en page.</td></tr>
             <tr><td><strong>Ressources</strong></td><td class="text-muted">Les fichiers de tokens et trois pages d'exemple complètes.</td></tr>
           </tbody>
         </table>
@@ -784,23 +784,6 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
     </section>
 
-    <section id="stat" class="doc-section">
-      <h2 class="h3">Stat</h2>
-      <p class="text-muted">Tuile de chiffre clé, sur une <code>.card</code> : libellé, grande valeur, évolution et mini-courbe facultative. La couleur de <code>.delta</code> dit si l'évolution est bonne (<code>.is-good</code>) ou mauvaise (<code>.is-bad</code>), indépendamment de son sens : une baisse du délai est une bonne nouvelle. <code>.stat-spark</code> accueille un SVG ou le graphique de votre bibliothèque.</p>
-      <div class="doc-demo">
-        <div class="doc-grid-2">
-          <article class="card stat"><span class="stat-label"><i class="icon ph-gauge" aria-hidden="true"></i>Disponibilité du parc</span><span class="stat-value">82,0 %</span>
-            <div class="stat-foot"><span><span class="delta is-good"><i class="icon ph-arrow-up-right" aria-hidden="true"></i>+3,1 %</span> vs période précédente</span><svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,24 10,20 20,26 30,18 40,22 50,14 60,17 70,10 80,13 90,6 100,8" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></article>
-          <article class="card stat"><span class="stat-label"><i class="icon ph-timer" aria-hidden="true"></i>Délai de ravitaillement</span><span class="stat-value">18,5 h</span>
-            <div class="stat-foot"><span><span class="delta is-good"><i class="icon ph-arrow-down-right" aria-hidden="true"></i>−11,9 %</span> vs période précédente</span><svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,8 10,6 20,12 30,10 40,16 50,13 60,20 70,18 80,24 90,22 100,27" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></article>
-          <article class="card stat"><span class="stat-label"><i class="icon ph-gas-pump" aria-hidden="true"></i>Carburant consommé</span><span class="stat-value">328 m³</span>
-            <div class="stat-foot"><span><span class="delta is-bad"><i class="icon ph-arrow-up-right" aria-hidden="true"></i>+14,2 %</span> vs période précédente</span><svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,24 10,20 20,26 30,18 40,22 50,14 60,17 70,10 80,13 90,6 100,8" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></article>
-          <article class="card stat"><span class="stat-label"><i class="icon ph-users-three" aria-hidden="true"></i>Effectif présent</span><span class="stat-value">412</span>
-            <div class="stat-foot"><span><span class="delta is-flat"><i class="icon ph-minus" aria-hidden="true"></i>0 %</span> stable</span></div></article>
-        </div>
-      </div>
-    </section>
-
     <section id="divider" class="doc-section">
       <h2 class="h3">Divider</h2>
       <p class="text-muted"><code>&lt;hr class="divider"&gt;</code>, avec libellé <code>.divider-label</code>, ou vertical <code>.divider-vertical</code> dans une rangée.</p>
@@ -1244,6 +1227,23 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
             <button class="btn"><i class="icon ph-plus" aria-hidden="true"></i>Nouveau projet</button>
           </div>
         </header>
+      </div>
+    </section>
+
+    <section id="stat" class="doc-section">
+      <h2 class="h3">Stat</h2>
+      <p class="text-muted">Tuile de chiffre clé, sur une <code>.card</code> : libellé, grande valeur, évolution et mini-courbe facultative. La couleur de <code>.delta</code> dit si l'évolution est bonne (<code>.is-good</code>) ou mauvaise (<code>.is-bad</code>), indépendamment de son sens : une baisse du délai est une bonne nouvelle. <code>.stat-spark</code> accueille un SVG ou le graphique de votre bibliothèque.</p>
+      <div class="doc-demo">
+        <div class="doc-grid-2">
+          <article class="card stat"><span class="stat-label"><i class="icon ph-gauge" aria-hidden="true"></i>Disponibilité du parc</span><span class="stat-value">82,0 %</span>
+            <div class="stat-foot"><span><span class="delta is-good"><i class="icon ph-arrow-up-right" aria-hidden="true"></i>+3,1 %</span> vs période précédente</span><svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,24 10,20 20,26 30,18 40,22 50,14 60,17 70,10 80,13 90,6 100,8" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></article>
+          <article class="card stat"><span class="stat-label"><i class="icon ph-timer" aria-hidden="true"></i>Délai de ravitaillement</span><span class="stat-value">18,5 h</span>
+            <div class="stat-foot"><span><span class="delta is-good"><i class="icon ph-arrow-down-right" aria-hidden="true"></i>−11,9 %</span> vs période précédente</span><svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,8 10,6 20,12 30,10 40,16 50,13 60,20 70,18 80,24 90,22 100,27" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></article>
+          <article class="card stat"><span class="stat-label"><i class="icon ph-gas-pump" aria-hidden="true"></i>Carburant consommé</span><span class="stat-value">328 m³</span>
+            <div class="stat-foot"><span><span class="delta is-bad"><i class="icon ph-arrow-up-right" aria-hidden="true"></i>+14,2 %</span> vs période précédente</span><svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,24 10,20 20,26 30,18 40,22 50,14 60,17 70,10 80,13 90,6 100,8" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></article>
+          <article class="card stat"><span class="stat-label"><i class="icon ph-users-three" aria-hidden="true"></i>Effectif présent</span><span class="stat-value">412</span>
+            <div class="stat-foot"><span><span class="delta is-flat"><i class="icon ph-minus" aria-hidden="true"></i>0 %</span> stable</span></div></article>
+        </div>
       </div>
     </section>
 

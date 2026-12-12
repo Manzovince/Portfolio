@@ -2825,18 +2825,6 @@ a.card:hover { border-color: var(--color-border-strong); }
 .banner-solid .banner-close:hover { background: color-mix(in oklab, currentColor 16%, transparent); }
 .banner-solid :focus-visible { outline-color: currentColor; }
 
-/* ---------- Stat : tuile de chiffre clé (sur une .card) ---------- */
-.stat { display: flex; flex-direction: column; gap: var(--space-03); }
-.stat-label { display: flex; align-items: center; gap: var(--space-02); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--color-text-muted); }
-.stat-value { font-size: var(--font-size-4xl); font-weight: var(--font-weight-semibold); line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--color-text-default); }
-.stat-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-04); font-size: var(--font-size-xs); color: var(--color-text-muted); }
-.stat-spark { display: block; flex: 1; min-width: 60px; max-width: 140px; color: var(--color-neutral-8); overflow: visible; }
-svg.stat-spark { height: 32px; }
-/* évolution : .is-good (vert), .is-bad (rouge), .is-flat (neutre) ; la flèche suit le sens, la couleur suit le jugement */
-.delta { display: inline-flex; align-items: center; gap: 2px; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
-.delta.is-good { color: var(--color-success-text); }
-.delta.is-bad { color: var(--color-danger-text); }
-
 /* ---------- Timeline : fil d'activité ----------
    <ol class="timeline"><li class="timeline-item tone-success"><span class="timeline-marker">icône | vide = point</span>
    <div class="timeline-body">…<time>…</time></div></li></ol> — un .avatar peut remplacer le marqueur. */
@@ -2980,6 +2968,18 @@ svg.stat-spark { height: 32px; }
 .page-header-title { margin: 0; }
 .page-header-desc { margin: 0; max-width: 70ch; color: var(--color-text-muted); }
 .page-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-03); }
+
+/* ---------- Stat : tuile de chiffre clé (sur une .card) ---------- */
+.stat { display: flex; flex-direction: column; gap: var(--space-03); }
+.stat-label { display: flex; align-items: center; gap: var(--space-02); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--color-text-muted); }
+.stat-value { font-size: var(--font-size-4xl); font-weight: var(--font-weight-semibold); line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--color-text-default); }
+.stat-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-04); font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.stat-spark { display: block; flex: 1; min-width: 60px; max-width: 140px; color: var(--color-neutral-8); overflow: visible; }
+svg.stat-spark { height: 32px; }
+/* évolution : .is-good (vert), .is-bad (rouge), .is-flat (neutre) ; la flèche suit le sens, la couleur suit le jugement */
+.delta { display: inline-flex; align-items: center; gap: 2px; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.delta.is-good { color: var(--color-success-text); }
+.delta.is-bad { color: var(--color-danger-text); }
 
 /* ---------- Navbar : marque + nav-link + actions ---------- */
 .navbar {
