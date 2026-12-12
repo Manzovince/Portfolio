@@ -1,6 +1,6 @@
-import * as E from './engine.js?v=14';
-import { botMove } from './bot.js?v=14';
-import { faceSVG, backSVG, isDark } from './art.js?v=14';
+import * as E from './engine.js?v=15';
+import { botMove } from './bot.js?v=15';
+import { faceSVG, backSVG, isDark } from './art.js?v=15';
 
 const { FACES, WEATHERS, DECK } = E;
 const app = document.getElementById('app');
@@ -17,7 +17,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 let setup = LS.get('pbt-setup') || { players: [{ name: 'Toi', bot: false }, { name: 'Capucine', bot: true }], hitMode: 'tour' };
 let S = null;
-const ui = { sel: null, viewer: 0, seen: 0, timer: null, handoff: false, modal: null, forecast: null, discard: new Set(), lastPile: null, looking: false, animated: new Set() };
+const ui = { zoom: null, sel: null, viewer: 0, seen: 0, timer: null, handoff: false, modal: null, forecast: null, discard: new Set(), lastPile: null, looking: false, animated: new Set() };
 
 // ---------- cartes ----------
 function faceHTML(c, cls = '') {
@@ -55,7 +55,8 @@ function slotHTML(p, pi, i, targets) {
     const F = FACES[E.topCard(pl).face];
     val = `<div class="val"><span class="vd">${pl.stack.length}×${F.mult}</span> <b>${E.plantValue(pl)}</b></div>`;
   }
-  return `<div class="slot${tg ? ' target' : ''}" ${mine ? `data-act="slot" data-slot="${i}"` : ''}>
+  const act = mine ? 'slot' : pl ? 'zoom' : '';
+  return `<div class="slot${tg ? ' target' : ''}${pl ? ' has' : ''}" ${act ? `data-act="${act}" data-p="${pi}" data-slot="${i}"` : ''}>
     ${pl ? plantHTML(pl) : '<div class="spot"></div>'}${val}</div>`;
 }
 
@@ -126,7 +127,7 @@ function hintHTML() {
     const comp = !S.impose || S.turn.composted ? '' : ` Ou pose-la sur la pioche : ${W.emoji} ${W.name}.`;
     return (t.length ? 'Touche un emplacement qui brille.' : 'Pas jouable sous cette météo.') + comp;
   }
-  return S.turn.placed ? 'Pose encore, ou finis ton tour.' : 'Choisis une carte. Rien posé = tu bêches (pioche 2).';
+  return S.turn.placed ? 'Pose encore, ou finis ton tour.' : 'Choisis une carte de ta main.';
 }
 
 function oppHTML(p, pi) {
@@ -165,59 +166,65 @@ function renderGame() {
         <span class="count">${S.deck.length}</span>
       </button>
       <div class="info">
-        <div class="season">${S.seasons > 1 ? `Saison ${S.season}/${S.seasons} · ` : ''}${S.deck.length} cartes</div>
+        ${S.seasons > 1 ? `<div class="season">Saison ${S.season}/${S.seasons}</div>` : ''}
         <div class="chips">${chipsHTML()}${S.turn.composted ? '<span class="chip gold">météo imposée</span>' : ''}</div>
         <div class="hint">${hintHTML()}</div>
         <div class="btns">
           ${active && S.turn.actions.forecast && S.deck.length > 1 ? '<button class="btn sm" data-act="forecast">☁️ Prévisions</button>' : ''}
-          ${active && !S.pendingDiscard ? `<button class="btn sm primary" data-act="end">Fin du tour · pioche ${E.drawCount(S)}</button>` : ''}
+          ${active && !S.pendingDiscard ? `<button class="btn sm primary end" data-act="end">Fin du tour <small>pioche ${E.drawCount(S)}</small></button>` : ''}
         </div>
       </div>
     </div>
 
     <div class="side me${S.cur === ui.viewer && !S.over ? ' active' : ''}">
+      <div class="mybar">
+        <div class="myname"><b>${esc(me.name)}</b> <span>${scoreTxt(me)}</span></div>
+        <button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>
+        <button class="icon-btn" data-act="rules" aria-label="Règles">?</button>
+      </div>
       <div class="garden">${me.garden.map((_, i) => slotHTML(me, ui.viewer, i, targets)).join('')}</div>
     </div>
 
-    <div class="mybar">
-      <button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>
-      <div class="myname"><b>${esc(me.name)}</b> <span>${scoreTxt(me)}</span></div>
-      <button class="icon-btn" data-act="rules" aria-label="Règles">?</button>
-    </div>
-    <div class="hand${active ? '' : ' locked'}">${me.hand.map(c => {
+    <div class="hand${active ? '' : ' locked'}">${me.hand.map((c, i, h) => {
       const playable = active && E.cardTargets(S, c).length > 0;
       const W = WEATHERS[c.weather];
-      return `<button class="hc${c.id === ui.sel ? ' sel' : ''}${active && !playable ? ' dim' : ''}" data-act="card" data-id="${c.id}" aria-label="${FACES[c.face].name}, dos ${W.name}">
+      const d = i - (h.length - 1) / 2; // éventail : rotation et arc
+      return `<button class="hc${c.id === ui.sel ? ' sel' : ''}${active && playable ? ' ok' : ''}${active && !playable ? ' dim' : ''}" style="--r:${(d * 3).toFixed(1)}deg;--y:${((d * d - ((h.length - 1) / 2) ** 2) * 2).toFixed(1)}px" data-act="card" data-id="${c.id}" aria-label="${FACES[c.face].name}, dos ${W.name}">
         ${faceHTML(c)}<span class="peek" title="Dos : ${W.name}">${W.emoji}</span></button>`;
     }).join('')}</div>
   </div>`;
   layout();
 }
 
-// Tailles des cartes selon la place disponible.
+// Tailles des cartes selon la place disponible : la main et le jardin du joueur passent en premier.
 function layout() {
   const t = app.querySelector('.table');
   if (!t || !S) return;
-  const H = window.innerHeight, W = Math.min(window.innerWidth, 640) - 16;
-  const k = S.players.length - 1;
-  const hch = clamp(H * 0.14, 76, 132);            // main
-  const bch = clamp(H * 0.17, 92, 168);            // pioche
-  const fixed = 34 /* tête adversaire */ + bch + 22 + 40 /* barre */ + hch + 22;
-  const gardenH = Math.max(110, (H - fixed) / 2 - 8);
-  let maxN = 3;
-  S.players.forEach(p => p.garden.forEach(pl => { if (pl) maxN = Math.max(maxN, 1 + pl.stack.length); }));
-  const fit = n => (gardenH - 18) / (1 + (n - 1) / 2);
-  const pch = Math.min(fit(maxN), (W / 4 - 8) / 0.714, 118);
-  const och = Math.min(pch, (W / k / 4 - 4) / 0.714);
-  t.style.setProperty('--pch', `${Math.floor(pch)}px`);
-  t.style.setProperty('--och', `${Math.floor(och)}px`);
-  t.style.setProperty('--hch', `${Math.floor(hch)}px`);
-  t.style.setProperty('--bch', `${Math.floor(bch)}px`);
-  t.style.setProperty('--gh', `${Math.floor(gardenH)}px`);
-  // éventail de la main
+  // En paysage, pioche et infos passent dans une colonne à droite : toute la hauteur va aux jardins.
+  const wide = window.innerWidth >= 820 && window.innerWidth > window.innerHeight * 1.15;
+  t.classList.toggle('wide', wide);
+  const H = window.innerHeight, WT = Math.min(window.innerWidth, wide ? 1240 : 1000) - 16;
+  const W = wide ? WT - 270 : WT;
+  const N = S.players.length, k = N - 1;
+  const n = S.players[ui.viewer].hand.length;
+  const hch = Math.floor(clamp(Math.min(H * (wide ? 0.22 : 0.19), (WT - 30) / (Math.max(n, 5) * 0.714 * 0.8)), 100, 210)); // main
+  const bch = Math.floor(wide ? clamp(H * 0.27, 140, 196) : clamp(H * 0.16, 104, 200));                                      // pioche
+  t.style.setProperty('--hch', `${hch}px`);
+  t.style.setProperty('--bch', `${bch}px`);
+  // ce qui reste, mesuré pour de vrai, va aux jardins (58 % pour le sien)
+  const h = sel => { const e = t.querySelector(sel); return e ? e.getBoundingClientRect().height : 0; };
+  const pad = parseFloat(getComputedStyle(t).paddingTop) + parseFloat(getComputedStyle(t).paddingBottom);
+  const avail = Math.max(200, H - pad - (wide ? 0 : h('.center')) - h('.mybar') - h('.ohead') - (hch + 40) - 4 * 3);
+  const gMe = Math.floor(avail * (N === 2 ? 0.6 : 0.56)), gOpp = Math.floor(avail - gMe);
+  const tallest = pls => Math.max(3, ...pls.flatMap(p => p.garden.map(pl => pl ? 1 + pl.stack.length : 0)));
+  const fit = (g, m) => (g - 28) / (1 + (m - 1) / 2);
+  const pch = Math.min(fit(gMe, tallest([S.players[ui.viewer]])), (W / 4 - 10) / 0.714, 210);
+  const och = Math.min(fit(gOpp, tallest(S.players.filter((_, i) => i !== ui.viewer))), (W / k / 4 - 6) / 0.714, pch);
+  for (const [v, x] of Object.entries({ pch, och, gme: gMe, gopp: gOpp })) t.style.setProperty('--' + v, `${Math.floor(x)}px`);
+  // éventail de la main : marge pour l'inclinaison des cartes du bord (proportionnelle à leur taille)
   const hand = t.querySelector('.hand');
-  const n = S.players[ui.viewer].hand.length, hcw = hch * 0.714;
-  const ov = n > 1 ? Math.max(0, (n * (hcw + 6) - W) / (n - 1)) : 0;
+  const hcw = hch * 0.714;
+  const ov = n > 1 ? Math.max(hcw * 0.1, (n * hcw - (WT - 12 - hch * 0.45)) / (n - 1)) : 0;
   hand.style.setProperty('--ov', `${Math.ceil(ov)}px`);
 }
 window.addEventListener('resize', () => { if (S) layout(); });
@@ -298,6 +305,19 @@ function endHTML() {
   </div>`;
 }
 
+function zoomHTML() {
+  const p = S.players[ui.zoom.p], pl = p.garden[ui.zoom.slot];
+  if (!pl) { ui.zoom = null; ui.modal = null; return null; }
+  const n = 1 + pl.stack.length;
+  const ch = Math.floor(Math.min((window.innerHeight * 0.66) / (1 + (n - 1) / 2), (window.innerWidth - 80) / 0.714, 320));
+  const F = pl.stack.length ? FACES[E.topCard(pl).face] : null;
+  const val = F ? `Hauteur <b>${pl.stack.length}</b> × ${F.name} <b>×${F.mult}</b> = <b>${E.plantValue(pl)}</b>` : 'Une graine, pas encore sortie de terre.';
+  return `<div class="modal zoom" data-act="close">
+    <div class="zplant" style="--ch:${ch}px">${plantHTML(pl)}</div>
+    <p class="zval"><span>${esc(p.name)}</span> · ${val}</p>
+  </div>`;
+}
+
 function handoffHTML() {
   return `<div class="modal handoff"><div class="big">🌱</div><h2>Au tour de ${esc(E.cur(S).name)}</h2>
     <p>Passe-lui l’appareil : sa main va s’afficher.</p>
@@ -313,6 +333,7 @@ function renderModal() {
   else if (ui.modal === 'rules') html = rulesHTML();
   else if (ui.modal === 'menu' && S) html = menuHTML();
   else if (ui.modal === 'forecast' && S) html = forecastHTML();
+  else if (ui.modal === 'zoom' && S && ui.zoom) html = zoomHTML();
   if (!html) return;
   const o = document.createElement('div');
   o.className = 'overlay';
@@ -411,7 +432,7 @@ document.addEventListener('change', e => {
 });
 
 document.addEventListener('click', e => {
-  if (e.target.classList?.contains('overlay') && ['rules', 'menu', 'forecast'].includes(ui.modal)) { ui.modal = null; render(); schedule(); return; }
+  if (e.target.classList?.contains('overlay') && ['rules', 'menu', 'forecast', 'zoom'].includes(ui.modal)) { ui.modal = null; render(); schedule(); return; }
   const el = e.target.closest('[data-act]');
   if (!el || el.tagName === 'SELECT') return;
   const a = el.dataset.act;
@@ -424,7 +445,7 @@ document.addEventListener('click', e => {
     case 'resume': startGame(LS.get('pbt-save')); break;
     case 'rules': ui.modal = 'rules'; clearTimeout(ui.timer); render(); break;
     case 'menu': ui.modal = 'menu'; clearTimeout(ui.timer); render(); break;
-    case 'close': ui.modal = null; render(); schedule(); break;
+    case 'close': ui.modal = null; ui.zoom = null; render(); schedule(); break;
     case 'quit': clearTimeout(ui.timer); save(); S = null; ui.modal = null; render(); break;
     case 'restart': clearTimeout(ui.timer); LS.del('pbt-save'); S = null; ui.modal = null; render(); break;
     case 'again': startGame(); break;
@@ -438,8 +459,13 @@ document.addEventListener('click', e => {
       render();
       break;
     }
+    case 'zoom': ui.zoom = { p: +el.dataset.p, slot: +el.dataset.slot }; ui.modal = 'zoom'; clearTimeout(ui.timer); render(); break;
     case 'slot': {
-      if (!viewerIsActive() || ui.sel === null) break;
+      if (!viewerIsActive() || ui.sel === null) {
+        // sans carte choisie, toucher une plante l'agrandit
+        if (me.garden[+el.dataset.slot]) { ui.zoom = { p: ui.viewer, slot: +el.dataset.slot }; ui.modal = 'zoom'; clearTimeout(ui.timer); render(); }
+        break;
+      }
       const card = me.hand.find(c => c.id === ui.sel);
       const t = E.cardTargets(S, card).find(x => x.slot === +el.dataset.slot);
       if (t) act({ t: t.t, card: card.id, slot: t.slot });
