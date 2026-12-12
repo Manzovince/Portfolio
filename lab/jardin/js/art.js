@@ -1,7 +1,7 @@
 // Illustrations SVG des cartes (viewBox 100×140, format carte 5:7).
 // Faces : la tige passe toujours par x=50 en y=140 et y=70, pour se prolonger
 // d'une carte à l'autre quand on les superpose à moitié.
-import { FACES, WEATHERS } from './engine.js?v=16';
+import { FACES, WEATHERS } from './engine.js?v=17';
 
 const STEM = '#4f8f3a', STEM_D = '#2f5a22', STEM_L = '#9fd27a';
 const EDGE = '#2f5a22';
@@ -214,7 +214,7 @@ const drop = (x, y, s = 1, fill = '#2b63b8') => `<path d="M${x} ${y} c-2.4 ${3.6
 const BACK_BG = {
   soleil: ['#fff4b8', '#f7b23b'], pluie: ['#c3dcf3', '#4677bd'], nuageux: ['#f1f3f6', '#97a3b2'],
   vent: ['#e9faf5', '#6fc3b6'], arc: ['#eaf6ff', '#9fcdf3'], canicule: ['#ffd895', '#d6432b'],
-  tempete: ['#8f95b0', '#353b5a'], orage: ['#6f739f', '#1f2139'], neige: ['#ffffff', '#bcd4ec'], grele: ['#f0f5f8', '#8aa5b5'],
+  tempete: ['#8f95b0', '#353b5a'], orage: ['#6f739f', '#1f2139'], neige: ['#ffffff', '#9fbfe3'], grele: ['#f0f5f8', '#8aa5b5'],
 };
 
 const BACK_ART = {
@@ -259,30 +259,75 @@ const BACK_DEFS = `<defs>
   ${grain('bk-grain', '#ffffff', .18)}
 </defs>`;
 
+
+// ---------- dos : médaillon central + motifs en symétrie circulaire ----------
+// Tout est construit autour du centre (50, 70) : la carte se lit dans tous les sens.
+const ring = (n, fn, off = 0) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${f1(off + i * 360 / n)})">${fn(i)}</g>`).join('');
+const M = {
+  ray: (r1, r2, w, fill, op) => `<path d="M${-w} ${-r1} L0 ${-r2} L${w} ${-r1}Z" fill="${fill}" fill-opacity="${op}"/>`,
+  dot: (r, s, fill, op, stroke = '') => `<circle cx="0" cy="${-r}" r="${s}" fill="${fill}" fill-opacity="${op}"${stroke ? ` stroke="${stroke}" stroke-width=".6"` : ''}/>`,
+  drop: (r, s, fill, op) => `<path d="M0 ${-r - 4 * s} C${-2.6 * s} ${-r - 1 * s} ${-3 * s} ${-r + 1.6 * s} 0 ${-r + 2.6 * s} C${3 * s} ${-r + 1.6 * s} ${2.6 * s} ${-r - 1 * s} 0 ${-r - 4 * s}Z" fill="${fill}" fill-opacity="${op}"/>`,
+  arm: (r1, r2, sw, col, op, bend = 14) => `<path d="M0 ${-r1} C${bend * .6} ${-r1 - (r2 - r1) * .3} ${bend} ${-r1 - (r2 - r1) * .65} ${bend * .35} ${-r2}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round"/>`,
+  zig: (r1, r2, col, op) => { const h = (r2 - r1) / 4; return `<path d="M0 ${-r1} L4 ${-r1 - h} L-2 ${-r1 - 2 * h} L5 ${-r1 - 3 * h} L1 ${-r2}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`; },
+  crystal: (r1, r2, col, op) => `<g stroke="${col}" stroke-opacity="${op}" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M0 ${-r1} V${-r2}"/>${[.35, .55, .75].map(t => { const y = -(r1 + (r2 - r1) * t), l = 4 + t * 4; return `<path d="M${-l} ${y - l} L0 ${y} L${l} ${y - l}"/>`; }).join('')}</g>`,
+  flake: (r, s, col, op) => `<g transform="translate(0 ${-r})" stroke="${col}" stroke-opacity="${op}" stroke-width="1.1" stroke-linecap="round">${[0, 60, 120].map(a => `<line x1="0" y1="${-s}" x2="0" y2="${s}" transform="rotate(${a})"/>`).join('')}</g>`,
+  leafy: (r, s, op) => `<g transform="translate(0 ${-r}) rotate(35) scale(${s})" opacity="${op}"><path d="M0 0 C-4 -3 -4 -9 0 -12 C4 -9 4 -3 0 0Z" fill="url(#g-leaf2)" stroke="${EDGE}" stroke-width=".5"/></g>`,
+};
+const circ = (r, col, op, sw = 1.2, dash = '') => `<circle r="${r}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${sw}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+const wavy = (R, a, k, col, op, sw = 1.6) => {
+  const pts = Array.from({ length: 145 }, (_, i) => { const t = i / 144 * Math.PI * 2, r = R + a * Math.sin(k * t); return `${f1(Math.cos(t) * r)} ${f1(Math.sin(t) * r)}`; });
+  return `<path d="M${pts.join(' L')}Z" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${sw}"/>`;
+};
+const WH = '#ffffff';
+const PATTERN = {
+  soleil: () => `${wavy(31, 1.8, 12, WH, .75)}${ring(12, () => M.ray(33, 62, 5, WH, .5))}${ring(12, () => M.ray(34, 49, 3, '#f08a12', .4), 15)}
+    ${ring(24, () => M.dot(69, 1.8, WH, .75))}${ring(24, () => M.ray(75, 95, 2.6, '#f08a12', .28), 7.5)}${circ(84, WH, .35, .8, '1 3')}`,
+  pluie: () => `${circ(29, WH, .65)}${circ(34, WH, .4)}${ring(12, () => M.drop(46, 1.2, WH, .75))}${ring(12, () => M.drop(60, 1, '#1f4f9c', .45), 15)}
+    ${ring(24, () => M.dot(72, 1.3, WH, .6))}${ring(24, () => M.drop(84, .85, WH, .45), 7.5)}`,
+  nuageux: () => `${ring(14, () => M.dot(33, 6.5, WH, .7))}${ring(14, () => M.dot(45, 4, '#7d8a9b', .28), 12.9)}
+    ${ring(20, () => M.dot(59, 5, WH, .5))}${ring(28, () => M.dot(73, 3, WH, .55))}${ring(28, () => M.dot(84, 4.6, '#7d8a9b', .2), 6.4)}`,
+  vent: () => `${circ(28, WH, .6)}${ring(8, () => M.arm(29, 90, 2.4, WH, .7, 18))}${ring(8, () => M.arm(31, 80, 1.3, '#2f8f80', .45, 14), 22.5)}
+    ${ring(8, () => M.leafy(58, 1, .85), 11)}${ring(16, () => M.dot(76, 1.4, WH, .7), 5)}`,
+  arc: () => `${['#e8574e', '#f39a3c', '#f6d04a', '#6cc06a', '#4b9be0', '#8a6ad8'].map((c, i) => circ(30 + i * 4, c, .5, 3.2)).join('')}
+    ${ring(16, () => M.dot(62, 2.2, WH, .8))}${ring(32, () => M.ray(70, 92, 2, WH, .5), 5.6)}${circ(88, WH, .4, .8, '1 3')}`,
+  canicule: () => `${wavy(30, 2.4, 10, WH, .75, 1.8)}${ring(16, () => M.ray(34, 64, 4, '#ffe08a', .55))}${wavy(52, 3, 14, WH, .45)}
+    ${ring(16, () => M.ray(56, 70, 2.4, '#fff3d6', .4), 11.25)}${wavy(76, 3, 18, WH, .35)}${wavy(88, 3, 22, '#ffe08a', .3)}`,
+  tempete: () => `${circ(28, WH, .45)}${ring(10, () => M.arm(29, 95, 2.6, WH, .45, 30))}${ring(10, () => M.arm(31, 75, 1.3, '#c3c8db', .5, 22), 18)}
+    ${ring(10, i => M.leafy(48 + (i % 3) * 14, .9, .75), 9)}${ring(20, () => M.dot(84, 1.3, WH, .5))}`,
+  orage: () => `${circ(28, '#ffd43b', .45)}${ring(8, () => M.zig(30, 78, '#ffd43b', .75))}${ring(8, () => M.drop(52, 1, '#a9c3ee', .6), 22.5)}
+    ${ring(16, () => M.dot(70, 1.4, WH, .45), 11.25)}${ring(8, () => M.drop(86, .9, '#a9c3ee', .45), 22.5)}${circ(92, '#ffd43b', .25, 1, '2 4')}`,
+  neige: () => `${circ(28, WH, .7)}${ring(6, () => M.crystal(29, 90, WH, .6))}${ring(12, () => M.flake(56, 4.5, WH, .85), 15)}
+    ${ring(24, () => M.dot(72, 1.5, WH, .85))}${ring(12, () => M.flake(84, 3.5, WH, .7))}`,
+  grele: () => `${circ(28, WH, .6)}${ring(10, () => M.dot(37, 3.4, 'url(#bk-ice)', 1, '#6f8a9b'))}${ring(15, () => M.dot(51, 2.8, 'url(#bk-ice)', .95, '#6f8a9b'), 12)}
+    ${ring(20, () => M.dot(65, 2.3, 'url(#bk-ice)', .9, '#6f8a9b'))}${ring(26, () => M.dot(79, 2, WH, .8), 7)}${ring(32, () => M.dot(90, 1.6, WH, .6))}`,
+};
+
 export const isDark = w => w === 'tempete' || w === 'orage' || w === 'canicule';
 
-// Dos complet en SVG, lisible dans les deux sens : chaque moitié porte le pictogramme
-// et le nom, la moitié du bas tournée de 180°. En mini (main adverse), un seul grand pictogramme.
+// Dos complet en SVG. Le nom, petit et discret, est écrit en haut et en bas (retourné).
 export function backSVG(w, { text = true } = {}) {
   const [a, b] = BACK_BG[w];
   const W = WEATHERS[w], ink = isDark(w) ? '#ffffff' : '#2a2a2a';
-  const corner = (x, y) => `<path d="M${x} ${y - 2.4} L${x + 2.4} ${y} L${x} ${y + 2.4} L${x - 2.4} ${y}Z" fill="#fff" fill-opacity=".7"/>`;
-  const half = `<text x="50" y="20" text-anchor="middle" font-size="${W.name.length > 9 ? 10.5 : 12}" font-weight="800" letter-spacing="-.2" fill="${ink}" font-family="ui-rounded, 'SF Pro Rounded', system-ui, sans-serif">${W.event ? '⚡ ' : ''}${W.name}</text>
-    <g transform="translate(22 23) scale(.56)">${BACK_ART[w]()}</g>`;
-  const art = text
-    ? `${half}<g transform="rotate(180 50 70)">${half}</g>
-       <path d="M22 70 H78" stroke="#fff" stroke-opacity=".55" stroke-width=".8" stroke-dasharray="1 2.5" stroke-linecap="round"/>`
-    : `<g transform="translate(5 30) scale(.9)">${BACK_ART[w]()}</g>`;
+  const name = (W.event ? '⚡ ' : '') + W.name.toUpperCase();
+  const tw = name.length * 4.1 + (W.event ? 15 : 10);
+  const label = `<rect x="${f1(50 - tw / 2)}" y="8" width="${f1(tw)}" height="9" rx="4.5" fill="${a}" fill-opacity=".85"/>
+    <text x="50" y="12.5" dy=".36em" text-anchor="middle" font-size="5.6" font-weight="800" letter-spacing="1.1" fill="${ink}" fill-opacity=".8" font-family="ui-rounded, 'SF Pro Rounded', system-ui, sans-serif">${name}</text>`;
   return `<svg class="art" viewBox="0 0 100 140" aria-hidden="true">${BACK_DEFS}
-    <defs><linearGradient id="bk-${w}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+    <defs>
+      <linearGradient id="bk-${w}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient>
+      <radialGradient id="bk-med-${w}" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="${b}" stop-opacity=".75"/><stop offset="1" stop-color="${b}"/></radialGradient>
+    </defs>
     <rect x="0" y="0" width="100" height="140" rx="8" fill="url(#bk-${w})"/>
     <rect x="0" y="0" width="100" height="140" rx="8" fill="url(#bk-grain)"/>
-    <ellipse cx="50" cy="44" rx="44" ry="26" fill="url(#bk-light)"/>
-    <ellipse cx="50" cy="96" rx="44" ry="26" fill="url(#bk-light)"/>
-    <rect x="4" y="4" width="92" height="132" rx="6" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.4"/>
-    <rect x="6.5" y="6.5" width="87" height="127" rx="4.5" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width=".6"/>
-    ${corner(4, 70)}${corner(96, 70)}
-    ${art}
+    <g transform="translate(50 70)">${PATTERN[w]()}
+      <circle r="25" fill="${b}" fill-opacity=".35"/>
+      <circle r="24" fill="${a}"/>
+      <circle r="24" fill="url(#bk-med-${w})" stroke="#fff" stroke-width="1.8"/>
+      <circle r="21.4" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".6"/>
+      <ellipse cx="0" cy="-13" rx="15" ry="7" fill="#fff" fill-opacity=".18"/>
+      <g transform="scale(.48) translate(-50 -45)">${BACK_ART[w]()}</g></g>
+    <rect x="4" y="4" width="92" height="132" rx="6" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.3"/>
+    ${text ? `${label}<g transform="rotate(180 50 70)">${label}</g>` : ''}
   </svg>`;
 }
 

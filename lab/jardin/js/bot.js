@@ -1,5 +1,5 @@
 // Bot jardinier : heuristiques simples, un coup à la fois.
-import { FACES, WEATHERS, cur, cardTargets, height, topCard, plantValue, gardenScore, apply } from './engine.js?v=16';
+import { FACES, WEATHERS, cur, cardTargets, height, topCard, plantValue, gardenScore, apply } from './engine.js?v=17';
 
 const FACE_VALUE = { graine: 1, fanee: 0.5, feuille: 1.5, fleur: 2.5, fruit: 3.5, tournesol: 4.5 };
 const WEATHER_GOOD = { arc: 4, soleil: 3, canicule: -1, pluie: 2, vent: 1, nuageux: 1, orage: 0, grele: -1, neige: -1, tempete: -2 };

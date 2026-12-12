@@ -1,6 +1,6 @@
-import * as E from './engine.js?v=16';
-import { botMove } from './bot.js?v=16';
-import { faceSVG, backSVG, isDark } from './art.js?v=16';
+import * as E from './engine.js?v=17';
+import { botMove } from './bot.js?v=17';
+import { faceSVG, backSVG, isDark } from './art.js?v=17';
 
 const { FACES, WEATHERS, DECK } = E;
 const app = document.getElementById('app');
