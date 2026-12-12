@@ -12,6 +12,9 @@ html { scroll-padding-top: var(--space-07); }
 .doc-nav a:not(.doc-logo):hover { background: var(--color-bg-hover); color: var(--color-text-default); }
 .doc-nav a.is-active:not(.doc-logo) { color: var(--color-text-accent); background: var(--color-accent-3); font-weight: var(--font-weight-semibold); }
 .doc-nav .caption { margin: var(--space-04) 0 var(--space-02); padding: var(--space-05) calc(var(--control-sm-padding-x) * 0.75) 0; border-top: 1px solid var(--color-border-subtle); }
+.doc-nav-caption { display: flex; align-items: center; justify-content: space-between; gap: var(--space-03); }
+.doc-lang { --c-h: 20px; --c-px: 6px; --c-fs: 10px; opacity: 0.75; transition: opacity var(--duration-fast); }
+.doc-lang:hover, .doc-lang:focus-within { opacity: 1; }
 .doc-logo { display: flex; align-items: center; gap: var(--space-03); font-weight: var(--font-weight-extrabold); font-size: var(--font-size-xl); color: var(--color-text-default); text-decoration: none; padding: 0 var(--space-03); }
 .doc-logo-mark { width: 22px; height: 22px; border-radius: var(--radius-md); background: var(--color-accent-9); box-shadow: inset 0 -8px 0 var(--color-accent-11); }
 
