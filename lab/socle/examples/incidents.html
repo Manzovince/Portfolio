@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../icon.svg">
+  <link rel="apple-touch-icon" href="../icon-180.png">
+  <title>Vigie — Incidents</title>
+  <link rel="stylesheet" href="../dist/socle.css">
+  <link rel="stylesheet" href="../dist/icons.css">
+  <link rel="stylesheet" href="examples.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="sidebar-header"><span class="avatar avatar-square size-sm tone-danger"><i class="icon ph-siren" aria-hidden="true"></i></span><strong>Vigie</strong></div>
+    <nav class="sidebar-nav" aria-label="Application">
+      <a class="nav-link" href="#" aria-current="page"><i class="icon ph-warning-octagon" aria-hidden="true"></i>Incidents<span class="badge tone-danger size-sm" id="nav-open">5</span></a>
+      <a class="nav-link" href="#"><i class="icon ph-heartbeat" aria-hidden="true"></i>Services</a>
+      <a class="nav-link" href="#"><i class="icon ph-calendar-dots" aria-hidden="true"></i>Astreintes</a>
+      <a class="nav-link" href="#"><i class="icon ph-book-open-text" aria-hidden="true"></i>Procédures</a>
+      <a class="nav-link" href="#"><i class="icon ph-file-text" aria-hidden="true"></i>Post-mortems</a>
+      <span class="sidebar-label">Équipe Plateforme</span>
+      <a class="nav-link" href="#"><i class="icon ph-users-three" aria-hidden="true"></i>Membres</a>
+      <a class="nav-link" href="#"><i class="icon ph-plugs-connected" aria-hidden="true"></i>Intégrations</a>
+    </nav>
+    <div class="inc-oncall">
+      <span class="caption text-subtle">D'astreinte maintenant</span>
+      <div class="row" style="--gap: var(--space-03)"><span class="avatar size-sm tone-success">YB</span><div class="text-sm"><strong>Yanis B.</strong><br><span class="text-muted">jusqu'à 18 h</span></div></div>
+    </div>
+    <div class="sidebar-footer"><span class="avatar size-sm">CL</span><div class="text-sm"><strong>Camille L.</strong><br><span class="text-muted">SRE</span></div></div>
+  </aside>
+
+  <div class="app-main">
+    <header class="navbar">
+      <button class="btn btn-ghost btn-icon tone-neutral size-sm app-menu-btn" aria-label="Menu"><i class="icon ph-list" aria-hidden="true"></i></button>
+      <nav class="breadcrumb size-sm" aria-label="Fil d'Ariane"><ol><li><a href="#">Plateforme</a></li><li aria-current="page">Incidents</li></ol></nav>
+      <div class="navbar-end">
+        <span class="badge tone-success badge-pill inc-live"><span class="dot"></span>Supervision active</span>
+        <button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Aide" data-tooltip="Raccourci : N pour déclarer" data-tooltip-pos="left"><i class="icon ph-question" aria-hidden="true"></i></button>
+      </div>
+    </header>
+
+    <main class="app-content">
+      <div class="page-head">
+        <div>
+          <h1 class="h2">Incidents</h1>
+          <p class="text-muted">Tout ce qui touche les services de production, du signalement au post-mortem.</p>
+        </div>
+        <button class="btn tone-danger" data-modal="declare"><i class="icon ph-plus" aria-hidden="true"></i>Déclarer un incident <kbd class="kbd size-xs">N</kbd></button>
+      </div>
+
+      <div class="alert tone-danger" role="alert" id="major">
+        <i class="icon ph-warning-octagon alert-icon" aria-hidden="true"></i>
+        <div><strong class="alert-title">Incident majeur en cours : paiements refusés en Europe</strong>INC-2041 · SEV1 · ouvert depuis 47 min. Cellule de crise sur le canal #inc-2041. <a class="link" href="#" data-open="INC-2041">Ouvrir l'incident</a></div>
+      </div>
+
+      <section class="grid grid-4" aria-label="Indicateurs">
+        <article class="card stat"><span class="stat-label"><i class="icon ph-fire" aria-hidden="true"></i>Incidents ouverts</span><span class="stat-value" id="k-open">5</span><div class="stat-foot"><span id="k-open-detail"></span></div></article>
+        <article class="card stat"><span class="stat-label"><i class="icon ph-bell-ringing" aria-hidden="true"></i>Délai de prise en charge</span><span class="stat-value">4 min</span><div class="stat-foot"><span><span class="delta is-good"><i class="icon ph-arrow-down-right" aria-hidden="true"></i>−2 min</span> sur 30 jours</span></div></article>
+        <article class="card stat"><span class="stat-label"><i class="icon ph-timer" aria-hidden="true"></i>Temps moyen de résolution</span><span class="stat-value">1 h 52</span><div class="stat-foot"><span><span class="delta is-bad"><i class="icon ph-arrow-up-right" aria-hidden="true"></i>+18 min</span> sur 30 jours</span></div></article>
+        <article class="card stat"><span class="stat-label"><i class="icon ph-gauge" aria-hidden="true"></i>Disponibilité (30 j)</span><span class="stat-value">99,87 %</span><div class="stat-foot"><span>Objectif 99,9 %</span><span class="badge tone-warning size-sm"><i class="icon ph-warning" aria-hidden="true"></i>Sous l'objectif</span></div></article>
+      </section>
+
+      <div class="grid grid-main">
+        <section class="card card-flush" aria-labelledby="list-title">
+          <div class="card-head"><h2 class="card-title" id="list-title">Liste des incidents</h2></div>
+          <div class="toolbar inc-filters">
+            <div class="segmented size-sm" role="radiogroup" aria-label="Statut" id="f-status">
+              <label><input type="radio" name="f-status" value="open" checked>Ouverts</label>
+              <label><input type="radio" name="f-status" value="resolved">Résolus</label>
+              <label><input type="radio" name="f-status" value="all">Tous</label>
+            </div>
+            <select class="select size-sm" id="f-sev" aria-label="Sévérité" style="width: auto">
+              <option value="">Toutes sévérités</option><option>SEV1</option><option>SEV2</option><option>SEV3</option><option>SEV4</option>
+            </select>
+            <label class="inc-search"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input size-sm" type="search" id="f-q" placeholder="Titre, service, numéro…" aria-label="Rechercher"></label>
+            <label class="check text-sm"><input type="checkbox" class="checkbox size-sm" id="f-mine"> Assignés à moi</label>
+          </div>
+          <div class="table-wrap">
+            <table class="table size-sm inc-table">
+              <thead><tr><th>Incident</th><th>Sévérité</th><th>Statut</th><th>Service</th><th>Responsable</th><th class="num">Durée</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="no-rows" hidden>
+            <div class="empty-icon tone-success"><i class="icon ph-coffee" aria-hidden="true"></i></div>
+            <h3 class="empty-title">Rien à signaler</h3>
+            <p class="empty-text">Aucun incident ne correspond à ces filtres.</p>
+            <div class="empty-actions"><button class="btn btn-outline tone-neutral size-sm" id="reset">Effacer les filtres</button></div>
+          </div>
+        </section>
+
+        <div class="stack">
+          <section class="card" aria-labelledby="svc-title">
+            <div class="card-head"><h2 class="card-title" id="svc-title">État des services</h2><a class="link link-plain text-sm" href="#">Page publique</a></div>
+            <ul class="inc-services" id="services"></ul>
+          </section>
+          <section class="card" aria-labelledby="up-title">
+            <h2 class="card-title" id="up-title">Disponibilité, 30 derniers jours</h2>
+            <p class="card-sub">API publique · une barre par jour</p>
+            <div class="inc-uptime" id="uptime" role="img" aria-label="29 jours sans incident, 1 jour dégradé"></div>
+            <div class="stat-foot"><span>il y a 30 jours</span><span>aujourd'hui</span></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Détail d'un incident -->
+<dialog class="drawer inc-drawer" id="detail" aria-labelledby="d-title">
+  <div class="drawer-header">
+    <div><span class="caption text-muted" id="d-id"></span><h2 class="drawer-title" id="d-title"></h2></div>
+    <button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button>
+  </div>
+  <div class="drawer-body">
+    <div class="row" id="d-badges"></div>
+    <dl class="inc-meta" id="d-meta"></dl>
+    <div class="tab-list size-sm" role="tablist" aria-label="Détail">
+      <button class="tab" role="tab" aria-selected="true" aria-controls="p-timeline" id="t-timeline">Chronologie</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="p-actions" id="t-actions" tabindex="-1">Actions <span class="badge size-xs tone-neutral">3</span></button>
+    </div>
+    <div role="tabpanel" id="p-timeline" aria-labelledby="t-timeline">
+      <ol class="stepper stepper-vertical size-sm" id="d-steps"></ol>
+      <label class="field" style="margin-top: var(--space-06)"><span class="label">Ajouter une note</span><textarea class="input" id="d-note" placeholder="Ce qui a été vérifié, ce qui a changé…"></textarea></label>
+    </div>
+    <div role="tabpanel" id="p-actions" aria-labelledby="t-actions" hidden>
+      <div class="stack" style="--gap: var(--space-03)">
+        <label class="check"><input type="checkbox" class="checkbox" checked> Basculer le trafic vers le fournisseur de secours</label>
+        <label class="check"><input type="checkbox" class="checkbox"> Prévenir le support client (macro « incident paiement »)</label>
+        <label class="check"><input type="checkbox" class="checkbox"> Mettre à jour la page de statut publique</label>
+      </div>
+    </div>
+  </div>
+  <div class="drawer-footer">
+    <button class="btn btn-ghost tone-neutral" id="d-addnote"><i class="icon ph-chat-text" aria-hidden="true"></i>Publier la note</button>
+    <button class="btn tone-success" id="d-resolve"><i class="icon ph-check-circle" aria-hidden="true"></i>Marquer résolu</button>
+  </div>
+</dialog>
+
+<!-- Déclarer un incident -->
+<dialog class="modal" id="declare" aria-labelledby="dec-title">
+  <form method="dialog" class="stack" id="declare-form" style="--gap: var(--space-05)">
+    <h2 class="modal-title" id="dec-title">Déclarer un incident</h2>
+    <label class="field"><span class="label">Titre</span><input class="input" name="title" required placeholder="Ex. : erreurs 502 sur l'API de recherche"><span class="hint">Décrivez le symptôme vu par les utilisateurs, pas la cause supposée.</span></label>
+    <fieldset class="radio-group row size-sm" style="--gap: var(--space-05)">
+      <legend class="label">Sévérité</legend>
+      <label class="check"><input type="radio" class="radio" name="sev" value="SEV1"> SEV1</label>
+      <label class="check"><input type="radio" class="radio" name="sev" value="SEV2"> SEV2</label>
+      <label class="check"><input type="radio" class="radio" name="sev" value="SEV3" checked> SEV3</label>
+      <label class="check"><input type="radio" class="radio" name="sev" value="SEV4"> SEV4</label>
+    </fieldset>
+    <div class="inc-form-grid">
+      <label class="field"><span class="label">Service touché</span><select class="select" name="service" id="dec-service"></select></label>
+      <label class="field"><span class="label">Responsable</span><select class="select" name="owner"><option>Yanis B. (astreinte)</option><option>Camille L.</option><option>Inès D.</option><option>Noé F.</option></select></label>
+    </div>
+    <label class="check"><input type="checkbox" role="switch" class="switch" name="page" checked> Appeler l'astreinte maintenant</label>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost tone-neutral" data-close>Annuler</button>
+      <button type="submit" class="btn tone-danger" value="ok">Déclarer</button>
+    </div>
+    <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button>
+  </form>
+</dialog>
+
+<style>
+  .inc-oncall { display: flex; flex-direction: column; gap: var(--space-03); margin: 0 var(--space-02); padding: var(--space-04); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-bg-surface); }
+  .inc-filters { padding: var(--space-04) var(--inset-lg); }
+  .inc-search { position: relative; display: flex; align-items: center; flex: 1; min-width: 180px; max-width: 280px; }
+  .inc-search > .icon { position: absolute; left: var(--space-03); color: var(--color-text-subtle); pointer-events: none; }
+  .inc-search .input { padding-left: calc(var(--space-03) + 1.5em); }
+  .inc-table tbody tr { cursor: pointer; }
+  .inc-table td:not(:first-child) { white-space: nowrap; }
+  .inc-table tbody tr:focus-visible { outline: var(--focus-width) solid var(--color-border-focus); outline-offset: -2px; }
+  .inc-title { display: flex; flex-direction: column; gap: 2px; min-width: 180px; }
+  .inc-title strong { font-weight: var(--font-weight-semibold); }
+  .inc-title span { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+  .inc-owner { display: inline-flex; align-items: center; gap: var(--space-03); white-space: nowrap; }
+  .inc-services { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .inc-services li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-04); padding: var(--space-03) 0; border-bottom: 1px solid var(--color-border-subtle); font-size: var(--font-size-sm); }
+  .inc-services li:last-child { border-bottom: 0; }
+  .inc-uptime { display: flex; gap: 2px; height: 32px; margin: var(--space-04) 0 var(--space-02); }
+  .inc-uptime span { flex: 1; border-radius: 2px; background: var(--color-success-solid); }
+  .inc-uptime span.is-warn { background: var(--color-warning-solid); }
+  .inc-uptime span.is-down { background: var(--color-danger-solid); }
+  .inc-drawer { width: min(520px, 100vw); }
+  .inc-meta { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-03) var(--space-06); margin: var(--space-05) 0; font-size: var(--font-size-sm); }
+  .inc-meta dt { color: var(--color-text-muted); }
+  .inc-meta dd { margin: 0; }
+  .inc-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-05); }
+  @media (max-width: 640px) { .inc-live { display: none; } }
+  @media (max-width: 640px) { .inc-table th:nth-child(4), .inc-table td:nth-child(4) { display: none; } }
+</style>
+<script src="../dist/socle.js" defer></script>
+<script src="incidents.js" defer></script>
+</body>
+</html>

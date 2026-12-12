@@ -1,0 +1,1266 @@
+{
+  "$description": "Primitives couleur Radix Colors — mode clair. Fichier généré par tools/import-radix.mjs, ne pas éditer à la main.",
+  "color": {
+    "$type": "color",
+    "gray": {
+      "1": {
+        "$value": "#fcfcfc"
+      },
+      "2": {
+        "$value": "#f9f9f9"
+      },
+      "3": {
+        "$value": "#f0f0f0"
+      },
+      "4": {
+        "$value": "#e8e8e8"
+      },
+      "5": {
+        "$value": "#e0e0e0"
+      },
+      "6": {
+        "$value": "#d9d9d9"
+      },
+      "7": {
+        "$value": "#cecece"
+      },
+      "8": {
+        "$value": "#bbbbbb"
+      },
+      "9": {
+        "$value": "#8d8d8d"
+      },
+      "10": {
+        "$value": "#838383"
+      },
+      "11": {
+        "$value": "#646464"
+      },
+      "12": {
+        "$value": "#202020"
+      }
+    },
+    "mauve": {
+      "1": {
+        "$value": "#fdfcfd"
+      },
+      "2": {
+        "$value": "#faf9fb"
+      },
+      "3": {
+        "$value": "#f2eff3"
+      },
+      "4": {
+        "$value": "#eae7ec"
+      },
+      "5": {
+        "$value": "#e3dfe6"
+      },
+      "6": {
+        "$value": "#dbd8e0"
+      },
+      "7": {
+        "$value": "#d0cdd7"
+      },
+      "8": {
+        "$value": "#bcbac7"
+      },
+      "9": {
+        "$value": "#8e8c99"
+      },
+      "10": {
+        "$value": "#84828e"
+      },
+      "11": {
+        "$value": "#65636d"
+      },
+      "12": {
+        "$value": "#211f26"
+      }
+    },
+    "slate": {
+      "1": {
+        "$value": "#fcfcfd"
+      },
+      "2": {
+        "$value": "#f9f9fb"
+      },
+      "3": {
+        "$value": "#f0f0f3"
+      },
+      "4": {
+        "$value": "#e8e8ec"
+      },
+      "5": {
+        "$value": "#e0e1e6"
+      },
+      "6": {
+        "$value": "#d9d9e0"
+      },
+      "7": {
+        "$value": "#cdced6"
+      },
+      "8": {
+        "$value": "#b9bbc6"
+      },
+      "9": {
+        "$value": "#8b8d98"
+      },
+      "10": {
+        "$value": "#80838d"
+      },
+      "11": {
+        "$value": "#60646c"
+      },
+      "12": {
+        "$value": "#1c2024"
+      }
+    },
+    "sage": {
+      "1": {
+        "$value": "#fbfdfc"
+      },
+      "2": {
+        "$value": "#f7f9f8"
+      },
+      "3": {
+        "$value": "#eef1f0"
+      },
+      "4": {
+        "$value": "#e6e9e8"
+      },
+      "5": {
+        "$value": "#dfe2e0"
+      },
+      "6": {
+        "$value": "#d7dad9"
+      },
+      "7": {
+        "$value": "#cbcfcd"
+      },
+      "8": {
+        "$value": "#b8bcba"
+      },
+      "9": {
+        "$value": "#868e8b"
+      },
+      "10": {
+        "$value": "#7c8481"
+      },
+      "11": {
+        "$value": "#5f6563"
+      },
+      "12": {
+        "$value": "#1a211e"
+      }
+    },
+    "olive": {
+      "1": {
+        "$value": "#fcfdfc"
+      },
+      "2": {
+        "$value": "#f8faf8"
+      },
+      "3": {
+        "$value": "#eff1ef"
+      },
+      "4": {
+        "$value": "#e7e9e7"
+      },
+      "5": {
+        "$value": "#dfe2df"
+      },
+      "6": {
+        "$value": "#d7dad7"
+      },
+      "7": {
+        "$value": "#cccfcc"
+      },
+      "8": {
+        "$value": "#b9bcb8"
+      },
+      "9": {
+        "$value": "#898e87"
+      },
+      "10": {
+        "$value": "#7f847d"
+      },
+      "11": {
+        "$value": "#60655f"
+      },
+      "12": {
+        "$value": "#1d211c"
+      }
+    },
+    "sand": {
+      "1": {
+        "$value": "#fdfdfc"
+      },
+      "2": {
+        "$value": "#f9f9f8"
+      },
+      "3": {
+        "$value": "#f1f0ef"
+      },
+      "4": {
+        "$value": "#e9e8e6"
+      },
+      "5": {
+        "$value": "#e2e1de"
+      },
+      "6": {
+        "$value": "#dad9d6"
+      },
+      "7": {
+        "$value": "#cfceca"
+      },
+      "8": {
+        "$value": "#bcbbb5"
+      },
+      "9": {
+        "$value": "#8d8d86"
+      },
+      "10": {
+        "$value": "#82827c"
+      },
+      "11": {
+        "$value": "#63635e"
+      },
+      "12": {
+        "$value": "#21201c"
+      }
+    },
+    "tomato": {
+      "1": {
+        "$value": "#fffcfc"
+      },
+      "2": {
+        "$value": "#fff8f7"
+      },
+      "3": {
+        "$value": "#feebe7"
+      },
+      "4": {
+        "$value": "#ffdcd3"
+      },
+      "5": {
+        "$value": "#ffcdc2"
+      },
+      "6": {
+        "$value": "#fdbdaf"
+      },
+      "7": {
+        "$value": "#f5a898"
+      },
+      "8": {
+        "$value": "#ec8e7b"
+      },
+      "9": {
+        "$value": "#e54d2e"
+      },
+      "10": {
+        "$value": "#dd4425"
+      },
+      "11": {
+        "$value": "#d13415"
+      },
+      "12": {
+        "$value": "#5c271f"
+      }
+    },
+    "red": {
+      "1": {
+        "$value": "#fffcfc"
+      },
+      "2": {
+        "$value": "#fff7f7"
+      },
+      "3": {
+        "$value": "#feebec"
+      },
+      "4": {
+        "$value": "#ffdbdc"
+      },
+      "5": {
+        "$value": "#ffcdce"
+      },
+      "6": {
+        "$value": "#fdbdbe"
+      },
+      "7": {
+        "$value": "#f4a9aa"
+      },
+      "8": {
+        "$value": "#eb8e90"
+      },
+      "9": {
+        "$value": "#e5484d"
+      },
+      "10": {
+        "$value": "#dc3e42"
+      },
+      "11": {
+        "$value": "#ce2c31"
+      },
+      "12": {
+        "$value": "#641723"
+      }
+    },
+    "ruby": {
+      "1": {
+        "$value": "#fffcfd"
+      },
+      "2": {
+        "$value": "#fff7f8"
+      },
+      "3": {
+        "$value": "#feeaed"
+      },
+      "4": {
+        "$value": "#ffdce1"
+      },
+      "5": {
+        "$value": "#ffced6"
+      },
+      "6": {
+        "$value": "#f8bfc8"
+      },
+      "7": {
+        "$value": "#efacb8"
+      },
+      "8": {
+        "$value": "#e592a3"
+      },
+      "9": {
+        "$value": "#e54666"
+      },
+      "10": {
+        "$value": "#dc3b5d"
+      },
+      "11": {
+        "$value": "#ca244d"
+      },
+      "12": {
+        "$value": "#64172b"
+      }
+    },
+    "crimson": {
+      "1": {
+        "$value": "#fffcfd"
+      },
+      "2": {
+        "$value": "#fef7f9"
+      },
+      "3": {
+        "$value": "#ffe9f0"
+      },
+      "4": {
+        "$value": "#fedce7"
+      },
+      "5": {
+        "$value": "#facedd"
+      },
+      "6": {
+        "$value": "#f3bed1"
+      },
+      "7": {
+        "$value": "#eaacc3"
+      },
+      "8": {
+        "$value": "#e093b2"
+      },
+      "9": {
+        "$value": "#e93d82"
+      },
+      "10": {
+        "$value": "#df3478"
+      },
+      "11": {
+        "$value": "#cb1d63"
+      },
+      "12": {
+        "$value": "#621639"
+      }
+    },
+    "pink": {
+      "1": {
+        "$value": "#fffcfe"
+      },
+      "2": {
+        "$value": "#fef7fb"
+      },
+      "3": {
+        "$value": "#fee9f5"
+      },
+      "4": {
+        "$value": "#fbdcef"
+      },
+      "5": {
+        "$value": "#f6cee7"
+      },
+      "6": {
+        "$value": "#efbfdd"
+      },
+      "7": {
+        "$value": "#e7acd0"
+      },
+      "8": {
+        "$value": "#dd93c2"
+      },
+      "9": {
+        "$value": "#d6409f"
+      },
+      "10": {
+        "$value": "#cf3897"
+      },
+      "11": {
+        "$value": "#c2298a"
+      },
+      "12": {
+        "$value": "#651249"
+      }
+    },
+    "plum": {
+      "1": {
+        "$value": "#fefcff"
+      },
+      "2": {
+        "$value": "#fdf7fd"
+      },
+      "3": {
+        "$value": "#fbebfb"
+      },
+      "4": {
+        "$value": "#f7def8"
+      },
+      "5": {
+        "$value": "#f2d1f3"
+      },
+      "6": {
+        "$value": "#e9c2ec"
+      },
+      "7": {
+        "$value": "#deade3"
+      },
+      "8": {
+        "$value": "#cf91d8"
+      },
+      "9": {
+        "$value": "#ab4aba"
+      },
+      "10": {
+        "$value": "#a144af"
+      },
+      "11": {
+        "$value": "#953ea3"
+      },
+      "12": {
+        "$value": "#53195d"
+      }
+    },
+    "purple": {
+      "1": {
+        "$value": "#fefcfe"
+      },
+      "2": {
+        "$value": "#fbf7fe"
+      },
+      "3": {
+        "$value": "#f7edfe"
+      },
+      "4": {
+        "$value": "#f2e2fc"
+      },
+      "5": {
+        "$value": "#ead5f9"
+      },
+      "6": {
+        "$value": "#e0c4f4"
+      },
+      "7": {
+        "$value": "#d1afec"
+      },
+      "8": {
+        "$value": "#be93e4"
+      },
+      "9": {
+        "$value": "#8e4ec6"
+      },
+      "10": {
+        "$value": "#8347b9"
+      },
+      "11": {
+        "$value": "#8145b5"
+      },
+      "12": {
+        "$value": "#402060"
+      }
+    },
+    "violet": {
+      "1": {
+        "$value": "#fdfcfe"
+      },
+      "2": {
+        "$value": "#faf8ff"
+      },
+      "3": {
+        "$value": "#f4f0fe"
+      },
+      "4": {
+        "$value": "#ebe4ff"
+      },
+      "5": {
+        "$value": "#e1d9ff"
+      },
+      "6": {
+        "$value": "#d4cafe"
+      },
+      "7": {
+        "$value": "#c2b5f5"
+      },
+      "8": {
+        "$value": "#aa99ec"
+      },
+      "9": {
+        "$value": "#6e56cf"
+      },
+      "10": {
+        "$value": "#654dc4"
+      },
+      "11": {
+        "$value": "#6550b9"
+      },
+      "12": {
+        "$value": "#2f265f"
+      }
+    },
+    "iris": {
+      "1": {
+        "$value": "#fdfdff"
+      },
+      "2": {
+        "$value": "#f8f8ff"
+      },
+      "3": {
+        "$value": "#f0f1fe"
+      },
+      "4": {
+        "$value": "#e6e7ff"
+      },
+      "5": {
+        "$value": "#dadcff"
+      },
+      "6": {
+        "$value": "#cbcdff"
+      },
+      "7": {
+        "$value": "#b8baf8"
+      },
+      "8": {
+        "$value": "#9b9ef0"
+      },
+      "9": {
+        "$value": "#5b5bd6"
+      },
+      "10": {
+        "$value": "#5151cd"
+      },
+      "11": {
+        "$value": "#5753c6"
+      },
+      "12": {
+        "$value": "#272962"
+      }
+    },
+    "indigo": {
+      "1": {
+        "$value": "#fdfdfe"
+      },
+      "2": {
+        "$value": "#f7f9ff"
+      },
+      "3": {
+        "$value": "#edf2fe"
+      },
+      "4": {
+        "$value": "#e1e9ff"
+      },
+      "5": {
+        "$value": "#d2deff"
+      },
+      "6": {
+        "$value": "#c1d0ff"
+      },
+      "7": {
+        "$value": "#abbdf9"
+      },
+      "8": {
+        "$value": "#8da4ef"
+      },
+      "9": {
+        "$value": "#3e63dd"
+      },
+      "10": {
+        "$value": "#3358d4"
+      },
+      "11": {
+        "$value": "#3a5bc7"
+      },
+      "12": {
+        "$value": "#1f2d5c"
+      }
+    },
+    "blue": {
+      "1": {
+        "$value": "#fbfdff"
+      },
+      "2": {
+        "$value": "#f4faff"
+      },
+      "3": {
+        "$value": "#e6f4fe"
+      },
+      "4": {
+        "$value": "#d5efff"
+      },
+      "5": {
+        "$value": "#c2e5ff"
+      },
+      "6": {
+        "$value": "#acd8fc"
+      },
+      "7": {
+        "$value": "#8ec8f6"
+      },
+      "8": {
+        "$value": "#5eb1ef"
+      },
+      "9": {
+        "$value": "#0090ff"
+      },
+      "10": {
+        "$value": "#0588f0"
+      },
+      "11": {
+        "$value": "#0d74ce"
+      },
+      "12": {
+        "$value": "#113264"
+      }
+    },
+    "cyan": {
+      "1": {
+        "$value": "#fafdfe"
+      },
+      "2": {
+        "$value": "#f2fafb"
+      },
+      "3": {
+        "$value": "#def7f9"
+      },
+      "4": {
+        "$value": "#caf1f6"
+      },
+      "5": {
+        "$value": "#b5e9f0"
+      },
+      "6": {
+        "$value": "#9ddde7"
+      },
+      "7": {
+        "$value": "#7dcedc"
+      },
+      "8": {
+        "$value": "#3db9cf"
+      },
+      "9": {
+        "$value": "#00a2c7"
+      },
+      "10": {
+        "$value": "#0797b9"
+      },
+      "11": {
+        "$value": "#107d98"
+      },
+      "12": {
+        "$value": "#0d3c48"
+      }
+    },
+    "teal": {
+      "1": {
+        "$value": "#fafefd"
+      },
+      "2": {
+        "$value": "#f3fbf9"
+      },
+      "3": {
+        "$value": "#e0f8f3"
+      },
+      "4": {
+        "$value": "#ccf3ea"
+      },
+      "5": {
+        "$value": "#b8eae0"
+      },
+      "6": {
+        "$value": "#a1ded2"
+      },
+      "7": {
+        "$value": "#83cdc1"
+      },
+      "8": {
+        "$value": "#53b9ab"
+      },
+      "9": {
+        "$value": "#12a594"
+      },
+      "10": {
+        "$value": "#0d9b8a"
+      },
+      "11": {
+        "$value": "#008573"
+      },
+      "12": {
+        "$value": "#0d3d38"
+      }
+    },
+    "jade": {
+      "1": {
+        "$value": "#fbfefd"
+      },
+      "2": {
+        "$value": "#f4fbf7"
+      },
+      "3": {
+        "$value": "#e6f7ed"
+      },
+      "4": {
+        "$value": "#d6f1e3"
+      },
+      "5": {
+        "$value": "#c3e9d7"
+      },
+      "6": {
+        "$value": "#acdec8"
+      },
+      "7": {
+        "$value": "#8bceb6"
+      },
+      "8": {
+        "$value": "#56ba9f"
+      },
+      "9": {
+        "$value": "#29a383"
+      },
+      "10": {
+        "$value": "#26997b"
+      },
+      "11": {
+        "$value": "#208368"
+      },
+      "12": {
+        "$value": "#1d3b31"
+      }
+    },
+    "green": {
+      "1": {
+        "$value": "#fbfefc"
+      },
+      "2": {
+        "$value": "#f4fbf6"
+      },
+      "3": {
+        "$value": "#e6f6eb"
+      },
+      "4": {
+        "$value": "#d6f1df"
+      },
+      "5": {
+        "$value": "#c4e8d1"
+      },
+      "6": {
+        "$value": "#adddc0"
+      },
+      "7": {
+        "$value": "#8eceaa"
+      },
+      "8": {
+        "$value": "#5bb98b"
+      },
+      "9": {
+        "$value": "#30a46c"
+      },
+      "10": {
+        "$value": "#2b9a66"
+      },
+      "11": {
+        "$value": "#218358"
+      },
+      "12": {
+        "$value": "#193b2d"
+      }
+    },
+    "grass": {
+      "1": {
+        "$value": "#fbfefb"
+      },
+      "2": {
+        "$value": "#f5fbf5"
+      },
+      "3": {
+        "$value": "#e9f6e9"
+      },
+      "4": {
+        "$value": "#daf1db"
+      },
+      "5": {
+        "$value": "#c9e8ca"
+      },
+      "6": {
+        "$value": "#b2ddb5"
+      },
+      "7": {
+        "$value": "#94ce9a"
+      },
+      "8": {
+        "$value": "#65ba74"
+      },
+      "9": {
+        "$value": "#46a758"
+      },
+      "10": {
+        "$value": "#3e9b4f"
+      },
+      "11": {
+        "$value": "#2a7e3b"
+      },
+      "12": {
+        "$value": "#203c25"
+      }
+    },
+    "bronze": {
+      "1": {
+        "$value": "#fdfcfc"
+      },
+      "2": {
+        "$value": "#fdf7f5"
+      },
+      "3": {
+        "$value": "#f6edea"
+      },
+      "4": {
+        "$value": "#efe4df"
+      },
+      "5": {
+        "$value": "#e7d9d3"
+      },
+      "6": {
+        "$value": "#dfcdc5"
+      },
+      "7": {
+        "$value": "#d3bcb3"
+      },
+      "8": {
+        "$value": "#c2a499"
+      },
+      "9": {
+        "$value": "#a18072"
+      },
+      "10": {
+        "$value": "#957468"
+      },
+      "11": {
+        "$value": "#7d5e54"
+      },
+      "12": {
+        "$value": "#43302b"
+      }
+    },
+    "gold": {
+      "1": {
+        "$value": "#fdfdfc"
+      },
+      "2": {
+        "$value": "#faf9f2"
+      },
+      "3": {
+        "$value": "#f2f0e7"
+      },
+      "4": {
+        "$value": "#eae6db"
+      },
+      "5": {
+        "$value": "#e1dccf"
+      },
+      "6": {
+        "$value": "#d8d0bf"
+      },
+      "7": {
+        "$value": "#cbc0aa"
+      },
+      "8": {
+        "$value": "#b9a88d"
+      },
+      "9": {
+        "$value": "#978365"
+      },
+      "10": {
+        "$value": "#8c7a5e"
+      },
+      "11": {
+        "$value": "#71624b"
+      },
+      "12": {
+        "$value": "#3b352b"
+      }
+    },
+    "brown": {
+      "1": {
+        "$value": "#fefdfc"
+      },
+      "2": {
+        "$value": "#fcf9f6"
+      },
+      "3": {
+        "$value": "#f6eee7"
+      },
+      "4": {
+        "$value": "#f0e4d9"
+      },
+      "5": {
+        "$value": "#ebdaca"
+      },
+      "6": {
+        "$value": "#e4cdb7"
+      },
+      "7": {
+        "$value": "#dcbc9f"
+      },
+      "8": {
+        "$value": "#cea37e"
+      },
+      "9": {
+        "$value": "#ad7f58"
+      },
+      "10": {
+        "$value": "#a07553"
+      },
+      "11": {
+        "$value": "#815e46"
+      },
+      "12": {
+        "$value": "#3e332e"
+      }
+    },
+    "orange": {
+      "1": {
+        "$value": "#fefcfb"
+      },
+      "2": {
+        "$value": "#fff7ed"
+      },
+      "3": {
+        "$value": "#ffefd6"
+      },
+      "4": {
+        "$value": "#ffdfb5"
+      },
+      "5": {
+        "$value": "#ffd19a"
+      },
+      "6": {
+        "$value": "#ffc182"
+      },
+      "7": {
+        "$value": "#f5ae73"
+      },
+      "8": {
+        "$value": "#ec9455"
+      },
+      "9": {
+        "$value": "#f76b15"
+      },
+      "10": {
+        "$value": "#ef5f00"
+      },
+      "11": {
+        "$value": "#cc4e00"
+      },
+      "12": {
+        "$value": "#582d1d"
+      }
+    },
+    "amber": {
+      "1": {
+        "$value": "#fefdfb"
+      },
+      "2": {
+        "$value": "#fefbe9"
+      },
+      "3": {
+        "$value": "#fff7c2"
+      },
+      "4": {
+        "$value": "#ffee9c"
+      },
+      "5": {
+        "$value": "#fbe577"
+      },
+      "6": {
+        "$value": "#f3d673"
+      },
+      "7": {
+        "$value": "#e9c162"
+      },
+      "8": {
+        "$value": "#e2a336"
+      },
+      "9": {
+        "$value": "#ffc53d"
+      },
+      "10": {
+        "$value": "#ffba18"
+      },
+      "11": {
+        "$value": "#ab6400"
+      },
+      "12": {
+        "$value": "#4f3422"
+      }
+    },
+    "yellow": {
+      "1": {
+        "$value": "#fdfdf9"
+      },
+      "2": {
+        "$value": "#fefce9"
+      },
+      "3": {
+        "$value": "#fffab8"
+      },
+      "4": {
+        "$value": "#fff394"
+      },
+      "5": {
+        "$value": "#ffe770"
+      },
+      "6": {
+        "$value": "#f3d768"
+      },
+      "7": {
+        "$value": "#e4c767"
+      },
+      "8": {
+        "$value": "#d5ae39"
+      },
+      "9": {
+        "$value": "#ffe629"
+      },
+      "10": {
+        "$value": "#ffdc00"
+      },
+      "11": {
+        "$value": "#9e6c00"
+      },
+      "12": {
+        "$value": "#473b1f"
+      }
+    },
+    "lime": {
+      "1": {
+        "$value": "#fcfdfa"
+      },
+      "2": {
+        "$value": "#f8faf3"
+      },
+      "3": {
+        "$value": "#eef6d6"
+      },
+      "4": {
+        "$value": "#e2f0bd"
+      },
+      "5": {
+        "$value": "#d3e7a6"
+      },
+      "6": {
+        "$value": "#c2da91"
+      },
+      "7": {
+        "$value": "#abc978"
+      },
+      "8": {
+        "$value": "#8db654"
+      },
+      "9": {
+        "$value": "#bdee63"
+      },
+      "10": {
+        "$value": "#b0e64c"
+      },
+      "11": {
+        "$value": "#5c7c2f"
+      },
+      "12": {
+        "$value": "#37401c"
+      }
+    },
+    "mint": {
+      "1": {
+        "$value": "#f9fefd"
+      },
+      "2": {
+        "$value": "#f2fbf9"
+      },
+      "3": {
+        "$value": "#ddf9f2"
+      },
+      "4": {
+        "$value": "#c8f4e9"
+      },
+      "5": {
+        "$value": "#b3ecde"
+      },
+      "6": {
+        "$value": "#9ce0d0"
+      },
+      "7": {
+        "$value": "#7ecfbd"
+      },
+      "8": {
+        "$value": "#4cbba5"
+      },
+      "9": {
+        "$value": "#86ead4"
+      },
+      "10": {
+        "$value": "#7de0cb"
+      },
+      "11": {
+        "$value": "#027864"
+      },
+      "12": {
+        "$value": "#16433c"
+      }
+    },
+    "sky": {
+      "1": {
+        "$value": "#f9feff"
+      },
+      "2": {
+        "$value": "#f1fafd"
+      },
+      "3": {
+        "$value": "#e1f6fd"
+      },
+      "4": {
+        "$value": "#d1f0fa"
+      },
+      "5": {
+        "$value": "#bee7f5"
+      },
+      "6": {
+        "$value": "#a9daed"
+      },
+      "7": {
+        "$value": "#8dcae3"
+      },
+      "8": {
+        "$value": "#60b3d7"
+      },
+      "9": {
+        "$value": "#7ce2fe"
+      },
+      "10": {
+        "$value": "#74daf8"
+      },
+      "11": {
+        "$value": "#00749e"
+      },
+      "12": {
+        "$value": "#1d3e56"
+      }
+    },
+    "white": {
+      "$value": "#ffffff"
+    },
+    "black": {
+      "$value": "#000000"
+    },
+    "blackA": {
+      "1": {
+        "$value": "rgba(0, 0, 0, 0.05)"
+      },
+      "2": {
+        "$value": "rgba(0, 0, 0, 0.1)"
+      },
+      "3": {
+        "$value": "rgba(0, 0, 0, 0.15)"
+      },
+      "4": {
+        "$value": "rgba(0, 0, 0, 0.2)"
+      },
+      "5": {
+        "$value": "rgba(0, 0, 0, 0.3)"
+      },
+      "6": {
+        "$value": "rgba(0, 0, 0, 0.4)"
+      },
+      "7": {
+        "$value": "rgba(0, 0, 0, 0.5)"
+      },
+      "8": {
+        "$value": "rgba(0, 0, 0, 0.6)"
+      },
+      "9": {
+        "$value": "rgba(0, 0, 0, 0.7)"
+      },
+      "10": {
+        "$value": "rgba(0, 0, 0, 0.8)"
+      },
+      "11": {
+        "$value": "rgba(0, 0, 0, 0.9)"
+      },
+      "12": {
+        "$value": "rgba(0, 0, 0, 0.95)"
+      }
+    },
+    "whiteA": {
+      "1": {
+        "$value": "rgba(255, 255, 255, 0.05)"
+      },
+      "2": {
+        "$value": "rgba(255, 255, 255, 0.1)"
+      },
+      "3": {
+        "$value": "rgba(255, 255, 255, 0.15)"
+      },
+      "4": {
+        "$value": "rgba(255, 255, 255, 0.2)"
+      },
+      "5": {
+        "$value": "rgba(255, 255, 255, 0.3)"
+      },
+      "6": {
+        "$value": "rgba(255, 255, 255, 0.4)"
+      },
+      "7": {
+        "$value": "rgba(255, 255, 255, 0.5)"
+      },
+      "8": {
+        "$value": "rgba(255, 255, 255, 0.6)"
+      },
+      "9": {
+        "$value": "rgba(255, 255, 255, 0.7)"
+      },
+      "10": {
+        "$value": "rgba(255, 255, 255, 0.8)"
+      },
+      "11": {
+        "$value": "rgba(255, 255, 255, 0.9)"
+      },
+      "12": {
+        "$value": "rgba(255, 255, 255, 0.95)"
+      }
+    }
+  }
+}

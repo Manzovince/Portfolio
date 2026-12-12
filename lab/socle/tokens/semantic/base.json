@@ -1,0 +1,102 @@
+{
+  "$description": "Tokens sémantiques hors couleur : styles de texte, rayons, tailles de composants (xs → xl). Les tokens marqués com.socle.scale sont multipliés dans le CSS par un réglage de thème (--theme-radius ou --theme-density).",
+  "typography": {
+    "$type": "typography",
+    "display": {
+      "1": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.8xl}", "fontWeight": "{font.weight.extrabold}", "lineHeight": "{font.lineHeight.none}", "letterSpacing": "{font.letterSpacing.tighter}" } },
+      "2": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.7xl}", "fontWeight": "{font.weight.extrabold}", "lineHeight": "{font.lineHeight.tight}", "letterSpacing": "{font.letterSpacing.tighter}" } },
+      "3": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.6xl}", "fontWeight": "{font.weight.bold}", "lineHeight": "{font.lineHeight.tight}", "letterSpacing": "{font.letterSpacing.tight}" } }
+    },
+    "heading": {
+      "1": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.5xl}", "fontWeight": "{font.weight.bold}", "lineHeight": "{font.lineHeight.tight}", "letterSpacing": "{font.letterSpacing.tight}" } },
+      "2": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.4xl}", "fontWeight": "{font.weight.bold}", "lineHeight": "{font.lineHeight.snug}", "letterSpacing": "{font.letterSpacing.tight}" } },
+      "3": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.3xl}", "fontWeight": "{font.weight.semibold}", "lineHeight": "{font.lineHeight.snug}", "letterSpacing": "{font.letterSpacing.normal}" } },
+      "4": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.2xl}", "fontWeight": "{font.weight.semibold}", "lineHeight": "{font.lineHeight.snug}", "letterSpacing": "{font.letterSpacing.normal}" } },
+      "5": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.xl}", "fontWeight": "{font.weight.semibold}", "lineHeight": "{font.lineHeight.snug}", "letterSpacing": "{font.letterSpacing.normal}" } },
+      "6": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.lg}", "fontWeight": "{font.weight.semibold}", "lineHeight": "{font.lineHeight.snug}", "letterSpacing": "{font.letterSpacing.normal}" } }
+    },
+    "body": {
+      "lg": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.lg}", "fontWeight": "{font.weight.regular}", "lineHeight": "{font.lineHeight.relaxed}", "letterSpacing": "{font.letterSpacing.normal}" } },
+      "md": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.md}", "fontWeight": "{font.weight.regular}", "lineHeight": "{font.lineHeight.normal}", "letterSpacing": "{font.letterSpacing.normal}" } },
+      "sm": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.sm}", "fontWeight": "{font.weight.regular}", "lineHeight": "{font.lineHeight.normal}", "letterSpacing": "{font.letterSpacing.normal}" } }
+    },
+    "caption": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.xs}", "fontWeight": "{font.weight.medium}", "lineHeight": "{font.lineHeight.normal}", "letterSpacing": "{font.letterSpacing.wide}" } },
+    "code": { "$value": { "fontFamily": "{font.family.mono}", "fontSize": "{font.size.sm}", "fontWeight": "{font.weight.regular}", "lineHeight": "{font.lineHeight.normal}", "letterSpacing": "{font.letterSpacing.normal}" } }
+  },
+
+  "radius": {
+    "$type": "dimension",
+    "$description": "Rayons sémantiques, multipliés par --theme-radius (sauf none et full).",
+    "none": { "$value": "{radius.0}" },
+    "xs": { "$value": "{radius.2}", "$extensions": { "com.socle": { "scale": "radius" } } },
+    "sm": { "$value": "{radius.4}", "$extensions": { "com.socle": { "scale": "radius" } } },
+    "md": { "$value": "{radius.6}", "$extensions": { "com.socle": { "scale": "radius" } } },
+    "lg": { "$value": "{radius.8}", "$extensions": { "com.socle": { "scale": "radius" } } },
+    "xl": { "$value": "{radius.12}", "$extensions": { "com.socle": { "scale": "radius" } } },
+    "2xl": { "$value": "{radius.16}", "$extensions": { "com.socle": { "scale": "radius" } } },
+    "full": { "$value": "{radius.9999}" }
+  },
+
+  "icon": {
+    "family": { "$type": "fontFamily", "$value": "{font.family.icon.regular}", "$description": "Graisse des icônes par défaut. Changeable par data-icon-weight sur <html>." }
+  },
+
+  "focus": {
+    "width": { "$type": "dimension", "$value": "{borderWidth.2}" },
+    "offset": { "$type": "dimension", "$value": "{space.01}" }
+  },
+
+  "control": {
+    "$description": "Tailles t-shirt partagées par les composants (bouton, champ, select, onglets, pagination…). height/paddingX/gap sont multipliés par --theme-density.",
+    "xs": {
+      "height": { "$type": "dimension", "$value": "{size.24}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "paddingX": { "$type": "dimension", "$value": "{space.03}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "gap": { "$type": "dimension", "$value": "{space.02}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "fontSize": { "$type": "dimension", "$value": "{font.size.xs}" },
+      "iconSize": { "$type": "dimension", "$value": "{size.12}" },
+      "radius": { "$type": "dimension", "$value": "{radius.sm}" }
+    },
+    "sm": {
+      "height": { "$type": "dimension", "$value": "{size.32}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "paddingX": { "$type": "dimension", "$value": "{space.04}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "gap": { "$type": "dimension", "$value": "{space.03}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "fontSize": { "$type": "dimension", "$value": "{font.size.sm}" },
+      "iconSize": { "$type": "dimension", "$value": "{size.14}" },
+      "radius": { "$type": "dimension", "$value": "{radius.md}" }
+    },
+    "md": {
+      "height": { "$type": "dimension", "$value": "{size.40}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "paddingX": { "$type": "dimension", "$value": "{space.05}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "gap": { "$type": "dimension", "$value": "{space.03}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "fontSize": { "$type": "dimension", "$value": "{font.size.md}" },
+      "iconSize": { "$type": "dimension", "$value": "{size.16}" },
+      "radius": { "$type": "dimension", "$value": "{radius.md}" }
+    },
+    "lg": {
+      "height": { "$type": "dimension", "$value": "{size.48}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "paddingX": { "$type": "dimension", "$value": "{space.06}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "gap": { "$type": "dimension", "$value": "{space.04}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "fontSize": { "$type": "dimension", "$value": "{font.size.lg}" },
+      "iconSize": { "$type": "dimension", "$value": "{size.20}" },
+      "radius": { "$type": "dimension", "$value": "{radius.lg}" }
+    },
+    "xl": {
+      "height": { "$type": "dimension", "$value": "{size.56}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "paddingX": { "$type": "dimension", "$value": "{space.07}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "gap": { "$type": "dimension", "$value": "{space.04}", "$extensions": { "com.socle": { "scale": "density" } } },
+      "fontSize": { "$type": "dimension", "$value": "{font.size.xl}" },
+      "iconSize": { "$type": "dimension", "$value": "{size.24}" },
+      "radius": { "$type": "dimension", "$value": "{radius.lg}" }
+    }
+  },
+
+  "inset": {
+    "$type": "dimension",
+    "$description": "Marges internes des conteneurs (carte, modale, alerte, menu), multipliées par --theme-density.",
+    "xs": { "$value": "{space.03}", "$extensions": { "com.socle": { "scale": "density" } } },
+    "sm": { "$value": "{space.04}", "$extensions": { "com.socle": { "scale": "density" } } },
+    "md": { "$value": "{space.05}", "$extensions": { "com.socle": { "scale": "density" } } },
+    "lg": { "$value": "{space.06}", "$extensions": { "com.socle": { "scale": "density" } } },
+    "xl": { "$value": "{space.07}", "$extensions": { "com.socle": { "scale": "density" } } }
+  }
+}

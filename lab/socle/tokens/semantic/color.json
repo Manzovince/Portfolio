@@ -1,0 +1,136 @@
+{
+  "$description": "Couleurs sémantiques (mode clair, et base du mode sombre). Elles pointent vers des alias d'échelle (accent, neutral, danger…) qui eux-mêmes pointent vers une échelle Radix. Changer de marque = changer la cible de 'accent' et 'neutral', rien d'autre.",
+  "color": {
+    "$type": "color",
+    "accent": {
+      "$description": "Couleur de marque. Échelle Radix choisie (indigo par défaut).",
+      "1": { "$value": "{color.indigo.1}" },
+      "2": { "$value": "{color.indigo.2}" },
+      "3": { "$value": "{color.indigo.3}" },
+      "4": { "$value": "{color.indigo.4}" },
+      "5": { "$value": "{color.indigo.5}" },
+      "6": { "$value": "{color.indigo.6}" },
+      "7": { "$value": "{color.indigo.7}" },
+      "8": { "$value": "{color.indigo.8}" },
+      "9": { "$value": "{color.indigo.9}" },
+      "10": { "$value": "{color.indigo.10}" },
+      "11": { "$value": "{color.indigo.11}" },
+      "12": { "$value": "{color.indigo.12}" },
+      "contrast": { "$value": "{color.white}", "$description": "Texte posé sur accent.9 / accent.10." }
+    },
+    "neutral": {
+      "$description": "Gris de l'interface. Slate par défaut (accordé à indigo).",
+      "1": { "$value": "{color.slate.1}" },
+      "2": { "$value": "{color.slate.2}" },
+      "3": { "$value": "{color.slate.3}" },
+      "4": { "$value": "{color.slate.4}" },
+      "5": { "$value": "{color.slate.5}" },
+      "6": { "$value": "{color.slate.6}" },
+      "7": { "$value": "{color.slate.7}" },
+      "8": { "$value": "{color.slate.8}" },
+      "9": { "$value": "{color.slate.9}" },
+      "10": { "$value": "{color.slate.10}" },
+      "11": { "$value": "{color.slate.11}" },
+      "12": { "$value": "{color.slate.12}" }
+    },
+
+    "bg": {
+      "canvas": { "$value": "{color.neutral.1}", "$description": "Fond de page." },
+      "surface": { "$value": "{color.white}", "$description": "Cartes, modales, menus." },
+      "subtle": { "$value": "{color.neutral.2}", "$description": "Zones en retrait, en-têtes de tableau." },
+      "muted": { "$value": "{color.neutral.3}", "$description": "Fond d'élément neutre." },
+      "hover": { "$value": "{color.neutral.4}" },
+      "active": { "$value": "{color.neutral.5}" },
+      "raised": { "$value": "{color.white}", "$description": "Élément posé sur un fond muted (option choisie d'un segmented control)." },
+      "overlay": { "$value": "{color.blackA.8}", "$description": "Voile derrière une modale." }
+    },
+    "border": {
+      "subtle": { "$value": "{color.neutral.6}", "$description": "Séparateurs, bord de carte." },
+      "default": { "$value": "{color.neutral.7}", "$description": "Bord de champ." },
+      "strong": { "$value": "{color.neutral.8}", "$description": "Bord au survol." },
+      "focus": { "$value": "{color.accent.8}", "$description": "Anneau de focus." }
+    },
+    "text": {
+      "default": { "$value": "{color.neutral.12}" },
+      "muted": { "$value": "{color.neutral.11}" },
+      "subtle": { "$value": "{color.neutral.10}", "$description": "Placeholder, aide. Éviter pour du texte long." },
+      "disabled": { "$value": "{color.neutral.8}" },
+      "accent": { "$value": "{color.accent.11}", "$description": "Liens, texte de marque." }
+    },
+
+    "brand": {
+      "$description": "Rôles de l'accent, utilisés par les composants via le système de 'tone'.",
+      "bg": { "$value": "{color.accent.3}" },
+      "bgHover": { "$value": "{color.accent.4}" },
+      "bgActive": { "$value": "{color.accent.5}" },
+      "border": { "$value": "{color.accent.7}" },
+      "solid": { "$value": "{color.accent.9}" },
+      "solidHover": { "$value": "{color.accent.10}" },
+      "text": { "$value": "{color.accent.11}" },
+      "contrast": { "$value": "{color.accent.contrast}" }
+    },
+    "danger": {
+      "bg": { "$value": "{color.red.3}" },
+      "bgHover": { "$value": "{color.red.4}" },
+      "bgActive": { "$value": "{color.red.5}" },
+      "border": { "$value": "{color.red.7}" },
+      "solid": { "$value": "{color.red.9}" },
+      "solidHover": { "$value": "{color.red.10}" },
+      "text": { "$value": "{color.red.11}" },
+      "contrast": { "$value": "{color.white}" }
+    },
+    "success": {
+      "bg": { "$value": "{color.green.3}" },
+      "bgHover": { "$value": "{color.green.4}" },
+      "bgActive": { "$value": "{color.green.5}" },
+      "border": { "$value": "{color.green.7}" },
+      "solid": { "$value": "{color.green.9}" },
+      "solidHover": { "$value": "{color.green.10}" },
+      "text": { "$value": "{color.green.11}" },
+      "contrast": { "$value": "{color.white}" }
+    },
+    "warning": {
+      "bg": { "$value": "{color.amber.3}" },
+      "bgHover": { "$value": "{color.amber.4}" },
+      "bgActive": { "$value": "{color.amber.5}" },
+      "border": { "$value": "{color.amber.7}" },
+      "solid": { "$value": "{color.amber.9}" },
+      "solidHover": { "$value": "{color.amber.10}" },
+      "text": { "$value": "{color.amber.11}" },
+      "contrast": { "$value": "{color.blackA.11}", "$description": "amber.9 est clair dans les deux modes : texte foncé." }
+    },
+    "info": {
+      "bg": { "$value": "{color.blue.3}" },
+      "bgHover": { "$value": "{color.blue.4}" },
+      "bgActive": { "$value": "{color.blue.5}" },
+      "border": { "$value": "{color.blue.7}" },
+      "solid": { "$value": "{color.blue.9}" },
+      "solidHover": { "$value": "{color.blue.10}" },
+      "text": { "$value": "{color.blue.11}" },
+      "contrast": { "$value": "{color.white}" }
+    },
+    "neutralTone": {
+      "$description": "Ton neutre (boutons secondaires, badges gris).",
+      "bg": { "$value": "{color.neutral.3}" },
+      "bgHover": { "$value": "{color.neutral.4}" },
+      "bgActive": { "$value": "{color.neutral.5}" },
+      "border": { "$value": "{color.neutral.7}" },
+      "solid": { "$value": "{color.neutral.12}" },
+      "solidHover": { "$value": "{color.neutral.11}" },
+      "text": { "$value": "{color.neutral.11}" },
+      "contrast": { "$value": "{color.neutral.1}" }
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "sm": { "$value": [{ "offsetX": "0px", "offsetY": "1px", "blur": "2px", "spread": "0px", "color": "{color.blackA.3}" }] },
+    "md": { "$value": [
+      { "offsetX": "0px", "offsetY": "2px", "blur": "4px", "spread": "-1px", "color": "{color.blackA.3}" },
+      { "offsetX": "0px", "offsetY": "4px", "blur": "12px", "spread": "-2px", "color": "{color.blackA.3}" }
+    ] },
+    "lg": { "$value": [
+      { "offsetX": "0px", "offsetY": "8px", "blur": "16px", "spread": "-4px", "color": "{color.blackA.4}" },
+      { "offsetX": "0px", "offsetY": "20px", "blur": "40px", "spread": "-8px", "color": "{color.blackA.5}" }
+    ] }
+  }
+}

@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <title>Socle — design system</title>
+  <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="dist/socle.css">
+  <link rel="stylesheet" href="dist/icons.css">
+  <link rel="stylesheet" href="docs/docs.css">
+  <script>
+    // Applique le thème sauvegardé avant le rendu (pas de flash)
+    try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
+      const mode = s.mode || 'auto'; r.dataset.theme = mode === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode;
+    } catch {}
+  </script>
+</head>
+<body>
+<div class="doc">
+
+  <!-- Navigation -->
+  <nav class="doc-nav" aria-label="Sections">
+    <a class="doc-logo" href="#intro"><span class="doc-logo-mark"></span>Socle</a>
+    <p class="caption text-subtle">Fondations</p>
+    <a href="#couleurs">Couleurs</a>
+    <a href="#typographie">Typographie</a>
+    <a href="#espacement">Espacement</a>
+    <a href="#tailles">Tailles</a>
+    <a href="#rayons">Rayons &amp; ombres</a>
+    <a href="#icones">Icônes</a>
+    <p class="caption text-subtle">Composants</p>
+    <a href="#button">Button</a>
+    <a href="#link">Link</a>
+    <a href="#nav-link">Nav link</a>
+    <a href="#input">Input</a>
+    <a href="#select">Select</a>
+    <a href="#checkbox">Checkbox</a>
+    <a href="#radio">Radio</a>
+    <a href="#switch">Switch</a>
+    <a href="#segmented">Segmented control</a>
+    <a href="#slider">Slider</a>
+    <a href="#upload">File upload</a>
+    <a href="#badge">Badge</a>
+    <a href="#avatar">Avatar</a>
+    <a href="#kbd">Kbd</a>
+    <a href="#card">Card</a>
+    <a href="#divider">Divider</a>
+    <a href="#alert">Alert</a>
+    <a href="#progress">Spinner &amp; Progress</a>
+    <a href="#skeleton">Skeleton</a>
+    <a href="#tooltip">Tooltip</a>
+    <a href="#tabs">Tabs</a>
+    <a href="#accordion">Accordion</a>
+    <a href="#modal">Modal</a>
+    <a href="#drawer">Drawer</a>
+    <a href="#popover">Popover</a>
+    <a href="#toast">Toast</a>
+    <a href="#dropdown">Dropdown menu</a>
+    <a href="#breadcrumb">Breadcrumb</a>
+    <a href="#pagination">Pagination</a>
+    <a href="#stepper">Stepper</a>
+    <a href="#table">Table</a>
+    <p class="caption text-subtle">Patterns</p>
+    <a href="#field">Champ de formulaire</a>
+    <a href="#empty">Empty state</a>
+    <a href="#navbar">Navbar</a>
+    <a href="#sidebar">Sidebar</a>
+    <p class="caption text-subtle">Ressources</p>
+    <a href="#tokens">Design tokens</a>
+    <a href="examples/dashboard.html">Exemple : dashboard</a>
+    <a href="examples/incidents.html">Exemple : incidents</a>
+    <a href="examples/vitrine.html">Exemple : vitrine</a>
+  </nav>
+
+  <main class="doc-main">
+
+    <!-- Intro -->
+    <section id="intro" class="doc-section">
+      <p class="caption text-accent">Design system · v0.1</p>
+      <h1 class="display-2">Socle</h1>
+      <p class="text-lg text-muted doc-lead">Une base simple pour construire des interfaces : couleurs Radix, police Atkinson Hyperlegible Next, espacements IBM Carbon, icônes Phosphor, cinq tailles t-shirt, trente et un composants et quatre patterns en CSS (un petit script pour ceux qui bougent). Le panneau <strong>Thème</strong> modifie la page en direct.</p>
+      <p class="text-muted">Chaque page de composant présente des exemples, quand l'utiliser ou pas, et un <strong>builder</strong> pour régler ses paramètres et copier le code. Les <strong>patterns</strong> (champ de formulaire, empty state, navbar, sidebar) sont des assemblages de composants : peu de style propre, surtout de la mise en page (<code>src/patterns.css</code>).</p>
+      <pre class="doc-code"><code>&lt;link rel="stylesheet" href="dist/socle.css"&gt;
+&lt;link rel="stylesheet" href="dist/icons.css"&gt;   &lt;!-- optionnel : icônes Phosphor --&gt;
+&lt;script src="dist/socle.js" defer&gt;&lt;/script&gt;
+
+&lt;html data-theme="dark" data-accent="teal" data-neutral="sage"
+      style="--theme-radius: 1.5; --theme-density: 0.9"&gt;</code></pre>
+      <h2 class="h5 doc-sub">Exemples complets</h2>
+      <p class="text-muted text-sm">Trois pages construites uniquement avec Socle. Elles reprennent le thème réglé ici.</p>
+      <div class="doc-examples">
+        <a class="card" href="examples/dashboard.html"><i class="icon ph-chart-line-up" aria-hidden="true"></i><strong>Dashboard</strong><span class="text-sm text-muted">Statistiques, graphiques, filtres, commandes</span></a>
+        <a class="card" href="examples/incidents.html"><i class="icon ph-siren" aria-hidden="true"></i><strong>Gestion d'incidents</strong><span class="text-sm text-muted">Liste filtrable, détail en drawer, déclaration</span></a>
+        <a class="card" href="examples/vitrine.html"><i class="icon ph-storefront" aria-hidden="true"></i><strong>Site vitrine</strong><span class="text-sm text-muted">Hero, fonctionnalités, tarifs, FAQ</span></a>
+      </div>
+    </section>
+
+    <!-- Couleurs -->
+    <section id="couleurs" class="doc-section">
+      <h2 class="h2">Couleurs</h2>
+      <p class="text-muted">Les primitives sont les échelles <a href="https://www.radix-ui.com/colors" target="_blank" rel="noopener">Radix Colors</a> (12 nuances, une version claire et une sombre). Les composants n'utilisent jamais une primitive directement : ils passent par des alias <code>accent</code> et <code>neutral</code>, puis par des rôles (fond, bordure, texte, ton).</p>
+
+      <h3 class="h5 doc-sub">Échelles de la marque</h3>
+      <div class="doc-scale" data-scale="accent"></div>
+      <div class="doc-scale" data-scale="neutral"></div>
+      <div class="doc-scale-legend caption text-subtle"><span>1–2 fonds</span><span>3–5 éléments</span><span>6–8 bordures</span><span>9–10 aplats</span><span>11–12 texte</span></div>
+
+      <h3 class="h5 doc-sub">Rôles sémantiques</h3>
+      <div class="doc-roles">
+        <div><p class="caption text-subtle">Fonds</p><div data-roles="color-bg-canvas color-bg-surface color-bg-subtle color-bg-muted color-bg-hover color-bg-active"></div></div>
+        <div><p class="caption text-subtle">Bordures</p><div data-roles="color-border-subtle color-border-default color-border-strong color-border-focus"></div></div>
+        <div><p class="caption text-subtle">Texte</p><div data-roles="color-text-default color-text-muted color-text-subtle color-text-disabled color-text-accent"></div></div>
+      </div>
+
+      <h3 class="h5 doc-sub">Tons</h3>
+      <p class="text-muted text-sm">Une classe <code>.tone-*</code> sur un composant (ou un parent) change toutes ses couleurs d'un coup.</p>
+      <div class="doc-tones">
+        <div class="tone-brand"><span class="doc-tone-solid">brand</span><span class="doc-tone-soft">Aa</span></div>
+        <div class="tone-neutral"><span class="doc-tone-solid">neutral</span><span class="doc-tone-soft">Aa</span></div>
+        <div class="tone-danger"><span class="doc-tone-solid">danger</span><span class="doc-tone-soft">Aa</span></div>
+        <div class="tone-success"><span class="doc-tone-solid">success</span><span class="doc-tone-soft">Aa</span></div>
+        <div class="tone-warning"><span class="doc-tone-solid">warning</span><span class="doc-tone-soft">Aa</span></div>
+        <div class="tone-info"><span class="doc-tone-solid">info</span><span class="doc-tone-soft">Aa</span></div>
+      </div>
+    </section>
+
+    <!-- Typographie -->
+    <section id="typographie" class="doc-section">
+      <h2 class="h2">Typographie</h2>
+      <p class="text-muted">Atkinson Hyperlegible Next (Braille Institute), police variable de 200 à 800, avec italique, et sa variante Mono pour le code.</p>
+
+      <h3 class="h5 doc-sub">Displays</h3>
+      <div class="doc-type">
+        <div><code>.display-1</code><span class="caption text-subtle" data-spec="display-1"></span></div><p class="display-1">Lisible</p>
+        <div><code>.display-2</code><span class="caption text-subtle" data-spec="display-2"></span></div><p class="display-2">Lisible</p>
+        <div><code>.display-3</code><span class="caption text-subtle" data-spec="display-3"></span></div><p class="display-3">Lisible</p>
+      </div>
+
+      <h3 class="h5 doc-sub">Titres</h3>
+      <div class="doc-type">
+        <div><code>h1 · .h1</code><span class="caption text-subtle" data-spec="heading-1"></span></div><p class="h1">Le vif zéphyr jubile</p>
+        <div><code>h2 · .h2</code><span class="caption text-subtle" data-spec="heading-2"></span></div><p class="h2">Le vif zéphyr jubile</p>
+        <div><code>h3 · .h3</code><span class="caption text-subtle" data-spec="heading-3"></span></div><p class="h3">Le vif zéphyr jubile</p>
+        <div><code>h4 · .h4</code><span class="caption text-subtle" data-spec="heading-4"></span></div><p class="h4">Le vif zéphyr jubile</p>
+        <div><code>h5 · .h5</code><span class="caption text-subtle" data-spec="heading-5"></span></div><p class="h5">Le vif zéphyr jubile</p>
+        <div><code>h6 · .h6</code><span class="caption text-subtle" data-spec="heading-6"></span></div><p class="h6">Le vif zéphyr jubile</p>
+      </div>
+
+      <h3 class="h5 doc-sub">Texte courant</h3>
+      <div class="doc-type">
+        <div><code>.text-lg</code><span class="caption text-subtle" data-spec="body-lg"></span></div><p class="text-lg">Chaque lettre est dessinée pour ne pas être confondue avec une autre : I l 1, O 0, b d p q.</p>
+        <div><code>.text-md</code><span class="caption text-subtle" data-spec="body-md"></span></div><p class="text-md">Chaque lettre est dessinée pour ne pas être confondue avec une autre : I l 1, O 0, b d p q.</p>
+        <div><code>.text-sm</code><span class="caption text-subtle" data-spec="body-sm"></span></div><p class="text-sm">Chaque lettre est dessinée pour ne pas être confondue avec une autre : I l 1, O 0, b d p q.</p>
+        <div><code>.caption</code><span class="caption text-subtle" data-spec="caption"></span></div><p class="caption">Légende, métadonnée, sur-titre</p>
+        <div><code>code</code><span class="caption text-subtle">Mono</span></div><p><code>const socle = "Il1|O0";</code></p>
+      </div>
+
+      <h3 class="h5 doc-sub">Graisses <code class="text-sm">.fw-*</code></h3>
+      <div class="doc-weights">
+        <p class="fw-extralight"><span>Aa</span><code>.fw-extralight</code> 200</p>
+        <p class="fw-light"><span>Aa</span><code>.fw-light</code> 300</p>
+        <p class="fw-regular"><span>Aa</span><code>.fw-regular</code> 400</p>
+        <p class="fw-medium"><span>Aa</span><code>.fw-medium</code> 500</p>
+        <p class="fw-semibold"><span>Aa</span><code>.fw-semibold</code> 600</p>
+        <p class="fw-bold"><span>Aa</span><code>.fw-bold</code> 700</p>
+        <p class="fw-extrabold"><span>Aa</span><code>.fw-extrabold</code> 800</p>
+      </div>
+      <p class="text-muted text-sm">Chaque graisse existe aussi en italique (<code>.italic</code>) : <span class="italic fw-light">light</span>, <span class="italic">regular</span>, <span class="italic fw-bold">bold</span>.</p>
+
+      <h3 class="h5 doc-sub">Tailles <code class="text-sm">.fs-*</code></h3>
+      <div class="doc-sizes" id="doc-sizes"></div>
+    </section>
+
+    <!-- Espacement -->
+    <section id="espacement" class="doc-section">
+      <h2 class="h2">Espacement</h2>
+      <p class="text-muted">L'échelle <a href="https://carbondesignsystem.com/elements/spacing/overview/" target="_blank" rel="noopener">IBM Carbon</a> : 13 pas, de 2 à 160 px, sur une base de 8 avec des demi-pas en bas d'échelle. Variables <code>--space-01</code> à <code>--space-13</code>.</p>
+      <div class="doc-spacing" id="doc-spacing"></div>
+    </section>
+
+    <!-- Tailles -->
+    <section id="tailles" class="doc-section">
+      <h2 class="h2">Tailles</h2>
+      <p class="text-muted">Cinq tailles t-shirt partagées par tous les contrôles. La classe <code>.size-*</code> se pose sur le composant ou sur un parent ; <code>md</code> est la taille par défaut. Hauteurs et marges suivent le réglage de densité.</p>
+      <div class="table-wrap size-sm">
+        <table class="table" id="doc-size-table">
+          <thead><tr><th>Taille</th><th class="num">Hauteur</th><th class="num">Marge X</th><th class="num">Écart</th><th class="num">Texte</th><th class="num">Icône</th><th>Exemple</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Rayons & ombres -->
+    <section id="rayons" class="doc-section">
+      <h2 class="h2">Rayons &amp; ombres</h2>
+      <div class="doc-radii" id="doc-radii"></div>
+      <div class="doc-shadows">
+        <div style="box-shadow: var(--shadow-sm)"><code>--shadow-sm</code></div>
+        <div style="box-shadow: var(--shadow-md)"><code>--shadow-md</code></div>
+        <div style="box-shadow: var(--shadow-lg)"><code>--shadow-lg</code></div>
+      </div>
+    </section>
+
+    <section id="icones" class="doc-section">
+      <h2 class="h2">Icônes</h2>
+      <p class="text-muted"><a class="link" href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a> : 1 512 icônes en police, hébergées dans le projet (<code>icons/</code>, licence MIT). Les noms sont ceux du site Phosphor, préfixés par <code>ph-</code>. Une icône prend la couleur du texte et mesure <code>1em</code> ; dans un composant, elle suit sa taille t-shirt.</p>
+      <pre class="doc-code"><code>&lt;i class="icon ph-house" aria-hidden="true"&gt;&lt;/i&gt;
+
+&lt;!-- graisse pour tout le site --&gt;
+&lt;html data-icon-weight="bold"&gt;
+&lt;!-- ou pour une icône --&gt;
+&lt;i class="icon icon-fill ph-heart" aria-hidden="true"&gt;&lt;/i&gt;</code></pre>
+
+      <h3 class="h5 doc-sub">Graisses</h3>
+      <p class="text-muted text-sm">Cinq graisses qui partagent les mêmes noms : la graisse par défaut est un réglage du thème (<code>data-icon-weight</code>, et le panneau Thème). La version duotone de Phosphor n'est pas incluse.</p>
+      <div class="doc-iweights">
+        <div class="doc-iw"><div class="doc-iw-icons"><i class="icon icon-thin ph-house" aria-hidden="true"></i><i class="icon icon-thin ph-heart" aria-hidden="true"></i><i class="icon icon-thin ph-chat-circle" aria-hidden="true"></i><i class="icon icon-thin ph-gear" aria-hidden="true"></i></div><code>.icon-thin</code><span class="caption text-subtle">Thin</span></div>
+        <div class="doc-iw"><div class="doc-iw-icons"><i class="icon icon-light ph-house" aria-hidden="true"></i><i class="icon icon-light ph-heart" aria-hidden="true"></i><i class="icon icon-light ph-chat-circle" aria-hidden="true"></i><i class="icon icon-light ph-gear" aria-hidden="true"></i></div><code>.icon-light</code><span class="caption text-subtle">Light</span></div>
+        <div class="doc-iw"><div class="doc-iw-icons"><i class="icon icon-regular ph-house" aria-hidden="true"></i><i class="icon icon-regular ph-heart" aria-hidden="true"></i><i class="icon icon-regular ph-chat-circle" aria-hidden="true"></i><i class="icon icon-regular ph-gear" aria-hidden="true"></i></div><code>.icon-regular</code><span class="caption text-subtle">Regular</span></div>
+        <div class="doc-iw"><div class="doc-iw-icons"><i class="icon icon-bold ph-house" aria-hidden="true"></i><i class="icon icon-bold ph-heart" aria-hidden="true"></i><i class="icon icon-bold ph-chat-circle" aria-hidden="true"></i><i class="icon icon-bold ph-gear" aria-hidden="true"></i></div><code>.icon-bold</code><span class="caption text-subtle">Bold</span></div>
+        <div class="doc-iw"><div class="doc-iw-icons"><i class="icon icon-fill ph-house" aria-hidden="true"></i><i class="icon icon-fill ph-heart" aria-hidden="true"></i><i class="icon icon-fill ph-chat-circle" aria-hidden="true"></i><i class="icon icon-fill ph-gear" aria-hidden="true"></i></div><code>.icon-fill</code><span class="caption text-subtle">Fill</span></div>
+      </div>
+
+      <h3 class="h5 doc-sub">Tailles et couleurs</h3>
+      <div class="doc-demo">
+        <div class="row" style="--gap: var(--space-06)">
+          <i class="icon ph-star size-xs" aria-hidden="true"></i>
+          <i class="icon ph-star size-sm" aria-hidden="true"></i>
+          <i class="icon ph-star size-md" aria-hidden="true"></i>
+          <i class="icon ph-star size-lg" aria-hidden="true"></i>
+          <i class="icon ph-star size-xl" aria-hidden="true"></i>
+          <span class="divider-vertical"></span>
+          <i class="icon ph-heart text-accent size-xl" aria-hidden="true"></i>
+          <i class="icon ph-check-circle size-xl" style="color: var(--color-success-text)" aria-hidden="true"></i>
+          <i class="icon ph-warning size-xl" style="color: var(--color-warning-text)" aria-hidden="true"></i>
+          <i class="icon ph-x-circle size-xl" style="color: var(--color-danger-text)" aria-hidden="true"></i>
+        </div>
+        <p>Dans le texte, l'icône suit la taille de la ligne : <i class="icon ph-lightning" aria-hidden="true"></i> rapide, <i class="icon ph-lock-simple" aria-hidden="true"></i> sécurisé.</p>
+        <div class="row">
+          <button class="btn"><i class="icon ph-plus" aria-hidden="true"></i>Nouveau</button>
+          <button class="btn btn-outline tone-neutral size-sm"><i class="icon ph-download-simple" aria-hidden="true"></i>Exporter</button>
+          <button class="btn btn-soft size-lg">Continuer<i class="icon ph-arrow-right" aria-hidden="true"></i></button>
+          <span class="badge tone-success"><i class="icon ph-check" aria-hidden="true"></i>Validé</span>
+        </div>
+      </div>
+
+      <h3 class="h5 doc-sub">Toutes les icônes</h3>
+      <div class="row">
+        <input class="input" type="search" id="icon-search" placeholder="Chercher en anglais : home, arrow, heart…" aria-label="Chercher une icône" style="max-width: 360px">
+        <span class="text-sm text-muted" id="icon-count"></span>
+      </div>
+      <p class="text-sm text-subtle">Cliquer sur une icône copie son code.</p>
+      <div class="doc-igrid" id="icon-grid"></div>
+    </section>
+
+    <!-- ====================== COMPOSANTS ====================== -->
+
+    <section id="button" class="doc-section">
+      <h2 class="h3">Button</h2>
+      <p class="text-muted">Quatre variantes (solid, soft, outline, ghost), tous les tons, cinq tailles.</p>
+      <div class="doc-demo">
+        <div class="row">
+          <button class="btn">Enregistrer</button>
+          <button class="btn btn-soft">Soft</button>
+          <button class="btn btn-outline">Outline</button>
+          <button class="btn btn-ghost">Ghost</button>
+          <button class="btn" disabled>Désactivé</button>
+        </div>
+        <div class="row">
+          <button class="btn tone-neutral">Neutre</button>
+          <button class="btn btn-outline tone-neutral">Annuler</button>
+          <button class="btn tone-danger">Supprimer</button>
+          <button class="btn btn-soft tone-success">Valider</button>
+          <button class="btn btn-icon btn-soft tone-neutral" aria-label="Ajouter"><i class="icon ph-plus" aria-hidden="true"></i></button>
+        </div>
+        <div class="row">
+          <button class="btn size-xs">xs</button>
+          <button class="btn size-sm">sm</button>
+          <button class="btn size-md">md</button>
+          <button class="btn size-lg">lg</button>
+          <button class="btn size-xl">xl</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="link" class="doc-section">
+      <h2 class="h3">Link</h2>
+      <p class="text-muted">Lien dans un texte : souligné discret qui se renforce au survol. Suit le ton (<code>.tone-danger</code>…). <code>.link-muted</code> pour les liens secondaires, <code>.link-plain</code> sans soulignement, <code>.link-external</code> ajoute une flèche.</p>
+      <div class="doc-demo">
+        <p>Lisez <a class="link" href="#">le guide de démarrage</a>, puis <a class="link link-external" href="https://www.radix-ui.com/colors" target="_blank" rel="noopener">la doc Radix</a>. Une question ? <a class="link link-muted" href="#">Contactez le support</a> ou <a class="link tone-danger" href="#">supprimez le compte</a>.</p>
+        <p class="text-sm"><a class="link link-plain" href="#">Lien sans soulignement</a> · <a class="link link-muted link-plain" href="#">Discret</a></p>
+      </div>
+    </section>
+
+    <section id="nav-link" class="doc-section">
+      <h2 class="h3">Nav link</h2>
+      <p class="text-muted">Lien de navigation avec icône et compteur facultatifs ; la page active porte <code>aria-current="page"</code>. C'est la brique des patterns <a class="link" href="#navbar">Navbar</a> et <a class="link" href="#sidebar">Sidebar</a>, et d'un menu en Drawer.</p>
+      <div class="doc-demo">
+        <nav class="stack" style="--gap: var(--space-01); max-width: 260px" aria-label="Exemple">
+          <a class="nav-link" href="#" aria-current="page"><i class="icon ph-house" aria-hidden="true"></i>Accueil</a>
+          <a class="nav-link" href="#"><i class="icon ph-tray" aria-hidden="true"></i>Boîte de réception<span class="badge tone-neutral size-sm">8</span></a>
+          <a class="nav-link size-sm" href="#"><i class="icon ph-gear" aria-hidden="true"></i>Petit (size-sm)</a>
+        </nav>
+      </div>
+    </section>
+
+    <section id="input" class="doc-section">
+      <h2 class="h3">Input</h2>
+      <p class="text-muted">Champ texte et zone de texte. L'erreur se signale avec <code>aria-invalid="true"</code>. Pour le libellé et l'aide, voir le pattern <a class="link" href="#field">Champ de formulaire</a>.</p>
+      <div class="doc-demo doc-grid-2">
+        <label class="field"><span class="label">Nom</span><input class="input" placeholder="Ada Lovelace"><span class="hint">Tel qu'il apparaîtra sur votre profil.</span></label>
+        <label class="field"><span class="label">E-mail</span><input class="input" value="ada@" aria-invalid="true"><span class="hint">Adresse incomplète.</span></label>
+        <label class="field"><span class="label">Désactivé</span><input class="input" value="Lecture seule" disabled></label>
+        <label class="field"><span class="label">Petit</span><input class="input size-sm" placeholder="size-sm"></label>
+        <label class="field" style="grid-column: 1 / -1"><span class="label">Message</span><textarea class="input" placeholder="Votre message…"></textarea></label>
+      </div>
+    </section>
+
+    <section id="select" class="doc-section">
+      <h2 class="h3">Select</h2>
+      <p class="text-muted"><code>&lt;select&gt;</code> natif, restylé : accessible et utilisable au clavier et sur mobile sans JS.</p>
+      <div class="doc-demo doc-grid-2">
+        <label class="field"><span class="label">Pays</span>
+          <select class="select"><option>France</option><option>Belgique</option><option>Suisse</option><option>Canada</option></select></label>
+        <label class="field"><span class="label">Taille lg</span>
+          <select class="select size-lg"><option>Grand</option><option>Moyen</option></select></label>
+      </div>
+    </section>
+
+    <section id="checkbox" class="doc-section">
+      <h2 class="h3">Checkbox</h2>
+      <div class="doc-demo">
+        <div class="row" style="--gap: var(--space-06)">
+          <label class="check"><input type="checkbox" class="checkbox" checked> Coché</label>
+          <label class="check"><input type="checkbox" class="checkbox"> Non coché</label>
+          <label class="check"><input type="checkbox" class="checkbox" id="cb-indet"> Indéterminé</label>
+          <label class="check"><input type="checkbox" class="checkbox" disabled> Désactivé</label>
+          <label class="check tone-success"><input type="checkbox" class="checkbox" checked> Succès</label>
+          <label class="check size-lg"><input type="checkbox" class="checkbox" checked> lg</label>
+        </div>
+      </div>
+    </section>
+
+    <section id="radio" class="doc-section">
+      <h2 class="h3">Radio</h2>
+      <p class="text-muted">Choix unique dans une liste courte. Regrouper dans un <code>&lt;fieldset class="radio-group"&gt;</code> avec une légende.</p>
+      <div class="doc-demo doc-grid-2">
+        <fieldset class="radio-group">
+          <legend class="label">Livraison</legend>
+          <label class="check"><input type="radio" class="radio" name="liv" checked> Standard (3 à 5 jours)</label>
+          <label class="check"><input type="radio" class="radio" name="liv"> Express (24 h)</label>
+          <label class="check"><input type="radio" class="radio" name="liv" disabled> Retrait en magasin (indisponible)</label>
+        </fieldset>
+        <fieldset class="radio-group row size-sm tone-success">
+          <legend class="label">En ligne, petit, ton success</legend>
+          <label class="check"><input type="radio" class="radio" name="r2" checked> Oui</label>
+          <label class="check"><input type="radio" class="radio" name="r2"> Non</label>
+        </fieldset>
+      </div>
+    </section>
+
+    <section id="switch" class="doc-section">
+      <h2 class="h3">Switch</h2>
+      <div class="doc-demo">
+        <div class="row" style="--gap: var(--space-06)">
+          <label class="check"><input type="checkbox" role="switch" class="switch" checked> Notifications</label>
+          <label class="check"><input type="checkbox" role="switch" class="switch"> Mode avion</label>
+          <label class="check"><input type="checkbox" role="switch" class="switch" disabled> Désactivé</label>
+          <label class="check size-sm"><input type="checkbox" role="switch" class="switch" checked> sm</label>
+          <label class="check size-lg"><input type="checkbox" role="switch" class="switch" checked> lg</label>
+        </div>
+      </div>
+    </section>
+
+    <section id="segmented" class="doc-section">
+      <h2 class="h3">Segmented control</h2>
+      <p class="text-muted">Bascule entre 2 à 5 options exclusives. Ce sont des radios cachés : clavier et formulaires marchent sans JS. <code>.is-full</code> prend toute la largeur.</p>
+      <div class="doc-demo">
+        <div class="segmented" role="radiogroup" aria-label="Période">
+          <label><input type="radio" name="per" value="j">Jour</label>
+          <label><input type="radio" name="per" value="s" checked>Semaine</label>
+          <label><input type="radio" name="per" value="m">Mois</label>
+          <label><input type="radio" name="per" value="a">Année</label>
+        </div>
+        <div class="segmented size-sm" role="radiogroup" aria-label="Vue">
+          <label><input type="radio" name="vue" checked>Liste</label>
+          <label><input type="radio" name="vue">Grille</label>
+        </div>
+      </div>
+    </section>
+
+    <section id="slider" class="doc-section">
+      <h2 class="h3">Slider</h2>
+      <p class="text-muted"><code>&lt;input type="range" class="slider"&gt;</code>. <code>socle.js</code> colore la partie remplie ; appeler <code>Socle.refresh()</code> après un changement de valeur fait en JS.</p>
+      <div class="doc-demo doc-grid-2">
+        <label class="field"><span class="label">Volume</span><input type="range" class="slider" min="0" max="100" value="60"></label>
+        <label class="field"><span class="label">Petit, ton danger</span><input type="range" class="slider size-sm tone-danger" min="0" max="10" value="3"></label>
+        <label class="field"><span class="label">Grand</span><input type="range" class="slider size-lg" value="80"></label>
+        <label class="field"><span class="label">Désactivé</span><input type="range" class="slider" value="40" disabled></label>
+      </div>
+    </section>
+
+    <section id="upload" class="doc-section">
+      <h2 class="h3">File upload</h2>
+      <p class="text-muted"><code>&lt;label class="dropzone"&gt;</code> autour d'un <code>&lt;input type="file"&gt;</code> : clic, clavier et glisser-déposer (<code>socle.js</code> transmet les fichiers déposés et déclenche <code>change</code>). La liste <code>.file-list</code> se remplit côté application.</p>
+      <div class="doc-demo">
+        <label class="dropzone">
+          <input type="file" multiple id="demo-file">
+          <i class="icon ph-upload-simple" aria-hidden="true"></i>
+          <span><strong>Choisir des fichiers</strong> ou les glisser ici</span>
+          <span class="hint">PNG, JPG ou PDF · 10 Mo maximum</span>
+        </label>
+        <ul class="file-list" id="demo-file-list">
+          <li class="file-item"><span class="file-icon">pdf</span><div class="file-body"><span class="file-name">cahier-des-charges.pdf</span><progress class="progress" value="45" max="100"></progress><span class="file-meta">1,2 Mo · 45 %</span></div><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Annuler l'envoi"><i class="icon ph-x" aria-hidden="true"></i></button></li>
+          <li class="file-item"><span class="file-icon tone-success">jpg</span><div class="file-body"><span class="file-name">maquette-accueil.jpg</span><span class="file-meta">640 Ko · Envoyé</span></div><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Retirer"><i class="icon ph-x" aria-hidden="true"></i></button></li>
+          <li class="file-item is-error"><span class="file-icon tone-danger">mov</span><div class="file-body"><span class="file-name">demo-video.mov</span><span class="file-meta">48 Mo · Trop lourd (10 Mo maximum)</span></div><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Retirer"><i class="icon ph-x" aria-hidden="true"></i></button></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="badge" class="doc-section">
+      <h2 class="h3">Badge</h2>
+      <div class="doc-demo">
+        <div class="row">
+          <span class="badge">Nouveau</span>
+          <span class="badge tone-neutral">Brouillon</span>
+          <span class="badge tone-success"><span class="dot"></span>En ligne</span>
+          <span class="badge tone-warning">En attente</span>
+          <span class="badge tone-danger">Erreur</span>
+          <span class="badge badge-solid">Solid</span>
+          <span class="badge badge-outline tone-neutral">Outline</span>
+          <span class="badge badge-pill tone-info">Pill</span>
+        </div>
+        <div class="row">
+          <span class="badge size-xs">xs</span><span class="badge size-sm">sm</span><span class="badge">md</span><span class="badge size-lg">lg</span><span class="badge size-xl">xl</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="avatar" class="doc-section">
+      <h2 class="h3">Avatar</h2>
+      <p class="text-muted">Initiales ou image (<code>&lt;img&gt;</code> dedans), rond ou carré, cinq tailles et tous les tons. <code>.avatar-group</code> les fait se chevaucher.</p>
+      <div class="doc-demo">
+        <div class="row">
+          <span class="avatar size-xs">CL</span>
+          <span class="avatar size-sm">CL</span>
+          <span class="avatar">CL</span>
+          <span class="avatar size-lg">CL</span>
+          <span class="avatar size-xl">CL</span>
+          <span class="avatar avatar-square size-lg tone-neutral">IN</span>
+          <span class="avatar size-lg"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23f5d90a'/%3E%3Ccircle cx='20' cy='16' r='7' fill='%23a35829'/%3E%3Cpath d='M6 40c2-9 8-13 14-13s12 4 14 13z' fill='%23a35829'/%3E%3C/svg%3E"></span>
+        </div>
+        <div class="avatar-group">
+          <span class="avatar">CL</span>
+          <span class="avatar tone-success">NO</span>
+          <span class="avatar tone-warning">IN</span>
+          <span class="avatar tone-danger">SA</span>
+          <span class="avatar tone-neutral">+3</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="kbd" class="doc-section">
+      <h2 class="h3">Kbd</h2>
+      <p class="text-muted">Touche de clavier, à la taille du texte autour.</p>
+      <div class="doc-demo">
+        <p>Rechercher : <kbd class="kbd">⌘</kbd> <kbd class="kbd">K</kbd> · Fermer : <kbd class="kbd">Échap</kbd> · Sauvegarder : <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">S</kbd></p>
+        <p class="text-sm text-muted">Dans un texte plus petit : <kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> pour naviguer, <kbd class="kbd">↵</kbd> pour valider.</p>
+      </div>
+    </section>
+
+    <section id="card" class="doc-section">
+      <h2 class="h3">Card</h2>
+      <div class="doc-demo doc-grid-2">
+        <div class="card">
+          <h3 class="card-title">Abonnement Pro</h3>
+          <p class="text-muted text-sm">Projets illimités, export des tokens et support prioritaire.</p>
+          <div class="card-footer"><button class="btn btn-ghost tone-neutral size-sm">Plus tard</button><button class="btn size-sm">Passer en Pro</button></div>
+        </div>
+        <div class="card card-elevated">
+          <span class="badge tone-success" style="align-self: flex-start">Actif</span>
+          <h3 class="card-title">Carte surélevée</h3>
+          <p class="text-muted text-sm"><code>.card-elevated</code> remplace la bordure par une ombre.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="divider" class="doc-section">
+      <h2 class="h3">Divider</h2>
+      <p class="text-muted"><code>&lt;hr class="divider"&gt;</code>, avec libellé <code>.divider-label</code>, ou vertical <code>.divider-vertical</code> dans une rangée.</p>
+      <div class="doc-demo">
+        <p class="text-sm text-muted">Au-dessus</p>
+        <hr class="divider">
+        <p class="text-sm text-muted">En dessous</p>
+        <div class="divider-label" role="separator">ou continuer avec</div>
+        <div class="row"><a class="link link-muted text-sm" href="#">Aide</a><span class="divider-vertical" role="separator" aria-orientation="vertical"></span><a class="link link-muted text-sm" href="#">Confidentialité</a><span class="divider-vertical" role="separator" aria-orientation="vertical"></span><a class="link link-muted text-sm" href="#">Conditions</a></div>
+      </div>
+    </section>
+
+    <section id="alert" class="doc-section">
+      <h2 class="h3">Alert</h2>
+      <div class="doc-demo stack" style="--gap: var(--space-04)">
+        <div class="alert tone-info" role="status">
+          <i class="icon ph-info alert-icon" aria-hidden="true"></i>
+          <div><strong class="alert-title">Mise à jour disponible</strong>La version 0.2 ajoute un composant Tooltip.</div>
+        </div>
+        <div class="alert tone-success" role="status">
+          <i class="icon ph-check-circle alert-icon" aria-hidden="true"></i>
+          <div><strong class="alert-title">Enregistré</strong>Vos modifications sont en ligne.</div>
+        </div>
+        <div class="alert tone-warning" role="status">
+          <i class="icon ph-warning alert-icon" aria-hidden="true"></i>
+          <div><strong class="alert-title">Quota bientôt atteint</strong>Il vous reste 3 exports ce mois-ci.</div>
+        </div>
+        <div class="alert tone-danger" role="alert">
+          <i class="icon ph-x-circle alert-icon" aria-hidden="true"></i>
+          <div><strong class="alert-title">Échec de la connexion</strong>Vérifiez votre réseau puis réessayez.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="progress" class="doc-section">
+      <h2 class="h3">Spinner &amp; Progress</h2>
+      <p class="text-muted">Le spinner prend la couleur du texte. Un bouton avec <code>aria-busy="true"</code> affiche un spinner à la place de son texte, sans changer de taille. La barre est un <code>&lt;progress&gt;</code> natif : sans <code>value</code>, elle devient indéterminée.</p>
+      <div class="doc-demo">
+        <div class="row">
+          <span class="spinner"></span>
+          <span class="spinner text-accent size-lg"></span>
+          <span class="spinner text-muted size-xl"></span>
+          <button class="btn" aria-busy="true">Enregistrer</button>
+          <button class="btn btn-outline tone-neutral" aria-busy="true">Annuler</button>
+          <button class="btn btn-soft" id="demo-busy">Cliquer pour charger</button>
+        </div>
+        <label class="field"><span class="label" style="display:flex;justify-content:space-between">Import <span class="text-muted fw-regular">64 %</span></span><progress class="progress" value="64" max="100">64 %</progress></label>
+        <div class="doc-grid-2">
+          <label class="field"><span class="label">Indéterminée</span><progress class="progress"></progress></label>
+          <label class="field"><span class="label">Fine, ton success</span><progress class="progress size-xs tone-success" value="90" max="100"></progress></label>
+        </div>
+      </div>
+    </section>
+
+    <section id="skeleton" class="doc-section">
+      <h2 class="h3">Skeleton</h2>
+      <p class="text-muted">Réserve la place du contenu pendant le chargement. Mettre <code>aria-busy="true"</code> sur le conteneur pour les lecteurs d'écran.</p>
+      <div class="doc-demo doc-grid-2">
+        <div class="card" aria-busy="true" aria-label="Chargement">
+          <div class="row"><span class="skeleton skeleton-circle"></span><div style="flex:1"><span class="skeleton skeleton-text" style="width:50%"></span><span class="skeleton skeleton-text" style="width:30%"></span></div></div>
+          <div><span class="skeleton skeleton-text"></span><span class="skeleton skeleton-text"></span><span class="skeleton skeleton-text"></span></div>
+        </div>
+        <div class="card" aria-busy="true" aria-label="Chargement">
+          <span class="skeleton" style="height:120px"></span>
+          <span class="skeleton skeleton-text" style="width:70%"></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="tooltip" class="doc-section">
+      <h2 class="h3">Tooltip</h2>
+      <p class="text-muted">En CSS seul : <code>data-tooltip="texte"</code>, et <code>data-tooltip-pos="bottom|left|right"</code> pour la position (haut par défaut). Apparaît au survol et au focus clavier. Sur un bouton avec seulement une icône, garder un <code>aria-label</code> : c'est lui qui est lu. Ne marche pas directement sur un <code>&lt;input&gt;</code> (l'envelopper).</p>
+      <div class="doc-demo doc-demo-tooltip">
+        <div class="row" style="--gap: var(--space-06)">
+          <button class="btn btn-soft tone-neutral btn-icon" aria-label="Copier" data-tooltip="Copier le lien"><i class="icon ph-copy" aria-hidden="true"></i></button>
+          <button class="btn btn-soft tone-neutral btn-icon" aria-label="Supprimer" data-tooltip="Supprimer" data-tooltip-pos="bottom"><i class="icon ph-trash" aria-hidden="true"></i></button>
+          <button class="btn btn-outline tone-neutral" data-tooltip="À droite" data-tooltip-pos="right">Droite</button>
+          <button class="btn btn-outline tone-neutral" data-tooltip="À gauche, sur deux lignes si le texte est long" data-tooltip-pos="left">Gauche</button>
+          <span class="badge tone-info" tabindex="0" data-tooltip="Bêta : peut encore changer">Bêta</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="tabs" class="doc-section">
+      <h2 class="h3">Tabs</h2>
+      <p class="text-muted">Navigation au clavier avec les flèches (via <code>socle.js</code>).</p>
+      <div class="doc-demo">
+        <div class="tabs">
+          <div class="tab-list" role="tablist" aria-label="Compte">
+            <button class="tab" role="tab" aria-selected="true" aria-controls="tp-1" id="tb-1">Profil</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="tp-2" id="tb-2" tabindex="-1">Sécurité</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="tp-3" id="tb-3" tabindex="-1">Facturation</button>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="tp-1" aria-labelledby="tb-1"><p class="text-muted">Nom, photo et biographie.</p></div>
+          <div class="tab-panel" role="tabpanel" id="tp-2" aria-labelledby="tb-2" hidden><p class="text-muted">Mot de passe et double authentification.</p></div>
+          <div class="tab-panel" role="tabpanel" id="tp-3" aria-labelledby="tb-3" hidden><p class="text-muted">Moyens de paiement et factures.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="accordion" class="doc-section">
+      <h2 class="h3">Accordion</h2>
+      <p class="text-muted">Des <code>&lt;details&gt;</code> : rien à brancher. Avec le même attribut <code>name</code>, un seul panneau reste ouvert à la fois.</p>
+      <div class="doc-demo">
+        <div class="accordion">
+          <details class="accordion-item" name="faq" open>
+            <summary>Puis-je utiliser Socle sans framework ?</summary>
+            <div class="accordion-content">Oui : une feuille CSS et un petit script optionnel. Ça marche avec du HTML simple, React, Vue ou n'importe quoi d'autre.</div>
+          </details>
+          <details class="accordion-item" name="faq">
+            <summary>Comment changer la couleur de marque ?</summary>
+            <div class="accordion-content">Ajoutez <code>data-accent="teal"</code> (ou une autre échelle Radix) sur <code>&lt;html&gt;</code>.</div>
+          </details>
+          <details class="accordion-item" name="faq">
+            <summary>Le mode sombre est-il automatique ?</summary>
+            <div class="accordion-content">Oui, il suit le système. <code>data-theme="light"</code> ou <code>"dark"</code> le force.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="modal" class="doc-section">
+      <h2 class="h3">Modal</h2>
+      <p class="text-muted"><code>&lt;dialog class="modal"&gt;</code> natif : focus piégé et touche Échap fournis par le navigateur. Ouverture avec <code>data-modal="id"</code>, fermeture avec tout bouton <code>data-close</code>. La croix <code>.modal-close</code> s'affiche en haut à droite ; la mettre en dernier dans le HTML pour que le focus aille d'abord au contenu.</p>
+      <div class="doc-demo">
+        <div class="row">
+          <button class="btn" data-modal="demo-modal">Ouvrir la modale</button>
+          <button class="btn btn-outline tone-danger" data-modal="demo-modal-danger">Supprimer le projet</button>
+        </div>
+        <dialog class="modal" id="demo-modal" aria-labelledby="dm-title">
+          <h2 class="modal-title" id="dm-title">Inviter un membre</h2>
+          <label class="field"><span class="label">E-mail</span><input class="input" type="email" placeholder="nom@exemple.fr"></label>
+          <div class="modal-actions"><button class="btn btn-ghost tone-neutral" data-close>Annuler</button><button class="btn" data-close>Envoyer l'invitation</button></div>
+          <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button>
+        </dialog>
+        <dialog class="modal modal-sm" id="demo-modal-danger" aria-labelledby="dm2-title">
+          <h2 class="modal-title" id="dm2-title">Supprimer « Socle » ?</h2>
+          <p class="text-muted">Cette action est définitive.</p>
+          <div class="modal-actions"><button class="btn btn-ghost tone-neutral" data-close>Annuler</button><button class="btn tone-danger" data-close>Supprimer</button></div>
+          <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button>
+        </dialog>
+      </div>
+    </section>
+
+    <section id="drawer" class="doc-section">
+      <h2 class="h3">Drawer</h2>
+      <p class="text-muted">Panneau qui glisse depuis un bord : un <code>&lt;dialog class="drawer"&gt;</code> qui s'ouvre comme la modale (<code>data-modal="id"</code>). À droite par défaut, <code>.drawer-left</code> ou <code>.drawer-bottom</code> (pratique sur mobile).</p>
+      <div class="doc-demo">
+        <div class="row">
+          <button class="btn" data-modal="demo-drawer">Ouvrir à droite</button>
+          <button class="btn btn-outline tone-neutral" data-modal="demo-drawer-left">À gauche</button>
+          <button class="btn btn-outline tone-neutral" data-modal="demo-drawer-bottom">En bas</button>
+        </div>
+        <dialog class="drawer" id="demo-drawer" aria-labelledby="dd-title">
+          <div class="drawer-header"><h2 class="drawer-title" id="dd-title">Filtres</h2><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button></div>
+          <div class="drawer-body">
+            <label class="field"><span class="label">Recherche</span><input class="input" placeholder="Nom du projet"></label>
+            <fieldset class="radio-group"><legend class="label">Statut</legend>
+              <label class="check"><input type="radio" class="radio" name="dst" checked> Tous</label>
+              <label class="check"><input type="radio" class="radio" name="dst"> En cours</label>
+              <label class="check"><input type="radio" class="radio" name="dst"> Livrés</label>
+            </fieldset>
+            <label class="field"><span class="label">Budget maximum</span><input type="range" class="slider" value="70"></label>
+          </div>
+          <div class="drawer-footer"><button class="btn btn-ghost tone-neutral" data-close>Réinitialiser</button><button class="btn" data-close>Appliquer</button></div>
+        </dialog>
+        <dialog class="drawer drawer-left" id="demo-drawer-left" aria-labelledby="ddl-title">
+          <div class="drawer-header"><h2 class="drawer-title" id="ddl-title">Menu</h2><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button></div>
+          <div class="drawer-body" style="gap: var(--space-01)">
+            <a class="menu-item" href="#">Tableau de bord</a><a class="menu-item" href="#">Projets</a><a class="menu-item" href="#">Équipe</a><a class="menu-item" href="#">Réglages</a>
+          </div>
+        </dialog>
+        <dialog class="drawer drawer-bottom" id="demo-drawer-bottom" aria-labelledby="ddb-title">
+          <div class="drawer-header"><h2 class="drawer-title" id="ddb-title">Partager</h2><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button></div>
+          <div class="drawer-body"><div class="row"><button class="btn btn-soft">Copier le lien</button><button class="btn btn-soft tone-neutral">E-mail</button><button class="btn btn-soft tone-neutral">Message</button></div></div>
+        </dialog>
+      </div>
+    </section>
+
+    <section id="popover" class="doc-section">
+      <h2 class="h3">Popover</h2>
+      <p class="text-muted">Petit panneau libre ancré à un bouton : attribut <code>popover</code> natif (fermeture au clic extérieur et à Échap fournie par le navigateur). <code>socle.js</code> le place sous le bouton, ou au-dessus s'il manque de place ; <code>data-placement="bottom-end"</code> l'aligne à droite.</p>
+      <div class="doc-demo">
+        <div class="row">
+          <button class="btn btn-outline tone-neutral" popovertarget="demo-pop">Partager</button>
+          <button class="btn btn-soft" popovertarget="demo-pop-2">Statut</button>
+        </div>
+        <div class="popover" popover id="demo-pop">
+          <strong class="popover-title">Lien de partage</strong>
+          <div class="stack" style="--gap: var(--space-04)">
+            <input class="input size-sm" value="socle.app/p/8f3k" readonly aria-label="Lien">
+            <label class="check size-sm"><input type="checkbox" role="switch" class="switch" checked> Lecture seule</label>
+            <button class="btn size-sm" popovertarget="demo-pop" popovertargetaction="hide">Copier</button>
+          </div>
+        </div>
+        <div class="popover" popover id="demo-pop-2" data-placement="bottom-end">
+          <strong class="popover-title">Statut du projet</strong>
+          <div class="segmented size-sm" role="radiogroup" aria-label="Statut">
+            <label><input type="radio" name="pst" checked>Actif</label><label><input type="radio" name="pst">En pause</label><label><input type="radio" name="pst">Archivé</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="toast" class="doc-section">
+      <h2 class="h3">Toast</h2>
+      <p class="text-muted"><code>Socle.toast({ title, text, tone, duration })</code> crée la zone et l'annonce aux lecteurs d'écran.</p>
+      <div class="doc-demo">
+        <div class="row">
+          <button class="btn btn-soft tone-neutral" data-toast="neutral">Neutre</button>
+          <button class="btn btn-soft tone-success" data-toast="success">Succès</button>
+          <button class="btn btn-soft tone-danger" data-toast="danger">Erreur</button>
+        </div>
+        <div class="toast tone-success" style="animation: none; max-width: 360px"><div><strong class="toast-title">Fichier exporté</strong>tokens.json est prêt.</div><button class="toast-close" aria-label="Fermer"><i class="icon ph-x" aria-hidden="true"></i></button></div>
+      </div>
+    </section>
+
+    <section id="dropdown" class="doc-section">
+      <h2 class="h3">Dropdown menu</h2>
+      <p class="text-muted">Basé sur <code>&lt;details&gt;</code> : s'ouvre sans JS ; <code>socle.js</code> ajoute la fermeture au clic extérieur et à Échap.</p>
+      <div class="doc-demo doc-demo-tall">
+        <details class="dropdown">
+          <summary class="btn btn-outline tone-neutral">Actions <i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+          <div class="menu" role="menu">
+            <span class="menu-label">Projet</span>
+            <button class="menu-item" role="menuitem">Renommer <kbd>R</kbd></button>
+            <button class="menu-item" role="menuitem">Dupliquer <kbd>⌘D</kbd></button>
+            <button class="menu-item" role="menuitem">Partager</button>
+            <hr class="menu-sep">
+            <button class="menu-item tone-danger" role="menuitem">Supprimer</button>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section id="breadcrumb" class="doc-section">
+      <h2 class="h3">Breadcrumb</h2>
+      <div class="doc-demo stack" style="--gap: var(--space-04)">
+        <nav class="breadcrumb" aria-label="Fil d'Ariane"><ol><li><a href="#">Accueil</a></li><li><a href="#">Projets</a></li><li><a href="#">Socle</a></li><li aria-current="page">Réglages</li></ol></nav>
+        <nav class="breadcrumb size-sm" aria-label="Fil d'Ariane (petit)"><ol><li><a href="#">Docs</a></li><li><a href="#">Composants</a></li><li aria-current="page">Breadcrumb</li></ol></nav>
+      </div>
+    </section>
+
+    <section id="pagination" class="doc-section">
+      <h2 class="h3">Pagination</h2>
+      <div class="doc-demo stack" style="--gap: var(--space-04)">
+        <nav class="pagination" aria-label="Pagination">
+          <a class="page" href="#" aria-label="Page précédente" aria-disabled="true">‹</a>
+          <a class="page" href="#" aria-current="page">1</a>
+          <a class="page" href="#">2</a>
+          <a class="page" href="#">3</a>
+          <span class="page-ellipsis">…</span>
+          <a class="page" href="#">12</a>
+          <a class="page" href="#" aria-label="Page suivante">›</a>
+        </nav>
+        <nav class="pagination size-sm tone-neutral" aria-label="Pagination (petite)">
+          <a class="page" href="#">‹</a><a class="page" href="#">1</a><a class="page" href="#" aria-current="page">2</a><a class="page" href="#">3</a><a class="page" href="#">›</a>
+        </nav>
+      </div>
+    </section>
+
+    <section id="stepper" class="doc-section">
+      <h2 class="h3">Stepper</h2>
+      <p class="text-muted">Étapes d'un parcours : <code>.is-done</code> pour les étapes passées, <code>aria-current="step"</code> pour l'étape en cours. <code>.stepper-vertical</code> pour une colonne. Sur mobile, seul le libellé de l'étape en cours reste affiché.</p>
+      <div class="doc-demo stack" style="--gap: var(--space-08)">
+        <ol class="stepper">
+          <li class="step is-done"><span class="step-marker">1</span><span class="step-label">Compte</span></li>
+          <li class="step is-done"><span class="step-marker">2</span><span class="step-label">Équipe</span></li>
+          <li class="step" aria-current="step"><span class="step-marker">3</span><span class="step-label">Paiement</span></li>
+          <li class="step"><span class="step-marker">4</span><span class="step-label">Confirmation</span></li>
+        </ol>
+        <ol class="stepper stepper-vertical size-sm">
+          <li class="step is-done"><span class="step-marker">1</span><span class="step-label">Commande reçue<span class="step-desc">Lundi 9 déc., 10 h 12</span></span></li>
+          <li class="step" aria-current="step"><span class="step-marker">2</span><span class="step-label">En préparation<span class="step-desc">Expédition prévue demain</span></span></li>
+          <li class="step"><span class="step-marker">3</span><span class="step-label">Livrée<span class="step-desc">Estimation : jeudi 12 déc.</span></span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="table" class="doc-section">
+      <h2 class="h3">Table</h2>
+      <p class="text-muted">La hauteur de ligne suit la taille t-shirt : <code>.size-sm</code> pour une table dense.</p>
+      <div class="doc-demo">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Projet</th><th>Statut</th><th>Responsable</th><th class="num">Budget</th></tr></thead>
+            <tbody>
+              <tr><td>Refonte du site</td><td><span class="badge tone-success">Livré</span></td><td>Camille</td><td class="num">12 400 €</td></tr>
+              <tr><td>Application mobile</td><td><span class="badge tone-warning">En cours</span></td><td>Noé</td><td class="num">38 900 €</td></tr>
+              <tr><td>Design system</td><td><span class="badge">Nouveau</span></td><td>Inès</td><td class="num">8 150 €</td></tr>
+              <tr><td>Migration API</td><td><span class="badge tone-danger">Bloqué</span></td><td>Sacha</td><td class="num">21 000 €</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="field" class="doc-section">
+      <h2 class="h3">Champ de formulaire</h2>
+      <p class="text-muted"><code>.field</code> empile un <code>.label</code>, un contrôle (Input, Select, Slider…) et un <code>.hint</code> facultatif. En <code>&lt;label class="field"&gt;</code>, le libellé est relié au contrôle sans <code>id</code>. L'erreur se signale avec <code>aria-invalid="true"</code> sur le contrôle : l'aide passe alors en rouge.</p>
+      <div class="doc-demo doc-grid-2">
+        <label class="field"><span class="label">Nom</span><input class="input" placeholder="Ada Lovelace"><span class="hint">Tel qu'il apparaîtra sur votre profil.</span></label>
+        <label class="field"><span class="label">E-mail</span><input class="input" type="email" value="ada@" aria-invalid="true"><span class="hint">Adresse incomplète.</span></label>
+        <label class="field"><span class="label">Rôle</span><select class="select"><option>Lecture</option><option selected>Édition</option><option>Administration</option></select><span class="hint">Modifiable plus tard.</span></label>
+        <label class="field"><span class="label" style="display:flex;justify-content:space-between">Quota <span class="text-muted fw-regular">60 Go</span></span><input type="range" class="slider" min="0" max="100" value="60"></label>
+        <label class="field" style="grid-column: 1 / -1"><span class="label">Message</span><textarea class="input" placeholder="Votre message…"></textarea><span class="hint">500 caractères maximum.</span></label>
+      </div>
+    </section>
+
+    <section id="empty" class="doc-section">
+      <h2 class="h3">Empty state</h2>
+      <p class="text-muted">Quand une liste ou une recherche ne renvoie rien : une icône, une phrase qui explique, une action pour s'en sortir.</p>
+      <div class="doc-demo doc-grid-2">
+        <div class="empty empty-bordered">
+          <div class="empty-icon"><i class="icon ph-tray" aria-hidden="true"></i></div>
+          <h3 class="empty-title">Aucun projet</h3>
+          <p class="empty-text">Créez votre premier projet pour inviter l'équipe et suivre l'avancement.</p>
+          <div class="empty-actions"><button class="btn">Nouveau projet</button><button class="btn btn-ghost tone-neutral">Importer</button></div>
+        </div>
+        <div class="empty empty-bordered tone-neutral">
+          <div class="empty-icon"><i class="icon ph-magnifying-glass-minus" aria-hidden="true"></i></div>
+          <h3 class="empty-title">Aucun résultat pour « zéphyr »</h3>
+          <p class="empty-text">Vérifiez l'orthographe ou retirez des filtres.</p>
+          <div class="empty-actions"><button class="btn btn-outline tone-neutral size-sm">Effacer les filtres</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="navbar" class="doc-section">
+      <h2 class="h3">Navbar</h2>
+      <p class="text-muted">Barre du haut : <code>.navbar-brand</code>, <code>.navbar-links</code> (des <code>.nav-link</code>, la page active avec <code>aria-current="page"</code>) et <code>.navbar-end</code>. Un onglet peut ouvrir un menu : un Dropdown dont le <code>summary</code> porte <code>.nav-link</code>. <code>.navbar-sticky</code> la colle en haut. Sur mobile, les liens passent sur une seconde ligne qui défile ; pour un vrai menu, utiliser un Drawer.</p>
+      <div class="doc-demo doc-demo-flush">
+        <header class="navbar">
+          <a class="navbar-brand" href="#"><span class="doc-logo-mark"></span>Socle</a>
+          <nav class="navbar-links" aria-label="Principale">
+            <a class="nav-link" href="#" aria-current="page">Tableau de bord</a>
+            <details class="dropdown">
+              <summary class="nav-link">Projets<i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+              <div class="menu" role="menu">
+                <a class="menu-item" role="menuitem" href="#"><i class="icon ph-folder" aria-hidden="true"></i>Tous les projets</a>
+                <a class="menu-item" role="menuitem" href="#"><i class="icon ph-star" aria-hidden="true"></i>Favoris</a>
+                <a class="menu-item" role="menuitem" href="#"><i class="icon ph-archive" aria-hidden="true"></i>Archivés</a>
+                <hr class="menu-sep">
+                <a class="menu-item" role="menuitem" href="#"><i class="icon ph-plus" aria-hidden="true"></i>Nouveau projet</a>
+              </div>
+            </details>
+            <a class="nav-link" href="#">Équipe</a>
+            <a class="nav-link" href="#">Rapports</a>
+          </nav>
+          <div class="navbar-end">
+            <button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Rechercher" data-tooltip="Rechercher" data-tooltip-pos="bottom"><i class="icon ph-magnifying-glass" aria-hidden="true"></i></button>
+            <button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Notifications" data-tooltip="Notifications" data-tooltip-pos="bottom"><i class="icon ph-bell" aria-hidden="true"></i></button>
+            <span class="avatar size-sm">CL</span>
+          </div>
+        </header>
+        <div class="doc-navbar-page" aria-hidden="true"><div class="skeleton skeleton-text" style="width:30%"></div><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text"></div></div>
+      </div>
+    </section>
+
+    <section id="sidebar" class="doc-section">
+      <h2 class="h3">Sidebar</h2>
+      <p class="text-muted">Navigation latérale d'une application : en-tête, groupes de <code>.nav-link</code> avec icône et compteur, pied de page. Les mêmes liens que la Navbar.</p>
+      <div class="doc-demo doc-demo-flush">
+        <div class="doc-shell">
+          <aside class="sidebar">
+            <div class="sidebar-header"><span class="doc-logo-mark"></span><strong>Socle</strong></div>
+            <nav class="sidebar-nav" aria-label="Application">
+              <a class="nav-link" href="#" aria-current="page"><i class="icon ph-house" aria-hidden="true"></i>Tableau de bord</a>
+              <a class="nav-link" href="#"><i class="icon ph-folder" aria-hidden="true"></i>Projets<span class="badge tone-neutral size-sm">12</span></a>
+              <a class="nav-link" href="#"><i class="icon ph-users" aria-hidden="true"></i>Équipe</a>
+              <a class="nav-link" href="#"><i class="icon ph-chart-bar" aria-hidden="true"></i>Rapports<span class="badge size-sm">Nouveau</span></a>
+              <span class="sidebar-label">Espace</span>
+              <a class="nav-link" href="#"><i class="icon ph-gear" aria-hidden="true"></i>Réglages</a>
+            </nav>
+            <div class="sidebar-footer"><span class="avatar size-sm">CL</span><div class="text-sm"><strong>Camille L.</strong><br><span class="text-muted">Admin</span></div></div>
+          </aside>
+          <div class="doc-shell-main">
+            <h3 class="h4">Tableau de bord</h3>
+            <div class="doc-grid-2"><div class="card"><span class="caption text-muted">Projets actifs</span><span class="h3">12</span></div><div class="card"><span class="caption text-muted">Tâches ouvertes</span><span class="h3">48</span></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tokens -->
+    <section id="tokens" class="doc-section">
+      <h2 class="h2">Design tokens</h2>
+      <p class="text-muted">Format <a href="https://www.designtokens.org/tr/drafts/format/" target="_blank" rel="noopener">W3C DTCG</a> (<code>$value</code>, <code>$type</code>, alias <code>{color.indigo.9}</code>), lisible par Style Dictionary v4 et Tokens Studio (Figma). Le CSS est régénéré par <code>npm run build</code>.</p>
+      <div class="table-wrap size-sm">
+        <table class="table">
+          <thead><tr><th>Fichier</th><th>Niveau</th><th>Contenu</th></tr></thead>
+          <tbody>
+            <tr><td><a href="tokens/primitives/core.json"><code>primitives/core.json</code></a></td><td><span class="badge tone-neutral">primitif</span></td><td>Police, graisses, tailles, interlignes, espacement Carbon, rayons, tailles, durées</td></tr>
+            <tr><td><a href="tokens/primitives/color.light.json"><code>primitives/color.light.json</code></a></td><td><span class="badge tone-neutral">primitif</span></td><td>31 échelles Radix, mode clair (généré)</td></tr>
+            <tr><td><a href="tokens/primitives/color.dark.json"><code>primitives/color.dark.json</code></a></td><td><span class="badge tone-neutral">primitif</span></td><td>31 échelles Radix, mode sombre (généré)</td></tr>
+            <tr><td><a href="tokens/semantic/color.json"><code>semantic/color.json</code></a></td><td><span class="badge">sémantique</span></td><td>accent, neutral, fonds, bordures, texte, tons, ombres</td></tr>
+            <tr><td><a href="tokens/semantic/color.dark.json"><code>semantic/color.dark.json</code></a></td><td><span class="badge">sémantique</span></td><td>Surcharges du mode sombre</td></tr>
+            <tr><td><a href="tokens/semantic/base.json"><code>semantic/base.json</code></a></td><td><span class="badge">sémantique</span></td><td>Styles de texte, rayons, tailles xs → xl, marges internes</td></tr>
+            <tr><td><a href="dist/tokens.resolved.json"><code>dist/tokens.resolved.json</code></a></td><td><span class="badge tone-info">sortie</span></td><td>Toutes les valeurs résolues (hex, px), clair et sombre</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="doc-footer caption text-subtle">Socle · Atkinson Hyperlegible Next © Braille Institute (OFL) · Couleurs © Radix (MIT) · Espacement d'après IBM Carbon</footer>
+  </main>
+
+  <!-- Panneau de thème -->
+  <aside class="doc-theme" id="theme-panel" aria-label="Réglages du thème">
+    <div class="doc-theme-head">
+      <h2 class="h6">Thème</h2>
+      <button class="btn btn-ghost btn-icon tone-neutral size-sm doc-theme-close" aria-label="Fermer le panneau" data-theme-toggle><i class="icon ph-x" aria-hidden="true"></i></button>
+    </div>
+
+    <div class="doc-theme-group">
+      <span class="label">Apparence</span>
+      <div class="segmented is-full size-sm" role="radiogroup" aria-label="Apparence" id="t-mode">
+        <label><input type="radio" name="t-mode" value="light">Clair</label><label><input type="radio" name="t-mode" value="dark">Sombre</label><label><input type="radio" name="t-mode" value="auto">Auto</label>
+      </div>
+    </div>
+
+    <div class="doc-theme-group">
+      <span class="label">Couleur de marque</span>
+      <div class="doc-swatches" id="t-accent"></div>
+      <label class="check size-sm doc-custom"><input type="color" id="t-custom" value="#e54d2e"> Couleur personnalisée</label>
+    </div>
+
+    <div class="doc-theme-group">
+      <span class="label">Gris</span>
+      <div class="doc-grays" id="t-neutral"></div>
+      <label class="check size-sm"><input type="checkbox" class="checkbox" id="t-neutral-auto" checked> Accordé à la marque</label>
+    </div>
+
+    <div class="doc-theme-group">
+      <span class="label">Graisse des icônes</span>
+      <div class="segmented is-full size-sm" role="radiogroup" aria-label="Graisse des icônes" id="t-icon">
+        <label title="Thin"><input type="radio" name="t-icon" value="thin"><i class="icon icon-thin ph-star" aria-hidden="true"></i><span class="sr-only">Thin</span></label><label title="Light"><input type="radio" name="t-icon" value="light"><i class="icon icon-light ph-star" aria-hidden="true"></i><span class="sr-only">Light</span></label><label title="Regular"><input type="radio" name="t-icon" value="regular"><i class="icon icon-regular ph-star" aria-hidden="true"></i><span class="sr-only">Regular</span></label><label title="Bold"><input type="radio" name="t-icon" value="bold"><i class="icon icon-bold ph-star" aria-hidden="true"></i><span class="sr-only">Bold</span></label><label title="Fill"><input type="radio" name="t-icon" value="fill"><i class="icon icon-fill ph-star" aria-hidden="true"></i><span class="sr-only">Fill</span></label>
+      </div>
+    </div>
+
+    <div class="doc-theme-group">
+      <label class="label" for="t-radius">Rayons <output id="t-radius-out" class="doc-out"></output></label>
+      <input type="range" class="slider size-sm" id="t-radius" min="0" max="3" step="0.25" value="1">
+    </div>
+
+    <div class="doc-theme-group">
+      <label class="label" for="t-density">Densité des composants <output id="t-density-out" class="doc-out"></output></label>
+      <input type="range" class="slider size-sm" id="t-density" min="0.75" max="1.25" step="0.05" value="1">
+    </div>
+
+    <div class="doc-theme-group">
+      <label class="label" for="t-font">Taille du texte <output id="t-font-out" class="doc-out"></output></label>
+      <input type="range" class="slider size-sm" id="t-font" min="87.5" max="125" step="6.25" value="100">
+    </div>
+
+    <div class="doc-theme-actions">
+      <button class="btn btn-outline tone-neutral size-sm" id="t-reset">Réinitialiser</button>
+      <button class="btn size-sm" id="t-copy">Copier le thème</button>
+    </div>
+  </aside>
+  <button class="btn doc-theme-fab" data-theme-toggle aria-controls="theme-panel">Thème</button>
+</div>
+
+<script src="dist/socle.js" defer></script>
+<script src="docs/builder.js" defer></script>
+<script src="docs/docs.js" defer></script>
+</body>
+</html>
