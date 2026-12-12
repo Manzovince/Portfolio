@@ -41,6 +41,30 @@
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
 
+  // Couleur → [r, g, b, a] (0–255, a 0–1), quelle que soit l'écriture (hex, rgba, var())
+  function rgbaOf(cssColor) {
+    probe.style.color = cssColor;
+    const c = getComputedStyle(probe).color; probe.style.color = '';
+    ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  }
+  const relLum = ([r, g, b]) => [r, g, b].map((c) => c / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+  // Contraste WCAG d'un texte (éventuellement translucide) sur un fond opaque
+  function contrast(fg, bg) {
+    const a = fg[3] ?? 1, top = [0, 1, 2].map((i) => fg[i] * a + bg[i] * (1 - a));
+    const x = relLum(top), y = relLum(bg);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  }
+  const ratioTxt = (r) => r.toFixed(2).replace('.', ',') + ':1';
+  const verdict = (r) => r >= 4.5 ? '<span class="badge tone-success size-sm"><i class="icon ph-check" aria-hidden="true"></i>AA</span>'
+    : r >= 3 ? '<span class="badge tone-warning size-sm"><i class="icon ph-text-aa" aria-hidden="true"></i>Gros texte</span>'
+    : '<span class="badge tone-danger size-sm"><i class="icon ph-x" aria-hidden="true"></i>Insuffisant</span>';
+  const verdictWord = (r) => (r >= 4.5 ? 'conforme AA' : r >= 3 ? 'gros texte seulement' : 'insuffisant');
+  const BRIGHT = ['sky', 'mint', 'lime', 'yellow', 'amber'];
+  const TONE_OF = { red: 'danger', green: 'success', amber: 'warning', blue: 'info' };
+
   /* ---------- application du thème ---------- */
   const dark = matchMedia('(prefers-color-scheme: dark)');
   function apply() {
@@ -100,6 +124,7 @@
     for (const i of $$('#t-mode input')) i.checked = i.value === state.mode;
     for (const i of $$('#t-icon input')) i.checked = i.value === state.icon;
     for (const b of $$('button', accentBox)) b.setAttribute('aria-pressed', b.dataset.v === state.accent);
+    liveContrast();
     for (const b of $$('button', neutralBox)) b.setAttribute('aria-pressed', b.dataset.v === root.dataset.neutral);
     $('.doc-custom').classList.toggle('is-on', state.accent === 'custom');
     $('#t-custom').value = state.custom;
@@ -118,6 +143,34 @@
     try { await navigator.clipboard.writeText(txt); Socle.toast({ title: 'Thème copié', text: 'Attributs HTML et variables CSS dans le presse-papiers.', tone: 'success' }); }
     catch { Socle.toast({ title: 'Copie impossible', text: txt, tone: 'danger', duration: 10000 }); }
   };
+  // Contraste du texte sur l'aplat de la marque, en direct sous les pastilles
+  function liveContrast() {
+    const bg = rgbaOf('var(--color-accent-9)'), fg = rgbaOf('var(--color-accent-contrast)');
+    const r = contrast(fg, bg), dark = fg[0] < 128;
+    $('#t-contrast').innerHTML = `${verdict(r)} <span>Texte ${dark ? 'foncé' : 'blanc'} sur l'aplat : <b>${ratioTxt(r)}</b>${r < 4.5 ? ' (AA demande 4,5:1)' : ''}</span>`;
+    for (const b of $$('button', accentBox)) {
+      const h = b.dataset.v, hr = contrast(BRIGHT.includes(h) ? [0, 0, 0, 0.9] : [255, 255, 255, 1], rgbaOf(`var(--color-${h}-9)`));
+      b.classList.toggle('is-low', hr < 4.5);
+      b.title = `${h} · texte ${ratioTxt(hr)}${hr < 4.5 ? ' · insuffisant pour du texte courant' : ''}`;
+      b.setAttribute('aria-label', `${h}, contraste du texte ${ratioTxt(hr)}, ${verdictWord(hr)}`);
+    }
+  }
+
+  // Tableau « Texte sur les aplats » : nuance 9 de chaque échelle, clair et sombre
+  fetch(new URL('dist/tokens.resolved.json', document.baseURI)).then((r) => r.json()).then((res) => {
+    const W = [255, 255, 255, 1], K = [0, 0, 0, 0.9];
+    const worst = (h, fg) => Math.min(...['light', 'dark'].map((m) => contrast(fg, rgbaOf(res[m][`color.${h}.9`]))));
+    $('#doc-contrast tbody').innerHTML = HUES.map((h) => {
+      const w = worst(h, W), k = worst(h, K), dark = BRIGHT.includes(h), used = dark ? k : w;
+      const tone = TONE_OF[h] ? ` <span class="badge badge-outline tone-neutral size-sm">ton ${TONE_OF[h]}</span>` : '';
+      return `<tr><td><code>${h}</code>${tone}</td>
+        <td><span class="doc-aa" style="background:var(--color-${h}-9);color:${dark ? 'var(--color-black-a-11)' : '#fff'}">Aa</span></td>
+        <td><span class="doc-ratio">${ratioTxt(w)}</span>${verdict(w)}</td>
+        <td><span class="doc-ratio">${ratioTxt(k)}</span>${verdict(k)}</td>
+        <td><span class="doc-ratio">${dark ? 'foncé' : 'blanc'}</span>${verdict(used)}</td></tr>`;
+    }).join('');
+  }).catch(() => { $('#doc-contrast tbody').innerHTML = '<tr><td colspan="5">Tableau indisponible (ouvrir la doc via un serveur).</td></tr>'; });
+
   for (const b of $$('[data-theme-toggle]')) b.onclick = () => $('#theme-panel').classList.toggle('is-open');
 
   /* ---------- fondations ---------- */
@@ -141,7 +194,7 @@
   $('#doc-size-table tbody').innerHTML = TS.map((t) => `<tr><td><code>.size-${t}</code></td>
     <td class="num" data-px="--control-${t}-height"></td><td class="num" data-px="--control-${t}-padding-x"></td><td class="num" data-px="--control-${t}-gap"></td>
     <td class="num" data-px="--control-${t}-font-size"></td><td class="num" data-px="--control-${t}-icon-size"></td>
-    <td><div class="row" style="--gap: var(--space-03)"><button class="btn size-${t}">Bouton</button><input class="input size-${t}" placeholder="Champ" style="width: 120px"></div></td></tr>`).join('');
+    <td><div class="row" style="--gap: var(--space-03)"><button class="btn size-${t}">Bouton</button><input class="input size-${t}" placeholder="Champ" aria-label="Champ de taille ${t}" style="width: 120px"></div></td></tr>`).join('');
 
   const RADII = ['none', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', 'full'];
   $('#doc-radii').innerHTML = RADII.map((r) => `<div style="border-radius:var(--radius-${r})"><span><code>${r}</code> <span class="text-subtle" data-px="--radius-${r}"></span></span></div>`).join('');
@@ -305,6 +358,8 @@
   // les liens factices des démos (href="#") ne changent pas de page
   document.addEventListener('click', (e) => { if (e.target.closest('.doc-main a[href="#"]')) e.preventDefault(); });
   addEventListener('hashchange', () => show(location.hash.slice(1)));
+  // Lien d'évitement : focus sur le contenu sans passer par le routeur
+  $('.skip-link').addEventListener('click', (e) => { e.preventDefault(); $('#contenu').focus(); });
   show(location.hash.slice(1));
 
   apply();

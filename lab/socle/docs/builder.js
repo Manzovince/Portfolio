@@ -303,8 +303,9 @@ ${lines}
   };
 
   P.tooltip = {
+    js: true,
     usage: {
-      do: ['Pour nommer un bouton icône ou préciser un terme : quelques mots.', 'Garder aria-label sur un bouton icône : c\'est lui que lit le lecteur d\'écran.'],
+      do: ['Pour nommer un bouton icône ou préciser un terme : quelques mots.', 'Rendre l\'élément focusable (bouton, lien, ou tabindex="0") pour que le clavier l\'atteigne.'],
       dont: ['Une information indispensable : elle est invisible au toucher.', 'Des liens ou des boutons dans une infobulle : utiliser un Popover.'],
     },
     controls: [text('label', 'Texte', 'Copier le lien'), seg('pos', 'Position', [['', 'Haut'], ['bottom', 'Bas'], ['left', 'Gauche'], ['right', 'Droite']]),
@@ -409,7 +410,7 @@ ${s.content === 'form' ? `  <div class="stack" style="--gap: var(--space-04)">
   P.toast = {
     js: true,
     usage: {
-      do: ['Pour confirmer une action qui vient d\'avoir lieu : « Fichier exporté ».', 'Une durée plus longue (ou 0) si le toast contient une erreur à lire.'],
+      do: ['Pour confirmer une action qui vient d\'avoir lieu : « Fichier exporté ».', 'Une durée plus longue (ou 0) si le toast contient une erreur à lire. Le décompte s\'arrête au survol et au focus.'],
       dont: ['Une information à garder sous les yeux : utiliser une Alert.', 'Plusieurs toasts d\'un coup pour une seule action.'],
     },
     controls: [text('title', 'Titre', 'Fichier exporté'), text('body', 'Texte', 'tokens.json est prêt.'), { ...TONE, value: 'success' }, num('duration', 'Durée (s, 0 = reste affiché)', 0, 10, 4)],
@@ -423,7 +424,7 @@ ${s.content === 'form' ? `  <div class="stack" style="--gap: var(--space-04)">
   P.dropdown = {
     js: true,
     usage: {
-      do: ['Pour 3 à 8 actions liées à un objet (« … » sur une ligne de tableau).', 'Les actions destructrices en dernier, séparées et en ton danger.'],
+      do: ['Pour 3 à 8 actions liées à un objet (« … » sur une ligne de tableau).', 'Les actions destructrices en dernier, séparées et en ton danger.', 'Garder role="menu" et role="menuitem" : socle.js s\'en sert pour la navigation aux flèches.'],
       dont: ['Pour choisir une valeur dans un formulaire : utiliser un Select.', 'Une seule action : mettre un bouton.'],
     },
     controls: [text('trigger', 'Bouton', 'Actions'), seg('variant', 'Bouton', [['btn-outline', 'Outline'], ['btn-soft', 'Soft'], ['btn-ghost', 'Ghost']]), seg('align', 'Alignement', [['', 'Gauche'], ['align-end', 'Droite']]),

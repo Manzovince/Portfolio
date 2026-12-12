@@ -19,6 +19,7 @@
   </script>
 </head>
 <body>
+<a class="skip-link" href="#contenu">Aller au contenu</a>
 <div class="doc">
 
   <!-- Navigation -->
@@ -75,7 +76,7 @@
     <a href="examples/vitrine.html">Exemple : vitrine</a>
   </nav>
 
-  <main class="doc-main">
+  <main class="doc-main" id="contenu" tabindex="-1">
 
     <!-- Intro -->
     <section id="intro" class="doc-section">
@@ -124,6 +125,16 @@
         <div class="tone-success"><span class="doc-tone-solid">success</span><span class="doc-tone-soft">Aa</span></div>
         <div class="tone-warning"><span class="doc-tone-solid">warning</span><span class="doc-tone-soft">Aa</span></div>
         <div class="tone-info"><span class="doc-tone-solid">info</span><span class="doc-tone-soft">Aa</span></div>
+      </div>
+
+      <h3 class="h5 doc-sub" id="contraste">Texte sur les aplats</h3>
+      <p class="text-muted text-sm">Contraste du texte posé sur la nuance 9 (boutons pleins, badges pleins, case cochée), mesuré en mode clair et en mode sombre ; le chiffre affiché est le plus faible des deux. Le WCAG AA demande <strong>4,5:1</strong> pour du texte courant et <strong>3:1</strong> pour du gros texte (24 px, ou 18,7 px en gras). La colonne « Socle » indique le texte que Socle pose réellement sur cette couleur.</p>
+      <p class="text-muted text-sm">Pour passer une marque au texte foncé : <code>:root { --color-accent-contrast: var(--color-black-a-11); }</code>.</p>
+      <div class="table-wrap size-sm">
+        <table class="table doc-contrast-table" id="doc-contrast">
+          <thead><tr><th>Couleur</th><th>Aperçu</th><th>Texte blanc</th><th>Texte foncé</th><th>Socle</th></tr></thead>
+          <tbody><tr><td colspan="5" class="text-subtle">Calcul…</td></tr></tbody>
+        </table>
       </div>
     </section>
 
@@ -559,7 +570,7 @@
 
     <section id="tooltip" class="doc-section">
       <h2 class="h3">Tooltip</h2>
-      <p class="text-muted">En CSS seul : <code>data-tooltip="texte"</code>, et <code>data-tooltip-pos="bottom|left|right"</code> pour la position (haut par défaut). Apparaît au survol et au focus clavier. Sur un bouton avec seulement une icône, garder un <code>aria-label</code> : c'est lui qui est lu. Ne marche pas directement sur un <code>&lt;input&gt;</code> (l'envelopper).</p>
+      <p class="text-muted"><code>data-tooltip="texte"</code>, et <code>data-tooltip-pos="bottom|left|right"</code> pour la position (haut par défaut). Apparaît au survol et au focus clavier, Échap la masque. L'affichage est en CSS ; <code>socle.js</code> rend le texte lisible aux lecteurs d'écran (<code>aria-label</code> si l'élément n'a pas de nom, sinon <code>aria-describedby</code>). Ne marche pas directement sur un <code>&lt;input&gt;</code> (l'envelopper).</p>
       <div class="doc-demo doc-demo-tooltip">
         <div class="row" style="--gap: var(--space-06)">
           <button class="btn btn-soft tone-neutral btn-icon" aria-label="Copier" data-tooltip="Copier le lien"><i class="icon ph-copy" aria-hidden="true"></i></button>
@@ -694,7 +705,7 @@
 
     <section id="toast" class="doc-section">
       <h2 class="h3">Toast</h2>
-      <p class="text-muted"><code>Socle.toast({ title, text, tone, duration })</code> crée la zone et l'annonce aux lecteurs d'écran.</p>
+      <p class="text-muted"><code>Socle.toast({ title, text, tone, duration })</code> crée la zone et l'annonce aux lecteurs d'écran. Le décompte (4 s par défaut, <code>0</code> = reste affiché) s'arrête tant que la souris ou le focus est dessus.</p>
       <div class="doc-demo">
         <div class="row">
           <button class="btn btn-soft tone-neutral" data-toast="neutral">Neutre</button>
@@ -707,7 +718,7 @@
 
     <section id="dropdown" class="doc-section">
       <h2 class="h3">Dropdown menu</h2>
-      <p class="text-muted">Basé sur <code>&lt;details&gt;</code> : s'ouvre sans JS ; <code>socle.js</code> ajoute la fermeture au clic extérieur et à Échap.</p>
+      <p class="text-muted">Basé sur <code>&lt;details&gt;</code> : s'ouvre sans JS ; <code>socle.js</code> ajoute la fermeture au clic extérieur et à Échap, et le clavier : flèche bas sur le bouton ouvre le menu, flèches haut/bas, Début et Fin passent d'un item à l'autre, Tab referme.</p>
       <div class="doc-demo doc-demo-tall">
         <details class="dropdown">
           <summary class="btn btn-outline tone-neutral">Actions <i class="icon ph-caret-down" aria-hidden="true"></i></summary>
@@ -912,6 +923,7 @@
     <div class="doc-theme-group">
       <span class="label">Couleur de marque</span>
       <div class="doc-swatches" id="t-accent"></div>
+      <p class="caption doc-contrast-live" id="t-contrast" aria-live="polite"></p>
       <label class="check size-sm doc-custom"><input type="color" id="t-custom" value="#e54d2e"> Couleur personnalisée</label>
     </div>
 

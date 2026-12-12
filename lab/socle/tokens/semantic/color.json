@@ -46,14 +46,16 @@
     },
     "border": {
       "subtle": { "$value": "{color.neutral.6}", "$description": "Séparateurs, bord de carte." },
-      "default": { "$value": "{color.neutral.7}", "$description": "Bord de champ." },
-      "strong": { "$value": "{color.neutral.8}", "$description": "Bord au survol." },
-      "focus": { "$value": "{color.accent.8}", "$description": "Anneau de focus." }
+      "default": { "$value": "{color.neutral.7}", "$description": "Bord décoratif (kbd, zone pointillée)." },
+      "strong": { "$value": "{color.neutral.8}", "$description": "Bord décoratif au survol." },
+      "control": { "$value": "{color.neutral.9}", "$description": "Bord d'un contrôle (champ, case, radio, switch) : 3:1 minimum sur le fond (WCAG 1.4.11)." },
+      "controlHover": { "$value": "{color.neutral.10}", "$description": "Bord d'un contrôle au survol." },
+      "focus": { "$value": "{color.accent.11}", "$description": "Anneau de focus : 3:1 minimum sur le fond, quelle que soit la marque." }
     },
     "text": {
       "default": { "$value": "{color.neutral.12}" },
       "muted": { "$value": "{color.neutral.11}" },
-      "subtle": { "$value": "{color.neutral.10}", "$description": "Placeholder, aide. Éviter pour du texte long." },
+      "subtle": { "$value": "color-mix(in oklab, {color.neutral.10}, {color.neutral.11} 60%)", "$description": "Placeholder, aide, légendes. Entre neutral.10 et .11 : 4,5:1 minimum sur les fonds 1, 2 et surface." },
       "disabled": { "$value": "{color.neutral.8}" },
       "accent": { "$value": "{color.accent.11}", "$description": "Liens, texte de marque." }
     },
@@ -66,7 +68,7 @@
       "border": { "$value": "{color.accent.7}" },
       "solid": { "$value": "{color.accent.9}" },
       "solidHover": { "$value": "{color.accent.10}" },
-      "text": { "$value": "{color.accent.11}" },
+      "text": { "$value": "color-mix(in oklab, {color.accent.11}, {color.accent.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
       "contrast": { "$value": "{color.accent.contrast}" }
     },
     "danger": {
@@ -76,7 +78,7 @@
       "border": { "$value": "{color.red.7}" },
       "solid": { "$value": "{color.red.9}" },
       "solidHover": { "$value": "{color.red.10}" },
-      "text": { "$value": "{color.red.11}" },
+      "text": { "$value": "color-mix(in oklab, {color.red.11}, {color.red.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
       "contrast": { "$value": "{color.white}" }
     },
     "success": {
@@ -86,7 +88,7 @@
       "border": { "$value": "{color.green.7}" },
       "solid": { "$value": "{color.green.9}" },
       "solidHover": { "$value": "{color.green.10}" },
-      "text": { "$value": "{color.green.11}" },
+      "text": { "$value": "color-mix(in oklab, {color.green.11}, {color.green.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
       "contrast": { "$value": "{color.white}" }
     },
     "warning": {
@@ -96,7 +98,7 @@
       "border": { "$value": "{color.amber.7}" },
       "solid": { "$value": "{color.amber.9}" },
       "solidHover": { "$value": "{color.amber.10}" },
-      "text": { "$value": "{color.amber.11}" },
+      "text": { "$value": "color-mix(in oklab, {color.amber.11}, {color.amber.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
       "contrast": { "$value": "{color.blackA.11}", "$description": "amber.9 est clair dans les deux modes : texte foncé." }
     },
     "info": {
@@ -106,7 +108,7 @@
       "border": { "$value": "{color.blue.7}" },
       "solid": { "$value": "{color.blue.9}" },
       "solidHover": { "$value": "{color.blue.10}" },
-      "text": { "$value": "{color.blue.11}" },
+      "text": { "$value": "color-mix(in oklab, {color.blue.11}, {color.blue.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
       "contrast": { "$value": "{color.white}" }
     },
     "neutralTone": {

@@ -632,10 +632,12 @@
   --color-border-subtle: var(--color-neutral-6);
   --color-border-default: var(--color-neutral-7);
   --color-border-strong: var(--color-neutral-8);
-  --color-border-focus: var(--color-accent-8);
+  --color-border-control: var(--color-neutral-9);
+  --color-border-control-hover: var(--color-neutral-10);
+  --color-border-focus: var(--color-accent-11);
   --color-text-default: var(--color-neutral-12);
   --color-text-muted: var(--color-neutral-11);
-  --color-text-subtle: var(--color-neutral-10);
+  --color-text-subtle: color-mix(in oklab, var(--color-neutral-10), var(--color-neutral-11) 60%);
   --color-text-disabled: var(--color-neutral-8);
   --color-text-accent: var(--color-accent-11);
   --color-brand-bg: var(--color-accent-3);
@@ -644,7 +646,7 @@
   --color-brand-border: var(--color-accent-7);
   --color-brand-solid: var(--color-accent-9);
   --color-brand-solid-hover: var(--color-accent-10);
-  --color-brand-text: var(--color-accent-11);
+  --color-brand-text: color-mix(in oklab, var(--color-accent-11), var(--color-accent-12) 30%);
   --color-brand-contrast: var(--color-accent-contrast);
   --color-danger-bg: var(--color-red-3);
   --color-danger-bg-hover: var(--color-red-4);
@@ -652,7 +654,7 @@
   --color-danger-border: var(--color-red-7);
   --color-danger-solid: var(--color-red-9);
   --color-danger-solid-hover: var(--color-red-10);
-  --color-danger-text: var(--color-red-11);
+  --color-danger-text: color-mix(in oklab, var(--color-red-11), var(--color-red-12) 30%);
   --color-danger-contrast: var(--color-white);
   --color-success-bg: var(--color-green-3);
   --color-success-bg-hover: var(--color-green-4);
@@ -660,7 +662,7 @@
   --color-success-border: var(--color-green-7);
   --color-success-solid: var(--color-green-9);
   --color-success-solid-hover: var(--color-green-10);
-  --color-success-text: var(--color-green-11);
+  --color-success-text: color-mix(in oklab, var(--color-green-11), var(--color-green-12) 30%);
   --color-success-contrast: var(--color-white);
   --color-warning-bg: var(--color-amber-3);
   --color-warning-bg-hover: var(--color-amber-4);
@@ -668,7 +670,7 @@
   --color-warning-border: var(--color-amber-7);
   --color-warning-solid: var(--color-amber-9);
   --color-warning-solid-hover: var(--color-amber-10);
-  --color-warning-text: var(--color-amber-11);
+  --color-warning-text: color-mix(in oklab, var(--color-amber-11), var(--color-amber-12) 30%);
   --color-warning-contrast: var(--color-black-a-11);
   --color-info-bg: var(--color-blue-3);
   --color-info-bg-hover: var(--color-blue-4);
@@ -676,7 +678,7 @@
   --color-info-border: var(--color-blue-7);
   --color-info-solid: var(--color-blue-9);
   --color-info-solid-hover: var(--color-blue-10);
-  --color-info-text: var(--color-blue-11);
+  --color-info-text: color-mix(in oklab, var(--color-blue-11), var(--color-blue-12) 30%);
   --color-info-contrast: var(--color-white);
   --color-neutral-tone-bg: var(--color-neutral-3);
   --color-neutral-tone-bg-hover: var(--color-neutral-4);

@@ -1,5 +1,5 @@
 // Socle — le minimum de JS pour les composants interactifs.
-// Tabs, dropdown (<details>), modal (<dialog>) et toasts. Aucune dépendance.
+// Tabs, dropdown (<details>), menus au clavier, modal (<dialog>), tooltips, toasts. Aucune dépendance.
 (() => {
   // Tabs : .tab-list[role=tablist] > .tab[aria-controls] ; flèches gauche/droite
   function selectTab(tab) {
@@ -39,10 +39,74 @@
       const next = tabs[(tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
       selectTab(next); next.focus();
     }
+    // Menu ([role=menu]) : flèches haut/bas, Début/Fin ; Tab referme le dropdown
+    const items = (menu) => [...menu.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]')]
+      .filter((i) => !i.disabled && i.getAttribute('aria-disabled') !== 'true' && i.offsetParent);
+    const menu = e.target.closest?.('[role="menu"]');
+    if (menu && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+      const list = items(menu), i = list.indexOf(e.target.closest('[role^="menuitem"]'));
+      const next = { ArrowDown: list[(i + 1) % list.length], ArrowUp: list[(i - 1 + list.length) % list.length], Home: list[0], End: list.at(-1) }[e.key];
+      if (next) { e.preventDefault(); next.focus(); }
+    }
+    if (menu && e.key === 'Tab') menu.closest('details.dropdown')?.removeAttribute('open');
+    // Bouton de dropdown : flèche bas ouvre et va au premier item, Entrée/Espace aussi
+    const sum = e.target.closest?.('details.dropdown > summary');
+    if (sum) {
+      const d = sum.parentElement;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); d.open = true;
+        const list = items(d.querySelector('[role="menu"]') || d);
+        (e.key === 'ArrowUp' ? list.at(-1) : list[0])?.focus();
+      } else if (e.key === 'Enter' || e.key === ' ') d.dataset.kbd = '';
+    }
     if (e.key === 'Escape') {
-      for (const d of document.querySelectorAll('details.dropdown[open]')) { d.open = false; d.querySelector('summary').focus(); }
+      for (const d of document.querySelectorAll('details.dropdown[open]')) {
+        const had = d.contains(document.activeElement);
+        d.open = false;
+        if (had) d.querySelector('summary').focus();
+      }
+      // Tooltip : Échap le masque sans déplacer le focus ni la souris (WCAG 1.4.13)
+      for (const t of document.querySelectorAll('[data-tooltip]:hover, [data-tooltip]:focus-visible')) t.classList.add('is-tip-hidden');
     }
   });
+  // Dropdown ouvert au clavier : focus sur le premier item
+  document.addEventListener('toggle', (e) => {
+    const d = e.target;
+    if (!d.matches?.('details.dropdown') || !('kbd' in d.dataset)) return;
+    delete d.dataset.kbd;
+    if (d.open) d.querySelector('[role="menu"] [role^="menuitem"]:not([disabled])')?.focus();
+  }, true);
+  // Le tooltip masqué par Échap revient au prochain survol ou focus
+  const tipBack = (e) => { const t = e.target.closest?.('.is-tip-hidden'); if (t && !t.contains(e.relatedTarget)) t.classList.remove('is-tip-hidden'); };
+  document.addEventListener('mouseout', tipBack);
+  document.addEventListener('focusout', tipBack);
+
+  // Tooltip : le texte de data-tooltip doit être lu par les lecteurs d'écran.
+  // Sans nom accessible → aria-label ; sinon → aria-describedby vers un texte caché.
+  let tipBox, tipN = 0;
+  function tipA11y(el) {
+    const txt = el.dataset.tooltip;
+    if (!txt) return;
+    const label = el.getAttribute('aria-label');
+    if (label === txt) return;
+    if (!label && !el.hasAttribute('aria-labelledby') && !el.textContent.trim()) { el.setAttribute('aria-label', txt); return; }
+    let id = el.dataset.tipId;
+    if (!id) {
+      if (!tipBox) { tipBox = document.createElement('div'); tipBox.hidden = true; tipBox.className = 'socle-tips'; document.body.append(tipBox); }
+      id = el.dataset.tipId = 'socle-tip-' + ++tipN;
+      const span = document.createElement('span'); span.id = id; tipBox.append(span);
+      const by = el.getAttribute('aria-describedby');
+      el.setAttribute('aria-describedby', by ? by + ' ' + id : id);
+    }
+    document.getElementById(id).textContent = txt;
+  }
+  const tipsAll = (rootEl = document) => rootEl.querySelectorAll?.('[data-tooltip]').forEach(tipA11y);
+  new MutationObserver((muts) => {
+    for (const m of muts) {
+      if (m.type === 'attributes') tipA11y(m.target);
+      else for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches('[data-tooltip]')) tipA11y(n); tipsAll(n); }
+    }
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-tooltip'] });
 
   // Toast : Socle.toast({ title, text, tone: 'success', duration: 4000 })
   function toast({ title = '', text = '', tone = 'neutral', duration = 4000 } = {}) {
@@ -61,10 +125,16 @@
     el.querySelector('.toast-close').innerHTML = hasIcons() ? '<i class="icon ph-x" aria-hidden="true"></i>' : '×';
     el.querySelector('.toast-title').textContent = title;
     el.querySelector('.toast-text').textContent = text;
-    const remove = () => { el.classList.add('is-leaving'); setTimeout(() => el.remove(), 200); };
+    let timer, left = duration, start;
+    const remove = () => { clearTimeout(timer); el.classList.add('is-leaving'); setTimeout(() => el.remove(), 200); };
+    // Le compte à rebours s'arrête tant que la souris ou le focus est sur le toast (WCAG 2.2.1)
+    const pause = () => { if (!timer) return; clearTimeout(timer); timer = null; left -= Date.now() - start; };
+    const resume = () => { if (timer || !duration || el.matches(':hover, :focus-within')) return; start = Date.now(); timer = setTimeout(remove, Math.max(left, 1500)); };
+    el.addEventListener('mouseenter', pause); el.addEventListener('focusin', pause);
+    el.addEventListener('mouseleave', resume); el.addEventListener('focusout', (e) => { if (!el.contains(e.relatedTarget)) setTimeout(resume); });
     el.querySelector('.toast-close').onclick = remove;
     region.append(el);
-    if (duration) setTimeout(remove, duration);
+    if (duration) { start = Date.now(); timer = setTimeout(remove, duration); }
     return el;
   }
 
@@ -73,7 +143,7 @@
     const min = +el.min || 0, max = el.max === '' ? 100 : +el.max;
     el.style.setProperty('--fill', ((el.value - min) / (max - min)) * 100 + '%');
   }
-  const refresh = () => document.querySelectorAll('input.slider').forEach(fillSlider);
+  const refresh = () => { document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); };
   document.addEventListener('input', (e) => { if (e.target.matches?.('input.slider')) fillSlider(e.target); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
 
