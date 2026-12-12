@@ -231,10 +231,12 @@
   const order = navLinks.map((a) => a.getAttribute('href').slice(1));
   // groupe de chaque page (Fondations, Composants, Patterns, Ressources) d'après les intertitres du menu
   const groupOf = {};
-  let group = '';
+  const catOf = {};
+  let group = '', sub = '';
   for (const el of $('.doc-nav').children) {
-    if (el.matches('.caption')) group = el.firstChild.textContent.trim();
-    else if (el.matches('a[href^="#"]')) groupOf[el.getAttribute('href').slice(1)] = group;
+    if (el.matches('.doc-nav-sub')) sub = el.dataset.cat;
+    else if (el.matches('.caption')) { group = el.firstChild.textContent.trim(); sub = ''; }
+    else if (el.matches('a[href^="#"]')) { groupOf[el.getAttribute('href').slice(1)] = group; catOf[el.getAttribute('href').slice(1)] = sub; }
   }
   const B = window.DocBuilder;
   const li = (t) => { const l = document.createElement('li'); l.textContent = t; return l; };
@@ -249,7 +251,8 @@
       const meta = document.createElement('p');
       meta.className = 'doc-meta';
       const kind = groupOf[sec.id] === 'Patterns' ? 'Pattern' : 'Composant';
-      meta.innerHTML = `<span class="badge badge-pill">${kind}</span><span class="badge badge-pill tone-neutral">${cfg.js ? 'CSS + socle.js' : 'CSS seul'}</span>`;
+      const cat = catOf[sec.id] ? ` · <span data-cat="${catOf[sec.id]}">${CATS[catOf[sec.id]][lang === 'en' ? 1 : 0]}</span>` : '';
+      meta.innerHTML = `<span class="badge badge-pill">${kind}${cat}</span><span class="badge badge-pill tone-neutral">${cfg.js ? 'CSS + socle.js' : 'CSS seul'}</span>`;
       h.after(meta);
       const firstDemo = sec.querySelector('.doc-demo');
       if (firstDemo) {
@@ -302,6 +305,7 @@
   document.addEventListener('click', (e) => { if (e.target.closest('.doc-main a[href="#"]')) e.preventDefault(); });
   // Noms des composants et patterns : français ou anglais (choix mémorisé)
   const NAMES = {"button": ["Bouton", "Button"], "link": ["Lien", "Link"], "nav-link": ["Lien de navigation", "Nav link"], "skip-link": ["Lien d'évitement", "Skip link"], "input": ["Champ texte", "Input"], "input-group": ["Groupe de champ", "Input group"], "input-number": ["Champ nombre", "Number input"], "select": ["Liste déroulante", "Select"], "combobox": ["Liste filtrable", "Combobox"], "checkbox": ["Case à cocher", "Checkbox"], "radio": ["Bouton radio", "Radio"], "switch": ["Interrupteur", "Switch"], "segmented": ["Contrôle segmenté", "Segmented control"], "slider": ["Curseur", "Slider"], "upload": ["Envoi de fichier", "File upload"], "badge": ["Badge", "Badge"], "avatar": ["Avatar", "Avatar"], "kbd": ["Touche", "Kbd"], "card": ["Carte", "Card"], "divider": ["Séparateur", "Divider"], "alert": ["Alerte", "Alert"], "banner": ["Bandeau", "Banner"], "progress": ["Chargement & progression", "Spinner & Progress"], "skeleton": ["Squelette", "Skeleton"], "tooltip": ["Info-bulle", "Tooltip"], "tabs": ["Onglets", "Tabs"], "accordion": ["Accordéon", "Accordion"], "modal": ["Fenêtre modale", "Modal"], "drawer": ["Tiroir", "Drawer"], "popover": ["Fenêtre contextuelle", "Popover"], "toast": ["Notification", "Toast"], "dropdown": ["Menu déroulant", "Dropdown menu"], "breadcrumb": ["Fil d'Ariane", "Breadcrumb"], "pagination": ["Pagination", "Pagination"], "stepper": ["Étapes", "Stepper"], "timeline": ["Chronologie", "Timeline"], "table": ["Tableau", "Table"], "desc-list": ["Liste de descriptions", "Description list"], "field": ["Champ de formulaire", "Form field"], "empty": ["État vide", "Empty state"], "page-header": ["En-tête de page", "Page header"], "stat": ["Chiffre clé", "Stat"], "navbar": ["Barre de navigation", "Navbar"], "sidebar": ["Barre latérale", "Sidebar"], "data-table": ["Tableau de données", "Data table"], "auth": ["Connexion", "Sign-in"], "settings": ["Réglages", "Settings"], "footer": ["Pied de page", "Footer"]};
+  const CATS = { actions: ['Actions', 'Actions'], forms: ['Formulaires', 'Forms'], navigation: ['Navigation', 'Navigation'], feedback: ['Feedback', 'Feedback'], overlays: ['Superpositions', 'Overlays'], data: ['Données', 'Data display'], layout: ['Structure', 'Layout'] };
   const LANG_KEY = 'socle-doc-lang';
   let lang = 'fr';
   try { if (localStorage.getItem(LANG_KEY) === 'en') lang = 'en'; } catch {}
@@ -313,6 +317,7 @@
       if (h) h.textContent = name;
       $$(`[data-name="${id}"]`).forEach((el) => { el.textContent = name; });
     }
+    $$('[data-cat]').forEach((el) => { const c = CATS[el.dataset.cat]; if (c) el.textContent = c[lang === 'en' ? 1 : 0]; });
     const h = current && current !== 'intro' && $(`#${current} > h2`);
     if (h) document.title = `${h.textContent} — Socle`;
     $$('input[name="doc-lang"]').forEach((r) => { r.checked = r.value === lang; });
