@@ -26,6 +26,11 @@
   <!-- Navigation -->
   <nav class="doc-nav" aria-label="Sections">
     <a class="doc-logo" href="#intro"><span class="doc-logo-mark"></span>Socle</a>
+    <p class="caption text-subtle">Démarrer</p>
+    <a href="#presentation">Présentation</a>
+    <a href="#installation">Intégrer à un projet</a>
+    <a href="#theme">Thème et personnalisation</a>
+    <a href="#accessibilite">Accessibilité</a>
     <p class="caption text-subtle">Fondations</p>
     <a href="#couleurs">Couleurs</a>
     <a href="#typographie">Typographie</a>
@@ -79,25 +84,225 @@
 
   <main class="doc-main" id="contenu" tabindex="-1">
 
-    <!-- Intro -->
-    <section id="intro" class="doc-section">
-      <p class="caption text-accent">Design system · v0.1</p>
-      <h1 class="display-2">Socle</h1>
-      <p class="text-lg text-muted doc-lead">Une base simple pour construire des interfaces : couleurs Radix, police Atkinson Hyperlegible Next, icônes Phosphor, cinq tailles t-shirt, trente et un composants et quatre patterns en CSS (un petit script pour ceux qui bougent). Le panneau <strong>Thème</strong> modifie la page en direct.</p>
-      <p class="text-muted">Chaque page de composant présente des exemples, quand l'utiliser ou pas, et un <strong>builder</strong> pour régler ses paramètres et copier le code. Les <strong>patterns</strong> (champ de formulaire, empty state, navbar, sidebar) sont des assemblages de composants : peu de style propre, surtout de la mise en page (<code>src/patterns.css</code>).</p>
-      <pre class="doc-code"><code>&lt;link rel="stylesheet" href="dist/socle.css"&gt;
-&lt;link rel="stylesheet" href="dist/icons.css"&gt;   &lt;!-- optionnel : icônes Phosphor --&gt;
-&lt;script src="dist/socle.js" defer&gt;&lt;/script&gt;
+    <!-- Accueil -->
+    <section id="intro" class="doc-section doc-home">
+      <div class="doc-home-head">
+        <p class="caption text-accent">Design system · v0.1</p>
+        <h1 class="display-2">Socle</h1>
+        <p class="text-lg text-muted doc-lead">Une base simple et accessible pour construire des interfaces : des tokens, une feuille CSS, un petit script.</p>
+        <div class="row">
+          <a class="btn" href="#presentation">Démarrer<i class="icon ph-arrow-right" aria-hidden="true"></i></a>
+          <a class="btn btn-outline tone-neutral" href="#button">Voir les composants</a>
+        </div>
+      </div>
 
-&lt;html data-theme="dark" data-accent="teal" data-neutral="sage"
-      style="--theme-radius: 1.5; --theme-density: 0.9"&gt;</code></pre>
-      <h2 class="h5 doc-sub">Exemples complets</h2>
+      <div class="doc-hero" aria-hidden="true" inert>
+        <div class="card doc-hero-form">
+          <div class="row" style="justify-content: space-between"><strong class="h6">Nouveau projet</strong><span class="badge tone-neutral size-sm">Brouillon</span></div>
+          <label class="field"><span class="label">Nom</span><input class="input" value="Atlas" tabindex="-1"></label>
+          <div class="field"><span class="label">Visibilité</span>
+            <div class="segmented is-full size-sm"><label><input type="radio" name="hero-vis" tabindex="-1">Privé</label><label><input type="radio" name="hero-vis" checked tabindex="-1">Équipe</label><label><input type="radio" name="hero-vis" tabindex="-1">Public</label></div>
+          </div>
+          <label class="field"><span class="label" style="display:flex;justify-content:space-between">Stockage <span class="text-muted fw-regular">40 Go</span></span><input type="range" class="slider size-sm" min="0" max="100" value="40" tabindex="-1"></label>
+          <div class="row" style="justify-content: flex-end"><button class="btn btn-outline tone-neutral size-sm" tabindex="-1">Annuler</button><button class="btn size-sm" tabindex="-1"><i class="icon ph-plus" aria-hidden="true"></i>Créer</button></div>
+        </div>
+
+        <div class="alert alert-solid tone-success doc-hero-alert"><i class="icon alert-icon ph-check-circle" aria-hidden="true"></i><div><strong class="alert-title">Projet créé</strong>Atlas est prêt, l'équipe a été prévenue.</div></div>
+
+        <div class="card doc-hero-prefs">
+          <label class="check"><input type="checkbox" role="switch" class="switch" checked tabindex="-1"> Notifications</label>
+          <label class="check"><input type="checkbox" role="switch" class="switch" tabindex="-1"> Mode compact</label>
+          <label class="check"><input type="checkbox" class="checkbox" checked tabindex="-1"> Résumé hebdomadaire</label>
+        </div>
+
+        <div class="card doc-hero-team">
+          <div class="avatar-group"><span class="avatar">CL</span><span class="avatar tone-success">NO</span><span class="avatar tone-warning">IN</span><span class="avatar tone-info">+4</span></div>
+          <div class="row" style="--gap: var(--space-02)"><span class="badge tone-success"><i class="icon ph-check" aria-hidden="true"></i>En ligne</span><span class="badge tone-warning">3 à relire</span><span class="badge badge-outline tone-neutral">v0.1</span></div>
+        </div>
+
+        <div class="card doc-hero-steps">
+          <ol class="stepper size-sm"><li class="step is-done"><span class="step-marker">1</span><span class="step-label">Compte</span></li><li class="step is-done"><span class="step-marker">2</span><span class="step-label">Équipe</span></li><li class="step" aria-current="step"><span class="step-marker">3</span><span class="step-label">Paiement</span></li><li class="step"><span class="step-marker">4</span><span class="step-label">Fin</span></li></ol>
+        </div>
+
+        <div class="card doc-hero-progress">
+          <span class="label" style="display:flex;justify-content:space-between">Import <span class="text-muted fw-regular">64 %</span></span>
+          <progress class="progress" value="64" max="100"></progress>
+          <div class="row text-sm text-muted" style="--gap: var(--space-03)"><span class="spinner size-sm"></span>tokens.json…</div>
+        </div>
+
+        <div class="card doc-hero-tabs">
+          <div class="tab-list tab-list-pill size-sm"><button class="tab" aria-selected="true" tabindex="-1">Aperçu</button><button class="tab" aria-selected="false" tabindex="-1">Activité</button><button class="tab" aria-selected="false" tabindex="-1">Réglages</button></div>
+          <div class="row" style="justify-content: space-between"><span class="text-sm text-muted">Disponibilité</span><strong class="h4">99,8 %</strong></div>
+          <div class="skeleton" style="height: 8px; width: 80%"></div><div class="skeleton" style="height: 8px; width: 55%"></div>
+        </div>
+
+        <div class="toast tone-brand doc-hero-toast"><div><strong class="toast-title">Thème copié</strong><span class="toast-text">Attributs HTML et variables CSS.</span></div><button class="toast-close" tabindex="-1"><i class="icon ph-x" aria-hidden="true"></i></button></div>
+      </div>
+      <p class="caption text-subtle doc-hero-note"><i class="icon ph-palette" aria-hidden="true"></i> Cette illustration est faite de composants Socle : changez le thème dans le panneau, elle suit.</p>
+    </section>
+
+    <!-- Présentation -->
+    <section id="presentation" class="doc-section">
+      <h2 class="h2">Présentation</h2>
+      <p class="text-lg text-muted doc-lead">Socle est un design system minimal : des design tokens, une feuille CSS et un petit script optionnel. Pas de framework ni d'outil de build imposé : on relie deux fichiers et on écrit du HTML avec des classes courtes.</p>
+
+      <h2 class="h4 doc-sub">Principes</h2>
+      <div class="doc-grid-2">
+        <div class="card"><strong><i class="icon ph-person-arms-spread" aria-hidden="true"></i> Accessible par défaut</strong><p class="text-sm text-muted">Contrastes AA mesurés, focus visible, navigation au clavier, couleurs forcées de Windows et mouvement réduit pris en charge.</p></div>
+        <div class="card"><strong><i class="icon ph-palette" aria-hidden="true"></i> Thémable sur une ligne</strong><p class="text-sm text-muted">Marque, gris, rayons, densité et mode sombre se règlent par des attributs sur <code>&lt;html&gt;</code>. Rien à recompiler.</p></div>
+        <div class="card"><strong><i class="icon ph-feather" aria-hidden="true"></i> Sobre</strong><p class="text-sm text-muted">31 composants et 4 patterns, sans dépendance. Le CSS fait l'essentiel ; le script n'ajoute que ce qui bouge.</p></div>
+        <div class="card"><strong><i class="icon ph-brackets-curly" aria-hidden="true"></i> Tokens standards</strong><p class="text-sm text-muted">Les valeurs vivent dans des fichiers JSON au format W3C DTCG, transformés en variables CSS au build.</p></div>
+      </div>
+
+      <h2 class="h4 doc-sub">Comment la doc est organisée</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <tbody>
+            <tr><td><strong>Démarrer</strong></td><td class="text-muted">Ces pages : présentation, intégration dans un projet, thème, accessibilité.</td></tr>
+            <tr><td><strong>Fondations</strong></td><td class="text-muted">Couleurs, typographie, espacement, tailles, rayons et ombres, icônes : les valeurs de base, affichées en direct.</td></tr>
+            <tr><td><strong>Composants</strong></td><td class="text-muted">Une page par composant : exemples, quand l'utiliser ou pas, et un <strong>builder</strong> pour régler ses paramètres et copier le code.</td></tr>
+            <tr><td><strong>Patterns</strong></td><td class="text-muted">Des assemblages de composants (champ de formulaire, empty state, navbar, sidebar) : surtout de la mise en page.</td></tr>
+            <tr><td><strong>Ressources</strong></td><td class="text-muted">Les fichiers de tokens et trois pages d'exemple complètes.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="h4 doc-sub">Sur quoi il repose</h2>
+      <ul class="doc-list text-muted">
+        <li><a class="link" href="https://www.radix-ui.com/colors" target="_blank" rel="noopener">Radix Colors</a> : 31 échelles de 12 nuances, une claire et une sombre.</li>
+        <li><a class="link" href="https://www.brailleinstitute.org/freefont/" target="_blank" rel="noopener">Atkinson Hyperlegible Next</a> : une police pensée pour la lisibilité, de 200 à 800, avec sa version Mono.</li>
+        <li><a class="link" href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a> : 1 512 icônes en 5 graisses.</li>
+      </ul>
+
+      <h2 class="h4 doc-sub">Exemples complets</h2>
       <p class="text-muted text-sm">Trois pages construites uniquement avec Socle. Elles reprennent le thème réglé ici.</p>
       <div class="doc-examples">
         <a class="card" href="examples/dashboard.html"><i class="icon ph-shield-chevron" aria-hidden="true"></i><strong>Dashboard</strong><span class="text-sm text-muted">Situation logistique : indicateurs, graphiques, filtres, demandes</span></a>
         <a class="card" href="examples/incidents.html"><i class="icon ph-siren" aria-hidden="true"></i><strong>Gestion d'incidents</strong><span class="text-sm text-muted">Liste filtrable, détail en drawer, déclaration</span></a>
         <a class="card" href="examples/vitrine.html"><i class="icon ph-storefront" aria-hidden="true"></i><strong>Site vitrine</strong><span class="text-sm text-muted">Hero, fonctionnalités, tarifs, FAQ</span></a>
       </div>
+    </section>
+
+    <!-- Installation -->
+    <section id="installation" class="doc-section">
+      <h2 class="h2">Intégrer à un projet</h2>
+      <p class="text-lg text-muted doc-lead">Copier quelques dossiers, relier deux fichiers, écrire du HTML. Socle fonctionne sur une page statique comme dans une application React, Vue ou Svelte.</p>
+
+      <h2 class="h4 doc-sub">1. Copier les fichiers</h2>
+      <p class="text-muted">Gardez la même arborescence : les feuilles de <code>dist/</code> chargent les polices avec des chemins relatifs.</p>
+      <pre class="doc-code"><code>mon-projet/
+  socle/
+    dist/     socle.css · socle.js · icons.css · tokens.css
+    fonts/    Atkinson Hyperlegible Next + Mono
+    icons/    polices Phosphor (seulement si vous utilisez icons.css)</code></pre>
+
+      <h2 class="h4 doc-sub">2. Relier les fichiers</h2>
+      <pre class="doc-code"><code>&lt;!doctype html&gt;
+&lt;html lang="fr" data-accent="indigo" data-neutral="slate"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;link rel="stylesheet" href="socle/dist/socle.css"&gt;
+  &lt;link rel="stylesheet" href="socle/dist/icons.css"&gt;   &lt;!-- optionnel --&gt;
+  &lt;script src="socle/dist/socle.js" defer&gt;&lt;/script&gt;      &lt;!-- optionnel --&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;button class="btn"&gt;&lt;i class="icon ph-plus" aria-hidden="true"&gt;&lt;/i&gt;Créer&lt;/button&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+      <h2 class="h4 doc-sub">3. Composer avec les classes</h2>
+      <p class="text-muted">Chaque composant est une classe de base et des modificateurs. Les tons <code>.tone-*</code> et les tailles <code>.size-*</code> se posent sur le composant ou sur un parent. Le code de chaque page de composant, et celui du builder, se copie tel quel.</p>
+      <pre class="doc-code"><code>&lt;button class="btn btn-outline tone-danger size-sm"&gt;Supprimer&lt;/button&gt;
+&lt;div class="alert alert-bar tone-warning" role="status"&gt;…&lt;/div&gt;</code></pre>
+
+      <h2 class="h4 doc-sub">4. Utiliser les tokens dans votre CSS</h2>
+      <p class="text-muted">Pour vos propres blocs, utilisez les variables plutôt que des valeurs en dur : elles suivent le thème, le mode sombre, les rayons et la densité.</p>
+      <pre class="doc-code"><code>.carte-produit {
+  padding: var(--space-06);
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+}</code></pre>
+      <p class="text-muted text-sm">La liste complète est dans <a class="link" href="#tokens">Design tokens</a> et dans <code>dist/tokens.css</code>.</p>
+
+      <h2 class="h4 doc-sub">5. Le script (facultatif)</h2>
+      <p class="text-muted">Sans <code>socle.js</code>, tout s'affiche. Avec, les composants qui bougent deviennent complets : onglets et menus au clavier, info-bulles accessibles, toasts, fermeture des alertes, navbar et sidebar responsive, remplissage des sliders.</p>
+      <div class="table-wrap size-sm">
+        <table class="table">
+          <thead><tr><th>Appel</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><code>Socle.toast({ title, text, tone, duration })</code></td><td class="text-muted">Affiche un toast et l'annonce aux lecteurs d'écran.</td></tr>
+            <tr><td><code>Socle.refresh()</code></td><td class="text-muted">À appeler après avoir inséré des composants ou changé une valeur en JS.</td></tr>
+            <tr><td><code>Socle.selectTab(tab)</code></td><td class="text-muted">Active un onglet et son panneau.</td></tr>
+            <tr><td><code>socle:dismiss</code></td><td class="text-muted">Événement émis avant de retirer une alerte ; <code>preventDefault()</code> l'annule.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="h4 doc-sub">Avec un framework</h2>
+      <p class="text-muted">Importez <code>socle.css</code> une fois à la racine de l'application, puis utilisez les classes dans vos composants (<code>className</code> en React). Après un rendu qui ajoute des sliders, des info-bulles ou une navbar, appelez <code>Socle.refresh()</code>.</p>
+
+      <h2 class="h4 doc-sub">Modifier les tokens à la source</h2>
+      <p class="text-muted">Pour changer une valeur de base (une taille, une durée, un rôle de couleur), éditez les fichiers de <code>tokens/</code> puis reconstruisez :</p>
+      <pre class="doc-code"><code>npm install
+npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/tokens.resolved.json</code></pre>
+    </section>
+
+    <!-- Thème -->
+    <section id="theme" class="doc-section">
+      <h2 class="h2">Thème et personnalisation</h2>
+      <p class="text-lg text-muted doc-lead">Tout se règle sur la balise <code>&lt;html&gt;</code>, sans recompiler. Le panneau <strong>Thème</strong> de cette doc fait la même chose en direct, et son bouton « Copier le thème » donne le code à coller.</p>
+      <div class="table-wrap size-sm">
+        <table class="table">
+          <thead><tr><th>Réglage</th><th>Valeurs</th><th>Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>data-theme</code></td><td><code>light</code> · <code>dark</code></td><td class="text-muted">Absent : suit le réglage du système.</td></tr>
+            <tr><td><code>data-accent</code></td><td>une des 25 couleurs, ou <code>custom</code></td><td class="text-muted">Couleur de marque : boutons, liens, focus, sélection.</td></tr>
+            <tr><td><code>data-neutral</code></td><td><code>gray</code> <code>mauve</code> <code>slate</code> <code>sage</code> <code>olive</code> <code>sand</code></td><td class="text-muted">Gris des fonds, bordures et textes.</td></tr>
+            <tr><td><code>data-icon-weight</code></td><td><code>thin</code> <code>light</code> <code>regular</code> <code>bold</code> <code>fill</code></td><td class="text-muted">Graisse de toutes les icônes.</td></tr>
+            <tr><td><code>--theme-radius</code></td><td><code>0</code> à <code>3</code></td><td class="text-muted">Multiplie les rayons (0 = angles droits).</td></tr>
+            <tr><td><code>--theme-density</code></td><td><code>0.75</code> à <code>1.25</code></td><td class="text-muted">Multiplie hauteurs et marges internes des composants.</td></tr>
+            <tr><td><code>font-size</code></td><td>en %</td><td class="text-muted">Tout est en rem : la page entière suit.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <pre class="doc-code"><code>&lt;html data-theme="dark" data-accent="teal" data-neutral="sage"
+      style="--theme-radius: 1.5; --theme-density: 0.9"&gt;</code></pre>
+
+      <h2 class="h4 doc-sub">Une couleur de marque sur mesure</h2>
+      <p class="text-muted">Avec <code>data-accent="custom"</code>, Socle dérive une échelle de 12 nuances à partir d'une seule couleur. Vérifiez le contraste du texte sur l'aplat (le panneau l'affiche) : s'il est trop faible, passez le texte en foncé.</p>
+      <pre class="doc-code"><code>&lt;html data-accent="custom" style="--accent-custom: #e5484d; --accent-custom-contrast: #fff"&gt;</code></pre>
+
+      <h2 class="h4 doc-sub">Tons et tailles</h2>
+      <p class="text-muted">Indépendamment du thème, chaque composant prend un ton (<code>.tone-brand</code>, <code>neutral</code>, <code>danger</code>, <code>success</code>, <code>warning</code>, <code>info</code>) et une taille (<code>.size-xs</code> à <code>.size-xl</code>), sur lui ou sur un parent.</p>
+    </section>
+
+    <!-- Accessibilité -->
+    <section id="accessibilite" class="doc-section">
+      <h2 class="h2">Accessibilité</h2>
+      <p class="text-lg text-muted doc-lead">Socle vise le niveau AA du WCAG 2.2. Une partie est garantie par le design system, le reste dépend de la façon de l'utiliser.</p>
+
+      <h2 class="h4 doc-sub">Ce que Socle prend en charge</h2>
+      <ul class="doc-list text-muted">
+        <li><strong>Contrastes :</strong> les rôles de texte et de bordure de contrôle sont calibrés pour l'AA ; le contraste du texte sur chaque aplat est mesuré dans <a class="link" href="#couleurs">Couleurs</a>.</li>
+        <li><strong>Focus :</strong> un anneau visible sur tous les éléments interactifs, au clavier seulement.</li>
+        <li><strong>Clavier :</strong> flèches dans les onglets, menus et groupes radio, Échap pour fermer, focus rendu à l'élément d'origine (avec <code>socle.js</code>).</li>
+        <li><strong>Lecteurs d'écran :</strong> info-bulles reliées à leur élément, toasts annoncés, états <code>aria-current</code>, <code>aria-selected</code>, <code>aria-expanded</code> tenus à jour.</li>
+        <li><strong>Couleurs forcées :</strong> les états restent visibles avec un thème de contraste Windows.</li>
+        <li><strong>Mouvement réduit :</strong> les animations sont coupées si le système le demande.</li>
+        <li><strong>Lisibilité :</strong> Atkinson Hyperlegible Next, tailles en rem, cibles d'au moins 24 px.</li>
+      </ul>
+
+      <h2 class="h4 doc-sub">Ce qui reste à votre charge</h2>
+      <ul class="doc-list text-muted">
+        <li>Un libellé pour chaque champ (<code>.field</code> + <code>.label</code>) et pour chaque bouton icône (<code>aria-label</code>).</li>
+        <li>Un texte alternatif pour les images, et <code>aria-hidden="true"</code> sur les icônes décoratives.</li>
+        <li>Des titres dans l'ordre, un <code>lang</code> sur <code>&lt;html&gt;</code>, un lien d'évitement vers le contenu.</li>
+        <li>Le bon rôle pour une alerte : <code>role="alert"</code> pour une erreur urgente, <code>role="status"</code> sinon.</li>
+        <li>Ne jamais porter une information par la couleur seule : une icône ou un mot en plus.</li>
+      </ul>
     </section>
 
     <!-- Couleurs -->
