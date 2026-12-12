@@ -124,6 +124,14 @@ html { scroll-padding-top: var(--space-07); }
 /* Panneau de thème : styles dans theme-panel.css ; ici, le bouton flottant de la doc */
 .doc-theme-fab { display: none; }
 
+/* Grand écran : panneau en colonne, masquable (croix) ; masqué, le bouton Thème le rouvre */
+@media (min-width: 1201px) {
+  .doc .doc-theme-close { display: inline-flex; }
+  .doc.is-theme-hidden { grid-template-columns: 220px minmax(0, 1fr); }
+  .doc.is-theme-hidden .doc-theme { display: none; }
+  .doc.is-theme-hidden .doc-theme-fab { display: inline-flex; position: fixed; right: var(--space-05); top: var(--space-05); z-index: 55; box-shadow: var(--shadow-md); }
+}
+
 /* Responsive */
 @media (max-width: 1200px) {
   .doc { grid-template-columns: 220px minmax(0, 1fr); }

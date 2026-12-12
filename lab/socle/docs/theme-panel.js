@@ -57,7 +57,7 @@
   const MARKUP = `
     <div class="doc-theme-head">
       <h2 class="h6">Thème</h2>
-      <button class="btn btn-ghost btn-icon tone-neutral size-sm doc-theme-close" aria-label="Fermer le panneau" data-theme-toggle><i class="icon ph-x" aria-hidden="true"></i></button>
+      <button class="btn btn-ghost btn-icon tone-neutral size-sm doc-theme-close" aria-label="Masquer le panneau" data-theme-toggle><i class="icon ph-x" aria-hidden="true"></i></button>
     </div>
     <div class="doc-theme-group">
       <span class="label">Apparence</span>
@@ -223,14 +223,32 @@
 
   /* ---------- ouverture ---------- */
   const isFloating = () => panel.classList.contains('is-floating') || getComputedStyle(panel).position === 'fixed';
+  // Doc sur grand écran : le panneau est une colonne, qu'on peut masquer (choix mémorisé)
+  const layout = panel.closest('.doc');
+  const DOCK_KEY = 'socle-theme-panel';
+  const docked = () => layout && !isFloating() && !layout.classList.contains('is-theme-hidden');
+  const syncExpanded = () => {
+    const open = isFloating() || layout?.classList.contains('is-theme-hidden') ? panel.classList.contains('is-open') : true;
+    $$('[data-theme-toggle][aria-controls="theme-panel"]').forEach((b) => b.setAttribute('aria-expanded', open));
+  };
+  function setDocked(show, focus) {
+    layout.classList.toggle('is-theme-hidden', !show);
+    try { localStorage.setItem(DOCK_KEY, show ? 'shown' : 'hidden'); } catch {}
+    syncExpanded();
+    if (focus) setTimeout(() => (show ? $('#t-mode input:checked', panel) : $('.doc-theme-fab'))?.focus(), 0);
+  }
+  try { if (layout && localStorage.getItem(DOCK_KEY) === 'hidden') layout.classList.add('is-theme-hidden'); } catch {}
   function setOpen(open) {
     panel.classList.toggle('is-open', open);
-    $$('[data-theme-toggle][aria-controls="theme-panel"]').forEach((b) => b.setAttribute('aria-expanded', open));
+    syncExpanded();
     if (open && isFloating()) setTimeout(() => $('#t-mode input:checked', panel)?.focus(), 0);
   }
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-theme-toggle]');
-    if (t) { setOpen(!panel.classList.contains('is-open')); return; }
+    if (t) {
+      if (layout && matchMedia('(min-width: 1201px)').matches) { setDocked(!docked(), true); return; }
+      setOpen(!panel.classList.contains('is-open')); return;
+    }
     // clic hors du panneau flottant : on le referme
     if (panel.classList.contains('is-open') && isFloating() && !panel.contains(e.target) && e.target.isConnected) setOpen(false);
   });
@@ -243,4 +261,5 @@
 
   window.SocleTheme = { open: () => setOpen(true), close: () => setOpen(false), apply, contrast, rgbaOf, ratioTxt, verdict, HUES, BRIGHT };
   apply();
+  syncExpanded();
 })();
