@@ -322,14 +322,14 @@ ${lines}
   P.tabs = {
     js: true,
     usage: {
-      do: ['Pour des contenus de même niveau qu\'on consulte l\'un après l\'autre.', 'Des libellés courts ; l\'onglet actif reste visible.', 'Soulignés sous un titre de page ; pilules dans une carte ou une zone déjà délimitée.'],
+      do: ['Pour des contenus de même niveau qu\'on consulte l\'un après l\'autre.', 'Des libellés courts ; l\'onglet actif reste visible.', 'Soulignés sous un titre de page ; pilules dans une carte ou une zone déjà délimitée ; encadrés pour des documents ou des vues qu\'on ouvre comme des fichiers.'],
       dont: ['Plus de 6 onglets, ou des étapes à suivre dans l\'ordre (utiliser un Stepper).', 'Pour filtrer une même liste : un Segmented control est plus clair.'],
     },
-    controls: [seg('style', 'Style', [['line', 'Soulignés'], ['pill', 'Pilules']]), text('tabs', 'Onglets (séparés par des virgules)', 'Profil, Sécurité, Facturation'), num('selected', 'Onglet actif', 1, 6, 1), TONE, SIZE],
+    controls: [seg('style', 'Style', [['line', 'Soulignés'], ['pill', 'Pilules'], ['enclosed', 'Encadrés']]), text('tabs', 'Onglets (séparés par des virgules)', 'Profil, Sécurité, Facturation'), num('selected', 'Onglet actif', 1, 6, 1), TONE, SIZE],
     render: (s) => {
       const t = list(s.tabs).slice(0, 6), sel = Math.min(s.selected, t.length) - 1;
       return `<div class="tabs">
-  <div class="${cx('tab-list', s.style === 'pill' && 'tab-list-pill', s.tone !== 'brand' && 'tone-' + s.tone, sz(s))}" role="tablist" aria-label="Compte">
+  <div class="${cx('tab-list', s.style !== 'line' && 'tab-list-' + s.style, s.tone !== 'brand' && 'tone-' + s.tone, sz(s))}" role="tablist" aria-label="Compte">
 ${t.map((x, i) => `    <button class="tab" role="tab" aria-selected="${i === sel}" aria-controls="bd-tp-${i}" id="bd-tb-${i}"${i === sel ? '' : ' tabindex="-1"'}>${esc(x)}</button>`).join('\n')}
   </div>
 ${t.map((x, i) => `  <div class="tab-panel" role="tabpanel" id="bd-tp-${i}" aria-labelledby="bd-tb-${i}"${i === sel ? '' : ' hidden'}><p class="text-muted">Contenu « ${esc(x)} ».</p></div>`).join('\n')}

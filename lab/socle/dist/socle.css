@@ -2310,6 +2310,14 @@ a.card:hover { border-color: var(--color-border-strong); }
 .tab-list-pill .tab:hover { background: var(--color-bg-hover); }
 .tab-list-pill .tab[aria-selected="true"] { background: var(--t-bg); color: var(--t-text); }
 .tab-list-pill .tab[aria-selected="true"]::after { content: none; }
+/* Variante encadrée : <div class="tab-list tab-list-enclosed"> ; l'onglet actif a une bordure à gauche, en haut et à droite
+   et s'ouvre sur le contenu, les autres reposent sur la ligne du bas. --tabs-bg = fond derrière les onglets (canvas par défaut). */
+.tab-list-enclosed { gap: 0; border-bottom: 0; box-shadow: inset 0 -1px 0 var(--color-border-default); }
+.card .tab-list-enclosed { --tabs-bg: var(--color-bg-surface); }
+.tab-list-enclosed .tab { border: 1px solid transparent; border-bottom: 0; border-radius: var(--c-radius) var(--c-radius) 0 0; }
+.tab-list-enclosed .tab[aria-selected="true"] { background: var(--tabs-bg, var(--color-bg-canvas)); border-color: var(--color-border-default); }
+.tab-list-enclosed .tab[aria-selected="true"]::after { content: none; }
+.tab-list-enclosed .tab:not([aria-selected="true"]):hover { background: var(--color-bg-hover); }
 .tab-panel { padding-top: var(--inset-md); }
 .tab-panel[hidden] { display: none; }
 
@@ -2778,6 +2786,8 @@ a.card:hover { border-color: var(--color-border-strong); }
   .segmented label:has(:focus-visible) { outline-color: CanvasText; outline-offset: 2px; }
   .tab[aria-selected="true"]::after { background: Highlight; }
   .tab-list-pill .tab[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .tab-list-enclosed { box-shadow: none; border-bottom: 1px solid CanvasText; }
+  .tab-list-enclosed .tab[aria-selected="true"] { border-color: Highlight; border-width: 2px; border-bottom: 0; }
   .menu-item:hover { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 
   /* Stepper */

@@ -506,9 +506,7 @@
       <h2 class="h3">Divider</h2>
       <p class="text-muted"><code>&lt;hr class="divider"&gt;</code>, avec libellé <code>.divider-label</code>, ou vertical <code>.divider-vertical</code> dans une rangée.</p>
       <div class="doc-demo">
-        <p class="text-sm text-muted">Au-dessus</p>
         <hr class="divider">
-        <p class="text-sm text-muted">En dessous</p>
         <div class="divider-label" role="separator">ou continuer avec</div>
         <div class="row"><a class="link link-muted text-sm" href="#">Aide</a><span class="divider-vertical" role="separator" aria-orientation="vertical"></span><a class="link link-muted text-sm" href="#">Confidentialité</a><span class="divider-vertical" role="separator" aria-orientation="vertical"></span><a class="link link-muted text-sm" href="#">Conditions</a></div>
       </div>
@@ -589,7 +587,7 @@
 
     <section id="tabs" class="doc-section">
       <h2 class="h3">Tabs</h2>
-      <p class="text-muted">Navigation au clavier avec les flèches (via <code>socle.js</code>). Deux styles : soulignés (par défaut) ou pilules, avec <code>.tab-list-pill</code> sur la liste.</p>
+      <p class="text-muted">Navigation au clavier avec les flèches (via <code>socle.js</code>). Trois styles : soulignés (par défaut), pilules avec <code>.tab-list-pill</code>, ou encadrés avec <code>.tab-list-enclosed</code> (l'onglet actif est bordé à gauche, en haut et à droite et s'ouvre sur le contenu ; <code>--tabs-bg</code> = couleur du fond, gérée automatiquement dans une carte).</p>
       <div class="doc-demo">
         <div class="tabs">
           <div class="tab-list" role="tablist" aria-label="Compte">
@@ -612,6 +610,18 @@
           <div class="tab-panel" role="tabpanel" id="tpp-1" aria-labelledby="tbp-1"><p class="text-muted">Les chiffres clés du projet.</p></div>
           <div class="tab-panel" role="tabpanel" id="tpp-2" aria-labelledby="tbp-2" hidden><p class="text-muted">Les dernières modifications.</p></div>
           <div class="tab-panel" role="tabpanel" id="tpp-3" aria-labelledby="tbp-3" hidden><p class="text-muted">Nom, membres et accès.</p></div>
+        </div>
+      </div>
+      <div class="doc-demo">
+        <div class="tabs">
+          <div class="tab-list tab-list-enclosed" role="tablist" aria-label="Fichiers">
+            <button class="tab" role="tab" aria-selected="true" aria-controls="tpe-1" id="tbe-1">index.html</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="tpe-2" id="tbe-2" tabindex="-1">style.css</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="tpe-3" id="tbe-3" tabindex="-1">app.js</button>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="tpe-1" aria-labelledby="tbe-1"><p class="text-muted">La page et sa structure.</p></div>
+          <div class="tab-panel" role="tabpanel" id="tpe-2" aria-labelledby="tbe-2" hidden><p class="text-muted">Les styles, tokens compris.</p></div>
+          <div class="tab-panel" role="tabpanel" id="tpe-3" aria-labelledby="tbe-3" hidden><p class="text-muted">Le comportement.</p></div>
         </div>
       </div>
     </section>

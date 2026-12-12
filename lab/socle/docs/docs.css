@@ -24,6 +24,7 @@ html { scroll-padding-top: var(--space-07); }
 .doc-code { margin: 0; padding: var(--space-05); background: var(--color-bg-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); overflow-x: auto; font-size: var(--font-size-sm); line-height: 1.6; }
 .doc-demo { padding: var(--space-06); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-xl); background: var(--color-bg-subtle); display: flex; flex-direction: column; gap: var(--space-05); }
 .doc-demo-tall { min-height: 300px; }
+.doc-demo { --tabs-bg: var(--color-bg-subtle); }
 .doc-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-05); }
 .doc-footer { padding-top: var(--space-07); border-top: 1px solid var(--color-border-subtle); }
 
