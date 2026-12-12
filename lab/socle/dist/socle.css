@@ -2299,6 +2299,12 @@ a.card:hover { border-color: var(--color-border-strong); }
 .tab:hover { color: var(--color-text-default); }
 .tab[aria-selected="true"] { color: var(--color-text-default); font-weight: var(--font-weight-semibold); }
 .tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--t-solid); border-radius: 2px 2px 0 0; }
+/* Variante pilules : <div class="tab-list tab-list-pill"> ; l'onglet actif est un fond teinté */
+.tab-list-pill { gap: var(--space-01); border-bottom: 0; }
+.tab-list-pill .tab { border-radius: var(--c-radius); transition: background-color var(--duration-fast), color var(--duration-fast); }
+.tab-list-pill .tab:hover { background: var(--color-bg-hover); }
+.tab-list-pill .tab[aria-selected="true"] { background: var(--t-bg); color: var(--t-text); }
+.tab-list-pill .tab[aria-selected="true"]::after { content: none; }
 .tab-panel { padding-top: var(--inset-md); }
 .tab-panel[hidden] { display: none; }
 
@@ -2766,6 +2772,7 @@ a.card:hover { border-color: var(--color-border-strong); }
   .nav-link[aria-current="page"] .badge { forced-color-adjust: none; background: HighlightText; color: Highlight; }
   .segmented label:has(:focus-visible) { outline-color: CanvasText; outline-offset: 2px; }
   .tab[aria-selected="true"]::after { background: Highlight; }
+  .tab-list-pill .tab[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .menu-item:hover { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 
   /* Stepper */
