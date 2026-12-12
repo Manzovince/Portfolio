@@ -176,8 +176,7 @@ html { scroll-padding-top: var(--space-07); }
   background-image: radial-gradient(var(--color-border-subtle) 1px, transparent 1px); background-size: 16px 16px;
 }
 .doc-bd-stage > * { max-width: 100%; }
-.doc-bd-stage.is-narrow > * { width: min(100%, 360px); }
-.doc-bd-stage.is-narrow > .btn, .doc-bd-stage.is-narrow > .spinner { width: auto; }
+.doc-bd-stage.is-narrow > :not(.btn, .spinner) { width: min(100%, 360px); }
 .doc-bd-stage.is-roomy { min-height: 280px; }
 .doc-bd-stage.is-tall { justify-content: flex-start; min-height: 320px; }
 .doc-bd-stage.is-flush { padding: var(--space-06); align-items: stretch; }
