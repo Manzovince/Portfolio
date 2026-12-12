@@ -90,6 +90,33 @@
     el.innerHTML = `<span>${name}</span>` + Array.from({ length: 12 }, (_, i) =>
       `<div class="doc-chip" style="background:var(--color-${name}-${i + 1});color:var(--color-${i < 8 ? name + '-12' : i < 10 ? (name === 'accent' ? 'accent-contrast' : 'neutral-1') : name + '-1'})" title="--color-${name}-${i + 1}">${i + 1}</div>`).join('');
   }
+  // Palette complète : toutes les échelles × 12 nuances
+  {
+    const GRAYS = ['gray', 'mauve', 'slate', 'sage', 'olive', 'sand'];
+    const HUES = ['tomato', 'red', 'ruby', 'crimson', 'pink', 'plum', 'purple', 'violet', 'iris', 'indigo', 'blue', 'cyan', 'teal', 'jade', 'green', 'grass', 'bronze', 'gold', 'brown', 'orange', 'amber', 'yellow', 'lime', 'mint', 'sky'];
+    const ALPHA = ['black-a', 'white-a'];
+    const steps = Array.from({ length: 12 }, (_, i) => i + 1);
+    const row = (n) => `<span class="doc-palette-name">${n}</span>` + steps.map((i) =>
+      `<button type="button" class="doc-palette-chip${n.endsWith('-a') ? ' is-alpha' : ''}" data-token="--color-${n}-${i}" style="--c:var(--color-${n}-${i})" aria-label="--color-${n}-${i}"></button>`).join('');
+    const group = (label, names) => `<span class="doc-palette-group caption text-subtle">${label}</span>` + names.map(row).join('');
+    const pal = $('#doc-palette'), info = $('#doc-palette-info');
+    pal.innerHTML = '<span></span>' + steps.map((i) => `<span class="doc-palette-step">${i}</span>`).join('')
+      + group('Gris', GRAYS) + group('Couleurs', HUES) + group('Transparents', ALPHA);
+    const show = (e) => {
+      const b = e.target.closest('.doc-palette-chip');
+      if (b) info.innerHTML = `<code>${b.dataset.token}</code> · ${hexOf(`var(${b.dataset.token})`)}`;
+    };
+    pal.addEventListener('mouseover', show);
+    pal.addEventListener('focusin', show);
+    pal.addEventListener('click', async (e) => {
+      const b = e.target.closest('.doc-palette-chip');
+      if (!b) return;
+      const code = `var(${b.dataset.token})`;
+      try { await navigator.clipboard.writeText(code); Socle.toast({ title: 'Copié', text: code, tone: 'success', duration: 2500 }); }
+      catch { Socle.toast({ title: b.dataset.token, text: hexOf(code), tone: 'neutral', duration: 6000 }); }
+    });
+  }
+
   for (const el of $$('[data-roles]')) {
     el.innerHTML = el.dataset.roles.split(' ').map((r) =>
       `<div class="doc-role"><i style="background:var(--${r})"></i><code>--${r}</code><small data-hex="--${r}"></small></div>`).join('');

@@ -327,6 +327,13 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="doc-scale" data-scale="neutral"></div>
       <div class="doc-scale-legend caption text-subtle"><span>1–2 fonds</span><span>3–5 éléments</span><span>6–8 bordures</span><span>9–10 aplats</span><span>11–12 texte</span></div>
 
+      <h3 class="h5 doc-sub" id="palette">Palette complète</h3>
+      <p class="text-muted text-sm">Toutes les échelles disponibles : 6 gris, 25 couleurs et les deux échelles transparentes (noir et blanc), en 12 nuances chacune, pour le mode affiché. Survoler une nuance donne son token et sa valeur ; cliquer copie <code>var(--color-…)</code>.</p>
+      <div class="doc-palette-wrap">
+        <div class="doc-palette" id="doc-palette"></div>
+      </div>
+      <p class="caption text-subtle doc-palette-info" id="doc-palette-info" aria-live="polite">Survolez une nuance.</p>
+
       <h3 class="h5 doc-sub">Rôles sémantiques</h3>
       <div class="doc-roles">
         <div><p class="caption text-subtle">Fonds</p><div data-roles="color-bg-canvas color-bg-surface color-bg-subtle color-bg-muted color-bg-hover color-bg-active"></div></div>
