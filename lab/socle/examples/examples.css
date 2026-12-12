@@ -2,15 +2,12 @@
 
 /* ---------- Coque d'application : sidebar + contenu ---------- */
 .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
-.app > .sidebar { position: sticky; top: 0; height: 100vh; width: auto; }
+@media (min-width: 901px) { .app > .sidebar { position: sticky; top: 0; height: 100vh; width: auto; } }
 .app-main { display: flex; flex-direction: column; min-width: 0; }
 .app-content { display: flex; flex-direction: column; gap: var(--space-06); padding: var(--space-07); max-width: 1320px; width: 100%; margin: 0 auto; }
 .app .navbar { position: sticky; top: 0; z-index: 30; }
-.app-menu-btn { display: none; }
 @media (max-width: 900px) {
   .app { grid-template-columns: minmax(0, 1fr); }
-  .app > .sidebar { display: none; }
-  .app-menu-btn { display: inline-flex; }
   .app-content { padding: var(--space-05); }
 }
 

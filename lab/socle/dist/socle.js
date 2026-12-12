@@ -220,7 +220,34 @@
     const min = +el.min || 0, max = el.max === '' ? 100 : +el.max;
     el.style.setProperty('--fill', ((el.value - min) / (max - min)) * 100 + '%');
   }
-  const refresh = () => { document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); };
+  // Sidebar responsive : un .sidebar-toggle (aria-controls) ouvre la .sidebar-responsive en panneau sous 900 px.
+  const sbMQ = matchMedia('(max-width: 900px)');
+  const sidebarOf = (t) => document.getElementById(t.getAttribute('aria-controls')) || document.querySelector('.sidebar-responsive');
+  function setSidebar(sb, open, focusBack) {
+    if (!sb) return;
+    sb.classList.toggle('is-open', open);
+    if (!sb._scrim && open) { sb._scrim = document.createElement('div'); sb._scrim.className = 'sidebar-scrim'; document.body.append(sb._scrim); }
+    if (sb._scrim) sb._scrim.hidden = !open;
+    const toggles = [...document.querySelectorAll('.sidebar-toggle')].filter((t) => sidebarOf(t) === sb);
+    toggles.forEach((t) => t.setAttribute('aria-expanded', open));
+    if (open) setTimeout(() => sb.querySelector('[aria-current="page"], a[href], button')?.focus(), 0);
+    else if (focusBack && sb.contains(document.activeElement)) toggles[0]?.focus();
+  }
+  const sidebarsAll = () => document.querySelectorAll('.sidebar-toggle').forEach((t) => {
+    if (!t.hasAttribute('aria-expanded')) t.setAttribute('aria-expanded', sidebarOf(t)?.classList.contains('is-open') || false);
+  });
+  const closeSidebars = (focusBack) => document.querySelectorAll('.sidebar-responsive.is-open').forEach((sb) => setSidebar(sb, false, focusBack));
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest?.('.sidebar-toggle');
+    if (t) { const sb = sidebarOf(t); setSidebar(sb, !sb?.classList.contains('is-open')); return; }
+    if (e.target.classList?.contains('sidebar-scrim')) { closeSidebars(true); return; }
+    const link = e.target.closest?.('.sidebar-responsive.is-open a[href]');
+    if (link) setSidebar(link.closest('.sidebar-responsive'), false);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.sidebar-responsive.is-open')) closeSidebars(true); });
+  sbMQ.addEventListener('change', () => { if (!sbMQ.matches) closeSidebars(false); });
+
+  const refresh = () => { document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); sidebarsAll(); };
   document.addEventListener('input', (e) => { if (e.target.matches?.('input.slider')) fillSlider(e.target); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
 

@@ -2294,6 +2294,17 @@ a.card:hover { border-color: var(--color-border-strong); }
 .alert-close { flex: none; margin: calc(var(--space-02) * -1) calc(var(--space-03) * -1) 0 0; }
 .alert-close:hover { background: var(--t-bg-hover); }
 .alert.is-leaving { opacity: 0; transition: opacity var(--duration-fast); }
+/* Styles, comme les boutons : doux (par défaut), .alert-solid (plein), .alert-outline (contour), .alert-bar (barre à gauche) */
+/* plein : l'aplat 9 est assombri pour que le texte blanc atteigne 4,5:1 (sauf ambre et gris, déjà lisibles en texte foncé) */
+.alert-solid { --alert-solid: color-mix(in oklab, var(--t-solid), black 18%); background: var(--alert-solid); border-color: var(--alert-solid); color: var(--t-contrast); }
+.alert-solid:is(.tone-warning, .tone-neutral) { --alert-solid: var(--t-solid); }
+.alert-solid :is(.alert-icon, .alert-title, a) { color: inherit; text-decoration-color: currentColor; }
+.alert-solid .alert-close { color: inherit; }
+.alert-solid .alert-close:hover { background: color-mix(in oklab, currentColor 16%, transparent); }
+.alert-solid :focus-visible { outline-color: currentColor; }
+.alert-outline { background: transparent; }
+.alert-bar { background: var(--color-bg-surface); border-color: var(--color-border-subtle); border-left: 3px solid var(--t-solid); border-radius: var(--radius-md); }
+.alert-bar .alert-close:hover, .alert-outline .alert-close:hover { background: var(--t-bg); }
 
 /* ---------- 9. Tabs ---------- */
 .tab-list { display: flex; gap: var(--space-02); border-bottom: 1px solid var(--color-border-subtle); overflow-x: auto; }
@@ -2353,7 +2364,7 @@ a.card:hover { border-color: var(--color-border-strong); }
   font-size: var(--font-size-sm); animation: socle-slide var(--duration-slow) var(--easing-out);
 }
 .toast::before { content: ""; flex: none; width: 0.6em; height: 0.6em; margin-top: 0.45em; border-radius: var(--radius-full); background: var(--t-solid); }
-.toast-title { display: block; font-weight: var(--font-weight-bold); }
+.toast-title { display: block; font-weight: var(--font-weight-bold); color: var(--t-text); }
 .toast-close { margin-left: auto; flex: none; background: none; border: 0; padding: 0 var(--space-02); color: var(--color-text-muted); cursor: pointer; font-size: 1.2em; line-height: 1; }
 .toast.is-leaving { animation: socle-fade var(--duration-normal) reverse forwards; }
 
@@ -2887,6 +2898,21 @@ a.card:hover { border-color: var(--color-border-strong); }
 .sidebar-nav { display: flex; flex-direction: column; gap: var(--space-01); }
 .sidebar-label { padding: var(--space-04) var(--space-04) var(--space-02); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-subtle); }
 .sidebar-footer { margin-top: auto; display: flex; align-items: center; gap: var(--space-04); padding: var(--space-04); border-top: 1px solid var(--color-border-subtle); }
+/* Sidebar responsive : .sidebar-responsive (avec un id) + un bouton .sidebar-toggle aria-controls="cet id".
+   Sous 900 px, elle quitte la page et s'ouvre en panneau par-dessus le contenu, avec un voile (socle.js). */
+.sidebar-toggle { display: none; }
+.sidebar-scrim { display: none; }
+@media (max-width: 900px) {
+  .sidebar-toggle { display: inline-flex; }
+  .sidebar-responsive {
+    position: fixed; z-index: 60; top: 0; bottom: 0; left: 0; width: min(300px, 85vw); height: auto;
+    box-shadow: var(--shadow-lg); translate: -100% 0; visibility: hidden;
+    transition: translate var(--duration-normal) var(--easing-out), visibility 0s linear var(--duration-normal);
+  }
+  .sidebar-responsive.is-open { translate: 0 0; visibility: visible; transition-delay: 0s; }
+  .sidebar-scrim { display: block; position: fixed; inset: 0; z-index: 59; background: var(--color-bg-overlay); animation: socle-fade var(--duration-normal) var(--easing-out); }
+  .sidebar-scrim[hidden] { display: none; }
+}
 
 /* ---------- Empty state : icône + titre + texte + actions ---------- */
 .empty {

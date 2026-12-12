@@ -514,7 +514,7 @@
 
     <section id="alert" class="doc-section">
       <h2 class="h3">Alert</h2>
-      <p class="text-muted">Pour qu'on puisse la fermer, ajouter en dernier un bouton <code>.alert-close</code> (croix à droite) : <code>socle.js</code> retire l'alerte au clic et émet <code>socle:dismiss</code>, annulable avec <code>preventDefault()</code> pour garder l'alerte ou mémoriser le choix.</p>
+      <p class="text-muted">Quatre styles, comme les boutons : doux (par défaut), plein <code>.alert-solid</code>, contour <code>.alert-outline</code> et barre à gauche <code>.alert-bar</code>, à combiner avec un ton. Pour qu'on puisse la fermer, ajouter en dernier un bouton <code>.alert-close</code> (croix à droite) : <code>socle.js</code> retire l'alerte au clic et émet <code>socle:dismiss</code>, annulable avec <code>preventDefault()</code> pour garder l'alerte ou mémoriser le choix.</p>
       <div class="doc-demo stack" style="--gap: var(--space-04)">
         <div class="alert tone-info" role="status">
           <i class="icon ph-info alert-icon" aria-hidden="true"></i>
@@ -532,6 +532,26 @@
         <div class="alert tone-danger" role="alert">
           <i class="icon ph-x-circle alert-icon" aria-hidden="true"></i>
           <div><strong class="alert-title">Échec de la connexion</strong>Vérifiez votre réseau puis réessayez.</div>
+        </div>
+      </div>
+      <div class="doc-demo stack" style="--gap: var(--space-04)">
+        <div class="alert alert-solid tone-danger" role="alert">
+          <i class="icon ph-x-circle alert-icon" aria-hidden="true"></i>
+          <div><strong class="alert-title">Service interrompu</strong>Les paiements sont indisponibles depuis 14 h 02. <a class="link" href="#">Suivre l'incident</a></div>
+        </div>
+        <div class="alert alert-solid tone-brand" role="status">
+          <i class="icon ph-sparkle alert-icon" aria-hidden="true"></i>
+          <div><strong class="alert-title">Nouveau</strong>Les tableaux se trient maintenant par colonne.</div>
+          <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"><i class="icon ph-x" aria-hidden="true"></i></button>
+        </div>
+        <div class="alert alert-outline tone-info" role="status">
+          <i class="icon ph-info alert-icon" aria-hidden="true"></i>
+          <div><strong class="alert-title">Maintenance prévue</strong>Dimanche de 2 h à 4 h, l'export sera indisponible.</div>
+        </div>
+        <div class="alert alert-bar tone-warning" role="status">
+          <i class="icon ph-warning alert-icon" aria-hidden="true"></i>
+          <div><strong class="alert-title">Brouillon non enregistré</strong>Vos dernières modifications ne sont que sur cet appareil.</div>
+          <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"><i class="icon ph-x" aria-hidden="true"></i></button>
         </div>
       </div>
     </section>
@@ -887,7 +907,7 @@
 
     <section id="sidebar" class="doc-section">
       <h2 class="h3">Sidebar</h2>
-      <p class="text-muted">Navigation latérale d'une application : en-tête, groupes de <code>.nav-link</code> avec icône et compteur, pied de page. Les mêmes liens que la Navbar.</p>
+      <p class="text-muted">Navigation latérale d'une application : en-tête, groupes de <code>.nav-link</code> avec icône et compteur, pied de page. Les mêmes liens que la Navbar. Responsive : avec <code>.sidebar-responsive</code> (et un id) et un bouton <code>.sidebar-toggle</code> qui la désigne par <code>aria-controls</code>, elle quitte la page sous 900 px ; le bouton apparaît et l'ouvre en panneau par-dessus le contenu, avec un voile. Échap, un clic sur le voile ou sur un lien la referment (<code>socle.js</code>). Voir l'exemple <a class="link" href="examples/incidents.html">Incidents</a>.</p>
       <div class="doc-demo doc-demo-flush">
         <div class="doc-shell">
           <aside class="sidebar">

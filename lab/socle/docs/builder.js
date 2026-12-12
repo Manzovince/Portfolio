@@ -256,10 +256,10 @@ ${s.badge ? '  <span class="badge tone-success" style="align-self: flex-start">A
   P.alert = {
     usage: {
       do: ['Un titre qui dit ce qui se passe, un texte qui dit quoi faire.', 'role="alert" pour une erreur urgente, role="status" sinon.', 'Une icône en plus de la couleur.'],
-      dont: ['Pour un retour bref après une action : utiliser un Toast.', 'Plusieurs alertes empilées en haut d\'une page.', 'Une croix sur une erreur bloquante : elle doit rester tant que le problème existe.'],
+      dont: ['Plusieurs alertes pleines sur une même page : garder le plein pour ce qui est le plus grave.', 'Pour un retour bref après une action : utiliser un Toast.', 'Plusieurs alertes empilées en haut d\'une page.', 'Une croix sur une erreur bloquante : elle doit rester tant que le problème existe.'],
     },
-    controls: [text('title', 'Titre', 'Quota bientôt atteint'), text('body', 'Texte', 'Il vous reste 3 exports ce mois-ci.'), { ...TONE, value: 'warning' }, toggle('icon', 'Icône', true), toggle('close', 'Croix de fermeture', true)],
-    render: (s) => `<div class="${cx('alert', 'tone-' + s.tone)}" role="${s.tone === 'danger' ? 'alert' : 'status'}">
+    controls: [seg('variant', 'Style', [['soft', 'Doux'], ['solid', 'Plein'], ['outline', 'Contour'], ['bar', 'Barre']]), text('title', 'Titre', 'Quota bientôt atteint'), text('body', 'Texte', 'Il vous reste 3 exports ce mois-ci.'), { ...TONE, value: 'warning' }, toggle('icon', 'Icône', true), toggle('close', 'Croix de fermeture', true)],
+    render: (s) => `<div class="${cx('alert', s.variant !== 'soft' && 'alert-' + s.variant, 'tone-' + s.tone)}" role="${s.tone === 'danger' ? 'alert' : 'status'}">
 ${s.icon ? `  ${ic(ALERT_ICON[s.tone], 'alert-icon')}\n` : ''}  <div><strong class="alert-title">${esc(s.title)}</strong>${esc(s.body)}</div>
 ${s.close ? `  <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte">${ic('x')}</button>\n` : ''}</div>`,
   };
@@ -587,14 +587,19 @@ ${l.map((x, i) => {
 
   P.sidebar = {
     usage: {
-      do: ['Pour une application avec beaucoup de sections, groupées par libellé.', 'Une icône par lien et la page active en aria-current="page".', 'Sur mobile, la remplacer par un Drawer à gauche.'],
+      do: ['Pour une application avec beaucoup de sections, groupées par libellé.', 'Une icône par lien et la page active en aria-current="page".', 'sidebar-responsive + un bouton sidebar-toggle : sous 900 px elle s\'ouvre en panneau.'],
       dont: ['Pour un site vitrine : une Navbar suffit.'],
     },
-    controls: [text('brand', 'Marque', 'Socle'), num('items', 'Liens', 2, 6, 4), num('active', 'Lien actif', 1, 6, 1), toggle('badges', 'Compteurs', true), toggle('group', 'Groupe avec libellé', true), toggle('footer', 'Pied (profil)', true)],
+    controls: [text('brand', 'Marque', 'Socle'), num('items', 'Liens', 2, 6, 4), num('active', 'Lien actif', 1, 6, 1), toggle('badges', 'Compteurs', true), toggle('group', 'Groupe avec libellé', true), toggle('footer', 'Pied (profil)', true), toggle('responsive', 'Responsive (panneau sous 900 px)', true)],
     stage: 'flush',
+    js: true,
     render: (s) => {
       const L = [['house', 'Tableau de bord'], ['folder', 'Projets', '12'], ['users', 'Équipe'], ['chart-bar', 'Rapports', 'Nouveau'], ['calendar', 'Planning'], ['tray', 'Boîte de réception', '3']];
-      return `<aside class="sidebar" style="height: 380px">
+      const btn = s.responsive ? `<!-- dans la barre du haut, visible sous 900 px -->
+<button class="btn btn-ghost btn-icon tone-neutral size-sm sidebar-toggle" aria-controls="app-sidebar" aria-label="Menu">${ic('list')}</button>
+
+` : '';
+      return `${btn}<aside class="sidebar${s.responsive ? ' sidebar-responsive" id="app-sidebar' : ''}" style="height: 380px">
   <div class="sidebar-header"><span class="avatar avatar-square size-sm">${ic('cube')}</span><strong>${esc(s.brand)}</strong></div>
   <nav class="sidebar-nav" aria-label="Application">
 ${L.slice(0, s.items).map(([i, l, b], k) => `    <a class="nav-link" href="#"${k + 1 === s.active ? ' aria-current="page"' : ''}>${ic(i)}${l}${s.badges && b ? `<span class="badge tone-neutral size-sm">${b}</span>` : ''}</a>`).join('\n')}${s.group ? `
