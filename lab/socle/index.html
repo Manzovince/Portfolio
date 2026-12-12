@@ -25,7 +25,10 @@
 
   <!-- Navigation -->
   <nav class="doc-nav" aria-label="Sections">
-    <a class="doc-logo" href="#intro"><span class="doc-logo-mark"></span>Socle</a>
+    <div class="doc-brand">
+      <a class="doc-logo" href="#intro"><span class="doc-logo-mark"></span>Socle</a>
+      <span class="segmented size-xs doc-lang" role="radiogroup" aria-label="Langue de la documentation" translate="no"><label lang="fr"><input type="radio" name="doc-lang" value="fr" checked>FR</label><label lang="en"><input type="radio" name="doc-lang" value="en">EN</label></span>
+    </div>
     <p class="caption text-subtle">Démarrer</p>
     <a href="#presentation">Présentation</a>
     <a href="#installation">Intégrer à un projet</a>
@@ -38,9 +41,7 @@
     <a href="#tailles">Tailles</a>
     <a href="#rayons">Rayons &amp; ombres</a>
     <a href="#icones">Icônes</a>
-    <p class="caption text-subtle doc-nav-caption"><span>Composants</span>
-      <span class="segmented size-xs doc-lang" role="radiogroup" aria-label="Langue des noms de composants"><label><input type="radio" name="doc-lang" value="fr" checked>FR</label><label><input type="radio" name="doc-lang" value="en">EN</label></span>
-    </p>
+    <p class="caption text-subtle">Composants</p>
     <button type="button" class="caption doc-nav-sub" data-group="c-actions" aria-expanded="true"><span data-cat="actions">Actions</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
     <a class="is-sub" href="#button">Button</a>
     <a class="is-sub" href="#link">Link</a>
@@ -506,7 +507,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <span class="text-sm text-muted" id="icon-count"></span>
       </div>
       <p class="text-sm text-subtle">Cliquer sur une icône copie son code.</p>
-      <div class="doc-igrid" id="icon-grid"></div>
+      <div class="doc-igrid" id="icon-grid" translate="no"></div>
     </section>
 
     <!-- ====================== COMPOSANTS ====================== -->
@@ -1347,6 +1348,28 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
     <!-- Tokens -->
     <section id="tokens" class="doc-section">
       <h2 class="h2">Design tokens</h2>
+      <p class="text-muted">Trois niveaux : les <strong>primitives</strong> (échelles Radix, tailles, espacements) ne servent jamais directement ; des <strong>alias</strong> (<code>accent</code>, <code>neutral</code>) pointent vers l'échelle choisie par le thème ; les <strong>sémantiques</strong> (fonds, texte, tons, contrôles…) sont ce qu'utilisent les composants. Les liens ci-dessous suivent le thème du panneau : changez la marque, le gris ou le mode, ils se rebranchent.</p>
+      <div class="tk-bar">
+        <span class="segmented size-sm tk-fams" id="tk-fams" role="radiogroup" aria-label="Famille de tokens"></span>
+      </div>
+      <span class="segmented size-xs tk-groups" id="tk-groups" role="radiogroup" aria-label="Groupe"></span>
+      <p class="text-sm text-muted tk-theme" id="tk-theme" aria-live="polite"></p>
+      <div class="tk-graph-wrap"><div class="tk-graph" id="tk-graph"></div></div>
+      <p class="caption text-subtle">Survolez ou sélectionnez un token pour suivre sa chaîne ; cliquez pour la garder affichée.</p>
+
+      <h3 class="h4 doc-sub" id="tk-table-title">Toutes les chaînes</h3>
+      <div class="tk-table-bar">
+        <label class="input-group size-sm tk-search"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" id="tk-search" type="search" placeholder="Filtrer : canvas, accent, radius…" aria-label="Filtrer les tokens"></label>
+        <span class="caption text-subtle" id="tk-count" aria-live="polite"></span>
+      </div>
+      <div class="table-wrap size-sm">
+        <table class="table tk-table" id="tk-table">
+          <thead><tr><th>Token (cliquer pour copier)</th><th>Chaîne</th><th>Valeur</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h3 class="h4 doc-sub">Fichiers</h3>
       <p class="text-muted">Format <a href="https://www.designtokens.org/tr/drafts/format/" target="_blank" rel="noopener">W3C DTCG</a> (<code>$value</code>, <code>$type</code>, alias <code>{color.indigo.9}</code>), lisible par Style Dictionary v4 et Tokens Studio (Figma). Le CSS est régénéré par <code>npm run build</code>.</p>
       <div class="table-wrap size-sm">
         <table class="table">
@@ -1375,6 +1398,8 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 <script src="dist/socle.js" defer></script>
 <script src="docs/theme-panel.js" defer></script>
 <script src="docs/builder.js" defer></script>
+<script src="docs/i18n.js" defer></script>
 <script src="docs/docs.js" defer></script>
+<script src="docs/tokens.js" defer></script>
 </body>
 </html>

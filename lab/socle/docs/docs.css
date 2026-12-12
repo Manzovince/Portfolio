@@ -24,9 +24,9 @@ html { scroll-padding-top: var(--space-07); }
 .doc-nav a.is-sub { position: relative; margin-left: calc(var(--control-sm-padding-x) * 0.75 + var(--space-03)); }
 .doc-nav a.is-sub::before { content: ""; position: absolute; left: calc(-1 * var(--space-03)); top: -1px; bottom: 0; width: 1px; background: var(--color-border-subtle); }
 .doc-nav a.is-sub.is-active::before { background: var(--color-accent-9); }
-.doc-nav-caption { display: flex; align-items: center; justify-content: space-between; gap: var(--space-03); }
 .doc-lang { --c-h: 20px; --c-px: 6px; --c-fs: 10px; opacity: 0.75; transition: opacity var(--duration-fast); }
 .doc-lang:hover, .doc-lang:focus-within { opacity: 1; }
+.doc-brand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-03); }
 .doc-logo { display: flex; align-items: center; gap: var(--space-03); font-weight: var(--font-weight-extrabold); font-size: var(--font-size-xl); color: var(--color-text-default); text-decoration: none; padding: 0 var(--space-03); }
 .doc-logo-mark { width: 22px; height: 22px; border-radius: var(--radius-md); background: var(--color-accent-9); box-shadow: inset 0 -8px 0 var(--color-accent-11); }
 
@@ -166,10 +166,52 @@ html { scroll-padding-top: var(--space-07); }
   .doc-theme-close { display: inline-flex; }
   .doc-theme-fab { display: inline-flex; position: fixed; right: var(--space-05); top: var(--space-05); z-index: 55; box-shadow: var(--shadow-md); }
 }
+/* ---------- Design tokens : graphe et chaînes ---------- */
+.tk-bar { display: flex; flex-wrap: wrap; gap: var(--space-03); margin-top: var(--space-06); }
+.tk-fams, .tk-groups { max-width: 100%; overflow-x: auto; }
+.tk-groups { display: flex; width: fit-content; margin-top: var(--space-03); }
+.tk-groups[hidden] { display: none; }
+.tk-theme { margin: var(--space-04) 0 var(--space-03); }
+.tk-graph-wrap { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-bg-subtle); }
+.tk-graph { position: relative; display: grid; grid-template-columns: minmax(170px, 1fr) minmax(190px, 1.2fr); gap: var(--space-10); min-width: 520px; padding: var(--space-05); }
+.tk-graph.has-alias { grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) minmax(190px, 1.2fr); min-width: 680px; }
+.tk-col { position: relative; z-index: 1; display: flex; flex-direction: column; }
+.tk-stack { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: var(--space-02); }
+.tk-col > .caption { margin-bottom: var(--space-02); }
+.tk-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.tk-lines path { fill: none; stroke: var(--color-border-default); stroke-width: 1.25; transition: stroke var(--duration-fast), opacity var(--duration-fast); }
+.tk-graph.is-focus .tk-lines path { opacity: .25; }
+.tk-graph.is-focus .tk-lines path.is-on { opacity: 1; stroke: var(--color-accent-9); stroke-width: 2; }
+.tk-node { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "sw name" "sw val"; column-gap: var(--space-03); align-items: center; min-height: 36px; padding: var(--space-02) var(--space-03); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-bg-surface); color: var(--color-text-default); font: inherit; text-align: left; cursor: pointer; transition: opacity var(--duration-fast), border-color var(--duration-fast); }
+.tk-node:hover { border-color: var(--color-border-strong); }
+.tk-node:focus-visible { outline: var(--focus-width) solid var(--color-border-focus); outline-offset: var(--focus-offset); }
+.tk-node > .tk-sw { grid-area: sw; }
+.tk-node:not(:has(.tk-sw)) { grid-template-columns: 1fr; grid-template-areas: "name" "val"; }
+.tk-name { grid-area: name; font-family: var(--font-family-mono); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
+.tk-val { grid-area: val; font-size: var(--font-size-2xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.tk-val em { font-style: normal; color: var(--color-text-accent); }
+.tk-graph.is-focus .tk-node:not(.is-on) { opacity: .35; }
+.tk-graph.is-focus .tk-node.is-on { border-color: var(--color-accent-8); }
+.tk-node[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--color-accent-9); }
+.tk-sw { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--color-border-subtle); }
+.tk-sw-shadow { background: var(--color-bg-surface); }
+.tk-sw-type { box-shadow: none; color: var(--color-text-default); }
+.tk-table-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-04); flex-wrap: wrap; margin-bottom: var(--space-04); }
+.tk-search { max-width: 320px; flex: 1 1 220px; }
+.tk-copy { display: inline-flex; align-items: center; gap: var(--space-03); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.tk-copy:hover code { color: var(--color-text-accent); }
+.tk-copy:focus-visible { outline: var(--focus-width) solid var(--color-border-focus); outline-offset: var(--focus-offset); border-radius: var(--radius-sm); }
+.tk-copy .tk-sw { width: 18px; height: 18px; }
+.tk-copy code { white-space: nowrap; }
+.tk-chain { color: var(--color-text-muted); }
+.tk-chain code { white-space: nowrap; }
+.tk-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (forced-colors: active) { .tk-sw { forced-color-adjust: none; } .tk-lines path { stroke: CanvasText; } .tk-graph.is-focus .tk-lines path.is-on { stroke: Highlight; } }
+
 @media (max-width: 800px) {
   .doc { grid-template-columns: minmax(0, 1fr); }
   .doc-nav { position: sticky; top: 0; z-index: 40; height: auto; flex-direction: row; overflow-x: auto; padding: var(--space-03) var(--space-04); border-right: 0; border-bottom: 1px solid var(--color-border-subtle); background: var(--color-bg-canvas); }
-  .doc-nav .caption { display: none; }
+  .doc-nav .caption, .doc-nav button.doc-nav-sub { display: none; }
   .doc-nav a { white-space: nowrap; }
   .doc-nav a.is-sub { margin-left: 0; }
   .doc-nav a.is-folded { display: flex; }

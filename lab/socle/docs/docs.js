@@ -324,28 +324,25 @@
   // Noms des composants et patterns : français ou anglais (choix mémorisé)
   const NAMES = {"button": ["Bouton", "Button"], "link": ["Lien", "Link"], "nav-link": ["Lien de navigation", "Nav link"], "skip-link": ["Lien d'évitement", "Skip link"], "input": ["Champ texte", "Input"], "input-group": ["Groupe de champ", "Input group"], "input-number": ["Champ nombre", "Number input"], "select": ["Liste déroulante", "Select"], "combobox": ["Liste filtrable", "Combobox"], "checkbox": ["Case à cocher", "Checkbox"], "radio": ["Bouton radio", "Radio"], "switch": ["Interrupteur", "Switch"], "segmented": ["Contrôle segmenté", "Segmented control"], "slider": ["Curseur", "Slider"], "upload": ["Envoi de fichier", "File upload"], "badge": ["Badge", "Badge"], "avatar": ["Avatar", "Avatar"], "kbd": ["Touche", "Kbd"], "card": ["Carte", "Card"], "divider": ["Séparateur", "Divider"], "alert": ["Alerte", "Alert"], "banner": ["Bandeau", "Banner"], "progress": ["Chargement & progression", "Spinner & Progress"], "skeleton": ["Squelette", "Skeleton"], "tooltip": ["Info-bulle", "Tooltip"], "tabs": ["Onglets", "Tabs"], "accordion": ["Accordéon", "Accordion"], "modal": ["Fenêtre modale", "Modal"], "drawer": ["Tiroir", "Drawer"], "popover": ["Fenêtre contextuelle", "Popover"], "toast": ["Notification", "Toast"], "dropdown": ["Menu déroulant", "Dropdown menu"], "breadcrumb": ["Fil d'Ariane", "Breadcrumb"], "pagination": ["Pagination", "Pagination"], "stepper": ["Étapes", "Stepper"], "timeline": ["Chronologie", "Timeline"], "table": ["Tableau", "Table"], "desc-list": ["Liste de descriptions", "Description list"], "field": ["Champ de formulaire", "Form field"], "empty": ["État vide", "Empty state"], "page-header": ["En-tête de page", "Page header"], "stat": ["Chiffre clé", "Stat"], "navbar": ["Barre de navigation", "Navbar"], "sidebar": ["Barre latérale", "Sidebar"], "data-table": ["Tableau de données", "Data table"], "auth": ["Connexion", "Sign-in"], "settings": ["Réglages", "Settings"], "footer": ["Pied de page", "Footer"]};
   const CATS = { actions: ['Actions', 'Actions'], forms: ['Formulaires', 'Forms'], navigation: ['Navigation', 'Navigation'], feedback: ['Feedback', 'Feedback'], overlays: ['Superpositions', 'Overlays'], data: ['Données', 'Data display'], layout: ['Structure', 'Layout'], shell: ['Mise en page', 'Page layout'], templates: ['Modèles de page', 'Page templates'] };
-  const LANG_KEY = 'socle-doc-lang';
-  let lang = 'fr';
-  try { if (localStorage.getItem(LANG_KEY) === 'en') lang = 'en'; } catch {}
+  let lang = window.DocI18n?.lang || 'fr';
   function applyNames() {
     for (const [id, pair] of Object.entries(NAMES)) {
       const name = pair[lang === 'en' ? 1 : 0];
-      for (const a of $$(`a[href="#${id}"]`)) if (a.closest('.doc-nav') || pair.includes(a.textContent.trim())) a.textContent = name;
+      for (const a of $$(`a[href="#${id}"]`)) if (a.closest('.doc-nav') || pair.includes(a.textContent.trim())) { a.textContent = name; a.translate = false; }
       const h = $(`#${id} > h2`);
-      if (h) h.textContent = name;
-      $$(`[data-name="${id}"]`).forEach((el) => { el.textContent = name; });
+      if (h) { h.textContent = name; h.translate = false; }
+      $$(`[data-name="${id}"]`).forEach((el) => { el.textContent = name; el.translate = false; });
     }
     $$('[data-cat]').forEach((el) => { const c = CATS[el.dataset.cat]; if (c) el.textContent = c[lang === 'en' ? 1 : 0]; });
     const h = current && current !== 'intro' && $(`#${current} > h2`);
     if (h) document.title = `${h.textContent} — Socle`;
     $$('input[name="doc-lang"]').forEach((r) => { r.checked = r.value === lang; });
-    document.querySelector('.doc-nav')?.setAttribute('lang', lang);
   }
   document.addEventListener('change', (e) => {
     if (e.target.name !== 'doc-lang') return;
     lang = e.target.value;
-    try { localStorage.setItem(LANG_KEY, lang); } catch {}
-    applyNames();
+    if (lang === 'en') applyNames();
+    window.DocI18n.set(lang);
   });
   applyNames();
 
