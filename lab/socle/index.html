@@ -42,6 +42,7 @@
     <a href="#button">Button</a>
     <a href="#link">Link</a>
     <a href="#nav-link">Nav link</a>
+    <a href="#skip-link">Skip link</a>
     <a href="#input">Input</a>
     <a href="#input-group">Input group</a>
     <a href="#input-number">Number input</a>
@@ -162,7 +163,7 @@
       <div class="doc-grid-2">
         <div class="card"><strong><i class="icon ph-person-arms-spread" aria-hidden="true"></i> Accessible par défaut</strong><p class="text-sm text-muted">Contrastes AA mesurés, focus visible, navigation au clavier, couleurs forcées de Windows et mouvement réduit pris en charge.</p></div>
         <div class="card"><strong><i class="icon ph-palette" aria-hidden="true"></i> Thémable sur une ligne</strong><p class="text-sm text-muted">Marque, gris, rayons, densité et mode sombre se règlent par des attributs sur <code>&lt;html&gt;</code>. Rien à recompiler.</p></div>
-        <div class="card"><strong><i class="icon ph-feather" aria-hidden="true"></i> Sobre</strong><p class="text-sm text-muted">37 composants et 10 patterns, sans dépendance. Le CSS fait l'essentiel ; le script n'ajoute que ce qui bouge.</p></div>
+        <div class="card"><strong><i class="icon ph-feather" aria-hidden="true"></i> Sobre</strong><p class="text-sm text-muted">38 composants et 10 patterns, sans dépendance. Le CSS fait l'essentiel ; le script n'ajoute que ce qui bouge.</p></div>
         <div class="card"><strong><i class="icon ph-brackets-curly" aria-hidden="true"></i> Tokens standards</strong><p class="text-sm text-muted">Les valeurs vivent dans des fichiers JSON au format W3C DTCG, transformés en variables CSS au build.</p></div>
       </div>
 
@@ -544,6 +545,27 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <a class="nav-link size-sm" href="#"><i class="icon ph-gear" aria-hidden="true"></i>Petit (size-sm)</a>
         </nav>
       </div>
+    </section>
+
+    <section id="skip-link" class="doc-section">
+      <h2 class="h3">Skip link</h2>
+      <p class="text-muted">Lien d'évitement : le tout premier élément du <code>&lt;body&gt;</code>, invisible jusqu'à ce qu'on arrive dessus avec Tab. Il permet aux personnes qui naviguent au clavier ou au lecteur d'écran de sauter l'en-tête et le menu. La cible porte l'<code>id</code> visé et <code>tabindex="-1"</code> (pour recevoir le focus, sans contour). Plusieurs liens se regroupent dans <code>&lt;nav class="skip-links"&gt;</code> : ils apparaissent l'un après l'autre. Cette page en a un : rechargez-la et appuyez sur Tab.</p>
+      <div class="doc-demo">
+        <div class="doc-skip-frame" id="doc-skip-a">
+          <a class="skip-link" href="#doc-skip-a-main">Aller au contenu</a>
+          <div class="doc-skip-bar"><strong>Comptoir</strong><a class="link" href="#doc-skip-a">Produits</a><a class="link" href="#doc-skip-a">Tarifs</a><a class="link" href="#doc-skip-a">Aide</a></div>
+          <div class="doc-skip-main" id="doc-skip-a-main" tabindex="-1">Contenu de la page</div>
+        </div>
+        <div class="doc-skip-frame" id="doc-skip-b">
+          <nav class="skip-links" aria-label="Accès rapide">
+            <a class="skip-link tone-brand" href="#doc-skip-b-main"><i class="icon ph-arrow-down" aria-hidden="true"></i>Aller au contenu</a>
+            <a class="skip-link tone-brand" href="#doc-skip-b-search"><i class="icon ph-magnifying-glass" aria-hidden="true"></i>Aller à la recherche</a>
+          </nav>
+          <div class="doc-skip-bar"><strong>Comptoir</strong><input class="input size-sm" id="doc-skip-b-search" type="search" placeholder="Rechercher" aria-label="Rechercher" style="width: 160px"></div>
+          <div class="doc-skip-main" id="doc-skip-b-main" tabindex="-1">Contenu de la page</div>
+        </div>
+      </div>
+      <p class="caption text-subtle">Cliquez dans un cadre, puis Tab : le lien apparaît. Entrée envoie le focus au contenu.</p>
     </section>
 
     <section id="input" class="doc-section">

@@ -2015,13 +2015,7 @@ hr { border: 0; border-top: 1px solid var(--color-border-subtle); margin: var(--
 :focus-visible { outline: var(--focus-width) solid var(--color-border-focus); outline-offset: var(--focus-offset); }
 code, kbd, pre { font-family: var(--typography-code-family); font-size: 0.9em; }
 :not(pre) > code { background: var(--color-bg-muted); padding: 0.1em 0.35em; border-radius: var(--radius-sm); }
-/* Lien d'évitement : premier élément du <body>, visible seulement au focus clavier */
-.skip-link {
-  position: fixed; z-index: 100; top: var(--space-03); left: var(--space-03); translate: 0 calc(-100% - var(--space-05));
-  padding: var(--space-03) var(--space-05); border-radius: var(--radius-md);
-  background: var(--color-neutral-12); color: var(--color-neutral-1); font-weight: var(--font-weight-semibold); text-decoration: none;
-}
-.skip-link:focus { translate: 0 0; }
+/* Cible des liens d'évitement (voir .skip-link dans components.css) */
 main[tabindex="-1"]:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
@@ -2782,6 +2776,22 @@ a.card:hover { border-color: var(--color-border-strong); }
 .input-group:has(> .input:placeholder-shown) > .input-clear { display: none; }
 .input-group:has(> .input-clear) > .input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 
+/* ---------- Skip link : « Aller au contenu », premier élément du <body>, visible seulement au focus ----------
+   Plusieurs liens : <nav class="skip-links" aria-label="Accès rapide"> ; la cible porte un id (et tabindex="-1" si ce n'est pas un champ) */
+.skip-link {
+  position: fixed; z-index: 100; top: var(--space-03); left: var(--space-03);
+  display: inline-flex; align-items: center; gap: var(--c-gap); min-height: var(--c-h); padding: 0 var(--c-px);
+  border-radius: var(--c-radius, var(--radius-md)); box-shadow: var(--shadow-lg);
+  background: var(--color-neutral-12); color: var(--color-neutral-1);
+  font-size: var(--c-fs); font-weight: var(--font-weight-semibold); text-decoration: none; white-space: nowrap;
+  translate: 0 calc(-100% - var(--space-06)); transition: translate var(--duration-fast) var(--easing-standard);
+}
+.skip-link[class*="tone-"] { background: var(--t-solid); color: var(--t-contrast); }
+.skip-link .icon { font-size: var(--c-icon); }
+.skip-link:focus, .skip-link:focus-visible { translate: 0 0; outline: var(--focus-width) solid var(--color-border-focus); outline-offset: 2px; }
+.skip-links { display: contents; }
+@media (prefers-reduced-motion: reduce) { .skip-link { transition: none; } }
+
 /* ---------- Number input : − [ 3 ] + (sur un .input-group) ---------- */
 .input-number { padding-inline: calc(var(--c-px) * 0.25); }
 .input-number > .input { text-align: center; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
@@ -2864,6 +2874,7 @@ a.card:hover { border-color: var(--color-border-strong); }
 
 
 @media (forced-colors: active) {
+  .skip-link { border: 2px solid CanvasText; }
   .combobox-list [role="option"].is-active { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .banner { border-bottom: 1px solid CanvasText; }
   .input-group:focus-within { outline: 2px solid Highlight; outline-offset: 1px; }

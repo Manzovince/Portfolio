@@ -68,6 +68,25 @@ window.DocBuilder = (() => {
 </nav>`,
   };
 
+  P['skip-link'] = {
+    usage: {
+      do: ['Le premier élément focalisable de la page, avant le logo.', 'Un texte qui dit où il mène : « Aller au contenu ».', 'tabindex="-1" sur la cible si ce n\'est pas un champ, pour que le focus y aille vraiment.'],
+      dont: ['Le masquer avec display: none ou visibility: hidden : il ne recevrait plus le focus.', 'Plus de trois liens : on cherche à gagner du temps.'],
+    },
+    controls: [text('label', 'Texte', 'Aller au contenu'), text('target', 'Cible (id)', 'contenu'), seg('tone', 'Couleur', [['', 'Inversée'], ['brand', 'Marque'], ['neutral', 'Neutre']]), toggle('icon', 'Icône', false), toggle('second', 'Deuxième lien (recherche)', false), SIZE],
+    stage: 'narrow',
+    render: (s) => {
+      const one = (label, target, icon) => `<a class="${cx('skip-link', s.tone && 'tone-' + s.tone, sz(s))}" href="#${esc(target)}">${s.icon ? ic(icon) : ''}${esc(label)}</a>`;
+      const links = s.second
+        ? `<nav class="skip-links" aria-label="Accès rapide">\n  ${one(s.label, s.target, 'arrow-down')}\n  ${one('Aller à la recherche', 'recherche', 'magnifying-glass')}\n</nav>`
+        : one(s.label, s.target, 'arrow-down');
+      return `<!-- Premier élément du <body> -->
+${links}
+<!-- … en-tête, navigation … -->
+<main id="${esc(s.target)}" tabindex="-1">…</main>`;
+    },
+  };
+
   P.input = {
     usage: {
       do: ['Toujours un libellé visible (voir le pattern Champ de formulaire).', 'Le bon type : email, tel, number, search… le clavier mobile s\'adapte.', 'aria-invalid="true" pour une erreur, avec un message qui dit comment corriger.'],
