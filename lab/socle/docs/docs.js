@@ -234,10 +234,26 @@
   const catOf = {};
   let group = '', sub = '';
   for (const el of $('.doc-nav').children) {
-    if (el.matches('.doc-nav-sub')) sub = el.dataset.cat;
+    if (el.matches('.doc-nav-sub')) sub = el.querySelector('[data-cat]').dataset.cat;
     else if (el.matches('.caption')) { group = el.firstChild.textContent.trim(); sub = ''; }
     else if (el.matches('a[href^="#"]')) { groupOf[el.getAttribute('href').slice(1)] = group; catOf[el.getAttribute('href').slice(1)] = sub; }
   }
+  // catégories repliables (état mémorisé) ; la page ouverte rouvre la sienne
+  const FOLD_KEY = 'socle-doc-folded';
+  let folded = [];
+  try { folded = JSON.parse(localStorage.getItem(FOLD_KEY)) || []; } catch {}
+  const subLinks = (btn) => { const r = []; for (let el = btn.nextElementSibling; el && el.matches('a.is-sub'); el = el.nextElementSibling) r.push(el); return r; };
+  function setFold(btn, fold, save = true) {
+    btn.setAttribute('aria-expanded', String(!fold));
+    subLinks(btn).forEach((a) => a.classList.toggle('is-folded', fold));
+    folded = folded.filter((g) => g !== btn.dataset.group);
+    if (fold) folded.push(btn.dataset.group);
+    if (save) try { localStorage.setItem(FOLD_KEY, JSON.stringify(folded)); } catch {}
+  }
+  $$('.doc-nav-sub').forEach((btn) => {
+    setFold(btn, folded.includes(btn.dataset.group), false);
+    btn.addEventListener('click', () => setFold(btn, btn.getAttribute('aria-expanded') === 'true'));
+  });
   const B = window.DocBuilder;
   const li = (t) => { const l = document.createElement('li'); l.textContent = t; return l; };
   const decorated = new Set();
@@ -294,7 +310,9 @@
     decorate(sec);
     pages.forEach((p) => (p.hidden = p !== sec));
     navLinks.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === '#' + id));
-    navLinks.find((a) => a.classList.contains('is-active'))?.scrollIntoView({ block: 'nearest' });
+    const act = navLinks.find((a) => a.classList.contains('is-active'));
+    if (act?.classList.contains('is-folded')) { let b = act; while (b && !b.matches('.doc-nav-sub')) b = b.previousElementSibling; if (b) setFold(b, false); }
+    act?.scrollIntoView({ block: 'nearest' });
     const title = sec.querySelector('h1, h2')?.textContent.trim();
     document.title = id === 'intro' ? 'Socle — design system' : `${title} — Socle`;
     if (!first) scrollTo({ top: 0, behavior: 'instant' });
