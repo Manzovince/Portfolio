@@ -1,6 +1,6 @@
-import * as E from './engine.js?v=19';
-import { botMove } from './bot.js?v=19';
-import { faceSVG, backSVG, isDark } from './art.js?v=19';
+import * as E from './engine.js?v=20';
+import { botMove } from './bot.js?v=20';
+import { faceSVG, backSVG, isDark } from './art.js?v=20';
 
 const { FACES, WEATHERS, DECK } = E;
 const app = document.getElementById('app');
@@ -214,7 +214,7 @@ function layout() {
   // En paysage, pioche et infos passent dans une colonne à droite : toute la hauteur va aux jardins.
   const wide = window.innerWidth >= 820 && window.innerWidth > window.innerHeight * 1.15;
   t.classList.toggle('wide', wide);
-  const H = window.innerHeight, WT = Math.min(window.innerWidth, wide ? 1240 : 1000) - 16;
+  const H = window.innerHeight, WT = Math.min(window.innerWidth, wide ? 1240 : 1000) - 28;
   const W = wide ? WT - 270 : WT;
   const N = S.players.length, k = N - 1;
   const n = S.players[ui.viewer].hand.length;
