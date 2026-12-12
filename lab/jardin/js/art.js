@@ -1,7 +1,7 @@
 // Illustrations SVG des cartes (viewBox 100×140, format carte 5:7).
 // Faces : la tige passe toujours par x=50 en y=140 et y=70, pour se prolonger
 // d'une carte à l'autre quand on les superpose à moitié.
-import { FACES, WEATHERS } from './engine.js?v=18';
+import { FACES, WEATHERS } from './engine.js?v=19';
 
 const STEM = '#4f8f3a', STEM_D = '#2f5a22', STEM_L = '#9fd27a';
 const EDGE = '#2f5a22';
@@ -188,145 +188,113 @@ export function faceSVG(c) {
   </svg>`;
 }
 
-// ---------- dos : météo ----------
-// Nuage en trois tons : ombre, corps, reflet sur le haut des bosses.
-function cloud(cx, cy, s, fill, shade, light = '#ffffff') {
-  const body = `<circle cx="-12" cy="2" r="10"/><circle cx="2" cy="-5" r="14"/><circle cx="16" cy="3" r="9"/><rect x="-22" y="2" width="47" height="10" rx="5"/>`;
-  return `<g transform="translate(${cx} ${cy}) scale(${s})">
-    ${shade ? `<g fill="${shade}" transform="translate(1.5 2.5)">${body}</g>` : ''}
-    <g fill="${fill}">${body}</g>
-    <path d="M-19 0 A10 10 0 0 1 -7 -6 M-6 -11 A14 14 0 0 1 10 -14" fill="none" stroke="${light}" stroke-opacity=".7" stroke-width="2.2" stroke-linecap="round"/></g>`;
-}
-function sun(cx, cy, r, fill, ray, n = 12, id = 'sun') {
-  return `<circle cx="${cx}" cy="${cy}" r="${r * 2.2}" fill="url(#bk-glow-${id})"/>
-    <g>${Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2, r1 = r + 3.5, r2 = r + (i % 2 ? 9 : 14), w = i % 2 ? .1 : .13;
-    return `<path d="M${f1(cx + Math.cos(a - w) * r1)} ${f1(cy + Math.sin(a - w) * r1)} L${f1(cx + Math.cos(a) * r2)} ${f1(cy + Math.sin(a) * r2)} L${f1(cx + Math.cos(a + w) * r1)} ${f1(cy + Math.sin(a + w) * r1)}Z" fill="${ray}" stroke="${ray}" stroke-width="1.2" stroke-linejoin="round"/>`;
-  }).join('')}<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#bk-sun-${id})" stroke="${ray}" stroke-width="1.5"/>
-    <path d="M${cx - r * .6} ${cy - r * .35} A${r * .7} ${r * .7} 0 0 1 ${cx - r * .1} ${cy - r * .68}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/></g>`;
-}
-function flake(x, y, r, op = 1) {
-  return `<g transform="translate(${x} ${y})" stroke="#fff" stroke-opacity="${op}" stroke-width="1.6" stroke-linecap="round">${[0, 60, 120].map(a =>
-    `<g transform="rotate(${a})"><line x1="0" y1="${-r}" x2="0" y2="${r}"/><path d="M-2.6 ${-r + 3} L0 ${-r + 5.6} L2.6 ${-r + 3} M-2.6 ${r - 3} L0 ${r - 5.6} L2.6 ${r - 3}" fill="none"/></g>`).join('')}<circle r="1.8" fill="#fff" stroke="none"/></g>`;
-}
-const drop = (x, y, s = 1, fill = '#2b63b8') => `<path d="M${x} ${y} c-2.4 ${3.6 * s} -3.4 ${5.6 * s} -3.4 ${7.2 * s} a3.4 3.4 0 0 0 6.8 0 c0 ${-1.6 * s} -1 ${-3.6 * s} -3.4 ${-7.2 * s}Z" fill="${fill}"/><ellipse cx="${x - 1.2}" cy="${y + 6 * s}" rx=".8" ry="1.4" fill="#fff" opacity=".6"/>`;
-
-const BACK_BG = {
-  soleil: ['#fff4b8', '#f7b23b'], pluie: ['#c3dcf3', '#4677bd'], nuageux: ['#f1f3f6', '#97a3b2'],
-  vent: ['#e9faf5', '#6fc3b6'], arc: ['#eaf6ff', '#9fcdf3'], canicule: ['#ffd895', '#d6432b'],
-  tempete: ['#8f95b0', '#353b5a'], orage: ['#6f739f', '#1f2139'], neige: ['#ffffff', '#9fbfe3'], grele: ['#f0f5f8', '#8aa5b5'],
-};
-
-const BACK_ART = {
-  soleil: () => sun(50, 40, 17, '#ffd84a', '#f39c1f', 14, 'soleil'),
-  pluie: () => `${cloud(50, 30, 1.12, '#f5f8fc', '#90acd6')}
-    ${[[31, 50, 1], [43, 57, 1.1], [56, 50, .95], [68, 57, 1], [36, 68, .9], [61, 70, 1]].map(([x, y, s]) => drop(x, y, s)).join('')}`,
-  nuageux: () => `${cloud(64, 27, 0.8, '#c9d0da', '#8f9aa8', '#eef2f6')}${cloud(44, 46, 1.15, '#ffffff', '#a3aebc')}${cloud(78, 58, .5, '#e3e8ee', '#a3aebc')}`,
-  vent: () => `<g fill="none" stroke-linecap="round">
-    <path d="M10 30 H60 a10 10 0 1 0 -10 -10" stroke="#fff" stroke-width="3.6"/><path d="M6 46 H74 a9 9 0 1 1 -9 9" stroke="#fff" stroke-width="3.2"/><path d="M16 62 H50 a7 7 0 1 0 -7 -7" stroke="#fff" stroke-width="2.6"/>
-    <path d="M20 38 H34 M28 54 H40 M8 70 H22" stroke="#fff" stroke-opacity=".55" stroke-width="1.6"/></g>
-    ${leaf(77, 30, 1, 0.45, 'url(#g-leaf)', EDGE, 30)}${leaf(24, 72, -1, 0.4, 'url(#g-leaf2)', EDGE, -40)}${leaf(86, 64, 1, 0.3, 'url(#g-leaf2)', EDGE, 120)}`,
-  arc: () => `${sun(78, 26, 8, '#ffe066', '#f6b23a', 10, 'arc')}<g fill="none" stroke-width="5">${['#e8574e', '#f39a3c', '#f6d04a', '#6cc06a', '#4b9be0', '#8a6ad8'].map((c, i) =>
-      `<path d="M${14 + i * 5} 66 A${36 - i * 5} ${36 - i * 5} 0 0 1 ${86 - i * 5} 66" stroke="${c}"/>`).join('')}</g>
-    <path d="M16 66 A34 34 0 0 1 84 66" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1"/>
-    ${cloud(20, 64, 0.62, '#fff', '#c4dcf0')}${cloud(82, 64, 0.62, '#fff', '#c4dcf0')}`,
-  canicule: () => `${sun(50, 36, 18, '#ffb347', '#e0552b', 16, 'canicule')}
-    <g fill="none" stroke="#fff3d6" stroke-width="2.4" stroke-linecap="round">
-    <path d="M20 68 q5 -4 10 0 t10 0 t10 0 t10 0 t10 0 t10 0"/><path d="M28 76 q5 -4 10 0 t10 0 t10 0 t10 0"/></g>`,
-  tempete: () => `<g stroke="#5b6182" stroke-width="1">
-    ${[[50, 16, 31, 6.5], [52, 26, 25, 5.5], [49, 35, 19, 5], [53, 44, 14, 4.2], [50, 52, 10, 3.6], [54, 60, 6.5, 3], [52, 67, 4, 2.4], [55, 73, 2, 1.6]].map(([x, y, rx, ry], i) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${i % 2 ? '#c3c8db' : '#dfe2ee'}"/>`).join('')}</g>
-    <g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round">${[[50, 16, 31], [52, 26, 25], [49, 35, 19], [53, 44, 14]].map(([x, y, rx]) => `<path d="M${x - rx * .7} ${y - 2} Q${x} ${y - 6} ${x + rx * .5} ${y - 3}"/>`).join('')}</g>
-    ${leaf(18, 40, 1, 0.42, 'url(#g-leaf)', EDGE, 60)}${leaf(82, 54, -1, 0.36, 'url(#g-leaf2)', EDGE, -30)}${leaf(26, 66, 1, 0.3, 'url(#g-leaf2)', EDGE, 150)}`,
-  orage: () => `<circle cx="51" cy="56" r="22" fill="url(#bk-flash)"/>${cloud(50, 30, 1.18, '#7d82a8', '#2c2f4d', '#a7abcb')}
-    <path d="M52 40 L40 60 H50 L44 78 L64 52 H53 L60 40Z" fill="#ffd43b" stroke="#c99a10" stroke-width="1.2" stroke-linejoin="round"/>
-    <path d="M51 43 L44 56" stroke="#fff6c0" stroke-width="1.2" stroke-linecap="round"/>
-    ${drop(27, 50, .8, '#a9c3ee')}${drop(74, 47, .8, '#a9c3ee')}${drop(32, 66, .7, '#a9c3ee')}`,
-  neige: () => `${flake(50, 40, 15)}${flake(24, 24, 8, .9)}${flake(78, 28, 9, .9)}${flake(27, 64, 7, .85)}${flake(74, 66, 8, .85)}
-    <g fill="#fff">${[[40, 20], [62, 60], [16, 46], [86, 48], [50, 70], [64, 14], [36, 50]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1.4 + (i % 3) * .5}"/>`).join('')}</g>`,
-  grele: () => `${cloud(50, 28, 1.12, '#d9e2e8', '#728b9b')}
-    ${[[32, 52, 4], [46, 60, 5], [60, 52, 4], [70, 64, 4.5], [38, 70, 4], [56, 74, 3.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#bk-ice)" stroke="#6f8a9b" stroke-width=".9"/><circle cx="${x - r * .35}" cy="${y - r * .35}" r="${r * .3}" fill="#fff"/>`).join('')}`,
-};
-
-const SUN_COL = { soleil: ['#fff3a0', '#ffc72c'], arc: ['#fff6b0', '#ffd23a'], canicule: ['#ffd27a', '#ff8a2a'] };
-const BACK_DEFS = `<defs>
-  ${Object.entries(SUN_COL).map(([k, [a, b]]) => `<radialGradient id="bk-sun-${k}" cx=".4" cy=".38" r=".7"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>
-  <radialGradient id="bk-glow-${k}"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".5" stop-color="#fff6c8" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`).join('')}
-  <radialGradient id="bk-flash"><stop offset="0" stop-color="#ffe680" stop-opacity=".55"/><stop offset="1" stop-color="#ffe680" stop-opacity="0"/></radialGradient>
-  <radialGradient id="bk-ice" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe2ee"/></radialGradient>
-  <radialGradient id="bk-light" cx=".5" cy=".3" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-  <linearGradient id="g-leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#97d46f"/><stop offset="1" stop-color="#3f8a32"/></linearGradient>
-  <linearGradient id="g-leaf2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b3e286"/><stop offset="1" stop-color="#58a443"/></linearGradient>
-  ${grain('bk-grain', '#ffffff', .18)}
-</defs>`;
-
-
-// ---------- dos : médaillon central + motifs en symétrie circulaire ----------
+// ---------- dos : gravure duotone en symétrie circulaire ----------
+// Chaque météo a son fond (clair au centre, sombre aux bords) et son encre.
 // Tout est construit autour du centre (50, 70) : la carte se lit dans tous les sens.
+const PAL = {
+  soleil:   ['#f2a93b', '#b8601a', '#fff4cf'],
+  pluie:    ['#3471bb', '#14345f', '#d6eaff'],
+  nuageux:  ['#f3f5f8', '#c3ccd8', '#4a586b'],
+  vent:     ['#2c9887', '#13534a', '#dcf7ee'],
+  arc:      ['#8462c2', '#3f2872', '#ffe3f1'],
+  canicule: ['#da4c2e', '#7d1d10', '#ffdcae'],
+  tempete:  ['#4c5380', '#1c1f37', '#cdd3f3'],
+  orage:    ['#2e3152', '#0c0d1b', '#ffd84a'],
+  neige:    ['#f6fbff', '#c9dcf0', '#3a68a3'],
+  grele:    ['#527587', '#20343f', '#e2f3fb'],
+};
+export const isDark = w => w !== 'nuageux' && w !== 'neige';
+
 const ring = (n, fn, off = 0) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${f1(off + i * 360 / n)})">${fn(i)}</g>`).join('');
-const M = {
-  ray: (r1, r2, w, fill, op) => `<path d="M${-w} ${-r1} L0 ${-r2} L${w} ${-r1}Z" fill="${fill}" fill-opacity="${op}"/>`,
-  dot: (r, s, fill, op, stroke = '') => `<circle cx="0" cy="${-r}" r="${s}" fill="${fill}" fill-opacity="${op}"${stroke ? ` stroke="${stroke}" stroke-width=".6"` : ''}/>`,
-  drop: (r, s, fill, op) => `<path d="M0 ${-r - 4 * s} C${-2.6 * s} ${-r - 1 * s} ${-3 * s} ${-r + 1.6 * s} 0 ${-r + 2.6 * s} C${3 * s} ${-r + 1.6 * s} ${2.6 * s} ${-r - 1 * s} 0 ${-r - 4 * s}Z" fill="${fill}" fill-opacity="${op}"/>`,
-  arm: (r1, r2, sw, col, op, bend = 14) => `<path d="M0 ${-r1} C${bend * .6} ${-r1 - (r2 - r1) * .3} ${bend} ${-r1 - (r2 - r1) * .65} ${bend * .35} ${-r2}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round"/>`,
-  zig: (r1, r2, col, op) => { const h = (r2 - r1) / 4; return `<path d="M0 ${-r1} L4 ${-r1 - h} L-2 ${-r1 - 2 * h} L5 ${-r1 - 3 * h} L1 ${-r2}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`; },
-  crystal: (r1, r2, col, op) => `<g stroke="${col}" stroke-opacity="${op}" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M0 ${-r1} V${-r2}"/>${[.35, .55, .75].map(t => { const y = -(r1 + (r2 - r1) * t), l = 4 + t * 4; return `<path d="M${-l} ${y - l} L0 ${y} L${l} ${y - l}"/>`; }).join('')}</g>`,
-  flake: (r, s, col, op) => `<g transform="translate(0 ${-r})" stroke="${col}" stroke-opacity="${op}" stroke-width="1.1" stroke-linecap="round">${[0, 60, 120].map(a => `<line x1="0" y1="${-s}" x2="0" y2="${s}" transform="rotate(${a})"/>`).join('')}</g>`,
-  leafy: (r, s, op) => `<g transform="translate(0 ${-r}) rotate(35) scale(${s})" opacity="${op}"><path d="M0 0 C-4 -3 -4 -9 0 -12 C4 -9 4 -3 0 0Z" fill="url(#g-leaf2)" stroke="${EDGE}" stroke-width=".5"/></g>`,
+const st = (I, op = 1, sw = 1) => `fill="none" stroke="${I}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"`;
+const C = (r, I, op, sw = .8, dash = '') => `<circle r="${r}" ${st(I, op, sw)}${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+const wav = (R0, a, k, ph, I, op, sw = .6) => {
+  const pts = Array.from({ length: 181 }, (_, i) => { const t = i / 180 * Math.PI * 2, r = R0 + a * Math.sin(k * t + ph); return `${f1(Math.cos(t) * r)} ${f1(Math.sin(t) * r)}`; });
+  return `<path d="M${pts.join(' L')}Z" ${st(I, op, sw)}/>`;
 };
-const circ = (r, col, op, sw = 1.2, dash = '') => `<circle r="${r}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${sw}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
-const wavy = (R, a, k, col, op, sw = 1.6) => {
-  const pts = Array.from({ length: 145 }, (_, i) => { const t = i / 144 * Math.PI * 2, r = R + a * Math.sin(k * t); return `${f1(Math.cos(t) * r)} ${f1(Math.sin(t) * r)}`; });
-  return `<path d="M${pts.join(' L')}Z" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${sw}"/>`;
-};
-const WH = '#ffffff';
-const PATTERN = {
-  soleil: () => `${wavy(31, 1.8, 12, WH, .75)}${ring(12, () => M.ray(33, 62, 5, WH, .5))}${ring(12, () => M.ray(34, 49, 3, '#f08a12', .4), 15)}
-    ${ring(24, () => M.dot(69, 1.8, WH, .75))}${ring(24, () => M.ray(75, 95, 2.6, '#f08a12', .28), 7.5)}${circ(84, WH, .35, .8, '1 3')}`,
-  pluie: () => `${circ(29, WH, .65)}${circ(34, WH, .4)}${ring(12, () => M.drop(46, 1.2, WH, .75))}${ring(12, () => M.drop(60, 1, '#1f4f9c', .45), 15)}
-    ${ring(24, () => M.dot(72, 1.3, WH, .6))}${ring(24, () => M.drop(84, .85, WH, .45), 7.5)}`,
-  nuageux: () => `${ring(14, () => M.dot(33, 6.5, WH, .7))}${ring(14, () => M.dot(45, 4, '#7d8a9b', .28), 12.9)}
-    ${ring(20, () => M.dot(59, 5, WH, .5))}${ring(28, () => M.dot(73, 3, WH, .55))}${ring(28, () => M.dot(84, 4.6, '#7d8a9b', .2), 6.4)}`,
-  vent: () => `${circ(28, WH, .6)}${ring(8, () => M.arm(29, 90, 2.4, WH, .7, 18))}${ring(8, () => M.arm(31, 80, 1.3, '#2f8f80', .45, 14), 22.5)}
-    ${ring(8, () => M.leafy(58, 1, .85), 11)}${ring(16, () => M.dot(76, 1.4, WH, .7), 5)}`,
-  arc: () => `${['#e8574e', '#f39a3c', '#f6d04a', '#6cc06a', '#4b9be0', '#8a6ad8'].map((c, i) => circ(30 + i * 4, c, .5, 3.2)).join('')}
-    ${ring(16, () => M.dot(62, 2.2, WH, .8))}${ring(32, () => M.ray(70, 92, 2, WH, .5), 5.6)}${circ(88, WH, .4, .8, '1 3')}`,
-  canicule: () => `${wavy(30, 2.4, 10, WH, .75, 1.8)}${ring(16, () => M.ray(34, 64, 4, '#ffe08a', .55))}${wavy(52, 3, 14, WH, .45)}
-    ${ring(16, () => M.ray(56, 70, 2.4, '#fff3d6', .4), 11.25)}${wavy(76, 3, 18, WH, .35)}${wavy(88, 3, 22, '#ffe08a', .3)}`,
-  tempete: () => `${circ(28, WH, .45)}${ring(10, () => M.arm(29, 95, 2.6, WH, .45, 30))}${ring(10, () => M.arm(31, 75, 1.3, '#c3c8db', .5, 22), 18)}
-    ${ring(10, i => M.leafy(48 + (i % 3) * 14, .9, .75), 9)}${ring(20, () => M.dot(84, 1.3, WH, .5))}`,
-  orage: () => `${circ(28, '#ffd43b', .45)}${ring(8, () => M.zig(30, 78, '#ffd43b', .75))}${ring(8, () => M.drop(52, 1, '#a9c3ee', .6), 22.5)}
-    ${ring(16, () => M.dot(70, 1.4, WH, .45), 11.25)}${ring(8, () => M.drop(86, .9, '#a9c3ee', .45), 22.5)}${circ(92, '#ffd43b', .25, 1, '2 4')}`,
-  neige: () => `${circ(28, WH, .7)}${ring(6, () => M.crystal(29, 90, WH, .6))}${ring(12, () => M.flake(56, 4.5, WH, .85), 15)}
-    ${ring(24, () => M.dot(72, 1.5, WH, .85))}${ring(12, () => M.flake(84, 3.5, WH, .7))}`,
-  grele: () => `${circ(28, WH, .6)}${ring(10, () => M.dot(37, 3.4, 'url(#bk-ice)', 1, '#6f8a9b'))}${ring(15, () => M.dot(51, 2.8, 'url(#bk-ice)', .95, '#6f8a9b'), 12)}
-    ${ring(20, () => M.dot(65, 2.3, 'url(#bk-ice)', .9, '#6f8a9b'))}${ring(26, () => M.dot(79, 2, WH, .8), 7)}${ring(32, () => M.dot(90, 1.6, WH, .6))}`,
+// guillochis : plusieurs ondes décalées qui s'entrelacent
+const guil = (R0, a, k, n, I, op, sw = .5) => Array.from({ length: n }, (_, j) => wav(R0, a, k, j * Math.PI * 2 / n, I, op, sw)).join('');
+const beads = (r, n, s, I, op = 1, off = 0) => ring(n, () => `<circle cy="${-r}" r="${s}" fill="${I}" fill-opacity="${op}"/>`, off);
+
+// motifs, dessinés vers l'extérieur (axe −y)
+const lens = (r1, r2, w, I, fo = .25) => `<path d="M0 ${-r1} Q${w} ${-(r1 + r2) / 2} 0 ${-r2} Q${-w} ${-(r1 + r2) / 2} 0 ${-r1}Z" fill="${I}" fill-opacity="${fo}" ${st(I, .9, .6)}/><path d="M0 ${-r1 - 2} V${-r2 + 2}" ${st(I, .5, .4)}/>`;
+const rline = (r1, r2, I, op = 1, sw = .7) => `<path d="M0 ${-r1} V${-r2}" ${st(I, op, sw)}/>`;
+const rtri = (r1, r2, w, I, op = 1) => `<path d="M${-w} ${-r1} L0 ${-r2} L${w} ${-r1}Z" fill="${I}" fill-opacity="${op}"/>`;
+const drop = (r, s, I, fo = .3) => `<path d="M0 ${-r - 4 * s} C${-2.6 * s} ${-r - s} ${-3 * s} ${-r + 1.6 * s} 0 ${-r + 2.6 * s} C${3 * s} ${-r + 1.6 * s} ${2.6 * s} ${-r - s} 0 ${-r - 4 * s}Z" fill="${I}" fill-opacity="${fo}" ${st(I, .95, .55)}/>`;
+const curl = (r, s, I, op = 1, sw = .7) => `<path d="M0 ${-r} c${s * .9} ${-s * .2} ${s * 1.3} ${-s * 1.3} ${s * .4} ${-s * 1.9} c${-s * .7} ${-s * .4} ${-s * 1.2} ${s * .3} ${-s * .7} ${s * .8} c${s * .3} ${s * .3} ${s * .7} 0 ${s * .5} ${-s * .4}" ${st(I, op, sw)}/>`;
+const leafL = (r, s, I, rot = 30) => `<g transform="translate(0 ${-r}) rotate(${rot}) scale(${s})"><path d="M0 0 C-4 -3 -4 -9 0 -12 C4 -9 4 -3 0 0Z" fill="${I}" fill-opacity=".25" ${st(I, .9, .5 / s)}/><path d="M0 -1 V-10" ${st(I, .7, .35 / s)}/></g>`;
+const bolt = (r1, r2, I, fo = .9) => { const h = (r2 - r1); return `<path d="M-1.5 ${-r1} L2.5 ${-r1 - h * .45} L0 ${-r1 - h * .45} L2 ${-r2} L-2.5 ${-r1 - h * .55} L0 ${-r1 - h * .55}Z" fill="${I}" fill-opacity="${fo}" ${st(I, 1, .4)}/>`; };
+const flakeL = (r, s, I, op = 1) => `<g transform="translate(0 ${-r})">${[0, 60, 120, 180, 240, 300].map(a => `<g transform="rotate(${a})"><path d="M0 0 V${-s} M0 ${-s * .55} l${-s * .28} ${-s * .28} M0 ${-s * .55} l${s * .28} ${-s * .28}" ${st(I, op, .5)}/></g>`).join('')}</g>`;
+const crystal = (r1, r2, I, op = 1) => `<path d="M0 ${-r1} V${-r2}" ${st(I, op, 1)}/>${[.25, .45, .65, .82].map(t => { const y = -(r1 + (r2 - r1) * t), l = 3 + t * 6; return `<path d="M${-l} ${y - l} L0 ${y} L${l} ${y - l}" ${st(I, op, .6)}/>`; }).join('')}`;
+const scallops = (r, n, I, op = 1, sw = .7) => { const h = r * Math.sin(Math.PI / n); return ring(n, () => `<path d="M${f1(-h)} ${f1(-r * Math.cos(Math.PI / n))} A${f1(h)} ${f1(h)} 0 0 1 ${f1(h)} ${f1(-r * Math.cos(Math.PI / n))}" ${st(I, op, sw)}/>`, 180 / n); };
+const hail = (r, s, I) => `<circle cy="${-r}" r="${s}" fill="${I}" fill-opacity=".18" ${st(I, .95, .55)}/><circle cx="${-s * .35}" cy="${-r - s * .35}" r="${s * .28}" fill="${I}"/>`;
+const flame = (r1, r2, w, I) => `<path d="M0 ${-r2} C${w} ${-r2 + 5} ${w * 1.1} ${-r1 - 3} 0 ${-r1} C${-w * 1.1} ${-r1 - 3} ${-w} ${-r2 + 5} 0 ${-r2}Z" fill="${I}" fill-opacity=".22" ${st(I, .9, .55)}/><path d="M0 ${-r1 - 2} C${w * .4} ${-r1 - 5} ${w * .3} ${-r2 + 6} 0 ${-r2 + 4}" ${st(I, .6, .4)}/>`;
+const arm = (r1, r2, bend, I, op = 1, sw = .8) => `<path d="M0 ${-r1} C${bend * .6} ${-r1 - (r2 - r1) * .3} ${bend} ${-r1 - (r2 - r1) * .65} ${bend * .35} ${-r2}" ${st(I, op, sw)}/>`;
+const cloudPath = 'M-13 5 C-18 5 -18 -3 -12 -3 C-12 -10 -3 -12 0 -6 C3 -12 13 -10 12 -3 C18 -3 18 5 13 5Z';
+const cloudL = (x, y, s, I, fill, fo = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="${cloudPath}" fill="${fill}" fill-opacity="${fo}" ${st(I, 1, 1.1 / s)}/><path d="M-9 -1 C-8 -5 -4 -6 -2 -4" ${st(I, .6, .7 / s)}/></g>`;
+
+// emblèmes du médaillon (rayon ~18), au trait, avec D = fond sombre
+const EMB = {
+  soleil: (I, D) => `${ring(16, i => rtri(9.5, i % 2 ? 14 : 17, 1.8, I))}<circle r="8" fill="${I}"/><circle r="5.6" ${st(D, .6, .6)}/>${beads(3, 6, .6, D, .6)}`,
+  pluie: (I, D) => `${cloudL(0, -4, .85, I, D)}${[-7, 0, 7].map((x, i) => `<g transform="translate(${x} ${i === 1 ? 14 : 11})">${drop(0, .7, I, .9)}</g>`).join('')}`,
+  nuageux: (I, D) => `${cloudL(5, -5, .6, I, D)}${cloudL(-2, 3, .85, I, D)}`,
+  vent: (I, D) => `<path d="M-15 -6 H5 a5 5 0 1 0 -5 -5 M-15 1 H10 a5 5 0 1 1 -5 5 M-11 8 H0" ${st(I, 1, 1.4)}/><path d="M-15 -2 H-6 M3 4 H8" ${st(I, .5, .6)}/>`,
+  arc: (I, D) => `${[14, 11, 8, 5].map((r, i) => `<path d="M${-r} 6 A${r} ${r} 0 0 1 ${r} 6" ${st(I, 1 - i * .15, 1.5)}/>`).join('')}${cloudL(-12, 6, .35, I, D)}${cloudL(12, 6, .35, I, D)}`,
+  canicule: (I, D) => `<g transform="translate(0 -3)">${ring(12, i => rtri(7.5, i % 2 ? 11 : 13, 1.6, I))}<circle r="6.5" fill="${I}"/></g><path d="M-12 12 q3 -2.5 6 0 t6 0 t6 0 t6 0" ${st(I, 1, 1)}/>`,
+  tempete: (I, D) => [[-12, 15, 3.2], [-8, 11, 2.8], [-3, 7.5, 2.4], [2, 5, 2], [6, 3, 1.6], [10, 1.6, 1.2], [13, .8, .8]].map(([y, rx, ry], i) => `<ellipse cx="${[0, 1, -1, 1.5, -.5, 1, 0][i]}" cy="${y}" rx="${rx}" ry="${ry}" fill="${D}" ${st(I, 1, .8)}/>`).join(''),
+  orage: (I, D) => `${cloudL(0, -6, .85, I, D)}<path d="M2 -2 L-5 9 H0 L-3 17 L7 4 H2 L5 -2Z" fill="${I}" ${st(I, 1, .6)}/>`,
+  neige: (I, D) => `${ring(6, () => crystal(2, 16, I))}<circle r="2.2" fill="${I}"/>`,
+  grele: (I, D) => `${cloudL(0, -6, .85, I, D)}${[[-7, 8, 2], [0, 12, 2.4], [7, 8, 2], [-3, 16, 1.6], [4, 16, 1.6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${D}" ${st(I, 1, .7)}/>`).join('')}`,
 };
 
-export const isDark = w => w === 'tempete' || w === 'orage' || w === 'canicule';
+// rosaces : couronnes de motifs du centre vers les bords
+const ROSE = {
+  soleil: (I, D) => `${ring(16, () => lens(30, 47, 5, I))}${ring(16, () => rline(32, 42, I, .6, .5), 11.25)}${guil(52, 2, 16, 3, I, .45)}
+    ${ring(32, i => rline(58, i % 2 ? 70 : 76, I, .8, i % 2 ? .5 : .9))}${beads(80, 32, .9, I, .9, 5.6)}${ring(16, () => rtri(84, 104, 3.2, I, .3))}${ring(16, () => rline(84, 100, I, .5, .4), 11.25)}`,
+  pluie: (I, D) => `${ring(12, () => drop(40, 1.3, I))}${beads(33, 24, .7, I, .8)}${ring(12, () => rline(30, 48, I, .35, .4), 15)}${guil(52, 1.6, 12, 2, I, .45)}
+    ${ring(24, i => drop(62 + (i % 2) * 6, .8, I, i % 2 ? .9 : .2), 7.5)}${ring(36, () => `<path d="M0 -76 L-1.2 -82" ${st(I, .7, .6)}/>`)}${C(86, I, .5, .6, '1 2.5')}${C(91, I, .35, .5)}${ring(24, () => drop(96, .7, I, .5))}`,
+  nuageux: (I, D) => `${scallops(31, 14, I, .9, .8)}${scallops(37, 14, I, .5, .5)}${beads(42, 28, .6, I, .7)}${guil(50, 1.8, 14, 2, I, .4)}
+    ${ring(12, () => cloudL(0, -64, .38, I, '#0000'))}${ring(12, () => `<circle cy="-64" r="1.2" fill="${I}" fill-opacity=".6"/>`, 15)}${scallops(78, 28, I, .7, .6)}${scallops(84, 28, I, .4, .5)}${scallops(93, 32, I, .35, .5)}`,
+  vent: (I, D) => `${ring(12, () => curl(31, 4.5, I))}${beads(44, 24, .6, I, .8)}${guil(50, 2.2, 8, 3, I, .4)}
+    ${ring(8, () => arm(54, 100, 20, I, .9, 1))}${ring(8, () => arm(57, 92, 16, I, .45, .5), 7)}${ring(8, () => leafL(72, .9, I, 50), 24)}${ring(16, () => `<path d="M-3 -84 H3" ${st(I, .6, .6)}/>`, 11)}`,
+  arc: (I, D) => `${[29, 32.5, 36, 39.5, 43].map((r, i) => C(r, I, .9 - i * .12, 1.1, i % 2 ? '' : '3 1.5')).join('')}${guil(50, 2, 18, 2, I, .4)}
+    ${ring(12, () => `<g transform="translate(0 -64)">${[6, 4.2, 2.4].map(r => `<path d="M${-r} 2 A${r} ${r} 0 0 1 ${r} 2" ${st(I, .9, .7)}/>`).join('')}</g>`)}${beads(64, 12, .8, I, .8, 15)}
+    ${ring(48, i => rline(76, i % 2 ? 86 : 94, I, .6, .5))}${beads(98, 24, 1, I, .7)}`,
+  canicule: (I, D) => `${ring(16, () => flame(29, 47, 5, I))}${guil(52, 2.6, 10, 3, I, .45)}${wav(60, 1.6, 20, 0, I, .7, .7)}${wav(66, 1.6, 20, Math.PI, I, .5, .6)}
+    ${ring(24, () => rtri(71, 84, 2, I, .55))}${wav(88, 2, 26, 0, I, .45, .6)}${ring(24, () => rline(92, 104, I, .4, .5), 7.5)}`,
+  tempete: (I, D) => `${ring(10, () => arm(27, 62, 26, I, .9, .9))}${ring(10, () => arm(30, 58, 18, I, .4, .5), 18)}${guil(48, 2, 10, 2, I, .3)}
+    ${ring(10, () => arm(50, 105, 34, I, .7, 1))}${ring(10, i => leafL(62 + (i % 3) * 11, .75, I, 80 + i * 20), 14)}${beads(90, 20, .8, I, .6, 9)}`,
+  orage: (I, D) => `${C(29, I, .6, .6)}${ring(8, () => bolt(30, 50, I))}${ring(16, () => drop(40, .7, I, .4), 11.25)}${guil(55, 2, 16, 2, I, .4)}
+    ${ring(16, () => drop(64, .8, I, .25), 11.25)}${ring(8, () => bolt(68, 96, I, .75), 22.5)}${C(84, I, .35, .5, '2 3')}${beads(100, 16, 1, I, .6)}`,
+  neige: (I, D) => `${ring(6, () => crystal(28, 58, I, .95))}${ring(6, () => flakeL(42, 4.5, I), 30)}${guil(62, 1.6, 12, 2, I, .35)}
+    ${beads(66, 36, .6, I, .8)}${ring(6, () => crystal(70, 104, I, .7), 30)}${ring(6, () => flakeL(82, 6, I, .8))}${ring(12, () => flakeL(96, 3, I, .6), 15)}`,
+  grele: (I, D) => `${C(29, I, .5, .5)}${ring(10, () => hail(35, 3.2, I))}${ring(15, () => hail(47, 2.6, I), 12)}${guil(55, 1.6, 15, 2, I, .35)}
+    ${ring(20, () => hail(63, 2.2, I))}${ring(26, () => hail(75, 1.9, I), 7)}${ring(32, () => hail(87, 1.6, I))}${ring(40, () => hail(98, 1.3, I), 4.5)}`,
+};
 
 // Dos complet en SVG. Le nom, petit et discret, est écrit en haut et en bas (retourné).
 export function backSVG(w, { text = true } = {}) {
-  const [a, b] = BACK_BG[w];
-  const W = WEATHERS[w], ink = isDark(w) ? '#ffffff' : '#2a2a2a';
+  const [L, D, I] = PAL[w];
+  const W = WEATHERS[w];
   const name = (W.event ? '⚡ ' : '') + W.name.toUpperCase();
   const tw = name.length * 4.1 + (W.event ? 15 : 10);
-  const label = `<rect x="${f1(50 - tw / 2)}" y="8" width="${f1(tw)}" height="9" rx="4.5" fill="${a}" fill-opacity=".85"/>
-    <text x="50" y="12.5" dy=".36em" text-anchor="middle" font-size="5.6" font-weight="800" letter-spacing="1.1" fill="${ink}" fill-opacity=".8" font-family="ui-rounded, 'SF Pro Rounded', system-ui, sans-serif">${name}</text>`;
-  return `<svg class="art" viewBox="0 0 100 140" aria-hidden="true">${BACK_DEFS}
-    <defs>
-      <linearGradient id="bk-${w}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient>
-      <radialGradient id="bk-med-${w}" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="${b}" stop-opacity=".75"/><stop offset="1" stop-color="${b}"/></radialGradient>
-    </defs>
-    <rect x="0" y="0" width="100" height="140" rx="8" fill="url(#bk-${w})"/>
-    <rect x="0" y="0" width="100" height="140" rx="8" fill="url(#bk-grain)"/>
-    <g transform="translate(50 70)">${PATTERN[w]()}
-      <circle r="25" fill="${b}" fill-opacity=".35"/>
-      <circle r="24" fill="${a}"/>
-      <circle r="24" fill="url(#bk-med-${w})" stroke="#fff" stroke-width="1.8"/>
-      <circle r="21.4" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".6"/>
-      <ellipse cx="0" cy="-13" rx="15" ry="7" fill="#fff" fill-opacity=".18"/>
-      <g transform="scale(.48) translate(-50 -45)">${BACK_ART[w]()}</g></g>
-    <rect x="4" y="4" width="92" height="132" rx="6" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.3"/>
+  const label = `<rect x="${f1(50 - tw / 2)}" y="8" width="${f1(tw)}" height="9" rx="4.5" fill="${D}" ${st(I, .6, .5)}/>
+    <text x="50" y="12.5" dy=".36em" text-anchor="middle" font-size="5.4" font-weight="800" letter-spacing="1.1" fill="${I}" font-family="ui-rounded, 'SF Pro Rounded', system-ui, sans-serif">${name}</text>`;
+  const rosette = (x, y) => `<g transform="translate(${x} ${y})">${beads(2.2, 6, .55, I, .8)}<circle r=".8" fill="${I}"/></g>`;
+  return `<svg class="art" viewBox="0 0 100 140" aria-hidden="true">
+    <defs><radialGradient id="bk-bg-${w}" cx=".5" cy=".5" r=".62"><stop offset="0" stop-color="${L}"/><stop offset=".55" stop-color="${L}"/><stop offset="1" stop-color="${D}"/></radialGradient></defs>
+    <rect x="0" y="0" width="100" height="140" rx="8" fill="url(#bk-bg-${w})"/>
+    <g transform="translate(50 70)">
+      ${Array.from({ length: 29 }, (_, i) => C(27 + i * 2.6, I, .07, .35)).join('')}
+      ${ROSE[w](I, D)}
+      ${beads(27.6, 36, .55, I, .9)}
+      <circle r="25" fill="${D}" ${st(I, 1, 1.1)}/>
+      <circle r="22.6" ${st(I, .5, .45)}/>
+      ${EMB[w](I, D)}
+    </g>
+    <rect x="3.5" y="3.5" width="93" height="133" rx="6" ${st(I, .8, .8)}/>
+    <rect x="5.6" y="5.6" width="88.8" height="128.8" rx="4.5" ${st(I, .4, .45)}/>
+    ${rosette(9.5, 9.5)}${rosette(90.5, 9.5)}${rosette(9.5, 130.5)}${rosette(90.5, 130.5)}
     ${text ? `${label}<g transform="rotate(180 50 70)">${label}</g>` : ''}
   </svg>`;
 }
