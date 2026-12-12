@@ -1,6 +1,6 @@
-import * as E from './engine.js?v=20';
-import { botMove } from './bot.js?v=20';
-import { faceSVG, backSVG, isDark } from './art.js?v=20';
+import * as E from './engine.js?v=21';
+import { botMove } from './bot.js?v=21';
+import { faceSVG, backSVG, isDark } from './art.js?v=21';
 
 const { FACES, WEATHERS, DECK } = E;
 const app = document.getElementById('app');
@@ -35,7 +35,7 @@ function freshOnce(c, isNew) {
 }
 
 function plantHTML(pl) {
-  const cards = [pl.seed, ...pl.stack], n = cards.length;
+  const cards = [pl.seed, ...pl.stack].filter(Boolean), n = cards.length;
   return `<div class="plant" style="--n:${n}">${cards.map((c, i) =>
     `<div class="pos" style="--i:${i}">${faceHTML(c, freshOnce(c, i === n - 1 && i > 0 && pl.topAt === S.turnNo))}</div>`).join('')}</div>`;
 }
@@ -65,7 +65,7 @@ function renderSetup() {
   app.innerHTML = `<div class="setup">
     <div class="hero">
       <div class="hero-plant plant" style="--n:3">
-        <div class="pos" style="--i:0">${faceHTML({ id: 0, face: 'graine' })}</div>
+        <div class="pos" style="--i:0">${faceHTML({ id: 0, face: 'feuille' })}</div>
         <div class="pos" style="--i:1">${faceHTML({ id: 5, face: 'feuille' })}</div>
         <div class="pos" style="--i:2">${faceHTML({ id: 3, face: 'fruit' })}</div>
       </div>
@@ -101,7 +101,8 @@ function viewerIsActive() { return S && !S.over && S.cur === ui.viewer && !E.cur
 function chipsHTML() {
   const A = S.turn.actions, out = [];
   if (A.grow) out.push(`<span class="chip">☀️ grandir ×${A.grow}</span>`);
-  if (A.sprout) out.push(`<span class="chip">🌧️ émerger ${A.sprout >= E.SPROUT_ALL ? 'sur tes graines' : '×' + A.sprout}</span>`);
+  const seeds = S.rules.seeds !== false;
+  if (A.sprout) out.push(`<span class="chip">🌧️ ${seeds ? 'émerger' : 'planter'} ${A.sprout >= E.SPROUT_ALL ? (seeds ? 'sur tes graines' : 'sur tes emplacements vides') : '×' + A.sprout}</span>`);
   if (A.any) out.push(`<span class="chip">🌈 au choix ×${A.any}</span>`);
   if (A.pollinate) out.push('<span class="chip">💨 polliniser</span>');
   if (A.forecast) out.push('<span class="chip">☁️ prévisions</span>');
@@ -251,23 +252,24 @@ window.addEventListener('resize', () => { if (S) layout(); });
 function rulesHTML() {
   const wrows = Object.entries(WEATHERS).map(([k, W]) =>
     `<div class="rw">${backHTML(k)}<div><b>${W.emoji} ${W.name}</b> <small>${W.n} cartes${W.event ? ' · événement' : ''}</small><p>${E.weatherText(k, S && S.rules)}</p></div></div>`).join('');
-  const faceKeys = Object.keys(FACES);
-  const frows = faceKeys.map((k, i) => `<div class="rf">${faceHTML({ id: i * 3 + 1, face: k })}<b>${FACES[k].name}</b><small>${FACES[k].n} cartes · ${FACES[k].mult !== undefined ? '×' + FACES[k].mult : 'base'}</small></div>`).join('');
-  const drows = Object.entries(DECK).map(([w, f]) =>
+  const R = (S && S.rules) || E.DEFAULT_RULES, counts = E.faceCounts(R);
+  const faceKeys = Object.keys(FACES).filter(k => counts[k]);
+  const frows = faceKeys.map((k, i) => `<div class="rf">${faceHTML({ id: i * 3 + 1, face: k })}<b>${FACES[k].name}</b><small>${counts[k]} cartes · ${FACES[k].mult !== undefined ? '×' + FACES[k].mult : 'base'}</small></div>`).join('');
+  const drows = Object.entries(E.deckTable(R)).map(([w, f]) =>
     `<tr><td>${WEATHERS[w].emoji} ${WEATHERS[w].name}</td>${faceKeys.map(k => `<td>${f[k] || ''}</td>`).join('')}</tr>`).join('');
   return `<div class="modal">
     <h2>Règles</h2>
-    <p>Chaque carte a une <b>face</b> (graine, ou tige surmontée d’un sommet) et un <b>dos</b> (une météo). Le dos de la carte du dessus de la pioche donne la <b>météo du tour</b>.</p>
+    <p>Chaque carte a une <b>face</b> (une tige surmontée d’un sommet) et un <b>dos</b> (une météo). Le dos de la carte du dessus de la pioche donne la <b>météo du tour</b>.</p>
     <h3>Faire pousser</h3>
     <ul>
-      <li><b>Graine</b> : se plante à tout moment sur un emplacement vide (4 par jardin). Chacun commence avec 5 cartes, dont au moins une graine.</li>
+      <li><b>Planter</b> : sous la <b>Pluie</b>, pose 1 carte sur chaque emplacement vide que tu veux (4 par jardin). C’est la seule façon de démarrer une plante.</li>
       <li>On pose une carte <b>à moitié sur la précédente</b> : la tige se prolonge et recouvre l’ancien sommet. Seul le <b>sommet du haut</b> compte.</li>
-      <li><b>Valeur d’une plante</b> = hauteur (cartes au-dessus de la graine) × multiplicateur du sommet.</li>
+      <li><b>Valeur d’une plante</b> = hauteur (nombre de cartes) × multiplicateur du sommet. Une plante qui perd toutes ses cartes disparaît.</li>
       <li><b>Score final</b> = somme des valeurs × nombre de plantes. Garde tes gros sommets pour la fin !</li>
     </ul>
     <h3>Ton tour</h3>
     <ol>
-      <li>Fais l’action de la météo. Les graines se plantent quand tu veux.</li>
+      <li>Fais l’action de la météo.</li>
       ${S && S.impose ? '<li><b>Imposer la météo</b> (1×/tour) : pose une carte de ta main sur la pioche. Sa météo vaut pour toi <i>et</i> le joueur suivant ; en fin de tour tu pioches la carte du dessous.</li>' : ''}
       <li><b>Pioche 1</b> carte. Si tu n’as rien posé, tu bêches : pioche 2. Main max 7.</li>
     </ol>
@@ -329,7 +331,7 @@ function zoomHTML() {
   const n = 1 + pl.stack.length;
   const ch = Math.floor(Math.min((window.innerHeight * 0.66) / (1 + (n - 1) / 2), (window.innerWidth - 80) / 0.714, 320));
   const F = pl.stack.length ? FACES[E.topCard(pl).face] : null;
-  const val = F ? `Hauteur <b>${pl.stack.length}</b> × ${F.name} <b>×${F.mult}</b> = <b>${E.plantValue(pl)}</b>` : 'Une graine, pas encore sortie de terre.';
+  const val = F ? `Hauteur <b>${pl.stack.length}</b> × ${F.name} <b>×${F.mult}</b> = <b>${E.plantValue(pl)}</b>` : 'Pas encore sortie de terre.';
   return `<div class="modal zoom" data-act="close">
     <div class="zplant" style="--ch:${ch}px">${plantHTML(pl)}</div>
     <p class="zval"><span>${esc(p.name)}</span> · ${val}</p>

@@ -1,6 +1,6 @@
 // Réseau d'abord, cache en secours (hors ligne).
-const CACHE = 'beau-temps-v20';
-const ASSETS = ['./', 'index.html', 'style.css?v=20', 'js/ui.js?v=20', 'js/art.js?v=20', 'js/engine.js?v=20', 'js/bot.js?v=20', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
+const CACHE = 'beau-temps-v21';
+const ASSETS = ['./', 'index.html', 'style.css?v=21', 'js/ui.js?v=21', 'js/art.js?v=21', 'js/engine.js?v=21', 'js/bot.js?v=21', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

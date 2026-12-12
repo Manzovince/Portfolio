@@ -1,5 +1,5 @@
 // Bot jardinier : heuristiques simples, un coup à la fois.
-import { FACES, WEATHERS, cur, cardTargets, height, topCard, plantValue, gardenScore, apply } from './engine.js?v=20';
+import { FACES, WEATHERS, cur, cardTargets, height, topCard, plantValue, gardenScore, apply } from './engine.js?v=21';
 
 const FACE_VALUE = { graine: 1, fanee: 0.5, feuille: 1.5, fleur: 2.5, fruit: 3.5, tournesol: 4.5 };
 const WEATHER_GOOD = { arc: 4, soleil: 3, canicule: -1, pluie: 2, vent: 1, nuageux: 1, orage: 0, grele: -1, neige: -1, tempete: -2 };
@@ -29,12 +29,13 @@ function bestPlay(s, p, opts) {
     const mc = FACES[c.face].mult;
     for (const t of cardTargets(s, c)) {
       const pl = p.garden[t.slot];
-      const h = height(pl), mt = h ? FACES[topCard(pl).face].mult : 0;
+      const h = pl ? height(pl) : 0;
       const newVal = t.t === 'pollinate' ? h * 3 : (h + 1) * mc;
       const sum = before.sum - plantValue(pl) + newVal;
-      const n = before.n + (t.t === 'sprout' ? 1 : 0);
+      const fresh = t.t === 'sprout' || t.t === 'plant';
+      const n = before.n + (fresh ? 1 : 0);
       let gain = sum * n - before.total;
-      if (!endgame) gain += h * 0.8 + (t.t === 'sprout' ? 3 : 0) - mc * keep * (t.t === 'pollinate' ? 0 : 1);
+      if (!endgame) gain += h * 0.8 + (fresh ? 3 : 0) - mc * keep * (t.t === 'pollinate' ? 0 : 1);
       if (gain > bestGain) { bestGain = gain; best = { t: t.t, card: c.id, slot: t.slot }; }
     }
   }
