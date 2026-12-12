@@ -1,0 +1,504 @@
+import * as E from './engine.js?v=14';
+import { botMove } from './bot.js?v=14';
+import { faceSVG, backSVG, isDark } from './art.js?v=14';
+
+const { FACES, WEATHERS, DECK } = E;
+const app = document.getElementById('app');
+const toasts = document.getElementById('toasts');
+
+const LS = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage indisponible */ } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* idem */ } },
+};
+const BOT_NAMES = ['Capucine', 'Basile', 'Ortie', 'Sauge', 'Hysope', 'Thym', 'Pervenche'];
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+let setup = LS.get('pbt-setup') || { players: [{ name: 'Toi', bot: false }, { name: 'Capucine', bot: true }], hitMode: 'tour' };
+let S = null;
+const ui = { sel: null, viewer: 0, seen: 0, timer: null, handoff: false, modal: null, forecast: null, discard: new Set(), lastPile: null, looking: false, animated: new Set() };
+
+// ---------- cartes ----------
+function faceHTML(c, cls = '') {
+  return `<div class="card face ${cls}">${faceSVG(c)}</div>`;
+}
+function backHTML(w, { text = true, cls = '' } = {}) {
+  const W = WEATHERS[w];
+  return `<div class="card back ${isDark(w) ? 'dark' : ''} ${text ? '' : 'mini'} ${cls}">${backSVG(w)}${text ? `
+    <div class="bk-text">
+      <div class="bk-name">${W.name}</div>
+      ${W.event ? '<div class="bk-tag">⚡ événement</div>' : ''}
+      <div class="bk-fx">${E.weatherText(w, S && S.rules)}</div>
+    </div>` : ''}</div>`;
+}
+
+// L'animation d'apparition ne se joue qu'une fois par carte, pas à chaque redessin de la table.
+function freshOnce(c, isNew) {
+  if (!isNew || ui.animated.has(c.id)) return '';
+  ui.animated.add(c.id);
+  return 'fresh';
+}
+
+function plantHTML(pl) {
+  const cards = [pl.seed, ...pl.stack], n = cards.length;
+  return `<div class="plant" style="--n:${n}">${cards.map((c, i) =>
+    `<div class="pos" style="--i:${i}">${faceHTML(c, freshOnce(c, i === n - 1 && i > 0 && pl.topAt === S.turnNo))}</div>`).join('')}</div>`;
+}
+
+function slotHTML(p, pi, i, targets) {
+  const pl = p.garden[i];
+  const tg = targets.find(x => x.slot === i);
+  const mine = pi === ui.viewer;
+  let val = '';
+  if (pl && pl.stack.length) {
+    const F = FACES[E.topCard(pl).face];
+    val = `<div class="val"><span class="vd">${pl.stack.length}×${F.mult}</span> <b>${E.plantValue(pl)}</b></div>`;
+  }
+  return `<div class="slot${tg ? ' target' : ''}" ${mine ? `data-act="slot" data-slot="${i}"` : ''}>
+    ${pl ? plantHTML(pl) : '<div class="spot"></div>'}${val}</div>`;
+}
+
+function scoreTxt(p) {
+  const g = E.gardenScore(p);
+  return g.n ? `${g.sum} × ${g.n} = <b>${g.total}</b>` : '<b>0</b>';
+}
+
+// ---------- écran de départ ----------
+function renderSetup() {
+  const saved = LS.get('pbt-save');
+  app.innerHTML = `<div class="setup">
+    <div class="hero">
+      <div class="hero-plant plant" style="--n:3">
+        <div class="pos" style="--i:0">${faceHTML({ id: 0, face: 'graine' })}</div>
+        <div class="pos" style="--i:1">${faceHTML({ id: 5, face: 'feuille' })}</div>
+        <div class="pos" style="--i:2">${faceHTML({ id: 3, face: 'fruit' })}</div>
+      </div>
+      ${backHTML('soleil', { cls: 'hero-back' })}
+    </div>
+    <h1>La pluie<br>et le beau temps</h1>
+    <p class="sub">Fais pousser ton jardin… si la météo le veut bien.</p>
+    <div class="players">${setup.players.map((p, i) => `
+      <div class="prow">
+        <input data-name="${i}" value="${esc(p.name)}" maxlength="14" aria-label="Nom du joueur ${i + 1}">
+        <button class="type" data-act="type" data-i="${i}">${p.bot ? '🤖 Bot' : '🧑 Humain'}</button>
+        ${setup.players.length > 2 ? `<button class="rm" data-act="rm" data-i="${i}" aria-label="Retirer">✕</button>` : ''}
+      </div>`).join('')}
+    </div>
+    ${setup.players.length < 4 ? '<button class="btn" data-act="add">＋ Ajouter un joueur</button>' : ''}
+    <div class="stack">
+      <label class="opt">Les tempêtes & co frappent…
+        <select data-act="hitmode">
+          <option value="tour"${setup.hitMode !== 'tous' ? ' selected' : ''}>le joueur qui les subit</option>
+          <option value="tous"${setup.hitMode === 'tous' ? ' selected' : ''}>tous les jardins</option>
+        </select>
+      </label>
+      <button class="btn primary" data-act="start">Jouer</button>
+      ${saved && saved.S && !saved.S.over ? '<button class="btn" data-act="resume">Reprendre la partie en cours</button>' : ''}
+      <button class="btn ghost" data-act="rules">Règles du jeu</button>
+    </div>
+  </div>`;
+}
+
+// ---------- la table ----------
+function viewerIsActive() { return S && !S.over && S.cur === ui.viewer && !E.cur(S).bot && !ui.handoff; }
+
+function chipsHTML() {
+  const A = S.turn.actions, out = [];
+  if (A.grow) out.push(`<span class="chip">☀️ grandir ×${A.grow}</span>`);
+  if (A.sprout) out.push(`<span class="chip">🌧️ émerger ${A.sprout >= E.SPROUT_ALL ? 'sur tes graines' : '×' + A.sprout}</span>`);
+  if (A.any) out.push(`<span class="chip">🌈 au choix ×${A.any}</span>`);
+  if (A.pollinate) out.push('<span class="chip">💨 polliniser</span>');
+  if (A.forecast) out.push('<span class="chip">☁️ prévisions</span>');
+  if (!out.length) out.push('<span class="chip off">rien ne pousse</span>');
+  return out.join('');
+}
+
+function hintHTML() {
+  const p = E.cur(S);
+  if (S.over) return 'Partie terminée.';
+  if (p.bot) return `🤖 ${esc(p.name)} jardine…`;
+  if (!viewerIsActive()) return `Au tour de ${esc(p.name)}.`;
+  const card = p.hand.find(c => c.id === ui.sel);
+  if (card) {
+    const t = E.cardTargets(S, card);
+    const W = WEATHERS[card.weather];
+    const comp = !S.impose || S.turn.composted ? '' : ` Ou pose-la sur la pioche : ${W.emoji} ${W.name}.`;
+    return (t.length ? 'Touche un emplacement qui brille.' : 'Pas jouable sous cette météo.') + comp;
+  }
+  return S.turn.placed ? 'Pose encore, ou finis ton tour.' : 'Choisis une carte. Rien posé = tu bêches (pioche 2).';
+}
+
+function oppHTML(p, pi) {
+  const active = S.cur === pi && !S.over;
+  return `<div class="side opp${active ? ' active' : ''}">
+    <div class="ohead">
+      <div class="oname"><b>${esc(p.name)}</b> ${p.bot ? '🤖' : '🧑'} <span class="oscore">${scoreTxt(p)}</span></div>
+      <div class="ohand">${p.hand.map(c => backHTML(c.weather, { text: false })).join('')}</div>
+    </div>
+    <div class="garden rot">${p.garden.map((_, i) => slotHTML(p, pi, i, [])).join('')}</div>
+  </div>`;
+}
+
+function renderGame() {
+  const me = S.players[ui.viewer];
+  const active = viewerIsActive();
+  const w = E.weather(S);
+  const selCard = active ? me.hand.find(c => c.id === ui.sel) : null;
+  const targets = selCard ? E.cardTargets(S, selCard) : [];
+  const canCompost = S.impose && !!selCard && !S.turn.composted;
+  const N = S.players.length;
+  const others = S.players.map((p, i) => i).filter(i => i !== ui.viewer)
+    .sort((a, b) => ((a - ui.viewer + N) % N) - ((b - ui.viewer + N) % N));
+  const disc = S.discard[S.discard.length - 1];
+  const pileChanged = ui.lastPile !== (S.deck[0] && S.deck[0].id);
+  ui.lastPile = S.deck[0] && S.deck[0].id;
+
+  app.innerHTML = `<div class="table n${N}">
+    <div class="opps" style="--k:${others.length}">${others.map(i => oppHTML(S.players[i], i)).join('')}</div>
+
+    <div class="center">
+      <div class="disc" aria-label="Défausse">${disc ? faceHTML(disc) : '<div class="card ghost"></div>'}<span class="lab">défausse</span></div>
+      <button class="pile${canCompost ? ' target' : ''}" data-act="pile" aria-label="Pioche : ${w ? WEATHERS[w].name : 'vide'}">
+        <span class="under"></span><span class="under u2"></span>
+        ${w ? backHTML(w, { cls: pileChanged ? 'flip' : '' }) : '<div class="card ghost"></div>'}
+        <span class="count">${S.deck.length}</span>
+      </button>
+      <div class="info">
+        <div class="season">${S.seasons > 1 ? `Saison ${S.season}/${S.seasons} · ` : ''}${S.deck.length} cartes</div>
+        <div class="chips">${chipsHTML()}${S.turn.composted ? '<span class="chip gold">météo imposée</span>' : ''}</div>
+        <div class="hint">${hintHTML()}</div>
+        <div class="btns">
+          ${active && S.turn.actions.forecast && S.deck.length > 1 ? '<button class="btn sm" data-act="forecast">☁️ Prévisions</button>' : ''}
+          ${active && !S.pendingDiscard ? `<button class="btn sm primary" data-act="end">Fin du tour · pioche ${E.drawCount(S)}</button>` : ''}
+        </div>
+      </div>
+    </div>
+
+    <div class="side me${S.cur === ui.viewer && !S.over ? ' active' : ''}">
+      <div class="garden">${me.garden.map((_, i) => slotHTML(me, ui.viewer, i, targets)).join('')}</div>
+    </div>
+
+    <div class="mybar">
+      <button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>
+      <div class="myname"><b>${esc(me.name)}</b> <span>${scoreTxt(me)}</span></div>
+      <button class="icon-btn" data-act="rules" aria-label="Règles">?</button>
+    </div>
+    <div class="hand${active ? '' : ' locked'}">${me.hand.map(c => {
+      const playable = active && E.cardTargets(S, c).length > 0;
+      const W = WEATHERS[c.weather];
+      return `<button class="hc${c.id === ui.sel ? ' sel' : ''}${active && !playable ? ' dim' : ''}" data-act="card" data-id="${c.id}" aria-label="${FACES[c.face].name}, dos ${W.name}">
+        ${faceHTML(c)}<span class="peek" title="Dos : ${W.name}">${W.emoji}</span></button>`;
+    }).join('')}</div>
+  </div>`;
+  layout();
+}
+
+// Tailles des cartes selon la place disponible.
+function layout() {
+  const t = app.querySelector('.table');
+  if (!t || !S) return;
+  const H = window.innerHeight, W = Math.min(window.innerWidth, 640) - 16;
+  const k = S.players.length - 1;
+  const hch = clamp(H * 0.14, 76, 132);            // main
+  const bch = clamp(H * 0.17, 92, 168);            // pioche
+  const fixed = 34 /* tête adversaire */ + bch + 22 + 40 /* barre */ + hch + 22;
+  const gardenH = Math.max(110, (H - fixed) / 2 - 8);
+  let maxN = 3;
+  S.players.forEach(p => p.garden.forEach(pl => { if (pl) maxN = Math.max(maxN, 1 + pl.stack.length); }));
+  const fit = n => (gardenH - 18) / (1 + (n - 1) / 2);
+  const pch = Math.min(fit(maxN), (W / 4 - 8) / 0.714, 118);
+  const och = Math.min(pch, (W / k / 4 - 4) / 0.714);
+  t.style.setProperty('--pch', `${Math.floor(pch)}px`);
+  t.style.setProperty('--och', `${Math.floor(och)}px`);
+  t.style.setProperty('--hch', `${Math.floor(hch)}px`);
+  t.style.setProperty('--bch', `${Math.floor(bch)}px`);
+  t.style.setProperty('--gh', `${Math.floor(gardenH)}px`);
+  // éventail de la main
+  const hand = t.querySelector('.hand');
+  const n = S.players[ui.viewer].hand.length, hcw = hch * 0.714;
+  const ov = n > 1 ? Math.max(0, (n * (hcw + 6) - W) / (n - 1)) : 0;
+  hand.style.setProperty('--ov', `${Math.ceil(ov)}px`);
+}
+window.addEventListener('resize', () => { if (S) layout(); });
+
+// ---------- modales ----------
+function rulesHTML() {
+  const wrows = Object.entries(WEATHERS).map(([k, W]) =>
+    `<div class="rw">${backHTML(k)}<div><b>${W.emoji} ${W.name}</b> <small>${W.n} cartes${W.event ? ' · événement' : ''}</small><p>${E.weatherText(k, S && S.rules)}</p></div></div>`).join('');
+  const faceKeys = Object.keys(FACES);
+  const frows = faceKeys.map((k, i) => `<div class="rf">${faceHTML({ id: i * 3 + 1, face: k })}<b>${FACES[k].name}</b><small>${FACES[k].n} cartes · ${FACES[k].mult !== undefined ? '×' + FACES[k].mult : 'base'}</small></div>`).join('');
+  const drows = Object.entries(DECK).map(([w, f]) =>
+    `<tr><td>${WEATHERS[w].emoji} ${WEATHERS[w].name}</td>${faceKeys.map(k => `<td>${f[k] || ''}</td>`).join('')}</tr>`).join('');
+  return `<div class="modal">
+    <h2>Règles</h2>
+    <p>Chaque carte a une <b>face</b> (graine, ou tige surmontée d’un sommet) et un <b>dos</b> (une météo). Le dos de la carte du dessus de la pioche donne la <b>météo du tour</b>.</p>
+    <h3>Faire pousser</h3>
+    <ul>
+      <li><b>Graine</b> : se plante à tout moment sur un emplacement vide (4 par jardin). Chacun commence avec 5 cartes, dont au moins une graine.</li>
+      <li>On pose une carte <b>à moitié sur la précédente</b> : la tige se prolonge et recouvre l’ancien sommet. Seul le <b>sommet du haut</b> compte.</li>
+      <li><b>Valeur d’une plante</b> = hauteur (cartes au-dessus de la graine) × multiplicateur du sommet.</li>
+      <li><b>Score final</b> = somme des valeurs × nombre de plantes. Garde tes gros sommets pour la fin !</li>
+    </ul>
+    <h3>Ton tour</h3>
+    <ol>
+      <li>Fais l’action de la météo. Les graines se plantent quand tu veux.</li>
+      ${S && S.impose ? '<li><b>Imposer la météo</b> (1×/tour) : pose une carte de ta main sur la pioche. Sa météo vaut pour toi <i>et</i> le joueur suivant ; en fin de tour tu pioches la carte du dessous.</li>' : ''}
+      <li><b>Pioche 1</b> carte. Si tu n’as rien posé, tu bêches : pioche 2. Main max 7.</li>
+    </ol>
+    <p>Les météos <b>⚡ événement</b> frappent ${S && S.hitMode === 'tous' ? 'tous les jardins dès qu’elles apparaissent' : 'le jardin du joueur qui commence son tour sous elles'}. Fin quand la pioche est vide (à 3–4 joueurs la défausse est remélangée une fois).</p>
+    <h3>Les faces</h3><div class="rfaces">${frows}</div>
+    <h3>Les dos</h3><div class="rbacks">${wrows}</div>
+    <h3>Ce que cachent les dos</h3>
+    <p>Le dos trahit souvent la face… pas toujours : un Soleil cache souvent un Fruit ou un Tournesol, parfois une Fanée.</p>
+    <div class="tscroll"><table><tr><th></th>${faceKeys.map(k => `<th>${FACES[k].emoji}</th>`).join('')}</tr>${drows}</table></div>
+    <div class="row"><button class="btn primary" data-act="close">Compris</button></div>
+  </div>`;
+}
+
+function menuHTML() {
+  return `<div class="modal">
+    <h2>Menu</h2>
+    <div class="logl">${S.log.slice(-40).reverse().map(l => `<div>${esc(l.txt)}</div>`).join('')}</div>
+    <div class="row">
+      <button class="btn primary" data-act="close">Reprendre</button>
+      <button class="btn" data-act="rules">Règles</button>
+      <button class="btn" data-act="quit">Quitter (sauvegardé)</button>
+      <button class="btn" data-act="restart">Nouvelle partie</button>
+    </div>
+  </div>`;
+}
+
+function forecastHTML() {
+  const cards = ui.forecast.map(id => S.deck.find(c => c.id === id));
+  return `<div class="modal">
+    <h2>☁️ Prévisions</h2>
+    <p>Les prochaines météos, de la plus proche (à gauche) à la plus lointaine. Réordonne-les.</p>
+    <div class="fc">${cards.map((c, i) => `<div class="slotf"><small>${i === 0 ? 'Prochaine' : `+${i + 1}`}</small>${backHTML(c.weather)}
+      <div class="arrows"><button data-act="fmove" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>◀</button><button data-act="fmove" data-i="${i}" data-d="1" ${i === cards.length - 1 ? 'disabled' : ''}>▶</button></div></div>`).join('')}</div>
+    <div class="row"><button class="btn" data-act="close">Annuler</button><button class="btn primary" data-act="fok">Valider</button></div>
+  </div>`;
+}
+
+function discardHTML() {
+  const p = E.cur(S), n = S.pendingDiscard;
+  return `<div class="modal">
+    <h2>Main trop pleine</h2>
+    <p>Défausse <b>${n}</b> carte${n > 1 ? 's' : ''} (main max ${E.HAND_MAX}).</p>
+    <div class="dc">${p.hand.map(c => `<button class="hc${ui.discard.has(c.id) ? ' sel' : ''}" data-act="dsel" data-id="${c.id}">${faceHTML(c)}<span class="peek">${WEATHERS[c.weather].emoji}</span></button>`).join('')}</div>
+    <div class="row"><button class="btn primary" data-act="dok" ${ui.discard.size === n ? '' : 'disabled'}>Défausser</button></div>
+  </div>`;
+}
+
+function endHTML() {
+  return `<div class="modal">
+    <h2>🏆 ${esc(S.final[0].name)} gagne !</h2>
+    <ol class="rank">${S.final.map(f => `<li><span>${esc(f.name)} <small>${f.sum} × ${f.n} plante${f.n > 1 ? 's' : ''}</small></span><b>${f.total}</b></li>`).join('')}</ol>
+    <div class="row"><button class="btn" data-act="look">Voir la table</button><button class="btn primary" data-act="again">Rejouer</button><button class="btn" data-act="home">Menu</button></div>
+  </div>`;
+}
+
+function handoffHTML() {
+  return `<div class="modal handoff"><div class="big">🌱</div><h2>Au tour de ${esc(E.cur(S).name)}</h2>
+    <p>Passe-lui l’appareil : sa main va s’afficher.</p>
+    <div class="row"><button class="btn primary" data-act="ready">C’est moi !</button></div></div>`;
+}
+
+function renderModal() {
+  document.querySelector('.overlay')?.remove();
+  let html = null;
+  if (S && S.over && !ui.looking) html = endHTML();
+  else if (S && ui.handoff) html = handoffHTML();
+  else if (S && S.pendingDiscard && viewerIsActive()) html = discardHTML();
+  else if (ui.modal === 'rules') html = rulesHTML();
+  else if (ui.modal === 'menu' && S) html = menuHTML();
+  else if (ui.modal === 'forecast' && S) html = forecastHTML();
+  if (!html) return;
+  const o = document.createElement('div');
+  o.className = 'overlay';
+  o.innerHTML = html;
+  document.body.appendChild(o);
+}
+
+function render() {
+  if (!S) renderSetup(); else renderGame();
+  renderModal();
+  showToasts();
+}
+
+function showToasts() {
+  if (!S) return;
+  const fresh = S.log.slice(ui.seen);
+  ui.seen = S.log.length;
+  const botNames = S.players.filter(p => p.bot).map(p => p.name);
+  fresh.filter(l => l.kind === 'event' || (l.kind === 'info' && botNames.some(n => l.txt.startsWith(n + ' ')) && !/pioche|défausse/.test(l.txt)))
+    .slice(-3).forEach(l => {
+      const t = document.createElement('div');
+      t.className = `toast ${l.kind}`;
+      t.textContent = l.txt;
+      toasts.appendChild(t);
+      setTimeout(() => t.remove(), 2700);
+    });
+}
+
+// ---------- déroulement ----------
+const humans = () => S.players.filter(p => !p.bot).length;
+
+// ?demo=N : partie de démonstration à N joueurs, avancée par les bots, jamais sauvegardée.
+const DEMO = +new URLSearchParams(location.search).get('demo') || 0;
+
+function save() {
+  if (!S || DEMO) return;
+  if (S.over) LS.del('pbt-save'); else LS.set('pbt-save', { S, viewer: ui.viewer });
+}
+
+function checkHandoff() {
+  const p = E.cur(S);
+  if (!S.over && !p.bot && S.cur !== ui.viewer) {
+    if (humans() > 1) ui.handoff = true; else ui.viewer = S.cur;
+  }
+}
+
+function after() {
+  ui.sel = null;
+  checkHandoff();
+  save();
+  render();
+  schedule();
+}
+
+function schedule() {
+  clearTimeout(ui.timer);
+  if (!S || S.over || !E.cur(S).bot || ui.modal) return;
+  ui.timer = setTimeout(() => {
+    const p = E.cur(S);
+    const m = botMove(S);
+    if (!E.apply(S, m) && !E.apply(S, { t: 'end' }) && S.pendingDiscard) {
+      E.apply(S, { t: 'discard', cards: p.hand.slice(0, S.pendingDiscard).map(c => c.id) });
+    }
+    after();
+  }, 850);
+}
+
+function startGame(fromSave) {
+  if (fromSave) {
+    S = fromSave.S; ui.viewer = fromSave.viewer;
+  } else {
+    setup.players.forEach((p, i) => { p.name = (p.name || '').trim() || (p.bot ? BOT_NAMES[i] : `Joueur ${i + 1}`); });
+    LS.set('pbt-setup', setup);
+    S = E.newGame(setup.players, undefined, { hitMode: setup.hitMode });
+    const firstHuman = S.players.findIndex(p => !p.bot);
+    ui.viewer = firstHuman >= 0 ? firstHuman : 0;
+  }
+  ui.seen = S.log.length; ui.modal = null; ui.looking = false; ui.lastPile = null; ui.animated = new Set();
+  ui.handoff = humans() > 1 && !E.cur(S).bot && !fromSave;
+  checkHandoff();
+  save(); render(); schedule();
+}
+
+function act(m) {
+  if (!viewerIsActive()) return;
+  if (E.apply(S, m)) after();
+}
+
+// ---------- événements ----------
+app.addEventListener('input', e => {
+  const i = e.target.dataset.name;
+  if (i !== undefined) setup.players[+i].name = e.target.value;
+});
+document.addEventListener('change', e => {
+  if (e.target.dataset.act === 'hitmode') { setup.hitMode = e.target.value; LS.set('pbt-setup', setup); }
+});
+
+document.addEventListener('click', e => {
+  if (e.target.classList?.contains('overlay') && ['rules', 'menu', 'forecast'].includes(ui.modal)) { ui.modal = null; render(); schedule(); return; }
+  const el = e.target.closest('[data-act]');
+  if (!el || el.tagName === 'SELECT') return;
+  const a = el.dataset.act;
+  const me = S && S.players[ui.viewer];
+  switch (a) {
+    case 'type': { const p = setup.players[+el.dataset.i]; p.bot = !p.bot; if (p.bot && /^(Toi|Joueur \d)$/.test(p.name)) p.name = BOT_NAMES[+el.dataset.i]; render(); break; }
+    case 'rm': setup.players.splice(+el.dataset.i, 1); render(); break;
+    case 'add': setup.players.push({ name: BOT_NAMES[setup.players.length], bot: true }); render(); break;
+    case 'start': startGame(); break;
+    case 'resume': startGame(LS.get('pbt-save')); break;
+    case 'rules': ui.modal = 'rules'; clearTimeout(ui.timer); render(); break;
+    case 'menu': ui.modal = 'menu'; clearTimeout(ui.timer); render(); break;
+    case 'close': ui.modal = null; render(); schedule(); break;
+    case 'quit': clearTimeout(ui.timer); save(); S = null; ui.modal = null; render(); break;
+    case 'restart': clearTimeout(ui.timer); LS.del('pbt-save'); S = null; ui.modal = null; render(); break;
+    case 'again': startGame(); break;
+    case 'home': S = null; render(); break;
+    case 'look': ui.looking = true; render(); break;
+    case 'ready': ui.handoff = false; ui.viewer = S.cur; render(); break;
+    case 'card': {
+      if (!viewerIsActive()) break;
+      const id = +el.dataset.id;
+      ui.sel = ui.sel === id ? null : id;
+      render();
+      break;
+    }
+    case 'slot': {
+      if (!viewerIsActive() || ui.sel === null) break;
+      const card = me.hand.find(c => c.id === ui.sel);
+      const t = E.cardTargets(S, card).find(x => x.slot === +el.dataset.slot);
+      if (t) act({ t: t.t, card: card.id, slot: t.slot });
+      break;
+    }
+    case 'pile':
+      if (S && S.over) { ui.looking = false; render(); break; }
+      if (ui.sel !== null && !S.turn.composted) act({ t: 'compost', card: ui.sel });
+      break;
+    case 'end': act({ t: 'end' }); break;
+    case 'forecast': ui.forecast = S.deck.slice(1, 4).map(c => c.id); ui.modal = 'forecast'; render(); break;
+    case 'fmove': {
+      const i = +el.dataset.i, j = i + +el.dataset.d;
+      [ui.forecast[i], ui.forecast[j]] = [ui.forecast[j], ui.forecast[i]];
+      render(); break;
+    }
+    case 'fok': ui.modal = null; act({ t: 'forecast', order: ui.forecast }); break;
+    case 'dsel': {
+      const id = +el.dataset.id;
+      if (ui.discard.has(id)) ui.discard.delete(id); else if (ui.discard.size < S.pendingDiscard) ui.discard.add(id);
+      render(); break;
+    }
+    case 'dok': { const cards = [...ui.discard]; ui.discard.clear(); act({ t: 'discard', cards }); break; }
+  }
+});
+
+// ---------- nouvelle version disponible ----------
+// La page compare sa version de ui.js à celle de index.html sur le serveur ;
+// si elle a changé, un bandeau propose de recharger, et la partie reprend toute seule.
+const MY_VERSION = new URL(import.meta.url).searchParams.get('v');
+async function checkVersion() {
+  try {
+    const html = await (await fetch('index.html', { cache: 'no-store' })).text();
+    const v = (html.match(/ui\.js\?v=(\w+)/) || [])[1];
+    if (v && MY_VERSION && v !== MY_VERSION && !document.querySelector('.update')) {
+      const b = document.createElement('button');
+      b.className = 'update';
+      b.textContent = '🔄 Nouvelle version : recharger';
+      b.onclick = () => {
+        try { sessionStorage.setItem('pbt-autoresume', '1'); } catch { /* idem */ }
+        location.reload();
+      };
+      document.body.appendChild(b);
+    }
+  } catch { /* hors ligne */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+setInterval(checkVersion, 20000);
+
+let autoResume = false;
+try { autoResume = sessionStorage.getItem('pbt-autoresume') === '1'; sessionStorage.removeItem('pbt-autoresume'); } catch { /* idem */ }
+const savedAtStart = LS.get('pbt-save');
+
+if (DEMO >= 2 && DEMO <= 4) {
+  S = E.newGame(Array.from({ length: DEMO }, (_, i) => ({ name: i ? BOT_NAMES[i - 1] : 'Toi', bot: i > 0 })), 11);
+  let g = 0;
+  while (!S.over && S.turnNo < 12 * DEMO && g++ < 3000) E.apply(S, botMove(S));
+  while (S.cur !== 0 && g++ < 4000) E.apply(S, botMove(S));
+  ui.viewer = 0; ui.seen = S.log.length;
+}
+if (!S && autoResume && savedAtStart && savedAtStart.S && !savedAtStart.S.over) startGame(savedAtStart);
+else render();
