@@ -1,10 +1,10 @@
 // Bot jardinier : heuristiques simples, un coup à la fois.
-import { FACES, WEATHERS, cur, cardTargets, height, topCard, plantValue, gardenScore, apply } from './engine.js?v=21';
+import { FACES, WEATHERS, cur, cardTargets, height, topCard, plantValue, gardenScore, scoreGarden, afterMove, apply } from './engine.js?v=22';
 
-const FACE_VALUE = { graine: 1, fanee: 0.5, feuille: 1.5, fleur: 2.5, fruit: 3.5, tournesol: 4.5 };
+const FACE_VALUE = { graine: 1, fanee: 0.5, branche: 2, feuille: 1.5, fleur: 2.5, fruit: 3.5, tournesol: 4.5 };
 const WEATHER_GOOD = { arc: 4, soleil: 3, canicule: -1, pluie: 2, vent: 1, nuageux: 1, orage: 0, grele: -1, neige: -1, tempete: -2 };
 
-const worth = p => gardenScore(p).total;
+const worth = (p, s) => gardenScore(p, s && s.rules).total;
 
 function faceValue(p, c) {
   if (c.face === 'graine') {
@@ -23,20 +23,20 @@ function bestPlay(s, p, opts) {
   const endgame = s.deck.length <= s.players.length * 2 + 1 && s.season >= s.seasons;
   const plants = p.hand.filter(c => c.face !== 'graine');
   if (!plants.length) return null;
-  const before = gardenScore(p);
+  const before = gardenScore(p, s.rules);
   let best = null, bestGain = -Infinity;
   for (const c of plants) {
     const mc = FACES[c.face].mult;
     for (const t of cardTargets(s, c)) {
       const pl = p.garden[t.slot];
-      const h = pl ? height(pl) : 0;
-      const newVal = t.t === 'pollinate' ? h * 3 : (h + 1) * mc;
-      const sum = before.sum - plantValue(pl) + newVal;
-      const fresh = t.t === 'sprout' || t.t === 'plant';
-      const n = before.n + (fresh ? 1 : 0);
-      let gain = sum * n - before.total;
-      if (!endgame) gain += h * 0.8 + (fresh ? 3 : 0) - mc * keep * (t.t === 'pollinate' ? 0 : 1);
-      if (gain > bestGain) { bestGain = gain; best = { t: t.t, card: c.id, slot: t.slot }; }
+      const h = !pl ? 0 : t.b ? pl.branch.stack.length : t.t === 'branch' ? 0 : height(pl);
+      const fresh = t.t === 'sprout' || t.t === 'plant' || t.t === 'branch';
+      // le jardin après le coup, évalué avec la vraie règle de score
+      const g2 = p.garden.slice();
+      g2[t.slot] = afterMove(pl, t, c);
+      let gain = scoreGarden(g2, s.rules).total - before.total;
+      if (!endgame) gain += h * 0.8 + (fresh ? (opts.branchBonus ?? 3) : 0) - mc * keep * (t.t === 'pollinate' ? 0 : 1);
+      if (gain > bestGain) { bestGain = gain; best = { t: t.t, card: c.id, slot: t.slot, b: t.b || 0 }; }
     }
   }
   return best && bestGain > -3 ? best : null;
@@ -59,9 +59,9 @@ function compostChoice(s, p) {
   for (const c of p.hand) {
     if (!WEATHERS[c.weather].event) continue;
     const sim = structuredClone(s);
-    const before = sim.players.map(worth);
+    const before = sim.players.map(q => worth(q, sim));
     apply(sim, { t: 'compost', card: c.id });
-    const loss = sim.players.map((q, i) => before[i] - worth(q));
+    const loss = sim.players.map((q, i) => before[i] - worth(q, sim));
     const me = s.cur;
     const opp = Math.max(...loss.filter((_, i) => i !== me));
     const gain = opp - loss[me] - faceValue(p, c) * 0.5;

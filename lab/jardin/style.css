@@ -47,6 +47,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .plant { position: relative; width: calc(var(--ch) * .714); height: calc(var(--ch) + (var(--n) - 1) * var(--ch) / 2); flex: none; }
 .plant .pos { position: absolute; left: 0; bottom: calc(var(--i) * var(--ch) / 2); }
+/* branche latérale : derrière la tige principale, décalée sur la droite */
+.plant.wide { width: calc(var(--ch) * .714 * 1.62); }
+.plant .branch .pos, .plant .pos.ghost { left: calc(var(--ch) * .714 * .62); }
+.plant .branch .card { filter: brightness(.97); }
+.bspot { width: calc(var(--ch) * .714); height: var(--ch); border-radius: calc(var(--ch) * .06); border: 2px dashed var(--gold); background: #f2bf3a33; animation: pulse 1s infinite alternate; }
 
 /* ---------- la table ---------- */
 .table { position: relative; isolation: isolate; height: 100%; display: flex; flex-direction: column; gap: 4px; padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 4px); }
@@ -93,7 +98,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .slot.has { cursor: zoom-in; }
 .slot.target { cursor: pointer; background: radial-gradient(ellipse at 50% 75%, #fff6c899, #0000 70%); }
 .slot.target .spot { border-color: var(--gold); background: #f2bf3a33; animation: pulse 1s infinite alternate; }
-.slot.target .plant .pos:last-child .card { box-shadow: 0 0 0 3px var(--gold), 0 0 14px #f2bf3a; animation: pulse 1s infinite alternate; }
+.slot.tt .plant > .pos:last-child .card, .slot.tn .plant > .pos:last-child .card, .slot.tb .branch .pos:last-child .card { box-shadow: 0 0 0 3px var(--gold), 0 0 14px #f2bf3a; animation: pulse 1s infinite alternate; }
 
 .ohead { display: flex; align-items: center; gap: 6px; padding: 0 2px 3px; min-height: 30px; }
 .oname { font-size: 12px; color: #fff8e6; text-shadow: 0 1px 2px #0005; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }

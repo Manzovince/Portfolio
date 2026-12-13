@@ -1,6 +1,6 @@
 // La pluie et le beau temps — moteur de jeu (pur, testable sous Node)
 
-export const SLOTS = 4;      // emplacements du jardin
+export const SLOTS = 4;      // emplacements du jardin (par défaut, réglable : rules.slots)
 export const HAND = 5;       // main de départ
 export const HAND_MAX = 7;   // main maximum en fin de tour
 export const MAXH = 8;       // hauteur max d'une plante (nombre de cartes)
@@ -9,13 +9,15 @@ export const MAXH = 8;       // hauteur max d'une plante (nombre de cartes)
 // En posant une carte sur la précédente, on recouvre son sommet : seul le sommet du haut compte.
 export const FACES = {
   graine:    { name: 'Graine',    emoji: '🌰', n: 12, text: 'Se pose à tout moment sur un emplacement vide.' },
-  fanee:     { name: 'Fanée',     emoji: '🥀', n: 6,  mult: 0, text: 'Sommet ×0 : à recouvrir !' },
+  fanee:     { name: 'Fanée',     emoji: '🥀', n: 0,  mult: 0, text: 'Sommet ×0 : à recouvrir !' }, // retirée le 2026-12-13 (gardée pour les vieilles parties)
+  branche:   { name: 'Branche',   emoji: '🌿', n: 6,  mult: 0, text: 'Se pose sur le côté d’une plante d’au moins 2 cartes : elle démarre une tige latérale (×0 tant qu’elle n’a pas grandi).' },
   feuille:   { name: 'Feuille',   emoji: '🍃', n: 14, mult: 1, text: 'Sommet ×1.' },
   fleur:     { name: 'Fleur',     emoji: '🌸', n: 16, mult: 2, text: 'Sommet ×2. Gèle avec la Neige.' },
   fruit:     { name: 'Fruit',     emoji: '🍎', n: 8,  mult: 3, text: 'Sommet ×3. Tombe avec la Grêle.' },
   tournesol: { name: 'Tournesol', emoji: '🌻', n: 4,  mult: 4, text: 'Sommet ×4. Rare.' },
 };
 export const isPlant = c => c.face !== 'graine';
+export const BRANCH_MIN = 2; // hauteur minimale d'une plante pour qu'une Branche y pousse
 
 export const WEATHERS = {
   soleil:   { name: 'Soleil',      emoji: '☀️', n: 16, event: false, text: 'Fais grandir 2 plantes : pose 1 carte sur chacune.' },
@@ -40,7 +42,9 @@ export const SPROUT_ALL = 99;
 //   start 'action' → toute action de croissance peut aussi démarrer une plante
 //   start 'libre'  → en plus, 1 plantation libre par tour
 // seedCards : sans graine, ce que deviennent les 12 cartes Graine ('feuille', 'fanee'… ou 'retirer').
-export const DEFAULT_RULES = { cloudGrow: true, windGrow: true, forecast: false, seeds: false, start: 'pluie', seedCards: 'feuille' }; // 2026-11-22, sans graine depuis le 2026-12-12
+// branches : false = les 6 Branches redeviennent les anciennes Fanées (×0).
+// score : multiplicateur final 'plantes' (nb de plantes) | 'aucun' | 'sommets' (sortes de sommets différentes, Fanée exclue) | 'matures' (plantes de 3 cartes et plus)
+export const DEFAULT_RULES = { cloudGrow: true, windGrow: true, forecast: false, seeds: false, start: 'pluie', seedCards: 'feuille', score: 'plantes', slots: 4, branches: true }; // 2026-11-22, sans graine depuis le 2026-12-12
 
 export function weatherText(w, rules = DEFAULT_RULES) {
   const r = { ...DEFAULT_RULES, ...rules };
@@ -86,13 +90,13 @@ function shuffle(arr, r) {
 // Le dos est lié à la face : chaque météo cache surtout certains sommets… mais pas toujours.
 // (lignes = météo du dos, valeurs = nombre de cartes de chaque face)
 export const DECK = {
-  soleil:   { fruit: 5, tournesol: 3, fanee: 3, fleur: 2, feuille: 3 },
+  soleil:   { fruit: 5, tournesol: 3, branche: 3, fleur: 2, feuille: 3 },
   pluie:    { graine: 9, feuille: 4, fleur: 2 },
   nuageux:  { feuille: 6, graine: 2, fleur: 2 },
-  vent:     { fleur: 4, fanee: 1, feuille: 1 },
+  vent:     { fleur: 4, branche: 1, feuille: 1 },
   arc:      { tournesol: 1, fruit: 1, fleur: 1 },
-  canicule: { fanee: 1, fruit: 1 },
-  tempete:  { graine: 1, fanee: 1 },
+  canicule: { branche: 1, fruit: 1 },
+  tempete:  { graine: 1, branche: 1 },
   orage:    { fleur: 2 },
   neige:    { fleur: 2 },
   grele:    { fruit: 1, fleur: 1 },
@@ -104,7 +108,8 @@ export function deckTable(rules = DEFAULT_RULES) {
   for (const [w, faces] of Object.entries(DECK)) {
     out[w] = {};
     for (const [f, n] of Object.entries(faces)) {
-      const g = f === 'graine' && rules.seeds === false ? (rules.seedCards === 'retirer' ? null : rules.seedCards || 'feuille') : f;
+      const g = f === 'graine' && rules.seeds === false ? (rules.seedCards === 'retirer' ? null : rules.seedCards || 'feuille')
+        : f === 'branche' && rules.branches === false ? 'fanee' : f;
       if (g) out[w][g] = (out[w][g] || 0) + n;
     }
   }
@@ -122,6 +127,7 @@ export function buildDeck(r, rules = DEFAULT_RULES) {
     for (const [f0, n] of Object.entries(faces)) {
       let f = f0;
       if (f === 'graine' && rules.seeds === false) { if (rules.seedCards === 'retirer') continue; f = rules.seedCards || 'feuille'; }
+      if (f === 'branche' && rules.branches === false) f = 'fanee';
       for (let i = 0; i < n; i++) cards.push({ id: cards.length, face: f, weather: w });
     }
   return shuffle(cards, r);
@@ -131,13 +137,34 @@ export const cur = s => s.players[s.cur];
 export const weather = s => s.deck[0]?.weather || null;
 export const height = pl => pl.stack.length;
 export const topCard = pl => pl.stack[pl.stack.length - 1];
-export const plantValue = pl => (pl && pl.stack.length ? pl.stack.length * FACES[topCard(pl).face].mult : 0);
-// Score d'un jardin : (somme des hauteur × multiplicateur) × nombre de plantes (graines seules exclues, en variante).
-export function gardenScore(p) {
-  const plants = p.garden.filter(pl => pl && pl.stack.length);
-  const sum = plants.reduce((acc, pl) => acc + plantValue(pl), 0);
-  return { sum, n: plants.length, total: sum * plants.length };
+const tigeValue = st => (st && st.length ? st.length * FACES[st[st.length - 1].face].mult : 0);
+// Valeur d'une plante : sa tige principale + sa branche latérale éventuelle (hauteur × sommet chacune).
+export const plantValue = pl => (pl && pl.stack.length ? tigeValue(pl.stack) + (pl.branch ? tigeValue(pl.branch.stack) : 0) : 0);
+export const branchTop = pl => (pl && pl.branch && pl.branch.stack.length ? pl.branch.stack[pl.branch.stack.length - 1] : null);
+// Les tiges d'une plante (principale puis branche) avec leur clé « une fois par tour ».
+export const tiges = (pl, i) => (pl ? [{ st: pl.stack, key: i, b: 0 }, ...(pl.branch ? [{ st: pl.branch.stack, key: i + 'b', b: 1 }] : [])] : []);
+// La plante telle qu'elle serait après un coup (pour le bot et les aperçus).
+export function afterMove(pl, t, card) {
+  if (t.t === 'plant') return { seed: null, stack: [card], topAt: 0 };
+  const q = { ...pl, stack: pl.stack.slice(), branch: pl.branch ? { ...pl.branch, stack: pl.branch.stack.slice() } : null };
+  if (t.t === 'branch') { q.branch = { at: q.stack.length, stack: [card] }; return q; }
+  const st = t.b ? q.branch.stack : q.stack;
+  if (t.t === 'pollinate') st.pop();
+  st.push(card);
+  return q;
 }
+// Score d'un jardin : (somme des hauteur × multiplicateur) × nombre de plantes (graines seules exclues, en variante).
+export function scoreGarden(garden, rules = DEFAULT_RULES) {
+  const plants = garden.filter(pl => pl && pl.stack.length);
+  const sum = plants.reduce((acc, pl) => acc + plantValue(pl), 0);
+  const mode = rules.score || 'plantes';
+  const n = mode === 'aucun' ? 1
+    : mode === 'sommets' ? new Set(plants.flatMap(pl => [topCard(pl), branchTop(pl)]).filter(Boolean).map(c => c.face).filter(f => f !== 'fanee' && f !== 'branche')).size
+    : mode === 'matures' ? plants.filter(pl => pl.stack.length >= 3).length
+    : plants.length;
+  return { sum, n, plants: plants.length, total: sum * n, mode };
+}
+export function gardenScore(p, rules = DEFAULT_RULES) { return scoreGarden(p.garden, rules); }
 
 function log(s, txt, kind = 'info') { s.log.push({ txt, kind, n: s.log.length }); }
 
@@ -149,7 +176,7 @@ export function newGame(players, seed = (Math.random() * 2 ** 31) | 0, opts = {}
   const s = {
     ncards: deck.length,
     v: 1, seed, deck, discard: [],
-    players: players.map(p => ({ name: p.name, bot: !!p.bot, hand: [], garden: Array(SLOTS).fill(null), })),
+    players: players.map(p => ({ name: p.name, bot: !!p.bot, hand: [], garden: Array(rules.slots || SLOTS).fill(null), })),
     cur: 0, turnNo: 1, turn: null, hitMode: opts.hitMode || 'tour', impose: !!opts.impose, rules, season: 1, seasons: players.length >= 3 ? 2 : 1, rngState: seed, log: [], over: false, pendingDiscard: 0, final: null,
   };
   for (let i = 0; i < HAND; i++) for (const p of s.players) p.hand.push(s.deck.shift());
@@ -171,6 +198,12 @@ function startTurn(s) {
   log(s, `Au tour de ${cur(s).name}.`, 'turn');
   // mode « tour » : la météo-événement frappe le jardin du joueur qui la subit
   if (s.hitMode !== 'tous') applyEvent(s, [s.cur]);
+}
+
+function stripBranch(s, pl, n) {
+  let lost = 0;
+  while (n-- > 0 && pl.branch.stack.length) { s.discard.push(pl.branch.stack.pop()); lost++; }
+  return lost;
 }
 
 function strip(s, pl, n) {
@@ -201,21 +234,33 @@ function applyEvent(s, targets) {
       .sort((x, y) => height(y) - height(x) || plantValue(y) - plantValue(x))[0];
     if (pl) losses[pi] += strip(s, pl, 1);
   });
-  if (w === 'neige') each(pl => (pl.stack.length && topCard(pl).face === 'fleur' ? strip(s, pl, 1) : 0));
-  if (w === 'grele') each(pl => (pl.stack.length && topCard(pl).face === 'fruit' ? strip(s, pl, 1) : 0));
+  // Neige et Grêle frappent chaque sommet, celui de la tige principale comme celui de la branche
+  const hitTops = face => each(pl => (pl.stack.length && topCard(pl).face === face ? strip(s, pl, 1) : 0)
+    + (pl.branch && branchTop(pl)?.face === face ? stripBranch(s, pl, 1) : 0));
+  if (w === 'neige') hitTops('fleur');
+  if (w === 'grele') hitTops('fruit');
   if (w === 'canicule') targets.forEach(pi => {
-    // une seule plante en Fleur fane (la plus haute)
-    const pl = s.players[pi].garden.filter(x => x && x.stack.length && topCard(x).face === 'fleur')
-      .sort((x, y) => height(y) - height(x))[0];
-    if (pl) losses[pi] += strip(s, pl, 1);
+    // une seule tige en Fleur fane (la plus haute, branche comprise)
+    const cands = s.players[pi].garden.flatMap(x => !x ? [] : [
+      ...(x.stack.length && topCard(x).face === 'fleur' ? [{ pl: x, h: x.stack.length, b: 0 }] : []),
+      ...(branchTop(x)?.face === 'fleur' ? [{ pl: x, h: x.branch.at + x.branch.stack.length, b: 1 }] : [])]);
+    const c = cands.sort((x, y) => y.h - x.h)[0];
+    if (c) losses[pi] += c.b ? stripBranch(s, c.pl, 1) : strip(s, c.pl, 1);
   });
   if (w === 'orage') {
     let maxH = 0;
     targets.forEach(pi => s.players[pi].garden.forEach(pl => { if (pl) maxH = Math.max(maxH, height(pl)); }));
     if (maxH > 0) each(pl => (height(pl) === maxH ? strip(s, pl, 2) : 0));
   }
-  // sans graine, une plante qui perd toutes ses cartes disparaît
-  if (s.rules.seeds === false) s.players.forEach(p => p.garden.forEach((pl, i) => { if (pl && !pl.seed && !pl.stack.length) p.garden[i] = null; }));
+  // sans graine, une plante qui perd toutes ses cartes disparaît (sa branche avec elle)
+  s.players.forEach(p => p.garden.forEach((pl, i) => {
+    if (!pl) return;
+    if (pl.branch && !pl.branch.stack.length) pl.branch = null;
+    if (s.rules.seeds === false && !pl.seed && !pl.stack.length) {
+      if (pl.branch) s.discard.push(...pl.branch.stack);
+      p.garden[i] = null;
+    }
+  }));
   const parts = targets.filter(i => losses[i]).map(i => `${s.players[i].name} −${losses[i]}`);
   log(s, `${W.emoji} ${W.name} ! ${parts.length ? parts.join(', ') : 'aucun dégât'}`, 'event');
 }
@@ -228,7 +273,7 @@ export function cardTargets(s, card) {
   p.garden.forEach((pl, i) => {
     if (card.face === 'graine') { if (!pl) out.push({ slot: i, t: 'seed' }); return; }
     if (!pl) {
-      if (!noSeed) return;
+      if (!noSeed || card.face === 'branche') return;
       const st = s.rules.start;
       if (A.sprout || A.any || (st === 'action' && A.grow) || (st === 'libre' && !s.turn.planted)) out.push({ slot: i, t: 'plant' });
       return;
@@ -237,10 +282,17 @@ export function cardTargets(s, card) {
       if (A.sprout || A.any) out.push({ slot: i, t: 'sprout' });
       return;
     }
-    if (card.face === 'fruit' && A.pollinate && topCard(pl).face === 'fleur') { out.push({ slot: i, t: 'pollinate' }); return; }
-    // sous le Soleil, chaque plante ne grandit qu'une fois par tour
-    const once = weather(s) === 'soleil' && (s.turn.grown || []).includes(i) && !A.any;
-    if ((A.grow || A.any) && !once && pl.stack.length < MAXH) out.push({ slot: i, t: 'grow' });
+    // sous le Soleil, chaque tige ne grandit qu'une fois par tour
+    const once = k => weather(s) === 'soleil' && (s.turn.grown || []).includes(k) && !A.any;
+    if (card.face === 'branche') {
+      if ((A.grow || A.any) && !pl.branch && pl.stack.length >= BRANCH_MIN && !once(i + 'b')) out.push({ slot: i, t: 'branch' });
+      return;
+    }
+    for (const tg of tiges(pl, i)) {
+      const top = tg.st[tg.st.length - 1];
+      if (card.face === 'fruit' && A.pollinate && top.face === 'fleur') { out.push({ slot: i, t: 'pollinate', b: tg.b }); continue; }
+      if ((A.grow || A.any) && !once(tg.key) && tg.st.length < MAXH) out.push({ slot: i, t: 'grow', b: tg.b });
+    }
   });
   return out;
 }
@@ -275,9 +327,23 @@ export function apply(s, m) {
       log(s, `${p.name} plante ${FACES[card.face].emoji}.`);
       return true;
     }
+    case 'branch': {
+      const card = p.hand.find(c => c.id === m.card);
+      if (!card || !cardTargets(s, card).some(x => x.slot === m.slot && x.t === 'branch')) return false;
+      p.hand.splice(p.hand.indexOf(card), 1);
+      const pl = p.garden[m.slot];
+      pl.branch = { at: pl.stack.length, stack: [card], topAt: s.turnNo };
+      consume(A, 'grow');
+      (s.turn.grown ||= []).push(m.slot + 'b');
+      if (weather(s) === 'vent') A.pollinate = 0;
+      s.turn.placed = true;
+      log(s, `${p.name} fait pousser une branche 🌿.`);
+      return true;
+    }
     case 'seed': case 'sprout': case 'grow': case 'pollinate': {
       const card = p.hand.find(c => c.id === m.card);
-      if (!card || !cardTargets(s, card).some(x => x.slot === m.slot && x.t === m.t)) return false;
+      const b = m.b ? 1 : 0;
+      if (!card || !cardTargets(s, card).some(x => x.slot === m.slot && x.t === m.t && (x.b || 0) === b)) return false;
       p.hand.splice(p.hand.indexOf(card), 1);
       const F = FACES[card.face];
       if (m.t === 'seed') {
@@ -285,18 +351,19 @@ export function apply(s, m) {
         log(s, `${p.name} plante une graine.`);
       } else {
         const pl = p.garden[m.slot];
+        const st = b ? pl.branch.stack : pl.stack, tg = b ? pl.branch : pl;
         if (m.t === 'pollinate') {
-          s.discard.push(pl.stack.pop());
-          pl.stack.push(card); A.pollinate--; pl.topAt = s.turnNo;
+          s.discard.push(st.pop());
+          st.push(card); A.pollinate--; tg.topAt = s.turnNo;
           if (weather(s) === 'vent') A.grow = 0; // le Vent : polliniser OU grandir
           log(s, `${p.name} pollinise : 🌸 → 🍎`);
         } else {
-          pl.stack.push(card);
+          st.push(card);
           consume(A, m.t);
-          if (m.t === 'grow') (s.turn.grown ||= []).push(m.slot);
+          if (m.t === 'grow') (s.turn.grown ||= []).push(b ? m.slot + 'b' : m.slot);
           if (weather(s) === 'vent' && m.t === 'grow') A.pollinate = 0;
-          pl.topAt = s.turnNo;
-          log(s, `${p.name} ${m.t === 'sprout' ? 'fait émerger' : 'fait grandir'} une plante → ${F.emoji} hauteur ${pl.stack.length}.`);
+          tg.topAt = s.turnNo;
+          log(s, `${p.name} ${m.t === 'sprout' ? 'fait émerger' : 'fait grandir'} ${b ? 'une branche' : 'une plante'} → ${F.emoji} hauteur ${st.length}.`);
         }
       }
       s.turn.placed = true;
@@ -368,7 +435,7 @@ function nextPlayer(s) {
 function finish(s) {
   s.over = true;
   s.final = s.players.map((p, i) => {
-    const g = gardenScore(p);
+    const g = gardenScore(p, s.rules);
     return { i, name: p.name, sum: g.sum, n: g.n, total: g.total };
   }).sort((a, b) => b.total - a.total || b.n - a.n);
   log(s, `Fin de partie ! ${s.final[0].name} gagne avec ${s.final[0].total} pts.`, 'event');
@@ -379,7 +446,7 @@ export function countCards(s) {
   let n = s.deck.length + s.discard.length;
   for (const p of s.players) {
     n += p.hand.length;
-    for (const pl of p.garden) if (pl) n += (pl.seed ? 1 : 0) + pl.stack.length;
+    for (const pl of p.garden) if (pl) n += (pl.seed ? 1 : 0) + pl.stack.length + (pl.branch ? pl.branch.stack.length : 0);
   }
   return n;
 }

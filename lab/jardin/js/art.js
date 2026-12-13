@@ -1,13 +1,13 @@
 // Illustrations SVG des cartes (viewBox 100×140, format carte 5:7).
 // Faces : la tige passe toujours par x=50 en y=140 et y=70, pour se prolonger
 // d'une carte à l'autre quand on les superpose à moitié.
-import { FACES, WEATHERS } from './engine.js?v=21';
+import { FACES, WEATHERS } from './engine.js?v=22';
 
 const STEM = '#4f8f3a', STEM_D = '#2f5a22', STEM_L = '#9fd27a';
 const EDGE = '#2f5a22';
 
-const MULT_COL = { fanee: '#8f8572', feuille: '#3f8a35', fleur: '#d4507f', fruit: '#cf3a2a', tournesol: '#d99211' };
-const HALO = { fanee: '#e8dcc4', feuille: '#d3eec2', fleur: '#ffd6e6', fruit: '#ffd9cc', tournesol: '#ffeaa0' };
+const MULT_COL = { branche: '#6f8f3a', fanee: '#8f8572', feuille: '#3f8a35', fleur: '#d4507f', fruit: '#cf3a2a', tournesol: '#d99211' };
+const HALO = { branche: '#e3f0cf', fanee: '#e8dcc4', feuille: '#d3eec2', fleur: '#ffd6e6', fruit: '#ffd9cc', tournesol: '#ffeaa0' };
 const f1 = n => n.toFixed(1);
 
 // ---------- éléments végétaux ----------
@@ -45,7 +45,9 @@ function badge(face) {
   return `<circle cx="15.5" cy="16" r="11" fill="#0000" stroke="#00000018" stroke-width="2.4"/>
     <circle cx="15" cy="15" r="10.5" fill="#fffdf7" stroke="${c}" stroke-width="2"/>
     <circle cx="15" cy="15" r="8" fill="none" stroke="${c}" stroke-width=".5" stroke-opacity=".5"/>
-    <text x="15" y="15" dy=".36em" text-anchor="middle" font-size="10.5" font-weight="800" fill="${c}" font-family="ui-rounded, system-ui, sans-serif">×${F.mult}</text>`;
+    ${face === 'branche'
+      ? `<path d="M15 21 V14 M15 15.5 Q15 11 11 8.5 M15 14 Q16 10.5 19.5 9" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/>`
+      : `<text x="15" y="15" dy=".36em" text-anchor="middle" font-size="10.5" font-weight="800" fill="${c}" font-family="ui-rounded, system-ui, sans-serif">×${F.mult}</text>`}`;
 }
 
 function bottomLeaves(id) {
@@ -104,6 +106,22 @@ const SOMMET = {
     <circle cx="50" cy="32" r="11.5" fill="url(#g-sun-heart)" stroke="#3a2210" stroke-width="1"/>
     ${seeds}
     <path d="M42.5 26 A10 10 0 0 1 50 22.5" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.4" stroke-linecap="round"/>`;
+  },
+  branche: id => {
+    const d = 'M-12 126 C8 122 30 112 41 98 C49 88 51 80 50 70 C49 62 52 56 55 50';
+    const st = (w, c, o = 1, t = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-opacity="${o}" ${t}/>`;
+    return `${st(7.2, STEM_D)}${st(5.2, STEM)}${st(1.4, STEM_L, .8, 'transform="translate(-1.3 0)"')}
+    <path d="M20 117 q-2 -6 -8 -8" fill="none" stroke="${STEM_D}" stroke-width="1" stroke-opacity=".5"/>
+    ${leaf(41, 98, 1, 0.62, 'url(#g-leaf2)', EDGE, -40)}
+    ${leaf(50, 76, -1, 0.5)}
+    <!-- vrille et bourgeon -->
+    <path d="M55 50 C60 42 66 42 66 48 C66 53 60 53 60 49 C60 46 63 46 63 48" fill="none" stroke="${STEM}" stroke-width="1.6" stroke-linecap="round"/>
+    <g transform="translate(55 50) rotate(18)">
+      <path d="M0 0 C-7 -4 -6 -16 0 -22 C6 -16 7 -4 0 0Z" fill="url(#g-leaf2)" stroke="${EDGE}" stroke-width=".9"/>
+      <path d="M0 -2 C-3 -8 -3 -14 0 -19" fill="none" stroke="${EDGE}" stroke-width=".6" stroke-opacity=".7"/>
+      <path d="M0 0 C5 -3 10 -10 8 -16 C4 -12 1 -6 0 0Z" fill="url(#g-leaf)" stroke="${EDGE}" stroke-width=".7"/>
+      <path d="M-2.5 -6 C-4 -10 -3.5 -14 -1.5 -17" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.1" stroke-linecap="round"/></g>
+    ${dew(44, 40, 1.5)}`;
   },
   fanee: id => `${stem(id, 42, 8, ['#57502e', '#8f8550', '#c4ba86'])}
     <path d="M58 42 Q67 39 69 52" fill="none" stroke="#57502e" stroke-width="5.4" stroke-linecap="round"/>
@@ -181,7 +199,7 @@ export function faceSVG(c) {
     <rect x="0" y="0" width="100" height="140" rx="8" fill="url(#p-grain)"/>
     <rect x="0" y="104" width="100" height="36" fill="url(#g-foot)"/>
     <circle cx="50" cy="34" r="33" fill="url(#g-halo-${c.face})"/>
-    ${bottomLeaves(c.id)}
+    ${c.face === 'branche' ? '' : bottomLeaves(c.id)}
     ${SOMMET[c.face](c.id)}
     ${badge(c.face)}
     ${FRAME}

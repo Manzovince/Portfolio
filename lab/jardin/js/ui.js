@@ -1,6 +1,6 @@
-import * as E from './engine.js?v=21';
-import { botMove } from './bot.js?v=21';
-import { faceSVG, backSVG, isDark } from './art.js?v=21';
+import * as E from './engine.js?v=22';
+import { botMove } from './bot.js?v=22';
+import { faceSVG, backSVG, isDark } from './art.js?v=22';
 
 const { FACES, WEATHERS, DECK } = E;
 const app = document.getElementById('app');
@@ -34,28 +34,47 @@ function freshOnce(c, isNew) {
   return 'fresh';
 }
 
-function plantHTML(pl) {
-  const cards = [pl.seed, ...pl.stack].filter(Boolean), n = cards.length;
-  return `<div class="plant" style="--n:${n}">${cards.map((c, i) =>
-    `<div class="pos" style="--i:${i}">${faceHTML(c, freshOnce(c, i === n - 1 && i > 0 && pl.topAt === S.turnNo))}</div>`).join('')}</div>`;
+// Hauteur (en demi-cartes) et présence d'une branche, pour la mise en page.
+const BR_OFF = 0.62; // décalage de la branche, en largeurs de carte
+function plantDims(pl, ghost = false) {
+  const n = [pl.seed, ...pl.stack].filter(Boolean).length, b = pl.branch;
+  const at = b ? Math.max(1, Math.min(b.at, n)) : n;
+  return { n, at, wide: !!b || ghost, N: Math.max(n, b ? at - 1 + b.stack.length : 0) };
+}
+function plantHTML(pl, ghost = false) {
+  const cards = [pl.seed, ...pl.stack].filter(Boolean), n = cards.length, b = pl.branch;
+  const d = plantDims(pl, ghost);
+  // la branche pousse derrière la tige principale, décalée sur la droite, au niveau de la carte du haut au moment où elle est née
+  const br = b ? `<div class="branch">${b.stack.map((c, j) =>
+    `<div class="pos" data-b="1" style="--i:${d.at - 1 + j};z-index:${j + 1}">${faceHTML(c, freshOnce(c, j === b.stack.length - 1 && b.topAt === S?.turnNo))}</div>`).join('')}</div>` : '';
+  const gh = ghost && !b ? `<div class="pos ghost" data-b="1" style="--i:${n - 1}"><div class="bspot"></div></div>` : '';
+  return `<div class="plant${d.wide ? ' wide' : ''}" style="--n:${d.N}">${br}${gh}${cards.map((c, i) =>
+    `<div class="pos" style="--i:${i};z-index:${i + 20}">${faceHTML(c, freshOnce(c, i === n - 1 && i > 0 && pl.topAt === S.turnNo))}</div>`).join('')}</div>`;
 }
 
 function slotHTML(p, pi, i, targets) {
   const pl = p.garden[i];
-  const tg = targets.find(x => x.slot === i);
+  const tgs = targets.filter(x => x.slot === i);
+  const tTrunk = tgs.some(x => !x.b && x.t !== 'branch'), tBranch = tgs.some(x => x.b), tNew = tgs.some(x => x.t === 'branch');
   const mine = pi === ui.viewer;
   let val = '';
   if (pl && pl.stack.length) {
-    const F = FACES[E.topCard(pl).face];
-    val = `<div class="val"><span class="vd">${pl.stack.length}×${F.mult}</span> <b>${E.plantValue(pl)}</b></div>`;
+    const vd = E.tiges(pl, i).filter(t => t.st.length).map(t => `${t.st.length}×${FACES[t.st[t.st.length - 1].face].mult}`).join('+');
+    val = `<div class="val"><span class="vd">${vd}</span> <b>${E.plantValue(pl)}</b></div>`;
   }
   const act = mine ? 'slot' : pl ? 'zoom' : '';
-  return `<div class="slot${tg ? ' target' : ''}${pl ? ' has' : ''}" ${act ? `data-act="${act}" data-p="${pi}" data-slot="${i}"` : ''}>
+  const cls = (tgs.length ? ' target' : '') + (tTrunk ? ' tt' : '') + (tBranch ? ' tb' : '') + (tNew ? ' tn' : '') + (pl ? ' has' : '');
+  return `<div class="slot${cls}" ${act ? `data-act="${act}" data-p="${pi}" data-slot="${i}"` : ''}>
     ${pl ? plantHTML(pl) : '<div class="spot"></div>'}${val}</div>`;
 }
 
+// Colonnes du jardin : une plante avec branche (ou qui peut en recevoir une) prend plus de place.
+function colsOf(p) { return p.garden.map(pl => (pl && pl.branch ? 1 + BR_OFF : 1)); }
+const colSum = pls => Math.max(...pls.map(p => colsOf(p).reduce((a, b) => a + b, 0)));
+function gardenStyle(p) { return `style="grid-template-columns:${colsOf(p).map(f => `minmax(0,${f}fr)`).join(' ')}"`; }
+
 function scoreTxt(p) {
-  const g = E.gardenScore(p);
+  const g = E.gardenScore(p, S.rules);
   return g.n ? `${g.sum} × ${g.n} = <b>${g.total}</b>` : '<b>0</b>';
 }
 
@@ -132,7 +151,7 @@ function oppHTML(p, pi) {
       <div class="oname"><b>${esc(p.name)}</b> ${p.bot ? '🤖' : '🧑'} <span class="oscore">${scoreTxt(p)}</span></div>
       <div class="ohand">${p.hand.map(c => backHTML(c.weather, { text: false })).join('')}</div>
     </div>
-    <div class="garden rot">${p.garden.map((_, i) => slotHTML(p, pi, i, [])).join('')}</div>
+    <div class="garden rot" ${gardenStyle(p)}>${p.garden.map((_, i) => slotHTML(p, pi, i, [])).join('')}</div>
   </div>`;
 }
 
@@ -144,7 +163,7 @@ function duoSideHTML(p, pi, targets) {
       <div class="oname"><b>${esc(p.name)}</b> ${p.bot ? '🤖' : '🧑'} <span class="oscore">${scoreTxt(p)}</span></div>
       ${mine ? '' : `<div class="ohand">${p.hand.map(c => backHTML(c.weather, { text: false })).join('')}</div>`}
     </div>
-    <div class="garden">${p.garden.map((_, i) => slotHTML(p, pi, i, mine ? targets : [])).join('')}</div>
+    <div class="garden" ${gardenStyle(p)}>${p.garden.map((_, i) => slotHTML(p, pi, i, mine ? targets : [])).join('')}</div>
   </div>`;
 }
 
@@ -194,7 +213,7 @@ function renderGame() {
         <button class="icon-btn" data-act="menu" aria-label="Menu">☰</button>
         <button class="icon-btn" data-act="rules" aria-label="Règles">?</button>
       </div>
-      <div class="garden">${me.garden.map((_, i) => slotHTML(me, ui.viewer, i, targets)).join('')}</div>
+      <div class="garden" ${gardenStyle(me)}>${me.garden.map((_, i) => slotHTML(me, ui.viewer, i, targets)).join('')}</div>
     </div>`}
 
     <div class="hand${active ? '' : ' locked'}">${me.hand.map((c, i, h) => {
@@ -227,17 +246,18 @@ function layout() {
   const h = sel => { const e = t.querySelector(sel); return e ? e.getBoundingClientRect().height : 0; };
   const pad = parseFloat(getComputedStyle(t).paddingTop) + parseFloat(getComputedStyle(t).paddingBottom);
   const avail = Math.max(200, H - pad - (wide ? 0 : h('.center')) - h('.mybar') - h('.ohead') - (hch + 40) - 4 * 3);
-  const tallest = pls => Math.max(3, ...pls.flatMap(p => p.garden.map(pl => pl ? 1 + pl.stack.length : 0)));
+  const tallest = pls => Math.max(3, ...pls.flatMap(p => p.garden.map(pl => pl ? (pl.seed ? 0 : 1) + plantDims(pl).N : 0)));
   const fit = (g, m) => (g - 28) / (1 + (m - 1) / 2);
   if (t.classList.contains('duo-mode')) {
     // jardins côte à côte : même hauteur et même taille de carte pour tous
     const gh = Math.floor(avail);
-    const ch = Math.min(fit(gh, tallest(S.players)), ((W - (N - 1) * 8) / N / 4 - 6) / 0.714, 210);
+    const ch = Math.min(fit(gh, tallest(S.players)), ((W - (N - 1) * 8) / N / colSum(S.players) - 6) / 0.714, 210);
     for (const [v, x] of Object.entries({ pch: ch, och: ch, gall: gh })) t.style.setProperty('--' + v, `${Math.floor(x)}px`);
   } else {
   const gMe = Math.floor(avail * (N === 2 ? 0.6 : 0.56)), gOpp = Math.floor(avail - gMe);
-  const pch = Math.min(fit(gMe, tallest([S.players[ui.viewer]])), (W / 4 - 10) / 0.714, 210);
-  const och = Math.min(fit(gOpp, tallest(S.players.filter((_, i) => i !== ui.viewer))), (W / k / 4 - 6) / 0.714, pch);
+  const others = S.players.filter((_, i) => i !== ui.viewer);
+  const pch = Math.min(fit(gMe, tallest([S.players[ui.viewer]])), (W / colSum([S.players[ui.viewer]]) - 10) / 0.714, 210);
+  const och = Math.min(fit(gOpp, tallest(others)), (W / k / colSum(others) - 6) / 0.714, pch);
   for (const [v, x] of Object.entries({ pch, och, gme: gMe, gopp: gOpp })) t.style.setProperty('--' + v, `${Math.floor(x)}px`);
   }
   // éventail de la main : marge pour l'inclinaison des cartes du bord (proportionnelle à leur taille)
@@ -265,6 +285,7 @@ function rulesHTML() {
       <li><b>Planter</b> : sous la <b>Pluie</b>, pose 1 carte sur chaque emplacement vide que tu veux (4 par jardin). C’est la seule façon de démarrer une plante.</li>
       <li>On pose une carte <b>à moitié sur la précédente</b> : la tige se prolonge et recouvre l’ancien sommet. Seul le <b>sommet du haut</b> compte.</li>
       <li><b>Valeur d’une plante</b> = hauteur (nombre de cartes) × multiplicateur du sommet. Une plante qui perd toutes ses cartes disparaît.</li>
+      <li><b>Branche</b> 🌿 : avec une action qui fait grandir, pose-la sur le côté d’une plante d’au moins 2 cartes (une branche par plante). Elle démarre une tige latérale qui grandit comme une plante ; sa valeur (hauteur × sommet) s’ajoute à celle de la plante. Ce n’est pas une nouvelle plante.</li>
       <li><b>Score final</b> = somme des valeurs × nombre de plantes. Garde tes gros sommets pour la fin !</li>
     </ul>
     <h3>Ton tour</h3>
@@ -277,7 +298,7 @@ function rulesHTML() {
     <h3>Les faces</h3><div class="rfaces">${frows}</div>
     <h3>Les dos</h3><div class="rbacks">${wrows}</div>
     <h3>Ce que cachent les dos</h3>
-    <p>Le dos trahit souvent la face… pas toujours : un Soleil cache souvent un Fruit ou un Tournesol, parfois une Fanée.</p>
+    <p>Le dos trahit souvent la face… pas toujours : un Soleil cache souvent un Fruit ou un Tournesol, parfois une Branche.</p>
     <div class="tscroll"><table><tr><th></th>${faceKeys.map(k => `<th>${FACES[k].emoji}</th>`).join('')}</tr>${drows}</table></div>
     <div class="row"><button class="btn primary" data-act="close">Compris</button></div>
   </div>`;
@@ -328,10 +349,11 @@ function endHTML() {
 function zoomHTML() {
   const p = S.players[ui.zoom.p], pl = p.garden[ui.zoom.slot];
   if (!pl) { ui.zoom = null; ui.modal = null; return null; }
-  const n = 1 + pl.stack.length;
-  const ch = Math.floor(Math.min((window.innerHeight * 0.66) / (1 + (n - 1) / 2), (window.innerWidth - 80) / 0.714, 320));
-  const F = pl.stack.length ? FACES[E.topCard(pl).face] : null;
-  const val = F ? `Hauteur <b>${pl.stack.length}</b> × ${F.name} <b>×${F.mult}</b> = <b>${E.plantValue(pl)}</b>` : 'Pas encore sortie de terre.';
+  const d = plantDims(pl), n = d.N + 1, wf = d.wide ? 1 + BR_OFF : 1;
+  const ch = Math.floor(Math.min((window.innerHeight * 0.66) / (1 + (n - 1) / 2), (window.innerWidth - 80) / 0.714 / wf, 320));
+  const part = (st, label) => { const F = FACES[st[st.length - 1].face]; return `${label}hauteur <b>${st.length}</b> × ${F.name} <b>×${F.mult}</b>`; };
+  const val = !pl.stack.length ? 'Pas encore sortie de terre.'
+    : (pl.branch ? `${part(pl.stack, 'Tige : ')} · ${part(pl.branch.stack, 'branche : ')}` : part(pl.stack, 'H').replace('Hhauteur', 'Hauteur')) + ` = <b>${E.plantValue(pl)}</b>`;
   return `<div class="modal zoom" data-act="close">
     <div class="zplant" style="--ch:${ch}px">${plantHTML(pl)}</div>
     <p class="zval"><span>${esc(p.name)}</span> · ${val}</p>
@@ -487,8 +509,11 @@ document.addEventListener('click', e => {
         break;
       }
       const card = me.hand.find(c => c.id === ui.sel);
-      const t = E.cardTargets(S, card).find(x => x.slot === +el.dataset.slot);
-      if (t) act({ t: t.t, card: card.id, slot: t.slot });
+      // toucher la branche vise la branche, sinon la tige principale (ou ce qui est possible)
+      const onB = !!e.target.closest('[data-b]');
+      const ts = E.cardTargets(S, card).filter(x => x.slot === +el.dataset.slot);
+      const t = ts.find(x => !!x.b === onB) || ts[0];
+      if (t) act({ t: t.t, card: card.id, slot: t.slot, b: t.b || 0 });
       break;
     }
     case 'pile':
