@@ -716,6 +716,33 @@ function edges3(C, b) {
   ctx.stroke();
 }
 const box = (it, y0, y1) => ({ min: [it.a, y0 != null ? y0 : it.y0, it.z0], max: [it.b, y1 != null ? y1 : it.y1, it.z1] });
+// Ordre de dessin des boîtes (algorithme du peintre exact pour des boîtes alignées) :
+// si deux boîtes sont séparées sur un axe et que l'œil est du côté de B, A est derrière B.
+// Tri topologique ; en cas d'égalité ou de cycle, la plus lointaine d'abord.
+function behind(A, B, eye) {
+  for (let k = 0; k < 3; k++) {
+    if (A.max[k] <= B.min[k] + 1e-6) { if (eye[k] >= B.min[k]) return -1; if (eye[k] <= A.max[k]) return 1; }
+    if (B.max[k] <= A.min[k] + 1e-6) { if (eye[k] >= A.min[k]) return 1; if (eye[k] <= B.max[k]) return -1; }
+  }
+  return 0;
+}
+function depthOrder(L, eye) {
+  const n = L.length, after = L.map(() => []), indeg = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const c = behind(L[i].b, L[j].b, eye);
+    if (c < 0) { after[i].push(j); indeg[j]++; } else if (c > 0) { after[j].push(i); indeg[i]++; }
+  }
+  const out = [], done = new Array(n).fill(false);
+  for (let step = 0; step < n; step++) {
+    let pick = -1;
+    for (let i = 0; i < n; i++) if (!done[i] && indeg[i] === 0 && (pick < 0 || L[i].k > L[pick].k)) pick = i;
+    if (pick < 0) for (let i = 0; i < n; i++) if (!done[i] && (pick < 0 || L[i].k > L[pick].k)) pick = i; // cycle
+    done[pick] = true; out.push(L[pick]);
+    for (const j of after[pick]) indeg[j]--;
+  }
+  return out;
+}
+
 function view3(u = 1, ghost = 0) {
   const C = camera3(u);
   const dist = b => Math.hypot((b.min[0] + b.max[0]) / 2 - C.eye[0], (b.min[1] + b.max[1]) / 2 - C.eye[1], (b.min[2] + b.max[2]) / 2 - C.eye[2]);
@@ -723,21 +750,20 @@ function view3(u = 1, ghost = 0) {
   const nearby = items().filter(it => it.a == null || near(it));
   const all = nearby.filter(it => it.w0 == null || overlapW(G.w, it));
   const len = lenNow();
-  // sols d'abord (du plus loin au plus proche)
-  const floors = all.filter(it => it.t === 'floor').map(it => box(it, it.y1 - 0.8, it.y1)).sort((a, b) => dist(b) - dist(a));
-  for (const b of floors) drawBox3(C, { min: [Math.max(b.min[0], -1), b.min[1], b.min[2]], max: [Math.min(b.max[0], len + 1), b.max[1], b.max[2]] }, SHADE, INK, 1.2);
-  // ombre du joueur
-  let top = -Infinity;
-  for (const it of all) if (it.t === 'floor' || it.t === 'wall') if (it.y1 <= G.y + 0.01 && overlapX(G.x, it.a, it.b) && overlapZ(G.z, it)) top = Math.max(top, it.y1);
-  if (top > -Infinity && G.dead <= 0) {
-    const sh = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => C.view([G.x + a * PS * 0.5, top, G.z + c * PS * 0.5]));
-    if (sh.every(v => v[2] > NEAR)) { ctx.fillStyle = rgba(INK, 0.22); ctx.beginPath(); sh.forEach((v, i) => { const s = C.scr(v); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.fill(); }
-  }
-  // le reste, trié par distance
   const L = [];
   const add = (b, draw) => L.push({ k: dist(b), b, draw });
+  // sols : une dalle sous la surface
+  for (const it of all) if (it.t === 'floor')
+    add({ min: [Math.max(it.a, -1), it.y1 - 0.8, it.z0], max: [Math.min(it.b, len + 1), it.y1, it.z1] }, b => drawBox3(C, b, SHADE, INK, 1.2));
+  // ombre du joueur, posée sur le support le plus haut
+  let top = -Infinity;
+  for (const it of all) if (it.t === 'floor' || it.t === 'wall') if (it.y1 <= G.y + 0.01 && overlapX(G.x, it.a, it.b) && overlapZ(G.z, it)) top = Math.max(top, it.y1);
+  if (top > -Infinity && G.dead <= 0) add({ min: [G.x - PS / 2, top, G.z - PS / 2], max: [G.x + PS / 2, top, G.z + PS / 2] }, () => {
+    const sh = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => C.view([G.x + a * PS * 0.5, top, G.z + c * PS * 0.5]));
+    if (sh.every(v => v[2] > NEAR)) { ctx.fillStyle = rgba(INK, 0.22); ctx.beginPath(); sh.forEach((v, i) => { const s = C.scr(v); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.fill(); }
+  });
   for (const it of all) {
-    const y0 = Math.max(it.y0, -0.8), y1 = Math.min(it.y1, it.y1 > 10 ? 3 : it.y1);
+    const y0 = Math.max(it.y0, 0), y1 = Math.min(it.y1, it.y1 > 10 ? 3 : it.y1);
     if (it.t === 'wall') add(box(it, y0, y1), b => drawBox3(C, b, SHADE, INK, 1.2));
     else if (it.t === 'gateOpen') add(box(it, 0, 3), b => { ctx.setLineDash([3, 4]); ctx.strokeStyle = rgba(INK, 0.2); ctx.lineWidth = 1; edges3(C, b); ctx.setLineDash([]); });
     else if (it.t === 'door') add(box(it, Math.max(y0, 0), y1), b => {
@@ -764,8 +790,7 @@ function view3(u = 1, ghost = 0) {
     add({ min: [z.a, 0, -1.5], max: [z.b, 1.8, 1.5] }, b => { ctx.strokeStyle = here ? ACC : rgba(INK, 0.4); ctx.lineWidth = here ? 2 : 1; edges3(C, b); });
   }
   if (G.dead <= 0) add({ min: [G.x - PS / 2, G.y, G.z - PS / 2], max: [G.x + PS / 2, G.y + PS, G.z + PS / 2] }, b => drawBox3(C, b, PSHADE, PEDGE, 1));
-  L.sort((a, b) => b.k - a.k);
-  for (const o of L) o.draw(o.b);
+  for (const o of depthOrder(L, C.eye)) o.draw(o.b);
   // le vent : des traits qui filent en profondeur
   if (G.mode === 'level') for (const it of all) if (it.t === 'wind') {
     ctx.strokeStyle = rgba(INK, 0.3); ctx.lineWidth = 1; ctx.beginPath();
