@@ -21,7 +21,7 @@ setTheme((() => { try { const t = localStorage.getItem('dimensions.theme'); if (
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const FONT = '13px ui-monospace, "SF Mono", Menlo, monospace';
 const SWT = 0.6; // durée d'une transition de dimension (s)
-const PS = 0.6, SPEED = 5, HOLD = 0.5, GRAV = 26, JUMP = 10, BIG = 50, ZB = 4, WB = 4, WSPEED = 4;
+const PS = 0.6, SPEED = 5, HOLD = 0.1, GRAV = 26, JUMP = 10, BIG = 50, ZB = 4, WB = 4, WSPEED = 4;
 const UNLOCK = { 2: 4, 3: 7, 4: 9 }; // index du niveau qui débloque chaque dimension
 const ADMIN = new URLSearchParams(location.search).has('admin');
 
@@ -265,17 +265,43 @@ const LEVELS = [
       { t: 'goal', a: 28.5, b: 30, z0: -0.75, z1: 0.75, w0: 2.5, w1: 4 },
     ],
   },
+  {
+    name: 'tranches', start: 1.5, len: 44, dims: 4, startD: 4,
+    hints: [
+      [12, 'Chaque mur n’existe que dans une partie de w : zigzague entre les tranches.', ['E', 'A']],
+      [14.6, 'La passerelle n’existe qu’autour de w = 2.', ['E']],
+      [24, 'Un vent souffle le long de w. En 3D, w est figé : il n’a plus prise.', ['3']],
+      [26.5, 'Repasse en 4D.', ['4']],
+      [37, 'Des pointes dans toutes les tranches, sauf une. Suis le passage.', ['E', 'A']],
+      [99, 'Entre dans la zone.', []],
+    ],
+    items: [
+      { t: 'floor', a: -1, b: 14 },
+      { t: 'wall', a: 4, b: 4.6, y0: 0, w0: -4, w1: 0.5 },
+      { t: 'wall', a: 7.5, b: 8.1, y0: 0, w0: -0.5, w1: 4 },
+      { t: 'wall', a: 11, b: 11.6, y0: 0, w0: -4, w1: 0.5 },
+      { t: 'floor', a: 14, b: 24, w0: 1.5, w1: 2.5 },
+      { t: 'wind', a: 15, b: 23, fw: 6 },
+      { t: 'floor', a: 24, b: 45 },
+      { t: 'cp', x: 25 },
+      // pointes hautes (impossible de sauter par-dessus), avec une seule tranche libre par segment
+      { t: 'spike', a: 28, b: 30, y1: 2.2, w0: -4, w1: -1 }, { t: 'spike', a: 28, b: 30, y1: 2.2, w0: 0, w1: 4 },
+      { t: 'spike', a: 31.2, b: 33.2, y1: 2.2, w0: -4, w1: 1 }, { t: 'spike', a: 31.2, b: 33.2, y1: 2.2, w0: 2, w1: 4 },
+      { t: 'spike', a: 34.4, b: 36.4, y1: 2.2, w0: -4, w1: -2.5 }, { t: 'spike', a: 34.4, b: 36.4, y1: 2.2, w0: -1.5, w1: 4 },
+      { t: 'goal', a: 40, b: 41.5, w0: -3, w1: -1.5 },
+    ],
+  },
 ];
 for (const L of LEVELS) L.items.forEach(norm);
 
 // ---------- hub ----------
 // 1D : zones 1–5 · mur bas (2D) · zones 6–8 · pilier (3D) · zones 9–10
-const HUB = { start: 1.5, len: 172, zones: [], gates: [] };
-const zoneAt = { 0: 9, 1: 24, 2: 39, 3: 54, 4: 69, 5: 85, 6: 100, 7: 115, 8: 131, 9: 146, 10: 162 };
+const HUB = { start: 1.5, len: 187, zones: [], gates: [] };
+const zoneAt = { 0: 9, 1: 24, 2: 39, 3: 54, 4: 69, 5: 85, 6: 100, 7: 115, 8: 131, 9: 146, 10: 162, 11: 177 };
 for (const n in zoneAt) {
   const a = zoneAt[n];
   HUB.zones.push({ n: +n, a, b: a + 3 });
-  if (n != 4 && n != 7 && n != 9 && n != 10) HUB.gates.push(norm({ t: 'wall', after: +n, a: a + 8, b: a + 8.6 }));
+  if (n != 4 && n != 7 && n != 9 && n != 11) HUB.gates.push(norm({ t: 'wall', after: +n, a: a + 8, b: a + 8.6 }));
 }
 HUB.wall2d = norm({ t: 'wall', a: 77, b: 77.6, y0: 0, y1: 1.2 });
 HUB.wall3d = norm({ t: 'wall', a: 123, b: 123.6, y0: 0, y1: 3, z0: -1.5, z1: 1.5 });
@@ -450,14 +476,15 @@ function step(dt) {
   // z : seulement en 3D (le vent aussi)
   if (G.d >= 3) {
     let vz = ((keys.up ? 1 : 0) - (keys.down ? 1 : 0)) * SPEED;
-    if (G.mode === 'level') for (const it of G.L.items) if (it.t === 'wind' && hits(G.x, G.y, G.z, it)) vz += it.fz;
+    if (G.mode === 'level') for (const it of G.L.items) if (it.t === 'wind' && hits(G.x, G.y, G.z, it)) vz += it.fz || 0;
     let nz = G.z + vz * dt;
     for (const s of S) if (hits(G.x, G.y, nz, s)) nz = vz > 0 ? s.z0 - PS / 2 : vz < 0 ? s.z1 + PS / 2 : nz;
     G.z = nz;
   }
   // w : seulement en 4D (E / A)
   if (G.d >= 4) {
-    const vw = ((keys.wp ? 1 : 0) - (keys.wm ? 1 : 0)) * WSPEED;
+    let vw = ((keys.wp ? 1 : 0) - (keys.wm ? 1 : 0)) * WSPEED;
+    if (G.mode === 'level') for (const it of G.L.items) if (it.t === 'wind' && hits(G.x, G.y, G.z, it)) vw += it.fw || 0;
     let nw = G.w + vw * dt;
     for (const s of S) if (hits(G.x, G.y, G.z, s, nw)) nw = vw > 0 ? s.w0 - PS / 2 : vw < 0 ? s.w1 + PS / 2 : nw;
     G.w = nw;
@@ -621,7 +648,7 @@ function wallText(D) {
 function zoneLabel(z) {
   const reach = z.n < 5 || unlockedD() >= (z.n < 8 ? 2 : z.n < 10 ? 3 : 4);
   const L = LEVELS[z.n];
-  return { reach, num: `${z.n + 1}${L.dims ? ' · ' + L.dims + 'D' : ''}`, name: L.name };
+  return { reach, num: `${z.n + 1}`, name: L.name };
 }
 function hubDecor(X, s, base, d, Y) {
   for (const z of HUB.zones) {
@@ -772,7 +799,18 @@ function view3(u = 1, ghost = 0) {
     });
     else if (it.t === 'blink' || it.t === 'spike') add(box(it), b => {
       const { on, warn } = blinkState(it);
-      if (on) drawBox3(C, b, rgba(INK, 0.55), INK, 1.2);
+      if (on) {
+        drawBox3(C, b, rgba(INK, 0.3), INK, 1.2);
+        // des dents sur l'arête avant du dessus : c'est dangereux
+        const n = Math.max(2, Math.round((b.max[0] - b.min[0]) * 3)), zf = C.eye[2] < b.min[2] ? b.min[2] : b.max[2];
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.beginPath(); let ok = true;
+        for (let i = 0; i <= n * 2; i++) {
+          const p = C.pt([b.min[0] + (b.max[0] - b.min[0]) * i / (n * 2), b.max[1] + (i % 2 ? 0.3 : 0), zf]);
+          if (!p) { ok = false; break; }
+          i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]);
+        }
+        if (ok) ctx.stroke();
+      }
       else { ctx.strokeStyle = rgba(INK, 0.15 + warn * 0.5); ctx.setLineDash([2, 3]); ctx.lineWidth = 1; edges3(C, b); ctx.setLineDash([]); }
     });
     else if (it.t === 'goal') add(box(it), b => { const r = Math.min(1, G.hold / HOLD); drawBox3(C, b, rgba(ACC, 0.12 + 0.5 * r), ACC, 2); });
@@ -792,7 +830,17 @@ function view3(u = 1, ghost = 0) {
   if (G.dead <= 0) add({ min: [G.x - PS / 2, G.y, G.z - PS / 2], max: [G.x + PS / 2, G.y + PS, G.z + PS / 2] }, b => drawBox3(C, b, PSHADE, PEDGE, 1));
   for (const o of depthOrder(L, C.eye)) o.draw(o.b);
   // le vent : des traits qui filent en profondeur
-  if (G.mode === 'level') for (const it of all) if (it.t === 'wind') {
+  if (G.mode === 'level') for (const it of all) if (it.t === 'wind' && it.fw && G.d >= 4) {
+    // vent sur w : invisible en 3D ; en 4D, des tirets qui clignotent (ils viennent d'ailleurs)
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 30; i++) {
+      const x = it.a + ((i * 0.618) % 1) * (it.b - it.a), y = 0.2 + ((i * 0.377) % 1) * 1.8, z = it.z0 + ((i * 0.53) % 1) * (it.z1 - it.z0);
+      const a = Math.max(0, Math.sin(G.t * 5 + i * 1.7));
+      const p0 = C.pt([x - 0.25, y, z]), p1 = C.pt([x + 0.25, y, z]);
+      if (p0 && p1) { ctx.strokeStyle = rgba(INK, 0.35 * a); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); }
+    }
+  }
+  if (G.mode === 'level') for (const it of all) if (it.t === 'wind' && it.fz) {
     ctx.strokeStyle = rgba(INK, 0.3); ctx.lineWidth = 1; ctx.beginPath();
     for (let i = 0; i < 26; i++) {
       const x = it.a + ((i * 0.618) % 1) * (it.b - it.a), y = 0.2 + ((i * 0.377) % 1) * 1.8;
