@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Dimensions</title>
+<style>
+  :root { --bg:#f2f0eb; --ink:#1d1d1f; --line:rgba(29,29,31,.22); --acc:#e4572e; }
+  :root.dark { --bg:#141416; --ink:#e8e6e1; --line:rgba(232,230,225,.25); --acc:#f0643a; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; background:var(--bg); overflow:hidden; font:12px ui-monospace, "SF Mono", Menlo, monospace; }
+  canvas { display:block; width:100%; height:100%; }
+  #go { position:fixed; left:50%; top:calc(50% + 70px); transform:translateX(-50%); font:13px ui-monospace, "SF Mono", Menlo, monospace;
+    color:var(--bg); background:var(--acc); border:0; border-radius:3px; padding:9px 16px; cursor:pointer; display:none; }
+  #go.on { display:block; }
+  #go:hover { opacity:.88; }
+  #corner { position:fixed; right:24px; bottom:16px; display:flex; gap:6px; }
+  #corner a, #corner button, .adm { font:inherit; color:var(--ink); background:none; text-decoration:none; cursor:pointer;
+    padding:5px 8px; border:1px solid var(--line); border-radius:3px; opacity:.4; }
+  #corner a:hover, #corner button:hover, .adm:hover { opacity:1; }
+  .adm { opacity:.7; padding:4px 7px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="go"></button>
+<div id="corner"><button id="theme" title="clair / sombre (M)">◐</button></div>
+<script src="jeu.js?v=1"></script>
+</body>
+</html>

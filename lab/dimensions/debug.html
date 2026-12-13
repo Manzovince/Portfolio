@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Dimensions — debug</title>
+<style>
+  :root { --bg:#f2f0eb; --ink:#1d1d1f; --mute:rgba(29,29,31,.45); --line:rgba(29,29,31,.14); --acc:#e4572e; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; background:var(--bg); color:var(--ink); overflow:hidden;
+    font:12px/1 ui-monospace, "SF Mono", Menlo, monospace; }
+  canvas { display:block; position:fixed; inset:0 0 44px 0; width:100%; height:calc(100% - 44px); }
+  #bar { position:fixed; left:0; right:0; bottom:0; height:44px; display:flex; align-items:center;
+    gap:18px; padding:0 16px; border-top:1px solid var(--line); white-space:nowrap; overflow-x:auto; }
+  .grp { display:flex; align-items:center; gap:2px; }
+  .lab { color:var(--mute); margin-right:6px; }
+  button { font:inherit; color:var(--ink); background:none; border:1px solid transparent;
+    padding:5px 7px; border-radius:3px; cursor:pointer; }
+  button:hover { border-color:var(--line); }
+  button.on { background:var(--ink); color:var(--bg); }
+  button.acc { color:var(--acc); }
+  #help { margin-left:auto; color:var(--mute); }
+  .hide { display:none; }
+  #play { color:var(--bg); background:var(--acc); text-decoration:none; padding:6px 10px; border-radius:3px; }
+  #play:hover { opacity:.85; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="bar">
+  <div class="grp"><a id="play" href="index.html">▶ jeu</a> <a href="niveau.html" style="color:var(--mute);margin-left:10px">prototype 1D→4D</a></div>
+  <div class="grp"><button id="bLayout"></button></div>
+  <div class="grp"><span class="lab">monde</span><span id="gWorld"></span></div>
+  <div class="grp" id="grpView"><span class="lab">vue</span><span id="gView"></span></div>
+  <div class="grp"><button id="bMode"></button></div>
+  <div class="grp"><button id="bCam"></button></div>
+  <div class="grp" id="grpAxes"><span class="lab">axes</span><span id="gAxes"></span></div>
+  <div class="grp"><span class="lab">paire</span><button id="bPair" class="acc"></button></div>
+  <span id="help">flèches / ZQSD bouger · espace sauter · tab paire · G C P V · échap grille</span>
+</div>
+<script src="main.js?v=1"></script>
+</body>
+</html>
