@@ -1094,7 +1094,8 @@ html.intro .intro-desc {
             "faux effortless effortless"
             "faux topography topography"
             "vivant vivant calendar"
-            "lagon lagon calendar";
+            "lagon lagon calendar"
+            "dimensions escale escale";
     }
 
     #apnea { grid-area: apnea; }
@@ -1107,6 +1108,8 @@ html.intro .intro-desc {
     #vivant { grid-area: vivant; }
     #life-calendar { grid-area: calendar; }
     #lagon { grid-area: lagon; }
+    #dimensions { grid-area: dimensions; }
+    #escale { grid-area: escale; }
 }
 
 .visual-grid .project-tile {
@@ -1243,6 +1246,19 @@ html.intro .intro-desc {
 
 #vivant .project-cover {
     background: linear-gradient(135deg, #0e2f33 0%, #1c4c4c 100%);
+}
+
+#dimensions .project-cover {
+    background: #f0eee9;
+}
+
+#escale .project-cover {
+    background: linear-gradient(135deg, #1f5f7a 0%, #6aa9b8 100%);
+}
+
+/* the cube and the wall sit left of centre */
+#dimensions img {
+    object-position: 35% 50%;
 }
 
 #life-calendar .project-cover {

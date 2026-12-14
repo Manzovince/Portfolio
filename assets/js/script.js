@@ -129,6 +129,8 @@ const translations = {
     topographyLooksAlt: "Four maps made with Topography: a paper island, green terraced hills, purple neon lines and a blueprint",
     lifeCalendarDesc: "Tiny squares, entire journey",
     vivantDesc: "A pixel lost in the Game of Life",
+    escaleDesc: "A Mediterranean island to walk, sail and freedive around",
+    dimensionsDesc: "A platformer where you switch between 1D, 2D, 3D, 4D and 5D",
     crabesDesc: "A crab battle on a board of hidden tiles",
     fauxArtisteDesc: "A drawing party game where one player is bluffing",
     effortlessDesc: "The worst sign-up form ever designed, on purpose",
@@ -304,6 +306,8 @@ const translations = {
     topographyLooksAlt: "Quatre cartes faites avec Topography : une île sur papier, des collines vertes en terrasses, des lignes néon violettes et un plan bleu",
     lifeCalendarDesc: "De petits carrés, toute une vie",
     vivantDesc: "Un pixel perdu dans le Jeu de la vie",
+    escaleDesc: "Une île méditerranéenne à arpenter, en bateau et en apnée",
+    dimensionsDesc: "Un jeu de plateforme où l'on passe de la 1D à la 5D",
     crabesDesc: "Une bataille de crabes sur un plateau de tuiles cachées",
     fauxArtisteDesc: "Un jeu de dessin entre amis, dont l’un bluffe",
     effortlessDesc: "Le pire formulaire d’inscription jamais conçu, exprès",
@@ -429,7 +433,7 @@ class NavComponent extends HTMLElement {
   connectedCallback() {
     this.shadowRoot.innerHTML = `
       <style>
-        @import url('/assets/css/styles.css?v=20261127a');
+        @import url('/assets/css/styles.css?v=20261214a');
       </style>
       <nav id="nav">
         <div class="page-path">
@@ -611,7 +615,7 @@ class FooterComponent extends HTMLElement {
     // HTML content for the footer
     this.shadowRoot.innerHTML = `     
       <style>
-        @import url('/assets/css/styles.css?v=20261127a');
+        @import url('/assets/css/styles.css?v=20261214a');
       </style>
       <footer>
         <div class="footer-item">
