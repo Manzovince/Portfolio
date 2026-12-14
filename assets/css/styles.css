@@ -1089,13 +1089,13 @@ html.intro .intro-desc {
     .visual-grid {
         grid-auto-rows: clamp(240px, 22vw, 360px);
         grid-template-areas:
+            "dimensions escale escale"
             "apnea apnea land"
             "ikea crabes land"
             "faux effortless effortless"
             "faux topography topography"
             "vivant vivant calendar"
-            "lagon lagon calendar"
-            "dimensions escale escale";
+            "lagon lagon calendar";
     }
 
     #apnea { grid-area: apnea; }
