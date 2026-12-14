@@ -107,6 +107,223 @@ const RHYTHM = (() => {
   return { BPM, U, start, speed, X, items, sections, cueSteps: new Set(cues.map(b => b * 4)) };
 })();
 
+
+// ---------- niveaux rythmiques, deuxième vague ----------
+// Un niveau = une partition d'actions, en temps (beats). Chaque action pose son repère (touche + « ping ») et l'obstacle qui va avec.
+// La vitesse reste ~7,5 u/s quel que soit le tempo : plus c'est rapide, plus les temps sont serrés.
+function makeRhythm(o) {
+  const bpm = o.bpm, U = o.U, start = 1.5, speed = U * bpm / 60, X = b => start + b * U;
+  const jb = 0.385 * bpm / 60; // un saut lancé sur le temps b passe son sommet à b + jb
+  const items = [], cues = [], pits = [], bot = [];
+  const EDGE = 0.45, ZT = o.zt || 1.4, WT = o.wt || 1.4;
+  const cue = (b, k, act) => { items.push({ t: 'cue', x: X(b), k }); cues.push(b); bot.push([b, act || k]); };
+  const half = (ax, to) => to > 0 ? { [ax + '0']: -4, [ax + '1']: EDGE } : { [ax + '0']: -EDGE, [ax + '1']: 4 };
+  const zLead = Math.max(1.5, 0.62 * bpm / 60), wLead = Math.max(2, 0.8 * bpm / 60);
+  const lane = (b, ax, to, at) => { // deux couloirs qui clignotent en alternance, sur le temps : à l'instant où on passe, seul le bon est éteint
+    const c = X(at) + 0.3, T = (c - start) / speed, P = 120 / bpm, ph = ((0.25 - T / P) % 1 + 1) % 1;
+    const bad = half(ax, to), good = { [ax + '0']: bad[ax + '0'] === -4 ? EDGE : -4, [ax + '1']: bad[ax + '0'] === -4 ? 4 : -EDGE };
+    items.push({ t: 'blink', a: c - 0.3, b: c + 0.3, y0: 0, y1: 2.4, period: P, on: 0.5, phase: ph, ...bad });
+    items.push({ t: 'blink', a: c - 0.3, b: c + 0.3, y0: 0, y1: 2.4, period: P, on: 0.5, phase: (ph + 0.5) % 1, ...good });
+  };
+  const A = {
+    X, jb,
+    jump(b) { cue(b, 'espace', 'jump'); const c = X(b + jb); items.push({ t: 'spike', a: c - 0.6, b: c + 0.6 }); },
+    // un vide qu'on ne traverse qu'en 1D
+    gap(b1, b2) { cue(b1, '1', 1); cue(b2, '2', 2); pits.push([X(b1 + 0.4), X(b2 - 0.3)]); },
+    // sauter, puis passer en 1D au sommet : on reste suspendu au-dessus des pics, jusqu'au « 2 »
+    float(b1, b2) {
+      cue(b1, 'espace', 'jump'); cue(b1 + Math.round(jb * 4) / 4, '1', 1); cue(b2, '2', 2);
+      items.push({ t: 'spike', a: X(b1) + 1.6, b: X(b2) + 0.3 });
+    },
+    dim(b, d) { cue(b, String(d), d); },
+    z(b, to, at = b + zLead) { to = to * ZT; cue(b, to > 0 ? '↑' : '↓', ['z', to]); items.push({ t: 'wall', a: X(at), b: X(at) + 0.6, y0: 0, ...half('z', to) }); },
+    w(b, to, at = b + wLead) { to = to * WT; cue(b, to > 0 ? 'E' : 'A', ['w', to]); items.push({ t: 'wall', a: X(at), b: X(at) + 0.6, y0: 0, ...half('w', to) }); },
+    // un coin de l'hyper-espace : un mur sur z et un mur sur w, au même endroit
+    quad(b, zt, wt, at = b + wLead) {
+      zt *= ZT; wt *= WT;
+      cue(b, (zt > 0 ? '↑' : '↓') + ' ' + (wt > 0 ? 'E' : 'A'), ['zw', zt, wt]);
+      items.push({ t: 'wall', a: X(at), b: X(at) + 0.6, y0: 0, ...half('z', zt) }, { t: 'wall', a: X(at), b: X(at) + 0.6, y0: 0, ...half('w', wt) });
+    },
+    zb(b, to, at = b + zLead) { to = to * ZT; cue(b, to > 0 ? '↑' : '↓', ['z', to]); lane(b, 'z', to, at); },
+    wb(b, to, at = b + wLead) { to = to * WT; cue(b, to > 0 ? 'E' : 'A', ['w', to]); lane(b, 'w', to, at); },
+    // changer de dimension pour qu'un mur disparaisse (il n'existe que dans les dimensions `only`)
+    alt(b, d, only, at = 1.25) { cue(b, String(d), d); items.push({ t: 'wall', a: X(b + at), b: X(b + at) + 0.6, y0: 0, y1: 3, only }); },
+    seuil(b, d) { items.push({ t: 'seuil', x: X(b), d }); },
+    lock(b1, b2) { items.push({ t: 'lock', a: X(b1), b: X(b2) }); },
+    pit(b1, b2) { pits.push([X(b1), X(b2)]); },
+    cp(b) { items.push({ t: 'cp', x: X(b) }); },
+    goal(b1, b2) { items.push({ t: 'goal', a: X(b1), b: X(b2) }); },
+  };
+  o.build(A);
+  // les sols, troués là où il faut
+  pits.sort((p, q) => p[0] - q[0]);
+  let x = -1;
+  for (const [a, b] of pits) { items.push({ t: 'floor', a: x, b: a }); x = b; }
+  items.push({ t: 'floor', a: x, b: X(o.beats) });
+  bot.sort((p, q) => p[0] - q[0]);
+  return { BPM: bpm, U, start, speed, X, items, sections: o.sections, song: o.song, len: X(o.beats), bot, cueSteps: new Set(cues.map(b => Math.round(b * 4))) };
+}
+function rhythmLevel(name, R, o) {
+  return { name, start: R.start, len: R.len, dims: o.dims, startD: o.startD, auto: R.speed, bpm: R.BPM, rhythm: R, song: richSong,
+    hints: o.hints.map(([b, t, k]) => [b >= 9999 ? 9999 : R.X(b), t, k]), items: R.items };
+}
+const MINOR = [0, 2, 3, 5, 7, 8, 10], DORIAN = [0, 2, 3, 5, 7, 9, 10], PHRYG = [0, 1, 3, 5, 7, 8, 10];
+
+const RH_CONTRETEMPS = makeRhythm({
+  bpm: 112, U: 4, beats: 130,
+  build(A) {
+    for (const b of [8, 10.5, 13, 15.5, 18, 20, 22.5, 25, 27.5]) A.jump(b);
+    A.cp(29); A.float(31, 37); A.jump(39.5); A.gap(42, 46); A.float(48, 56); A.jump(58.5); A.jump(61);
+    A.cp(63); A.dim(65, 3); A.z(67, 1); A.z(69.5, -1); A.z(72, 1); A.z(74.5, -1);
+    A.z(77, 1); A.jump(79); A.z(81.5, -1); A.jump(83.5);
+    A.cp(86); A.alt(88, 2, [3]); A.alt(90, 3, [2]); A.alt(92, 2, [3]); A.alt(94, 3, [2]); A.alt(96, 2, [3]); A.alt(98, 3, [2]);
+    A.z(100, 1); A.jump(102.5); A.dim(104.5, 2); A.float(106, 112);
+    A.cp(113); A.dim(114, 3); A.z(115.5, -1); A.z(118, 1); A.jump(120.5);
+    A.goal(123, 126);
+  },
+  sections: [[0, 2, 'intro'], [2, 7, 'groove'], [7, 9, 'float'], [9, 12, 'half'], [12, 14, 'float'], [14, 16, 'build'], [16, 22, 'drop'], [22, 26, 'syn'], [26, 28, 'float', 3], [28, 31, 'drop', 3], [31, 99, 'end', 3]],
+  song: {
+    key: 55, scale: MINOR, prog: [0, 5, 2, 6], cb: 2, swing: 0.16, arp: [0, 2, 4, 2, 7, 4, 2, 4],
+    motif: [null, null, 4, null, null, 2, null, 4, null, null, 7, null, 6, null, 4, null, null, null, 2, null, null, 0, null, 2, null, null, 4, null, null, 2, 1, null],
+  },
+});
+const RH_SYNCOPE = makeRhythm({
+  bpm: 136, U: 3.3, beats: 176,
+  build(A) {
+    for (const b of [8, 10, 12.5, 14.5, 17]) A.jump(b);
+    A.gap(19, 23); A.jump(24.5); A.jump(26.5);
+    A.cp(28.5); A.dim(30, 3); A.z(31, 1); A.z(33, -1); A.z(35, 1); A.jump(37); A.z(39, -1);
+    A.alt(41, 2, [3, 4]); A.alt(43, 3, [2]); A.alt(45, 2, [3, 4]); A.alt(47, 3, [2]);
+    A.cp(49); A.seuil(51, 4); A.lock(51, 75);
+    A.w(52, 1); A.w(55, -1); A.quad(58, 1, 1); A.jump(61); A.quad(63, -1, -1); A.w(66, 1); A.z(68, 1); A.jump(71);
+    A.seuil(75, 1); A.lock(75, 81); A.pit(76, 80); A.seuil(81, 2);
+    for (const b of [83, 85, 87, 89]) A.gap(b, b + 1);
+    A.cp(92); A.float(94, 100); A.jump(102); A.jump(104);
+    A.dim(106, 3); A.z(107, -1); A.dim(109, 4); A.w(110, 1); A.dim(113, 2); A.jump(114.5); A.gap(116.5, 119);
+    A.dim(120, 4); A.w(121, -1); A.quad(124, 1, 1);
+    A.cp(128); A.seuil(130, 3); A.lock(130, 142); A.z(131, -1); A.z(133, 1); A.jump(135); A.z(137, -1); A.jump(139);
+    A.seuil(142, 2); A.alt(144, 3, [2]); A.alt(146, 2, [3, 4]); A.alt(148, 3, [2]); A.alt(150, 2, [3, 4]);
+    A.jump(152); A.gap(154, 158); A.jump(160); A.float(162, 167);
+    A.goal(170, 173);
+  },
+  sections: [[0, 2, 'intro'], [2, 7, 'groove'], [7, 12, 'drive'], [12, 19, '4d'], [19, 23, 'syn'], [23, 25, 'float'], [25, 30, 'drop'], [30, 32, 'build'], [32, 40, 'drop', 2], [40, 42, 'float', 2], [42, 99, 'end', 2]],
+  song: {
+    key: 41.2, scale: DORIAN, prog: [0, 3, 5, 4], cb: 2, swing: 0.05, arp: [0, 4, 7, 4, 2, 4, 9, 4],
+    motif: [0, null, null, 2, null, null, 4, null, null, 3, null, 2, null, null, 0, null, null, null, 4, null, null, 5, null, null, 7, null, 6, null, 4, null, 2, null],
+  },
+});
+const RH_TRANSE = makeRhythm({
+  bpm: 120, U: 3.75, beats: 274,
+  build(A) {
+    A.seuil(8, 2); for (const b of [10, 12, 14, 16]) A.jump(b);
+    A.gap(18, 22); A.jump(24); A.gap(26, 28); A.jump(30);
+    A.cp(32); A.dim(33, 3); A.z(34, 1); A.z(36, -1); A.z(38, 1); A.z(40, -1);
+    A.zb(43, -1); A.zb(45, 1); A.zb(47, -1); A.zb(49, 1); A.jump(51.5);
+    A.cp(54); A.seuil(56, 4); A.w(57, 1); A.w(60, -1); A.w(63, 1); A.quad(66, -1, 1); A.jump(69); A.w(71, -1);
+    A.cp(74); A.dim(76, 2); A.float(78, 84); A.jump(86); A.jump(88); A.gap(90, 94); A.float(96, 104);
+    A.cp(106); A.alt(108, 3, [2]); A.alt(110, 2, [3, 4]); A.alt(112, 3, [2]); A.alt(114, 2, [3, 4]); A.alt(116, 4, [2, 3]); A.alt(118, 2, [3, 4]);
+    for (const b of [122, 126, 130, 134]) A.jump(b);
+    A.cp(137); A.seuil(139, 1); A.pit(140, 142.5); A.seuil(143, 2); A.seuil(145, 3); A.seuil(147, 4); A.lock(147, 165);
+    A.w(148, 1); A.quad(151, 1, -1); A.quad(154, -1, 1); A.jump(157); A.w(159, -1); A.z(162, 1);
+    A.seuil(165, 2); A.jump(166.5); A.jump(168.5);
+    A.cp(171); A.dim(173, 3); A.z(174, -1); A.jump(176); A.z(178, 1); A.jump(180); A.gap(182, 187);
+    A.alt(189, 3, [2]); A.alt(191, 2, [3, 4]);
+    A.cp(194); A.float(196, 202); A.jump(204); A.gap(206, 208); A.jump(210); A.gap(212, 214); A.jump(216);
+    A.cp(219); A.dim(221, 4); A.w(222, 1); A.w(225, -1); A.quad(228, 1, 1); A.quad(231, -1, -1); A.jump(234); A.w(236, 1);
+    A.gap(240, 248); A.jump(250); A.jump(252); A.float(254, 262);
+    A.goal(266, 269);
+  },
+  sections: [[0, 2, 'intro'], [2, 4, 'build'], [4, 8, 'groove'], [8, 13, 'drive'], [13, 14, 'build'], [14, 19, '4d'], [19, 26, 'float'], [26, 30, 'drop'], [30, 34, 'half'],
+    [34, 36, 'build', 2], [36, 42, '4d', 2], [42, 48, 'drop', 2], [48, 54, 'groove', 2], [54, 55, 'build', 2], [55, 63, 'drop', 5], [63, 66, 'float', 5], [66, 99, 'end', 5]],
+  song: {
+    key: 46.25, scale: MINOR, prog: [0, 5, 3, 4], cb: 2, swing: 0, arp: [0, 2, 4, 7, 4, 2, 4, 9, 7, 4, 2, 4, 0, 2, 4, 2],
+    motif: [7, null, null, 6, null, null, 4, null, 4, null, 2, null, 4, null, null, null, 7, null, null, 9, null, null, 8, null, 7, null, 6, null, 4, null, 2, null],
+  },
+});
+const RH_POLY = makeRhythm({
+  bpm: 150, U: 3, beats: 208, zt: 1.25, wt: 1.25,
+  build(A) {
+    for (const b of [8, 11, 14, 17]) A.jump(b);
+    A.gap(19.5, 21); A.jump(22.5); A.gap(24.5, 26); A.jump(27.5);
+    A.cp(29.5); A.dim(31, 3); A.z(32, 1); A.z(34, -1); A.z(36, 1); A.z(38, -1);
+    A.zb(40, 1); A.zb(42, -1); A.zb(44, 1);
+    A.cp(46.2); A.alt(47, 2, [3], 0.9); A.alt(48.5, 3, [2], 0.9); A.alt(50, 2, [3], 0.9); A.alt(51.5, 3, [2], 0.9); A.dim(53, 2); A.jump(54);
+    A.seuil(56.5, 4); A.lock(56.5, 81);
+    A.wb(57.5, 1, 59); A.wb(59.5, -1, 61); A.wb(61.5, 1, 63); A.quad(63.5, -1, 1); A.jump(66); A.quad(67.5, 1, -1); A.w(69.5, 1); A.z(71, -1); A.jump(73.5); A.quad(75.5, 1, 1); A.w(78, -1);
+    A.seuil(81, 1); A.lock(81, 87); A.pit(82, 86); A.seuil(87, 2);
+    A.cp(88); for (const b of [90, 91.5, 93, 94.5, 96]) A.gap(b, b + 1);
+    A.jump(98.5); A.float(101, 107);
+    A.cp(108); A.dim(110, 3); A.z(111, -1); A.jump(113); A.z(114.5, 1); A.jump(116.5);
+    A.alt(118, 2, [3, 4], 0.9); A.alt(119.5, 3, [2], 0.9); A.alt(121, 4, [2, 3], 0.9); A.alt(122.5, 2, [3, 4], 0.9); A.gap(124, 127);
+    A.cp(128.5); A.float(130, 134); A.jump(136); A.float(138, 144);
+    A.seuil(146, 3); A.lock(146, 160); A.zb(147, 1); A.zb(149, -1); A.jump(151); A.zb(152.5, 1); A.zb(154.5, -1); A.jump(156.5); A.z(158, 1);
+    A.seuil(160, 4); A.lock(160, 172); A.quad(161, -1, -1); A.w(163.5, 1); A.quad(165.5, 1, -1); A.jump(168); A.quad(169.5, -1, 1);
+    A.seuil(172, 2); A.cp(173.5); A.jump(175); A.gap(177, 178); A.jump(179.5); A.gap(181.5, 182.5);
+    A.alt(184, 3, [2], 0.9); A.alt(185.5, 2, [3], 0.9); A.float(188, 196);
+    A.goal(200, 203);
+  },
+  sections: [[0, 2, 'intro'], [2, 7, 'poly'], [7, 11, 'drive'], [11, 14, 'syn'], [14, 20, '4d'], [20, 22, 'build'], [22, 27, 'drop'], [27, 29, 'half'], [29, 32, 'float'],
+    [32, 36, 'poly', 1], [36, 40, '4d', 1], [40, 44, 'drop', 3], [44, 47, 'float', 3], [47, 99, 'end', 3]],
+  song: {
+    key: 49, scale: PHRYG, prog: [0, 1, 5, 4], cb: 2, swing: 0, arp: [0, 4, 7], poly: true,
+    motif: [0, null, null, 1, null, null, 4, null, null, 3, null, null, 1, null, 0, null, 0, null, null, 1, null, null, 4, null, null, 7, null, null, 8, null, 7, 4],
+  },
+});
+
+// les sections : quelles couches jouent
+const SECT = {
+  intro: 'k4 h8 pad', groove: 'k4 h8 oh cl bs arp pad', build: 'k4 h16 arp pad riser fill', drop: 'k4 h16 oh cl bs arp lead pad',
+  half: 'kh cl2 bsl pad lead h8', syn: 'ks h16 cl bss lead arp', float: 'pad arpS h8s lead2', '4d': 'k4 h16 oh cl bs arp lead',
+  drive: 'k4 h16 cl bsr arp', poly: 'kp hp cl bsr arp lead',
+};
+const sectSets = {};
+// partition « riche » : accords qui tournent, basse, arpèges, mélodie, montées et roulements avant les refrains
+function richSong(i, at) {
+  const M = Music, R = G.L.rhythm, S = R.song, bar = i >> 4, st = i & 15;
+  if (R.cueSteps.has(i)) M.blip(at, 1760, 0.05, 0.08, 'triangle'); // le « ping » : c'est le moment d'agir
+  const sec = R.sections.find(x => bar >= x[0] && bar < x[1]) || R.sections[R.sections.length - 1];
+  const kind = sec[2], tr = sec[3] || 0, last = bar === sec[1] - 1;
+  const L = sectSets[kind] || (sectSets[kind] = new Set((SECT[kind] || '').split(' ')));
+  if (st & 1) at += (S.swing || 0) * M.S;
+  const root = S.prog[Math.floor(bar / S.cb) % S.prog.length];
+  const sc = S.scale, note = (deg, oct = 0) => { const n = deg + root, o = Math.floor(n / 7); return S.key * Math.pow(2, (sc[((n % 7) + 7) % 7] + 12 * (o + oct) + tr) / 12); };
+  if (kind === 'end') {
+    if (bar === sec[0] && st === 0) { M.kick(at); M.hat(at, true); for (const d of [0, 2, 4]) M.pad(at, note(d, 2), 3.5); M.lead(at, note(7, 2), 2.5); M.sub(at, note(0), 2); }
+    return;
+  }
+  // percussions
+  if (L.has('k4') && st % 4 === 0) M.kick(at);
+  if (L.has('kh') && (st === 0 || st === 10)) M.kick(at);
+  if (L.has('ks') && (st === 0 || st === 3 || st === 6 || st === 10 || st === 13)) M.kick(at);
+  if (L.has('kp') && (st % 4 === 0 || st === 6 || st === 14)) M.kick(at, st % 4 ? 0.7 : 1);
+  if (L.has('h8') && st % 2 === 0) M.hat(at, false, st % 4 ? 0.11 : 0.05);
+  if (L.has('h8s') && st % 4 === 2) M.hat(at, false, 0.05);
+  if (L.has('h16')) M.hat(at, false, st % 4 === 2 ? 0.12 : st % 2 ? 0.04 : 0.07);
+  if (L.has('hp') && (i % 3 === 0)) M.hat(at, false, 0.1); // des groupes de 3 sur une mesure de 4
+  if (L.has('oh') && st % 4 === 2) M.hat(at, true);
+  if (L.has('cl') && (st === 4 || st === 12)) M.clap(at);
+  if (L.has('cl2') && st === 8) M.clap(at);
+  // basse
+  if (L.has('bs') && (st % 4 === 2 || st === 3 || st === 11)) M.bass(at, note(0, st === 11 ? 1 : 0));
+  if (L.has('bsr') && st % 4 !== 0) M.bass(at, note(st % 4 === 3 ? 4 : 0, st === 7 || st === 15 ? 1 : 0), 0.12);
+  if (L.has('bss') && (st === 3 || st === 6 || st === 10 || st === 14)) M.bass(at, note(st === 10 ? 4 : 0));
+  if (L.has('bsl') && (st === 0 || st === 10)) M.sub(at, note(0), st ? 0.5 : 0.9);
+  // harmonie
+  if (L.has('pad') && st === 0 && bar % S.cb === 0) for (const d of [0, 2, 4]) M.pad(at, note(d, 2), S.cb * 16 * M.S * 0.95);
+  const prog = (bar - sec[0] + st / 16) / Math.max(1, sec[1] - sec[0]); // avance dans la section : le filtre s'ouvre
+  if (L.has('arp')) {
+    const a = S.arp, k = S.poly ? i % a.length : (st % a.length);
+    if (!S.poly || st % 1 === 0) M.pluck(at, note(a[k], 2), 0.045, 500 + 3500 * prog);
+  }
+  if (L.has('arpS') && st % 3 === 0) M.blip(at, note(S.arp[(i / 3 | 0) % S.arp.length], 3), 0.025, 0.3, 'triangle');
+  const m = S.motif[(bar % 2) * 16 + st];
+  if (m != null && (L.has('lead') || (L.has('lead2') && bar % 4 >= 2))) M.lead(at, note(m, 2), L.has('lead2') ? 0.5 : 0.22, L.has('lead2') ? 0.04 : 0.06);
+  // transitions
+  if (last && L.has('riser') && st === 0) M.riser(at, 16 * M.S);
+  if (last && L.has('fill') && st >= 8) M.snare(at, 0.08 + (st - 8) * 0.025);
+  if (last && !L.has('fill') && kind !== 'float' && st === 14) M.snare(at, 0.12);
+}
+
 // ---------- niveaux ----------
 const LEVELS = [
   {
@@ -613,18 +830,61 @@ const LEVELS = [
     ],
   },
 ];
+LEVELS.push(
+  rhythmLevel('contretemps', RH_CONTRETEMPS, { dims: 3, startD: 2, hints: [
+    [7, 'Des sauts à contretemps : écoute le « ping ».', ['espace']],
+    [30, 'Saute, puis 1 au sommet : en 1D, tu restes en l’air.', ['espace', '1']],
+    [40, '2 pour retomber, après les pics.', ['2']],
+    [64, 'Le vide, puis suspendu encore, plus longtemps.', ['1', '2']],
+    [86, 'En 3D, esquive et saute.', ['3', '↑', '↓', 'espace']],
+    [100, 'Un mur n’existe qu’en 2D, l’autre qu’en 3D : alterne.', ['2', '3']],
+    [9999, 'Dernier passage.', ['3', '↑', '↓']],
+  ] }),
+  rhythmLevel('syncope', RH_SYNCOPE, { dims: 4, startD: 2, hints: [
+    [28, 'Plus vite. Saute et traverse le vide.', ['espace', '1', '2']],
+    [50, 'En 3D, esquive, puis alterne 2 et 3.', ['3', '↑', '↓', '2']],
+    [76, 'Un seuil t’impose la 4D, verrouillée : glisse sur w, sur z, dans les coins.', ['E', 'A', '↑', '↓']],
+    [92, 'Des vides sur chaque temps : 1, 2, 1, 2…', ['1', '2']],
+    [128, 'Toutes les dimensions, à la suite.', ['1', '2', '3', '4']],
+    [9999, 'Le final : verrou en 3D, puis tout ce que tu sais.', ['↑', '↓', 'espace', '2', '3']],
+  ] }),
+  rhythmLevel('transe', RH_TRANSE, { dims: 4, startD: 1, hints: [
+    [9, 'Un long voyage. Laisse-toi porter.', []],
+    [32, 'Saute, et passe le vide en 1D.', ['espace', '1', '2']],
+    [42, 'En 3D, esquive en profondeur.', ['3', '↑', '↓']],
+    [54, 'Les couloirs clignotent sur le temps : prends celui qui s’éteint.', ['↑', '↓']],
+    [74, 'En 4D, glisse sur w.', ['E', 'A']],
+    [106, 'Saute, et suspends-toi en 1D.', ['espace', '1', '2']],
+    [120, 'Des murs propres à une dimension : change pour les effacer.', ['2', '3', '4']],
+    [137, 'Respire.', ['espace']],
+    [171, 'L’escalier des dimensions, puis la 4D verrouillée.', ['E', 'A', '↑', '↓']],
+    [219, 'Tout, encore une fois.', []],
+    [9999, 'La dernière montée.', ['E', 'A', '1', '2']],
+  ] }),
+  rhythmLevel('polyrythmie', RH_POLY, { dims: 4, startD: 2, hints: [
+    [29, 'Trois contre quatre : les actions tombent tous les temps et demi.', ['espace', '1', '2']],
+    [44, 'En 3D, esquive serrée, puis les couloirs qui clignotent.', ['3', '↑', '↓']],
+    [56, '2, 3, 2, 3 : vite.', ['2', '3']],
+    [87, '4D verrouillée : couloirs sur w et coins de l’hyper-espace.', ['E', 'A', '↑', '↓']],
+    [108, 'Cinq vides de suite.', ['1', '2']],
+    [128, 'Esquive, saute, puis 2, 3, 4, 2.', ['↑', '↓', 'espace', '2', '3', '4']],
+    [146, 'Suspendu deux fois.', ['espace', '1', '2']],
+    [173, 'Verrou 3D, puis verrou 4D.', ['↑', '↓', 'E', 'A', 'espace']],
+    [9999, 'Le final.', ['espace', '1', '2', '3']],
+  ] }),
+);
 for (const L of LEVELS) { L.items.forEach(norm); L.movers = L.items.filter(it => it.move); }
 
 // ---------- hub ----------
 // la ligne principale : zones 1D · mur bas (2D) · zones 2D · pilier (3D) · zones 3D · mur sur w (4D) · zones 4D
 // et des embranchements : le chemin des hauteurs (2D, au-dessus de la ligne), le large (3D, vers toi) et son annexe (4D)
-const HUB = { start: 1.5, len: 209, zones: [], gates: [] };
-const zoneAt = { 0: 9, 1: 24, 2: 39, 3: 54, 4: 69, 5: 90, 6: 105, 7: 120, 8: 138, 9: 153, 10: 169, 11: 184, 15: 199 };
+const HUB = { start: 1.5, len: 270, zones: [], gates: [] };
+const zoneAt = { 0: 9, 1: 24, 2: 39, 3: 54, 4: 69, 5: 90, 6: 105, 7: 120, 8: 138, 9: 153, 10: 169, 11: 184, 15: 199, 23: 214, 24: 229, 25: 244, 26: 259 };
 for (const n in zoneAt) {
   const a = zoneAt[n];
   HUB.zones.push({ n: +n, a, b: a + 3, need: n < 5 ? 1 : n < 8 ? 2 : n < 10 ? 3 : 4 });
   // barrières hautes de 3 : on ne les saute pas, mais on peut passer par-dessus depuis les hauteurs
-  if (n != 4 && n != 7 && n != 9 && n != 15) HUB.gates.push(norm({ t: 'wall', after: +n, a: a + 8, b: a + 8.6, y1: 3 }));
+  if (n != 4 && n != 7 && n != 9 && n != 26) HUB.gates.push(norm({ t: 'wall', after: +n, a: a + 8, b: a + 8.6, y1: 3 }));
 }
 HUB.wall2d = norm({ t: 'wall', a: 77, b: 77.6, y0: 0, y1: 1.2 });
 HUB.wall3d = norm({ t: 'wall', a: 130, b: 130.6, y0: 0, y1: 3, z0: -1.5, z1: 1.5 });
@@ -869,7 +1129,7 @@ function step(dt) {
   if (G.won > 0) { G.won -= dt; if (G.won <= 0) enterHub(G.lv); return; }
   if (G.mode === 'level') {
     G.t += dt;
-    if (G.L.auto) Music.tick(G.t, rhythmSong);
+    if (G.L.auto) Music.tick(G.t, G.L.song || rhythmSong);
     for (const k in G.timers) G.timers[k] = Math.max(0, G.timers[k] - dt);
   }
   updateMovers(G.t);
@@ -992,23 +1252,46 @@ const Music = {
     }
   },
   env(node, at, peak, dur, a = 0.003) { const g = this.ac.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + a); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); node.connect(g); g.connect(this.bus); return g; },
-  kick(at) { const o = this.ac.createOscillator(); o.frequency.setValueAtTime(140, at); o.frequency.exponentialRampToValueAtTime(42, at + 0.11); this.env(o, at, 1, 0.32); o.start(at); o.stop(at + 0.35); },
-  hat(at, open) {
+  kick(at, v = 1) { const o = this.ac.createOscillator(); o.frequency.setValueAtTime(140, at); o.frequency.exponentialRampToValueAtTime(42, at + 0.11); this.env(o, at, v, 0.32); o.start(at); o.stop(at + 0.35); },
+  hat(at, open, vol) {
     const src = this.ac.createBufferSource(); src.buffer = this.noise;
     const f = this.ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7500; src.connect(f);
-    this.env(f, at, open ? 0.16 : 0.12, open ? 0.22 : 0.045); src.start(at, Math.random() * 0.5); src.stop(at + 0.3);
+    this.env(f, at, vol || (open ? 0.16 : 0.12), open ? 0.22 : 0.045); src.start(at, Math.random() * 0.5); src.stop(at + 0.3);
   },
   clap(at) {
     const src = this.ac.createBufferSource(); src.buffer = this.noise;
     const f = this.ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.9; src.connect(f);
     this.env(f, at, 0.35, 0.16); src.start(at, Math.random() * 0.5); src.stop(at + 0.2);
   },
-  bass(at, hz) {
+  bass(at, hz, dur = 0.2) {
     const o = this.ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz;
     const f = this.ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 6; f.frequency.setValueAtTime(900, at); f.frequency.exponentialRampToValueAtTime(140, at + 0.14); o.connect(f);
-    this.env(f, at, 0.32, 0.2); o.start(at); o.stop(at + 0.22);
+    this.env(f, at, 0.32, dur); o.start(at); o.stop(at + dur + 0.02);
   },
   blip(at, hz, vol = 0.07, dur = 0.12, type = 'square') { if (!this.bus) return; const o = this.ac.createOscillator(); o.type = type; o.frequency.value = hz; this.env(o, at, vol, dur); o.start(at); o.stop(at + dur + 0.02); },
+  sub(at, hz, dur) { const o = this.ac.createOscillator(); o.type = 'sine'; o.frequency.value = hz; this.env(o, at, 0.5, dur, 0.01); o.start(at); o.stop(at + dur + 0.02); },
+  pluck(at, hz, vol, cut) {
+    const o = this.ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz;
+    const f = this.ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 4; f.frequency.setValueAtTime(cut, at); f.frequency.exponentialRampToValueAtTime(Math.max(200, cut * 0.3), at + 0.12); o.connect(f);
+    this.env(f, at, vol, 0.14); o.start(at); o.stop(at + 0.16);
+  },
+  lead(at, hz, dur = 0.22, vol = 0.06) {
+    const f = this.ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 2; f.frequency.setValueAtTime(2400, at); f.frequency.exponentialRampToValueAtTime(900, at + dur);
+    for (const dt of [-7, 7]) { const o = this.ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz; o.detune.value = dt; o.connect(f); o.start(at); o.stop(at + dur + 0.05); }
+    this.env(f, at, vol, dur, 0.01);
+  },
+  snare(at, vol = 0.15) {
+    const src = this.ac.createBufferSource(); src.buffer = this.noise;
+    const f = this.ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 0.7; src.connect(f);
+    this.env(f, at, vol, 0.1); src.start(at, Math.random() * 0.5); src.stop(at + 0.14);
+    const o = this.ac.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(220, at); o.frequency.exponentialRampToValueAtTime(150, at + 0.06); this.env(o, at, vol * 0.8, 0.07); o.start(at); o.stop(at + 0.1);
+  },
+  riser(at, dur) {
+    const src = this.ac.createBufferSource(); src.buffer = this.noise; src.loop = true;
+    const f = this.ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(400, at); f.frequency.exponentialRampToValueAtTime(7000, at + dur); src.connect(f);
+    const g = this.ac.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.12, at + dur * 0.95); g.gain.linearRampToValueAtTime(0, at + dur);
+    f.connect(g); g.connect(this.bus); src.start(at); src.stop(at + dur + 0.02);
+  },
   pad(at, hz, dur) {
     for (const k of [1, 1.5, 2.003]) { const o = this.ac.createOscillator(); o.type = 'triangle'; o.frequency.value = hz * k; this.env(o, at, 0.035, dur, dur * 0.4); o.start(at); o.stop(at + dur + 0.05); }
   },
