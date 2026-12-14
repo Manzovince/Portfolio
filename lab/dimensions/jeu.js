@@ -22,8 +22,8 @@ const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${
 const FONT = '13px ui-monospace, "SF Mono", Menlo, monospace';
 const SWT = 0.6; // durée d'une transition de dimension (s)
 // vitesses +20 % ; saut plus vif (JUMP ×1,2, GRAV ×1,44) : même hauteur et même portée qu'avant
-const PS = 0.6, SPEED = 6, HOLD = 0.1, GRAV = 37.44, JUMP = 12, BIG = 50, ZB = 4, WB = 4, WSPEED = 4.8;
-const UNLOCK = { 2: 4, 3: 7, 4: 9 }; // index du niveau qui débloque chaque dimension
+const PS = 0.6, SPEED = 6, HOLD = 0.1, GRAV = 37.44, JUMP = 12, BIG = 50, ZB = 4, WB = 4, WSPEED = 4.8, VB = 4; // VB : la 5e dimension, v ∈ [-4, 4]
+const UNLOCK = { 2: 4, 3: 7, 4: 9, 5: 34 }; // index du niveau qui débloque chaque dimension
 const ADMIN = new URLSearchParams(location.search).has('admin');
 
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -39,7 +39,7 @@ try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch 
 const tutDone = k => { if (!save.tut[k]) { save.tut[k] = true; persist(); } };
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 const done = n => ADMIN || !!save.done[n];
-const unlockedD = () => done(UNLOCK[4]) ? 4 : done(UNLOCK[3]) ? 3 : done(UNLOCK[2]) ? 2 : 1;
+const unlockedD = () => done(UNLOCK[5]) ? 5 : done(UNLOCK[4]) ? 4 : done(UNLOCK[3]) ? 3 : done(UNLOCK[2]) ? 2 : 1;
 
 // ---------- objets ----------
 // Chaque objet occupe [a,b] sur x, [y0,y1] sur y (le sol est à y = 0), [z0,z1] sur z (profondeur).
@@ -59,9 +59,11 @@ function norm(it) {
   if (it.z1 == null) it.z1 = ZB;
   if (it.w0 == null) it.w0 = -WB;
   if (it.w1 == null) it.w1 = WB;
+  if (it.v0 == null) it.v0 = -VB;
+  if (it.v1 == null) it.v1 = VB;
   if (it.y == null) it.y = 0;
-  if (it.t === 'jeton' || it.t === 'key') { if (it.z == null) it.z = 0; if (it.w == null) it.w = 0; }
-  if (it.move) it.base = { a: it.a, b: it.b, y0: it.y0, y1: it.y1, z0: it.z0, z1: it.z1, w0: it.w0, w1: it.w1 };
+  if (it.t === 'jeton' || it.t === 'key') { if (it.z == null) it.z = 0; if (it.w == null) it.w = 0; if (it.v == null) it.v = 0; }
+  if (it.move) it.base = { a: it.a, b: it.b, y0: it.y0, y1: it.y1, z0: it.z0, z1: it.z1, w0: it.w0, w1: it.w1, v0: it.v0, v1: it.v1 };
   return it;
 }
 // une vague : des dents qui s'éteignent l'une après l'autre, à la vitesse du joueur
@@ -496,7 +498,7 @@ const W_TESS = gridWorld({
 function gridLevel(name, Wd, o) {
   const s = Wd.at(...o.startCell);
   return { name, start: s.x, sz: s.z, sw: o.sw || 0, sy: o.sy || 0, len: Wd.len, zb: Wd.zb, dims: o.dims, startD: o.startD, keepD: true,
-    pitch: o.pitch, dist: o.dist, camYk: o.camYk, keysN: o.keysN, hintFn: o.hint, items: Wd.items };
+    minD: o.minD, pitch: o.pitch, dist: o.dist, camYk: o.camYk, keysN: o.keysN, hintFn: o.hint, items: Wd.items };
 }
 
 // ---------- niveaux ----------
@@ -1081,6 +1083,102 @@ LEVELS.push(
     return [0, 'Saute, et glisse sur w.', ['espace', '→', 'E']];
   } }),
 );
+// ---------- 4D en hauteur, et la 5D ----------
+const bandV = b => ({ v0: BAND[b] - 1.1, v1: BAND[b] + 1.1 });
+const cellAt = (Wd, i, j) => Object.values(Wd.cells).flat().find(c => c.i === i && c.j === j);
+const cpAt = (Wd, i, j) => { const c = cellAt(Wd, i, j); Wd.items.push({ t: 'cp', x: c.x, y: c.h, z: c.z }); };
+const BANDS = { '0': c => gF(c, bandW(0)), '1': c => gF(c, bandW(1)), '2': c => gF(c, bandW(2)), '3': c => gF(c, bandW(3)), '4': c => gF(c, bandW(4)) };
+// 31 · ascension (4D) : une spirale qui monte ; chaque marche n'existe que dans une bande de w
+const W_ASC = gridWorld({
+  rows: [
+    '4310124',
+    'G     4',
+    '      3',
+    '      2',
+    '      0',
+    '      0',
+    'S234421',
+  ],
+  heights: [
+    'AA99887',
+    'A     7',
+    '      6',
+    '      5',
+    '      5',
+    '      5',
+    '0012334',
+  ],
+  legend: { ...BANDS, 'S': c => gF(c), 'G': c => [gF(c), gGoal(c)] },
+});
+cpAt(W_ASC, 4, 6); cpAt(W_ASC, 6, 4); cpAt(W_ASC, 4, 0);
+// 32 · puits (4D) : un escalier tourne autour d'un puits ; dans le puits, des dalles empilées, chacune dans sa bande de w
+const W_PUITS = gridWorld({
+  C: 3,
+  rows: ['PPP', 'PKP', 'SPP'],
+  heights: ['654', '703', '012'],
+  legend: {
+    'P': c => gF(c), 'S': c => gF(c),
+    'K': c => {
+      const t = 0.3, d = { t: 'door', y0: 0, y1: 2, keys: 3 };
+      return [gF(c), gGoal(c, { a: c.a + 0.8, b: c.b - 0.8, z0: c.z0 + 0.8, z1: c.z1 - 0.8 }),
+        { ...d, a: c.a, b: c.a + t, z0: c.z0, z1: c.z1 }, { ...d, a: c.b - t, b: c.b, z0: c.z0, z1: c.z1 },
+        { ...d, a: c.a + t, b: c.b - t, z0: c.z0, z1: c.z0 + t }, { ...d, a: c.a + t, b: c.b - t, z0: c.z1 - t, z1: c.z1 },
+        { ...d, a: c.a + t, b: c.b - t, z0: c.z0 + t, z1: c.z1 - t, y0: 1.7 }]; // un couvercle : on ne tombe pas dedans par le haut
+    },
+  },
+});
+{
+  const c = cellAt(W_PUITS, 1, 1);
+  for (const [h, b] of [[7, 0], [5.2, 4], [3.2, 2]]) {
+    W_PUITS.items.push({ t: 'wall', ledge: 1, a: c.a, b: c.b, z0: c.z0, z1: c.z1, y0: h - 0.4, y1: h, ...bandW(b) });
+    W_PUITS.items.push({ t: 'key', x: c.x, y: h, z: c.z, w: BAND[b] });
+  }
+  cpAt(W_PUITS, 2, 1);
+}
+// 33 · ascenseurs (4D) : des plateformes montent et descendent, chacune dans sa bande ; on change de bande en haut
+const W_ASCE = gridWorld({
+  rows: ['     G', '  b31c', 'Sa2   '],
+  heights: ['     B', '  0880', '004000'],
+  legend: { ...BANDS, 'S': c => gF(c), 'G': c => [gF(c), gGoal(c)] },
+});
+{
+  const el = (ch, base, amp, period, band) => { const c = W_ASCE.cells[ch][0]; W_ASCE.items.push({ t: 'floor', a: c.a, b: c.b, z0: c.z0, z1: c.z1, top: base, ...bandW(band), move: { ax: 'y', amp, period, phase: 0.75 } }); };
+  el('a', 2, 2, 5, 1); el('b', 6, 2, 5, 4); el('c', 9.5, 1.5, 4, 0);
+  cpAt(W_ASCE, 2, 2); cpAt(W_ASCE, 3, 1);
+}
+// 34 · la cinquième (5D) : un mur qui couvre tout w, mais pas tout v ; puis des dalles sur v, et sur w et v à la fois
+const W_CINQ = gridWorld({
+  rows: ['SPWPdbaoXYZPGP'],
+  legend: {
+    'P': c => gF(c), 'S': c => gF(c), 'o': c => [gF(c), gCp(c)],
+    'W': c => [gF(c), { t: 'wall', a: c.x - 0.3, b: c.x + 0.3, z0: c.z0, z1: c.z1, y0: 0, y1: 3, v0: -VB, v1: 1.4 }],
+    'd': c => gF(c, bandV(3)), 'b': c => gF(c, bandV(1)), 'a': c => gF(c, bandV(0)),
+    'X': c => gF(c, { ...bandW(4), ...bandV(4) }), 'Y': c => gF(c, { ...bandW(3), ...bandV(4) }), 'Z': c => gF(c, { ...bandW(3), ...bandV(2) }),
+    'G': c => [gF(c), gGoal(c, { w0: 1.5, w1: 4, v0: -4, v1: -1.5 })],
+  },
+});
+LEVELS.push(
+  gridLevel('ascension', W_ASC, { dims: 4, minD: 2, startD: 4, startCell: [0, 6], pitch: 0.8, dist: 24, camYk: 0.9, hint: () => {
+    if (G.t < 6) return [0, 'Chaque marche n’existe que dans une bande de w. Les fantômes montrent les autres.', ['E', 'A', 'espace']];
+    return [0, 'Deux bandes voisines se chevauchent ; sinon, saute et glisse sur w en l’air.', ['espace', 'E', 'A']];
+  } }),
+  gridLevel('puits', W_PUITS, { dims: 4, minD: 2, startD: 4, startCell: [0, 2], pitch: 0.75, dist: 25, camYk: 0.9, keysN: 3, hint: () => {
+    if (G.keys.size >= 3) return [0, 'La cage s’ouvre : laisse-toi tomber.', ['E', 'A']];
+    if (G.t < 8) return [0, 'Trois dalles au même endroit, à trois hauteurs, chacune dans sa bande de w.', ['espace', 'E', 'A']];
+    return [0, 'Sur une dalle, glisse sur w : elle disparaît, et tu tombes sur celle du dessous.', ['E', 'A']];
+  } }),
+  gridLevel('ascenseurs', W_ASCE, { dims: 4, minD: 2, startD: 4, startCell: [0, 2], pitch: 0.8, dist: 22, camYk: 0.9, hint: () => {
+    if (G.t < 6) return [0, 'Monte sur la plateforme quand elle est en bas.', ['→', 'A']];
+    return [0, 'En haut, passe dans la bande voisine. Trop loin ? Saute et glisse.', ['espace', 'E', 'A']];
+  } }),
+  gridLevel('la cinquième', W_CINQ, { dims: 5, minD: 4, startD: 4, startCell: [0, 0], pitch: 0.6, dist: 20, hint: () => {
+    const X = i => W_CINQ.at(i, 0).x;
+    if (G.x < X(2) + 0.5) return G.d < 5 ? [0, 'Ce mur couvre tout w : la 4D ne suffit plus. Appuie sur 5.', ['5']] : [0, 'Un cinquième axe, v : W et X, juste sous A et E. Le mur n’existe pas partout sur v.', ['W', 'X']];
+    if (G.x < X(7) - 1) return [0, 'Des dalles sur v : même chose que w, sur un autre axe.', ['W', 'X', 'espace']];
+    if (G.x < X(11) - 1) return [0, 'Ces dalles n’existent qu’à un w ET un v précis : regarde le carré.', ['A', 'E', 'W', 'X']];
+    return [0, 'La sortie : w en haut (E), v en bas (W).', ['E', 'W']];
+  } }),
+);
 for (const L of LEVELS) { if (L.zb) for (const it of L.items) { if (it.z0 == null) it.z0 = -L.zb; if (it.z1 == null) it.z1 = L.zb; } L.items.forEach(norm); L.movers = L.items.filter(it => it.move); }
 
 // ---------- hub ----------
@@ -1130,6 +1228,15 @@ const gLabel = g => g.gate.pool.length === 1 ? '🔒' : `🔒 ${g.gate.pool.filt
   zone(11, 210, 4); zone(22, 209, 4, { zc: -13, isle: 1 }); zone(29, 215, 4, { zc: -13, isle: 1 });
   gate(220, P4, 3, { z0: -5, z1: 5, y1: 5 }); gate(220, P4, 3, { z0: -21, z1: -5, y1: 5 });
   zone(15, 224, 4); zone(30, 226, 4, { zc: -13, isle: 1 });
+  // ── les hauteurs : de l'autre côté, une île en terrasses qui n'existe que tout en bas de w (après la 2e barrière)
+  const LOW = { w0: -4, w1: -1.5 }, P4H = [31, 32, 33], wl = -2.75;
+  fl(222, 224, 0, 2, 8, LOW); fl(214, 232, 0, 8, 16, LOW); zone(31, 225.5, 4, { zc: 12, wl });
+  gate(214, [31], 1, { z0: 7, z1: 17, y1: 6 });
+  fl(212, 214, 1.2, 10, 14, LOW); fl(210, 212, 2.4, 10, 14, LOW);                 // des marches…
+  fl(196, 210, 2.4, 8, 16, LOW); zone(32, 205, 4, { zc: 12, zy: 2.4, wl }); zone(33, 199, 4, { zc: 12, zy: 2.4, wl }); // …une terrasse…
+  gate(199, P4H, 2, { b: 207, z0: 15.9, z1: 16.5, y1: 9 });
+  fl(201.5, 204.5, 3.6, 16, 18, LOW); fl(201.5, 204.5, 4.8, 18, 20, LOW);         // …et, tout en haut, la 5D
+  fl(198, 208, 6, 20, 26, LOW); zone(34, 201.5, 4, { zc: 23, zy: 6, wl });
   // ── la piste rythmique
   gate(230, [15], 1, { z0: -5, z1: 5 }); zone(23, 233, 4); zone(24, 240, 4);
   gate(246, [23, 24], 1, { z0: -5, z1: 5 }); zone(25, 249, 4); zone(26, 256, 4);
@@ -1152,7 +1259,7 @@ HUB.wallSecret4 = HUB.secret[HUB.secret.length - 1];
 
 // ---------- état ----------
 const G = {
-  mode: 'hub', lv: null, L: null, x: HUB.start, y: 0, z: 0, w: 0, vy: 0, ground: true, d: 1, prevD: 1, sw: 0,
+  mode: 'hub', lv: null, L: null, x: HUB.start, y: 0, z: 0, w: 0, v: 0, cpv: 0, vy: 0, ground: true, d: 1, prevD: 1, sw: 0,
   cpx: HUB.start, cpy: 0, cpz: 0, cpw: 0, camW: 0, t: 0, deaths: 0, won: 0, dead: 0, timers: {},
   cam: HUB.start, camY: 0, camZ: 0, fade: 0, hold: 0,
 };
@@ -1162,14 +1269,15 @@ const maxD = () => G.mode === 'level' ? (G.L.dims || 1) : G.mode === 'hub' ? unl
 function enterHub(fromLevel) {
   Music.stop(0.3);
   if (G.L && G.L.pitch) { orbit.yaw = YAW; orbit.pitch = PITCH; }
-  G.mode = 'hub'; G.L = null; G.y = 0; G.z = 0; G.w = 0; G.vy = 0; G.dead = 0; G.won = 0; G.hold = 0; G.d = 1; G.sw = 0;
+  G.mode = 'hub'; G.L = null; G.y = 0; G.z = 0; G.w = 0; G.v = 0; G.vy = 0; G.dead = 0; G.won = 0; G.hold = 0; G.d = 1; G.sw = 0;
   if (fromLevel != null) {
     const z = HUB.zones.find(z => z.n === fromLevel); G.x = (z.a + z.b) / 2;
     G.z = z.zc || 0; G.y = z.zy || 0;
     G.d = z.secret ? 3 : Math.min(unlockedD(), z.need); // on revient dans la dimension de la région
     if (z.isle) { G.w = 2.75; G.d = 4; } // l'île n'existe qu'en haut de w
+    if (z.wl != null) { G.w = z.wl; G.d = 4; } // les hauteurs, tout en bas de w
   }
-  G.cam = G.x; G.camY = 0; G.camZ = G.z; G.fade = 1; G.safe = { x: G.x, y: G.y, z: G.z, w: G.w };
+  G.cam = G.x; G.camY = 0; G.camZ = G.z; G.fade = 1; G.safe = { x: G.x, y: G.y, z: G.z, w: G.w, v: G.v };
 }
 function startLevel(n) {
   const L = LEVELS[n];
@@ -1178,7 +1286,7 @@ function startLevel(n) {
   G.cam = L.start; G.camY = 0; G.camZ = 0;
   G.d = L.startD || 1; G.sw = 0;
   G.t = 0; G.deaths = 0; G.won = 0; G.dead = 0; G.timers = {}; G.fade = 1; G.hold = 0; G.cpd = G.d;
-  G.z = G.cpz = L.sz || 0; G.w = G.cpw = L.sw || 0; G.y = G.cpy = L.sy || 0; G.camZ = G.z; G.cpIt = null;
+  G.z = G.cpz = L.sz || 0; G.w = G.cpw = L.sw || 0; G.v = G.cpv = L.sv || 0; G.y = G.cpy = L.sy || 0; G.camZ = G.z; G.cpIt = null;
   G.keys = new Set(); G.cpKeys = new Set();
   if (L.pitch) { orbit.yaw = YAW; orbit.pitch = L.pitch; }
   G.charges = G.cpCh = L.budget != null ? L.budget : null; G.taken = new Set(); G.cpTaken = new Set(); G.denied = null;
@@ -1187,7 +1295,7 @@ function startLevel(n) {
   if (L.auto) Music.start(0, L.bpm); else Music.stop();
 }
 function setDim(d) {
-  if (d < 1 || d > maxD() || d === G.d || G.dead > 0 || G.won > 0) return;
+  if (d < (G.mode === 'level' && G.L.minD || 1) || d > maxD() || d === G.d || G.dead > 0 || G.won > 0) return;
   if (G.mode === 'level') {
     const why = inLock() ? 'verrou : impossible de changer ici' : G.charges === 0 ? 'plus aucun changement' : wouldEmbed(d) ? 'un mur t’attend dans cette dimension' : '';
     if (why) { G.denied = { t: G.clock, why }; return; }
@@ -1211,7 +1319,7 @@ function carry(ax, dd, by) {
   G.x = n.x; G.z = n.z; G.w = n.w;
 }
 // objets mobiles : position = base + amp·sin(2π(t/period + phase)) ; le joueur posé dessus suit, sur les axes libres
-const AXK = { x: ['a', 'b'], y: ['y0', 'y1'], z: ['z0', 'z1'], w: ['w0', 'w1'] };
+const AXK = { x: ['a', 'b'], y: ['y0', 'y1'], z: ['z0', 'z1'], w: ['w0', 'w1'], v: ['v0', 'v1'] };
 function updateMovers(t) {
   if (G.mode !== 'level') return;
   for (const it of G.L.movers) {
@@ -1235,13 +1343,14 @@ const BOUNDS = (len, zb = ZB) => [
   norm({ t: 'wall', a: -2, b: 0 }), norm({ t: 'wall', a: len, b: len + 2 }),
   norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: zb, z1: zb + 2 }), norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: -zb - 2, z1: -zb }),
   norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: -BIG, z1: BIG, w0: WB, w1: WB + 2 }), norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: -BIG, z1: BIG, w0: -WB - 2, w1: -WB }),
+  norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: -BIG, z1: BIG, w0: -BIG, w1: BIG, v0: VB, v1: VB + 2 }), norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: -BIG, z1: BIG, w0: -BIG, w1: BIG, v0: -VB - 2, v1: -VB }),
 ];
 // plus de bords invisibles : seulement les deux bouts de la ligne, et les limites de w
 const HUB_BOUNDS = BOUNDS(HUB.len).filter(b => b.z0 !== ZB && b.z1 !== -ZB);
 function solids() {
   if (G.mode === 'hub') {
     // pas de murs aux deux bouts de la ligne : on tombe (en 2D+) ou on rétrécit d'un coup (en 1D)
-    const s = [...HUB_BOUNDS.filter(b => b.w0 >= WB || b.w1 <= -WB), ...HUB.terrain, HUB.wall2d, HUB.wall3d, HUB.wall4d, ...HUB.secret];
+    const s = [...HUB_BOUNDS.filter(b => b.w0 >= WB || b.w1 <= -WB || b.v0 >= VB || b.v1 <= -VB), ...HUB.terrain, HUB.wall2d, HUB.wall3d, HUB.wall4d, ...HUB.secret];
     for (const g of HUB.gates) if (!gOpen(g)) s.push(g);
     return s;
   }
@@ -1259,10 +1368,11 @@ const overlapX = (x, a, b) => x + PS / 2 > a && x - PS / 2 < b;
 const overlapY = (y, it) => ov(y, y + PS, it.y0, it.y1);
 const overlapZ = (z, it) => ov(z - PS / 2, z + PS / 2, it.z0, it.z1);
 const overlapW = (w, it) => ov(w - PS / 2, w + PS / 2, it.w0, it.w1);
-const hits = (x, y, z, it, w = G.w) => ov(x - PS / 2, x + PS / 2, it.a, it.b) && overlapY(y, it) && overlapZ(z, it) && overlapW(w, it);
+const overlapV = (v, it) => it.v0 == null || ov(v - PS / 2, v + PS / 2, it.v0, it.v1);
+const hits = (x, y, z, it, w = G.w, v = G.v) => ov(x - PS / 2, x + PS / 2, it.a, it.b) && overlapY(y, it) && overlapZ(z, it) && overlapW(w, it) && overlapV(v, it);
 // ce que montre une vue de dimension d : la tranche à la position du joueur sur les axes figés
 // (l'écran montre au plus 3 axes : la vue 4D est la tranche 3D à la position w du joueur)
-const inSlice = (it, d) => overlapW(G.w, it) && (d >= 3 || overlapZ(G.z, it)) && (d >= 2 || overlapY(G.y, it));
+const inSlice = (it, d) => overlapW(G.w, it) && overlapV(G.v, it) && (d >= 3 || overlapZ(G.z, it)) && (d >= 2 || overlapY(G.y, it));
 
 // ---------- intro : du néant au point (0D), puis à la ligne (1D) ----------
 // Jouée à la première visite, ou avec ?intro dans l'URL. Échap ou Entrée pour passer.
@@ -1351,13 +1461,13 @@ function step(dt) {
   if (G.sw > 0) G.sw = Math.max(0, G.sw - dt);
   if (G.mode === 'hub' && G.shrink > 0) {
     G.shrink -= dt;
-    if (G.shrink <= 0) { const p = G.safe || { x: HUB.start, y: 0, z: 0, w: 0 }; G.shrink = 0; G.x = p.x; G.y = p.y; G.z = p.z; G.w = p.w; G.vy = 0; G.fade = 0.7; G.fell = G.clock; G.cam = G.x; }
+    if (G.shrink <= 0) { const p = G.safe || { x: HUB.start, y: 0, z: 0, w: 0 }; G.shrink = 0; G.x = p.x; G.y = p.y; G.z = p.z; G.w = p.w; G.v = p.v || 0; G.vy = 0; G.fade = 0.7; G.fell = G.clock; G.cam = G.x; }
     return;
   }
   if (G.dead > 0) {
     G.dead -= dt;
     if (G.dead <= 0) {
-      G.x = G.cpx; G.y = G.cpy; G.z = G.cpz; G.w = G.cpw; G.vy = 0; G.d = G.L.startD || 1; G.cam = G.x; G.camY = 0;
+      G.x = G.cpx; G.y = G.cpy; G.z = G.cpz; G.w = G.cpw; G.v = G.cpv || 0; G.vy = 0; G.d = G.L.startD || 1; G.cam = G.x; G.camY = 0;
       if (G.L.keepD) G.d = G.cpd || G.d; // niveaux à seuils : on reprend dans la dimension du point de reprise
       if (G.charges != null) { G.charges = G.cpCh; G.taken = new Set(G.cpTaken); }
       if (G.keys) G.keys = new Set(G.cpKeys);
@@ -1402,6 +1512,13 @@ function step(dt) {
     for (const s of S) if (hits(G.x, G.y, G.z, s, nw)) nw = vw > 0 ? s.w0 - PS / 2 : vw < 0 ? s.w1 + PS / 2 : nw;
     G.w = nw;
   }
+  // v : seulement en 5D (X / W, sous E / A)
+  if (G.d >= 5) {
+    const vv = ((keys.vp ? 1 : 0) - (keys.vm ? 1 : 0)) * WSPEED;
+    let nv = G.v + vv * dt;
+    for (const s of S) if (hits(G.x, G.y, G.z, s, G.w, nv)) nv = vv > 0 ? s.v0 - PS / 2 : vv < 0 ? s.v1 + PS / 2 : nv;
+    G.v = nv;
+  }
   // y : à partir de la 2D (en 1D, la hauteur est figée : rien ne tombe)
   if (G.d >= 2) {
     const wantJump = keys.space || (G.d === 2 && keys.up);
@@ -1418,8 +1535,8 @@ function step(dt) {
   if (G.mode === 'hub') {
     // pas de bords invisibles : on peut tomber… et on revient là où on était avant de tomber
     if (G.d === 1 && (G.x < -2 || G.x > HUB.len)) { G.shrink = SHRINK; return; } // au-delà du bout de la ligne : plus rien sous soi
-    if ((G.d === 1 || G.ground) && solids().some(s => !s.move && Math.abs(s.y1 - G.y) < 0.02 && G.x >= s.a && G.x <= s.b && G.z >= s.z0 && G.z <= s.z1 && G.w >= s.w0 && G.w <= s.w1)) G.safe = { x: G.x, y: G.y, z: G.z, w: G.w };
-    if (G.safe && G.y < G.safe.y - 6) { G.x = G.safe.x; G.y = G.safe.y; G.z = G.safe.z; G.w = G.safe.w; G.vy = 0; G.fade = 0.7; G.fell = G.clock; G.cam = G.x; G.camZ = G.z; }
+    if ((G.d === 1 || G.ground) && solids().some(s => !s.move && Math.abs(s.y1 - G.y) < 0.02 && G.x >= s.a && G.x <= s.b && G.z >= s.z0 && G.z <= s.z1 && G.w >= s.w0 && G.w <= s.w1 && G.v >= s.v0 && G.v <= s.v1)) G.safe = { x: G.x, y: G.y, z: G.z, w: G.w, v: G.v };
+    if (G.safe && G.y < G.safe.y - 6) { G.x = G.safe.x; G.y = G.safe.y; G.z = G.safe.z; G.w = G.safe.w; G.v = G.safe.v || 0; G.vy = 0; G.fade = 0.7; G.fell = G.clock; G.cam = G.x; G.camZ = G.z; }
     if (Math.abs(G.x - HUB.start) > 2) tutDone('move');
     if (G.x > 18.5 && done(0)) tutDone('gate');
     if (G.x > 78) tutDone('wall2d');
@@ -1429,6 +1546,7 @@ function step(dt) {
     if (G.x > 102) tutDone('count');
     if (G.z < -6 && G.x > 150 && G.x < 190) tutDone('large');
     if (G.z < -6 && G.x > 190) tutDone('isle');
+    if (G.z > 6 && G.x > 190) tutDone('heights');
     const z = HUB.zones.find(inZone);
     if (z) { goBtn.textContent = `▶ ${LEVELS[z.n].name}  (Entrée)`; goBtn.dataset.n = z.n; goBtn.classList.add('on'); }
     else goBtn.classList.remove('on');
@@ -1439,21 +1557,22 @@ function step(dt) {
     const hit = hits(G.x, G.y, G.z, it);
     if (it.t === 'blink' && hit && blinkOn(it) && active(it)) { die(); return; }
     if (it.t === 'spike' && hit && active(it)) { die(); return; }
-    if (it.t === 'cp' && Math.abs(G.x - it.x) < 0.5 && Math.abs(G.y - it.y) < 1 && (it.z == null || Math.abs(G.z - it.z) < 1.25) && G.cpIt !== it) { G.cpIt = it; G.cpKeys = new Set(G.keys); G.cpx = it.x; G.cpy = it.y; G.cpz = it.z != null ? it.z : G.z; G.cpw = G.w; G.cpd = G.d; G.cpCh = G.charges; G.cpTaken = new Set(G.taken); }
+    if (it.t === 'cp' && Math.abs(G.x - it.x) < 0.5 && Math.abs(G.y - it.y) < 1 && (it.z == null || Math.abs(G.z - it.z) < 1.25) && G.cpIt !== it) { G.cpIt = it; G.cpKeys = new Set(G.keys); G.cpx = it.x; G.cpy = it.y; G.cpz = it.z != null ? it.z : G.z; G.cpw = G.w; G.cpv = G.v; G.cpd = G.d; G.cpCh = G.charges; G.cpTaken = new Set(G.taken); }
     if (it.t === 'key' && !G.keys.has(it) && keyHit(it)) { G.keys.add(it); G.gotKey = G.clock; }
     if (it.t === 'jeton' && !G.taken.has(it) && jetonHit(it)) { G.taken.add(it); G.charges++; G.gotJeton = G.clock; }
     if (it.t === 'sw' && Math.abs(G.x - it.x) < 0.5 && Math.abs(G.y - it.y) < 1) { const d = G.L.items.find(o => o.id === it.door); G.timers[it.door] = d.dur; }
     if (it.t === 'goal') {
       const inside = G.x - PS / 2 >= it.a - 0.01 && G.x + PS / 2 <= it.b + 0.01 && G.y >= it.y0 - 0.01 && G.y + PS <= it.y1 + 0.01
         && G.z - PS / 2 >= it.z0 - 0.01 && G.z + PS / 2 <= it.z1 + 0.01
-        && G.w - PS / 2 >= it.w0 - 0.01 && G.w + PS / 2 <= it.w1 + 0.01; // entièrement dedans, sur les 4 axes
+        && G.w - PS / 2 >= it.w0 - 0.01 && G.w + PS / 2 <= it.w1 + 0.01
+        && G.v - PS / 2 >= it.v0 - 0.01 && G.v + PS / 2 <= it.v1 + 0.01; // entièrement dedans, sur tous les axes
       G.hold = inside ? G.hold + dt : 0;
       if (G.hold >= HOLD) { win(); return; }
     }
   }
 }
-const keyHit = it => Math.abs(G.x - it.x) < 0.7 && G.y - 0.3 < it.y + 0.4 && it.y < G.y + PS + 0.3 && Math.abs(G.z - it.z) < 0.7 && (it.aw || Math.abs(G.w - it.w) < 1.2);
-const jetonHit = it => Math.abs(G.x - it.x) < 0.55 && G.y - 0.25 < it.y && it.y < G.y + PS + 0.25 && Math.abs(G.z - it.z) < 0.55 && Math.abs(G.w - it.w) < 0.55;
+const keyHit = it => Math.abs(G.x - it.x) < 0.7 && G.y - 0.3 < it.y + 0.4 && it.y < G.y + PS + 0.3 && Math.abs(G.z - it.z) < 0.7 && (it.aw || Math.abs(G.w - it.w) < 1.2) && (it.av || Math.abs(G.v - it.v) < 1.2);
+const jetonHit = it => Math.abs(G.x - it.x) < 0.55 && G.y - 0.25 < it.y && it.y < G.y + PS + 0.25 && Math.abs(G.z - it.z) < 0.55 && Math.abs(G.w - it.w) < 0.55 && Math.abs(G.v - it.v) < 0.55;
 function die() { G.lastDeath = G.clock; G.hold = 0; G.dead = 0.6; G.deaths++; G.timers = {}; if (G.L && G.L.auto) Music.stop(0.05); }
 // ---------- musique : techno minimale synthétisée (Web Audio), calée sur l'horloge du niveau ----------
 const Music = {
@@ -1930,12 +2049,12 @@ function depthOrder(L, C) {
   return out;
 }
 
-function view3(u = 1, ghost = 0) {
+function view3(u = 1, ghost = 0, ghost5 = 0) {
   const C = camera3(u);
   const dist = b => Math.hypot((b.min[0] + b.max[0]) / 2 - C.eye[0], (b.min[1] + b.max[1]) / 2 - C.eye[1], (b.min[2] + b.max[2]) / 2 - C.eye[2]);
   const near = it => (G.mode === 'level' && G.L.dist) || (it.b > G.cam - 16 && it.a < G.cam + 24); // niveaux-espaces : tout est visible
   const nearby = items().filter(it => it.a == null || near(it));
-  const all = nearby.filter(it => it.w0 == null || overlapW(G.w, it));
+  const all = nearby.filter(it => it.w0 == null || overlapW(G.w, it) && overlapV(G.v, it));
   const len = lenNow();
   const L = [];
   const add = (b, draw, solid) => L.push({ k: dist(b), b, draw, solid });
@@ -2031,15 +2150,19 @@ function view3(u = 1, ghost = 0) {
   if (ghost > 0) {
     ctx.setLineDash([4, 5]); ctx.lineWidth = 1;
     for (const it of nearby) {
-      if (it.w0 == null || overlapW(G.w, it) || it.t === 'gateOpen') continue;
-      const g = Math.max(it.w0 - (G.w + PS / 2), (G.w - PS / 2) - it.w1);
+      if (it.w0 == null || it.t === 'gateOpen') continue;
+      const gw = Math.max(0, it.w0 - (G.w + PS / 2), (G.w - PS / 2) - it.w1);
+      const gv = it.v0 == null ? 0 : Math.max(0, it.v0 - (G.v + PS / 2), (G.v - PS / 2) - it.v1);
+      if ((gw <= 0 && gv <= 0) || (gv > 0 && ghost5 <= 0)) continue;
+      const g = Math.max(gw, gv);
       if (g > 6) continue;
+      ctx.setLineDash(gv > 0 ? [1.5, 4] : [4, 5]); // pointillés serrés : une autre tranche de v
       ctx.strokeStyle = rgba(it.t === 'goal' ? ACC : INK, ghost * (0.12 + 0.55 * (1 - g / 6)));
       const y0 = it.t === 'floor' ? it.y1 - 0.8 : Math.max(it.y0, -0.8), y1 = Math.min(it.y1, it.y1 > 10 ? 3 : it.y1);
       edges3(C, { min: [Math.max(it.a, -1), y0, it.z0], max: [Math.min(it.b, len + 1), y1, it.z1] });
     }
     ctx.setLineDash([]);
-    gaugeW(nearby, ghost);
+    if (ghost5 > 0) gaugeWV(nearby, ghost5); else gaugeW(nearby, ghost);
   }
   // morceaux d'explosion
   if (G.dead > 0) {
@@ -2056,6 +2179,7 @@ function view3(u = 1, ghost = 0) {
       if (here && save.best[z.n]) { const q = C.pt([(z.a + z.b) / 2, z.zy || 0, (z.zc || 0) - 1.5]); if (q) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText(`✓ ${save.best[z.n].toFixed(1)} s`, q[0], q[1] + 18); } }
     }
     for (const g of HUB.gates) if (!gOpen(g) && near(g)) { const p = C.pt([(g.a + g.b) / 2, Math.min(g.y1, 6) + 0.5, (g.z0 + g.z1) / 2]); if (p) { ctx.fillStyle = rgba(INK, 0.5); ctx.fillText(gLabel(g), p[0], p[1]); } }
+    if (G.x > 216 && G.x < 230 && G.z > -2 && G.z < 8 && G.w > -1.5 && G.d >= 4 && done(15) + done(22) + done(11) + done(10) + done(21) + done(29) + done(30) >= 3 && !save.tut.heights) { const p = C.pt([223, 1.5, 5]); if (p) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText('des hauteurs, tout en bas de w : A', p[0], p[1]); } }
     if (G.x > 192 && G.x < 206 && G.z > -8 && G.w < 1.5) { const p = C.pt([199, 1.5, -5]); if (p) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText(unlockedD() < 4 ? 'au-delà : la 4D' : G.d >= 4 ? 'une île n’existe qu’en haut de w : E' : 'ici, quelque chose n’existe qu’en 4D', p[0], p[1]); } }
     if (near(HUB.wallSecret4) && G.z > 20 && unlockedD() >= 4) { const p = C.pt([17.6, 3.8, 26]); if (p) { ctx.fillStyle = rgba(INK, 0.4); ctx.fillText(G.d >= 4 ? 'glisse sur w : E A' : 'ce mur ne traverse pas tout w', p[0], p[1]); } }
     for (const [w, which] of DWALLS) if (near(w) && Math.abs(G.z) <= ZB) {
@@ -2081,8 +2205,27 @@ function gaugeW(list, a) {
   ctx.globalAlpha = 1; ctx.textAlign = 'center';
 }
 
+// 5D : la jauge devient un carré, w en largeur et v en hauteur
+function gaugeWV(list, a) {
+  const sz = 110, x0 = 34, y0 = H - 30 - sz, X = w => x0 + (w + WB) / (2 * WB) * sz, Y = v => y0 + sz - (v + VB) / (2 * VB) * sz;
+  ctx.globalAlpha = a; ctx.font = FONT; ctx.textAlign = 'center';
+  ctx.strokeStyle = rgba(INK, 0.2); ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, sz, sz);
+  ctx.fillStyle = rgba(INK, 0.5); ctx.fillText('w  A ← → E', x0 + sz / 2, y0 + sz + 14); ctx.save(); ctx.translate(x0 - 12, y0 + sz / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('v  W ← → X', 0, 0); ctx.restore();
+  for (const it of list) {
+    if (it.w0 == null || it.t === 'gateOpen' || it.b < G.x - 6 || it.a > G.x + 12) continue;
+    const v0 = it.v0 == null ? -VB : it.v0, v1 = it.v1 == null ? VB : it.v1;
+    if (it.w0 <= -WB && it.w1 >= WB && v0 <= -VB && v1 >= VB) continue;
+    const goal = it.t === 'goal';
+    ctx.fillStyle = goal ? rgba(ACC, 0.35) : rgba(INK, 0.12); ctx.strokeStyle = goal ? ACC : rgba(INK, 0.45);
+    const x = X(Math.max(-WB, it.w0)), y = Y(Math.min(VB, v1)), w = X(Math.min(WB, it.w1)) - x, h = Y(Math.max(-VB, v0)) - y;
+    ctx.fillRect(x, y, w, h); ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  }
+  ctx.fillStyle = ACC; ctx.fillRect(X(G.w) - 4, Y(G.v) - 4, 8, 8);
+  ctx.globalAlpha = 1;
+}
+
 function drawView(d, X, s, cy) {
-  if (d >= 3) { view3(1, d === 4 ? 1 : 0); return; }
+  if (d >= 3) { view3(1, d >= 4 ? 1 : 0, d >= 5 ? 1 : 0); return; }
   if (d === 1) view1(X, s, cy); else view2(X, s, cy);
   drawPlayer(X, s, cy, d);
 }
@@ -2114,9 +2257,10 @@ function transition(X, s, cy) {
   const t = ease(1 - G.sw / SWT), a = G.prevD, b = G.d, lo = Math.min(a, b), hi = Math.max(a, b);
   const u = b > a ? t : 1 - t; // 0 = dimension basse, 1 = dimension haute
   const pivot = cy + G.camY * s - (G.y + PS / 2) * s;
-  if (hi === 4 && lo === 3) { view3(1, u); return; } // 3D ↔ 4D : les fantômes apparaissent
+  if (hi === 5 && lo === 4) { view3(1, 1, u); return; } // 4D ↔ 5D : la jauge devient un carré
+  if (hi >= 4 && lo === 3) { view3(1, u, hi === 5 ? u : 0); return; } // 3D ↔ 4D : les fantômes apparaissent
   if (hi >= 3) {
-    view3(u, hi === 4 ? u : 0);
+    view3(u, hi >= 4 ? u : 0, hi === 5 ? u : 0);
     const k = Math.max(0, 1 - u * 2.5); // la vue plate s'efface au début de la rotation
     if (k > 0) {
       ctx.globalAlpha = k; ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
@@ -2199,8 +2343,8 @@ function hud() {
   const den = G.mode === 'level' && G.denied && G.clock - G.denied.t < 1.4 ? G.denied : null;
   const shake = den && G.clock - den.t < 0.3 ? Math.sin(G.clock * 90) * 4 * (1 - (G.clock - den.t) / 0.3) : 0;
   ctx.save(); ctx.translate(shake, 0);
-  for (let i = 1; i <= 4; i++) {
-    const b = DIMBOX(i), on = i === G.d, ok = i <= m;
+  for (let i = 1; i <= Math.max(4, m); i++) {
+    const b = DIMBOX(i), on = i === G.d, ok = i <= m && i >= (G.mode === 'level' && G.L.minD || 1);
     if (on) { ctx.fillStyle = INK; ctx.fillRect(b.x, b.y, b.w, b.h);
       if (G.sw > 0) { const k = 1 - G.sw / SWT, g = k * 10; ctx.strokeStyle = rgba(ACC, 1 - k); ctx.lineWidth = 2; ctx.strokeRect(b.x - g, b.y - g, b.w + 2 * g, b.h + 2 * g); } }
     else if (ok) { ctx.strokeStyle = rgba(INK, 0.3); ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1); }
@@ -2246,7 +2390,7 @@ function hud() {
     ctx.textAlign = 'center';
     if (G.deaths && G.clock - G.lastDeath < 3.5 && !G.won) drawTip({ k: ['R', 'Échap'], t: 'recommencer le niveau · revenir à la carte' });
     if (G.won > 0) {
-      const unl = G.firstWin && (G.lv === UNLOCK[2] ? ' — la 2D se débloque' : G.lv === UNLOCK[3] ? ' — la 3D se débloque' : '');
+      const unl = G.firstWin && (G.lv === UNLOCK[2] ? ' — la 2D se débloque' : G.lv === UNLOCK[3] ? ' — la 3D se débloque' : G.lv === UNLOCK[5] ? ' — la 5D se débloque' : '');
       ctx.fillStyle = ACC;
       ctx.fillText(`terminé en ${G.t.toFixed(1)} s` + (unl || ''), W / 2, H / 2 - 110);
     }
@@ -2276,9 +2420,9 @@ addEventListener('pointerup', () => { drag = null; cv.style.cursor = ''; });
 cv.addEventListener('dblclick', () => { orbit.yaw = YAW; orbit.pitch = PITCH; });
 cv.addEventListener('click', e => {
   if (dragged) return;
-  for (let i = 1; i <= 4; i++) { const b = DIMBOX(i); if (e.clientX >= b.x && e.clientX <= b.x + b.w && e.clientY >= b.y && e.clientY <= b.y + b.h) setDim(i); }
+  for (let i = 1; i <= Math.max(4, maxD()); i++) { const b = DIMBOX(i); if (e.clientX >= b.x && e.clientX <= b.x + b.w && e.clientY >= b.y && e.clientY <= b.y + b.h) setDim(i); }
 });
-const KMAP = { e: 'wp', a: 'wm', arrowleft: 'left', q: 'left', arrowright: 'right', d: 'right', arrowup: 'up', z: 'up', arrowdown: 'down', s: 'down', ' ': 'space' };
+const KMAP = { e: 'wp', a: 'wm', x: 'vp', w: 'vm', v: 'vp', c: 'vm', arrowleft: 'left', q: 'left', arrowright: 'right', d: 'right', arrowup: 'up', z: 'up', arrowdown: 'down', s: 'down', ' ': 'space' };
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (KMAP[k]) { if (!e.repeat || KMAP[k] === 'left' || KMAP[k] === 'right' || G.d >= 3) keys[KMAP[k]] = true; e.preventDefault(); }
@@ -2308,9 +2452,9 @@ requestAnimationFrame(frame);
 if (ADMIN) {
   const sel = document.createElement('select');
   sel.className = 'adm'; sel.title = 'se téléporter devant un niveau';
-  const grp = z => z.secret ? 5 : LEVELS[z.n].auto && z.n !== 15 ? 4 : z.need - 1;
+  const grp = z => z.secret ? 5 : z.n === UNLOCK[5] ? 6 : LEVELS[z.n].auto && z.n !== 15 ? 4 : z.need - 1;
   sel.innerHTML = '<option value="">↦ niveau…</option>' + HUB.zones.slice().sort((a, b) => grp(a) - grp(b) || a.a - b.a)
-    .map(z => `<option value="${z.n}">${['1D · ', '2D · ', '3D · ', '4D · ', '♪ ', '◇ '][grp(z)]}${LEVELS[z.n].name}</option>`).join('');
+    .map(z => `<option value="${z.n}">${['1D · ', '2D · ', '3D · ', '4D · ', '♪ ', '◇ ', '5D · '][grp(z)]}${LEVELS[z.n].name}</option>`).join('');
   sel.addEventListener('change', () => {
     const n = +sel.value;
     if (sel.value !== '') {
