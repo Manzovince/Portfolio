@@ -23,7 +23,7 @@ const FONT = '13px ui-monospace, "SF Mono", Menlo, monospace';
 const SWT = 0.6; // durée d'une transition de dimension (s)
 // vitesses +20 % ; saut plus vif (JUMP ×1,2, GRAV ×1,44) : même hauteur et même portée qu'avant
 const PS = 0.6, SPEED = 6, HOLD = 0.1, GRAV = 37.44, JUMP = 12, BIG = 50, ZB = 4, WB = 4, WSPEED = 4.8, VB = 4; // VB : la 5e dimension, v ∈ [-4, 4]
-const UNLOCK = { 2: 4, 3: 7, 4: 9, 5: 34 }; // index du niveau qui débloque chaque dimension
+const UNLOCK = { 2: 4, 3: 7, 4: 9, 5: 35 }; // index du niveau qui débloque chaque dimension
 const ADMIN = new URLSearchParams(location.search).has('admin');
 
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -1157,6 +1157,16 @@ const W_CINQ = gridWorld({
     'G': c => [gF(c), gGoal(c, { w0: 1.5, w1: 4, v0: -4, v1: -1.5 })],
   },
 });
+// 35 · ailleurs (5D, le premier) : un mur partout sur w, mais pas partout sur v ; puis un pont qui n'existe qu'en bas de v
+const W_AILL = gridWorld({
+  rows: ['SPPWPPBBPPGP'],
+  legend: {
+    'P': c => gF(c), 'S': c => gF(c),
+    'W': c => [gF(c), { t: 'wall', a: c.x - 0.3, b: c.x + 0.3, z0: c.z0, z1: c.z1, y0: 0, y1: 3, v0: -VB, v1: 1.4 }],
+    'B': c => gF(c, { v0: -VB, v1: -1.5 }),
+    'G': c => [gF(c), gGoal(c)],
+  },
+});
 LEVELS.push(
   gridLevel('ascension', W_ASC, { dims: 4, minD: 2, startD: 4, startCell: [0, 6], pitch: 0.8, dist: 24, camYk: 0.9, hint: () => {
     if (G.t < 6) return [0, 'Chaque marche n’existe que dans une bande de w. Les fantômes montrent les autres.', ['E', 'A', 'espace']];
@@ -1177,6 +1187,13 @@ LEVELS.push(
     if (G.x < X(7) - 1) return [0, 'Des dalles sur v : même chose que w, sur un autre axe.', ['W', 'X', 'espace']];
     if (G.x < X(11) - 1) return [0, 'Ces dalles n’existent qu’à un w ET un v précis : regarde le carré.', ['A', 'E', 'W', 'X']];
     return [0, 'La sortie : w en haut (E), v en bas (W).', ['E', 'W']];
+  } }),
+  gridLevel('ailleurs', W_AILL, { dims: 5, minD: 4, startD: 4, startCell: [0, 0], pitch: 0.6, dist: 18, hint: () => {
+    const X = i => W_AILL.at(i, 0).x;
+    if (G.x < X(3) + 0.5) return G.d < 5 ? [0, 'Ce mur est partout sur w : E et A n’y peuvent rien. Il manque un axe : appuie sur 5.', ['5']]
+      : [0, 'Voici v, un cinquième axe : X et W, juste sous E et A. Le mur n’existe que d’un côté de v.', ['X', 'W']];
+    if (G.x < X(6) - 0.5) return [0, 'Le pont, en pointillés serrés : il n’existe qu’en bas de v.', ['W']];
+    return [0, 'v, c’est comme w : un axe de plus, où les choses existent ou non.', ['→']];
   } }),
 );
 for (const L of LEVELS) { if (L.zb) for (const it of L.items) { if (it.z0 == null) it.z0 = -L.zb; if (it.z1 == null) it.z1 = L.zb; } L.items.forEach(norm); L.movers = L.items.filter(it => it.move); }
@@ -1236,7 +1253,12 @@ const gLabel = g => g.gate.pool.length === 1 ? '🔒' : `🔒 ${g.gate.pool.filt
   fl(196, 210, 2.4, 8, 16, LOW); zone(32, 205, 4, { zc: 12, zy: 2.4, wl }); zone(33, 199, 4, { zc: 12, zy: 2.4, wl }); // …une terrasse…
   gate(199, P4H, 2, { b: 207, z0: 15.9, z1: 16.5, y1: 9 });
   fl(201.5, 204.5, 3.6, 16, 18, LOW); fl(201.5, 204.5, 4.8, 18, 20, LOW);         // …et, tout en haut, la 5D
-  fl(198, 208, 6, 20, 26, LOW); zone(34, 201.5, 4, { zc: 23, zy: 6, wl });
+  fl(198, 208, 6, 20, 26, LOW); zone(35, 201.5, 4, { zc: 23, zy: 6, wl });
+  // ── 5D : un pont qui n'existe qu'en haut de v, vers un plateau
+  fl(208, 216, 6, 22, 24, { ...LOW, v0: 1.5, v1: 4 });
+  fl(216, 230, 6, 18, 28, LOW);
+  fl(221.5, 224.5, 6, 28, 31, { ...LOW, v0: -4, v1: -1.5 }); fl(219, 227, 7.2, 31, 37, { ...LOW, v0: -4, v1: -1.5 }); // puis, en bas de v, un belvédère
+  zone(34, 221.5, 5, { zc: 34, zy: 7.2, wl, vl: -2.75 });
   // ── la piste rythmique
   gate(230, [15], 1, { z0: -5, z1: 5 }); zone(23, 233, 4); zone(24, 240, 4);
   gate(246, [23, 24], 1, { z0: -5, z1: 5 }); zone(25, 249, 4); zone(26, 256, 4);
@@ -1275,7 +1297,8 @@ function enterHub(fromLevel) {
     G.z = z.zc || 0; G.y = z.zy || 0;
     G.d = z.secret ? 3 : Math.min(unlockedD(), z.need); // on revient dans la dimension de la région
     if (z.isle) { G.w = 2.75; G.d = 4; } // l'île n'existe qu'en haut de w
-    if (z.wl != null) { G.w = z.wl; G.d = 4; } // les hauteurs, tout en bas de w
+    if (z.wl != null) { G.w = z.wl; G.d = Math.max(4, G.d); } // les hauteurs, tout en bas de w
+    if (z.vl != null) { G.v = z.vl; G.d = 5; } // le belvédère, tout en bas de v
   }
   G.cam = G.x; G.camY = 0; G.camZ = G.z; G.fade = 1; G.safe = { x: G.x, y: G.y, z: G.z, w: G.w, v: G.v };
 }
@@ -2179,6 +2202,8 @@ function view3(u = 1, ghost = 0, ghost5 = 0) {
       if (here && save.best[z.n]) { const q = C.pt([(z.a + z.b) / 2, z.zy || 0, (z.zc || 0) - 1.5]); if (q) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText(`✓ ${save.best[z.n].toFixed(1)} s`, q[0], q[1] + 18); } }
     }
     for (const g of HUB.gates) if (!gOpen(g) && near(g)) { const p = C.pt([(g.a + g.b) / 2, Math.min(g.y1, 6) + 0.5, (g.z0 + g.z1) / 2]); if (p) { ctx.fillStyle = rgba(INK, 0.5); ctx.fillText(gLabel(g), p[0], p[1]); } }
+    if (G.x > 204 && G.x < 216 && G.z > 19 && G.z < 27 && G.y > 5) { const p = C.pt([212, 7.5, 23]); if (p) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText(unlockedD() < 5 ? 'au-delà : la 5D' : G.d < 5 ? 'un pont n’existe qu’en 5D : appuie sur 5' : G.v < 1.8 ? 'le pont n’existe qu’en haut de v : X' : '', p[0], p[1]); } }
+    if (G.x > 216 && G.x < 230 && G.z > 22 && G.z < 29 && G.y > 5 && G.d >= 5 && G.v > -1.8) { const p = C.pt([223, 8, 29]); if (p) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText('et en bas de v, un belvédère : W', p[0], p[1]); } }
     if (G.x > 216 && G.x < 230 && G.z > -2 && G.z < 8 && G.w > -1.5 && G.d >= 4 && done(15) + done(22) + done(11) + done(10) + done(21) + done(29) + done(30) >= 3 && !save.tut.heights) { const p = C.pt([223, 1.5, 5]); if (p) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText('des hauteurs, tout en bas de w : A', p[0], p[1]); } }
     if (G.x > 192 && G.x < 206 && G.z > -8 && G.w < 1.5) { const p = C.pt([199, 1.5, -5]); if (p) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText(unlockedD() < 4 ? 'au-delà : la 4D' : G.d >= 4 ? 'une île n’existe qu’en haut de w : E' : 'ici, quelque chose n’existe qu’en 4D', p[0], p[1]); } }
     if (near(HUB.wallSecret4) && G.z > 20 && unlockedD() >= 4) { const p = C.pt([17.6, 3.8, 26]); if (p) { ctx.fillStyle = rgba(INK, 0.4); ctx.fillText(G.d >= 4 ? 'glisse sur w : E A' : 'ce mur ne traverse pas tout w', p[0], p[1]); } }
@@ -2235,7 +2260,7 @@ function render() {
   ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
   if (G.mode === 'intro') { renderIntro(); return; }
   G.cam += (G.x - G.cam) * 0.15;
-  G.camY += (Math.max(0, G.y) * (G.mode === 'level' && G.L.camYk || 0.5) - G.camY) * 0.1;
+  G.camY += (Math.max(0, G.y) * (G.mode === 'level' ? G.L.camYk || 0.5 : 0.85) - G.camY) * 0.1; // sur la carte, on suit bien la hauteur (terrasses, plateau 5D)
   G.camZ += (G.z - G.camZ) * 0.15;
   const s = SC(), cy = H / 2, ox = W / 2 - G.cam * s, X = x => ox + x * s;
   ctx.font = FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
@@ -2452,7 +2477,7 @@ requestAnimationFrame(frame);
 if (ADMIN) {
   const sel = document.createElement('select');
   sel.className = 'adm'; sel.title = 'se téléporter devant un niveau';
-  const grp = z => z.secret ? 5 : z.n === UNLOCK[5] ? 6 : LEVELS[z.n].auto && z.n !== 15 ? 4 : z.need - 1;
+  const grp = z => z.secret ? 5 : z.n === UNLOCK[5] || z.need === 5 ? 6 : LEVELS[z.n].auto && z.n !== 15 ? 4 : z.need - 1;
   sel.innerHTML = '<option value="">↦ niveau…</option>' + HUB.zones.slice().sort((a, b) => grp(a) - grp(b) || a.a - b.a)
     .map(z => `<option value="${z.n}">${['1D · ', '2D · ', '3D · ', '4D · ', '♪ ', '◇ ', '5D · '][grp(z)]}${LEVELS[z.n].name}</option>`).join('');
   sel.addEventListener('change', () => {
