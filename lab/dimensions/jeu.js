@@ -21,7 +21,8 @@ setTheme((() => { try { const t = localStorage.getItem('dimensions.theme'); if (
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const FONT = '13px ui-monospace, "SF Mono", Menlo, monospace';
 const SWT = 0.6; // durée d'une transition de dimension (s)
-const PS = 0.6, SPEED = 5, HOLD = 0.1, GRAV = 26, JUMP = 10, BIG = 50, ZB = 4, WB = 4, WSPEED = 4;
+// vitesses +20 % ; saut plus vif (JUMP ×1,2, GRAV ×1,44) : même hauteur et même portée qu'avant
+const PS = 0.6, SPEED = 6, HOLD = 0.1, GRAV = 37.44, JUMP = 12, BIG = 50, ZB = 4, WB = 4, WSPEED = 4.8;
 const UNLOCK = { 2: 4, 3: 7, 4: 9 }; // index du niveau qui débloque chaque dimension
 const ADMIN = new URLSearchParams(location.search).has('admin');
 
@@ -59,7 +60,7 @@ function norm(it) {
   if (it.w0 == null) it.w0 = -WB;
   if (it.w1 == null) it.w1 = WB;
   if (it.y == null) it.y = 0;
-  if (it.t === 'jeton') { if (it.z == null) it.z = 0; if (it.w == null) it.w = 0; }
+  if (it.t === 'jeton' || it.t === 'key') { if (it.z == null) it.z = 0; if (it.w == null) it.w = 0; }
   if (it.move) it.base = { a: it.a, b: it.b, y0: it.y0, y1: it.y1, z0: it.z0, z1: it.z1, w0: it.w0, w1: it.w1 };
   return it;
 }
@@ -113,7 +114,7 @@ const RHYTHM = (() => {
 // La vitesse reste ~7,5 u/s quel que soit le tempo : plus c'est rapide, plus les temps sont serrés.
 function makeRhythm(o) {
   const bpm = o.bpm, U = o.U, start = 1.5, speed = U * bpm / 60, X = b => start + b * U;
-  const jb = 0.385 * bpm / 60; // un saut lancé sur le temps b passe son sommet à b + jb
+  const jb = JUMP / GRAV * bpm / 60; // un saut lancé sur le temps b passe son sommet à b + jb
   const items = [], cues = [], pits = [], bot = [];
   const EDGE = 0.45, ZT = o.zt || 1.4, WT = o.wt || 1.4;
   const cue = (b, k, act) => { items.push({ t: 'cue', x: X(b), k }); cues.push(b); bot.push([b, act || k]); };
@@ -322,6 +323,180 @@ function richSong(i, at) {
   if (last && L.has('riser') && st === 0) M.riser(at, 16 * M.S);
   if (last && L.has('fill') && st >= 8) M.snare(at, 0.08 + (st - 8) * 0.025);
   if (last && !L.has('fill') && kind !== 'float' && st === 14) M.snare(at, 0.12);
+}
+
+// ---------- niveaux-espaces : une grille vue de dessus (x → colonnes, z ↓ lignes) ----------
+// Pas de couloir : on circule sur x, z (et w, et en hauteur), on cherche les clés, on choisit son chemin.
+function mergeRuns(items) {
+  const keep = [], groups = new Map();
+  for (const it of items) {
+    if ((it.t !== 'floor' && it.t !== 'wall') || it.move) { keep.push(it); continue; }
+    const k = JSON.stringify({ ...it, a: 0, b: 0 });
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(it);
+  }
+  const out = [];
+  for (const g of groups.values()) {
+    g.sort((p, q) => p.a - q.a);
+    let cur = g[0];
+    for (let n = 1; n < g.length; n++) { if (Math.abs(g[n].a - cur.b) < 1e-9) cur.b = g[n].b; else { out.push(cur); cur = g[n]; } }
+    out.push(cur);
+  }
+  items.length = 0; items.push(...out, ...keep);
+}
+function gridWorld(o) {
+  const C = o.C || 2.5, R = o.rows, nr = R.length, nc = R[0].length, zTop = nr * C / 2;
+  const items = [], cells = {};
+  const HS = '0123456789AB';
+  for (let j = 0; j < nr; j++) for (let i = 0; i < nc; i++) {
+    const ch = R[j][i];
+    const c = { i, j, C, a: i * C, b: (i + 1) * C, x: (i + 0.5) * C, z0: zTop - (j + 1) * C, z1: zTop - j * C, z: zTop - (j + 0.5) * C, h: o.heights ? Math.max(0, HS.indexOf(o.heights[j][i])) : 0 };
+    (cells[ch] = cells[ch] || []).push(c);
+    const f = o.legend[ch];
+    if (f) items.push(...[].concat(f(c) || []));
+  }
+  mergeRuns(items);
+  const at = (i, j) => ({ x: (i + 0.5) * C, z: zTop - (j + 0.5) * C });
+  return { items, cells, C, zb: zTop, len: nc * C, at, near: (i, j, r = 1) => Math.abs(G.x - at(i, j).x) < C * r && Math.abs(G.z - at(i, j).z) < C * r };
+}
+const gF = (c, extra) => ({ t: 'floor', a: c.a, b: c.b, z0: c.z0, z1: c.z1, top: c.h, ...extra });
+const gW = (c, extra) => ({ t: 'wall', a: c.a, b: c.b, z0: c.z0, z1: c.z1, y0: -0.8, y1: 2, ...extra });
+const gGoal = (c, extra) => ({ t: 'goal', a: c.a + 0.4, b: c.b - 0.4, z0: c.z0 + 0.4, z1: c.z1 - 0.4, y0: c.h, y1: c.h + 1.2, ...extra });
+const gKey = (c, w = 0) => ({ t: 'key', x: c.x, y: c.h, z: c.z, w });
+const gCp = c => ({ t: 'cp', x: c.x, y: c.h, z: c.z });
+const BAND = [-3, -1.5, 0, 1.5, 3], bandW = b => ({ w0: BAND[b] - 1.1, w1: BAND[b] + 1.1 });
+const LAYER = { a: [-4, -1.4], b: [-1.4, 1.4], c: [1.4, 4], x: [-4, 1.4], y: [-1.4, 4] };
+
+// 27 · dédale (3D) : deux clés, une porte ; un mur qui n'existe qu'en 3D, un vide trop long pour sauter
+const W_DEDALE = gridWorld({
+  rows: [
+    '###############',
+    '#k..#.o..__DG.#',
+    '#.#.#.##.######',
+    '#.#...#..#....#',
+    '#######.##.##.#',
+    '#S..|.....#k..#',
+    '#.#####.#####.#',
+    '#......o......#',
+    '###############',
+  ],
+  legend: {
+    '#': c => gW(c), '.': c => gF(c), 'S': c => gF(c), 'o': c => [gF(c), gCp(c)], 'k': c => [gF(c), gKey(c)],
+    '|': c => [gF(c), { t: 'wall', a: c.x - 0.3, b: c.x + 0.3, z0: c.z0, z1: c.z1, y0: 0, y1: 2.4, only: [3] }],
+    'D': c => [gF(c), { t: 'door', a: c.a, b: c.b, z0: c.z0, z1: c.z1, y0: 0, y1: 2.4, keys: 2 }],
+    'G': c => [gF(c), gGoal(c)],
+  },
+});
+// 28 · belvédère (3D) : une spirale qui monte ; un pont mobile, une passerelle 2D, un vide à franchir en 1D
+const W_BELV = gridWorld({
+  rows: [
+    'F__FFF===FF',
+    'F         F',
+    'F    FFFF F',
+    'F    F  F F',
+    'F    G  F m',
+    'F       F m',
+    'FFFFoFFFF F',
+    '          F',
+    'SFFoF FFFFF',
+  ],
+  heights: [
+    '5  55444444',
+    '6         4',
+    '6    AAAA 4',
+    '6    B  A 3',
+    '7    B  A  ',
+    '7       9  ',
+    '777788899 3',
+    '          3',
+    '00011 12222',
+  ],
+  legend: {
+    'F': c => gF(c), 'S': c => gF(c), 'o': c => [gF(c), gCp(c)], '=': c => gF(c, { only: [2] }), 'G': c => [gF(c), gGoal(c)],
+  },
+});
+{
+  const C = W_BELV.C, zb = W_BELV.zb, m = W_BELV.cells.m[0];
+  W_BELV.items.push({ t: 'floor', a: m.a, b: m.b, z0: zb - 5.5 * C, z1: zb - 4.5 * C, top: 3, move: { ax: 'z', amp: C / 2, period: 4, phase: 0.75 } });
+  // points de reprise sur la spirale
+  for (const [i, j] of [[10, 2], [0, 0], [0, 3]]) { const c = W_BELV.at(i, j), h = W_BELV.cells.F.find(f => f.i === i && f.j === j).h; W_BELV.items.push({ t: 'cp', x: c.x, y: h, z: c.z }); }
+}
+// 29 · hyperdédale (4D) : chaque mur n'existe que dans une tranche de w (a, b, c) — on passe en changeant de tranche
+const W_HYPER = gridWorld({
+  rows: [
+    '#############',
+    '#S..a.#k..b.#',
+    '#.##y.#.#.#.#',
+    '#..b..a.#c..#',
+    '###.#z#.##x.#',
+    '#k.c.....a..#',
+    '#.#x###y##y##',
+    '#..a..o.c.DG#',
+    '#############',
+  ],
+  legend: {
+    '#': c => gW(c), '.': c => gF(c), 'S': c => gF(c), 'o': c => [gF(c), gCp(c)], 'k': c => [gF(c), { ...gKey(c, 0), aw: true }], // une clé qui traverse tout w
+    'a': c => [gF(c), gW(c, { w0: -4, w1: -1.4 })], 'b': c => [gF(c), gW(c, { w0: -1.4, w1: 1.4 })], 'c': c => [gF(c), gW(c, { w0: 1.4, w1: 4 })],
+    'x': c => [gF(c), gW(c, { w0: -4, w1: 1.4 })], 'y': c => [gF(c), gW(c, { w0: -1.4, w1: 4 })],
+    'z': c => [gF(c), gW(c, { w0: -4, w1: -1.4 }), gW(c, { w0: 1.4, w1: 4 })],
+    'D': c => [gF(c), { t: 'door', a: c.a, b: c.b, z0: c.z0, z1: c.z1, y0: 0, y1: 2.4, keys: 2 }],
+    'G': c => [gF(c), gGoal(c, { w0: 1.6, w1: 4 })],
+  },
+});
+// 30 · tesseract (4D) : une place, quatre bras, quatre clés ; chaque dalle n'existe que dans une bande de w
+const W_TESS = gridWorld({
+  rows: [
+    '      0      ',
+    '      0      ',
+    '      1      ',
+    '      2      ',
+    '      3      ',
+    '     PPP     ',
+    '0  01PKP234 4',
+    '     SPP     ',
+    '      2      ',
+    '      ~      ',
+    '      ~      ',
+    '      4      ',
+    '      4      ',
+  ],
+  heights: [
+    '      4      ',
+    '      4      ',
+    '      3      ',
+    '      2      ',
+    '      1      ',
+    '     000     ',
+    '0  0000000101',
+    '     000     ',
+    '      0      ',
+    '      0      ',
+    '      0      ',
+    '      0      ',
+    '      0      ',
+  ],
+  legend: {
+    '0': c => gF(c, bandW(0)), '1': c => gF(c, bandW(1)), '2': c => gF(c, bandW(2)), '3': c => gF(c, bandW(3)), '4': c => gF(c, bandW(4)),
+    'P': c => gF(c), 'S': c => gF(c),
+    'K': c => {
+      const t = 0.3, d = { t: 'door', y0: 0, y1: 2.4, keys: 4 };
+      return [gF(c), gGoal(c, { a: c.a + 0.7, b: c.b - 0.7, z0: c.z0 + 0.7, z1: c.z1 - 0.7 }),
+        { ...d, a: c.a, b: c.a + t, z0: c.z0, z1: c.z1 }, { ...d, a: c.b - t, b: c.b, z0: c.z0, z1: c.z1 },
+        { ...d, a: c.a + t, b: c.b - t, z0: c.z0, z1: c.z0 + t }, { ...d, a: c.a + t, b: c.b - t, z0: c.z1 - t, z1: c.z1 }];
+    },
+  },
+});
+{
+  const T = W_TESS, C = T.C, zb = T.zb, b = T.at(6, 9);
+  T.items.push({ t: 'floor', a: b.x - C / 2, b: b.x + C / 2, z0: zb - 11 * C, z1: zb - 9 * C, top: 0, ...bandW(2), move: { ax: 'w', amp: 1.9, period: 5, phase: 0 } });
+  const key = (i, j, band) => { const c = T.at(i, j); const h = T.cells[String(band)].find(f => f.i === i && f.j === j).h; T.items.push({ t: 'key', x: c.x, y: h, z: c.z, w: BAND[band] }); };
+  key(12, 6, 4); key(0, 6, 0); key(6, 0, 0); key(6, 12, 4);
+  for (const [i, j] of [[5, 5], [7, 7]]) { const c = T.at(i, j); T.items.push({ t: 'cp', x: c.x, y: 0, z: c.z }); }
+}
+function gridLevel(name, Wd, o) {
+  const s = Wd.at(...o.startCell);
+  return { name, start: s.x, sz: s.z, sw: o.sw || 0, sy: o.sy || 0, len: Wd.len, zb: Wd.zb, dims: o.dims, startD: o.startD, keepD: true,
+    pitch: o.pitch, dist: o.dist, camYk: o.camYk, keysN: o.keysN, hintFn: o.hint, items: Wd.items };
 }
 
 // ---------- niveaux ----------
@@ -873,40 +1048,97 @@ LEVELS.push(
     [9999, 'Le final.', ['espace', '1', '2', '3']],
   ] }),
 );
-for (const L of LEVELS) { L.items.forEach(norm); L.movers = L.items.filter(it => it.move); }
+LEVELS.push(
+  gridLevel('dédale', W_DEDALE, { dims: 3, startD: 3, startCell: [1, 5], pitch: 1.0, dist: 26, keysN: 2, hint: () => {
+    const Wd = W_DEDALE;
+    if (G.keys.size >= 2) return [0, 'La porte est ouverte.', []];
+    if (Wd.near(4, 5, 1.3) && G.d >= 2) return [0, 'Ce mur n’existe qu’en 3D. En 2D, on n’avance que sur x.', ['2', '←', '→', '3']];
+    if (G.z > Wd.at(0, 2).z && G.x > Wd.at(7, 1).x) return [0, 'Trop long pour sauter : en 1D, rien ne tombe.', ['1', '→']];
+    return [0, 'Un labyrinthe. Deux clés ouvrent la porte du but.', ['←', '→', '↑', '↓']];
+  } }),
+  gridLevel('belvédère', W_BELV, { dims: 3, startD: 3, startCell: [0, 8], pitch: 0.75, dist: 22, camYk: 0.9, hint: () => {
+    const Wd = W_BELV;
+    if (G.x > Wd.at(9, 0).x - 1.3 && G.z < Wd.at(10, 7).z + 1 && G.y < 3.5) return [0, 'Monte : un pas à la fois.', ['espace', '→', '↑']];
+    if (G.x > Wd.at(10, 0).x - 1.3 && G.z < Wd.at(10, 3).z - 1.3) return [0, 'Le pont va et vient : attends-le.', ['↑']];
+    if (G.z > Wd.at(0, 1).z && G.x > Wd.at(5, 0).x) return [0, 'La passerelle n’existe qu’en 2D.', ['2', '←', '3']];
+    if (G.z > Wd.at(0, 1).z && G.x > Wd.at(0, 0).x + 1.3) return [0, 'Le vide : en 1D, rien ne tombe.', ['1', '←', '3']];
+    if (G.y >= 6.9 && G.x > Wd.at(1, 6).x) return [0, 'Plus haut, jusqu’au sommet.', ['espace', '↑', '←']];
+    if (G.x < Wd.at(1, 0).x) return [0, 'Redescends le long du bord, vers le centre.', ['↓', 'espace']];
+    return [0, 'Grimpe la tour jusqu’en haut.', ['espace', '↑', '↓', '←', '→']];
+  } }),
+  gridLevel('hyperdédale', W_HYPER, { dims: 4, startD: 4, startCell: [1, 1], pitch: 1.0, dist: 24, keysN: 2, hint: () => {
+    if (G.keys.size >= 2) return [0, 'Le but n’existe que tout en haut de w.', ['E']];
+    if (G.t < 8) return [0, 'Chaque mur n’existe que dans une tranche de w : change de tranche pour passer.', ['E', 'A', '↑', '↓']];
+    return [0, 'Deux clés. Les fantômes montrent les murs des autres tranches.', ['E', 'A']];
+  } }),
+  gridLevel('tesseract', W_TESS, { dims: 4, startD: 4, startCell: [5, 7], pitch: 0.9, dist: 24, camYk: 0.8, keysN: 4, hint: () => {
+    const Wd = W_TESS, c = Wd.at(6, 6), dx = G.x - c.x, dz = G.z - c.z;
+    if (G.keys.size >= 4) return [0, 'La cage s’ouvre.', []];
+    if (Math.abs(dx) < 4 && Math.abs(dz) < 4) return [0, 'Quatre bras, quatre clés. Chaque dalle n’existe qu’à certains w.', ['E', 'A', '↑', '↓', '←', '→']];
+    if (dx < -4) return [0, 'Le vide, à l’ouest : en 1D.', ['1', '←']];
+    if (dz < -4) return [0, 'Le pont glisse sur w : monte dessus et laisse-toi porter.', ['↓', 'E']];
+    if (dz > 4) return [0, 'Monte, en changeant de bande à chaque marche.', ['espace', '↑', 'A']];
+    return [0, 'Saute, et glisse sur w.', ['espace', '→', 'E']];
+  } }),
+);
+for (const L of LEVELS) { if (L.zb) for (const it of L.items) { if (it.z0 == null) it.z0 = -L.zb; if (it.z1 == null) it.z1 = L.zb; } L.items.forEach(norm); L.movers = L.items.filter(it => it.move); }
 
 // ---------- hub ----------
 // la ligne principale : zones 1D · mur bas (2D) · zones 2D · pilier (3D) · zones 3D · mur sur w (4D) · zones 4D
 // et des embranchements : le chemin des hauteurs (2D, au-dessus de la ligne), le large (3D, vers toi) et son annexe (4D)
-const HUB = { start: 1.5, len: 270, zones: [], gates: [] };
-const zoneAt = { 0: 9, 1: 24, 2: 39, 3: 54, 4: 69, 5: 90, 6: 105, 7: 120, 8: 138, 9: 153, 10: 169, 11: 184, 15: 199, 23: 214, 24: 229, 25: 244, 26: 259 };
-for (const n in zoneAt) {
-  const a = zoneAt[n];
-  HUB.zones.push({ n: +n, a, b: a + 3, need: n < 5 ? 1 : n < 8 ? 2 : n < 10 ? 3 : 4 });
-  // barrières hautes de 3 : on ne les saute pas, mais on peut passer par-dessus depuis les hauteurs
-  if (n != 4 && n != 7 && n != 9 && n != 26) HUB.gates.push(norm({ t: 'wall', after: +n, a: a + 8, b: a + 8.6, y1: 3 }));
+const HUB = { start: 1.5, len: 264, zones: [], gates: [], terrain: [] };
+// barrières : elles s'ouvrent quand assez de niveaux de leur groupe sont réussis (en 1D : le précédent)
+const gOpen = g => g.gate.pool.filter(n => done(n)).length >= g.gate.need;
+const gLabel = g => g.gate.pool.length === 1 ? '🔒' : `🔒 ${g.gate.pool.filter(n => done(n)).length}/${g.gate.need}`;
+{
+  const T = it => { const n = norm(it); HUB.terrain.push(n); return n; };
+  const fl = (a, b, top = 0, z0 = -2, z1 = 2, x = {}) => T({ t: 'floor', a, b, top, z0, z1, ...x });
+  const ledge = (a, b, top, z0 = -1.5, z1 = 1.5) => T({ t: 'wall', ledge: 1, a, b, y0: top - 0.3, y1: top, z0, z1 });
+  const zone = (n, a, need, o = {}) => HUB.zones.push({ n, a, b: a + 3, need, ...o });
+  const gate = (a, pool, need, o = {}) => HUB.gates.push(norm({ t: 'wall', a, b: a + 0.6, y0: 0, y1: 3, z0: -4, z1: 4, ...o, gate: { pool, need } }));
+  // ── 1D : la ligne, un niveau après l'autre
+  fl(-2, 78, 0, -4, 4);
+  [9, 24, 39, 54, 69].forEach((a, n) => { zone(n, a, 1); if (n < 4) gate(a + 8, [n], 1); });
+  // ── 2D : un relief vu de profil. Deux niveaux au choix à chaque palier ; les barrières comptent les niveaux 2D réussis
+  const P2 = [5, 16, 6, 17, 7, 18];
+  fl(78, 86); zone(5, 80.5, 2);                                   // au sol
+  fl(88, 91, 1.2); fl(91, 99, 2.4); zone(16, 93.5, 2, { zy: 2.4 }); // un vide, puis la colline
+  fl(99, 108); gate(101, P2, 1, { z0: -5, z1: 5, y1: 7 });
+  zone(6, 104, 2);
+  ledge(109, 111.5, 1.5); ledge(112.5, 115, 3); ledge(116, 124, 4.5); zone(17, 118, 2, { zy: 4.5 }); // des corniches au-dessus d'un vide
+  fl(111, 132); gate(126, P2, 3, { z0: -5, z1: 5, y1: 7 });
+  zone(7, 128, 2);
+  fl(132, 134, 1.2); fl(134, 136, 2.4);                           // un escalier, puis un vide :
+  ledge(138, 146, 3); zone(18, 141, 2, { zy: 3 });                // en haut, la corniche ; en bas, la suite
+  fl(138, 146); fl(146, 154, 0, -4, 4);
+  // ── 3D : des îles, à différentes hauteurs et profondeurs
+  const P3 = [8, 19, 20, 27, 9, 28];
+  fl(154, 190); zone(8, 155, 3);
+  fl(158, 160, 0, -8, -2); fl(154, 166, 0, -14, -8); zone(19, 158.5, 3, { zc: -11 });       // un pont vers toi, une île
+  gate(166, P3, 1, { z0: -17, z1: -5, y1: 6 });
+  fl(166.6, 169, 1.2, -13, -9); fl(169, 171, 2.4, -13, -9);                              // des marches…
+  fl(171, 181, 2.4, -14, -8); zone(20, 174, 3, { zc: -11, zy: 2.4 });                     // …une île plus haute…
+  fl(177, 181, 3.6, -16, -14); fl(171, 183, 4.8, -24, -16); zone(27, 175, 3, { zc: -20, zy: 4.8 }); // …et une autre, plus loin
+  gate(168, P3, 3, { z0: -5, z1: 5, y1: 6 });
+  zone(9, 172, 3);
+  ledge(178, 181, 1.2, 3, 5); ledge(178, 181, 2.4, 6, 8); fl(176, 186, 3.6, 9, 15); zone(28, 179.5, 3, { zc: 12, zy: 3.6 }); // des pas suspendus, de l'autre côté
+  // ── 4D : la ligne, et une île qui n'existe qu'en haut de w
+  const P4 = [10, 21, 11, 22, 29, 15, 30], ISLE = { w0: 1.5, w1: 4 };
+  fl(190, HUB.len); zone(10, 193, 4);
+  fl(198, 200, 0, -8, -2, ISLE); fl(194, 234, 0, -18, -8, ISLE); zone(21, 198, 4, { zc: -13, isle: 1 });
+  gate(205, P4, 1, { z0: -5, z1: 5, y1: 5 }); gate(205, P4, 1, { z0: -21, z1: -5, y1: 5 });
+  zone(11, 210, 4); zone(22, 209, 4, { zc: -13, isle: 1 }); zone(29, 215, 4, { zc: -13, isle: 1 });
+  gate(220, P4, 3, { z0: -5, z1: 5, y1: 5 }); gate(220, P4, 3, { z0: -21, z1: -5, y1: 5 });
+  zone(15, 224, 4); zone(30, 226, 4, { zc: -13, isle: 1 });
+  // ── la piste rythmique
+  gate(230, [15], 1, { z0: -5, z1: 5 }); zone(23, 233, 4); zone(24, 240, 4);
+  gate(246, [23, 24], 1, { z0: -5, z1: 5 }); zone(25, 249, 4); zone(26, 256, 4);
 }
+HUB.isleBridge = HUB.terrain.find(it => it.a === 198 && it.w0 === 1.5);
 HUB.wall2d = norm({ t: 'wall', a: 77, b: 77.6, y0: 0, y1: 1.2 });
-HUB.wall3d = norm({ t: 'wall', a: 130, b: 130.6, y0: 0, y1: 3, z0: -1.5, z1: 1.5 });
+HUB.wall3d = norm({ t: 'wall', a: 150, b: 150.6, y0: 0, y1: 3, z0: -1.5, z1: 1.5 });
 // la barrière 4D : un mur partout en 3D, mais qui n'existe que pour w ∈ [-1.5, 1.5]
-HUB.wall4d = norm({ t: 'wall', a: 161, b: 161.6, y0: 0, w0: -1.5, w1: 1.5 });
-// les hauteurs (2D) : deux marches puis une route suspendue au-dessus des zones 2D, qui redescend avant le pilier
-const ledge = (a, b, top) => norm({ t: 'wall', ledge: 1, a, b, y0: top - 0.3, y1: top, z0: -1.5, z1: 1.5 });
-const rim = (a, b, z0, z1) => norm({ t: 'wall', rim: 1, a, b, z0, z1 });
-HUB.zones.push({ n: 16, a: 92, b: 95, zy: 4.5, need: 2 }, { n: 17, a: 103, b: 106, zy: 4.5, need: 2 }, { n: 18, a: 114, b: 117, zy: 4.5, need: 2 });
-// le large (3D) : deux couloirs vers toi (−z) mènent à un plateau ; on peut y faire une boucle.
-// au fond, derrière un mur qui n'existe pas partout sur w, l'annexe 4D.
-HUB.zones.push({ n: 19, a: 136, b: 139, zc: -15, need: 3 }, { n: 20, a: 148, b: 151, zc: -15, need: 3 });
-HUB.zones.push({ n: 21, a: 138, b: 141, zc: -24.5, need: 4 }, { n: 22, a: 150, b: 153, zc: -24.5, need: 4 });
-HUB.branch = [
-  ledge(80, 82.5, 1.5), ledge(83.5, 86, 3), ledge(87, 127, 4.5),
-  norm({ t: 'floor', a: 133, b: 135.5, z0: -10, z1: -4 }), norm({ t: 'floor', a: 157, b: 159.5, z0: -10, z1: -4 }),
-  norm({ t: 'floor', a: 130, b: 162, z0: -28, z1: -10 }),
-  rim(128, 130, -30, -6), rim(162, 164, -30, -6), rim(128, 164, -30, -28),
-  rim(128, 133, -10, -6), rim(135.5, 157, -10, -6), rim(159.5, 164, -10, -6),
-  norm({ t: 'wall', a: 130, b: 162, y0: 0, y1: 2.6, z0: -20.6, z1: -20, w0: -4, w1: 1.5 }),
-];
-HUB.wallLarge4 = HUB.branch[HUB.branch.length - 1];
+HUB.wall4d = norm({ t: 'wall', a: 190, b: 190.6, y0: 0, z0: -5, z1: 5, w0: -1.5, w1: 1.5 }); // déborde du sol : pas de contournement en sautant
 const DWALLS = [[HUB.wall2d, 2], [HUB.wall3d, 3], [HUB.wall4d, 4]];
 // le chemin caché : au tout début, un couloir part dans la profondeur (invisible tant qu'on n'est pas en 3D)
 // et mène à un plateau avec trois niveaux secrets ; le dernier est derrière un mur qui n'existe pas partout sur w
@@ -914,11 +1146,7 @@ HUB.zones.push({ n: 12, a: 2, b: 5, zc: 26, secret: true }, { n: 13, a: 10, b: 1
 HUB.secret = [
   norm({ t: 'floor', a: 2.5, b: 5, z0: 4, z1: 22 }),
   norm({ t: 'floor', a: -1, b: 26, z0: 22, z1: 30 }),
-  norm({ t: 'wall', rim: 1, a: 1.5, b: 2.5, z0: 6, z1: 22 }), norm({ t: 'wall', rim: 1, a: 5, b: 6, z0: 6, z1: 20 }),
-  norm({ t: 'wall', rim: 1, a: -2, b: -1, z0: 20, z1: 32 }), norm({ t: 'wall', rim: 1, a: 26, b: 27, z0: 20, z1: 32 }),
-  norm({ t: 'wall', rim: 1, a: -2, b: 27, z0: 30, z1: 32 }),
-  norm({ t: 'wall', rim: 1, a: -2, b: 2.5, z0: 20, z1: 22 }), norm({ t: 'wall', rim: 1, a: 5, b: 27, z0: 20, z1: 22 }),
-  norm({ t: 'wall', a: 17, b: 17.6, y0: 0, z0: 22, z1: 30, w0: -4, w1: 1.5 }),
+  norm({ t: 'wall', a: 17, b: 17.6, y0: 0, z0: 19, z1: 33, w0: -4, w1: 1.5 }),
 ];
 HUB.wallSecret4 = HUB.secret[HUB.secret.length - 1];
 
@@ -933,13 +1161,15 @@ const maxD = () => G.mode === 'level' ? (G.L.dims || 1) : G.mode === 'hub' ? unl
 
 function enterHub(fromLevel) {
   Music.stop(0.3);
+  if (G.L && G.L.pitch) { orbit.yaw = YAW; orbit.pitch = PITCH; }
   G.mode = 'hub'; G.L = null; G.y = 0; G.z = 0; G.w = 0; G.vy = 0; G.dead = 0; G.won = 0; G.hold = 0; G.d = 1; G.sw = 0;
   if (fromLevel != null) {
     const z = HUB.zones.find(z => z.n === fromLevel); G.x = (z.a + z.b) / 2;
-    if (z.secret) { G.z = z.zc; G.d = 3; }
-    else if (z.zc || z.zy) { G.z = z.zc || 0; G.y = z.zy || 0; G.d = z.need; } // embranchements : on revient dans la dimension qu'il faut pour y être
+    G.z = z.zc || 0; G.y = z.zy || 0;
+    G.d = z.secret ? 3 : Math.min(unlockedD(), z.need); // on revient dans la dimension de la région
+    if (z.isle) { G.w = 2.75; G.d = 4; } // l'île n'existe qu'en haut de w
   }
-  G.cam = G.x; G.camY = 0; G.camZ = G.z; G.fade = 1;
+  G.cam = G.x; G.camY = 0; G.camZ = G.z; G.fade = 1; G.safe = { x: G.x, y: G.y, z: G.z, w: G.w };
 }
 function startLevel(n) {
   const L = LEVELS[n];
@@ -948,6 +1178,9 @@ function startLevel(n) {
   G.cam = L.start; G.camY = 0; G.camZ = 0;
   G.d = L.startD || 1; G.sw = 0;
   G.t = 0; G.deaths = 0; G.won = 0; G.dead = 0; G.timers = {}; G.fade = 1; G.hold = 0; G.cpd = G.d;
+  G.z = G.cpz = L.sz || 0; G.w = G.cpw = L.sw || 0; G.y = G.cpy = L.sy || 0; G.camZ = G.z; G.cpIt = null;
+  G.keys = new Set(); G.cpKeys = new Set();
+  if (L.pitch) { orbit.yaw = YAW; orbit.pitch = L.pitch; }
   G.charges = G.cpCh = L.budget != null ? L.budget : null; G.taken = new Set(); G.cpTaken = new Set(); G.denied = null;
   updateMovers(0);
   goBtn.classList.remove('on');
@@ -996,32 +1229,32 @@ function updateMovers(t) {
 
 // ---------- monde courant ----------
 function phaseOf(it, t) { return (((t + it.phase * it.period) % it.period) + it.period) % it.period / it.period; }
-function doorOpen(it) { return it.id ? (G.timers[it.id] || 0) > 0 : phaseOf(it, G.t) < it.open; }
+function doorOpen(it) { return it.keys ? G.keys.size >= it.keys : it.id ? (G.timers[it.id] || 0) > 0 : phaseOf(it, G.t) < it.open; }
 function blinkOn(it) { return phaseOf(it, G.t) < it.on; }
-const BOUNDS = len => [
+const BOUNDS = (len, zb = ZB) => [
   norm({ t: 'wall', a: -2, b: 0 }), norm({ t: 'wall', a: len, b: len + 2 }),
-  norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: ZB, z1: ZB + 2 }), norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: -ZB - 2, z1: -ZB }),
+  norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: zb, z1: zb + 2 }), norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: -zb - 2, z1: -zb }),
   norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: -BIG, z1: BIG, w0: WB, w1: WB + 2 }), norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: -BIG, z1: BIG, w0: -WB - 2, w1: -WB }),
 ];
-const HUB_FLOOR = norm({ t: 'floor', a: -2, b: HUB.len });
+// plus de bords invisibles : seulement les deux bouts de la ligne, et les limites de w
 const HUB_BOUNDS = BOUNDS(HUB.len).filter(b => b.z0 !== ZB && b.z1 !== -ZB);
-// bords en profondeur, avec des ouvertures : le chemin caché (+z) et les deux couloirs du large (−z)
-HUB_BOUNDS.push(norm({ t: 'wall', a: -BIG, b: 2.5, z0: ZB, z1: ZB + 2 }), norm({ t: 'wall', a: 5, b: BIG * 9, z0: ZB, z1: ZB + 2 }));
-HUB_BOUNDS.push(norm({ t: 'wall', a: -BIG, b: 133, z0: -ZB - 2, z1: -ZB }), norm({ t: 'wall', a: 135.5, b: 157, z0: -ZB - 2, z1: -ZB }), norm({ t: 'wall', a: 159.5, b: BIG * 9, z0: -ZB - 2, z1: -ZB }));
 function solids() {
   if (G.mode === 'hub') {
-    const s = [...HUB_BOUNDS, HUB_FLOOR, HUB.wall2d, HUB.wall3d, HUB.wall4d, ...HUB.secret, ...HUB.branch];
-    for (const g of HUB.gates) if (!done(g.after)) s.push(g);
+    // pas de murs aux deux bouts de la ligne : on tombe (en 2D+) ou on rétrécit d'un coup (en 1D)
+    const s = [...HUB_BOUNDS.filter(b => b.w0 >= WB || b.w1 <= -WB), ...HUB.terrain, HUB.wall2d, HUB.wall3d, HUB.wall4d, ...HUB.secret];
+    for (const g of HUB.gates) if (!gOpen(g)) s.push(g);
     return s;
   }
-  if (!G.L.bounds) G.L.bounds = BOUNDS(G.L.len);
+  if (!G.L.bounds) G.L.bounds = BOUNDS(G.L.len, G.L.zb);
   const s = [...G.L.bounds];
   for (const it of G.L.items) if ((it.t === 'wall' || it.t === 'floor' || (it.t === 'door' && !doorOpen(it))) && active(it)) s.push(it);
   return s;
 }
 const ov = (p0, p1, q0, q1) => p1 > q0 + 1e-6 && p0 < q1 - 1e-6;
 // zone de niveau sur la carte : il faut être entièrement dedans (son cadre 3D fait z ∈ [-1.5, 1.5])
-const inZone = z => G.x - PS / 2 >= z.a - 0.01 && G.x + PS / 2 <= z.b + 0.01 && G.y >= (z.zy || 0) - 0.1 && G.y < (z.zy || 0) + 1 && Math.abs(G.z - (z.zc || 0)) + PS / 2 <= 1.51;
+// en 1D et en 2D, on ne peut pas bouger en z : une zone compte dès qu'on est sur sa ligne (à 4 près), sinon on resterait bloqué à côté
+const zoneLane = () => G.d >= 3 ? 1.51 - PS / 2 : 4;
+const inZone = z => G.x - PS / 2 >= z.a - 0.01 && G.x + PS / 2 <= z.b + 0.01 && G.y >= (z.zy || 0) - 0.1 && G.y < (z.zy || 0) + 1 && Math.abs(G.z - (z.zc || 0)) <= zoneLane();
 const overlapX = (x, a, b) => x + PS / 2 > a && x - PS / 2 < b;
 const overlapY = (y, it) => ov(y, y + PS, it.y0, it.y1);
 const overlapZ = (z, it) => ov(z - PS / 2, z + PS / 2, it.z0, it.z1);
@@ -1116,12 +1349,18 @@ function step(dt) {
   if (G.mode === 'intro') { stepIntro(dt); return; }
   if (G.fade > 0) G.fade = Math.max(0, G.fade - dt * 3);
   if (G.sw > 0) G.sw = Math.max(0, G.sw - dt);
+  if (G.mode === 'hub' && G.shrink > 0) {
+    G.shrink -= dt;
+    if (G.shrink <= 0) { const p = G.safe || { x: HUB.start, y: 0, z: 0, w: 0 }; G.shrink = 0; G.x = p.x; G.y = p.y; G.z = p.z; G.w = p.w; G.vy = 0; G.fade = 0.7; G.fell = G.clock; G.cam = G.x; }
+    return;
+  }
   if (G.dead > 0) {
     G.dead -= dt;
     if (G.dead <= 0) {
       G.x = G.cpx; G.y = G.cpy; G.z = G.cpz; G.w = G.cpw; G.vy = 0; G.d = G.L.startD || 1; G.cam = G.x; G.camY = 0;
       if (G.L.keepD) G.d = G.cpd || G.d; // niveaux à seuils : on reprend dans la dimension du point de reprise
       if (G.charges != null) { G.charges = G.cpCh; G.taken = new Set(G.cpTaken); }
+      if (G.keys) G.keys = new Set(G.cpKeys);
       if (G.L.auto) { G.d = G.cpd || G.d; G.t = (G.cpx - G.L.start) / G.L.auto; Music.start(G.t, G.L.bpm); } // la musique reprend au bon temps
     }
     return;
@@ -1177,13 +1416,19 @@ function step(dt) {
   } else { G.vy = 0; G.ground = false; }
 
   if (G.mode === 'hub') {
+    // pas de bords invisibles : on peut tomber… et on revient là où on était avant de tomber
+    if (G.d === 1 && (G.x < -2 || G.x > HUB.len)) { G.shrink = SHRINK; return; } // au-delà du bout de la ligne : plus rien sous soi
+    if ((G.d === 1 || G.ground) && solids().some(s => !s.move && Math.abs(s.y1 - G.y) < 0.02 && G.x >= s.a && G.x <= s.b && G.z >= s.z0 && G.z <= s.z1 && G.w >= s.w0 && G.w <= s.w1)) G.safe = { x: G.x, y: G.y, z: G.z, w: G.w };
+    if (G.safe && G.y < G.safe.y - 6) { G.x = G.safe.x; G.y = G.safe.y; G.z = G.safe.z; G.w = G.safe.w; G.vy = 0; G.fade = 0.7; G.fell = G.clock; G.cam = G.x; G.camZ = G.z; }
     if (Math.abs(G.x - HUB.start) > 2) tutDone('move');
     if (G.x > 18.5 && done(0)) tutDone('gate');
     if (G.x > 78) tutDone('wall2d');
-    if (G.x > 131) tutDone('wall3d');
-    if (G.x > 162) tutDone('wall4d');
-    if (G.y > 4) tutDone('road');
-    if (G.z < -8) tutDone('large');
+    if (G.x > 151) tutDone('wall3d');
+    if (G.x > 191) tutDone('wall4d');
+    if (G.x > 88 && G.y > 1) tutDone('road');
+    if (G.x > 102) tutDone('count');
+    if (G.z < -6 && G.x > 150 && G.x < 190) tutDone('large');
+    if (G.z < -6 && G.x > 190) tutDone('isle');
     const z = HUB.zones.find(inZone);
     if (z) { goBtn.textContent = `▶ ${LEVELS[z.n].name}  (Entrée)`; goBtn.dataset.n = z.n; goBtn.classList.add('on'); }
     else goBtn.classList.remove('on');
@@ -1194,7 +1439,8 @@ function step(dt) {
     const hit = hits(G.x, G.y, G.z, it);
     if (it.t === 'blink' && hit && blinkOn(it) && active(it)) { die(); return; }
     if (it.t === 'spike' && hit && active(it)) { die(); return; }
-    if (it.t === 'cp' && Math.abs(G.x - it.x) < 0.5 && Math.abs(G.y - it.y) < 1 && G.cpx !== it.x) { G.cpx = it.x; G.cpy = it.y; G.cpz = G.z; G.cpw = G.w; G.cpd = G.d; G.cpCh = G.charges; G.cpTaken = new Set(G.taken); }
+    if (it.t === 'cp' && Math.abs(G.x - it.x) < 0.5 && Math.abs(G.y - it.y) < 1 && (it.z == null || Math.abs(G.z - it.z) < 1.25) && G.cpIt !== it) { G.cpIt = it; G.cpKeys = new Set(G.keys); G.cpx = it.x; G.cpy = it.y; G.cpz = it.z != null ? it.z : G.z; G.cpw = G.w; G.cpd = G.d; G.cpCh = G.charges; G.cpTaken = new Set(G.taken); }
+    if (it.t === 'key' && !G.keys.has(it) && keyHit(it)) { G.keys.add(it); G.gotKey = G.clock; }
     if (it.t === 'jeton' && !G.taken.has(it) && jetonHit(it)) { G.taken.add(it); G.charges++; G.gotJeton = G.clock; }
     if (it.t === 'sw' && Math.abs(G.x - it.x) < 0.5 && Math.abs(G.y - it.y) < 1) { const d = G.L.items.find(o => o.id === it.door); G.timers[it.door] = d.dur; }
     if (it.t === 'goal') {
@@ -1206,6 +1452,7 @@ function step(dt) {
     }
   }
 }
+const keyHit = it => Math.abs(G.x - it.x) < 0.7 && G.y - 0.3 < it.y + 0.4 && it.y < G.y + PS + 0.3 && Math.abs(G.z - it.z) < 0.7 && (it.aw || Math.abs(G.w - it.w) < 1.2);
 const jetonHit = it => Math.abs(G.x - it.x) < 0.55 && G.y - 0.25 < it.y && it.y < G.y + PS + 0.25 && Math.abs(G.z - it.z) < 0.55 && Math.abs(G.w - it.w) < 0.55;
 function die() { G.lastDeath = G.clock; G.hold = 0; G.dead = 0.6; G.deaths++; G.timers = {}; if (G.L && G.L.auto) Music.stop(0.05); }
 // ---------- musique : techno minimale synthétisée (Web Audio), calée sur l'horloge du niveau ----------
@@ -1330,8 +1577,8 @@ function win() {
 const SC = () => Math.min(W / 22, 46);
 function items() {
   if (G.mode === 'level') return G.L.items;
-  const out = [HUB_FLOOR, HUB.wall2d, HUB.wall3d, HUB.wall4d, ...HUB.secret.filter(it => !it.rim), ...HUB.branch.filter(it => !it.rim)]; // les bords restent invisibles
-  for (const g of HUB.gates) out.push(done(g.after) ? { ...g, t: 'gateOpen' } : g);
+  const out = [...HUB.terrain, HUB.wall2d, HUB.wall3d, HUB.wall4d, ...HUB.secret];
+  for (const g of HUB.gates) out.push(gOpen(g) ? { ...g, t: 'gateOpen' } : g);
   return out;
 }
 const lenNow = () => G.mode === 'level' ? G.L.len : HUB.len;
@@ -1340,15 +1587,16 @@ const lenNow = () => G.mode === 'level' ? G.L.len : HUB.len;
 function view1(X, s, cy) {
   const len = lenNow();
   ctx.strokeStyle = rgba(INK, 0.25); ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(X(0), cy); ctx.lineTo(X(len), cy); ctx.stroke();
-  ctx.fillStyle = INK; ctx.fillRect(X(-1), cy - 5, s, 10); ctx.fillRect(X(len), cy - 5, s, 10);
+  ctx.beginPath(); ctx.moveTo(X(G.mode === 'hub' ? -2 : 0), cy); ctx.lineTo(X(len), cy); ctx.stroke();
+  if (G.mode !== 'hub') { ctx.fillStyle = INK; ctx.fillRect(X(-1), cy - 5, s, 10); ctx.fillRect(X(len), cy - 5, s, 10); }
   if (G.mode !== 'level') hubDecor(X, s, cy, 1);
   for (const it of items()) {
     if (it.t === 'cue') { drawCue(it, X(it.x), cy - 46); continue; }
     if (it.t === 'cp') { if (Math.abs(it.y - G.y) < 1) drawCp(it, X(it.x), cy - 14, cy + 14); continue; }
     if (it.t === 'sw') { if (Math.abs(it.y - G.y) < 1) drawSw(it, X(it.x), cy); continue; }
-    if (it.t === 'gateOpen') { ctx.strokeStyle = rgba(INK, 0.15); ctx.setLineDash([3, 4]); ctx.strokeRect(X(it.a), cy - 5, (it.b - it.a) * s, 10); ctx.setLineDash([]); continue; }
+    if (it.t === 'gateOpen') { if (inSlice(it, 1)) { ctx.strokeStyle = rgba(INK, 0.15); ctx.setLineDash([3, 4]); ctx.strokeRect(X(it.a), cy - 5, (it.b - it.a) * s, 10); ctx.setLineDash([]); } continue; }
     if (it.t === 'jeton') { if (!G.taken.has(it) && Math.abs(it.y - G.y) < 1 && Math.abs(it.z - G.z) < 0.6 && Math.abs(it.w - G.w) < 0.6) drawJeton(X(it.x), cy); continue; }
+    if (it.t === 'key') { if (!G.keys.has(it) && Math.abs(it.y - G.y) < 1 && Math.abs(it.z - G.z) < 0.7 && (it.aw || Math.abs(it.w - G.w) < 1.2)) drawKey(X(it.x), cy); continue; }
     if (it.t === 'floor' || it.t === 'wind' || !inSlice(it, 1)) continue;
     const x = X(it.a), w = (it.b - it.a) * s;
     if (it.t === 'seuil') { drawSeuil(it, X(it.x), cy - 26, cy + 26); continue; }
@@ -1372,7 +1620,8 @@ function view2(X, s, cy) {
     if (it.t === 'cp') { drawCp(it, X(it.x), Y(it.y + 1), Y(it.y)); continue; }
     if (it.t === 'sw') { drawSw(it, X(it.x), Y(it.y + 0.3)); continue; }
     if (it.t === 'jeton') { if (!G.taken.has(it) && Math.abs(it.z - G.z) < 0.6 && Math.abs(it.w - G.w) < 0.6) drawJeton(X(it.x), Y(it.y + 0.3)); continue; }
-    if (it.t === 'wind' || (it.t !== 'gateOpen' && !inSlice(it, 2))) continue;
+    if (it.t === 'key') { if (!G.keys.has(it) && Math.abs(it.z - G.z) < 0.7 && (it.aw || Math.abs(it.w - G.w) < 1.2)) drawKey(X(it.x), Y(it.y + 0.4)); continue; }
+    if (it.t === 'wind' || !inSlice(it, 2)) continue;
     const x = X(it.a), w = (it.b - it.a) * s, y0 = cl(Y(it.y1)), y1 = cl(Y(it.y0));
     if (it.t === 'seuil') { drawSeuil(it, X(it.x), cl(Y(Math.min(it.y1, 4))), cl(Y(Math.max(it.y0, -1)))); continue; }
     if (it.t === 'lock') { drawLock(x, cl(Y(Math.min(it.y1, 4))), w, cl(Y(Math.max(it.y0, -1))) - cl(Y(Math.min(it.y1, 4)))); continue; }
@@ -1386,7 +1635,7 @@ function view2(X, s, cy) {
     else if (it.t === 'goal') drawGoal(it, x, w, y0, y1 - y0, y0 - 16);
   }
   const len = lenNow();
-  ctx.fillStyle = INK; ctx.fillRect(X(-1), top, s, bottom); ctx.fillRect(X(len), top, s, bottom);
+  if (G.mode !== 'hub') { ctx.fillStyle = INK; ctx.fillRect(X(-1), top, s, bottom); ctx.fillRect(X(len), top, s, bottom); } // sur la carte, les bouts sont du vide
 }
 
 function drawDoor(it, x, w, y, h, ly) {
@@ -1462,6 +1711,13 @@ function drawJeton(x, y) {
   const r = 6 + Math.sin((G.clock || 0) * 4) * 1;
   ctx.fillStyle = ACC; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
 }
+function drawKey(x, y) {
+  const r = 7, k = (G.clock || 0) * 2;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4 + Math.sin(k) * 0.2);
+  ctx.strokeStyle = ACC; ctx.lineWidth = 2; ctx.strokeRect(-r / 1.4, -r / 1.4, r * 1.4, r * 1.4);
+  ctx.fillStyle = ACC; ctx.fillRect(-r / 3.5, -r / 3.5, r / 1.75, r / 1.75);
+  ctx.restore();
+}
 function drawSw(it, x, y) {
   ctx.strokeStyle = ACC; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.stroke();
@@ -1471,7 +1727,7 @@ function drawSw(it, x, y) {
 // textes du hub : zones, verrous, murs de dimension
 function wallText(D) {
   const ok = unlockedD() >= D;
-  if (!ok) return [{ 2: '2D · termine les 5 niveaux 1D', 3: '3D · termine les niveaux 2D', 4: '4D · termine les niveaux 3D' }[D], false];
+  if (!ok) return [{ 2: '2D · termine les 5 niveaux 1D', 3: `3D · termine « ${LEVELS[UNLOCK[3]].name} »`, 4: `4D · termine « ${LEVELS[UNLOCK[4]].name} »` }[D], false];
   if (G.d < D) return [`${D}D débloquée · appuie sur ${D}`, true];
   return [{ 2: 'saute : espace ou ↑', 3: 'fais le tour : ↑ ↓ (ou Z S)', 4: 'glisse sur w : E A' }[D], true];
 }
@@ -1482,7 +1738,7 @@ function zoneLabel(z) {
 }
 function hubDecor(X, s, base, d, Y) {
   for (const z of HUB.zones) {
-    if (Math.abs(G.z - (z.zc || 0)) > 1.5) continue;
+    if (Math.abs(G.z - (z.zc || 0)) > Math.max(1.5, zoneLane())) continue;
     if (d === 1 && Math.abs(G.y - (z.zy || 0)) > 1) continue; // en 1D, on ne voit que sa propre hauteur
     const here = inZone(z), cx = X((z.a + z.b) / 2), lab = zoneLabel(z), zy = z.zy || 0;
     const top = d === 1 ? base - 22 : Y(zy + 1.8), bot = d === 1 ? base + 22 : Y(zy);
@@ -1492,8 +1748,8 @@ function hubDecor(X, s, base, d, Y) {
     ctx.fillText(lab.name, cx, top - 18);
     if (here && save.best[z.n]) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText(`✓ ${save.best[z.n].toFixed(1)} s`, cx, bot + 18); } // meilleur temps : seulement dans la zone
   }
+  for (const g of HUB.gates) if (!gOpen(g) && inSlice(g, d)) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText(gLabel(g), X((g.a + g.b) / 2), (d === 1 ? base : Y(Math.min(g.y1, 3.2))) - 26); }
   if (Math.abs(G.z) > ZB || (d === 1 && G.y > 1)) return; // loin de la ligne principale
-  for (const g of HUB.gates) if (!done(g.after)) { ctx.fillStyle = rgba(INK, 0.35); ctx.fillText('🔒', X((g.a + g.b) / 2), (d === 1 ? base : Y(1.5)) - 26); }
   ctx.textAlign = 'left';
   for (const [w, which] of DWALLS) {
     const [txt, ok] = wallText(which);
@@ -1503,7 +1759,9 @@ function hubDecor(X, s, base, d, Y) {
   ctx.textAlign = 'center';
 }
 
+const SHRINK = 0.35;
 function drawPlayer(X, s, cy, d) {
+  if (G.shrink > 0) { const k = G.shrink / SHRINK, c = X(G.x), py = d === 1 ? cy : cy + G.camY * s - (G.y + PS / 2) * s, r = Math.pow(k, 3) * (d === 1 ? 5 : PS * s / 2); ctx.fillStyle = ACC; ctx.fillRect(c - r * (d === 1 ? PS * s / 10 : 1), py - r, 2 * r * (d === 1 ? PS * s / 10 : 1), 2 * r); return; }
   const py = d === 1 ? cy - 5 : cy + G.camY * s - (G.y + PS) * s, ph = d === 1 ? 10 : PS * s;
   if (G.dead > 0) {
     const k = 1 - G.dead / 0.6;
@@ -1520,14 +1778,14 @@ function camera3(u = 1) {
   const lerp = (a, b) => a + (b - a) * u, lerpLog = (a, b) => Math.exp(lerp(Math.log(a), Math.log(b)));
   const tz = Math.abs(G.camZ) <= ZB ? G.camZ * 0.5 : G.camZ - Math.sign(G.camZ) * ZB / 2;
   const T = [G.cam + 2.5 * u, G.camY + 0.4 * u, lerp(G.z, tz)];
-  const yaw = orbit.yaw * u, pitch = orbit.pitch * u, DIST_ = lerpLog(FLAT, DIST);
+  const yaw = orbit.yaw * u, pitch = orbit.pitch * u, DIST_ = lerpLog(FLAT, G.mode === 'level' && G.L.dist || DIST);
   const sy = Math.sin(yaw), cy = Math.cos(yaw);
   const eye = [T[0] - sy * DIST_ * Math.cos(pitch), T[1] + DIST_ * Math.sin(pitch), T[2] - cy * DIST_ * Math.cos(pitch)];
   let F = [T[0] - eye[0], T[1] - eye[1], T[2] - eye[2]];
   const n = Math.hypot(...F); F = F.map(v => v / n);
   const R = [cy, 0, -sy];
   const U = [F[1] * R[2] - F[2] * R[1], F[2] * R[0] - F[0] * R[2], F[0] * R[1] - F[1] * R[0]];
-  const foc = DIST_ * lerpLog(SC(), Math.min(W, H) * 1.05 / DIST);
+  const foc = DIST_ * lerpLog(SC(), Math.min(W, H) * 1.05 / (G.mode === 'level' && G.L.dist || DIST));
   const view = q => { const d = [q[0] - eye[0], q[1] - eye[1], q[2] - eye[2]]; return [d[0] * R[0] + d[1] * R[1] + d[2] * R[2], d[0] * U[0] + d[1] * U[1] + d[2] * U[2], d[0] * F[0] + d[1] * F[1] + d[2] * F[2]]; };
   const scr = v => [W / 2 + v[0] / v[2] * foc, H * 0.5 - v[1] / v[2] * foc];
   return { eye, view, scr, pt: q => { const v = view(q); return v[2] > NEAR ? scr(v) : null; } };
@@ -1675,7 +1933,7 @@ function depthOrder(L, C) {
 function view3(u = 1, ghost = 0) {
   const C = camera3(u);
   const dist = b => Math.hypot((b.min[0] + b.max[0]) / 2 - C.eye[0], (b.min[1] + b.max[1]) / 2 - C.eye[1], (b.min[2] + b.max[2]) / 2 - C.eye[2]);
-  const near = it => it.b > G.cam - 16 && it.a < G.cam + 24;
+  const near = it => (G.mode === 'level' && G.L.dist) || (it.b > G.cam - 16 && it.a < G.cam + 24); // niveaux-espaces : tout est visible
   const nearby = items().filter(it => it.a == null || near(it));
   const all = nearby.filter(it => it.w0 == null || overlapW(G.w, it));
   const len = lenNow();
@@ -1700,9 +1958,10 @@ function view3(u = 1, ghost = 0) {
     else if (it.t === 'wall') add(box(it, y0, y1), b => drawBox3(C, b, SHADE, INK, 1.2), true);
     else if (it.t === 'seuil') { const zz0 = Math.max(it.z0, -ZB), zz1 = Math.min(it.z1, ZB); add({ min: [it.x, 0, zz0], max: [it.x, 2.6, zz1] }, b => { ctx.setLineDash([6, 4]); ctx.strokeStyle = rgba(ACC, G.d === it.d ? 0.35 : 0.9); ctx.lineWidth = 2; edges3(C, b); ctx.setLineDash([]); }); }
     else if (it.t === 'lock') add({ min: [it.a, 0, Math.max(it.z0, -ZB)], max: [it.b, 2.6, Math.min(it.z1, ZB)] }, dashed(0.25, [1, 4]));
+    else if (it.t === 'key') { if (!G.keys.has(it)) add({ min: [it.x - 0.2, it.y, it.z - 0.2], max: [it.x + 0.2, it.y + 0.5, it.z + 0.2] }, () => { const p = C.pt([it.x, it.y + 0.45, it.z]); if (p) { ctx.globalAlpha = G.d < 4 || it.aw || Math.abs(it.w - G.w) < 1.2 ? 1 : 0.3; drawKey(p[0], p[1]); ctx.globalAlpha = 1; } }); }
     else if (it.t === 'jeton') { if (!G.taken.has(it)) add({ min: [it.x - 0.2, it.y, it.z - 0.2], max: [it.x + 0.2, it.y + 0.4, it.z + 0.2] }, () => { const p = C.pt([it.x, it.y + 0.3, it.z]); if (p) drawJeton(p[0], p[1]); }); }
     else if (!active(it)) add(box(it), dashed(0.3, [2, 3]));
-    else if (it.t === 'gateOpen') add(box(it, 0, 3), b => { ctx.setLineDash([3, 4]); ctx.strokeStyle = rgba(INK, 0.2); ctx.lineWidth = 1; edges3(C, b); ctx.setLineDash([]); });
+    else if (it.t === 'gateOpen') add(box(it, it.y0, Math.min(it.y1, 6)), b => { ctx.setLineDash([3, 4]); ctx.strokeStyle = rgba(INK, 0.2); ctx.lineWidth = 1; edges3(C, b); ctx.setLineDash([]); });
     else if (it.t === 'door') add(box(it, Math.max(y0, 0), y1), b => {
       if (doorOpen(it)) { ctx.setLineDash([3, 4]); ctx.strokeStyle = rgba(INK, 0.35); ctx.lineWidth = 1; edges3(C, b); ctx.setLineDash([]); }
       else drawBox3(C, b, SHADE, INK, 1.2);
@@ -1725,8 +1984,8 @@ function view3(u = 1, ghost = 0) {
     });
     else if (it.t === 'goal') add(box(it), b => { const r = Math.min(1, G.hold / HOLD); drawBox3(C, b, rgba(ACC, 0.12 + 0.5 * r), ACC, 2); });
     else if (it.t === 'sw') add({ min: [it.x - 0.25, it.y, -0.25], max: [it.x + 0.25, it.y + 0.25, 0.25] }, b => drawBox3(C, b, (G.timers[it.door] || 0) > 0 ? ACC : rgba(ACC, 0.25), ACC, 1.5));
-    else if (it.t === 'cp') add({ min: [it.x, it.y, 0], max: [it.x, it.y + 1, 0] }, () => {
-      const p0 = C.pt([it.x, it.y, 0]), p1 = C.pt([it.x, it.y + 1, 0]);
+    else if (it.t === 'cp') add({ min: [it.x, it.y, it.z || 0], max: [it.x, it.y + 1, it.z || 0] }, () => {
+      const p0 = C.pt([it.x, it.y, it.z || 0]), p1 = C.pt([it.x, it.y + 1, it.z || 0]);
       if (!p0 || !p1) return;
       ctx.strokeStyle = G.cpx === it.x ? ACC : rgba(INK, 0.4); ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
@@ -1796,7 +2055,8 @@ function view3(u = 1, ghost = 0) {
       ctx.fillStyle = here ? ACC : rgba(INK, lab.reach ? 0.6 : 0.25); ctx.fillText(lab.name, p[0], p[1]);
       if (here && save.best[z.n]) { const q = C.pt([(z.a + z.b) / 2, z.zy || 0, (z.zc || 0) - 1.5]); if (q) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText(`✓ ${save.best[z.n].toFixed(1)} s`, q[0], q[1] + 18); } }
     }
-    if (near(HUB.wallLarge4) && G.z < -10 && G.z > -20.5) { const p = C.pt([(G.x < 146 ? G.x + 4 : G.x - 4), 3.2, -20.3]); if (p) { ctx.fillStyle = rgba(INK, 0.4); ctx.fillText(unlockedD() < 4 ? 'au-delà : la 4D' : G.d >= 4 ? 'glisse sur w : E A' : 'ce mur ne traverse pas tout w', p[0], p[1]); } }
+    for (const g of HUB.gates) if (!gOpen(g) && near(g)) { const p = C.pt([(g.a + g.b) / 2, Math.min(g.y1, 6) + 0.5, (g.z0 + g.z1) / 2]); if (p) { ctx.fillStyle = rgba(INK, 0.5); ctx.fillText(gLabel(g), p[0], p[1]); } }
+    if (G.x > 192 && G.x < 206 && G.z > -8 && G.w < 1.5) { const p = C.pt([199, 1.5, -5]); if (p) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText(unlockedD() < 4 ? 'au-delà : la 4D' : G.d >= 4 ? 'une île n’existe qu’en haut de w : E' : 'ici, quelque chose n’existe qu’en 4D', p[0], p[1]); } }
     if (near(HUB.wallSecret4) && G.z > 20 && unlockedD() >= 4) { const p = C.pt([17.6, 3.8, 26]); if (p) { ctx.fillStyle = rgba(INK, 0.4); ctx.fillText(G.d >= 4 ? 'glisse sur w : E A' : 'ce mur ne traverse pas tout w', p[0], p[1]); } }
     for (const [w, which] of DWALLS) if (near(w) && Math.abs(G.z) <= ZB) {
       const [txt, ok] = wallText(which), p = C.pt([w.b, w.y1 + 0.8, 0]);
@@ -1832,7 +2092,7 @@ function render() {
   ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
   if (G.mode === 'intro') { renderIntro(); return; }
   G.cam += (G.x - G.cam) * 0.15;
-  G.camY += (Math.max(0, G.y) * 0.5 - G.camY) * 0.1;
+  G.camY += (Math.max(0, G.y) * (G.mode === 'level' && G.L.camYk || 0.5) - G.camY) * 0.1;
   G.camZ += (G.z - G.camZ) * 0.15;
   const s = SC(), cy = H / 2, ox = W / 2 - G.cam * s, X = x => ox + x * s;
   ctx.font = FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
@@ -1885,10 +2145,12 @@ function hubTip() {
   if (!done(0) && G.x > 3 && G.x < 9) return { k: ['→'], t: 'chaque cadre est un niveau' };
   if (done(0) && !save.tut.gate && G.x > 12 && G.x < 18.5) return { k: ['→'], t: 'un niveau réussi ouvre la barrière suivante' };
   if (m >= 2 && !save.tut.wall2d && G.x > 70 && G.x < 78) return G.d < 2 ? { k: ['2'], t: 'passe en 2D' } : { k: ['espace'], t: 'saute par-dessus', alt: 'ou ↑ Z' };
-  if (m >= 2 && save.tut.wall2d && !save.tut.road && G.x > 78.5 && G.x < 87 && G.y < 1 && Math.abs(G.z) < 2) return G.d < 2 ? { k: ['2'], t: 'en 2D, un chemin monte' } : { k: ['espace'], t: 'un chemin monte : grimpe les marches' };
-  if (m >= 3 && !save.tut.wall3d && G.x > 123 && G.x < 130) return G.d < 3 ? { k: ['3'], t: 'passe en 3D' } : { k: ['↑', '↓'], t: 'fais le tour du pilier', alt: 'ou Z S' };
-  if (m >= 3 && save.tut.wall3d && !save.tut.large && G.x > 131.5 && G.x < 137.5 && G.z > -4) return G.d < 3 ? { k: ['3'], t: 'en 3D, un chemin part vers toi' } : { k: ['↓'], t: 'un chemin part vers toi' };
-  if (m >= 4 && !save.tut.wall4d && G.x > 155 && G.x < 161) return G.d < 4 ? { k: ['4'], t: 'passe en 4D' } : { k: ['E', 'A'], t: 'glisse sur w : le mur n’existe pas partout' };
+  if (G.fell && G.clock - G.fell < 2.5) return { k: [], t: 'tombé : retour au dernier endroit sûr' };
+  if (m >= 2 && save.tut.wall2d && !save.tut.road && G.x > 84 && G.x < 88 && G.y < 1) return G.d < 2 ? { k: ['2'], t: 'en 2D, le monde a du relief' } : { k: ['espace'], t: 'saute par-dessus le vide' };
+  if (m >= 2 && !save.tut.count && G.x > 97 && G.x < 101) return { k: [], t: 'cette barrière s’ouvre au premier niveau 2D réussi, n’importe lequel' };
+  if (m >= 3 && !save.tut.wall3d && G.x > 143 && G.x < 150) return G.d < 3 ? { k: ['3'], t: 'passe en 3D' } : { k: ['↑', '↓'], t: 'fais le tour du pilier', alt: 'ou Z S' };
+  if (m >= 3 && save.tut.wall3d && !save.tut.large && G.x > 154 && G.x < 162 && G.z > -2.5) return G.d < 3 ? { k: ['3'], t: 'en 3D, un pont part vers toi' } : { k: ['↓'], t: 'un pont part vers toi' };
+  if (m >= 4 && !save.tut.wall4d && G.x > 184 && G.x < 190) return G.d < 4 ? { k: ['4'], t: 'passe en 4D' } : { k: ['E', 'A'], t: 'glisse sur w : le mur n’existe pas partout' };
   return null;
 }
 // repère de rythme : la touche à presser, qui s'allume quand c'est le moment
@@ -1956,6 +2218,17 @@ function hud() {
     }
     ctx.fillStyle = rgba(INK, 0.45); ctx.fillText('changements', 22 + Math.max(G.charges, G.L.budget) * 12, 57);
   }
+  if (G.mode === 'level' && G.L.keysN) {
+    const flash = G.gotKey && G.clock - G.gotKey < 0.6;
+    for (let i = 0; i < G.L.keysN; i++) {
+      const x = 22 + i * 16, y = 57;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4);
+      if (i < G.keys.size) { ctx.fillStyle = flash && i === G.keys.size - 1 ? INK : ACC; ctx.fillRect(-4, -4, 8, 8); }
+      else { ctx.strokeStyle = rgba(INK, 0.3); ctx.lineWidth = 1; ctx.strokeRect(-4, -4, 8, 8); }
+      ctx.restore();
+    }
+    ctx.fillStyle = rgba(INK, 0.45); ctx.fillText('clés', 22 + G.L.keysN * 16, 57);
+  }
   if (den) { ctx.fillStyle = ACC; ctx.fillText(den.why, 18, G.charges != null ? 78 : 58); }
   ctx.textAlign = 'center';
   if (G.mode === 'hub') {
@@ -1966,7 +2239,7 @@ function hud() {
     const L = G.L;
     ctx.fillStyle = INK; ctx.fillText(L.name, W / 2, 30);
     ctx.fillStyle = rgba(INK, 0.5);
-    const h = L.hints ? L.hints.find(h => G.x < h[0]) : [0, L.hint, L.keys];
+    const h = L.hintFn ? L.hintFn() : L.hints ? L.hints.find(h => G.x < h[0]) : [0, L.hint, L.keys];
     if (!G.won) { ctx.fillText(h[1], W / 2, 58); if (h[2]) keyRow(h[2], W / 2, 92, ''); }
     ctx.textAlign = 'right';
     ctx.fillText(`${G.t.toFixed(1)} s` + (G.deaths ? ` · ✕${G.deaths}` : ''), W - 24, 30);
@@ -2035,16 +2308,15 @@ requestAnimationFrame(frame);
 if (ADMIN) {
   const sel = document.createElement('select');
   sel.className = 'adm'; sel.title = 'se téléporter devant un niveau';
-  const grp = z => z.secret ? 3 : z.zy ? 1 : z.zc ? 2 : 0;
-  sel.innerHTML = '<option value="">↦ niveau…</option>' + HUB.zones.slice().sort((a, b) => grp(a) - grp(b) || (b.zc || 0) - (a.zc || 0) || a.a - b.a)
-    .map(z => `<option value="${z.n}">${['', '↑ ', '↙ ', '◇ '][grp(z)]}${LEVELS[z.n].name}</option>`).join('');
+  const grp = z => z.secret ? 5 : LEVELS[z.n].auto && z.n !== 15 ? 4 : z.need - 1;
+  sel.innerHTML = '<option value="">↦ niveau…</option>' + HUB.zones.slice().sort((a, b) => grp(a) - grp(b) || a.a - b.a)
+    .map(z => `<option value="${z.n}">${['1D · ', '2D · ', '3D · ', '4D · ', '♪ ', '◇ '][grp(z)]}${LEVELS[z.n].name}</option>`).join('');
   sel.addEventListener('change', () => {
     const n = +sel.value;
     if (sel.value !== '') {
       if (G.mode === 'intro') finishIntro();
       enterHub(n); G.fade = 0.6;
-      const zn = HUB.zones.find(z => z.n === n), need = zn.secret ? 3 : zn.zy || zn.zc ? zn.need : 1;
-      G.d = Math.max(G.d, need); G.prevD = G.d; G.sw = 0;
+      G.prevD = G.d; G.sw = 0;
     }
     sel.value = ''; sel.blur();
   });
