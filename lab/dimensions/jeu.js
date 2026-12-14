@@ -1167,6 +1167,62 @@ const W_AILL = gridWorld({
     'G': c => [gF(c), gGoal(c)],
   },
 });
+// 36 · carrefour (5D) : chaque obstacle demande sa dimension — v, puis la 1D, la 2D, la 3D, w, et v encore
+const W_CARR = gridWorld({
+  rows: ['GYX.......', '         .', 'S.V__.==..'],
+  heights: ['2222222222', '         1', '0000000000'],
+  legend: {
+    '.': c => gF(c), 'S': c => gF(c),
+    'V': c => [gF(c), { t: 'wall', a: c.x - 0.3, b: c.x + 0.3, z0: c.z0, z1: c.z1, y0: 0, y1: 3, v0: -VB, v1: 1.4 }],
+    '=': c => gF(c, { only: [2] }),
+    'X': c => gF(c, bandW(4)), 'Y': c => gF(c, bandV(0)),
+    'G': c => [gF(c), gGoal(c)],
+  },
+});
+// 37 · pentatope (5D) : une place, cinq bras, cinq clés ; chaque bras se franchit dans une dimension
+const W_PENTA = gridWorld({
+  rows: [
+    '     k     ',
+    '     0     ',
+    '     2     ',
+    '     4  k  ',
+    '    ...ss  ',
+    'k===.C..__k',
+    '    .S.    ',
+    '     p     ',
+    '     q     ',
+    '     r     ',
+    '     k     ',
+  ],
+  heights: [
+    '     4     ',
+    '     3     ',
+    '     2     ',
+    '     1  3  ',
+    '    00012  ',
+    '00000000000',
+    '    000    ',
+    '     0     ',
+    '     0     ',
+    '     0     ',
+    '     0     ',
+  ],
+  legend: {
+    '.': c => gF(c), 'S': c => gF(c), 's': c => gF(c), '=': c => gF(c, { only: [2] }),
+    '0': c => gF(c, bandW(0)), '2': c => gF(c, bandW(2)), '4': c => gF(c, bandW(4)),
+    'p': c => gF(c, bandV(4)), 'q': c => gF(c, bandV(2)), 'r': c => gF(c, bandV(0)),
+    'k': c => [gF(c), { t: 'key', x: c.x, y: c.h, z: c.z, aw: true, av: true }],
+    'C': c => {
+      const t = 0.3, d = { t: 'door', y0: 0, y1: 2, keys: 5 };
+      return [gF(c), gGoal(c, { a: c.a + 0.8, b: c.b - 0.8, z0: c.z0 + 0.8, z1: c.z1 - 0.8 }),
+        { ...d, a: c.a, b: c.a + t, z0: c.z0, z1: c.z1 }, { ...d, a: c.b - t, b: c.b, z0: c.z0, z1: c.z1 },
+        { ...d, a: c.a + t, b: c.b - t, z0: c.z0, z1: c.z0 + t }, { ...d, a: c.a + t, b: c.b - t, z0: c.z1 - t, z1: c.z1 },
+        { ...d, a: c.a + t, b: c.b - t, z0: c.z0 + t, z1: c.z1 - t, y0: 1.7 }];
+    },
+  },
+});
+cpAt(W_CARR, 5, 2); cpAt(W_CARR, 9, 0); // après le vide, et en haut
+for (const [i, j] of [[7, 5], [4, 5], [5, 4], [5, 6], [6, 4]]) cpAt(W_PENTA, i, j); // un point de reprise au pied de chaque bras
 LEVELS.push(
   gridLevel('ascension', W_ASC, { dims: 4, minD: 2, startD: 4, startCell: [0, 6], pitch: 0.8, dist: 24, camYk: 0.9, hint: () => {
     if (G.t < 6) return [0, 'Chaque marche n’existe que dans une bande de w. Les fantômes montrent les autres.', ['E', 'A', 'espace']];
@@ -1194,6 +1250,24 @@ LEVELS.push(
       : [0, 'Voici v, un cinquième axe : X et W, juste sous E et A. Le mur n’existe que d’un côté de v.', ['X', 'W']];
     if (G.x < X(6) - 0.5) return [0, 'Le pont, en pointillés serrés : il n’existe qu’en bas de v.', ['W']];
     return [0, 'v, c’est comme w : un axe de plus, où les choses existent ou non.', ['→']];
+  } }),
+  gridLevel('carrefour', W_CARR, { dims: 5, startD: 5, startCell: [0, 2], pitch: 0.7, dist: 22, camYk: 0.8, hint: () => {
+    const X = i => W_CARR.at(i, 0).x, row0 = G.z > W_CARR.at(0, 1).z;
+    if (row0) return G.x > X(3) - 1 ? [0, 'Ces deux dalles : la première n’existe qu’en haut de w, la suivante qu’en bas de v.', ['E', 'W']] : [0, 'Le but.', ['←']];
+    if (G.x < X(2) + 0.5) return [0, 'Chaque obstacle demande sa dimension. Le premier : v.', ['X', 'W']];
+    if (G.x < X(5) - 0.5) return [0, 'Trop long pour sauter : en 1D, rien ne tombe.', ['1', '→', '5']];
+    if (G.x < X(8) - 0.5) return [0, 'Ce pont n’existe qu’en 2D.', ['2', '→', '5']];
+    return [0, 'Puis tourne, et monte : il faut la profondeur.', ['↑', 'espace']];
+  } }),
+  gridLevel('pentatope', W_PENTA, { dims: 5, startD: 5, startCell: [5, 6], pitch: 0.95, dist: 30, camYk: 0.7, keysN: 5, hint: () => {
+    const c = W_PENTA.at(5, 5), dx = G.x - c.x, dz = G.z - c.z, C = W_PENTA.C;
+    if (G.keys.size >= 5) return [0, 'La cage s’ouvre.', []];
+    if (Math.abs(dx) < 1.6 * C && Math.abs(dz) < 1.6 * C && !(dx > 0.9 * C && dz > 0.9 * C)) return [0, 'Cinq bras, cinq clés : chacun se franchit dans une dimension.', ['1', '2', '3', '4', '5']];
+    if (dx > 1.5 * C && Math.abs(dz) < C / 2) return [0, 'Le vide : en 1D.', ['1', '→', '5']];
+    if (dx < -1.5 * C) return [0, 'Le pont n’existe qu’en 2D.', ['2', '←', '5']];
+    if (dx > C / 2 && dz > C / 2) return [0, 'Des marches, de biais : la profondeur.', ['↑', '→', 'espace']];
+    if (dz > 1.5 * C) return [0, 'Monte, en changeant de bande de w à chaque marche.', ['espace', 'E', 'A']];
+    return [0, 'Des dalles sur v : saute et glisse.', ['espace', 'X', 'W']];
   } }),
 );
 for (const L of LEVELS) { if (L.zb) for (const it of L.items) { if (it.z0 == null) it.z0 = -L.zb; if (it.z1 == null) it.z1 = L.zb; } L.items.forEach(norm); L.movers = L.items.filter(it => it.move); }
@@ -1256,7 +1330,7 @@ const gLabel = g => g.gate.pool.length === 1 ? '🔒' : `🔒 ${g.gate.pool.filt
   fl(198, 208, 6, 20, 26, LOW); zone(35, 201.5, 4, { zc: 23, zy: 6, wl });
   // ── 5D : un pont qui n'existe qu'en haut de v, vers un plateau
   fl(208, 216, 6, 22, 24, { ...LOW, v0: 1.5, v1: 4 });
-  fl(216, 230, 6, 18, 28, LOW);
+  fl(216, 230, 6, 18, 28, LOW); zone(36, 225, 5, { zc: 20.5, zy: 6, wl }); zone(37, 225, 5, { zc: 25.5, zy: 6, wl });
   fl(221.5, 224.5, 6, 28, 31, { ...LOW, v0: -4, v1: -1.5 }); fl(219, 227, 7.2, 31, 37, { ...LOW, v0: -4, v1: -1.5 }); // puis, en bas de v, un belvédère
   zone(34, 221.5, 5, { zc: 34, zy: 7.2, wl, vl: -2.75 });
   // ── la piste rythmique
@@ -1580,7 +1654,7 @@ function step(dt) {
     const hit = hits(G.x, G.y, G.z, it);
     if (it.t === 'blink' && hit && blinkOn(it) && active(it)) { die(); return; }
     if (it.t === 'spike' && hit && active(it)) { die(); return; }
-    if (it.t === 'cp' && Math.abs(G.x - it.x) < 0.5 && Math.abs(G.y - it.y) < 1 && (it.z == null || Math.abs(G.z - it.z) < 1.25) && G.cpIt !== it) { G.cpIt = it; G.cpKeys = new Set(G.keys); G.cpx = it.x; G.cpy = it.y; G.cpz = it.z != null ? it.z : G.z; G.cpw = G.w; G.cpv = G.v; G.cpd = G.d; G.cpCh = G.charges; G.cpTaken = new Set(G.taken); }
+    if (it.t === 'cp' && Math.abs(G.x - it.x) < 0.5 && Math.abs(G.y - it.y) < 1 && (it.z == null || Math.abs(G.z - it.z) < 1.25) && (G.cpIt !== it || G.keys.size > G.cpKeys.size)) { G.cpIt = it; G.cpKeys = new Set(G.keys); G.cpx = it.x; G.cpy = it.y; G.cpz = it.z != null ? it.z : G.z; G.cpw = G.w; G.cpv = G.v; G.cpd = G.d; G.cpCh = G.charges; G.cpTaken = new Set(G.taken); }
     if (it.t === 'key' && !G.keys.has(it) && keyHit(it)) { G.keys.add(it); G.gotKey = G.clock; }
     if (it.t === 'jeton' && !G.taken.has(it) && jetonHit(it)) { G.taken.add(it); G.charges++; G.gotJeton = G.clock; }
     if (it.t === 'sw' && Math.abs(G.x - it.x) < 0.5 && Math.abs(G.y - it.y) < 1) { const d = G.L.items.find(o => o.id === it.door); G.timers[it.door] = d.dur; }
