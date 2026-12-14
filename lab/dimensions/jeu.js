@@ -45,8 +45,11 @@ const unlockedD = () => done(UNLOCK[4]) ? 4 : done(UNLOCK[3]) ? 3 : done(UNLOCK[
 // wall · door périodique (period, open, phase) ou pilotée (id, dur) · blink danger intermittent (period, on, phase)
 // spike danger permanent · floor (sol, top) · wind (fz : pousse en profondeur, seulement en 3D)
 // sw x → ouvre door id · cp x point de reprise · goal [a,b]
+// only: [d…] l'objet n'existe que dans ces dimensions · seuil x, d : le franchir impose la dimension d
+// lock [a,b] : verrou, on ne peut pas changer de dimension dedans · jeton x, y : un changement de plus (niveaux à budget)
+// move: { ax, amp, period, phase } : l'objet oscille le long d'un axe (x, y, z ou w) et porte le joueur posé dessus
 const DEF = {
-  wall: [-BIG, BIG], door: [-BIG, BIG], blink: [0, 0.5], spike: [0, 0.5], goal: [0, 1.2], wind: [0, 3],
+  wall: [-BIG, BIG], door: [-BIG, BIG], blink: [0, 0.5], spike: [0, 0.5], goal: [0, 1.2], wind: [0, 3], seuil: [-BIG, BIG], lock: [-BIG, BIG],
 };
 function norm(it) {
   if (it.t === 'floor') { it.y0 = -BIG; it.y1 = it.top || 0; }
@@ -56,6 +59,8 @@ function norm(it) {
   if (it.w0 == null) it.w0 = -WB;
   if (it.w1 == null) it.w1 = WB;
   if (it.y == null) it.y = 0;
+  if (it.t === 'jeton') { if (it.z == null) it.z = 0; if (it.w == null) it.w = 0; }
+  if (it.move) it.base = { a: it.a, b: it.b, y0: it.y0, y1: it.y1, z0: it.z0, z1: it.z1, w0: it.w0, w1: it.w1 };
   return it;
 }
 // une vague : des dents qui s'éteignent l'une après l'autre, à la vitesse du joueur
@@ -406,22 +411,242 @@ const LEVELS = [
     ],
     items: RHYTHM.items,
   },
+  // ----- les hauteurs (2D) -----
+  {
+    name: 'apparences', start: 1.5, len: 50, dims: 2, startD: 2, keepD: true,
+    hints: [
+      [5, 'L’étiquette dit où un objet existe. Ce mur n’existe qu’en 2D.', ['1']],
+      [16.5, 'Celui-là n’existe qu’en 1D. Repasse en 2D sur la terre ferme.', ['2']],
+      [23, 'Saute, et passe en 1D au sommet : tu resteras à cette hauteur.', ['espace', '1']],
+      [37.5, 'Alterne : 2D pour le mur 1D, 1D pour les murs 2D.', ['2', '1']],
+      [40, 'Atterris en 2D.', ['2']],
+      [99, 'Des pointes, seulement en 2D.', []],
+    ],
+    items: [
+      { t: 'floor', a: -1, b: 11 },
+      { t: 'wall', a: 6, b: 6.6, y0: 0, y1: 3.5, only: [2] },
+      { t: 'floor', a: 17, b: 23 },
+      { t: 'wall', a: 19, b: 19.6, only: [1] },
+      { t: 'cp', x: 20.6 },
+      { t: 'wall', a: 26, b: 26.4, only: [2] },
+      { t: 'wall', a: 30, b: 30.4, only: [1] },
+      { t: 'wall', a: 34, b: 34.4, only: [2] },
+      { t: 'floor', a: 38, b: 51 },
+      { t: 'spike', a: 40.5, b: 42, only: [2] },
+      { t: 'goal', a: 45, b: 46.5 },
+    ],
+  },
+  {
+    name: 'seuils', start: 1.5, len: 70, dims: 2, startD: 2, keepD: true,
+    hints: [
+      [4.8, 'Un seuil impose sa dimension. Dans un verrou, on ne peut plus en changer.', ['→']],
+      [15, 'Attends que les dents dorment.', []],
+      [17.7, 'Le prochain verrou cache un vide : entre-y dans la bonne dimension.', ['1']],
+      [34, 'En sortant, change de dimension.', ['2']],
+      [40.8, 'Le seuil te figera à ta hauteur : saute avant, et passe au-dessus.', ['espace']],
+      [53.8, 'Encore un seuil.', ['→']],
+      [99, 'Saute le muret.', ['espace']],
+    ],
+    items: [
+      { t: 'floor', a: -1, b: 20 },
+      { t: 'seuil', x: 5, d: 1 }, { t: 'lock', a: 5, b: 15 },
+      { t: 'blink', a: 9, b: 10.5, period: 2, on: 0.45, phase: 0 },
+      { t: 'seuil', x: 15, d: 2 },
+      { t: 'cp', x: 16.5 },
+      { t: 'lock', a: 18, b: 34 },
+      { t: 'floor', a: 32, b: 40 },
+      { t: 'cp', x: 37.5 },
+      { t: 'seuil', x: 41, d: 1 }, { t: 'lock', a: 41, b: 49 },
+      { t: 'spike', a: 43, b: 47, y0: -BIG, y1: 1 },
+      { t: 'seuil', x: 49, d: 2 },
+      { t: 'floor', a: 50, b: 71 },
+      { t: 'cp', x: 51.5 },
+      { t: 'seuil', x: 54, d: 1 }, { t: 'lock', a: 54, b: 60 },
+      { t: 'door', a: 57, b: 57.8, period: 2.4, open: 0.45, phase: 0 },
+      { t: 'seuil', x: 60, d: 2 },
+      { t: 'wall', a: 63, b: 63.6, y0: 0, y1: 1.2 },
+      { t: 'goal', a: 66, b: 67.5 },
+    ],
+  },
+  {
+    name: 'parcimonie', start: 1.5, len: 70, dims: 2, startD: 2, keepD: true, budget: 1,
+    hints: [
+      [5.5, 'Chaque changement de dimension coûte un carré. Les losanges en rendent un.', ['1']],
+      [14, 'Un muret : il faut la 2D.', ['2']],
+      [19, 'Ce trou-là se saute : garde tes changements.', ['espace']],
+      [27, 'Le losange est en l’air.', ['espace']],
+      [41, 'Toujours compter.', []],
+      [52.5, 'Un seuil ne coûte rien.', []],
+      [99, 'Le dernier muret. Il te reste de quoi ?', ['2']],
+    ],
+    items: [
+      { t: 'floor', a: -1, b: 6 },
+      { t: 'jeton', x: 9.5, y: 0 },
+      { t: 'floor', a: 13, b: 19 },
+      { t: 'wall', a: 16, b: 16.6, y0: 0, y1: 1.2 },
+      { t: 'floor', a: 22.3, b: 30 },
+      { t: 'jeton', x: 25, y: 1.5 },
+      { t: 'cp', x: 27.5 },
+      { t: 'jeton', x: 34, y: 0 },
+      { t: 'floor', a: 38, b: 44 },
+      { t: 'wall', a: 41, b: 41.6, y0: 0, y1: 1.2 },
+      { t: 'floor', a: 47.3, b: 53 },
+      { t: 'jeton', x: 50, y: 1.5 },
+      { t: 'seuil', x: 52.5, d: 1 },
+      { t: 'floor', a: 60, b: 71 },
+      { t: 'cp', x: 61 },
+      { t: 'wall', a: 63, b: 63.6, y0: 0, y1: 1.2 },
+      { t: 'goal', a: 66, b: 67.5 },
+    ],
+  },
+  // ----- le large (3D) -----
+  {
+    name: 'marées', start: 1.5, len: 56, dims: 3, startD: 3, keepD: true,
+    hints: [
+      [26.5, 'Les plateformes vont et viennent en profondeur. En 3D, elles te portent.', ['↑', '↓']],
+      [39.5, 'Des lames balaient la profondeur. Esquive-les, ou en 2D, passe quand elles ne sont pas là.', ['↑', '↓']],
+      [46, 'Un ascenseur. Laisse-le te monter, puis saute.', ['espace']],
+      [99, 'La zone est de côté.', ['↑']],
+    ],
+    items: [
+      { t: 'floor', a: -1, b: 6 },
+      { t: 'floor', a: 6, b: 10, z0: -1, z1: 1, move: { ax: 'z', amp: 2.5, period: 4, phase: 0 } },
+      { t: 'floor', a: 10, b: 14.5, z0: -1, z1: 1, move: { ax: 'z', amp: 2.5, period: 4, phase: 0.5 } },
+      { t: 'wall', a: 12, b: 12.4, only: [1] },
+      { t: 'floor', a: 14.5, b: 19.5, z0: 2.5, z1: 4 },
+      { t: 'floor', a: 19.5, b: 26, z0: -1, z1: 1, move: { ax: 'z', amp: 3, period: 5, phase: 0.25 } },
+      { t: 'wall', a: 23, b: 23.4, only: [1] },
+      { t: 'floor', a: 26, b: 43 },
+      { t: 'cp', x: 27 },
+      { t: 'spike', a: 30, b: 30.8, y1: 2.4, z0: -1.25, z1: 1.25, move: { ax: 'z', amp: 2.75, period: 3, phase: 0 } },
+      { t: 'spike', a: 33.5, b: 34.3, y1: 2.4, z0: -1.25, z1: 1.25, move: { ax: 'z', amp: 2.75, period: 3, phase: 0.5 } },
+      { t: 'spike', a: 37, b: 37.8, y1: 2.4, z0: -1.25, z1: 1.25, move: { ax: 'z', amp: 2.75, period: 2.4, phase: 0.25 } },
+      { t: 'cp', x: 39.5 },
+      { t: 'floor', a: 43, b: 46, top: 1.5, move: { ax: 'y', amp: 1.5, period: 4, phase: 0.75 } },
+      { t: 'floor', a: 46, b: 57, top: 3.5 },
+      { t: 'goal', a: 51, b: 52.5, y0: 3.5, y1: 4.7, z0: 1.5, z1: 3.5 },
+    ],
+  },
+  {
+    name: 'trompe-l’œil', start: 1.5, len: 51, dims: 3, startD: 3, keepD: true,
+    hints: [
+      [17, 'Le pont n’existe qu’en 2D, et un mur le coupe. Contourne-le en 3D, puis traverse en 2D.', ['↑', '2']],
+      [33, 'Cette passerelle n’existe qu’en 3D, et le vent pousse.', ['3', '↓']],
+      [42, 'Ce mur n’existe qu’en 3D. Puis saute.', ['2', 'espace']],
+      [45, 'Celui-ci, qu’en 2D.', ['3']],
+      [99, 'La zone est de côté.', ['↑']],
+    ],
+    items: [
+      { t: 'floor', a: -1, b: 7 },
+      { t: 'floor', a: 7, b: 17, only: [2] },
+      { t: 'wall', a: 9, b: 9.4, only: [1] },
+      { t: 'wall', a: 11.5, b: 12.1, y0: 0, y1: 3.5, z0: -4, z1: 1.5 },
+      { t: 'floor', a: 17, b: 21 },
+      { t: 'cp', x: 18 },
+      { t: 'floor', a: 21, b: 33, z0: -4, z1: -2, only: [3] },
+      { t: 'wind', a: 22, b: 32, fz: 2.5 },
+      { t: 'wall', a: 27, b: 27.4, only: [1] },
+      { t: 'floor', a: 33, b: 52 },
+      { t: 'cp', x: 34 },
+      { t: 'wall', a: 37, b: 37.6, y0: 0, y1: 3.5, only: [3] },
+      { t: 'spike', a: 40, b: 41.5 },
+      { t: 'wall', a: 44, b: 44.6, y0: 0, y1: 3.5, only: [2] },
+      { t: 'goal', a: 47, b: 48.5, z0: 1.5, z1: 3.5 },
+    ],
+  },
+  // ----- l'annexe du large (4D) -----
+  {
+    name: 'respiration', start: 1.5, len: 47, dims: 4, startD: 4, keepD: true,
+    hints: [
+      [24.5, 'Ces plateformes respirent le long de w. En 4D, elles te portent ; en 3D, elles clignotent.', ['E', 'A']],
+      [39, 'Des murs balaient w. Glisse hors de leur chemin.', ['E', 'A']],
+      [99, 'La zone est loin sur w.', ['E']],
+    ],
+    items: [
+      { t: 'floor', a: -1, b: 6 },
+      { t: 'floor', a: 6, b: 12, w0: -0.8, w1: 0.8, move: { ax: 'w', amp: 2.6, period: 4, phase: 0 } },
+      { t: 'wall', a: 11, b: 11.4, only: [1] },
+      { t: 'floor', a: 12, b: 18, w0: -0.8, w1: 0.8, move: { ax: 'w', amp: 2.6, period: 4, phase: 0.5 } },
+      { t: 'floor', a: 18, b: 24, w0: 2.4, w1: 4 },
+      { t: 'wall', a: 20, b: 20.4, only: [1] },
+      { t: 'floor', a: 24, b: 48 },
+      { t: 'cp', x: 25 },
+      { t: 'wall', a: 29, b: 29.6, y0: 0, w0: -1.4, w1: 1.4, move: { ax: 'w', amp: 2.6, period: 3, phase: 0 } },
+      { t: 'wall', a: 33, b: 33.6, y0: 0, w0: -1.4, w1: 1.4, move: { ax: 'w', amp: 2.6, period: 3, phase: 0.5 } },
+      { t: 'wall', a: 37, b: 37.6, y0: 0, w0: -1.4, w1: 1.4, move: { ax: 'w', amp: 2.6, period: 2.2, phase: 0.25 } },
+      { t: 'cp', x: 39 },
+      { t: 'goal', a: 43, b: 44.5, w0: 2.5, w1: 4 },
+    ],
+  },
+  {
+    name: 'synthèse', start: 1.5, len: 62, dims: 4, startD: 2, keepD: true, budget: 1,
+    hints: [
+      [9.6, 'Tout à la fois, et un seul changement. Ce mur n’existe qu’en 2D.', ['3']],
+      [20.5, 'En 3D, les plateformes te portent.', ['↑', '↓']],
+      [24, 'Un losange, sur le côté.', ['↓']],
+      [34, 'Seuil vers la 4D : les murs balaient w.', ['E', 'A']],
+      [44, 'Seuil vers la 1D : attends les dents.', []],
+      [56.5, 'Saute. Ce mur existe en 3D et en 4D : passe-le en 2D.', ['espace']],
+      [99, 'La zone : de côté, et loin sur w.', ['4', '↑', 'A']],
+    ],
+    items: [
+      { t: 'floor', a: -1, b: 10 },
+      { t: 'wall', a: 6, b: 6.6, y0: 0, y1: 3.5, only: [2] },
+      { t: 'floor', a: 10, b: 15, z0: -1, z1: 1, move: { ax: 'z', amp: 2.5, period: 4, phase: 0 } },
+      { t: 'floor', a: 15, b: 20, z0: -1, z1: 1, move: { ax: 'z', amp: 2.5, period: 4, phase: 0.5 } },
+      { t: 'wall', a: 15, b: 15.4, only: [1] },
+      { t: 'floor', a: 20, b: 41 },
+      { t: 'cp', x: 21 },
+      { t: 'jeton', x: 22.5, y: 0, z: -3 },
+      { t: 'seuil', x: 24, d: 4 }, { t: 'lock', a: 24, b: 34 },
+      { t: 'wall', a: 27, b: 27.6, y0: 0, w0: -1.4, w1: 1.4, move: { ax: 'w', amp: 2.6, period: 3, phase: 0 } },
+      { t: 'wall', a: 31, b: 31.6, y0: 0, w0: -1.4, w1: 1.4, move: { ax: 'w', amp: 2.6, period: 3, phase: 0.5 } },
+      { t: 'seuil', x: 34, d: 1 }, { t: 'lock', a: 34, b: 44 },
+      { t: 'blink', a: 39, b: 40, period: 2, on: 0.45, phase: 0 },
+      { t: 'seuil', x: 44, d: 2 },
+      { t: 'floor', a: 43, b: 63 },
+      { t: 'cp', x: 45.5 },
+      { t: 'wall', a: 48, b: 48.6, y0: 0, y1: 1.2 },
+      { t: 'wall', a: 51.5, b: 52.1, y0: 0, y1: 3.5, only: [3, 4] },
+      { t: 'spike', a: 54.5, b: 55.5 },
+      { t: 'goal', a: 58, b: 59.5, z0: 2, z1: 3.8, w0: -4, w1: -2.5 },
+    ],
+  },
 ];
-for (const L of LEVELS) L.items.forEach(norm);
+for (const L of LEVELS) { L.items.forEach(norm); L.movers = L.items.filter(it => it.move); }
 
 // ---------- hub ----------
-// 1D : zones 1–5 · mur bas (2D) · zones 6–8 · pilier (3D) · zones 9–10
-const HUB = { start: 1.5, len: 202, zones: [], gates: [] };
-const zoneAt = { 0: 9, 1: 24, 2: 39, 3: 54, 4: 69, 5: 85, 6: 100, 7: 115, 8: 131, 9: 146, 10: 162, 11: 177, 15: 192 };
+// la ligne principale : zones 1D · mur bas (2D) · zones 2D · pilier (3D) · zones 3D · mur sur w (4D) · zones 4D
+// et des embranchements : le chemin des hauteurs (2D, au-dessus de la ligne), le large (3D, vers toi) et son annexe (4D)
+const HUB = { start: 1.5, len: 209, zones: [], gates: [] };
+const zoneAt = { 0: 9, 1: 24, 2: 39, 3: 54, 4: 69, 5: 90, 6: 105, 7: 120, 8: 138, 9: 153, 10: 169, 11: 184, 15: 199 };
 for (const n in zoneAt) {
   const a = zoneAt[n];
-  HUB.zones.push({ n: +n, a, b: a + 3 });
-  if (n != 4 && n != 7 && n != 9 && n != 15) HUB.gates.push(norm({ t: 'wall', after: +n, a: a + 8, b: a + 8.6 }));
+  HUB.zones.push({ n: +n, a, b: a + 3, need: n < 5 ? 1 : n < 8 ? 2 : n < 10 ? 3 : 4 });
+  // barrières hautes de 3 : on ne les saute pas, mais on peut passer par-dessus depuis les hauteurs
+  if (n != 4 && n != 7 && n != 9 && n != 15) HUB.gates.push(norm({ t: 'wall', after: +n, a: a + 8, b: a + 8.6, y1: 3 }));
 }
 HUB.wall2d = norm({ t: 'wall', a: 77, b: 77.6, y0: 0, y1: 1.2 });
-HUB.wall3d = norm({ t: 'wall', a: 123, b: 123.6, y0: 0, y1: 3, z0: -1.5, z1: 1.5 });
+HUB.wall3d = norm({ t: 'wall', a: 130, b: 130.6, y0: 0, y1: 3, z0: -1.5, z1: 1.5 });
 // la barrière 4D : un mur partout en 3D, mais qui n'existe que pour w ∈ [-1.5, 1.5]
-HUB.wall4d = norm({ t: 'wall', a: 154, b: 154.6, y0: 0, w0: -1.5, w1: 1.5 });
+HUB.wall4d = norm({ t: 'wall', a: 161, b: 161.6, y0: 0, w0: -1.5, w1: 1.5 });
+// les hauteurs (2D) : deux marches puis une route suspendue au-dessus des zones 2D, qui redescend avant le pilier
+const ledge = (a, b, top) => norm({ t: 'wall', ledge: 1, a, b, y0: top - 0.3, y1: top, z0: -1.5, z1: 1.5 });
+const rim = (a, b, z0, z1) => norm({ t: 'wall', rim: 1, a, b, z0, z1 });
+HUB.zones.push({ n: 16, a: 92, b: 95, zy: 4.5, need: 2 }, { n: 17, a: 103, b: 106, zy: 4.5, need: 2 }, { n: 18, a: 114, b: 117, zy: 4.5, need: 2 });
+// le large (3D) : deux couloirs vers toi (−z) mènent à un plateau ; on peut y faire une boucle.
+// au fond, derrière un mur qui n'existe pas partout sur w, l'annexe 4D.
+HUB.zones.push({ n: 19, a: 136, b: 139, zc: -15, need: 3 }, { n: 20, a: 148, b: 151, zc: -15, need: 3 });
+HUB.zones.push({ n: 21, a: 138, b: 141, zc: -24.5, need: 4 }, { n: 22, a: 150, b: 153, zc: -24.5, need: 4 });
+HUB.branch = [
+  ledge(80, 82.5, 1.5), ledge(83.5, 86, 3), ledge(87, 127, 4.5),
+  norm({ t: 'floor', a: 133, b: 135.5, z0: -10, z1: -4 }), norm({ t: 'floor', a: 157, b: 159.5, z0: -10, z1: -4 }),
+  norm({ t: 'floor', a: 130, b: 162, z0: -28, z1: -10 }),
+  rim(128, 130, -30, -6), rim(162, 164, -30, -6), rim(128, 164, -30, -28),
+  rim(128, 133, -10, -6), rim(135.5, 157, -10, -6), rim(159.5, 164, -10, -6),
+  norm({ t: 'wall', a: 130, b: 162, y0: 0, y1: 2.6, z0: -20.6, z1: -20, w0: -4, w1: 1.5 }),
+];
+HUB.wallLarge4 = HUB.branch[HUB.branch.length - 1];
 const DWALLS = [[HUB.wall2d, 2], [HUB.wall3d, 3], [HUB.wall4d, 4]];
 // le chemin caché : au tout début, un couloir part dans la profondeur (invisible tant qu'on n'est pas en 3D)
 // et mène à un plateau avec trois niveaux secrets ; le dernier est derrière un mur qui n'existe pas partout sur w
@@ -449,7 +674,11 @@ const maxD = () => G.mode === 'level' ? (G.L.dims || 1) : G.mode === 'hub' ? unl
 function enterHub(fromLevel) {
   Music.stop(0.3);
   G.mode = 'hub'; G.L = null; G.y = 0; G.z = 0; G.w = 0; G.vy = 0; G.dead = 0; G.won = 0; G.hold = 0; G.d = 1; G.sw = 0;
-  if (fromLevel != null) { const z = HUB.zones.find(z => z.n === fromLevel); G.x = (z.a + z.b) / 2; if (z.secret) { G.z = z.zc; G.d = 3; } }
+  if (fromLevel != null) {
+    const z = HUB.zones.find(z => z.n === fromLevel); G.x = (z.a + z.b) / 2;
+    if (z.secret) { G.z = z.zc; G.d = 3; }
+    else if (z.zc || z.zy) { G.z = z.zc || 0; G.y = z.zy || 0; G.d = z.need; } // embranchements : on revient dans la dimension qu'il faut pour y être
+  }
   G.cam = G.x; G.camY = 0; G.camZ = G.z; G.fade = 1;
 }
 function startLevel(n) {
@@ -459,13 +688,50 @@ function startLevel(n) {
   G.cam = L.start; G.camY = 0; G.camZ = 0;
   G.d = L.startD || 1; G.sw = 0;
   G.t = 0; G.deaths = 0; G.won = 0; G.dead = 0; G.timers = {}; G.fade = 1; G.hold = 0; G.cpd = G.d;
+  G.charges = G.cpCh = L.budget != null ? L.budget : null; G.taken = new Set(); G.cpTaken = new Set(); G.denied = null;
+  updateMovers(0);
   goBtn.classList.remove('on');
   if (L.auto) Music.start(0, L.bpm); else Music.stop();
 }
 function setDim(d) {
   if (d < 1 || d > maxD() || d === G.d || G.dead > 0 || G.won > 0) return;
-  G.prevD = G.d; G.d = d; G.sw = SWT;
-  if (d === 1) G.vy = 0;
+  if (G.mode === 'level') {
+    const why = inLock() ? 'verrou : impossible de changer ici' : G.charges === 0 ? 'plus aucun changement' : wouldEmbed(d) ? 'un mur t’attend dans cette dimension' : '';
+    if (why) { G.denied = { t: G.clock, why }; return; }
+    if (G.charges != null) G.charges--;
+  }
+  forceDim(d);
+}
+function forceDim(d) { G.prevD = G.d; G.d = d; G.sw = SWT; if (d === 1) G.vy = 0; }
+// un objet « only » existe-t-il dans la dimension courante ?
+const active = it => !it.only || it.only.includes(G.d);
+const inLock = () => G.L.items.some(it => it.t === 'lock' && overlapX(G.x, it.a, it.b) && overlapY(G.y, it) && overlapZ(G.z, it) && overlapW(G.w, it));
+// passer en d ferait apparaître un solide là où se trouve le joueur : refusé
+const wouldEmbed = d => G.L.items.some(it => it.only && (it.t === 'wall' || it.t === 'floor') && !it.only.includes(G.d) && it.only.includes(d) && hits(G.x, G.y, G.z, it));
+// déplacer le joueur porté, sans traverser les solides
+function carry(ax, dd, by) {
+  const p = { x: G.x, z: G.z, w: G.w }, n = { ...p }; n[ax] += dd;
+  for (const s of solids()) if (s !== by && hits(n.x, G.y, n.z, s, n.w)) {
+    const [k0, k1] = AXK[ax];
+    n[ax] = dd > 0 ? Math.min(n[ax], s[k0] - PS / 2) : Math.max(n[ax], s[k1] + PS / 2);
+  }
+  G.x = n.x; G.z = n.z; G.w = n.w;
+}
+// objets mobiles : position = base + amp·sin(2π(t/period + phase)) ; le joueur posé dessus suit, sur les axes libres
+const AXK = { x: ['a', 'b'], y: ['y0', 'y1'], z: ['z0', 'z1'], w: ['w0', 'w1'] };
+function updateMovers(t) {
+  if (G.mode !== 'level') return;
+  for (const it of G.L.movers) {
+    const m = it.move, [k0, k1] = AXK[m.ax];
+    const off = m.amp * Math.sin(2 * Math.PI * (t / m.period + (m.phase || 0)));
+    const dd = it.base[k0] + off - it[k0];
+    const riding = G.d >= 2 && G.ground && G.dead <= 0 && active(it) && Math.abs(G.y - it.y1) < 0.03 && overlapX(G.x, it.a, it.b) && overlapZ(G.z, it) && overlapW(G.w, it);
+    it[k0] += dd; it[k1] += dd;
+    if (riding && dd) {
+      if (m.ax === 'y') G.y += dd;
+      else if (m.ax === 'x' || (m.ax === 'z' && G.d >= 3) || (m.ax === 'w' && G.d >= 4)) carry(m.ax, dd, it);
+    }
+  }
 }
 
 // ---------- monde courant ----------
@@ -477,23 +743,25 @@ const BOUNDS = len => [
   norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: ZB, z1: ZB + 2 }), norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: -ZB - 2, z1: -ZB }),
   norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: -BIG, z1: BIG, w0: WB, w1: WB + 2 }), norm({ t: 'wall', a: -BIG, b: BIG * 9, z0: -BIG, z1: BIG, w0: -WB - 2, w1: -WB }),
 ];
-const HUB_FLOOR = norm({ t: 'floor', a: -2, b: 200 });
-const HUB_BOUNDS = BOUNDS(HUB.len).filter(b => b.z0 !== ZB);
+const HUB_FLOOR = norm({ t: 'floor', a: -2, b: HUB.len });
+const HUB_BOUNDS = BOUNDS(HUB.len).filter(b => b.z0 !== ZB && b.z1 !== -ZB);
+// bords en profondeur, avec des ouvertures : le chemin caché (+z) et les deux couloirs du large (−z)
 HUB_BOUNDS.push(norm({ t: 'wall', a: -BIG, b: 2.5, z0: ZB, z1: ZB + 2 }), norm({ t: 'wall', a: 5, b: BIG * 9, z0: ZB, z1: ZB + 2 }));
+HUB_BOUNDS.push(norm({ t: 'wall', a: -BIG, b: 133, z0: -ZB - 2, z1: -ZB }), norm({ t: 'wall', a: 135.5, b: 157, z0: -ZB - 2, z1: -ZB }), norm({ t: 'wall', a: 159.5, b: BIG * 9, z0: -ZB - 2, z1: -ZB }));
 function solids() {
   if (G.mode === 'hub') {
-    const s = [...HUB_BOUNDS, HUB_FLOOR, HUB.wall2d, HUB.wall3d, HUB.wall4d, ...HUB.secret];
+    const s = [...HUB_BOUNDS, HUB_FLOOR, HUB.wall2d, HUB.wall3d, HUB.wall4d, ...HUB.secret, ...HUB.branch];
     for (const g of HUB.gates) if (!done(g.after)) s.push(g);
     return s;
   }
   if (!G.L.bounds) G.L.bounds = BOUNDS(G.L.len);
   const s = [...G.L.bounds];
-  for (const it of G.L.items) if (it.t === 'wall' || it.t === 'floor' || (it.t === 'door' && !doorOpen(it))) s.push(it);
+  for (const it of G.L.items) if ((it.t === 'wall' || it.t === 'floor' || (it.t === 'door' && !doorOpen(it))) && active(it)) s.push(it);
   return s;
 }
 const ov = (p0, p1, q0, q1) => p1 > q0 + 1e-6 && p0 < q1 - 1e-6;
 // zone de niveau sur la carte : il faut être entièrement dedans (son cadre 3D fait z ∈ [-1.5, 1.5])
-const inZone = z => G.x - PS / 2 >= z.a - 0.01 && G.x + PS / 2 <= z.b + 0.01 && G.y < 1 && Math.abs(G.z - (z.zc || 0)) + PS / 2 <= 1.51;
+const inZone = z => G.x - PS / 2 >= z.a - 0.01 && G.x + PS / 2 <= z.b + 0.01 && G.y >= (z.zy || 0) - 0.1 && G.y < (z.zy || 0) + 1 && Math.abs(G.z - (z.zc || 0)) + PS / 2 <= 1.51;
 const overlapX = (x, a, b) => x + PS / 2 > a && x - PS / 2 < b;
 const overlapY = (y, it) => ov(y, y + PS, it.y0, it.y1);
 const overlapZ = (z, it) => ov(z - PS / 2, z + PS / 2, it.z0, it.z1);
@@ -592,6 +860,8 @@ function step(dt) {
     G.dead -= dt;
     if (G.dead <= 0) {
       G.x = G.cpx; G.y = G.cpy; G.z = G.cpz; G.w = G.cpw; G.vy = 0; G.d = G.L.startD || 1; G.cam = G.x; G.camY = 0;
+      if (G.L.keepD) G.d = G.cpd || G.d; // niveaux à seuils : on reprend dans la dimension du point de reprise
+      if (G.charges != null) { G.charges = G.cpCh; G.taken = new Set(G.cpTaken); }
       if (G.L.auto) { G.d = G.cpd || G.d; G.t = (G.cpx - G.L.start) / G.L.auto; Music.start(G.t, G.L.bpm); } // la musique reprend au bon temps
     }
     return;
@@ -602,6 +872,7 @@ function step(dt) {
     if (G.L.auto) Music.tick(G.t, rhythmSong);
     for (const k in G.timers) G.timers[k] = Math.max(0, G.timers[k] - dt);
   }
+  updateMovers(G.t);
   const S = solids();
   // x
   const auto = G.mode === 'level' && G.L.auto;
@@ -610,9 +881,12 @@ function step(dt) {
   let nx = want;
   for (const s of S) if (hits(nx, G.y, G.z, s)) nx = dir > 0 ? s.a - PS / 2 : dir < 0 ? s.b + PS / 2 : nx;
   // une porte qui se referme sur le joueur le repousse du côté le plus proche
-  for (const s of S) if (hits(nx, G.y, G.z, s)) nx = (nx < (s.a + s.b) / 2) ? s.a - PS / 2 - 0.001 : s.b + PS / 2 + 0.001;
+  for (const s of S) if ((s.t === 'door' || s.move) && hits(nx, G.y, G.z, s)) nx = (nx < (s.a + s.b) / 2) ? s.a - PS / 2 - 0.001 : s.b + PS / 2 + 0.001;
+  const ox = G.x;
   G.x = nx;
   if (auto && nx < want - 1e-4) { die(); return; } // course auto : un obstacle de face, c'est la chute
+  // seuils : les franchir impose leur dimension (même dans un verrou, et sans coûter de changement)
+  if (G.mode === 'level') for (const it of G.L.items) if (it.t === 'seuil' && (ox < it.x) !== (G.x < it.x) && G.d !== it.d && overlapY(G.y, it) && overlapZ(G.z, it) && overlapW(G.w, it)) forceDim(it.d);
   // z : seulement en 3D (le vent aussi)
   if (G.d >= 3) {
     let vz = ((keys.up ? 1 : 0) - (keys.down ? 1 : 0)) * SPEED;
@@ -646,8 +920,10 @@ function step(dt) {
     if (Math.abs(G.x - HUB.start) > 2) tutDone('move');
     if (G.x > 18.5 && done(0)) tutDone('gate');
     if (G.x > 78) tutDone('wall2d');
-    if (G.x > 124) tutDone('wall3d');
-    if (G.x > 155) tutDone('wall4d');
+    if (G.x > 131) tutDone('wall3d');
+    if (G.x > 162) tutDone('wall4d');
+    if (G.y > 4) tutDone('road');
+    if (G.z < -8) tutDone('large');
     const z = HUB.zones.find(inZone);
     if (z) { goBtn.textContent = `▶ ${LEVELS[z.n].name}  (Entrée)`; goBtn.dataset.n = z.n; goBtn.classList.add('on'); }
     else goBtn.classList.remove('on');
@@ -656,9 +932,10 @@ function step(dt) {
   if (G.y < -6) { die(); return; }
   for (const it of G.L.items) {
     const hit = hits(G.x, G.y, G.z, it);
-    if (it.t === 'blink' && hit && blinkOn(it)) { die(); return; }
-    if (it.t === 'spike' && hit) { die(); return; }
-    if (it.t === 'cp' && Math.abs(G.x - it.x) < 0.5 && Math.abs(G.y - it.y) < 1 && G.cpx !== it.x) { G.cpx = it.x; G.cpy = it.y; G.cpz = G.z; G.cpw = G.w; G.cpd = G.d; }
+    if (it.t === 'blink' && hit && blinkOn(it) && active(it)) { die(); return; }
+    if (it.t === 'spike' && hit && active(it)) { die(); return; }
+    if (it.t === 'cp' && Math.abs(G.x - it.x) < 0.5 && Math.abs(G.y - it.y) < 1 && G.cpx !== it.x) { G.cpx = it.x; G.cpy = it.y; G.cpz = G.z; G.cpw = G.w; G.cpd = G.d; G.cpCh = G.charges; G.cpTaken = new Set(G.taken); }
+    if (it.t === 'jeton' && !G.taken.has(it) && jetonHit(it)) { G.taken.add(it); G.charges++; G.gotJeton = G.clock; }
     if (it.t === 'sw' && Math.abs(G.x - it.x) < 0.5 && Math.abs(G.y - it.y) < 1) { const d = G.L.items.find(o => o.id === it.door); G.timers[it.door] = d.dur; }
     if (it.t === 'goal') {
       const inside = G.x - PS / 2 >= it.a - 0.01 && G.x + PS / 2 <= it.b + 0.01 && G.y >= it.y0 - 0.01 && G.y + PS <= it.y1 + 0.01
@@ -669,6 +946,7 @@ function step(dt) {
     }
   }
 }
+const jetonHit = it => Math.abs(G.x - it.x) < 0.55 && G.y - 0.25 < it.y && it.y < G.y + PS + 0.25 && Math.abs(G.z - it.z) < 0.55 && Math.abs(G.w - it.w) < 0.55;
 function die() { G.lastDeath = G.clock; G.hold = 0; G.dead = 0.6; G.deaths++; G.timers = {}; if (G.L && G.L.auto) Music.stop(0.05); }
 // ---------- musique : techno minimale synthétisée (Web Audio), calée sur l'horloge du niveau ----------
 const Music = {
@@ -769,7 +1047,7 @@ function win() {
 const SC = () => Math.min(W / 22, 46);
 function items() {
   if (G.mode === 'level') return G.L.items;
-  const out = [HUB_FLOOR, HUB.wall2d, HUB.wall3d, HUB.wall4d, ...HUB.secret.filter(it => !it.rim)]; // les bords restent invisibles
+  const out = [HUB_FLOOR, HUB.wall2d, HUB.wall3d, HUB.wall4d, ...HUB.secret.filter(it => !it.rim), ...HUB.branch.filter(it => !it.rim)]; // les bords restent invisibles
   for (const g of HUB.gates) out.push(done(g.after) ? { ...g, t: 'gateOpen' } : g);
   return out;
 }
@@ -787,8 +1065,13 @@ function view1(X, s, cy) {
     if (it.t === 'cp') { if (Math.abs(it.y - G.y) < 1) drawCp(it, X(it.x), cy - 14, cy + 14); continue; }
     if (it.t === 'sw') { if (Math.abs(it.y - G.y) < 1) drawSw(it, X(it.x), cy); continue; }
     if (it.t === 'gateOpen') { ctx.strokeStyle = rgba(INK, 0.15); ctx.setLineDash([3, 4]); ctx.strokeRect(X(it.a), cy - 5, (it.b - it.a) * s, 10); ctx.setLineDash([]); continue; }
+    if (it.t === 'jeton') { if (!G.taken.has(it) && Math.abs(it.y - G.y) < 1 && Math.abs(it.z - G.z) < 0.6 && Math.abs(it.w - G.w) < 0.6) drawJeton(X(it.x), cy); continue; }
     if (it.t === 'floor' || it.t === 'wind' || !inSlice(it, 1)) continue;
     const x = X(it.a), w = (it.b - it.a) * s;
+    if (it.t === 'seuil') { drawSeuil(it, X(it.x), cy - 26, cy + 26); continue; }
+    if (it.t === 'lock') { drawLock(x, cy - 16, w, 32); continue; }
+    if (it.only) dimTag(it, x + w / 2, cy - 30);
+    if (it.only && !active(it)) { ghostRect(x, cy - 5, w, 10); continue; }
     if (it.t === 'wall') { ctx.fillStyle = INK; ctx.fillRect(x, cy - 5, w, 10); }
     else if (it.t === 'door') drawDoor(it, x, w, cy - 5, 10, cy - 22);
     else if (it.t === 'blink' || it.t === 'spike') drawTeeth(it, X, cy, 9, 4);
@@ -805,8 +1088,13 @@ function view2(X, s, cy) {
     if (it.t === 'cue') { drawCue(it, X(it.x), Y(2.9)); continue; }
     if (it.t === 'cp') { drawCp(it, X(it.x), Y(it.y + 1), Y(it.y)); continue; }
     if (it.t === 'sw') { drawSw(it, X(it.x), Y(it.y + 0.3)); continue; }
+    if (it.t === 'jeton') { if (!G.taken.has(it) && Math.abs(it.z - G.z) < 0.6 && Math.abs(it.w - G.w) < 0.6) drawJeton(X(it.x), Y(it.y + 0.3)); continue; }
     if (it.t === 'wind' || (it.t !== 'gateOpen' && !inSlice(it, 2))) continue;
     const x = X(it.a), w = (it.b - it.a) * s, y0 = cl(Y(it.y1)), y1 = cl(Y(it.y0));
+    if (it.t === 'seuil') { drawSeuil(it, X(it.x), cl(Y(Math.min(it.y1, 4))), cl(Y(Math.max(it.y0, -1)))); continue; }
+    if (it.t === 'lock') { drawLock(x, cl(Y(Math.min(it.y1, 4))), w, cl(Y(Math.max(it.y0, -1))) - cl(Y(Math.min(it.y1, 4)))); continue; }
+    if (it.only) dimTag(it, x + w / 2, (it.t === 'floor' ? y0 + 14 : y0 - 12));
+    if (it.only && !active(it)) { if (it.t === 'floor') { ctx.strokeStyle = rgba(INK, 0.3); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x + w, y0); ctx.stroke(); ctx.setLineDash([]); } else ghostRect(x, y0, w, y1 - y0); continue; }
     if (it.t === 'gateOpen') { ctx.strokeStyle = rgba(INK, 0.15); ctx.setLineDash([3, 4]); ctx.strokeRect(x, y0, w, y1 - y0); ctx.setLineDash([]); }
     else if (it.t === 'floor') { ctx.fillStyle = rgba(INK, 0.07); ctx.fillRect(x, y0, w, y1 - y0); ctx.fillStyle = INK; ctx.fillRect(x, y0, w, 2); }
     else if (it.t === 'wall') { ctx.fillStyle = INK; ctx.fillRect(x, y0, w, y1 - y0); }
@@ -862,6 +1150,35 @@ function drawCp(it, x, y0, y1) {
   ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
   ctx.fillStyle = got ? ACC : rgba(INK, 0.35); ctx.fillRect(x, y0, 7, 5);
 }
+// objet absent dans cette dimension : un contour en tirets
+function ghostRect(x, y, w, h) { ctx.strokeStyle = rgba(INK, 0.3); ctx.setLineDash([3, 4]); ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h); ctx.setLineDash([]); }
+// étiquette des dimensions où l'objet existe
+function dimTag(it, x, y) {
+  const t = it.only.map(d => d + 'D').join(' '), on = active(it);
+  ctx.font = '10px ui-monospace, "SF Mono", Menlo, monospace';
+  const w = ctx.measureText(t).width + 8;
+  ctx.fillStyle = on ? INK : BG; ctx.fillRect(x - w / 2, y - 7, w, 14);
+  ctx.strokeStyle = rgba(INK, on ? 1 : 0.4); ctx.lineWidth = 1; ctx.strokeRect(x - w / 2 + 0.5, y - 6.5, w - 1, 13);
+  ctx.fillStyle = on ? BG : rgba(INK, 0.5); ctx.fillText(t, x, y + 1);
+  ctx.font = FONT;
+}
+function drawSeuil(it, x, y0, y1) {
+  ctx.strokeStyle = rgba(ACC, G.d === it.d ? 0.35 : 0.9); ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+  ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = ACC; ctx.fillText('→' + it.d + 'D', x, y0 - 10);
+}
+function drawLock(x, y, w, h) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.strokeStyle = rgba(INK, 0.12); ctx.lineWidth = 1; ctx.beginPath();
+  for (let k = -h; k < w; k += 9) { ctx.moveTo(x + k, y + h); ctx.lineTo(x + k + h, y); }
+  ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = rgba(INK, 0.25); ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  ctx.fillStyle = rgba(INK, 0.4); ctx.fillText('verrou', x + w / 2, y - 10);
+}
+function drawJeton(x, y) {
+  const r = 6 + Math.sin((G.clock || 0) * 4) * 1;
+  ctx.fillStyle = ACC; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
+}
 function drawSw(it, x, y) {
   ctx.strokeStyle = ACC; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.stroke();
@@ -876,21 +1193,23 @@ function wallText(D) {
   return [{ 2: 'saute : espace ou ↑', 3: 'fais le tour : ↑ ↓ (ou Z S)', 4: 'glisse sur w : E A' }[D], true];
 }
 function zoneLabel(z) {
-  const reach = z.secret || z.n < 5 || unlockedD() >= (z.n < 8 ? 2 : z.n < 10 ? 3 : 4);
+  const reach = z.secret || unlockedD() >= z.need;
   const L = LEVELS[z.n];
   return { reach, num: `${z.n + 1}`, name: L.name };
 }
 function hubDecor(X, s, base, d, Y) {
   for (const z of HUB.zones) {
     if (Math.abs(G.z - (z.zc || 0)) > 1.5) continue;
-    const here = inZone(z), cx = X((z.a + z.b) / 2), lab = zoneLabel(z);
-    const top = d === 1 ? base - 22 : Y(1.8), bot = d === 1 ? base + 22 : Y(0);
+    if (d === 1 && Math.abs(G.y - (z.zy || 0)) > 1) continue; // en 1D, on ne voit que sa propre hauteur
+    const here = inZone(z), cx = X((z.a + z.b) / 2), lab = zoneLabel(z), zy = z.zy || 0;
+    const top = d === 1 ? base - 22 : Y(zy + 1.8), bot = d === 1 ? base + 22 : Y(zy);
     ctx.strokeStyle = here ? ACC : rgba(INK, done(z.n) ? 0.7 : lab.reach ? 0.35 : 0.15); ctx.lineWidth = here ? 2 : 1;
     ctx.strokeRect(X(z.a), top, (z.b - z.a) * s, bot - top);
     ctx.fillStyle = here ? ACC : rgba(INK, lab.reach ? 0.6 : 0.25);
     ctx.fillText(lab.name, cx, top - 18);
     if (here && save.best[z.n]) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText(`✓ ${save.best[z.n].toFixed(1)} s`, cx, bot + 18); } // meilleur temps : seulement dans la zone
   }
+  if (Math.abs(G.z) > ZB || (d === 1 && G.y > 1)) return; // loin de la ligne principale
   for (const g of HUB.gates) if (!done(g.after)) { ctx.fillStyle = rgba(INK, 0.35); ctx.fillText('🔒', X((g.a + g.b) / 2), (d === 1 ? base : Y(1.5)) - 26); }
   ctx.textAlign = 'left';
   for (const [w, which] of DWALLS) {
@@ -1080,8 +1399,11 @@ function view3(u = 1, ghost = 0) {
   const L = [];
   const add = (b, draw, solid) => L.push({ k: dist(b), b, draw, solid });
   // sols : une dalle sous la surface
-  for (const it of all) if (it.t === 'floor')
-    add({ min: [Math.max(it.a, -1), it.y1 - 0.8, it.z0], max: [Math.min(it.b, len + 1), it.y1, it.z1] }, b => drawBox3(C, b, SHADE, INK, 1.2), true);
+  const dashed = (a, w = [3, 4]) => b => { ctx.setLineDash(w); ctx.strokeStyle = rgba(INK, a); ctx.lineWidth = 1; edges3(C, b); ctx.setLineDash([]); };
+  for (const it of all) if (it.t === 'floor') {
+    const b = { min: [Math.max(it.a, -1), it.y1 - 0.8, it.z0], max: [Math.min(it.b, len + 1), it.y1, it.z1] };
+    if (!active(it)) add(b, dashed(0.3)); else add(b, b => drawBox3(C, b, SHADE, INK, 1.2), true);
+  }
   // ombre du joueur, posée sur le support le plus haut
   let top = -Infinity;
   for (const it of all) if (it.t === 'floor' || it.t === 'wall') if (it.y1 <= G.y + 0.01 && overlapX(G.x, it.a, it.b) && overlapZ(G.z, it)) top = Math.max(top, it.y1);
@@ -1091,7 +1413,12 @@ function view3(u = 1, ghost = 0) {
   });
   for (const it of all) {
     const y0 = Math.max(it.y0, 0), y1 = Math.min(it.y1, it.y1 > 10 ? 3 : it.y1);
-    if (it.t === 'wall') add(box(it, y0, it.rim ? 0.35 : y1), b => drawBox3(C, b, SHADE, INK, 1.2), true);
+    if (it.t === 'wall' && (!active(it) || (it.ledge && it.y0 >= G.y + 1))) add(box(it, y0, y1), dashed(0.3)); // absent ici, ou au-dessus du joueur (on voit à travers)
+    else if (it.t === 'wall') add(box(it, y0, y1), b => drawBox3(C, b, SHADE, INK, 1.2), true);
+    else if (it.t === 'seuil') { const zz0 = Math.max(it.z0, -ZB), zz1 = Math.min(it.z1, ZB); add({ min: [it.x, 0, zz0], max: [it.x, 2.6, zz1] }, b => { ctx.setLineDash([6, 4]); ctx.strokeStyle = rgba(ACC, G.d === it.d ? 0.35 : 0.9); ctx.lineWidth = 2; edges3(C, b); ctx.setLineDash([]); }); }
+    else if (it.t === 'lock') add({ min: [it.a, 0, Math.max(it.z0, -ZB)], max: [it.b, 2.6, Math.min(it.z1, ZB)] }, dashed(0.25, [1, 4]));
+    else if (it.t === 'jeton') { if (!G.taken.has(it)) add({ min: [it.x - 0.2, it.y, it.z - 0.2], max: [it.x + 0.2, it.y + 0.4, it.z + 0.2] }, () => { const p = C.pt([it.x, it.y + 0.3, it.z]); if (p) drawJeton(p[0], p[1]); }); }
+    else if (!active(it)) add(box(it), dashed(0.3, [2, 3]));
     else if (it.t === 'gateOpen') add(box(it, 0, 3), b => { ctx.setLineDash([3, 4]); ctx.strokeStyle = rgba(INK, 0.2); ctx.lineWidth = 1; edges3(C, b); ctx.setLineDash([]); });
     else if (it.t === 'door') add(box(it, Math.max(y0, 0), y1), b => {
       if (doorOpen(it)) { ctx.setLineDash([3, 4]); ctx.strokeStyle = rgba(INK, 0.35); ctx.lineWidth = 1; edges3(C, b); ctx.setLineDash([]); }
@@ -1125,11 +1452,18 @@ function view3(u = 1, ghost = 0) {
   }
   if (G.mode === 'hub') for (const z of HUB.zones) if (near(z) && (!z.secret || G.z > 8)) {
     const here = inZone(z);
-    const zc = z.zc || 0;
-    add({ min: [z.a, 0, zc - 1.5], max: [z.b, 1.8, zc + 1.5] }, b => { ctx.strokeStyle = here ? ACC : rgba(INK, 0.4); ctx.lineWidth = here ? 2 : 1; edges3(C, b); });
+    const zc = z.zc || 0, zy = z.zy || 0;
+    add({ min: [z.a, zy, zc - 1.5], max: [z.b, zy + 1.8, zc + 1.5] }, b => { ctx.strokeStyle = here ? ACC : rgba(INK, 0.4); ctx.lineWidth = here ? 2 : 1; edges3(C, b); });
   }
   if (G.dead <= 0) add({ min: [G.x - PS / 2, G.y, G.z - PS / 2], max: [G.x + PS / 2, G.y + PS, G.z + PS / 2] }, b => drawBox3(C, b, PSHADE, PEDGE, 1));
   for (const o of depthOrder(disjoint(L, dist), C)) o.draw(o.b);
+  // étiquettes : dimensions d'existence, seuils, verrous
+  for (const it of all) {
+    if (it.only && it.t !== 'floor') { const p = C.pt([(it.a + it.b) / 2, Math.min(it.y1, 3) + 0.35, (Math.max(it.z0, -ZB) + Math.min(it.z1, ZB)) / 2]); if (p) dimTag(it, p[0], p[1]); }
+    else if (it.only) { const p = C.pt([(it.a + it.b) / 2, it.y1, (Math.max(it.z0, -ZB) + Math.min(it.z1, ZB)) / 2]); if (p) dimTag(it, p[0], p[1]); }
+    else if (it.t === 'seuil') { const p = C.pt([it.x, 2.6, Math.min(it.z1, ZB)]); if (p) { ctx.fillStyle = ACC; ctx.fillText('→' + it.d + 'D', p[0], p[1] - 10); } }
+    else if (it.t === 'lock') { const p = C.pt([(it.a + it.b) / 2, 2.6, Math.min(it.z1, ZB)]); if (p) { ctx.fillStyle = rgba(INK, 0.4); ctx.fillText('verrou', p[0], p[1] - 10); } }
+  }
   // le vent : des traits qui filent en profondeur
   if (G.mode === 'level') for (const it of all) if (it.t === 'wind' && it.fw && G.d >= 4) {
     // vent sur w : invisible en 3D ; en 4D, des tirets qui clignotent (ils viennent d'ailleurs)
@@ -1174,13 +1508,14 @@ function view3(u = 1, ghost = 0) {
   // textes : hub
   if (G.mode === 'hub') {
     for (const z of HUB.zones) if (near(z) && (!z.secret || G.z > 8)) {
-      const lab = zoneLabel(z), here = inZone(z), p = C.pt([(z.a + z.b) / 2, 2.4, z.zc || 0]);
+      const lab = zoneLabel(z), here = inZone(z), p = C.pt([(z.a + z.b) / 2, (z.zy || 0) + 2.4, z.zc || 0]);
       if (!p) continue;
       ctx.fillStyle = here ? ACC : rgba(INK, lab.reach ? 0.6 : 0.25); ctx.fillText(lab.name, p[0], p[1]);
-      if (here && save.best[z.n]) { const q = C.pt([(z.a + z.b) / 2, 0, (z.zc || 0) - 1.5]); if (q) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText(`✓ ${save.best[z.n].toFixed(1)} s`, q[0], q[1] + 18); } }
+      if (here && save.best[z.n]) { const q = C.pt([(z.a + z.b) / 2, z.zy || 0, (z.zc || 0) - 1.5]); if (q) { ctx.fillStyle = rgba(INK, 0.45); ctx.fillText(`✓ ${save.best[z.n].toFixed(1)} s`, q[0], q[1] + 18); } }
     }
+    if (near(HUB.wallLarge4) && G.z < -10 && G.z > -20.5) { const p = C.pt([(G.x < 146 ? G.x + 4 : G.x - 4), 3.2, -20.3]); if (p) { ctx.fillStyle = rgba(INK, 0.4); ctx.fillText(unlockedD() < 4 ? 'au-delà : la 4D' : G.d >= 4 ? 'glisse sur w : E A' : 'ce mur ne traverse pas tout w', p[0], p[1]); } }
     if (near(HUB.wallSecret4) && G.z > 20 && unlockedD() >= 4) { const p = C.pt([17.6, 3.8, 26]); if (p) { ctx.fillStyle = rgba(INK, 0.4); ctx.fillText(G.d >= 4 ? 'glisse sur w : E A' : 'ce mur ne traverse pas tout w', p[0], p[1]); } }
-    for (const [w, which] of DWALLS) if (near(w)) {
+    for (const [w, which] of DWALLS) if (near(w) && Math.abs(G.z) <= ZB) {
       const [txt, ok] = wallText(which), p = C.pt([w.b, w.y1 + 0.8, 0]);
       if (p) { ctx.fillStyle = ok ? ACC : rgba(INK, 0.4); ctx.fillText(txt, p[0], p[1]); }
     }
@@ -1267,8 +1602,10 @@ function hubTip() {
   if (!done(0) && G.x > 3 && G.x < 9) return { k: ['→'], t: 'chaque cadre est un niveau' };
   if (done(0) && !save.tut.gate && G.x > 12 && G.x < 18.5) return { k: ['→'], t: 'un niveau réussi ouvre la barrière suivante' };
   if (m >= 2 && !save.tut.wall2d && G.x > 70 && G.x < 78) return G.d < 2 ? { k: ['2'], t: 'passe en 2D' } : { k: ['espace'], t: 'saute par-dessus', alt: 'ou ↑ Z' };
-  if (m >= 3 && !save.tut.wall3d && G.x > 116 && G.x < 124) return G.d < 3 ? { k: ['3'], t: 'passe en 3D' } : { k: ['↑', '↓'], t: 'fais le tour du pilier', alt: 'ou Z S' };
-  if (m >= 4 && !save.tut.wall4d && G.x > 148 && G.x < 155) return G.d < 4 ? { k: ['4'], t: 'passe en 4D' } : { k: ['E', 'A'], t: 'glisse sur w : le mur n’existe pas partout' };
+  if (m >= 2 && save.tut.wall2d && !save.tut.road && G.x > 78.5 && G.x < 87 && G.y < 1 && Math.abs(G.z) < 2) return G.d < 2 ? { k: ['2'], t: 'en 2D, un chemin monte' } : { k: ['espace'], t: 'un chemin monte : grimpe les marches' };
+  if (m >= 3 && !save.tut.wall3d && G.x > 123 && G.x < 130) return G.d < 3 ? { k: ['3'], t: 'passe en 3D' } : { k: ['↑', '↓'], t: 'fais le tour du pilier', alt: 'ou Z S' };
+  if (m >= 3 && save.tut.wall3d && !save.tut.large && G.x > 131.5 && G.x < 137.5 && G.z > -4) return G.d < 3 ? { k: ['3'], t: 'en 3D, un chemin part vers toi' } : { k: ['↓'], t: 'un chemin part vers toi' };
+  if (m >= 4 && !save.tut.wall4d && G.x > 155 && G.x < 161) return G.d < 4 ? { k: ['4'], t: 'passe en 4D' } : { k: ['E', 'A'], t: 'glisse sur w : le mur n’existe pas partout' };
   return null;
 }
 // repère de rythme : la touche à presser, qui s'allume quand c'est le moment
@@ -1314,6 +1651,9 @@ const DIMBOX = i => ({ x: 18 + (i - 1) * 40, y: 18, w: 34, h: 24 });
 function hud() {
   ctx.font = FONT; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   const m = maxD();
+  const den = G.mode === 'level' && G.denied && G.clock - G.denied.t < 1.4 ? G.denied : null;
+  const shake = den && G.clock - den.t < 0.3 ? Math.sin(G.clock * 90) * 4 * (1 - (G.clock - den.t) / 0.3) : 0;
+  ctx.save(); ctx.translate(shake, 0);
   for (let i = 1; i <= 4; i++) {
     const b = DIMBOX(i), on = i === G.d, ok = i <= m;
     if (on) { ctx.fillStyle = INK; ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -1322,6 +1662,18 @@ function hud() {
     ctx.fillStyle = on ? BG : ok ? INK : rgba(INK, 0.2);
     ctx.textAlign = 'center'; ctx.fillText(ok ? i + 'D' : '·', b.x + b.w / 2, b.y + b.h / 2 + 1); ctx.textAlign = 'left';
   }
+  ctx.restore();
+  // budget de changements : un carré par changement restant
+  if (G.mode === 'level' && G.charges != null) {
+    const flash = G.gotJeton && G.clock - G.gotJeton < 0.5;
+    for (let i = 0; i < Math.max(G.charges, G.L.budget); i++) {
+      const x = 18 + i * 12, y = 52;
+      if (i < G.charges) { ctx.fillStyle = flash && i === G.charges - 1 ? INK : ACC; ctx.fillRect(x, y, 8, 8); }
+      else { ctx.strokeStyle = rgba(INK, 0.3); ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, 7, 7); }
+    }
+    ctx.fillStyle = rgba(INK, 0.45); ctx.fillText('changements', 22 + Math.max(G.charges, G.L.budget) * 12, 57);
+  }
+  if (den) { ctx.fillStyle = ACC; ctx.fillText(den.why, 18, G.charges != null ? 78 : 58); }
   ctx.textAlign = 'center';
   if (G.mode === 'hub') {
     ctx.fillStyle = INK; ctx.fillText('DIMENSIONS' + (ADMIN ? ' · admin' : ''), W / 2, 30);
@@ -1400,14 +1752,15 @@ requestAnimationFrame(frame);
 if (ADMIN) {
   const sel = document.createElement('select');
   sel.className = 'adm'; sel.title = 'se téléporter devant un niveau';
-  sel.innerHTML = '<option value="">↦ niveau…</option>' + HUB.zones.slice().sort((a, b) => (a.secret ? 1 : 0) - (b.secret ? 1 : 0) || a.a - b.a)
-    .map(z => `<option value="${z.n}">${z.secret ? '◇ ' : ''}${LEVELS[z.n].name}</option>`).join('');
+  const grp = z => z.secret ? 3 : z.zy ? 1 : z.zc ? 2 : 0;
+  sel.innerHTML = '<option value="">↦ niveau…</option>' + HUB.zones.slice().sort((a, b) => grp(a) - grp(b) || (b.zc || 0) - (a.zc || 0) || a.a - b.a)
+    .map(z => `<option value="${z.n}">${['', '↑ ', '↙ ', '◇ '][grp(z)]}${LEVELS[z.n].name}</option>`).join('');
   sel.addEventListener('change', () => {
     const n = +sel.value;
     if (sel.value !== '') {
       if (G.mode === 'intro') finishIntro();
       enterHub(n); G.fade = 0.6;
-      const need = HUB.zones.find(z => z.n === n).secret ? 3 : 1;
+      const zn = HUB.zones.find(z => z.n === n), need = zn.secret ? 3 : zn.zy || zn.zc ? zn.need : 1;
       G.d = Math.max(G.d, need); G.prevD = G.d; G.sw = 0;
     }
     sel.value = ''; sel.blur();
