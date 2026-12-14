@@ -1265,7 +1265,7 @@ const gLabel = g => g.gate.pool.length === 1 ? '🔒' : `🔒 ${g.gate.pool.filt
 }
 HUB.isleBridge = HUB.terrain.find(it => it.a === 198 && it.w0 === 1.5);
 HUB.wall2d = norm({ t: 'wall', a: 77, b: 77.6, y0: 0, y1: 1.2 });
-HUB.wall3d = norm({ t: 'wall', a: 150, b: 150.6, y0: 0, y1: 3, z0: -1.5, z1: 1.5 });
+HUB.wall3d = norm({ t: 'wall', a: 150, b: 150.6, y0: 0, y1: 9, z0: -1.5, z1: 1.5 }); // haut : pas de saut par-dessus depuis la corniche de « parcimonie »
 // la barrière 4D : un mur partout en 3D, mais qui n'existe que pour w ∈ [-1.5, 1.5]
 HUB.wall4d = norm({ t: 'wall', a: 190, b: 190.6, y0: 0, z0: -5, z1: 5, w0: -1.5, w1: 1.5 }); // déborde du sol : pas de contournement en sautant
 const DWALLS = [[HUB.wall2d, 2], [HUB.wall3d, 3], [HUB.wall4d, 4]];
@@ -1729,8 +1729,8 @@ const lenNow = () => G.mode === 'level' ? G.L.len : HUB.len;
 function view1(X, s, cy) {
   const len = lenNow();
   ctx.strokeStyle = rgba(INK, 0.25); ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(X(G.mode === 'hub' ? -2 : 0), cy); ctx.lineTo(X(len), cy); ctx.stroke();
-  if (G.mode !== 'hub') { ctx.fillStyle = INK; ctx.fillRect(X(-1), cy - 5, s, 10); ctx.fillRect(X(len), cy - 5, s, 10); }
+  ctx.beginPath(); ctx.moveTo(X(G.mode !== 'level' ? -2 : 0), cy); ctx.lineTo(X(len), cy); ctx.stroke();
+  if (G.mode === 'level') { ctx.fillStyle = INK; ctx.fillRect(X(-1), cy - 5, s, 10); ctx.fillRect(X(len), cy - 5, s, 10); }
   if (G.mode !== 'level') hubDecor(X, s, cy, 1);
   for (const it of items()) {
     if (it.t === 'cue') { drawCue(it, X(it.x), cy - 46); continue; }
@@ -1739,8 +1739,9 @@ function view1(X, s, cy) {
     if (it.t === 'gateOpen') { if (inSlice(it, 1)) { ctx.strokeStyle = rgba(INK, 0.15); ctx.setLineDash([3, 4]); ctx.strokeRect(X(it.a), cy - 5, (it.b - it.a) * s, 10); ctx.setLineDash([]); } continue; }
     if (it.t === 'jeton') { if (!G.taken.has(it) && Math.abs(it.y - G.y) < 1 && Math.abs(it.z - G.z) < 0.6 && Math.abs(it.w - G.w) < 0.6) drawJeton(X(it.x), cy); continue; }
     if (it.t === 'key') { if (!G.keys.has(it) && Math.abs(it.y - G.y) < 1 && Math.abs(it.z - G.z) < 0.7 && (it.aw || Math.abs(it.w - G.w) < 1.2)) drawKey(X(it.x), cy); continue; }
-    if (it.t === 'floor' || it.t === 'wind' || !inSlice(it, 1)) continue;
+    if (it.t === 'wind' || !inSlice(it, 1)) continue;
     const x = X(it.a), w = (it.b - it.a) * s;
+    if (it.t === 'floor') { if (active(it)) { ctx.fillStyle = INK; ctx.fillRect(x, cy - 5, w, 10); } else ghostRect(x, cy - 5, w, 10); continue; } // un sol plus haut que soi : en 1D, c'est un mur
     if (it.t === 'seuil') { drawSeuil(it, X(it.x), cy - 26, cy + 26); continue; }
     if (it.t === 'lock') { drawLock(x, cy - 16, w, 32); continue; }
     if (it.only) dimTag(it, x + w / 2, cy - 30);
@@ -1777,7 +1778,7 @@ function view2(X, s, cy) {
     else if (it.t === 'goal') drawGoal(it, x, w, y0, y1 - y0, y0 - 16);
   }
   const len = lenNow();
-  if (G.mode !== 'hub') { ctx.fillStyle = INK; ctx.fillRect(X(-1), top, s, bottom); ctx.fillRect(X(len), top, s, bottom); } // sur la carte, les bouts sont du vide
+  if (G.mode === 'level') { ctx.fillStyle = INK; ctx.fillRect(X(-1), top, s, bottom); ctx.fillRect(X(len), top, s, bottom); } // sur la carte, les bouts sont du vide
 }
 
 function drawDoor(it, x, w, y, h, ly) {
