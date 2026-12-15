@@ -2270,6 +2270,13 @@ textarea.input { height: auto; min-height: calc(var(--c-h) * 2.5); padding-block
 }
 .card-elevated { border-color: transparent; box-shadow: var(--shadow-md); }
 .card-title { font: var(--typography-heading-5-weight) var(--typography-heading-5-size)/var(--typography-heading-5-line-height) var(--typography-heading-5-family); margin: 0; }
+/* Image : pleine largeur en haut de la carte (collée aux bords) ou encadrée (.card-media-inset) */
+.card-media {
+  display: block; width: calc(100% + 2 * var(--inset-lg)); max-width: none; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
+  margin: calc(-1 * var(--inset-lg)) calc(-1 * var(--inset-lg)) var(--inset-xs);
+  border-radius: calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px) 0 0; background: var(--color-bg-subtle);
+}
+.card-media-inset { width: 100%; margin: 0; border-radius: var(--radius-lg); }
 .card-footer { display: flex; gap: var(--space-03); justify-content: flex-end; margin-top: var(--inset-xs); }
 a.card { text-decoration: none; transition: border-color var(--duration-fast); }
 a.card:hover { border-color: var(--color-border-strong); }

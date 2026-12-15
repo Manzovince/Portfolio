@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8ec8f6"/>
+      <stop offset="1" stop-color="#d5efff"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#ciel)"/>
+  <circle cx="470" cy="110" r="38" fill="#ffe7b3"/>
+  <path d="M0 230 L120 130 L200 200 L300 90 L420 210 L520 150 L640 230 V360 H0 Z" fill="#5eb1ef"/>
+  <path d="M300 90 L340 128 L318 124 L300 140 L282 122 L262 132 Z" fill="#f0f8ff"/>
+  <path d="M0 270 C120 230 220 250 320 262 C430 276 520 236 640 250 V360 H0 Z" fill="#0090ff"/>
+  <path d="M0 310 C140 284 260 300 380 312 C480 322 560 300 640 296 V360 H0 Z" fill="#0d74ce"/>
+</svg>

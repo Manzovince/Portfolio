@@ -242,14 +242,14 @@ ${o.map((x, i) => `  <label><input type="radio" name="bd-seg"${attr(i === Math.m
 
   P.card = {
     usage: {
-      do: ['Pour regrouper un contenu et ses actions (une offre, un projet, un réglage).', '.card-elevated pour ce qui flotte au-dessus du reste.'],
+      do: ['Pour regrouper un contenu et ses actions (une offre, un projet, un réglage).', '.card-elevated pour ce qui flotte au-dessus du reste.', 'Un texte alternatif qui décrit l\'image, ou alt="" si elle est purement décorative.'],
       dont: ['Des cartes dans des cartes.', 'Rendre toute la carte cliquable et y mettre aussi des boutons.'],
     },
     controls: [text('title', 'Titre', 'Abonnement Pro'), text('body', 'Texte', 'Projets illimités, export des tokens et support prioritaire.'), seg('variant', 'Style', [['', 'Bordure'], ['card-elevated', 'Ombre']]),
-      toggle('badge', 'Badge'), toggle('footer', 'Actions en pied', true)],
+      seg('media', 'Image', [['', 'Aucune'], ['full', 'Pleine largeur'], ['inset', 'Encadrée']]), toggle('badge', 'Badge'), toggle('footer', 'Actions en pied', true)],
     stage: 'narrow',
     render: (s) => `<div class="${cx('card', s.variant)}">
-${s.badge ? '  <span class="badge tone-success" style="align-self: flex-start">Actif</span>\n' : ''}  <h3 class="card-title">${esc(s.title)}</h3>
+${s.media ? `  <img class="${cx('card-media', s.media === 'inset' && 'card-media-inset')}" src="docs/img/paysage.svg" alt="Montagnes au bord d'un lac" width="640" height="360">\n` : ''}${s.badge ? '  <span class="badge tone-success" style="align-self: flex-start">Actif</span>\n' : ''}  <h3 class="card-title">${esc(s.title)}</h3>
   <p class="text-muted text-sm">${esc(s.body)}</p>${s.footer ? `
   <div class="card-footer"><button class="btn btn-ghost tone-neutral size-sm">Plus tard</button><button class="btn size-sm">Passer en Pro</button></div>` : ''}
 </div>`,
@@ -647,6 +647,7 @@ ${out.join('\n')}
   };
 
   P.stepper = {
+    viewport: 720, // largeur d'écran simulée par défaut (au-dessus de ses @media)
     usage: {
       do: ['Pour un parcours de 3 à 6 étapes dans un ordre fixe (commande, inscription).', 'Des libellés courts ; le détail dans .step-desc.'],
       dont: ['Pour des sections consultables dans n\'importe quel ordre : utiliser des Tabs.'],
@@ -662,6 +663,7 @@ ${st.map((x, i) => `  <li class="${cx('step', i + 1 < c && 'is-done')}"${i + 1 =
   };
 
   P.table = {
+    viewport: true,
     usage: {
       do: ['Pour comparer des lignes sur plusieurs colonnes.', 'Chiffres alignés à droite avec .num ; statuts en badges.', 'Toujours dans un .table-wrap : il défile sur petit écran.'],
       dont: ['Pour une mise en page : utiliser une grille.', 'Plus de 7 ou 8 colonnes sur mobile.'],
@@ -721,6 +723,7 @@ ${st.map((x, i) => `  <li class="${cx('step', i + 1 < c && 'is-done')}"${i + 1 =
   };
 
   P.navbar = {
+    viewport: true,
     js: true,
     usage: {
       do: ['Pour un site ou une app avec 2 à 6 sections principales.', 'navbar-sticky pour la garder visible au défilement.', 'Laisser socle.js gérer le mode mobile : le bouton menu apparaît seul quand les liens ne tiennent plus.'],
@@ -754,6 +757,7 @@ ${l.map((x, i) => {
   };
 
   P.sidebar = {
+    viewport: 1100, // largeur d'écran simulée par défaut (au-dessus de ses @media)
     usage: {
       do: ['Pour une application avec beaucoup de sections, groupées par libellé.', 'Une icône par lien et la page active en aria-current="page".', 'sidebar-responsive + un bouton sidebar-toggle : sous 900 px elle s\'ouvre en panneau.'],
       dont: ['Pour un site vitrine : une Navbar suffit.'],
@@ -828,6 +832,7 @@ ${rows}
   };
 
   P.auth = {
+    viewport: true,
     usage: {
       do: ['Un seul objectif par page : se connecter, ou créer un compte.', 'autocomplete="email" et "current-password" pour que le navigateur remplisse.', 'Le lien vers l\'autre parcours sous la carte.'],
       dont: ['Masquer le mot de passe sans moyen de l\'afficher.', 'Des erreurs vagues : dire quoi corriger, sans révéler si le compte existe.'],
@@ -862,6 +867,7 @@ ${rows}
   };
 
   P.settings = {
+    viewport: 1100, // largeur d'écran simulée par défaut (au-dessus de ses @media)
     usage: {
       do: ['Une section par thème, avec une phrase qui dit à quoi elle sert.', 'Un interrupteur pour ce qui s\'applique tout de suite, un bouton Enregistrer pour un formulaire.', 'Les réglages dangereux (supprimer le compte) en dernier, en ton danger.'],
       dont: ['Une seule page interminable sans navigation.', 'Mélanger enregistrement immédiat et bouton Enregistrer dans la même section.'],
@@ -909,6 +915,7 @@ ${rows}
   };
 
   P.footer = {
+    viewport: true,
     usage: {
       do: ['Les liens qu\'on cherche en dernier recours : contact, aide, mentions légales.', 'Trois ou quatre colonnes courtes, titrées.', 'Un aria-label sur chaque nav de colonne.'],
       dont: ['Répéter toute la navigation principale.', 'Des icônes de réseaux sans aria-label.'],
@@ -967,6 +974,58 @@ ${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-lab
     return wrap;
   }
 
+  /* Aperçu redimensionnable : une iframe (pour que les @media du design system réagissent à sa largeur),
+     élargie ou rétrécie en tirant la poignée de droite (ou flèches au clavier, double-clic = pleine largeur). */
+  function resizableFrame(stage, cfg, fill) {
+    stage.innerHTML = `<div class="doc-bd-frame"><div class="doc-bd-view"><iframe class="doc-bd-iframe" title="Aperçu"></iframe></div><span class="doc-bd-width" aria-hidden="true"></span>
+      <div class="doc-bd-handle" role="separator" aria-orientation="vertical" aria-label="Largeur de l'aperçu" tabindex="0"></div></div>`;
+    const wrap = stage.firstElementChild, view = wrap.firstElementChild, f = view.firstElementChild, handle = wrap.querySelector('.doc-bd-handle'), out = wrap.querySelector('.doc-bd-width');
+    const css = [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => `<link rel="stylesheet" href="${l.href}">`).join('');
+    const js = [...document.scripts].map((x) => x.src).filter((x) => /(dist\/socle|docs\/i18n)\.js/.test(x)).map((x) => `<script src="${x}"><\/script>`).join('');
+    f.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${css}
+<style>html, body { margin: 0; background: transparent; } body { overflow: hidden; } .doc-bd-stage { min-height: 0; background: none; }</style></head>
+<body><div class="doc-bd-stage${cfg.stage ? ' is-' + cfg.stage : ''}"></div>${js}</body></html>`;
+    // width = null : « plein écran », largeur logique = au moins cfg.viewport (px), réduite à l'échelle pour tenir ;
+    // sinon largeur choisie à la poignée, à l'échelle 1.
+    const GRIP = 16, MIN = 320, desk = typeof cfg.viewport === 'number' ? cfg.viewport : 0;
+    let root = null, width = null, H = 240;
+    const avail = () => wrap.parentElement.clientWidth - parseFloat(getComputedStyle(wrap.parentElement).paddingLeft) * 2 - GRIP - 2; // - bordure de .doc-bd-view
+    const layout = () => {
+      const A = avail(), L = width ?? Math.max(A, desk), k = Math.min(1, A / L);
+      f.style.width = `${L}px`; f.style.height = `${H}px`; f.style.transform = k < 1 ? `scale(${k})` : '';
+      view.style.width = `${Math.round(L * k)}px`; view.style.height = `${Math.ceil(H * k)}px`;
+      out.textContent = k < 1 ? `${L} px · ${Math.round(k * 100)} %` : `${Math.round(L)} px`;
+      handle.setAttribute('aria-valuenow', Math.round(L)); handle.setAttribute('aria-valuetext', out.textContent);
+    };
+    const setW = (w) => { width = w == null || w >= avail() ? null : Math.max(MIN, Math.round(w)); layout(); };
+    const shown = () => view.getBoundingClientRect().width;
+    const sync = () => { if (!root) return; for (const a of document.documentElement.attributes) f.contentDocument.documentElement.setAttribute(a.name, a.value); };
+    const fit = () => { if (root) { H = Math.ceil(root.getBoundingClientRect().height); layout(); } };
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); handle.setPointerCapture(e.pointerId); wrap.classList.add('is-dragging');
+      const x0 = e.clientX, w0 = shown();
+      const move = (ev) => setW(w0 + ev.clientX - x0);
+      const up = () => { wrap.classList.remove('is-dragging'); handle.removeEventListener('pointermove', move); };
+      handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up, { once: true }); handle.addEventListener('pointercancel', up, { once: true });
+    });
+    handle.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 100 : 20, w = shown();
+      if (e.key === 'ArrowLeft') setW(w - step); else if (e.key === 'ArrowRight') setW(w + step); else if (e.key === 'Home') setW(MIN); else if (e.key === 'End') setW(null); else return;
+      e.preventDefault();
+    });
+    handle.addEventListener('dblclick', () => setW(null));
+    new ResizeObserver(() => setW(width)).observe(stage);
+    document.addEventListener('socle:theme', sync);
+    document.addEventListener('socle:lang', (e) => f.contentWindow?.DocI18n?.set(e.detail));
+    const paint = () => { if (!root) return; fill(root); f.contentWindow.Socle?.refresh(); fit(); };
+    f.addEventListener('load', () => {
+      root = f.contentDocument.querySelector('.doc-bd-stage');
+      sync(); new f.contentWindow.ResizeObserver(fit).observe(root); paint();
+    }, { once: true });
+    layout();
+    return { paint };
+  }
+
   function mount(id, section) {
     const cfg = P[id];
     if (!cfg) return;
@@ -974,14 +1033,16 @@ ${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-lab
     const box = document.createElement('div');
     box.className = 'doc-bd';
     box.innerHTML = `<div class="doc-bd-main">
-        <div class="doc-bd-stage${cfg.stage ? ' is-' + cfg.stage : ''}"></div>
+        <div class="doc-bd-stage${cfg.viewport ? ' is-frame' : cfg.stage ? ' is-' + cfg.stage : ''}"></div>
         <div class="doc-bd-code"><pre class="doc-code"><code></code></pre><button type="button" class="btn btn-soft tone-neutral size-xs doc-bd-copy">${ic('copy')}Copier</button></div>
       </div>
       <div class="doc-bd-controls" aria-label="Réglages"></div>`;
     const stage = box.querySelector('.doc-bd-stage'), code = box.querySelector('code'), ctrls = box.querySelector('.doc-bd-controls');
     let html = '';
+    const frame = cfg.viewport ? resizableFrame(stage, cfg, (root) => { root.innerHTML = html; cfg.after?.(root, state); }) : null;
     const draw = () => {
       html = cfg.render(state);
+      if (frame) { code.textContent = cfg.code ? cfg.code(state) : html; frame.paint(); return; }
       // une modale ou un drawer ouvert reste ouvert pendant les réglages
       const wasOpen = !!stage.querySelector('dialog[open]');
       stage.innerHTML = html;
