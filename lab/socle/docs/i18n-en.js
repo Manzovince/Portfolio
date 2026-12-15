@@ -792,6 +792,7 @@
 "{0}Plein": "{0}Solid",
 "{0}Barre": "{0}Bar",
 "{0} Croix de fermeture": "{0} Close button",
+"{0} Fond assombri": "{0} Dimmed backdrop",
 "Une seule phrase, et au plus un lien ou un bouton.": "A single sentence, and at most one link or button.",
 "Tout en haut de la page, avant la navbar.": "At the very top of the page, before the navbar.",
 "data-dismiss-key pour qu'une annonce fermée ne revienne pas.": "data-dismiss-key so a closed announcement doesn't come back.",

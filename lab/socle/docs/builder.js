@@ -528,9 +528,9 @@ ${FAQ.slice(0, s.count).map(([q, a], i) => `  <details class="accordion-item"${s
       dont: ['Un long formulaire ou de la navigation : utiliser une page ou un Drawer.', 'Ouvrir une modale sans action de l\'utilisateur.'],
     },
     controls: [text('title', 'Titre', 'Supprimer « Socle » ?'), text('body', 'Texte', 'Le projet et ses 12 fichiers seront supprimés définitivement.'), text('confirm', 'Bouton principal', 'Supprimer'),
-      { ...TONE, value: 'danger', label: 'Ton du bouton principal' }, seg('width', 'Largeur', [['modal-sm', 'sm'], ['', 'md'], ['modal-lg', 'lg']], ''), toggle('cancel', 'Bouton Annuler', true), toggle('close', 'Croix de fermeture', true)],
+      { ...TONE, value: 'danger', label: 'Ton du bouton principal' }, seg('width', 'Largeur', [['modal-sm', 'sm'], ['', 'md'], ['modal-lg', 'lg']], ''), toggle('cancel', 'Bouton Annuler', true), toggle('close', 'Croix de fermeture', true), toggle('backdrop', 'Fond assombri', true)],
     render: (s) => `<button class="btn btn-outline tone-neutral" data-modal="bd-modal">Ouvrir la modale</button>
-<dialog class="${cx('modal', s.width)}" id="bd-modal" aria-labelledby="bd-modal-title">
+<dialog class="${cx('modal', s.width, !s.backdrop && 'modal-no-backdrop')}" id="bd-modal" aria-labelledby="bd-modal-title">
   <h2 class="modal-title" id="bd-modal-title">${esc(s.title)}</h2>
   <p class="text-muted">${esc(s.body)}</p>
   <div class="modal-actions">${s.cancel ? '<button class="btn btn-ghost tone-neutral" data-close>Annuler</button>' : ''}<button class="${cx('btn', tn(s))}" data-close>${esc(s.confirm)}</button></div>${s.close ? `
@@ -544,9 +544,9 @@ ${FAQ.slice(0, s.count).map(([q, a], i) => `  <details class="accordion-item"${s
       do: ['Pour des filtres, un détail ou un menu, sans quitter la page.', '.drawer-bottom sur mobile, plus facile à atteindre au pouce.'],
       dont: ['Une confirmation rapide : utiliser une Modal.', 'Ouvrir un drawer depuis un drawer.'],
     },
-    controls: [seg('side', 'Côté', [['', 'Droite'], ['drawer-left', 'Gauche'], ['drawer-bottom', 'Bas']]), text('title', 'Titre', 'Filtres'), toggle('footer', 'Actions en pied', true)],
+    controls: [seg('side', 'Côté', [['', 'Droite'], ['drawer-left', 'Gauche'], ['drawer-bottom', 'Bas']]), text('title', 'Titre', 'Filtres'), toggle('footer', 'Actions en pied', true), toggle('backdrop', 'Fond assombri', true)],
     render: (s) => `<button class="btn btn-outline tone-neutral" data-modal="bd-drawer">Ouvrir le drawer</button>
-<dialog class="${cx('drawer', s.side)}" id="bd-drawer" aria-labelledby="bd-drawer-title">
+<dialog class="${cx('drawer', s.side, !s.backdrop && 'drawer-no-backdrop')}" id="bd-drawer" aria-labelledby="bd-drawer-title">
   <div class="drawer-header"><h2 class="drawer-title" id="bd-drawer-title">${esc(s.title)}</h2><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Fermer" data-close>${ic('x')}</button></div>
   <div class="drawer-body">
     <label class="field"><span class="label">Recherche</span><input class="input" placeholder="Nom du projet"></label>

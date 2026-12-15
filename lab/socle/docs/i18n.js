@@ -82,7 +82,8 @@
     if (l === 'fr') { location.reload(); return; } // retour au français : la page d'origine
     lang = l;
     const s = document.createElement('script');
-    s.src = new URL('i18n-en.js', base).href;
+    const u = new URL('i18n-en.js', base); u.search = new URL(base).search; // même ?v= que i18n.js
+    s.src = u.href;
     const go = () => { dict = window.SOCLE_I18N_EN.dict; rules = window.SOCLE_I18N_EN.rules || []; start(); document.dispatchEvent(new CustomEvent('socle:lang', { detail: 'en' })); };
     if (window.SOCLE_I18N_EN) go(); else { s.onload = go; document.head.append(s); }
   }
