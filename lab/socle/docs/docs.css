@@ -224,7 +224,8 @@ html { scroll-padding-top: var(--space-07); }
   .doc-scale > span:first-child { grid-column: 1 / -1; }
   .doc-scale-legend { display: none; }
 }
-@media (min-width: 1201px) { .toast-region { right: calc(300px + var(--space-05)); } }
+/* Toasts à gauche du panneau Thème seulement quand il est affiché */
+@media (min-width: 1201px) { body:has(> .doc:not(.is-theme-hidden)) > .toast-region { right: calc(300px + var(--space-05)); } }
 
 /* Choix du gris : nom, teinte et dégradé, la nuance d'un gris ne se voit pas sur une pastille */
 .doc-demo-tooltip { padding-block: var(--space-08); }
