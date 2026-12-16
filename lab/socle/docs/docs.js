@@ -282,8 +282,11 @@
       const z = parseInt(zSel.value, 10); grid.style.setProperty('--doc-icell-size', z > 0 ? `${z}px` : '');
     };
     wSel.addEventListener('change', apply); zSel.addEventListener('input', apply);
-    // champ vide (= taille du texte) : les boutons − / + partent de 16 px, pas du minimum
-    zSel.closest('.input-number').addEventListener('click', (e) => { if (e.target.closest('[data-step]') && !zSel.value) zSel.value = 16; }, true);
+    // champ vide (= taille du texte) : les boutons − / + partent de cette taille, pas du minimum
+    zSel.closest('.input-number').addEventListener('click', (e) => { if (e.target.closest('[data-step]') && !zSel.value) zSel.value = zSel.placeholder; }, true);
+    // le placeholder affiche la taille du texte actuelle (elle suit le réglage du thème)
+    const textPx = () => { zSel.placeholder = Math.round(parseFloat(getComputedStyle(document.body).fontSize)); };
+    textPx(); document.addEventListener('socle:theme', textPx);
     grid.addEventListener('click', async (e) => {
       const b = e.target.closest('.doc-icell');
       if (!b) return;
