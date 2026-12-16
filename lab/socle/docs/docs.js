@@ -128,12 +128,6 @@
   const SPACE = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14'];
   $('#doc-spacing').innerHTML = SPACE.map((s) => `<div><code>--space-${s}</code><span class="text-muted" data-px="--space-${s}"></span><i style="width:var(--space-${s})"></i></div>`).join('');
 
-  const TS = ['xs', 'sm', 'md', 'lg', 'xl'];
-  $('#doc-size-table tbody').innerHTML = TS.map((t) => `<tr><td><code>.size-${t}</code></td>
-    <td class="num" data-px="--control-${t}-height"></td><td class="num" data-px="--control-${t}-padding-x"></td><td class="num" data-px="--control-${t}-gap"></td>
-    <td class="num" data-px="--control-${t}-font-size"></td><td class="num" data-px="--control-${t}-icon-size"></td>
-    <td><div class="row" style="--gap: var(--space-03)"><button class="btn size-${t}">Bouton</button><input class="input size-${t}" placeholder="Champ" aria-label="Champ de taille ${t}" style="width: 120px"></div></td></tr>`).join('');
-
   const RADII = ['none', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', 'full'];
   $('#doc-radii').innerHTML = RADII.map((r) => `<div style="border-radius:var(--radius-${r})"><span><code>${r}</code> <span class="text-subtle" data-px="--radius-${r}"></span></span></div>`).join('');
 
@@ -281,10 +275,19 @@
     };
     search.addEventListener('input', filter);
     filter();
+    // graisse et taille : appliquées à l'aperçu et au code copié
+    const wSel = $('#icon-weight'), zSel = $('#icon-size');
+    const SZPX = { xs: 14, sm: 18, md: 22, lg: 28, xl: 34 };
+    const apply = () => {
+      if (wSel.value) grid.dataset.iconWeight = wSel.value; else delete grid.dataset.iconWeight;
+      grid.style.setProperty('--doc-icell-size', zSel.value ? `var(--control-${zSel.value}-icon-size, ${SZPX[zSel.value]}px)` : '');
+    };
+    wSel.addEventListener('change', apply); zSel.addEventListener('change', apply);
     grid.addEventListener('click', async (e) => {
       const b = e.target.closest('.doc-icell');
       if (!b) return;
-      const code = `<i class="icon ph-${b.dataset.n}" aria-hidden="true"></i>`;
+      const w = $('#icon-weight').value, z = $('#icon-size').value;
+      const code = `<i class="icon${w ? ' icon-' + w : ''} ph-${b.dataset.n}${z ? ' size-' + z : ''}" aria-hidden="true"></i>`;
       try { await navigator.clipboard.writeText(code); Socle.toast({ title: 'Copié', text: code, tone: 'success', duration: 2500 }); }
       catch { Socle.toast({ title: b.dataset.n, text: code, tone: 'neutral', duration: 6000 }); }
     });
@@ -306,13 +309,23 @@
     catOf[id] = el.closest('.tab-group')?.querySelector('[data-cat]').dataset.cat || '';
   }
   // sections du menu pliables (details) : celles qu'on a fermées restent fermées (localStorage), sauf celle de la page affichée
-  const FOLD = 'socle-doc-nav-closed';
+  // par défaut seule « Démarrer » est ouverte ; on retient l'état choisi de chaque section
+  const FOLD = 'socle-doc-nav-state';
   const navSections = $$('.doc-nav-section');
-  let closed = [];
-  try { closed = JSON.parse(localStorage.getItem(FOLD)) || []; } catch {}
-  navSections.forEach((d) => { if (closed.includes(d.dataset.key)) d.open = false; });
+  let foldState = {};
+  try { foldState = JSON.parse(localStorage.getItem(FOLD)) || {}; } catch {}
+  navSections.forEach((d) => { if (d.dataset.key in foldState) d.open = foldState[d.dataset.key]; });
   navSections.forEach((d) => d.addEventListener('toggle', () => {
-    try { localStorage.setItem(FOLD, JSON.stringify(navSections.filter((x) => !x.open).map((x) => x.dataset.key))); } catch {}
+    foldState[d.dataset.key] = d.open;
+    try { localStorage.setItem(FOLD, JSON.stringify(foldState)); } catch {}
+  }));
+  // menu de gauche repliable, état mémorisé
+  const NAVK = 'socle-doc-nav-hidden', docEl = $('.doc');
+  try { if (localStorage.getItem(NAVK) === '1') docEl.classList.add('is-nav-hidden'); } catch {}
+  $$('[data-nav-toggle]').forEach((b) => b.addEventListener('click', () => {
+    const hide = docEl.classList.toggle('is-nav-hidden');
+    try { localStorage.setItem(NAVK, hide ? '1' : '0'); } catch {}
+    $(hide ? '.doc-nav-fab' : '.doc-nav-toggle')?.focus();
   }));
   const B = window.DocBuilder;
   const li = (t) => { const l = document.createElement('li'); l.textContent = t; return l; };

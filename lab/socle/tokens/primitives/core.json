@@ -108,9 +108,9 @@
   },
   "duration": {
     "$type": "duration",
-    "fast": { "$value": "100ms" },
-    "normal": { "$value": "180ms" },
-    "slow": { "$value": "280ms" }
+    "fast": { "$value": "150ms" },
+    "normal": { "$value": "250ms" },
+    "slow": { "$value": "400ms" }
   },
   "easing": {
     "$type": "cubicBezier",

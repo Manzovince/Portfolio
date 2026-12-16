@@ -440,7 +440,7 @@ ${list(s.options).map((o) => `      <li role="option">${esc(o)}</li>`).join('\n'
     stage: 'narrow',
     render: (s) => `<div class="field">
   <label class="label" for="tp-demo">${esc(s.label)}</label>
-  <div class="${cx('timepicker', sz(s))}" ${s.step !== '5' ? ` data-step="${s.step}"` : ''}${s.hours ? ' data-min="08:00" data-max="18:00"' : ''}>
+  <div class="${cx('timepicker', sz(s))}" ${s.step !== '5' ? ` data-step="${s.step}"` : ''}${s.hours ? ' data-min="08:00" data-max="18:00"' : ''} style="max-width: 9rem">
     <div class="input-group">
       <input class="input" id="tp-demo" placeholder="hh:mm">
       <button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures">${ic('clock')}</button>
@@ -818,16 +818,28 @@ ${it.map((x, i) => (i === it.length - 1 ? `    <li aria-current="page">${esc(x)}
       do: ['Pour de longues listes où l\'on veut revenir à une page précise.', 'Toujours montrer la première et la dernière page.'],
       dont: ['Pour un fil d\'actualité : un bouton « Charger plus » est plus simple.'],
     },
-    controls: [num('total', 'Nombre de pages', 2, 30, 12), num('current', 'Page courante', 1, 30, 1), seg('tone', 'Ton', [['brand', 'Marque'], ['neutral', 'Neutre']]), SIZE],
+    controls: [num('total', 'Nombre de pages', 2, 30, 12), num('current', 'Page courante', 1, 30, 1),
+      seg('arrows', 'Flèches', [['icon', 'Icône'], ['label', 'Avec texte'], ['none', 'Aucune']]), toggle('ends', 'Première et dernière page', false),
+      seg('mode', 'Pages', [['pages', 'Numéros'], ['compact', 'Compact']]), toggle('outline', 'Cadres'),
+      seg('tone', 'Ton', [['brand', 'Marque'], ['neutral', 'Neutre']]), SIZE],
     render: (s) => {
       const n = s.total, c = Math.min(s.current, n);
-      const pages = [...new Set([1, c - 1, c, c + 1, n].filter((p) => p >= 1 && p <= n))].sort((a, b) => a - b);
-      const out = []; let prev = 0;
-      for (const p of pages) { if (p - prev > 1) out.push('  <span class="page-ellipsis">…</span>'); out.push(`  <a class="page" href="#"${p === c ? ' aria-current="page"' : ''}>${p}</a>`); prev = p; }
-      return `<nav class="${cx('pagination', tn(s), sz(s))}" aria-label="Pagination">
-  <a class="page" href="#" aria-label="Page précédente"${c === 1 ? ' aria-disabled="true"' : ''}>${ic('caret-left')}</a>
+      const dis = (b) => (b ? ' aria-disabled="true"' : '');
+      const out = [];
+      if (s.ends) out.push(`  <a class="page" href="#" aria-label="Première page"${dis(c === 1)}>${ic('caret-double-left')}</a>`);
+      if (s.arrows === 'icon') out.push(`  <a class="page" href="#" aria-label="Page précédente"${dis(c === 1)}>${ic('caret-left')}</a>`);
+      if (s.arrows === 'label') out.push(`  <a class="page" href="#"${dis(c === 1)}>${ic('caret-left')}<span>Précédent</span></a>`);
+      if (s.mode === 'compact') out.push(`  <span class="page-status" aria-current="page">Page ${c} sur ${n}</span>`);
+      else {
+        const pages = [...new Set([1, c - 1, c, c + 1, n].filter((p) => p >= 1 && p <= n))].sort((a, b) => a - b);
+        let prev = 0;
+        for (const p of pages) { if (p - prev > 1) out.push('  <span class="page-ellipsis">…</span>'); out.push(`  <a class="page" href="#"${p === c ? ' aria-current="page"' : ''}>${p}</a>`); prev = p; }
+      }
+      if (s.arrows === 'label') out.push(`  <a class="page" href="#"${dis(c === n)}><span>Suivant</span>${ic('caret-right')}</a>`);
+      if (s.arrows === 'icon') out.push(`  <a class="page" href="#" aria-label="Page suivante"${dis(c === n)}>${ic('caret-right')}</a>`);
+      if (s.ends) out.push(`  <a class="page" href="#" aria-label="Dernière page"${dis(c === n)}>${ic('caret-double-right')}</a>`);
+      return `<nav class="${cx('pagination', s.outline && 'pagination-outline', tn(s), sz(s))}" aria-label="Pagination">
 ${out.join('\n')}
-  <a class="page" href="#" aria-label="Page suivante"${c === n ? ' aria-disabled="true"' : ''}>${ic('caret-right')}</a>
 </nav>`;
     },
   };
@@ -974,33 +986,37 @@ ${L.slice(0, s.items).map(([i, l, b], k) => `    <a class="nav-link" href="#"${k
       do: ['Pour une liste qu\'on parcourt, trie et traite par lots.', 'La recherche à gauche, les filtres à côté, l\'action principale à droite.', 'data-sort sur les cellules dont le texte trie mal (dates relatives, durées).'],
       dont: ['Des actions groupées sans confirmation quand elles détruisent.', 'Trier côté navigateur une liste paginée par le serveur : trier côté serveur.'],
     },
-    controls: [toggle('search', 'Recherche', true), toggle('filters', 'Filtres', true), toggle('select', 'Sélection de lignes', true), toggle('sort', 'Colonnes triables', true), toggle('footer', 'Pied et pagination', true)],
+    controls: [toggle('search', 'Recherche', true), toggle('filters', 'Filtres', true), toggle('select', 'Sélection de lignes', true), toggle('sort', 'Colonnes triables', true), toggle('footer', 'Pied et pagination', true), { ...SIZE, value: 'sm' }],
     render: (s) => {
+      // une taille pour tout le tableau ; boutons de lot et badges un cran plus petits
+      const SZ = ['xs', 'sm', 'md', 'lg', 'xl'], si = Math.max(0, SZ.indexOf(s.size || 'sm'));
+      const z = (d = 0) => { const v = SZ[Math.max(0, si + d)]; return v === 'md' ? '' : ' size-' + v; };
+      const zc = (d) => z(d).trim();
       const R = [['DR-0831', 'Compagnie Alpha', 'todo', 'il y a 5 min', 5, '4,2 t'], ['DR-0830', 'Escadron Charlie', 'todo', 'il y a 18 min', 18, '12,8 t'],
         ['DR-0829', 'Compagnie Bravo', 'done', 'il y a 42 min', 42, '6,5 t'], ['DR-0828', 'Compagnie Alpha', 'blocked', 'il y a 1 h', 60, '18,0 t'], ['DR-0827', 'Compagnie Bravo', 'done', 'il y a 2 h', 120, '3,1 t']];
       const ST = { todo: ['warning', 'clock', 'À traiter'], done: ['success', 'check', 'Livrée'], blocked: ['danger', 'warning', 'Bloquée'] };
       const th = (label, cls = '') => s.sort ? `<th${cls ? ` class="${cls}"` : ''} aria-sort="none"><button class="th-sort">${label}</button></th>` : `<th${cls ? ` class="${cls}"` : ''}>${label}</th>`;
       const toolbar = s.search || s.filters ? `
   <div class="data-table-toolbar">${s.search ? `
-    <div class="input-group size-sm">${ic('magnifying-glass')}<input class="input" type="search" placeholder="Rechercher une demande…" aria-label="Rechercher"></div>` : ''}${s.filters ? `
-    <select class="select size-sm" aria-label="Statut" style="width: auto"><option>Tous les statuts</option><option>À traiter</option><option>Livrée</option><option>Bloquée</option></select>` : ''}
-    <div class="data-table-toolbar-end"><button class="btn size-sm">${ic('plus')}Nouvelle demande</button></div>
+    <div class="input-group${z()}">${ic('magnifying-glass')}<input class="input" type="search" placeholder="Rechercher une demande…" aria-label="Rechercher"></div>` : ''}${s.filters ? `
+    <select class="select${z()}" aria-label="Statut" style="width: auto"><option>Tous les statuts</option><option>À traiter</option><option>Livrée</option><option>Bloquée</option></select>` : ''}
+    <div class="data-table-toolbar-end"><button class="btn${z()}">${ic('plus')}Nouvelle demande</button></div>
   </div>` : '';
       const bulk = s.select ? `
   <div class="data-table-bulk" hidden>
     <span><span data-selected-count>0</span> sélectionnée(s)</span>
-    <button class="btn btn-soft size-xs">${ic('check')}Valider</button>
-    <button class="btn btn-soft tone-danger size-xs">${ic('trash')}Annuler</button>
-    <button class="btn btn-ghost tone-neutral size-xs" data-select-none>Tout désélectionner</button>
+    <button class="btn btn-soft${z(-1)}">${ic('check')}Valider</button>
+    <button class="btn btn-soft tone-danger${z(-1)}">${ic('trash')}Annuler</button>
+    <button class="btn btn-ghost tone-neutral${z(-1)}" data-select-none>Tout désélectionner</button>
   </div>` : '';
       const rows = R.map(([id, unit, st, when, mins, vol]) => {
         const [tone, icon, label] = ST[st];
-        return `        <tr>${s.select ? `<td class="col-check"><input type="checkbox" class="checkbox size-sm" data-select-row aria-label="Sélectionner ${id}"></td>` : ''}<td><a class="link" href="#">${id}</a></td><td>${unit}</td><td><span class="badge tone-${tone} size-sm">${ic(icon)}${label}</span></td><td data-sort="${String(mins).padStart(4, '0')}">${when}</td><td class="num">${vol}</td></tr>`;
+        return `        <tr>${s.select ? `<td class="col-check"><input type="checkbox" class="checkbox${z()}" data-select-row aria-label="Sélectionner ${id}"></td>` : ''}<td><a class="link" href="#">${id}</a></td><td>${unit}</td><td><span class="badge tone-${tone} ${z(-1)}">${ic(icon)}${label}</span></td><td data-sort="${String(mins).padStart(4, '0')}">${when}</td><td class="num">${vol}</td></tr>`;
       }).join('\n');
-      return `<div class="data-table">${toolbar}${bulk}
+      return `<div class="${cx('data-table', zc(0))}">${toolbar}${bulk}
   <div class="table-wrap">
-    <table class="table size-sm">
-      <thead><tr>${s.select ? '<th class="col-check"><input type="checkbox" class="checkbox size-sm" data-select-all aria-label="Tout sélectionner"></th>' : ''}${th('Demande')}${th('Unité')}${th('Statut')}${th('Date')}${th('Volume', 'num')}</tr></thead>
+    <table class="table${z()}">
+      <thead><tr>${s.select ? '<th class="col-check"><input type="checkbox" class="checkbox${z()}" data-select-all aria-label="Tout sélectionner"></th>' : ''}${th('Demande')}${th('Unité')}${th('Statut')}${th('Date')}${th('Volume', 'num')}</tr></thead>
       <tbody>
 ${rows}
       </tbody>
@@ -1008,7 +1024,7 @@ ${rows}
   </div>${s.footer ? `
   <div class="data-table-footer">
     <span>5 demandes sur 312</span>
-    <nav class="pagination size-sm" aria-label="Pagination"><a class="page" href="#" aria-label="Précédent">${ic('caret-left')}</a><a class="page" href="#" aria-current="page">1</a><a class="page" href="#">2</a><a class="page" href="#">3</a><a class="page" href="#" aria-label="Suivant">${ic('caret-right')}</a></nav>
+    <nav class="pagination${z()}" aria-label="Pagination"><a class="page" href="#" aria-label="Précédent">${ic('caret-left')}</a><a class="page" href="#" aria-current="page">1</a><a class="page" href="#">2</a><a class="page" href="#">3</a><a class="page" href="#" aria-label="Suivant">${ic('caret-right')}</a></nav>
   </div>` : ''}
 </div>`;
     },
@@ -1019,7 +1035,7 @@ ${rows}
       do: ['Un seul objectif par page : se connecter, ou créer un compte.', 'autocomplete="email" et "current-password" pour que le navigateur remplisse.', 'Le lien vers l\'autre parcours sous la carte.'],
       dont: ['Masquer le mot de passe sans moyen de l\'afficher.', 'Des erreurs vagues : dire quoi corriger, sans révéler si le compte existe.'],
     },
-    controls: [seg('mode', 'Parcours', [['login', 'Connexion'], ['signup', 'Inscription']]), toggle('providers', 'Fournisseurs d\'identité', true), toggle('remember', 'Se souvenir de moi', true)],
+    controls: [seg('mode', 'Parcours', [['login', 'Connexion'], ['signup', 'Inscription']]), toggle('providers', 'MinDefConnect', true), toggle('remember', 'Se souvenir de moi', true)],
     stage: 'flush',
     render: (s) => {
       const signup = s.mode === 'signup';
@@ -1031,8 +1047,7 @@ ${rows}
       <p>${signup ? 'Gratuit pendant 30 jours, sans carte bancaire.' : 'Content de vous revoir.'}</p>
     </div>${s.providers ? `
     <div class="auth-providers">
-      <button class="btn btn-outline tone-neutral">${ic('google-logo')}Continuer avec Google</button>
-      <button class="btn btn-outline tone-neutral">${ic('key')}Connexion d'entreprise (SSO)</button>
+      <button class="btn btn-outline tone-neutral">${ic('shield-check')}Se connecter avec MinDefConnect</button>
     </div>
     <div class="divider-label" role="separator">ou avec un e-mail</div>` : ''}
     <form class="auth-form">${signup ? `

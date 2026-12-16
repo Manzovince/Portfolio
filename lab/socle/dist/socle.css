@@ -101,9 +101,9 @@
   --size-56: 56px;
   --border-width-1: 1px;
   --border-width-2: 2px;
-  --duration-fast: 100ms;
-  --duration-normal: 180ms;
-  --duration-slow: 280ms;
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
   --easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --easing-out: cubic-bezier(0, 0, 0.2, 1);
   --color-gray-1: light-dark(#fcfcfc, #111111);
@@ -2143,6 +2143,14 @@ summary.tab-group-label .icon { font-size: 0.9em; transition: rotate var(--durat
 .page[aria-current="page"] { background: var(--t-solid); color: var(--t-contrast); }
 .page[aria-disabled="true"] { color: var(--color-text-disabled); pointer-events: none; }
 .page-ellipsis { min-width: var(--c-h); text-align: center; color: var(--color-text-subtle); }
+/* Flèche avec texte (« Précédent ») : icône + libellé ; .page-status : « Page 3 sur 12 » en version compacte */
+.page:has(> .icon + *, > * + .icon) { gap: var(--space-02); }
+.page-status { padding: 0 var(--space-03); font-size: var(--c-fs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* .pagination-outline : chaque page dans un cadre */
+.pagination-outline .page { border-color: var(--color-border-default); }
+.pagination-outline .page:hover { border-color: var(--color-border-control-hover); }
+.pagination-outline .page[aria-current="page"] { border-color: var(--t-solid); }
+.pagination-outline .page[aria-disabled="true"] { border-color: var(--color-border-subtle); }
 
 /* ---------- 15. Table ---------- */
 .table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-bg-surface); }
@@ -2206,6 +2214,7 @@ summary.tab-group-label .icon { font-size: 0.9em; transition: rotate var(--durat
 .choice-card-left, .choice-card-right { align-items: center; }
 .choice-card-top, .choice-card-bottom { flex-direction: column; align-items: center; text-align: center; }
 .choice-card-bottom { flex-direction: column-reverse; }
+.choice-card-top > .choice-card-body > .icon, .choice-card-bottom > .choice-card-body > .icon { align-self: center; }
 .choice-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--space-04); min-width: 0; margin: 0; padding: 0; border: 0; }
 .choice-group > legend { padding: 0; margin-bottom: var(--space-03); }
 
@@ -2662,7 +2671,7 @@ button.datepicker-title:hover { background: var(--color-bg-hover); }
 .timepicker-col::before, .timepicker-col::after { content: ""; display: block; height: calc(var(--tp-row) * 3); }
 .timepicker-col + .timepicker-col { margin-left: var(--space-01); padding-left: var(--space-02); border-left: 1px solid var(--color-border-subtle); }
 .timepicker-col [role="option"] {
-  display: grid; place-items: center; width: calc(var(--c-h) * 1.3); height: var(--tp-row);
+  display: grid; place-items: center; width: calc(var(--c-h) * 1.9); height: var(--tp-row);
   border-radius: calc(var(--c-radius) * 0.75); cursor: pointer; scroll-snap-align: center; user-select: none;
 }
 .timepicker-col [role="option"]:hover { background: var(--color-bg-hover); }
@@ -2985,7 +2994,7 @@ svg.stat-spark { height: 32px; }
 }
 .data-table-bulk[hidden] { display: none; }
 .data-table-bulk > :first-child { margin-right: auto; }
-.data-table-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-04); padding: var(--inset-sm) var(--inset-md); border-top: 1px solid var(--color-border-subtle); font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.data-table-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-04); padding: var(--inset-sm) var(--inset-md); border-top: 1px solid var(--color-border-subtle); font-size: var(--c-fs); color: var(--color-text-muted); }
 .table .col-check { width: 1%; padding-right: 0; }
 .data-table .table td { white-space: nowrap; }
 .table tr.is-selected td { background: color-mix(in oklab, var(--color-accent-9) 9%, var(--color-bg-surface)); }

@@ -78,9 +78,9 @@
   --size-56: 56px;
   --border-width-1: 1px;
   --border-width-2: 2px;
-  --duration-fast: 100ms;
-  --duration-normal: 180ms;
-  --duration-slow: 280ms;
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
   --easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --easing-out: cubic-bezier(0, 0, 0.2, 1);
   --color-gray-1: light-dark(#fcfcfc, #111111);

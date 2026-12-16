@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Socle — design system</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261216x">
-  <link rel="stylesheet" href="dist/icons.css?v=20261216x">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216x">
-  <link rel="stylesheet" href="docs/docs.css?v=20261216x">
+  <link rel="stylesheet" href="dist/socle.css?v=20261216y">
+  <link rel="stylesheet" href="dist/icons.css?v=20261216y">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216y">
+  <link rel="stylesheet" href="docs/docs.css?v=20261216y">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -24,9 +24,10 @@
 <div class="doc">
 
   <!-- Navigation -->
-  <nav class="doc-nav tab-list tab-list-vertical size-sm" aria-label="Sections">
+  <nav id="doc-nav" class="doc-nav tab-list tab-list-vertical size-sm" aria-label="Sections">
     <div class="doc-brand">
       <a class="doc-logo" href="#intro"><span class="doc-logo-mark"></span>Socle</a>
+      <button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs doc-nav-toggle" aria-label="Replier le menu" aria-controls="doc-nav" data-nav-toggle><i class="icon ph-sidebar-simple" aria-hidden="true"></i></button>
       <span class="segmented size-xs doc-lang" role="radiogroup" aria-label="Langue de la documentation" translate="no"><label lang="fr"><input type="radio" name="doc-lang" value="fr" checked>FR</label><label lang="en"><input type="radio" name="doc-lang" value="en">EN</label></span>
     </div>
     <details class="doc-nav-section" data-key="start" open>
@@ -36,19 +37,18 @@
       <a class="tab" href="#theme">Thème et personnalisation</a>
       <a class="tab" href="#accessibilite">Accessibilité</a>
     </details>
-    <details class="doc-nav-section" data-key="foundations" open>
+    <details class="doc-nav-section" data-key="foundations">
       <summary class="doc-nav-head overline text-subtle"><span>Fondations</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
       <a class="tab" href="#couleurs">Couleurs</a>
       <a class="tab" href="#typographie">Typographie</a>
       <a class="tab" href="#espacement">Espacement</a>
       <a class="tab" href="#mise-en-page">Mise en page</a>
-      <a class="tab" href="#tailles">Tailles</a>
       <a class="tab" href="#rayons">Rayons &amp; ombres</a>
       <a class="tab" href="#motion">Motion</a>
       <a class="tab" href="#icones">Icônes</a>
       <a class="tab" href="#redaction">Rédaction</a>
     </details>
-    <details class="doc-nav-section" data-key="components" open>
+    <details class="doc-nav-section" data-key="components">
       <summary class="doc-nav-head overline text-subtle"><span>Composants</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
       <div class="tab-group" role="group" aria-labelledby="nav-c-actions">
         <span class="tab-group-label" id="nav-c-actions"><span data-cat="actions">Actions</span></span>
@@ -116,7 +116,7 @@
         <a class="tab" href="#accordion">Accordion</a>
       </div>
     </details>
-    <details class="doc-nav-section" data-key="patterns" open>
+    <details class="doc-nav-section" data-key="patterns">
       <summary class="doc-nav-head overline text-subtle"><span>Patterns</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
       <div class="tab-group" role="group" aria-labelledby="nav-p-shell">
         <span class="tab-group-label" id="nav-p-shell"><span data-cat="shell">Mise en page</span></span>
@@ -145,7 +145,7 @@
         <a class="tab" href="#error-pages">Pages d'erreur</a>
       </div>
     </details>
-    <details class="doc-nav-section" data-key="resources" open>
+    <details class="doc-nav-section" data-key="resources">
       <summary class="doc-nav-head overline text-subtle"><span>Ressources</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
       <a class="tab" href="#tokens">Design tokens</a>
       <a class="tab" href="#utilitaires">Utilitaires</a>
@@ -232,7 +232,7 @@
         <table class="table">
           <tbody>
             <tr><td><strong>Démarrer</strong></td><td class="text-muted">Ces pages : présentation, intégration dans un projet, thème, accessibilité.</td></tr>
-            <tr><td><strong>Fondations</strong></td><td class="text-muted">Couleurs, typographie, espacement, mise en page, tailles, rayons et ombres, motion, icônes, rédaction : les valeurs de base, les règles et leurs classes, affichées en direct.</td></tr>
+            <tr><td><strong>Fondations</strong></td><td class="text-muted">Couleurs, typographie, espacement, mise en page, rayons et ombres, motion, icônes, rédaction : les valeurs de base, les règles et leurs classes, affichées en direct.</td></tr>
             <tr><td><strong>Composants</strong></td><td class="text-muted">Une page par composant : exemples, quand l'utiliser ou pas, et un <strong>builder</strong> pour régler ses paramètres et copier le code.</td></tr>
             <tr><td><strong>Patterns</strong></td><td class="text-muted">Des assemblages de composants (champ de formulaire, chiffre clé, tableau de données, barre de navigation, réglages) : surtout de la mise en page.</td></tr>
             <tr><td><strong>Ressources</strong></td><td class="text-muted">Les fichiers de tokens, la liste de tous les utilitaires et trois pages d'exemple complètes.</td></tr>
@@ -647,29 +647,6 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
     </section>
 
     <!-- Tailles -->
-    <section id="tailles" class="doc-section">
-      <h1 class="h2" tabindex="-1">Tailles</h1>
-      <p class="text-muted">Cinq tailles t-shirt partagées par tous les contrôles. La classe <code>.size-*</code> se pose sur le composant ou sur un parent ; <code>md</code> est la taille par défaut. Hauteurs et marges suivent le réglage de densité.</p>
-      <div class="table-wrap size-sm">
-        <table class="table" id="doc-size-table">
-          <thead><tr><th>Taille</th><th class="num">Hauteur</th><th class="num">Marge X</th><th class="num">Écart</th><th class="num">Texte</th><th class="num">Icône</th><th>Exemple</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-
-      <h2 class="h4 doc-sub">Classes de taille</h2>
-      <p class="text-muted text-sm">Posées sur un composant ou sur un conteneur : tout ce qui est dedans suit.</p>
-      <div class="table-wrap">
-        <table class="table doc-util">
-          <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
-          <tbody>
-            <tr><td><code>.size-xs … .size-xl</code></td><td class="text-muted">Hauteur, marges, police, icône et rayon des contrôles (<code>--c-*</code>) ; <code>md</code> par défaut.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Rayons & ombres -->
     <section id="rayons" class="doc-section">
       <h1 class="h2" tabindex="-1">Rayons &amp; ombres</h1>
       <div class="doc-radii" id="doc-radii"></div>
@@ -694,9 +671,9 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Token</th><th>Valeur</th><th>Pour</th></tr></thead>
         <tbody>
-          <tr><td><code>--duration-fast</code></td><td>100 ms</td><td>Retour immédiat : survol, couleur, focus</td></tr>
-          <tr><td><code>--duration-normal</code></td><td>180 ms</td><td>Petits éléments qui apparaissent ou bougent : menus, popovers, interrupteurs</td></tr>
-          <tr><td><code>--duration-slow</code></td><td>280 ms</td><td>Grandes surfaces : modales, tiroirs, accordéons</td></tr>
+          <tr><td><code>--duration-fast</code></td><td>150 ms</td><td>Retour immédiat : survol, couleur, focus</td></tr>
+          <tr><td><code>--duration-normal</code></td><td>250 ms</td><td>Petits éléments qui apparaissent ou bougent : menus, popovers, interrupteurs</td></tr>
+          <tr><td><code>--duration-slow</code></td><td>400 ms</td><td>Grandes surfaces : modales, tiroirs, accordéons</td></tr>
         </tbody>
       </table></div>
       <h2 class="h4 doc-sub">Courbes</h2>
@@ -720,8 +697,9 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </table></div>
       <h2 class="h4 doc-sub">Règles</h2>
       <div class="doc-usage"><div class="doc-usage-col is-do"><h3><i class="icon ph-check-circle" aria-hidden="true"></i>À faire</h3><ul><li>Les tokens dans vos propres transitions : <code>transition: transform var(--duration-normal) var(--easing-standard)</code>.</li><li>Animer <code>transform</code> et <code>opacity</code>, qui restent fluides.</li><li>Une animation qui accompagne une action de l'utilisateur, et rien qui bouge sans lui sauf un chargement.</li><li>Pour un mouvement qui ne passe pas par les tokens (parallaxe, vidéo en lecture automatique) : le couper dans <code>@media (prefers-reduced-motion: reduce)</code>.</li></ul></div>
-        <div class="doc-usage-col is-dont"><h3><i class="icon ph-x-circle" aria-hidden="true"></i>À éviter</h3><ul><li>Une animation de plus de 300 ms sur une action fréquente : l'interface paraît lente.</li><li>Un rebond ou un effet décoratif sur un élément qui sert à travailler.</li><li>Un clignotement de plus de trois fois par seconde (WCAG 2.3.1).</li><li>Faire attendre la fin d'une animation pour pouvoir agir.</li></ul></div></div>
+        <div class="doc-usage-col is-dont"><h3><i class="icon ph-x-circle" aria-hidden="true"></i>À éviter</h3><ul><li>Une animation de plus de 400 ms sur une action fréquente : l'interface paraît lente.</li><li>Un rebond ou un effet décoratif sur un élément qui sert à travailler.</li><li>Un clignotement de plus de trois fois par seconde (WCAG 2.3.1).</li><li>Faire attendre la fin d'une animation pour pouvoir agir.</li></ul></div></div>
     </section>
+
 
     <section id="icones" class="doc-section">
       <h1 class="h2" tabindex="-1">Icônes</h1>
@@ -771,7 +749,13 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <input class="input" type="search" id="icon-search" placeholder="Chercher en anglais : home, arrow, heart…" aria-label="Chercher une icône" style="max-width: 360px">
         <span class="text-sm text-muted" id="icon-count"></span>
       </div>
-      <p class="text-sm text-subtle">Cliquer sur une icône copie son code.</p>
+      <div class="row doc-icon-opts" style="--gap: var(--space-05)">
+        <label class="field"><span class="label">Graisse</span>
+          <select class="select size-sm" id="icon-weight" style="width: auto"><option value="">Thème (par défaut)</option><option value="thin">Thin</option><option value="light">Light</option><option value="regular">Regular</option><option value="bold">Bold</option><option value="fill">Fill</option></select></label>
+        <label class="field"><span class="label">Taille</span>
+          <select class="select size-sm" id="icon-size" style="width: auto"><option value="">Suit le texte</option><option value="xs">xs</option><option value="sm">sm</option><option value="md">md</option><option value="lg">lg</option><option value="xl">xl</option></select></label>
+      </div>
+      <p class="text-sm text-subtle">Cliquer sur une icône copie son code, avec la graisse et la taille choisies.</p>
       <div class="doc-igrid" id="icon-grid" translate="no"></div>
 
       <h2 class="h4 doc-sub">Classes d'icônes</h2>
@@ -1120,16 +1104,16 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="doc-demo doc-grid-2 doc-demo-tall" style="align-items: start">
         <div class="field"><label class="label" for="tp-rdv">Heure du rendez-vous</label>
           <span class="hint" id="tp-rdv-hint">Entre 08:00 et 18:00, par quart d'heure.</span>
-          <div class="timepicker" data-step="15" data-min="08:00" data-max="18:00">
+          <div class="timepicker" data-step="15" data-min="08:00" data-max="18:00" style="max-width: 9rem">
             <div class="input-group"><input class="input" id="tp-rdv" placeholder="hh:mm" aria-describedby="tp-rdv-hint"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ph-clock" aria-hidden="true"></i></button></div>
             <input type="hidden" name="heure">
           </div>
         </div>
         <div class="field"><span class="label" id="tp-plage-l">Plage horaire</span>
           <div class="row" style="--gap: var(--space-03); flex-wrap: nowrap">
-            <div class="timepicker"><div class="input-group"><input class="input" aria-label="Début" aria-describedby="tp-plage-l" placeholder="hh:mm" value="09:00"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ph-clock" aria-hidden="true"></i></button></div></div>
+            <div class="timepicker" style="max-width: 9rem"><div class="input-group"><input class="input" aria-label="Début" aria-describedby="tp-plage-l" placeholder="hh:mm" value="09:00"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ph-clock" aria-hidden="true"></i></button></div></div>
             <span class="text-subtle" aria-hidden="true">→</span>
-            <div class="timepicker"><div class="input-group"><input class="input" aria-label="Fin" aria-describedby="tp-plage-l" placeholder="hh:mm" value="17:30"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ph-clock" aria-hidden="true"></i></button></div></div>
+            <div class="timepicker" style="max-width: 9rem"><div class="input-group"><input class="input" aria-label="Fin" aria-describedby="tp-plage-l" placeholder="hh:mm" value="17:30"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ph-clock" aria-hidden="true"></i></button></div></div>
           </div>
         </div>
       </div>
@@ -1274,6 +1258,13 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <span class="badge badge-solid">Solid</span>
           <span class="badge badge-outline tone-neutral">Outline</span>
           <span class="badge badge-pill tone-info">Pill</span>
+        </div>
+        <div class="row">
+          <span class="badge tone-success"><i class="icon ph-check" aria-hidden="true"></i>Livrée</span>
+          <span class="badge tone-warning"><i class="icon ph-clock" aria-hidden="true"></i>À traiter</span>
+          <span class="badge tone-danger badge-solid"><i class="icon ph-warning" aria-hidden="true"></i>Bloquée</span>
+          <span class="badge tone-info badge-outline"><i class="icon ph-info" aria-hidden="true"></i>Info</span>
+          <span class="badge tone-neutral badge-pill">Fichier<i class="icon ph-paperclip" aria-hidden="true"></i></span>
         </div>
         <div class="row">
           <span class="badge size-xs">xs</span><span class="badge size-sm">sm</span><span class="badge">md</span><span class="badge size-lg">lg</span><span class="badge size-xl">xl</span>
@@ -1670,6 +1661,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
     <section id="pagination" class="doc-section">
       <h1 class="h3" tabindex="-1">Pagination</h1>
+      <p class="text-muted">Des <code>.page</code> dans un <code>&lt;nav class="pagination"&gt;</code>, la page affichée en <code>aria-current="page"</code>. Les flèches sont optionnelles : icône seule (avec un <code>aria-label</code>), icône et texte, ou aucune. Ajouter des boutons première et dernière page pour les longues listes. <code>.pagination-outline</code> encadre chaque page ; <code>.page-status</code> remplace les numéros par « Page 3 sur 12 ».</p>
       <div class="doc-demo stack" style="--gap: var(--space-04)">
         <nav class="pagination" aria-label="Pagination">
           <a class="page" href="#" aria-label="Page précédente" aria-disabled="true">‹</a>
@@ -1682,6 +1674,25 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         </nav>
         <nav class="pagination size-sm tone-neutral" aria-label="Pagination (petite)">
           <a class="page" href="#">‹</a><a class="page" href="#">1</a><a class="page" href="#" aria-current="page">2</a><a class="page" href="#">3</a><a class="page" href="#">›</a>
+        </nav>
+        <nav class="pagination pagination-outline" aria-label="Pagination avec première et dernière page">
+          <a class="page" href="#" aria-label="Première page"><i class="icon ph-caret-double-left" aria-hidden="true"></i></a>
+          <a class="page" href="#" aria-label="Page précédente"><i class="icon ph-caret-left" aria-hidden="true"></i></a>
+          <a class="page" href="#">1</a>
+          <span class="page-ellipsis">…</span>
+          <a class="page" href="#">5</a><a class="page" href="#" aria-current="page">6</a><a class="page" href="#">7</a>
+          <span class="page-ellipsis">…</span>
+          <a class="page" href="#">12</a>
+          <a class="page" href="#" aria-label="Page suivante"><i class="icon ph-caret-right" aria-hidden="true"></i></a>
+          <a class="page" href="#" aria-label="Dernière page"><i class="icon ph-caret-double-right" aria-hidden="true"></i></a>
+        </nav>
+        <nav class="pagination tone-neutral" aria-label="Pagination avec texte">
+          <a class="page" href="#"><i class="icon ph-caret-left" aria-hidden="true"></i><span>Précédent</span></a>
+          <span class="page-status" aria-current="page">Page 3 sur 12</span>
+          <a class="page" href="#"><span>Suivant</span><i class="icon ph-caret-right" aria-hidden="true"></i></a>
+        </nav>
+        <nav class="pagination" aria-label="Pagination sans flèches">
+          <a class="page" href="#">1</a><a class="page" href="#" aria-current="page">2</a><a class="page" href="#">3</a><a class="page" href="#">4</a>
         </nav>
       </div>
     </section>
@@ -1950,7 +1961,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
     <section id="auth" class="doc-section">
       <h1 class="h3" tabindex="-1">Connexion</h1>
-      <p class="text-muted">Page de connexion ou d'inscription : <code>.auth</code> centre une <code>.auth-card</code> avec en-tête (logo, titre, phrase), formulaire, fournisseurs d'identité et lien vers l'autre parcours. Sur mobile, la carte prend tout l'écran.</p>
+      <p class="text-muted">Page de connexion ou d'inscription : <code>.auth</code> centre une <code>.auth-card</code> avec en-tête (logo, titre, phrase), formulaire, connexion MinDefConnect et lien vers l'autre parcours. Sur mobile, la carte prend tout l'écran.</p>
       <div class="doc-demo doc-demo-flush doc-demo-auth" data-render="auth"></div>
     </section>
 
@@ -2185,14 +2196,15 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
   <!-- Panneau de thème : construit par docs/theme-panel.js -->
   <aside class="doc-theme" id="theme-panel" aria-label="Réglages du thème"></aside>
+  <button type="button" class="btn btn-icon doc-nav-fab" aria-label="Afficher le menu" aria-controls="doc-nav" data-nav-toggle><i class="icon ph-sidebar-simple" aria-hidden="true"></i></button>
   <button class="btn doc-theme-fab" data-theme-toggle aria-controls="theme-panel">Thème</button>
 </div>
 
-<script src="dist/socle.js?v=20261216x" defer></script>
-<script src="docs/theme-panel.js?v=20261216x" defer></script>
-<script src="docs/builder.js?v=20261216x" defer></script>
-<script src="docs/i18n.js?v=20261216x" defer></script>
-<script src="docs/docs.js?v=20261216x" defer></script>
-<script src="docs/tokens.js?v=20261216x" defer></script>
+<script src="dist/socle.js?v=20261216y" defer></script>
+<script src="docs/theme-panel.js?v=20261216y" defer></script>
+<script src="docs/builder.js?v=20261216y" defer></script>
+<script src="docs/i18n.js?v=20261216y" defer></script>
+<script src="docs/docs.js?v=20261216y" defer></script>
+<script src="docs/tokens.js?v=20261216y" defer></script>
 </body>
 </html>

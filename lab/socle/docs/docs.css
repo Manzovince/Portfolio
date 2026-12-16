@@ -1,6 +1,12 @@
 /* Styles propres à la page de documentation (n'appartiennent pas au design system) */
 html { scroll-padding-top: var(--space-07); }
-.doc { display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px; min-height: 100vh; }
+.doc { --nav-w: 220px; display: grid; grid-template-columns: var(--nav-w) minmax(0, 1fr) 300px; min-height: 100vh; }
+/* menu de gauche repliable (bouton dans l'en-tête du menu ; replié, un bouton flottant le rouvre) */
+.doc-nav-toggle { flex: none; margin-left: auto; }
+.doc-nav-fab { display: none; position: fixed; left: var(--space-05); top: var(--space-05); z-index: 55; box-shadow: var(--shadow-md); }
+.doc.is-nav-hidden { --nav-w: 0px; }
+.doc.is-nav-hidden > .doc-nav { display: none; }
+.doc.is-nav-hidden .doc-nav-fab { display: inline-flex; }
 
 /* Navigation */
 .doc-nav {
@@ -162,14 +168,14 @@ html { scroll-padding-top: var(--space-07); }
 /* Grand écran : panneau en colonne, masquable (croix) ; masqué, le bouton Thème le rouvre */
 @media (min-width: 1201px) {
   .doc .doc-theme-close { display: inline-flex; }
-  .doc.is-theme-hidden { grid-template-columns: 220px minmax(0, 1fr); }
+  .doc.is-theme-hidden { grid-template-columns: var(--nav-w) minmax(0, 1fr); }
   .doc.is-theme-hidden .doc-theme { display: none; }
   .doc.is-theme-hidden .doc-theme-fab { display: inline-flex; position: fixed; right: var(--space-05); top: var(--space-05); z-index: 55; box-shadow: var(--shadow-md); }
 }
 
 /* Responsive */
 @media (max-width: 1200px) {
-  .doc { grid-template-columns: 220px minmax(0, 1fr); }
+  .doc { grid-template-columns: var(--nav-w) minmax(0, 1fr); }
   .doc-theme { position: fixed; right: 0; top: 0; z-index: 60; width: 320px; max-width: 100%; box-shadow: var(--shadow-lg); transform: translateX(100%); transition: transform var(--duration-slow) var(--easing-standard); }
   .doc-theme.is-open { transform: none; }
   .doc-theme-close { display: inline-flex; }
@@ -221,6 +227,8 @@ html { scroll-padding-top: var(--space-07); }
 
 @media (max-width: 800px) {
   .doc { grid-template-columns: minmax(0, 1fr); }
+  .doc-nav-toggle, .doc.is-nav-hidden .doc-nav-fab { display: none; }
+  .doc.is-nav-hidden > .doc-nav { display: flex; }
   .doc-nav { position: sticky; top: 0; z-index: 40; height: auto; flex-direction: row; overflow-x: auto; padding: var(--space-03) var(--space-04); border-right: 0; border-bottom: 1px solid var(--color-border-subtle); background: var(--color-bg-canvas); }
   .doc-nav .doc-nav-head, .doc-nav .tab-group-label { display: none; }
   /* sur mobile le menu est une rangée qui défile : plus de sections, tous les liens restent visibles */
@@ -257,7 +265,7 @@ html { scroll-padding-top: var(--space-07); }
 .doc-iw code { background: none; padding: 0; font-size: var(--font-size-xs); }
 .doc-igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--space-02); max-height: 560px; overflow-y: auto; padding: var(--space-02); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-xl); background: var(--color-bg-subtle); }
 .doc-icell { display: flex; flex-direction: column; align-items: center; gap: var(--space-03); padding: var(--space-05) var(--space-02) var(--space-04); background: none; border: 1px solid transparent; border-radius: var(--radius-md); cursor: pointer; color: var(--color-text-default); }
-.doc-icell .icon { font-size: 26px; }
+.doc-icell .icon { font-size: var(--doc-icell-size, 26px); }
 .doc-icell span { max-width: 100%; font-size: var(--font-size-2xs); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-icell:hover { background: var(--color-bg-surface); border-color: var(--color-border-subtle); }
 .doc-icell:hover span { color: var(--color-text-default); }
