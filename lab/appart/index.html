@@ -461,6 +461,8 @@ function majPortes(dt) {
     if (a.t >= 1) { delete animsPortes[nom]; if (visite) obstacles(); }
   }
 }
+const panneauxEmpiles = [false, true, false]; const NOM_PANNEAU = 'Panneau coulissant';   // cloison de la chambre : panneau du milieu poussé côté lit au départ
+const numPanneau = nom => nom?.startsWith(NOM_PANNEAU) ? +nom.slice(NOM_PANNEAU.length + 1) - 1 : -1;
 let tableDepliee = true; const NOM_TABLE = 'Table repliable 60 × 30';   // table à abattant : clic pour plier / déplier
 // ouverte = { sens: +1 (vers +x) | -1, gond: 'debut' (côté y0) | 'fin' (côté y1) } : vantail ouvert à 90° (portes verticales)
 function porte(x0, y0, x1, y1, name, ouverte) {       // ouverture 204 cm + linteau
@@ -891,19 +893,24 @@ function construire() {
   }
   else {
     mur(848, 1316, 1173, 1328);                             // le placard disparaît, reste le mur de la SdB
-    // Verrière fixe des deux côtés d'une ouverture de 90 cm (745–925) vers le coin chambre
-    const hv2 = hm(240);
-    // [y0, y1, z0] : côté bureau jusqu'au sol, côté lit posée sur une allège pleine de 100 cm
-    B(845, 925, 851, 1316, 0, 100, mat.mur, 'Allège h. 100');
-    mur(845, 462, 851, 603, H, 0, 'Cloison');                      // moitié gauche pleine
-    B(845, 603, 851, 745, 0, 100, mat.mur, 'Allège h. 100');
-    for (const [y0, y1, z0, n] of [[603, 745, 100, 2], [925, 1316, 100, 4]]) {
-      const pas = (y1 - y0 - 4) / n;
-      B(847, y0, 849, y1, z0, hv2, mat.verre, 'Verrière');
-      for (let i = 0; i <= n; i++) B(845, y0 + i * pas, 851, y0 + i * pas + 4, z0, hv2, mat.noir, 'Verrière');
-      B(845, y0, 851, y1, z0, z0 + 6, mat.noir);
-      if (hv2 > 100 && z0 < 98) B(845, y0, 851, y1, 98, 102, mat.noir);
-      if (!coupe) { B(845, y0, 851, y1, 236, 240, mat.noir); B(845, y0, 851, y1, 240, H, mat.mur); }   // linteau jusqu'au plafond
+    // Cloison coulissante façon atelier sur toute la longueur (462–1316) : 3 grands panneaux à cadre noir (bas plein, haut vitré),
+    // chacun sur son propre rail (rail à 3 voies au plafond) : on les déplace indépendamment, ils s'empilent côté lit (salle de bain)
+    const hv2 = hm(236), n = 3, y0c = 462, y1c = 1316, w = (y1c - y0c) / n;
+    if (!coupe) {
+      B(842, y0c, 851, y1c, 236, 240, mat.noir, 'Rail de la cloison');                // rail à 3 voies au plafond
+      B(845, y0c, 851, y1c, 240, H, mat.mur, 'Retombée');                               // retombée jusqu'au plafond
+    }
+    B(842, y0c, 851, y1c, 0, 0.5, mat.noir, 'Rail de la cloison');                     // guide au sol
+    for (let i = 0; i < n; i++) {
+      const g = new THREE.Group(); g.userData.nom = `${NOM_PANNEAU} ${i + 1}`; g.name = 'Panneau coulissant'; cur.add(g);
+      const ya = panneauxEmpiles[i] ? y1c - w - (n - 1 - i) * 3 : y0c + i * w - (i ? 1 : 0), yb = ya + w + (panneauxEmpiles[i] || i === n - 1 ? 0 : i ? 2 : 1);   // empilés côté lit, décalés de 1,5 cm
+      const xa = 842 + 3 * i, xb = xa + 3, xm = xa + 1.5;                               // une voie de 1,5 cm par panneau
+      B(xa + 0.3, ya + 4, xb - 0.3, yb - 4, 4, Math.min(98, hv2), mat.mur, null, g);    // bas opaque (panneau plein blanc) jusqu'à la traverse de 1 m
+      if (hv2 > 102) B(xm - 0.3, ya + 4, xm + 0.3, yb - 4, 102, hv2 - 4, mat.verre, null, g);   // vitrage au-dessus
+      B(xa, ya, xb, ya + 4, 0, hv2, mat.noir, null, g); B(xa, yb - 4, xb, yb, 0, hv2, mat.noir, null, g);   // montants
+      B(xa, ya + 4, xb, yb - 4, 0, 4, mat.noir, null, g); if (hv2 > 4) B(xa, ya + 4, xb, yb - 4, hv2 - 4, hv2, mat.noir, null, g);   // traverses haute et basse
+      if (hv2 > 102) B(xa, ya + 4, xb, yb - 4, 98, 102, mat.noir, null, g);              // traverse à 1 m
+      B(xa, (ya + yb) / 2 - 2, xb, (ya + yb) / 2 + 2, 4, hv2 - 4, mat.noir, null, g);   // montant vertical au milieu
     }
   }
   // Cloison SdB / WC côté couloir, avec portes
@@ -1535,8 +1542,8 @@ function construire() {
     for (const x of [933, 1013, 1093]) B(x - 1, 583, x + 1, 584, 0, 240, mat.boisF);
     B(1169, 775, 1173, 895, 30, hm(190), M(0xd6e6ee, { roughness: 0.1, metalness: 0.2 }), 'Miroir 60 × 160');   // sous la clim, en face de l'ouverture
     // Bureau côté séjour, adossé à l'allège le long du lit
-    bureauAssisDebout(776, 1090, -Math.PI / 2);                            // même bureau qu'aujourd'hui, dos à l'allège
-    bureauArtiste(776, 1090, -Math.PI / 2, 120, 69, 'Bureau : écran, PC, dessin');
+    bureauAssisDebout(772, 1090, -Math.PI / 2);                            // même bureau qu’aujourd’hui, dos à la cloison coulissante
+    bureauArtiste(772, 1090, -Math.PI / 2, 120, 69, 'Bureau : écran, PC, dessin');
     chaiseDesign(718, 1090, -Math.PI / 2, 'Chaise de bureau');       // rangée sous le bureau
     // Lit 140 × 190 sur l'estrade, tête contre le mur de la salle de bain
     const lit2 = new THREE.Group(); lit2.userData.nom = 'Lit 140 × 190'; lit2.name = 'Lit'; cur.add(lit2);
@@ -1769,13 +1776,18 @@ function nomSous(e) {
     const nom = nomSous(e);
     if (nom in etatPortes) { etatPortes[nom] = !etatPortes[nom]; animerPorte(nom); }
     else if (nom === NOM_TABLE) { tableDepliee = !tableDepliee; construire(); }
+    else if (numPanneau(nom) >= 0) {   // tous côté lit → on referme tout ; le panneau côté lit pousse tout ; sinon le panneau seul
+      const i = numPanneau(nom), n = panneauxEmpiles.length, tous = panneauxEmpiles.slice(0, -1).every(Boolean);
+      if (tous) panneauxEmpiles.fill(false); else if (i === n - 1) panneauxEmpiles.fill(true); else panneauxEmpiles[i] = !panneauxEmpiles[i];
+      construire();
+    }
   });
 }
 renderer.domElement.addEventListener('pointermove', e => {
   const nom = nomSous(e);
-  renderer.domElement.style.cursor = (nom in etatPortes || nom === NOM_TABLE) ? 'pointer' : '';
+  renderer.domElement.style.cursor = (nom in etatPortes || nom === NOM_TABLE || numPanneau(nom) >= 0) ? 'pointer' : '';
   if (nom && nom !== 'Sol' && nom !== 'Mur') {
-    tip.textContent = nom in etatPortes ? `${nom} · clic pour ${etatPortes[nom] ? 'fermer' : 'ouvrir'}` : nom === NOM_TABLE ? `${nom} · clic pour ${tableDepliee ? 'replier' : 'déplier'}` : nom; tip.style.display = 'block';
+    tip.textContent = nom in etatPortes ? `${nom} · clic pour ${etatPortes[nom] ? 'fermer' : 'ouvrir'}` : nom === NOM_TABLE ? `${nom} · clic pour ${tableDepliee ? 'replier' : 'déplier'}` : numPanneau(nom) >= 0 ? `${nom} · clic pour ${panneauxEmpiles.slice(0, -1).every(Boolean) ? 'tout refermer' : numPanneau(nom) === panneauxEmpiles.length - 1 ? 'tout pousser côté lit' : panneauxEmpiles[numPanneau(nom)] ? 'le remettre en place' : 'le pousser côté lit'}` : nom; tip.style.display = 'block';
     tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 14 + 'px';
   } else tip.style.display = 'none';
 });
