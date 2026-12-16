@@ -1,6 +1,7 @@
 // Dictionnaire anglais de la doc Socle et des exemples (généré : clés = texte français, {0}… = éléments enfants).
 (() => {
   const dict = {
+"Texte": "Text",
 "Couleur copiée": "Color copied",
 "Icône copiée": "Icon copied",
 "Il est prêt à coller dans votre projet.": "It's ready to paste into your project.",
