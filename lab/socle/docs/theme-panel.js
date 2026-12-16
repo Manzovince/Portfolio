@@ -210,11 +210,11 @@
   };
   // Contraste du texte sur l'aplat de la marque, en direct sous les pastilles
   function liveContrast() {
-    const bg = rgbaOf('var(--color-accent-9)'), fg = rgbaOf('var(--color-accent-contrast)');
+    const bg = rgbaOf('var(--color-accent-solid)'), fg = rgbaOf('var(--color-accent-on-solid)');
     const r = contrast(fg, bg), isDark = fg[0] < 128;
     $('#t-contrast', panel).innerHTML = `${verdict(r)} <span>Texte ${isDark ? 'foncé' : 'blanc'} sur l'aplat : <b>${ratioTxt(r)}</b>${r < 4.5 ? ' (AA demande 4,5:1)' : ''}</span>`;
     for (const b of $$('button', accentBox)) {
-      const h = b.dataset.v, hr = contrast(BRIGHT.includes(h) ? [0, 0, 0, 0.9] : [255, 255, 255, 1], rgbaOf(`var(--color-${h}-9)`));
+      const h = b.dataset.v, hr = contrast(BRIGHT.includes(h) ? [0, 0, 0, 0.9] : [255, 255, 255, 1], rgbaOf(`var(--color-${h}-solid)`));
       b.classList.toggle('is-low', hr < 4.5);
       b.title = `${h} · texte ${ratioTxt(hr)}${hr < 4.5 ? ' · insuffisant pour du texte courant' : ''}`;
       b.setAttribute('aria-label', `${h}, contraste du texte ${ratioTxt(hr)}, ${verdictWord(hr)}`);

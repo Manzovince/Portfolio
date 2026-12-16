@@ -68,18 +68,18 @@
   /* ---------- thème : géré par theme-panel.js, la doc suit ---------- */
   document.addEventListener('socle:theme', () => requestAnimationFrame(renderValues));
 
-  // Tableau « Texte sur les aplats » : nuance 9 de chaque échelle, clair et sombre
+  // Tableau « Texte sur les aplats » : nuance 9 brute de chaque échelle, puis l'aplat que Socle utilise (solid), clair et sombre
   fetch(new URL('dist/tokens.resolved.json', document.baseURI)).then((r) => r.json()).then((res) => {
     const W = [255, 255, 255, 1], K = [0, 0, 0, 0.9];
-    const worst = (h, fg) => Math.min(...['light', 'dark'].map((m) => contrast(fg, rgbaOf(res[m][`color.${h}.9`]))));
+    const worst = (h, fg, k = '9') => Math.min(...['light', 'dark'].map((m) => contrast(fg, rgbaOf(res[m][`color.${h}.${k}`]))));
     $('#doc-contrast tbody').innerHTML = HUES.map((h) => {
-      const w = worst(h, W), k = worst(h, K), dark = BRIGHT.includes(h), used = dark ? k : w;
+      const w = worst(h, W), k = worst(h, K), dark = BRIGHT.includes(h), used = worst(h, dark ? K : W, 'solid');
       const tone = TONE_OF[h] ? ` <span class="badge badge-outline tone-neutral size-sm">ton ${TONE_OF[h]}</span>` : '';
       return `<tr><td><code>${h}</code>${tone}</td>
-        <td><span class="doc-aa" style="background:var(--color-${h}-9);color:${dark ? 'var(--color-black-a-11)' : '#fff'}">Aa</span></td>
+        <td><span class="doc-aa" style="background:var(--color-${h}-solid);color:var(--color-${h}-on-solid)">Aa</span></td>
         <td><span class="doc-ratio">${ratioTxt(w)}</span>${verdict(w)}</td>
         <td><span class="doc-ratio">${ratioTxt(k)}</span>${verdict(k)}</td>
-        <td><span class="doc-ratio">${dark ? 'foncé' : 'blanc'}</span>${verdict(used)}</td></tr>`;
+        <td><span class="doc-ratio">${dark ? 'foncé' : 'blanc'} ${ratioTxt(used)}</span>${verdict(used)}</td></tr>`;
     }).join('');
   }).catch(() => { $('#doc-contrast tbody').innerHTML = '<tr><td colspan="5">Tableau indisponible (ouvrir la doc via un serveur).</td></tr>'; });
 

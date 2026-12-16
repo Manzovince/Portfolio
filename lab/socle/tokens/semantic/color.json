@@ -16,7 +16,13 @@
       "10": { "$value": "{color.indigo.10}" },
       "11": { "$value": "{color.indigo.11}" },
       "12": { "$value": "{color.indigo.12}" },
-      "contrast": { "$value": "{color.white}", "$description": "Texte posé sur accent.9 / accent.10." }
+      "contrast": { "$value": "{color.accent.onSolid}", "$description": "Texte posé sur un aplat d'accent (alias de onSolid)." },
+      "solid": { "$value": "{color.indigo.solid}", "$description": "Aplat : accent.9, foncé ou éclairci au plus juste pour 4,5:1 avec onSolid (calculé par tools/build.mjs)." },
+      "solidHover": { "$value": "{color.indigo.solidHover}" },
+      "onSolid": { "$value": "{color.indigo.onSolid}" },
+      "indicator": { "$value": "{color.indigo.indicator}", "$description": "État coché / rempli : 3:1 sur les fonds et la piste." },
+      "onIndicator": { "$value": "{color.indigo.onIndicator}" },
+      "link": { "$value": "{color.indigo.link}", "$description": "accent.11 ajusté : 4,5:1 sur les fonds 1 à 3." }
     },
     "neutral": {
       "$description": "Gris de l'interface. Slate par défaut (accordé à indigo).",
@@ -57,7 +63,7 @@
       "muted": { "$value": "{color.neutral.11}" },
       "subtle": { "$value": "color-mix(in oklab, {color.neutral.10}, {color.neutral.11} 60%)", "$description": "Placeholder, aide, légendes. Entre neutral.10 et .11 : 4,5:1 minimum sur les fonds 1, 2 et surface." },
       "disabled": { "$value": "{color.neutral.8}" },
-      "accent": { "$value": "{color.accent.11}", "$description": "Liens, texte de marque." }
+      "accent": { "$value": "{color.accent.link}", "$description": "Liens, texte de marque (accent.11 ajusté pour 4,5:1)." }
     },
 
     "brand": {
@@ -66,50 +72,60 @@
       "bgHover": { "$value": "{color.accent.4}" },
       "bgActive": { "$value": "{color.accent.5}" },
       "border": { "$value": "{color.accent.7}" },
-      "solid": { "$value": "{color.accent.9}" },
-      "solidHover": { "$value": "{color.accent.10}" },
+      "solid": { "$value": "{color.accent.solid}" },
+      "solidHover": { "$value": "{color.accent.solidHover}" },
+      "indicator": { "$value": "{color.accent.indicator}" },
+      "onIndicator": { "$value": "{color.accent.onIndicator}" },
       "text": { "$value": "color-mix(in oklab, {color.accent.11}, {color.accent.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
-      "contrast": { "$value": "{color.accent.contrast}" }
+      "contrast": { "$value": "{color.accent.onSolid}" }
     },
     "danger": {
       "bg": { "$value": "{color.red.3}" },
       "bgHover": { "$value": "{color.red.4}" },
       "bgActive": { "$value": "{color.red.5}" },
       "border": { "$value": "{color.red.7}" },
-      "solid": { "$value": "{color.red.9}" },
-      "solidHover": { "$value": "{color.red.10}" },
+      "solid": { "$value": "{color.red.solid}" },
+      "solidHover": { "$value": "{color.red.solidHover}" },
+      "indicator": { "$value": "{color.red.indicator}" },
+      "onIndicator": { "$value": "{color.red.onIndicator}" },
       "text": { "$value": "color-mix(in oklab, {color.red.11}, {color.red.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
-      "contrast": { "$value": "{color.white}" }
+      "contrast": { "$value": "{color.red.onSolid}" }
     },
     "success": {
       "bg": { "$value": "{color.green.3}" },
       "bgHover": { "$value": "{color.green.4}" },
       "bgActive": { "$value": "{color.green.5}" },
       "border": { "$value": "{color.green.7}" },
-      "solid": { "$value": "{color.green.9}" },
-      "solidHover": { "$value": "{color.green.10}" },
+      "solid": { "$value": "{color.green.solid}" },
+      "solidHover": { "$value": "{color.green.solidHover}" },
+      "indicator": { "$value": "{color.green.indicator}" },
+      "onIndicator": { "$value": "{color.green.onIndicator}" },
       "text": { "$value": "color-mix(in oklab, {color.green.11}, {color.green.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
-      "contrast": { "$value": "{color.white}" }
+      "contrast": { "$value": "{color.green.onSolid}" }
     },
     "warning": {
       "bg": { "$value": "{color.amber.3}" },
       "bgHover": { "$value": "{color.amber.4}" },
       "bgActive": { "$value": "{color.amber.5}" },
       "border": { "$value": "{color.amber.7}" },
-      "solid": { "$value": "{color.amber.9}" },
-      "solidHover": { "$value": "{color.amber.10}" },
+      "solid": { "$value": "{color.amber.solid}" },
+      "solidHover": { "$value": "{color.amber.solidHover}" },
+      "indicator": { "$value": "{color.amber.indicator}" },
+      "onIndicator": { "$value": "{color.amber.onIndicator}" },
       "text": { "$value": "color-mix(in oklab, {color.amber.11}, {color.amber.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
-      "contrast": { "$value": "{color.blackA.11}", "$description": "amber.9 est clair dans les deux modes : texte foncé." }
+      "contrast": { "$value": "{color.amber.onSolid}", "$description": "amber.9 est clair dans les deux modes : texte foncé." }
     },
     "info": {
       "bg": { "$value": "{color.blue.3}" },
       "bgHover": { "$value": "{color.blue.4}" },
       "bgActive": { "$value": "{color.blue.5}" },
       "border": { "$value": "{color.blue.7}" },
-      "solid": { "$value": "{color.blue.9}" },
-      "solidHover": { "$value": "{color.blue.10}" },
+      "solid": { "$value": "{color.blue.solid}" },
+      "solidHover": { "$value": "{color.blue.solidHover}" },
+      "indicator": { "$value": "{color.blue.indicator}" },
+      "onIndicator": { "$value": "{color.blue.onIndicator}" },
       "text": { "$value": "color-mix(in oklab, {color.blue.11}, {color.blue.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
-      "contrast": { "$value": "{color.white}" }
+      "contrast": { "$value": "{color.blue.onSolid}" }
     },
     "neutralTone": {
       "$description": "Ton neutre (boutons secondaires, badges gris).",
@@ -119,6 +135,8 @@
       "border": { "$value": "{color.neutral.7}" },
       "solid": { "$value": "{color.neutral.12}" },
       "solidHover": { "$value": "{color.neutral.11}" },
+      "indicator": { "$value": "{color.neutral.12}" },
+      "onIndicator": { "$value": "{color.neutral.1}" },
       "text": { "$value": "{color.neutral.11}" },
       "contrast": { "$value": "{color.neutral.1}" }
     }

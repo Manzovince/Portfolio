@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Socle — design system</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261216c">
-  <link rel="stylesheet" href="dist/icons.css?v=20261216c">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216c">
-  <link rel="stylesheet" href="docs/docs.css?v=20261216c">
+  <link rel="stylesheet" href="dist/socle.css?v=20261216d">
+  <link rel="stylesheet" href="dist/icons.css?v=20261216d">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216d">
+  <link rel="stylesheet" href="docs/docs.css?v=20261216d">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -299,8 +299,8 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       style="--theme-radius: 1.5; --theme-density: 0.9"&gt;</code></pre>
 
       <h2 class="h4 doc-sub">Une couleur de marque sur mesure</h2>
-      <p class="text-muted">Avec <code>data-accent="custom"</code>, Socle dérive une échelle de 12 nuances à partir d'une seule couleur. Vérifiez le contraste du texte sur l'aplat (le panneau l'affiche) : s'il est trop faible, passez le texte en foncé.</p>
-      <pre class="doc-code"><code>&lt;html data-accent="custom" style="--accent-custom: #e5484d; --accent-custom-contrast: #fff"&gt;</code></pre>
+      <p class="text-muted">Avec <code>data-accent="custom"</code>, Socle dérive une échelle de 12 nuances à partir d'une seule couleur. Les aplats, l'état coché et les liens gardent l'AA quelle que soit la couleur : leur luminosité est bornée (syntaxe de couleur relative, navigateurs de 2024 et plus). Le texte des aplats est alors toujours blanc.</p>
+      <pre class="doc-code"><code>&lt;html data-accent="custom" style="--accent-custom: #e5484d"&gt;</code></pre>
 
       <h2 class="h4 doc-sub">Tons et tailles</h2>
       <p class="text-muted">Indépendamment du thème, chaque composant prend un ton (<code>.tone-brand</code>, <code>neutral</code>, <code>danger</code>, <code>success</code>, <code>warning</code>, <code>info</code>) et une taille (<code>.size-xs</code> à <code>.size-xl</code>), sur lui ou sur un parent.</p>
@@ -368,9 +368,8 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
 
       <h3 class="h5 doc-sub" id="contraste">Texte sur les aplats</h3>
-      <p class="text-muted text-sm">Contraste du texte posé sur la nuance 9 (boutons pleins, badges pleins, case cochée), mesuré en mode clair et en mode sombre ; le chiffre affiché est le plus faible des deux. Le WCAG AA demande <strong>4,5:1</strong> pour du texte courant et <strong>3:1</strong> pour du gros texte (24 px, ou 18,7 px en gras). La colonne « Socle » indique le texte que Socle pose réellement sur cette couleur.</p>
-      <p class="text-muted text-sm">Pour passer une marque au texte foncé : <code>:root { --color-accent-contrast: var(--color-black-a-11); }</code>.</p>
-      <div class="table-wrap size-sm">
+      <p class="text-muted text-sm">Contraste du texte posé sur la nuance 9 brute, mesuré en mode clair et en mode sombre ; le chiffre affiché est le plus faible des deux. Le WCAG AA demande <strong>4,5:1</strong> pour du texte courant. Quand la nuance 9 n'y arrive pas, Socle la fonce (ou l'éclaircit sous un texte foncé) juste assez : c'est le token <code>--color-*-solid</code>, utilisé par les boutons et badges pleins. La colonne « Socle » donne le contraste réel, toujours ≥ 4,5:1. De même, <code>--color-*-indicator</code> (case cochée, interrupteur, curseur, progression) garde 3:1 sur le fond et la piste, et <code>--color-*-link</code> 4,5:1 pour les liens.</p>
+            <div class="table-wrap size-sm">
         <table class="table doc-contrast-table" id="doc-contrast">
           <thead><tr><th>Couleur</th><th>Aperçu</th><th>Texte blanc</th><th>Texte foncé</th><th>Socle</th></tr></thead>
           <tbody><tr><td colspan="5" class="text-subtle">Calcul…</td></tr></tbody>
@@ -1395,11 +1394,11 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
   <button class="btn doc-theme-fab" data-theme-toggle aria-controls="theme-panel">Thème</button>
 </div>
 
-<script src="dist/socle.js?v=20261216c" defer></script>
-<script src="docs/theme-panel.js?v=20261216c" defer></script>
-<script src="docs/builder.js?v=20261216c" defer></script>
-<script src="docs/i18n.js?v=20261216c" defer></script>
-<script src="docs/docs.js?v=20261216c" defer></script>
-<script src="docs/tokens.js?v=20261216c" defer></script>
+<script src="dist/socle.js?v=20261216d" defer></script>
+<script src="docs/theme-panel.js?v=20261216d" defer></script>
+<script src="docs/builder.js?v=20261216d" defer></script>
+<script src="docs/i18n.js?v=20261216d" defer></script>
+<script src="docs/docs.js?v=20261216d" defer></script>
+<script src="docs/tokens.js?v=20261216d" defer></script>
 </body>
 </html>
