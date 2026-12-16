@@ -278,7 +278,7 @@
     // graisse et taille : appliquées à l'aperçu et au code copié
     const wSel = $('#icon-weight'), zSel = $('#icon-size');
     const apply = () => {
-      if (wSel.value) grid.dataset.iconWeight = wSel.value; else delete grid.dataset.iconWeight;
+      grid.style.setProperty('--icon-family', wSel.value ? `var(--font-family-icon-${wSel.value})` : '');
       const z = parseInt(zSel.value, 10); grid.style.setProperty('--doc-icell-size', z > 0 ? `${z}px` : '');
     };
     wSel.addEventListener('change', apply); zSel.addEventListener('input', apply);
