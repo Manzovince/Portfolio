@@ -1845,6 +1845,8 @@ p { margin: 0; }
    Boutons bascule (gras, italique…) : aria-pressed="false|true" ; socle.js inverse la valeur au clic. */
 .btn-group { display: inline-flex; align-items: stretch; gap: 1px; vertical-align: middle; isolation: isolate; }
 .btn-group > .dropdown { display: flex; }
+/* menu ouvert : le groupe (isolé) passe devant ce qui suit, sinon le menu glisse sous les groupes voisins */
+.btn-group:has(> .dropdown[open]) { position: relative; z-index: var(--z-index-dropdown); }
 .btn-group > .btn, .btn-group > .dropdown > .btn { border-radius: 0; }
 .btn-group > :is(.btn, .dropdown > .btn):is(:hover, :focus-visible), .btn-group > .dropdown[open] > .btn { position: relative; z-index: var(--z-index-raised); }
 .btn-group > .btn:first-child, .btn-group > .dropdown:first-child > .btn { border-start-start-radius: var(--c-radius); border-end-start-radius: var(--c-radius); }
