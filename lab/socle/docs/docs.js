@@ -224,7 +224,7 @@
     const en = document.documentElement.lang === 'en', k = b.dataset.ck;
     const n = k === 'all' ? 2 : k === 'none' ? 0 : $$('#ck-modal [data-ck-cat]').filter((c) => c.checked).length;
     if (k !== 'save') $$('#ck-modal [data-ck-cat]').forEach((c) => { c.checked = k === 'all'; });
-    window.Socle?.toast?.({ title: en ? `Choice saved: ${n} optional categor${n === 1 ? 'y' : 'ies'} of 2` : `Choix enregistré : ${n} finalité${n > 1 ? 's' : ''} facultative${n > 1 ? 's' : ''} sur 2`, tone: 'success' });
+    window.Socle?.toast?.({ title: en ? 'Choice saved' : 'Choix enregistré', text: en ? `${n} of 2 optional categories accepted.` : `${n} finalité${n > 1 ? 's' : ''} facultative${n > 1 ? 's' : ''} acceptée${n > 1 ? 's' : ''} sur 2.`, tone: 'success' });
   });
   // Démo d'upload : ajoute les fichiers choisis avec une fausse progression
   const sizeTxt = (n) => (n > 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1e3)) + ' Ko');
