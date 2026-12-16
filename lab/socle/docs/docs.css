@@ -6,6 +6,7 @@ html { scroll-padding-top: var(--space-07); }
 .doc-nav-fab { display: none; position: fixed; left: var(--space-05); top: var(--space-05); z-index: 55; box-shadow: var(--shadow-md); }
 .doc.is-nav-hidden { --nav-w: 0px; }
 .doc.is-nav-hidden > .doc-nav { display: none; }
+.doc.is-nav-hidden > .doc-main { grid-column: 2; }
 .doc.is-nav-hidden .doc-nav-fab { display: inline-flex; }
 
 /* Navigation */
@@ -229,6 +230,7 @@ html { scroll-padding-top: var(--space-07); }
   .doc { grid-template-columns: minmax(0, 1fr); }
   .doc-nav-toggle, .doc.is-nav-hidden .doc-nav-fab { display: none; }
   .doc.is-nav-hidden > .doc-nav { display: flex; }
+  .doc.is-nav-hidden > .doc-main { grid-column: auto; }
   .doc-nav { position: sticky; top: 0; z-index: 40; height: auto; flex-direction: row; overflow-x: auto; padding: var(--space-03) var(--space-04); border-right: 0; border-bottom: 1px solid var(--color-border-subtle); background: var(--color-bg-canvas); }
   .doc-nav .doc-nav-head, .doc-nav .tab-group-label { display: none; }
   /* sur mobile le menu est une rangée qui défile : plus de sections, tous les liens restent visibles */
