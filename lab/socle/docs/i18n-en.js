@@ -1,6 +1,8 @@
 // Dictionnaire anglais de la doc Socle et des exemples (généré : clés = texte français, {0}… = éléments enfants).
 (() => {
   const dict = {
+"Taille (px)": "Size (px)",
+"Vide : suit la taille du texte.": "Empty: follows the text size.",
 "Texte": "Text",
 "Couleur copiée": "Color copied",
 "Icône copiée": "Icon copied",

@@ -277,18 +277,18 @@
     filter();
     // graisse et taille : appliquées à l'aperçu et au code copié
     const wSel = $('#icon-weight'), zSel = $('#icon-size');
-    const zVal = () => zSel.querySelector(':checked').value;
-    const SZPX = { xs: 14, sm: 18, md: 22, lg: 28, xl: 34 };
     const apply = () => {
       if (wSel.value) grid.dataset.iconWeight = wSel.value; else delete grid.dataset.iconWeight;
-      const z = zVal(); grid.style.setProperty('--doc-icell-size', z ? `var(--control-${z}-icon-size, ${SZPX[z]}px)` : '');
+      const z = parseInt(zSel.value, 10); grid.style.setProperty('--doc-icell-size', z > 0 ? `${z}px` : '');
     };
-    wSel.addEventListener('change', apply); zSel.addEventListener('change', apply);
+    wSel.addEventListener('change', apply); zSel.addEventListener('input', apply);
+    // champ vide (= taille du texte) : les boutons − / + partent de 16 px, pas du minimum
+    zSel.closest('.input-number').addEventListener('click', (e) => { if (e.target.closest('[data-step]') && !zSel.value) zSel.value = 16; }, true);
     grid.addEventListener('click', async (e) => {
       const b = e.target.closest('.doc-icell');
       if (!b) return;
-      const w = $('#icon-weight').value, z = $('#icon-size :checked').value;
-      const code = `<i class="icon${w ? ' icon-' + w : ''} ph-${b.dataset.n}${z ? ' size-' + z : ''}" aria-hidden="true"></i>`;
+      const w = $('#icon-weight').value, z = parseInt($('#icon-size').value, 10);
+      const code = `<i class="icon${w ? ' icon-' + w : ''} ph-${b.dataset.n}"${z > 0 ? ` style="font-size: ${z}px"` : ''} aria-hidden="true"></i>`;
       try { await navigator.clipboard.writeText(code); Socle.toast({ title: 'Icône copiée', text: `Le code de ${b.dataset.n} est dans le presse-papiers.`, tone: 'success', duration: 2500 }); }
       catch { Socle.toast({ title: 'Copie impossible', text: `Copiez ce code à la main : ${code}`, tone: 'neutral', duration: 8000 }); }
     });
