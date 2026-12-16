@@ -7,8 +7,8 @@
   <link rel="icon" href="../icon.svg">
   <link rel="apple-touch-icon" href="../icon-180.png">
   <title>Bastion — Situation logistique</title>
-  <link rel="stylesheet" href="../dist/socle.css?v=20261216p">
-  <link rel="stylesheet" href="../dist/icons.css?v=20261216p">
+  <link rel="stylesheet" href="../dist/socle.css?v=20261216w">
+  <link rel="stylesheet" href="../dist/icons.css?v=20261216w">
   <link rel="stylesheet" href="examples.css">
   <script src="theme.js"></script>
 </head>
@@ -85,9 +85,9 @@
     <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"><i class="icon ph-x" aria-hidden="true"></i></button>
   </div>
 
-  <section class="grid grid-4" id="stats" aria-label="Indicateurs"></section>
+  <section class="ex-grid ex-grid-4" id="stats" aria-label="Indicateurs"></section>
 
-  <div class="grid grid-main">
+  <div class="ex-grid ex-grid-main">
     <section class="card" aria-labelledby="rav-title">
       <div class="card-head">
         <div>
@@ -116,7 +116,7 @@
     </div>
   </div>
 
-  <div class="grid grid-main">
+  <div class="ex-grid ex-grid-main">
     <section class="card card-flush" aria-labelledby="req-title">
       <div class="card-head">
         <div><h2 class="card-title" id="req-title">Demandes de ravitaillement</h2><p class="card-sub">Mises à jour en temps réel</p></div>
@@ -166,6 +166,25 @@
   </div>
 </main>
 
+<footer class="footer footer-sm mt-auto" style="--footer-max: 1320px; padding-bottom: var(--space-12)">
+  <div class="footer-inner">
+    <div class="footer-bottom">
+      <nav aria-label="Informations légales">
+        <ul class="footer-legal">
+          <li><a href="#">Plan du site</a></li>
+          <li><a href="#">Accessibilité : partiellement conforme</a></li>
+          <li><a href="#">Mentions légales</a></li>
+          <li><a href="#">Données personnelles</a></li>
+          <li><a href="#">Gestion des cookies</a></li>
+          <li><button type="button"><i class="icon ph-gear-six" aria-hidden="true"></i>Paramètres d'affichage</button></li>
+        </ul>
+      </nav>
+      <span>© 2026 Bastion (exemple fictif construit avec Socle)</span>
+      <span class="footer-version">Version 3.2.0</span>
+    </div>
+  </div>
+</footer>
+
 <style>
   .dash-search { width: 260px; }
   .dash-hero { display: flex; align-items: baseline; gap: var(--space-04); }
@@ -180,7 +199,7 @@
   @media (max-width: 1100px) { .dash-search { display: none; } }
   @media (max-width: 640px) { .dash-hero #rav-total { font-size: var(--font-size-5xl); } }
 </style>
-<script src="../dist/socle.js?v=20261216p" defer></script>
+<script src="../dist/socle.js?v=20261216w" defer></script>
 <script src="charts.js" defer></script>
 <script src="dashboard.js" defer></script>
 </body>

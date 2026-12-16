@@ -76,7 +76,7 @@
       "solidHover": { "$value": "{color.accent.solidHover}" },
       "indicator": { "$value": "{color.accent.indicator}" },
       "onIndicator": { "$value": "{color.accent.onIndicator}" },
-      "text": { "$value": "color-mix(in oklab, {color.accent.11}, {color.accent.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
+      "text": { "$value": "color-mix(in oklab, {color.accent.11}, {color.accent.12} 40%)", "$description": "4,5:1 minimum sur les fonds 3, 4 et 5 du ton (vérifié par tools/build.mjs)." },
       "contrast": { "$value": "{color.accent.onSolid}" }
     },
     "danger": {
@@ -88,7 +88,7 @@
       "solidHover": { "$value": "{color.red.solidHover}" },
       "indicator": { "$value": "{color.red.indicator}" },
       "onIndicator": { "$value": "{color.red.onIndicator}" },
-      "text": { "$value": "color-mix(in oklab, {color.red.11}, {color.red.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
+      "text": { "$value": "color-mix(in oklab, {color.red.11}, {color.red.12} 40%)", "$description": "4,5:1 minimum sur les fonds 3, 4 et 5 du ton (vérifié par tools/build.mjs)." },
       "contrast": { "$value": "{color.red.onSolid}" }
     },
     "success": {
@@ -100,7 +100,7 @@
       "solidHover": { "$value": "{color.green.solidHover}" },
       "indicator": { "$value": "{color.green.indicator}" },
       "onIndicator": { "$value": "{color.green.onIndicator}" },
-      "text": { "$value": "color-mix(in oklab, {color.green.11}, {color.green.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
+      "text": { "$value": "color-mix(in oklab, {color.green.11}, {color.green.12} 40%)", "$description": "4,5:1 minimum sur les fonds 3, 4 et 5 du ton (vérifié par tools/build.mjs)." },
       "contrast": { "$value": "{color.green.onSolid}" }
     },
     "warning": {
@@ -112,7 +112,7 @@
       "solidHover": { "$value": "{color.amber.solidHover}" },
       "indicator": { "$value": "{color.amber.indicator}" },
       "onIndicator": { "$value": "{color.amber.onIndicator}" },
-      "text": { "$value": "color-mix(in oklab, {color.amber.11}, {color.amber.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
+      "text": { "$value": "color-mix(in oklab, {color.amber.11}, {color.amber.12} 40%)", "$description": "4,5:1 minimum sur les fonds 3, 4 et 5 du ton (vérifié par tools/build.mjs)." },
       "contrast": { "$value": "{color.amber.onSolid}", "$description": "amber.9 est clair dans les deux modes : texte foncé." }
     },
     "info": {
@@ -124,7 +124,7 @@
       "solidHover": { "$value": "{color.blue.solidHover}" },
       "indicator": { "$value": "{color.blue.indicator}" },
       "onIndicator": { "$value": "{color.blue.onIndicator}" },
-      "text": { "$value": "color-mix(in oklab, {color.blue.11}, {color.blue.12} 30%)", "$description": "4,5:1 minimum sur les fonds 3 et 4 du ton." },
+      "text": { "$value": "color-mix(in oklab, {color.blue.11}, {color.blue.12} 40%)", "$description": "4,5:1 minimum sur les fonds 3, 4 et 5 du ton (vérifié par tools/build.mjs)." },
       "contrast": { "$value": "{color.blue.onSolid}" }
     },
     "neutralTone": {
@@ -137,7 +137,7 @@
       "solidHover": { "$value": "{color.neutral.11}" },
       "indicator": { "$value": "{color.neutral.12}" },
       "onIndicator": { "$value": "{color.neutral.1}" },
-      "text": { "$value": "{color.neutral.11}" },
+      "text": { "$value": "color-mix(in oklab, {color.neutral.11}, {color.neutral.12} 15%)", "$description": "4,5:1 minimum sur les fonds 3, 4 et 5 du ton." },
       "contrast": { "$value": "{color.neutral.1}" }
     }
   },

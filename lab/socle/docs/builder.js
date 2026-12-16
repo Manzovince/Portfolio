@@ -45,6 +45,35 @@ window.DocBuilder = (() => {
     },
   };
 
+  P['button-group'] = {
+    js: true,
+    usage: {
+      do: ['Pour 2 à 5 actions liées à un même objet, ou des réglages bascule (gras, italique).', 'role="group" et un aria-label qui dit ce que le groupe fait.', 'La même variante et le même ton pour tous les boutons du groupe.'],
+      dont: ['Pour choisir une seule option parmi plusieurs : utiliser un Segmented control.', 'Mélanger un bouton plein et des contours : l\'action principale se met à part.', 'Plus de 5 boutons : regrouper la suite dans un Menu déroulant.'],
+    },
+    controls: [seg('variant', 'Variante', [['', 'Plein'], ['btn-soft', 'Doux'], ['btn-outline', 'Contour']], 'btn-outline'), TONE,
+      num('count', 'Boutons', 2, 4, 3), toggle('iconOnly', 'Icônes seules'), toggle('pressed', 'Boutons bascule (aria-pressed)'), toggle('split', 'Split button (menu à la fin)'), toggle('vertical', 'Vertical (.btn-group-vertical)'), SIZE],
+    stage: 'tall',
+    render: (s) => {
+      const B = s.pressed
+        ? [['Gras', 'text-b'], ['Italique', 'text-italic'], ['Souligné', 'text-underline'], ['Liste', 'list-bullets']]
+        : [['Modifier', 'pencil-simple'], ['Dupliquer', 'copy'], ['Archiver', 'archive'], ['Exporter', 'download-simple']];
+      const c = cx('btn', s.variant, s.iconOnly && 'btn-icon', tn(s));
+      const btns = B.slice(0, s.count).map(([l, i], k) => {
+        const p = s.pressed ? ` aria-pressed="${k === 0}"` : '';
+        return s.iconOnly ? `  <button class="${c}"${p} aria-label="${l}">${ic(i)}</button>` : `  <button class="${c}"${p}>${ic(i)}${l}</button>`;
+      });
+      if (s.split) btns.push(`  <details class="dropdown align-end">
+    <summary class="${cx('btn', s.variant, 'btn-icon', tn(s))}" aria-label="Plus d'actions">${ic('caret-down')}</summary>
+    <div class="menu" role="menu">
+      <button class="menu-item" role="menuitem">Déplacer</button>
+      <button class="menu-item tone-danger" role="menuitem">Supprimer</button>
+    </div>
+  </details>`);
+      return `<div class="${cx('btn-group', s.vertical && 'btn-group-vertical', sz(s))}" role="group" aria-label="${s.pressed ? 'Mise en forme' : 'Actions'}">\n${btns.join('\n')}\n</div>`;
+    },
+  };
+
   P.link = {
     usage: {
       do: ['Pour aller ailleurs : une autre page, une section, un site externe.', '.link-external pour un site externe, avec target="_blank" et rel="noopener".', '.link-muted pour les liens secondaires (pied de page, mentions).'],
@@ -361,6 +390,65 @@ ${list(s.options).map((o) => `      <li role="option">${esc(o)}</li>`).join('\n'
 </div>`,
   };
 
+  P.datepicker = {
+    js: true,
+    usage: {
+      do: ['Pour une date proche ou à situer dans la semaine : rendez-vous, départ, échéance.', 'Le format attendu (jj/mm/aaaa) en placeholder : il disparaît dès qu\'on tape, la saisie guidée prend le relais.', 'data-min, data-max et data-disabled-days plutôt qu\'un message d\'erreur après coup.', 'Laisser la saisie au clavier : c\'est souvent le plus rapide.'],
+      dont: ['Pour une date de naissance : trois champs jour, mois, année ou un champ seul, plus rapides que des dizaines de clics.', 'Un champ en lecture seule qui oblige à passer par le calendrier.'],
+    },
+    controls: [seg('kind', 'Type', [['day', 'Date'], ['range', 'Période'], ['month', 'Mois'], ['year', 'Année']]), text('label', 'Libellé', 'Date de départ'), toggle('hint', 'Aide sur le format'), toggle('future', 'À partir d\'aujourd\'hui'), toggle('weekdays', 'Jours ouvrés seulement'), toggle('inline', 'Calendrier seul'), SIZE, { ...TONE, value: 'brand' }],
+    stage: 'narrow',
+    render: (s) => {
+      const range = s.kind === 'range', mode = s.kind === 'month' || s.kind === 'year' ? s.kind : '';
+      const data = `${mode ? ` data-mode="${mode}"` : ''}${s.future ? ' data-min="today"' : ''}${s.weekdays && !mode ? ' data-disabled-days="0,6"' : ''}`;
+      const cls = (base) => cx(base, range && 'datepicker-range', sz(s), s.tone && s.tone !== 'brand' ? 'tone-' + s.tone : '');
+      if (s.inline) return `<div class="${cls('datepicker datepicker-inline')}"${data} data-label="${esc(s.label)}"></div>`;
+      const fmt = mode === 'month' ? 'mm/aaaa' : mode === 'year' ? 'aaaa' : 'jj/mm/aaaa';
+      const btn = `<button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="${range ? 'Choisir les dates' : mode === 'month' ? 'Choisir un mois' : mode === 'year' ? 'Choisir une année' : 'Choisir une date'}">${ic('calendar-blank')}</button>`;
+      const hint = s.hint ? `\n  <span class="hint" id="dp-demo-hint">Format : ${fmt}</span>` : '';
+      const desc = (extra) => [extra, s.hint && 'dp-demo-hint'].filter(Boolean).join(' ');
+      if (range) return `<div class="field">
+  <span class="label" id="dp-demo-l">${esc(s.label)}</span>${hint}
+  <div class="${cls('datepicker')}"${data}>
+    <div class="input-group">
+      <input class="input" aria-label="Départ" aria-describedby="${desc('dp-demo-l')}" placeholder="Départ">
+      <span class="datepicker-range-sep" aria-hidden="true">→</span>
+      <input class="input" aria-label="Arrivée" aria-describedby="${desc('dp-demo-l')}" placeholder="Arrivée">
+      ${btn}
+    </div>
+  </div>
+</div>`;
+      return `<div class="field">
+  <label class="label" for="dp-demo">${esc(s.label)}</label>${hint}
+  <div class="${cls('datepicker')}"${data}>
+    <div class="input-group">
+      <input class="input" id="dp-demo" inputmode="numeric" autocomplete="off" placeholder="${fmt}"${s.hint ? ' aria-describedby="dp-demo-hint"' : ''}>
+      ${btn}
+    </div>
+  </div>
+</div>`;
+    },
+  };
+
+  P.timepicker = {
+    js: true,
+    usage: {
+      do: ['Un pas des minutes (data-step) adapté au métier : 15 min pour un rendez-vous, 5 pour un horaire précis.', 'data-min et data-max pour les heures d\'ouverture.', 'Laisser taper une heure précise : les colonnes ne sont qu\'une aide.'],
+      dont: ['Pour une durée (1 h 30) : un Number input avec l\'unité.', 'Un pas de 1 minute sans raison : 60 valeurs à faire défiler.'],
+    },
+    controls: [text('label', 'Libellé', 'Heure du rendez-vous'), seg('step', 'Pas des minutes', [['1', '1 min'], ['5', '5 min'], ['15', '15 min'], ['30', '30 min']], '5'), toggle('hours', 'Heures de bureau (08:00–18:00)', true), SIZE],
+    stage: 'narrow',
+    render: (s) => `<div class="field">
+  <label class="label" for="tp-demo">${esc(s.label)}</label>
+  <div class="${cx('timepicker', sz(s))}" ${s.step !== '5' ? ` data-step="${s.step}"` : ''}${s.hours ? ' data-min="08:00" data-max="18:00"' : ''}>
+    <div class="input-group">
+      <input class="input" id="tp-demo" placeholder="hh:mm">
+      <button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures">${ic('clock')}</button>
+    </div>
+  </div>
+</div>`,
+  };
+
   P.banner = {
     js: true,
     usage: {
@@ -557,15 +645,44 @@ ${lines}
   P.tabs = {
     js: true,
     usage: {
-      do: ['Pour des contenus de même niveau qu\'on consulte l\'un après l\'autre.', 'Des libellés courts ; l\'onglet actif reste visible.', 'Soulignés sous un titre de page ; pilules dans une carte ou une zone déjà délimitée ; encadrés pour des documents ou des vues qu\'on ouvre comme des fichiers.'],
+      do: ['Pour des contenus de même niveau qu\'on consulte l\'un après l\'autre.', 'Des libellés courts ; l\'onglet actif reste visible.', 'Soulignés sous un titre de page ; pilules dans une carte ou une zone déjà délimitée ; encadrés pour des documents ou des vues qu\'on ouvre comme des fichiers ; verticaux pour des réglages ou une navigation à plusieurs niveaux.'],
       dont: ['Plus de 6 onglets, ou des étapes à suivre dans l\'ordre (utiliser un Stepper).', 'Pour filtrer une même liste : un Segmented control est plus clair.'],
     },
-    controls: [seg('style', 'Style', [['line', 'Soulignés'], ['pill', 'Pilules'], ['enclosed', 'Encadrés']]), text('tabs', 'Onglets (séparés par des virgules)', 'Profil, Sécurité, Facturation'), num('selected', 'Onglet actif', 1, 6, 1), TONE, SIZE],
+    controls: [seg('style', 'Style', [['line', 'Soulignés'], ['pill', 'Pilules'], ['enclosed', 'Encadrés'], ['vertical', 'Vertical']]),
+      seg('levels', 'Niveaux (style vertical)', [['none', 'Aucun'], ['fixed', 'Fixe'], ['fold', 'Pliable'], ['nested', 'Imbriqués']], 'fold'),
+      text('tabs', 'Onglets (séparés par des virgules)', 'Général, Profil, Sécurité, Facturation'), num('selected', 'Onglet actif', 1, 6, 1), TONE, SIZE],
     render: (s) => {
       const t = list(s.tabs).slice(0, 6), sel = Math.min(s.selected, t.length) - 1;
-      return `<div class="tabs">
-  <div class="${cx('tab-list', s.style !== 'line' && 'tab-list-' + s.style, s.tone !== 'brand' && 'tone-' + s.tone, sz(s))}" role="tablist" aria-label="Compte">
-${t.map((x, i) => `    <button class="tab" role="tab" aria-selected="${i === sel}" aria-controls="bd-tp-${i}" id="bd-tb-${i}"${i === sel ? '' : ' tabindex="-1"'}>${esc(x)}</button>`).join('\n')}
+      const vert = s.style === 'vertical';
+      const tab = (i, pad) => `${pad}<button class="tab" role="tab" aria-selected="${i === sel}" aria-controls="bd-tp-${i}" id="bd-tb-${i}"${i === sel ? '' : ' tabindex="-1"'}>${esc(t[i])}</button>`;
+      const caret = '<i class="icon ph-caret-down" aria-hidden="true"></i>';
+      let items;
+      if (!vert || s.levels === 'none' || t.length < 2) items = t.map((_, i) => tab(i, '    ')).join('\n');
+      else {
+        const rest = t.map((_, i) => i).slice(1);
+        if (s.levels === 'fixed') items = `${tab(0, '    ')}
+    <div class="tab-group" role="group" aria-labelledby="bd-tg-1">
+      <span class="tab-group-label" id="bd-tg-1">Compte</span>
+${rest.map((i) => tab(i, '      ')).join('\n')}
+    </div>`;
+        else if (s.levels === 'fold' || rest.length < 2) items = `${tab(0, '    ')}
+    <details class="tab-group" open>
+      <summary class="tab-group-label">Compte${caret}</summary>
+${rest.map((i) => tab(i, '      ')).join('\n')}
+    </details>`;
+        else items = `${tab(0, '    ')}
+    <details class="tab-group" open>
+      <summary class="tab-group-label">Compte${caret}</summary>
+${tab(rest[0], '      ')}
+      <details class="tab-group" open>
+        <summary class="tab-group-label">Avancé${caret}</summary>
+${rest.slice(1).map((i) => tab(i, '        ')).join('\n')}
+      </details>
+    </details>`;
+      }
+      return `<div class="${cx('tabs', vert && 'tabs-vertical')}">
+  <div class="${cx('tab-list', s.style !== 'line' && 'tab-list-' + s.style, s.tone !== 'brand' && 'tone-' + s.tone, sz(s))}" role="tablist"${vert ? ' aria-orientation="vertical"' : ''} aria-label="Compte">
+${items}
   </div>
 ${t.map((x, i) => `  <div class="tab-panel" role="tabpanel" id="bd-tp-${i}" aria-labelledby="bd-tb-${i}"${i === sel ? '' : ' hidden'}><p class="text-muted">Contenu « ${esc(x)} ».</p></div>`).join('\n')}
 </div>`;
@@ -980,22 +1097,39 @@ ${rows}
 
   P.footer = {
     usage: {
-      do: ['Les liens qu\'on cherche en dernier recours : contact, aide, mentions légales.', 'Trois ou quatre colonnes courtes, titrées.', 'Un aria-label sur chaque nav de colonne.'],
-      dont: ['Répéter toute la navigation principale.', 'Des icônes de réseaux sans aria-label.'],
+      do: ['Toujours les liens légaux : plan du site, accessibilité (avec le niveau de conformité), mentions légales, données personnelles, gestion des cookies, paramètres d\'affichage.', 'Le numéro de version du site, discret, en bas.', 'Les sites externes en .link-external avec target="_blank" : le lecteur d\'écran annonce le nouvel onglet.', 'footer-sm dans une application, footer-lg sur un site vitrine.'],
+      dont: ['Répéter toute la navigation principale.', 'Cacher les liens légaux dans un menu.', 'Des icônes de réseaux sans aria-label.'],
     },
-    controls: [num('cols', 'Colonnes de liens', 1, 4, 3), toggle('brand', 'Marque et phrase', true), toggle('social', 'Réseaux sociaux', true)],
+    controls: [seg('size', 'Taille', [['sm', 'sm'], ['', 'md'], ['lg', 'lg']], ''), num('cols', 'Colonnes de liens', 0, 3, 3), toggle('brand', 'Marque et phrase', true),
+      toggle('external', 'Colonne sites externes', true), toggle('social', 'Réseaux sociaux (sous la marque)', true), text('version', 'Version', '2.4.1')],
     stage: 'flush',
     render: (s) => {
-      const C = [['Produit', ['Fonctionnalités', 'Tarifs', 'Nouveautés']], ['Ressources', ['Guides', 'Blog', 'État du service']], ['Société', ['À propos', 'Recrutement', 'Contact']], ['Légal', ['Mentions légales', 'Confidentialité', 'Cookies']]];
-      return `<footer class="footer">
-  <div class="footer-inner">
-    <div class="footer-grid">${s.brand ? `
-      <div class="footer-brand"><span class="navbar-brand"><span class="avatar avatar-square size-sm">${ic('cube')}</span>Socle</span><p>Une base simple et accessible pour construire des interfaces.</p></div>` : ''}
-${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-label="${t}"><span class="footer-title">${t}</span>${links.map((l) => `<a href="#">${l}</a>`).join('')}</nav>`).join('\n')}
-    </div>
+      const C = [['Produit', ['Fonctionnalités', 'Tarifs', 'Nouveautés']], ['Ressources', ['Guides', 'Blog', 'État du service']], ['Société', ['À propos', 'Recrutement', 'Contact']]];
+      const grid = s.brand || s.social || s.external || s.cols > 0;
+      const soc = s.social ? `
+        <div class="footer-social"><a class="btn btn-ghost btn-icon tone-neutral size-sm" href="#" aria-label="GitHub">${ic('github-logo')}</a><a class="btn btn-ghost btn-icon tone-neutral size-sm" href="#" aria-label="LinkedIn">${ic('linkedin-logo')}</a></div>` : '';
+      const ext = [['Service public', 'https://www.service-public.fr'], ['Légifrance', 'https://www.legifrance.gouv.fr'], ['CNIL', 'https://www.cnil.fr']];
+      return `<footer class="${cx('footer', s.size && 'footer-' + s.size)}">
+  <div class="footer-inner">${grid ? `
+    <div class="footer-grid">${s.brand || s.social ? `
+      <div class="footer-brand">${s.brand ? `<span class="navbar-brand"><span class="avatar avatar-square size-sm">${ic('cube')}</span>Socle</span><p>Une base simple et accessible pour construire des interfaces.</p>` : ''}${soc}
+      </div>` : ''}
+${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-label="${t}"><span class="footer-title">${t}</span>${links.map((l) => `<a href="#">${l}</a>`).join('')}</nav>`).join('\n')}${s.external ? `
+      <nav class="footer-col" aria-label="Sites externes"><span class="footer-title">Sites externes</span>${ext.map(([t, u]) => `<a class="link-external" href="${u}" target="_blank" rel="noopener">${t}</a>`).join('')}</nav>` : ''}
+    </div>` : ''}
     <div class="footer-bottom">
-      <span>© 2026 Socle</span>${s.social ? `
-      <div class="row" style="--gap: var(--space-02)"><a class="btn btn-ghost btn-icon tone-neutral size-sm" href="#" aria-label="GitHub">${ic('github-logo')}</a><a class="btn btn-ghost btn-icon tone-neutral size-sm" href="#" aria-label="LinkedIn">${ic('linkedin-logo')}</a></div>` : ''}
+      <nav aria-label="Informations légales">
+        <ul class="footer-legal">
+          <li><a href="#">Plan du site</a></li>
+          <li><a href="#">Accessibilité : partiellement conforme</a></li>
+          <li><a href="#">Mentions légales</a></li>
+          <li><a href="#">Données personnelles</a></li>
+          <li><a href="#">Gestion des cookies</a></li>
+          <li><button type="button">${ic('gear-six')}Paramètres d'affichage</button></li>
+        </ul>
+      </nav>
+      <span>© 2026 Socle</span>
+      <span class="footer-version">Version ${esc(s.version)}</span>
     </div>
   </div>
 </footer>`;

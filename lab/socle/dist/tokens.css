@@ -711,6 +711,12 @@
   --radius-2xl: calc(var(--radius-16) * var(--theme-radius, 1));
   --radius-full: var(--radius-9999);
   --icon-family: var(--font-family-icon-regular);
+  --z-index-raised: 1;
+  --z-index-sticky: 30;
+  --z-index-dropdown: 50;
+  --z-index-overlay: 60;
+  --z-index-tooltip: 70;
+  --z-index-toast: 100;
   --focus-width: var(--border-width-2);
   --focus-offset: var(--space-01);
   --control-xs-height: calc(var(--size-24) * var(--theme-density, 1));
@@ -806,7 +812,7 @@
   --color-brand-solid-hover: var(--color-accent-solid-hover);
   --color-brand-indicator: var(--color-accent-indicator);
   --color-brand-on-indicator: var(--color-accent-on-indicator);
-  --color-brand-text: color-mix(in oklab, var(--color-accent-11), var(--color-accent-12) 30%);
+  --color-brand-text: color-mix(in oklab, var(--color-accent-11), var(--color-accent-12) 40%);
   --color-brand-contrast: var(--color-accent-on-solid);
   --color-danger-bg: var(--color-red-3);
   --color-danger-bg-hover: var(--color-red-4);
@@ -816,7 +822,7 @@
   --color-danger-solid-hover: var(--color-red-solid-hover);
   --color-danger-indicator: var(--color-red-indicator);
   --color-danger-on-indicator: var(--color-red-on-indicator);
-  --color-danger-text: color-mix(in oklab, var(--color-red-11), var(--color-red-12) 30%);
+  --color-danger-text: color-mix(in oklab, var(--color-red-11), var(--color-red-12) 40%);
   --color-danger-contrast: var(--color-red-on-solid);
   --color-success-bg: var(--color-green-3);
   --color-success-bg-hover: var(--color-green-4);
@@ -826,7 +832,7 @@
   --color-success-solid-hover: var(--color-green-solid-hover);
   --color-success-indicator: var(--color-green-indicator);
   --color-success-on-indicator: var(--color-green-on-indicator);
-  --color-success-text: color-mix(in oklab, var(--color-green-11), var(--color-green-12) 30%);
+  --color-success-text: color-mix(in oklab, var(--color-green-11), var(--color-green-12) 40%);
   --color-success-contrast: var(--color-green-on-solid);
   --color-warning-bg: var(--color-amber-3);
   --color-warning-bg-hover: var(--color-amber-4);
@@ -836,7 +842,7 @@
   --color-warning-solid-hover: var(--color-amber-solid-hover);
   --color-warning-indicator: var(--color-amber-indicator);
   --color-warning-on-indicator: var(--color-amber-on-indicator);
-  --color-warning-text: color-mix(in oklab, var(--color-amber-11), var(--color-amber-12) 30%);
+  --color-warning-text: color-mix(in oklab, var(--color-amber-11), var(--color-amber-12) 40%);
   --color-warning-contrast: var(--color-amber-on-solid);
   --color-info-bg: var(--color-blue-3);
   --color-info-bg-hover: var(--color-blue-4);
@@ -846,7 +852,7 @@
   --color-info-solid-hover: var(--color-blue-solid-hover);
   --color-info-indicator: var(--color-blue-indicator);
   --color-info-on-indicator: var(--color-blue-on-indicator);
-  --color-info-text: color-mix(in oklab, var(--color-blue-11), var(--color-blue-12) 30%);
+  --color-info-text: color-mix(in oklab, var(--color-blue-11), var(--color-blue-12) 40%);
   --color-info-contrast: var(--color-blue-on-solid);
   --color-neutral-tone-bg: var(--color-neutral-3);
   --color-neutral-tone-bg-hover: var(--color-neutral-4);
@@ -856,7 +862,7 @@
   --color-neutral-tone-solid-hover: var(--color-neutral-11);
   --color-neutral-tone-indicator: var(--color-neutral-12);
   --color-neutral-tone-on-indicator: var(--color-neutral-1);
-  --color-neutral-tone-text: var(--color-neutral-11);
+  --color-neutral-tone-text: color-mix(in oklab, var(--color-neutral-11), var(--color-neutral-12) 15%);
   --color-neutral-tone-contrast: var(--color-neutral-1);
   --shadow-sm: 0px 1px 2px 0px var(--color-black-a-3);
   --shadow-md: 0px 2px 4px -1px var(--color-black-a-3), 0px 4px 12px -2px var(--color-black-a-3);

@@ -1,3 +1,5 @@
+@layer socle.tokens, socle.base, socle.icons, socle.components, socle.patterns, socle.utilities;
+@layer socle.icons {
 /* Icônes Phosphor (MIT, phosphoricons.com) — généré par tools/import-phosphor.mjs, ne pas éditer.
    Usage : <i class="icon ph-house" aria-hidden="true"></i> */
 @font-face { font-family: "Phosphor-Thin"; src: url(../icons/Phosphor-Thin.woff2) format("woff2"); font-weight: normal; font-style: normal; font-display: block; }
@@ -1517,3 +1519,4 @@
 .ph-yarn::before { content: "\ed9a"; }
 .ph-yin-yang::before { content: "\e92a"; }
 .ph-youtube-logo::before { content: "\e4fc"; }
+}

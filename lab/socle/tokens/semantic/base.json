@@ -41,6 +41,17 @@
     "family": { "$type": "fontFamily", "$value": "{font.family.icon.regular}", "$description": "Graisse des icônes par défaut. Changeable par data-icon-weight sur <html>." }
   },
 
+  "zIndex": {
+    "$type": "number",
+    "$description": "Ordre d'empilement des couches. Une app place ses propres couches entre ces valeurs.",
+    "raised": { "$value": 1, "$description": "Élément qui passe devant ses voisins (bouton survolé d'un groupe)." },
+    "sticky": { "$value": 30, "$description": "Barre collante (navbar-sticky)." },
+    "dropdown": { "$value": 50, "$description": "Menus, liste filtrable, panneau de la navbar mobile." },
+    "overlay": { "$value": 60, "$description": "Panneau par-dessus la page (sidebar mobile) ; son voile est juste en dessous." },
+    "tooltip": { "$value": 70 },
+    "toast": { "$value": 100, "$description": "Toasts et lien d'évitement, toujours au-dessus." }
+  },
+
   "focus": {
     "width": { "$type": "dimension", "$value": "{borderWidth.2}" },
     "offset": { "$type": "dimension", "$value": "{space.01}" }

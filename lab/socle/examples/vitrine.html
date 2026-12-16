@@ -7,8 +7,8 @@
   <link rel="icon" href="../icon.svg">
   <link rel="apple-touch-icon" href="../icon-180.png">
   <title>Comptoir — La boutique en ligne des commerces indépendants</title>
-  <link rel="stylesheet" href="../dist/socle.css?v=20261216p">
-  <link rel="stylesheet" href="../dist/icons.css?v=20261216p">
+  <link rel="stylesheet" href="../dist/socle.css?v=20261216w">
+  <link rel="stylesheet" href="../dist/icons.css?v=20261216w">
   <link rel="stylesheet" href="examples.css">
   <script src="theme.js"></script>
 </head>
@@ -213,23 +213,35 @@
   </section>
 </main>
 
-<footer class="footer" style="--footer-max: 1104px; padding-bottom: var(--space-12)">
+<footer class="footer footer-lg" style="--footer-max: 1104px; padding-bottom: var(--space-12)">
   <div class="footer-inner">
   <div class="footer-grid">
     <div class="footer-brand">
       <span class="navbar-brand"><span class="avatar avatar-square size-sm"><i class="icon ph-storefront" aria-hidden="true"></i></span>Comptoir</span>
       <p>Le logiciel des commerces indépendants. Fait à Marseille.</p>
+      <div class="footer-social">
+        <a class="btn btn-ghost btn-icon tone-neutral size-sm" href="#" aria-label="Instagram"><i class="icon ph-instagram-logo" aria-hidden="true"></i></a>
+        <a class="btn btn-ghost btn-icon tone-neutral size-sm" href="#" aria-label="LinkedIn"><i class="icon ph-linkedin-logo" aria-hidden="true"></i></a>
+      </div>
     </div>
     <nav class="footer-col" aria-label="Produit"><span class="footer-title">Produit</span><a href="#fonctions">Fonctionnalités</a><a href="#tarifs">Tarifs</a><a href="dashboard.html">Démo</a></nav>
     <nav class="footer-col" aria-label="Ressources"><span class="footer-title">Ressources</span><a href="#">Guides</a><a href="#">Blog</a><a href="incidents.html">État du service</a></nav>
     <nav class="footer-col" aria-label="Société"><span class="footer-title">Société</span><a href="#">À propos</a><a href="#">Recrutement</a><a href="#">Contact</a></nav>
+    <nav class="footer-col" aria-label="Sites externes"><span class="footer-title">Sites externes</span><a class="link-external" href="https://www.service-public.fr" target="_blank" rel="noopener">Service public</a><a class="link-external" href="https://www.cnil.fr" target="_blank" rel="noopener">CNIL</a></nav>
   </div>
   <div class="footer-bottom">
+    <nav aria-label="Informations légales">
+      <ul class="footer-legal">
+        <li><a href="#">Plan du site</a></li>
+        <li><a href="#">Accessibilité : partiellement conforme</a></li>
+        <li><a href="#">Mentions légales</a></li>
+        <li><a href="#">Données personnelles</a></li>
+        <li><a href="#">Gestion des cookies</a></li>
+        <li><button type="button"><i class="icon ph-gear-six" aria-hidden="true"></i>Paramètres d'affichage</button></li>
+      </ul>
+    </nav>
     <span>© 2026 Comptoir (exemple fictif construit avec Socle)</span>
-    <div class="row" style="--gap: var(--space-02)">
-      <a class="btn btn-ghost btn-icon tone-neutral size-sm" href="#" aria-label="Instagram"><i class="icon ph-instagram-logo" aria-hidden="true"></i></a>
-      <a class="btn btn-ghost btn-icon tone-neutral size-sm" href="#" aria-label="LinkedIn"><i class="icon ph-linkedin-logo" aria-hidden="true"></i></a>
-    </div>
+    <span class="footer-version">Version 1.0.0</span>
   </div>
   </div>
 </footer>
@@ -324,7 +336,7 @@
     .vt-cta { padding: var(--space-07); }
   }
 </style>
-<script src="../dist/socle.js?v=20261216p" defer></script>
+<script src="../dist/socle.js?v=20261216w" defer></script>
 <script>
   // Prix mensuels / annuels
   document.querySelectorAll('[name=billing]').forEach((r) => r.addEventListener('change', () => {

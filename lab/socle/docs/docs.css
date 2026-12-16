@@ -8,22 +8,10 @@ html { scroll-padding-top: var(--space-07); }
   display: flex; flex-direction: column; gap: 1px; padding: var(--space-06) var(--space-05);
   border-right: 1px solid var(--color-border-subtle);
 }
-.doc-nav a:not(.doc-logo) { display: flex; align-items: center; flex: none; min-height: calc(var(--control-sm-height) * 0.94); padding: 0 calc(var(--control-sm-padding-x) * 0.75); border-radius: var(--radius-md); font-size: var(--font-size-sm); color: var(--color-text-muted); text-decoration: none; }
-.doc-nav a:not(.doc-logo):hover { background: var(--color-bg-hover); color: var(--color-text-default); }
-.doc-nav a.is-active:not(.doc-logo) { color: var(--color-text-accent); background: var(--color-accent-3); font-weight: var(--font-weight-semibold); }
-.doc-nav .caption { margin: var(--space-04) 0 var(--space-02); padding: var(--space-05) calc(var(--control-sm-padding-x) * 0.75) 0; border-top: 1px solid var(--color-border-subtle); }
-.doc-nav .doc-nav-sub { margin: var(--space-04) 0 var(--space-01); padding-top: 0; border-top: 0; color: var(--color-text-subtle); font-weight: var(--font-weight-regular); font-style: italic; text-transform: none; letter-spacing: 0; }
-.doc-nav .caption:not(.doc-nav-sub) + .doc-nav-sub { margin-top: var(--space-01); }
-.doc-nav button.doc-nav-sub { display: flex; align-items: center; justify-content: space-between; gap: var(--space-02); width: 100%; padding-right: calc(var(--control-sm-padding-x) * 0.75); padding-bottom: 0; border: 0; border-radius: var(--radius-sm); background: none; text-align: left; cursor: pointer; }
-.doc-nav button.doc-nav-sub:hover { color: var(--color-text-default); }
-.doc-nav button.doc-nav-sub:focus-visible { outline: var(--focus-width) solid var(--color-border-focus); outline-offset: var(--focus-offset); }
-.doc-nav-sub .icon { font-size: 12px; font-style: normal; opacity: .7; transition: rotate var(--duration-fast) var(--easing-standard); }
-.doc-nav-sub[aria-expanded="false"] .icon { rotate: -90deg; }
-.doc-nav a.is-folded { display: none; }
-/* liens d'une catégorie : retrait + trait vertical aligné sur l'intertitre */
-.doc-nav a.is-sub { position: relative; margin-left: calc(var(--control-sm-padding-x) * 0.75 + var(--space-03)); }
-.doc-nav a.is-sub::before { content: ""; position: absolute; left: calc(-1 * var(--space-03)); top: -1px; bottom: 0; width: 1px; background: var(--color-border-subtle); }
-.doc-nav a.is-sub.is-active::before { background: var(--color-accent-9); }
+/* les liens sont des onglets verticaux (.tab-list-vertical .tab, catégories en niveaux fixes .tab-group) : seuls les intertitres de section et le logo sont propres à la doc */
+.doc-nav .tab { flex: none; }
+.doc-nav .overline { margin: var(--space-04) 0 var(--space-02); padding: var(--space-05) var(--c-px) 0; border-top: 1px solid var(--color-border-subtle); }
+.doc-nav .overline + .tab-group > .tab-group-label { margin-top: 0; }
 .doc-lang { align-self: center; --c-h: 20px; --c-px: 6px; --c-fs: 10px; opacity: 0.75; transition: opacity var(--duration-fast); }
 .doc-lang:hover, .doc-lang:focus-within { opacity: 1; }
 .doc-brand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-03); }
@@ -119,6 +107,15 @@ html { scroll-padding-top: var(--space-07); }
 .doc-tone-soft { background: var(--t-bg); color: var(--t-text); padding: var(--space-04); font-weight: var(--font-weight-bold); }
 
 /* Typo */
+/* page Mise en page : cellules de démonstration */
+.doc-layout-demo { display: flex; flex-direction: column; gap: var(--space-03); }
+.doc-cell { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: var(--space-02) var(--space-03); border: 1px dashed var(--color-accent-7); border-radius: var(--radius-md); background: var(--color-accent-3); color: var(--color-text-accent); font: var(--font-weight-medium) var(--font-size-xs)/1.3 var(--font-family-mono); text-align: center; }
+/* page Utilitaires : mêmes colonnes d'un tableau à l'autre */
+.doc-util { table-layout: fixed; }
+.doc-util th:first-child { width: 42%; }
+.doc-util td { height: auto; padding-block: var(--space-03); }
+.doc-util td code { white-space: nowrap; }
+.doc-util td:first-child code { white-space: normal; overflow-wrap: anywhere; }
 .doc-type { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: var(--space-05) var(--space-06); align-items: baseline; }
 .doc-type > div { display: flex; flex-direction: column; gap: var(--space-01); }
 .doc-type > div code { font-size: var(--font-size-xs); align-self: flex-start; }
@@ -197,7 +194,9 @@ html { scroll-padding-top: var(--space-07); }
 .tk-sw-shadow { background: var(--color-bg-surface); }
 .tk-sw-type { box-shadow: none; color: var(--color-text-default); }
 .tk-table-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-04); flex-wrap: wrap; margin-bottom: var(--space-04); }
-.tk-search { max-width: 320px; flex: 1 1 220px; }
+.tk-search, .util-search { max-width: 320px; flex: 1 1 220px; }
+.util-table td:first-child { white-space: nowrap; width: 1%; }
+.util-table .util-decl { white-space: normal; overflow-wrap: anywhere; background: none; padding: 0; font-size: var(--font-size-xs); }
 .tk-copy { display: inline-flex; align-items: center; gap: var(--space-03); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .tk-copy:hover code { color: var(--color-text-accent); }
 .tk-copy:focus-visible { outline: var(--focus-width) solid var(--color-border-focus); outline-offset: var(--focus-offset); border-radius: var(--radius-sm); }
@@ -211,11 +210,11 @@ html { scroll-padding-top: var(--space-07); }
 @media (max-width: 800px) {
   .doc { grid-template-columns: minmax(0, 1fr); }
   .doc-nav { position: sticky; top: 0; z-index: 40; height: auto; flex-direction: row; overflow-x: auto; padding: var(--space-03) var(--space-04); border-right: 0; border-bottom: 1px solid var(--color-border-subtle); background: var(--color-bg-canvas); }
-  .doc-nav .caption, .doc-nav button.doc-nav-sub { display: none; }
-  .doc-nav a { white-space: nowrap; }
-  .doc-nav a.is-sub { margin-left: 0; }
-  .doc-nav a.is-folded { display: flex; }
-  .doc-nav a.is-sub::before { display: none; }
+  .doc-nav .overline, .doc-nav .tab-group-label { display: none; }
+  /* le groupe devient un morceau de la rangée */
+  .doc-nav .tab-group { display: flex; flex-direction: row; flex: none; gap: 1px; }
+  .doc-nav .tab { width: auto; margin-left: 0; }
+  .doc-nav .tab::before { display: none; }
   .doc-main { padding: var(--space-07) var(--space-05) var(--space-10); }
   .doc-theme-fab { top: auto; bottom: var(--space-05); }
   .doc-type { grid-template-columns: 1fr; gap: var(--space-02); }
@@ -341,3 +340,16 @@ html { scroll-padding-top: var(--space-07); }
 
 /* titre de page : reçoit le focus au changement de section (annoncé), sans contour : on ne le manipule pas */
 .doc-section > h1[tabindex="-1"]:focus { outline: none; }
+
+/* Patterns de page dans une démo : pas fixés, pas plein écran */
+.doc-demo-cookies { padding-block: var(--space-09); background: var(--color-bg-subtle); }
+.doc-demo-cookies .cookie-banner { position: static; }
+.doc-demo .error-page { min-height: 0; padding: var(--space-10) var(--space-05); }
+
+/* Motion : une pastille par couple durée × courbe */
+.doc-motion { display: flex; flex-direction: column; gap: var(--space-04); }
+.doc-motion-row { display: grid; grid-template-columns: 11em minmax(120px, 1fr) minmax(0, 1.2fr); align-items: center; gap: var(--space-05); }
+.doc-motion-track { position: relative; container-type: inline-size; height: 24px; border-radius: var(--radius-full); background: var(--color-bg-subtle); border: 1px solid var(--color-border-subtle); }
+.doc-motion-dot { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: var(--radius-full); background: var(--color-brand-solid); transition: transform var(--d) var(--e); }
+.doc-motion.is-on .doc-motion-dot { transform: translateX(calc(100cqw - 22px)); }
+@media (max-width: 640px) { .doc-motion-row { grid-template-columns: 1fr; gap: var(--space-02); } }

@@ -7,8 +7,8 @@
   <link rel="icon" href="../icon.svg">
   <link rel="apple-touch-icon" href="../icon-180.png">
   <title>Vigie — Incidents</title>
-  <link rel="stylesheet" href="../dist/socle.css?v=20261216p">
-  <link rel="stylesheet" href="../dist/icons.css?v=20261216p">
+  <link rel="stylesheet" href="../dist/socle.css?v=20261216w">
+  <link rel="stylesheet" href="../dist/icons.css?v=20261216w">
   <link rel="stylesheet" href="examples.css">
   <script src="theme.js"></script>
 </head>
@@ -61,14 +61,14 @@
         <div><strong class="alert-title">Incident majeur en cours : paiements refusés en Europe</strong>INC-2041 · SEV1 · ouvert depuis 47 min. Cellule de crise sur le canal #inc-2041. <a class="link" href="#" data-open="INC-2041">Ouvrir l'incident</a></div>
       </div>
 
-      <section class="grid grid-4" aria-label="Indicateurs">
+      <section class="ex-grid ex-grid-4" aria-label="Indicateurs">
         <article class="card stat"><span class="stat-label"><i class="icon ph-fire" aria-hidden="true"></i>Incidents ouverts</span><span class="stat-value" id="k-open">5</span><div class="stat-foot"><span id="k-open-detail"></span></div></article>
         <article class="card stat"><span class="stat-label"><i class="icon ph-bell-ringing" aria-hidden="true"></i>Délai de prise en charge</span><span class="stat-value">4 min</span><div class="stat-foot"><span><span class="delta is-good"><i class="icon ph-arrow-down-right" aria-hidden="true"></i>−2 min</span> sur 30 jours</span></div></article>
         <article class="card stat"><span class="stat-label"><i class="icon ph-timer" aria-hidden="true"></i>Temps moyen de résolution</span><span class="stat-value">1 h 52</span><div class="stat-foot"><span><span class="delta is-bad"><i class="icon ph-arrow-up-right" aria-hidden="true"></i>+18 min</span> sur 30 jours</span></div></article>
         <article class="card stat"><span class="stat-label"><i class="icon ph-gauge" aria-hidden="true"></i>Disponibilité (30 j)</span><span class="stat-value">99,87 %</span><div class="stat-foot"><span>Objectif 99,9 %</span><span class="badge tone-warning size-sm"><i class="icon ph-warning" aria-hidden="true"></i>Sous l'objectif</span></div></article>
       </section>
 
-      <div class="grid grid-main">
+      <div class="ex-grid ex-grid-main">
         <section class="card card-flush" aria-labelledby="list-title">
           <div class="card-head"><h2 class="card-title" id="list-title">Liste des incidents</h2></div>
           <div class="toolbar inc-filters">
@@ -111,6 +111,24 @@
         </div>
       </div>
     </main>
+    <footer class="footer footer-sm mt-auto" style="--footer-max: 1320px; padding-bottom: var(--space-12)">
+      <div class="footer-inner">
+        <div class="footer-bottom">
+          <nav aria-label="Informations légales">
+            <ul class="footer-legal">
+              <li><a href="#">Plan du site</a></li>
+              <li><a href="#">Accessibilité : partiellement conforme</a></li>
+              <li><a href="#">Mentions légales</a></li>
+              <li><a href="#">Données personnelles</a></li>
+              <li><a href="#">Gestion des cookies</a></li>
+              <li><button type="button"><i class="icon ph-gear-six" aria-hidden="true"></i>Paramètres d'affichage</button></li>
+            </ul>
+          </nav>
+          <span>© 2026 Vigie (exemple fictif construit avec Socle)</span>
+          <span class="footer-version">Version 1.8.4</span>
+        </div>
+      </div>
+    </footer>
   </div>
 </div>
 
@@ -193,7 +211,7 @@
   @media (max-width: 640px) { .inc-live { display: none; } }
   @media (max-width: 640px) { .inc-table th:nth-child(4), .inc-table td:nth-child(4) { display: none; } }
 </style>
-<script src="../dist/socle.js?v=20261216p" defer></script>
+<script src="../dist/socle.js?v=20261216w" defer></script>
 <script src="incidents.js" defer></script>
 </body>
 </html>

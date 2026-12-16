@@ -159,7 +159,10 @@
   for (const demo of $$('.doc-demo')) {
     // le code montré est celui à écrire : sans ce que socle.js ajoute au chargement
     const src = demo.cloneNode(true);
-    src.querySelectorAll('.combobox-live, .input-count').forEach((e) => e.remove());
+    src.querySelectorAll('.combobox-live, .input-count, .datepicker-cal, .timepicker-panel').forEach((e) => e.remove());
+    src.querySelectorAll('.datepicker-toggle').forEach((e) => ['aria-haspopup', 'aria-expanded', 'aria-controls'].forEach((a) => e.removeAttribute(a)));
+    src.querySelectorAll('.timepicker .input').forEach((e) => ['inputmode', 'autocomplete', 'data-value'].forEach((a) => e.removeAttribute(a)));
+    src.querySelectorAll('.timepicker-toggle').forEach((e) => ['aria-expanded', 'aria-controls'].forEach((a) => e.removeAttribute(a)));
     src.querySelectorAll('[aria-describedby*="socle-count-"]').forEach((e) => {
       const v = e.getAttribute('aria-describedby').split(' ').filter((x) => !x.startsWith('socle-count-')).join(' ');
       if (v) e.setAttribute('aria-describedby', v); else e.removeAttribute('aria-describedby');
@@ -177,8 +180,9 @@
   // Exemples responsive : la démo passe dans une iframe qu'on élargit ou rétrécit à la poignée de droite.
   // Valeur = largeur d'écran simulée au départ (au-dessus des @media du composant), 0 = largeur de la zone.
   const RESPONSIVE = { navbar: 0, stepper: 720, table: 0, 'data-table': 0, auth: 0, settings: 1100, footer: 0 };
-  for (const [id, desktop] of Object.entries(RESPONSIVE)) {
-    const demo = $(`section#${CSS.escape(id)} .doc-demo`);
+  // + toute démo marquée .doc-resizable (ex. la grille selon la largeur d'écran)
+  const resizable = [...Object.entries(RESPONSIVE).map(([id, desktop]) => [$(`section#${CSS.escape(id)} .doc-demo`), desktop]), ...$$('.doc-demo.doc-resizable').map((d) => [d, +d.dataset.desktop || 0])];
+  for (const [demo, desktop] of resizable) {
     if (!demo || !window.DocBuilder?.resizableFrame) continue;
     const box = document.createElement('div');
     box.className = 'doc-demo-frame';
@@ -186,6 +190,48 @@
     window.DocBuilder.resizableFrame(box, { rootClass: demo.className, desktop }, (root) => { for (const a of demo.attributes) root.setAttribute(a.name, a.value); root.innerHTML = demo.innerHTML; }).paint();
   }
   $('#cb-indet').indeterminate = true;
+  // Démo Motion : les pastilles partent (ou reviennent) toutes en même temps
+  $('#doc-motion-play')?.addEventListener('click', () => $('#doc-motion').classList.toggle('is-on'));
+  // Démo du code à usage unique : affiche le code complet
+  $('#sf-otp')?.addEventListener('socle:complete', (e) => { $('#sf-otp-out').textContent = (document.documentElement.lang === 'en' ? 'Code entered: ' : 'Code saisi : ') + e.detail.value; });
+  // Démo du résumé d'erreurs : validation à l'envoi, résumé en tête qui prend le focus, message sous chaque champ
+  const esForm = $('#es-form');
+  if (esForm) {
+    const en = () => document.documentElement.lang === 'en';
+    const setErr = (id, msg) => {
+      const input = $('#' + id), err = $('#' + id + '-err');
+      err.hidden = !msg; err.querySelector('span').textContent = msg || '';
+      const ids = (input.getAttribute('aria-describedby') || '').split(' ').filter((x) => x && x !== err.id);
+      if (msg) { input.setAttribute('aria-invalid', 'true'); ids.unshift(err.id); } else input.removeAttribute('aria-invalid');
+      if (ids.length) input.setAttribute('aria-describedby', ids.join(' ')); else input.removeAttribute('aria-describedby');
+    };
+    esForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errs = [];
+      const nom = $('#es-nom').value.trim(), mail = $('#es-mail').value.trim(), date = $('#es-date'), cgu = $('#es-cgu').checked;
+      const check = (id, msg) => { setErr(id, msg); if (msg) errs.push([id, msg]); };
+      check('es-nom', nom ? '' : en() ? 'Enter your full name' : 'Saisissez votre nom complet');
+      check('es-mail', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) ? '' : !mail ? (en() ? 'Enter your email address' : 'Saisissez votre adresse e-mail') : en() ? 'Enter a complete email address, like name@example.com' : 'Saisissez une adresse e-mail complète, par exemple nom@exemple.fr');
+      check('es-date', date.dataset.value && date.getAttribute('aria-invalid') !== 'true' ? '' : !date.value ? (en() ? 'Enter your arrival date' : "Saisissez votre date d'arrivée") : en() ? 'Enter a date from today, like 24/12/2026' : "Saisissez une date à partir d'aujourd'hui, par exemple 24/12/2026");
+      check('es-cgu', cgu ? '' : en() ? 'Accept the terms of use to continue' : "Acceptez les conditions d'utilisation pour continuer");
+      const sum = $('#es-summary');
+      if (!errs.length) { sum.hidden = true; window.Socle?.toast?.({ title: en() ? 'Form sent' : 'Formulaire envoyé', tone: 'success' }); return; }
+      $('#es-title').textContent = en() ? `${errs.length} error${errs.length > 1 ? 's' : ''} to fix` : `${errs.length} erreur${errs.length > 1 ? 's' : ''} à corriger`;
+      sum.querySelector('ul').innerHTML = '';
+      for (const [id, msg] of errs) { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#' + id; a.textContent = msg; li.append(a); sum.querySelector('ul').append(li); }
+      sum.hidden = false; sum.focus();
+    });
+    esForm.addEventListener('reset', () => { $('#es-summary').hidden = true; ['es-nom', 'es-mail', 'es-date', 'es-cgu'].forEach((id) => setErr(id, '')); });
+  }
+  // Démo du bandeau cookies : le choix s'affiche dans une notification, le bandeau reste pour la démo
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('#cookies [data-ck]');
+    if (!b) return;
+    const en = document.documentElement.lang === 'en', k = b.dataset.ck;
+    const n = k === 'all' ? 2 : k === 'none' ? 0 : $$('#ck-modal [data-ck-cat]').filter((c) => c.checked).length;
+    if (k !== 'save') $$('#ck-modal [data-ck-cat]').forEach((c) => { c.checked = k === 'all'; });
+    window.Socle?.toast?.({ title: en ? `Choice saved: ${n} optional categor${n === 1 ? 'y' : 'ies'} of 2` : `Choix enregistré : ${n} finalité${n > 1 ? 's' : ''} facultative${n > 1 ? 's' : ''} sur 2`, tone: 'success' });
+  });
   // Démo d'upload : ajoute les fichiers choisis avec une fausse progression
   const sizeTxt = (n) => (n > 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1e3)) + ' Ko');
   $('#demo-file').addEventListener('change', (e) => {
@@ -253,27 +299,12 @@
   const groupOf = {};
   const catOf = {};
   let group = '', sub = '';
-  for (const el of $('.doc-nav').children) {
-    if (el.matches('.doc-nav-sub')) sub = el.querySelector('[data-cat]').dataset.cat;
-    else if (el.matches('.caption')) { group = el.firstChild.textContent.trim(); sub = ''; }
-    else if (el.matches('a[href^="#"]')) { groupOf[el.getAttribute('href').slice(1)] = group; catOf[el.getAttribute('href').slice(1)] = sub; }
+  for (const el of $$('.doc-nav > .overline, .doc-nav a[href^="#"]')) {
+    if (el.matches('.overline')) { group = el.firstChild.textContent.trim(); continue; }
+    const id = el.getAttribute('href').slice(1);
+    groupOf[id] = group;
+    catOf[id] = el.closest('.tab-group')?.querySelector('[data-cat]').dataset.cat || '';
   }
-  // catégories repliables (état mémorisé) ; la page ouverte rouvre la sienne
-  const FOLD_KEY = 'socle-doc-folded';
-  let folded = [];
-  try { folded = JSON.parse(localStorage.getItem(FOLD_KEY)) || []; } catch {}
-  const subLinks = (btn) => { const r = []; for (let el = btn.nextElementSibling; el && el.matches('a.is-sub'); el = el.nextElementSibling) r.push(el); return r; };
-  function setFold(btn, fold, save = true) {
-    btn.setAttribute('aria-expanded', String(!fold));
-    subLinks(btn).forEach((a) => a.classList.toggle('is-folded', fold));
-    folded = folded.filter((g) => g !== btn.dataset.group);
-    if (fold) folded.push(btn.dataset.group);
-    if (save) try { localStorage.setItem(FOLD_KEY, JSON.stringify(folded)); } catch {}
-  }
-  $$('.doc-nav-sub').forEach((btn) => {
-    setFold(btn, folded.includes(btn.dataset.group), false);
-    btn.addEventListener('click', () => setFold(btn, btn.getAttribute('aria-expanded') === 'true'));
-  });
   const B = window.DocBuilder;
   const li = (t) => { const l = document.createElement('li'); l.textContent = t; return l; };
   const decorated = new Set();
@@ -335,7 +366,6 @@
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     const act = navLinks.find((a) => a.classList.contains('is-active'));
-    if (act?.classList.contains('is-folded')) { let b = act; while (b && !b.matches('.doc-nav-sub')) b = b.previousElementSibling; if (b) setFold(b, false); }
     act?.scrollIntoView({ block: 'nearest' });
     const title = sec.querySelector('h1, h2')?.textContent.trim();
     document.title = id === 'intro' ? 'Socle — design system' : `${title} — Socle`;
@@ -353,7 +383,7 @@
   // les liens factices des démos (href="#") ne changent pas de page
   document.addEventListener('click', (e) => { if (e.target.closest('.doc-main a[href="#"]')) e.preventDefault(); });
   // Noms des composants et patterns : français ou anglais (choix mémorisé)
-  const NAMES = {"button": ["Bouton", "Button"], "link": ["Lien", "Link"], "nav-link": ["Lien de navigation", "Nav link"], "skip-link": ["Lien d'évitement", "Skip link"], "input": ["Champ texte", "Input"], "textarea": ["Zone de texte", "Textarea"], "input-group": ["Groupe de champ", "Input group"], "input-number": ["Champ nombre", "Number input"], "select": ["Liste déroulante", "Select"], "combobox": ["Liste filtrable", "Combobox"], "checkbox": ["Case à cocher", "Checkbox"], "radio": ["Bouton radio", "Radio"], "choice-card": ["Carte de choix", "Choice card"], "switch": ["Interrupteur", "Switch"], "segmented": ["Contrôle segmenté", "Segmented control"], "slider": ["Curseur", "Slider"], "upload": ["Envoi de fichier", "File upload"], "badge": ["Badge", "Badge"], "avatar": ["Avatar", "Avatar"], "kbd": ["Touche", "Kbd"], "card": ["Carte", "Card"], "divider": ["Séparateur", "Divider"], "alert": ["Alerte", "Alert"], "banner": ["Bandeau", "Banner"], "progress": ["Chargement & progression", "Spinner & Progress"], "skeleton": ["Squelette", "Skeleton"], "tooltip": ["Info-bulle", "Tooltip"], "tabs": ["Onglets", "Tabs"], "accordion": ["Accordéon", "Accordion"], "modal": ["Fenêtre modale", "Modal"], "drawer": ["Tiroir", "Drawer"], "popover": ["Fenêtre contextuelle", "Popover"], "toast": ["Notification", "Toast"], "dropdown": ["Menu déroulant", "Dropdown menu"], "breadcrumb": ["Fil d'Ariane", "Breadcrumb"], "pagination": ["Pagination", "Pagination"], "stepper": ["Étapes", "Stepper"], "timeline": ["Chronologie", "Timeline"], "table": ["Tableau", "Table"], "desc-list": ["Liste de descriptions", "Description list"], "list": ["Liste", "List"], "field": ["Champ de formulaire", "Form field"], "empty": ["État vide", "Empty state"], "page-header": ["En-tête de page", "Page header"], "stat": ["Chiffre clé", "Stat"], "navbar": ["Barre de navigation", "Navbar"], "sidebar": ["Barre latérale", "Sidebar"], "data-table": ["Tableau de données", "Data table"], "auth": ["Connexion", "Sign-in"], "settings": ["Réglages", "Settings"], "footer": ["Pied de page", "Footer"]};
+  const NAMES = {"button": ["Bouton", "Button"], "button-group": ["Groupe de boutons", "Button group"], "link": ["Lien", "Link"], "nav-link": ["Lien de navigation", "Nav link"], "skip-link": ["Lien d'évitement", "Skip link"], "input": ["Champ texte", "Input"], "textarea": ["Zone de texte", "Textarea"], "input-group": ["Groupe de champ", "Input group"], "input-number": ["Champ nombre", "Number input"], "select": ["Liste déroulante", "Select"], "combobox": ["Liste filtrable", "Combobox"], "datepicker": ["Sélecteur de date", "Date picker"], "timepicker": ["Sélecteur d'heure", "Time picker"], "checkbox": ["Case à cocher", "Checkbox"], "radio": ["Bouton radio", "Radio"], "choice-card": ["Carte de choix", "Choice card"], "switch": ["Interrupteur", "Switch"], "segmented": ["Contrôle segmenté", "Segmented control"], "slider": ["Curseur", "Slider"], "upload": ["Envoi de fichier", "File upload"], "badge": ["Badge", "Badge"], "avatar": ["Avatar", "Avatar"], "kbd": ["Touche", "Kbd"], "card": ["Carte", "Card"], "divider": ["Séparateur", "Divider"], "alert": ["Alerte", "Alert"], "banner": ["Bandeau", "Banner"], "progress": ["Chargement & progression", "Spinner & Progress"], "skeleton": ["Squelette", "Skeleton"], "tooltip": ["Info-bulle", "Tooltip"], "tabs": ["Onglets", "Tabs"], "accordion": ["Accordéon", "Accordion"], "modal": ["Fenêtre modale", "Modal"], "drawer": ["Tiroir", "Drawer"], "popover": ["Fenêtre contextuelle", "Popover"], "toast": ["Notification", "Toast"], "dropdown": ["Menu déroulant", "Dropdown menu"], "breadcrumb": ["Fil d'Ariane", "Breadcrumb"], "pagination": ["Pagination", "Pagination"], "stepper": ["Étapes", "Stepper"], "timeline": ["Chronologie", "Timeline"], "table": ["Tableau", "Table"], "desc-list": ["Liste de descriptions", "Description list"], "list": ["Liste", "List"], "field": ["Champ de formulaire", "Form field"], "empty": ["État vide", "Empty state"], "page-header": ["En-tête de page", "Page header"], "stat": ["Chiffre clé", "Stat"], "navbar": ["Barre de navigation", "Navbar"], "sidebar": ["Barre latérale", "Sidebar"], "data-table": ["Tableau de données", "Data table"], "auth": ["Connexion", "Sign-in"], "settings": ["Réglages", "Settings"], "footer": ["Pied de page", "Footer"], "special-fields": ["Champs spécifiques", "Special fields"], "error-summary": ["Résumé d'erreurs", "Error summary"], "cookies": ["Consentement aux cookies", "Cookie consent"], "error-pages": ["Pages d'erreur", "Error pages"]};
   const CATS = { actions: ['Actions', 'Actions'], forms: ['Formulaires', 'Forms'], navigation: ['Navigation', 'Navigation'], feedback: ['Feedback', 'Feedback'], overlays: ['Superpositions', 'Overlays'], data: ['Données', 'Data display'], layout: ['Structure', 'Layout'], shell: ['Mise en page', 'Page layout'], templates: ['Modèles de page', 'Page templates'] };
   let lang = window.DocI18n?.lang || 'fr';
   function applyNames() {
@@ -376,6 +406,48 @@
     window.DocI18n.set(lang);
   });
   applyNames();
+
+  /* ---------- page Utilitaires : toutes les classes de construction, lues dans dist/socle.css ---------- */
+  // Couches socle.base (hors règles de document) et socle.utilities ; sélecteurs d'une seule classe (ou .icon.icon-*).
+  function utilRows() {
+    const sheet = [...document.styleSheets].find((s) => s.href?.includes('dist/socle.css'));
+    if (!sheet) return [];
+    const root = getComputedStyle(document.documentElement);
+    const resolve = (txt) => txt.replace(/var\((--[a-z0-9-]+)(?:,[^)]*)?\)/g, (m, v) => { const r = root.getPropertyValue(v).trim(); return r && !r.includes('(') && r.length < 24 ? `${m} = ${r}` : m; });
+    const rows = [], seen = new Map();
+    const walk = (rules, media) => {
+      for (const r of rules) {
+        if (r instanceof CSSLayerBlockRule) { if (r.name === 'socle.base' || r.name === 'socle.utilities') walk(r.cssRules, media); }
+        else if (r instanceof CSSMediaRule) { const m = r.conditionText.match(/min-width:\s*(\d+)px/); if (m) walk(r.cssRules, `≥ ${m[1]} px`); }
+        else if (r instanceof CSSStyleRule) {
+          for (const sel of r.selectorText.split(',').map((x) => x.trim())) {
+            const m = sel.match(/^(?:\.icon)?\.([a-z][a-z0-9-]*)$/);
+            if (!m) continue;
+            const decl = resolve(r.style.cssText.replace(/;\s*$/, '')); // forme courte (margin, padding, grid-column…), comme écrite
+            const prev = seen.get(sel + media); // une classe sur plusieurs règles (.container) : une ligne, déclarations cumulées
+            if (prev) { prev.decl += '; ' + decl; continue; }
+            const row = { cls: '.' + m[1], decl, media };
+            seen.set(sel + media, row); rows.push(row);
+          }
+        }
+      }
+    };
+    walk(sheet.cssRules, '');
+    return rows;
+  }
+  let utilAll = null;
+  function buildUtil() {
+    const tb = $('#util-table tbody');
+    if (!tb) return;
+    utilAll ??= utilRows();
+    const q = $('#util-search').value.trim().toLowerCase();
+    const list = q ? utilAll.filter((r) => (r.cls + ' ' + r.decl + ' ' + r.media).toLowerCase().includes(q)) : utilAll;
+    tb.innerHTML = list.map((r) => `<tr><td><code>${esc(r.cls)}</code>${r.media ? ` <span class="badge tone-neutral size-xs">${r.media}</span>` : ''}</td><td class="text-muted"><code class="util-decl">${esc(r.decl)}</code></td></tr>`).join('');
+    $('#util-count').textContent = lang === 'en' ? `${list.length} class${list.length > 1 ? 'es' : ''}` : `${list.length} classe${list.length > 1 ? 's' : ''}`;
+  }
+  $('#util-search')?.addEventListener('input', buildUtil);
+  addEventListener('hashchange', () => { if (location.hash === '#utilitaires') buildUtil(); });
+  if (location.hash === '#utilitaires') buildUtil(); // les feuilles de style sont chargées avant un script defer
 
   addEventListener('hashchange', () => show(location.hash.slice(1)));
   // Lien d'évitement : focus sur le contenu sans passer par le routeur

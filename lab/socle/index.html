@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Socle — design system</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261216p">
-  <link rel="stylesheet" href="dist/icons.css?v=20261216p">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216p">
-  <link rel="stylesheet" href="docs/docs.css?v=20261216p">
+  <link rel="stylesheet" href="dist/socle.css?v=20261216w">
+  <link rel="stylesheet" href="dist/icons.css?v=20261216w">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216w">
+  <link rel="stylesheet" href="docs/docs.css?v=20261216w">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -24,92 +24,125 @@
 <div class="doc">
 
   <!-- Navigation -->
-  <nav class="doc-nav" aria-label="Sections">
+  <nav class="doc-nav tab-list tab-list-vertical size-sm" aria-label="Sections">
     <div class="doc-brand">
       <a class="doc-logo" href="#intro"><span class="doc-logo-mark"></span>Socle</a>
       <span class="segmented size-xs doc-lang" role="radiogroup" aria-label="Langue de la documentation" translate="no"><label lang="fr"><input type="radio" name="doc-lang" value="fr" checked>FR</label><label lang="en"><input type="radio" name="doc-lang" value="en">EN</label></span>
     </div>
-    <p class="caption text-subtle">Démarrer</p>
-    <a href="#presentation">Présentation</a>
-    <a href="#installation">Intégrer à un projet</a>
-    <a href="#theme">Thème et personnalisation</a>
-    <a href="#accessibilite">Accessibilité</a>
-    <p class="caption text-subtle">Fondations</p>
-    <a href="#couleurs">Couleurs</a>
-    <a href="#typographie">Typographie</a>
-    <a href="#espacement">Espacement</a>
-    <a href="#tailles">Tailles</a>
-    <a href="#rayons">Rayons &amp; ombres</a>
-    <a href="#icones">Icônes</a>
-    <p class="caption text-subtle">Composants</p>
-    <button type="button" class="caption doc-nav-sub" data-group="c-actions" aria-expanded="true"><span data-cat="actions">Actions</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
-    <a class="is-sub" href="#button">Button</a>
-    <a class="is-sub" href="#link">Link</a>
-    <a class="is-sub" href="#dropdown">Dropdown menu</a>
-    <button type="button" class="caption doc-nav-sub" data-group="c-forms" aria-expanded="true"><span data-cat="forms">Formulaires</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
-    <a class="is-sub" href="#input">Input</a>
-    <a class="is-sub" href="#textarea">Textarea</a>
-    <a class="is-sub" href="#input-group">Input group</a>
-    <a class="is-sub" href="#input-number">Number input</a>
-    <a class="is-sub" href="#select">Select</a>
-    <a class="is-sub" href="#combobox">Combobox</a>
-    <a class="is-sub" href="#checkbox">Checkbox</a>
-    <a class="is-sub" href="#radio">Radio</a>
-    <a class="is-sub" href="#choice-card">Choice card</a>
-    <a class="is-sub" href="#switch">Switch</a>
-    <a class="is-sub" href="#segmented">Segmented control</a>
-    <a class="is-sub" href="#slider">Slider</a>
-    <a class="is-sub" href="#upload">File upload</a>
-    <button type="button" class="caption doc-nav-sub" data-group="c-navigation" aria-expanded="true"><span data-cat="navigation">Navigation</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
-    <a class="is-sub" href="#nav-link">Nav link</a>
-    <a class="is-sub" href="#skip-link">Skip link</a>
-    <a class="is-sub" href="#tabs">Tabs</a>
-    <a class="is-sub" href="#breadcrumb">Breadcrumb</a>
-    <a class="is-sub" href="#pagination">Pagination</a>
-    <a class="is-sub" href="#stepper">Stepper</a>
-    <button type="button" class="caption doc-nav-sub" data-group="c-feedback" aria-expanded="true"><span data-cat="feedback">Feedback</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
-    <a class="is-sub" href="#alert">Alert</a>
-    <a class="is-sub" href="#banner">Banner</a>
-    <a class="is-sub" href="#toast">Toast</a>
-    <a class="is-sub" href="#progress">Spinner &amp; Progress</a>
-    <a class="is-sub" href="#skeleton">Skeleton</a>
-    <button type="button" class="caption doc-nav-sub" data-group="c-overlays" aria-expanded="true"><span data-cat="overlays">Superpositions</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
-    <a class="is-sub" href="#tooltip">Tooltip</a>
-    <a class="is-sub" href="#popover">Popover</a>
-    <a class="is-sub" href="#modal">Modal</a>
-    <a class="is-sub" href="#drawer">Drawer</a>
-    <button type="button" class="caption doc-nav-sub" data-group="c-data" aria-expanded="true"><span data-cat="data">Données</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
-    <a class="is-sub" href="#badge">Badge</a>
-    <a class="is-sub" href="#avatar">Avatar</a>
-    <a class="is-sub" href="#kbd">Kbd</a>
-    <a class="is-sub" href="#table">Table</a>
-    <a class="is-sub" href="#desc-list">Description list</a>
-    <a class="is-sub" href="#list">List</a>
-    <a class="is-sub" href="#timeline">Timeline</a>
-    <button type="button" class="caption doc-nav-sub" data-group="c-layout" aria-expanded="true"><span data-cat="layout">Structure</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
-    <a class="is-sub" href="#card">Card</a>
-    <a class="is-sub" href="#divider">Divider</a>
-    <a class="is-sub" href="#accordion">Accordion</a>
-    <p class="caption text-subtle">Patterns</p>
-    <button type="button" class="caption doc-nav-sub" data-group="p-shell" aria-expanded="true"><span data-cat="shell">Mise en page</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
-    <a class="is-sub" href="#navbar">Barre de navigation</a>
-    <a class="is-sub" href="#sidebar">Barre latérale</a>
-    <a class="is-sub" href="#page-header">En-tête de page</a>
-    <a class="is-sub" href="#footer">Pied de page</a>
-    <button type="button" class="caption doc-nav-sub" data-group="p-forms" aria-expanded="true"><span data-cat="forms">Formulaires</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
-    <a class="is-sub" href="#field">Champ de formulaire</a>
-    <button type="button" class="caption doc-nav-sub" data-group="p-data" aria-expanded="true"><span data-cat="data">Données</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
-    <a class="is-sub" href="#stat">Chiffre clé</a>
-    <a class="is-sub" href="#data-table">Tableau de données</a>
-    <a class="is-sub" href="#empty">État vide</a>
-    <button type="button" class="caption doc-nav-sub" data-group="p-templates" aria-expanded="true"><span data-cat="templates">Modèles de page</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
-    <a class="is-sub" href="#auth">Connexion</a>
-    <a class="is-sub" href="#settings">Réglages</a>
-    <p class="caption text-subtle">Ressources</p>
-    <a href="#tokens">Design tokens</a>
-    <a href="examples/dashboard.html">Exemple : dashboard</a>
-    <a href="examples/incidents.html">Exemple : incidents</a>
-    <a href="examples/vitrine.html">Exemple : vitrine</a>
+    <p class="overline text-subtle">Démarrer</p>
+    <a class="tab" href="#presentation">Présentation</a>
+    <a class="tab" href="#installation">Intégrer à un projet</a>
+    <a class="tab" href="#theme">Thème et personnalisation</a>
+    <a class="tab" href="#accessibilite">Accessibilité</a>
+    <p class="overline text-subtle">Fondations</p>
+    <a class="tab" href="#couleurs">Couleurs</a>
+    <a class="tab" href="#typographie">Typographie</a>
+    <a class="tab" href="#espacement">Espacement</a>
+    <a class="tab" href="#mise-en-page">Mise en page</a>
+    <a class="tab" href="#tailles">Tailles</a>
+    <a class="tab" href="#rayons">Rayons &amp; ombres</a>
+    <a class="tab" href="#motion">Motion</a>
+    <a class="tab" href="#icones">Icônes</a>
+    <a class="tab" href="#redaction">Rédaction</a>
+    <a class="tab" href="#utilitaires">Utilitaires</a>
+    <p class="overline text-subtle">Composants</p>
+    <div class="tab-group" role="group" aria-labelledby="nav-c-actions">
+      <span class="tab-group-label" id="nav-c-actions"><span data-cat="actions">Actions</span></span>
+      <a class="tab" href="#button">Button</a>
+      <a class="tab" href="#button-group">Button group</a>
+      <a class="tab" href="#link">Link</a>
+      <a class="tab" href="#dropdown">Dropdown menu</a>
+    </div>
+    <div class="tab-group" role="group" aria-labelledby="nav-c-forms">
+      <span class="tab-group-label" id="nav-c-forms"><span data-cat="forms">Formulaires</span></span>
+      <a class="tab" href="#input">Input</a>
+      <a class="tab" href="#textarea">Textarea</a>
+      <a class="tab" href="#input-group">Input group</a>
+      <a class="tab" href="#input-number">Number input</a>
+      <a class="tab" href="#select">Select</a>
+      <a class="tab" href="#combobox">Combobox</a>
+        <a class="tab" href="#datepicker">Date picker</a>
+        <a class="tab" href="#timepicker">Time picker</a>
+      <a class="tab" href="#checkbox">Checkbox</a>
+      <a class="tab" href="#radio">Radio</a>
+      <a class="tab" href="#choice-card">Choice card</a>
+      <a class="tab" href="#switch">Switch</a>
+      <a class="tab" href="#segmented">Segmented control</a>
+      <a class="tab" href="#slider">Slider</a>
+      <a class="tab" href="#upload">File upload</a>
+    </div>
+    <div class="tab-group" role="group" aria-labelledby="nav-c-navigation">
+      <span class="tab-group-label" id="nav-c-navigation"><span data-cat="navigation">Navigation</span></span>
+      <a class="tab" href="#nav-link">Nav link</a>
+      <a class="tab" href="#skip-link">Skip link</a>
+      <a class="tab" href="#tabs">Tabs</a>
+      <a class="tab" href="#breadcrumb">Breadcrumb</a>
+      <a class="tab" href="#pagination">Pagination</a>
+      <a class="tab" href="#stepper">Stepper</a>
+    </div>
+    <div class="tab-group" role="group" aria-labelledby="nav-c-feedback">
+      <span class="tab-group-label" id="nav-c-feedback"><span data-cat="feedback">Feedback</span></span>
+      <a class="tab" href="#alert">Alert</a>
+      <a class="tab" href="#banner">Banner</a>
+      <a class="tab" href="#toast">Toast</a>
+      <a class="tab" href="#progress">Spinner &amp; Progress</a>
+      <a class="tab" href="#skeleton">Skeleton</a>
+    </div>
+    <div class="tab-group" role="group" aria-labelledby="nav-c-overlays">
+      <span class="tab-group-label" id="nav-c-overlays"><span data-cat="overlays">Superpositions</span></span>
+      <a class="tab" href="#tooltip">Tooltip</a>
+      <a class="tab" href="#popover">Popover</a>
+      <a class="tab" href="#modal">Modal</a>
+      <a class="tab" href="#drawer">Drawer</a>
+    </div>
+    <div class="tab-group" role="group" aria-labelledby="nav-c-data">
+      <span class="tab-group-label" id="nav-c-data"><span data-cat="data">Données</span></span>
+      <a class="tab" href="#badge">Badge</a>
+      <a class="tab" href="#avatar">Avatar</a>
+      <a class="tab" href="#kbd">Kbd</a>
+      <a class="tab" href="#table">Table</a>
+      <a class="tab" href="#desc-list">Description list</a>
+      <a class="tab" href="#list">List</a>
+      <a class="tab" href="#timeline">Timeline</a>
+    </div>
+    <div class="tab-group" role="group" aria-labelledby="nav-c-layout">
+      <span class="tab-group-label" id="nav-c-layout"><span data-cat="layout">Structure</span></span>
+      <a class="tab" href="#card">Card</a>
+      <a class="tab" href="#divider">Divider</a>
+      <a class="tab" href="#accordion">Accordion</a>
+    </div>
+    <p class="overline text-subtle">Patterns</p>
+    <div class="tab-group" role="group" aria-labelledby="nav-p-shell">
+      <span class="tab-group-label" id="nav-p-shell"><span data-cat="shell">Mise en page</span></span>
+      <a class="tab" href="#navbar">Barre de navigation</a>
+      <a class="tab" href="#sidebar">Barre latérale</a>
+      <a class="tab" href="#page-header">En-tête de page</a>
+      <a class="tab" href="#footer">Pied de page</a>
+    </div>
+    <div class="tab-group" role="group" aria-labelledby="nav-p-forms">
+      <span class="tab-group-label" id="nav-p-forms"><span data-cat="forms">Formulaires</span></span>
+      <a class="tab" href="#field">Champ de formulaire</a>
+      <a class="tab" href="#special-fields">Champs spécifiques</a>
+      <a class="tab" href="#error-summary">Résumé d'erreurs</a>
+    </div>
+    <div class="tab-group" role="group" aria-labelledby="nav-p-data">
+      <span class="tab-group-label" id="nav-p-data"><span data-cat="data">Données</span></span>
+      <a class="tab" href="#stat">Chiffre clé</a>
+      <a class="tab" href="#data-table">Tableau de données</a>
+      <a class="tab" href="#empty">État vide</a>
+    </div>
+    <div class="tab-group" role="group" aria-labelledby="nav-p-templates">
+      <span class="tab-group-label" id="nav-p-templates"><span data-cat="templates">Modèles de page</span></span>
+      <a class="tab" href="#auth">Connexion</a>
+      <a class="tab" href="#settings">Réglages</a>
+      <a class="tab" href="#cookies">Consentement aux cookies</a>
+      <a class="tab" href="#error-pages">Pages d'erreur</a>
+    </div>
+    <p class="overline text-subtle">Ressources</p>
+    <a class="tab" href="#tokens">Design tokens</a>
+    <a class="tab" href="examples/dashboard.html">Exemple : dashboard</a>
+    <a class="tab" href="examples/incidents.html">Exemple : incidents</a>
+    <a class="tab" href="examples/vitrine.html">Exemple : vitrine</a>
   </nav>
 
   <main class="doc-main" id="contenu" tabindex="-1">
@@ -189,7 +222,7 @@
         <table class="table">
           <tbody>
             <tr><td><strong>Démarrer</strong></td><td class="text-muted">Ces pages : présentation, intégration dans un projet, thème, accessibilité.</td></tr>
-            <tr><td><strong>Fondations</strong></td><td class="text-muted">Couleurs, typographie, espacement, tailles, rayons et ombres, icônes : les valeurs de base, affichées en direct.</td></tr>
+            <tr><td><strong>Fondations</strong></td><td class="text-muted">Couleurs, typographie, espacement, mise en page, tailles, rayons et ombres, motion, icônes, rédaction : les valeurs de base, les règles et leurs classes, affichées en direct ; puis la liste de tous les utilitaires.</td></tr>
             <tr><td><strong>Composants</strong></td><td class="text-muted">Une page par composant : exemples, quand l'utiliser ou pas, et un <strong>builder</strong> pour régler ses paramètres et copier le code.</td></tr>
             <tr><td><strong>Patterns</strong></td><td class="text-muted">Des assemblages de composants (champ de formulaire, chiffre clé, tableau de données, barre de navigation, réglages) : surtout de la mise en page.</td></tr>
             <tr><td><strong>Ressources</strong></td><td class="text-muted">Les fichiers de tokens et trois pages d'exemple complètes.</td></tr>
@@ -309,6 +342,19 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
       <h2 class="h4 doc-sub">Tons et tailles</h2>
       <p class="text-muted">Indépendamment du thème, chaque composant prend un ton (<code>.tone-brand</code>, <code>neutral</code>, <code>danger</code>, <code>success</code>, <code>warning</code>, <code>info</code>) et une taille (<code>.size-xs</code> à <code>.size-xl</code>), sur lui ou sur un parent.</p>
+
+      <h2 class="h4 doc-sub">Attributs sur &lt;html&gt;</h2>
+      <div class="table-wrap">
+        <table class="table doc-util">
+          <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>data-theme="light|dark"</code></td><td class="text-muted">Impose le mode ; sinon il suit le système.</td></tr>
+            <tr><td><code>data-accent="…"</code></td><td class="text-muted">Couleur de marque : une des 25 échelles, ou <code>custom</code>.</td></tr>
+            <tr><td><code>data-neutral="…"</code></td><td class="text-muted">Gris : gray, mauve, slate, sage, olive, sand.</td></tr>
+            <tr><td><code>data-icon-weight="…"</code></td><td class="text-muted">Graisse des icônes par défaut.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- Accessibilité -->
@@ -335,6 +381,17 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <li>Le bon rôle pour une alerte : <code>role="alert"</code> pour une erreur urgente, <code>role="status"</code> sinon.</li>
         <li>Ne jamais porter une information par la couleur seule : une icône ou un mot en plus.</li>
       </ul>
+
+      <h2 class="h4 doc-sub">Classes utiles</h2>
+      <div class="table-wrap">
+        <table class="table doc-util">
+          <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>.sr-only</code></td><td class="text-muted">Masqué à l'écran, lu par les lecteurs d'écran.</td></tr>
+            <tr><td><code>hidden</code></td><td class="text-muted">Attribut : masque l'élément, même s'il a un display.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- Couleurs -->
@@ -383,6 +440,17 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
       <h3 class="h5 doc-sub" id="couleurs-forcees">Couleurs forcées</h3>
       <p class="text-muted text-sm">Avec un thème de contraste Windows, le navigateur remplace toutes les couleurs par la palette choisie par l'utilisateur et retire ombres et dégradés (<code>@media (forced-colors: active)</code>). Socle redonne alors en couleurs système (<code>Canvas</code>, <code>CanvasText</code>, <code>Highlight</code>, <code>GrayText</code>) tout ce qui ne tenait qu'à un fond ou une ombre : coche, point de radio, switch, slider, option choisie, page et lien actifs, focus des champs, progression, spinner, skeleton, bordure des modales. Les échantillons de couleur et les séries des graphiques gardent leurs vraies couleurs (<code>forced-color-adjust: none</code>). Pour tester : Chrome, DevTools → Rendering → <em>Emulate CSS media feature forced-colors</em>.</p>
+
+      <h2 class="h4 doc-sub">Classes de ton</h2>
+      <p class="text-muted text-sm">Le ton se pose sur un composant ou sur un conteneur : tout ce qui est dedans suit.</p>
+      <div class="table-wrap">
+        <table class="table doc-util">
+          <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>.tone-brand, .tone-neutral, .tone-danger, .tone-success, .tone-warning, .tone-info</code></td><td class="text-muted">Couleurs du ton (<code>--t-*</code>) ; <code>brand</code> par défaut.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- Typographie -->
@@ -413,6 +481,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <div><code>.text-md</code><span class="caption text-subtle" data-spec="body-md"></span></div><p class="text-md">Chaque lettre est dessinée pour ne pas être confondue avec une autre : I l 1, O 0, b d p q.</p>
         <div><code>.text-sm</code><span class="caption text-subtle" data-spec="body-sm"></span></div><p class="text-sm">Chaque lettre est dessinée pour ne pas être confondue avec une autre : I l 1, O 0, b d p q.</p>
         <div><code>.caption</code><span class="caption text-subtle" data-spec="caption"></span></div><p class="caption">Légende, métadonnée, sur-titre</p>
+        <div><code>.overline</code><span class="caption text-subtle">2xs · semi-gras · capitales</span></div><p class="overline">Surtitre de section</p>
         <div><code>code</code><span class="caption text-subtle">Mono</span></div><p><code>const socle = "Il1|O0";</code></p>
       </div>
 
@@ -430,6 +499,24 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
       <h3 class="h5 doc-sub">Tailles <code class="text-sm">.fs-*</code></h3>
       <div class="doc-sizes" id="doc-sizes"></div>
+
+      <h2 class="h4 doc-sub">Classes de texte</h2>
+      <div class="table-wrap">
+        <table class="table doc-util">
+          <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>.display-1 … .display-3</code></td><td class="text-muted">Très grands titres, réduits sur petit écran.</td></tr>
+            <tr><td><code>h1 … h6, .h1 … .h6</code></td><td class="text-muted">Titres ; la classe donne le style sans changer le niveau.</td></tr>
+            <tr><td><code>.text-lg, .text-md, .text-sm</code></td><td class="text-muted">Corps de texte.</td></tr>
+            <tr><td><code>.caption</code></td><td class="text-muted">Légende, métadonnée.</td></tr>
+            <tr><td><code>.overline</code></td><td class="text-muted">Surtitre en capitales espacées, pour un intertitre qu'on ne doit pas prendre pour un lien.</td></tr>
+            <tr><td><code>.text-muted, .text-subtle, .text-accent</code></td><td class="text-muted">Couleur secondaire, discrète, ou d'accent.</td></tr>
+            <tr><td><code>.italic</code></td><td class="text-muted">Italique.</td></tr>
+            <tr><td><code>.fw-extralight … .fw-extrabold</code></td><td class="text-muted">Graisse (7 valeurs).</td></tr>
+            <tr><td><code>.fs-2xs … .fs-9xl</code></td><td class="text-muted">Taille de police (14 valeurs), sans changer la hauteur de ligne.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- Espacement -->
@@ -437,6 +524,116 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <h1 class="h2" tabindex="-1">Espacement</h1>
       <p class="text-muted">14 pas, de 2 à 160 px, sur une base de 8 avec des demi-pas en bas d'échelle. Variables <code>--space-01</code> à <code>--space-14</code>.</p>
       <div class="doc-spacing" id="doc-spacing"></div>
+
+      <h2 class="h4 doc-sub">Classes d'espacement</h2>
+      <p class="text-muted text-sm">Un pas de l'échelle (<code>0</code>, <code>01</code> à <code>14</code>, soit 0 à 160 px) après le tiret : <code>.mt-06</code> = <code>margin-top: var(--space-06)</code>. Côtés : <code>t</code> haut, <code>r</code> droite, <code>b</code> bas, <code>l</code> gauche, <code>x</code> horizontal, <code>y</code> vertical.</p>
+      <div class="doc-demo">
+        <div class="row gap-06">
+          <div class="card p-03">p-03</div>
+          <div class="card p-06">p-06</div>
+          <div class="card px-08 py-03">px-08 py-03</div>
+          <div class="card mt-07">mt-07</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table doc-util">
+          <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>.m-* .mt-* .mr-* .mb-* .ml-* .mx-* .my-*</code></td><td class="text-muted">Marge extérieure, sur tous les côtés ou un seul.</td></tr>
+            <tr><td><code>.m-auto .mx-auto .ml-auto …</code></td><td class="text-muted">Marge automatique : <code>.mx-auto</code> centre un bloc qui a une largeur, <code>.ml-auto</code> pousse un élément à droite dans une ligne flex.</td></tr>
+            <tr><td><code>.p-* .pt-* .pr-* .pb-* .pl-* .px-* .py-*</code></td><td class="text-muted">Marge intérieure (padding).</td></tr>
+            <tr><td><code>.gap-* .gap-x-* .gap-y-*</code></td><td class="text-muted">Écart d'une grille ou d'un flex ; <code>.gap-*</code> règle aussi <code>--gap</code> pour <code>.stack</code> et <code>.row</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="mise-en-page" class="doc-section">
+      <h1 class="h2" tabindex="-1">Mise en page</h1>
+      <p class="text-muted">Un conteneur pour la largeur de la page, une grille de 12 colonnes pour répartir le contenu. Mobile d'abord : un élément de la grille prend toute la ligne, les classes <code>.col-*</code> le réduisent, à partir d'un point de rupture si on le précise.</p>
+
+      <h2 class="h4 doc-sub">Empiler et aligner</h2>
+      <div class="doc-demo">
+        <div class="stack" style="--gap: var(--space-03)">
+          <p class="overline text-subtle">Un .stack empile</p>
+          <div class="row"><span class="badge tone-neutral">Un .row aligne</span><span class="badge tone-neutral">et passe</span><span class="badge tone-neutral">à la ligne</span></div>
+          <div class="row" style="--gap: var(--space-07)"><span class="badge">Un espacement</span><span class="badge">plus</span><span class="badge">large</span></div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table doc-util">
+          <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>.stack</code></td><td class="text-muted">Colonne flex, espacement <code>--gap</code> (space-05 par défaut).</td></tr>
+            <tr><td><code>.row</code></td><td class="text-muted">Ligne flex centrée qui passe à la ligne, espacement <code>--gap</code> (space-04 par défaut).</td></tr>
+            <tr><td><code>style="--gap: …"</code></td><td class="text-muted">Change l'espacement d'un <code>.stack</code> ou d'un <code>.row</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="h4 doc-sub">Conteneur</h2>
+      <p class="text-muted text-sm"><code>.container</code> centre le contenu dans une largeur maximale (1200 px par défaut, <code>--container-max</code>) ; <code>.container-fluid</code> prend toute la largeur. Les deux ont des marges latérales (<code>--container-px</code>, 24 px, 16 px sous 640 px).</p>
+      <div class="doc-demo doc-layout-demo">
+        <div class="container container-sm"><span class="doc-cell">.container .container-sm · 640 px max</span></div>
+        <div class="container-fluid"><span class="doc-cell">.container-fluid · pleine largeur</span></div>
+      </div>
+      <div class="table-wrap">
+        <table class="table doc-util">
+          <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>.container</code></td><td class="text-muted">Largeur maximale centrée : <code>--container-max</code>, 1200 px par défaut.</td></tr>
+            <tr><td><code>.container-sm, -md, -lg, -xl</code></td><td class="text-muted">Avec <code>.container</code> : largeur maximale de 640, 768, 1024 ou 1280 px.</td></tr>
+            <tr><td><code>.container-fluid</code></td><td class="text-muted">Pleine largeur, avec les mêmes marges latérales.</td></tr>
+            <tr><td><code>--container-px</code></td><td class="text-muted">Marges latérales : 24 px, 16 px sous 640 px.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="h4 doc-sub">Grille de 12 colonnes</h2>
+      <p class="text-muted text-sm"><code>.grid</code> crée 12 colonnes égales, espacées de <code>--gap</code> (24 px, ou une classe <code>.gap-*</code>). <code>.col-N</code> fait occuper N colonnes ; <code>.col-start-N</code> fait commencer à la colonne N.</p>
+      <div class="doc-demo doc-layout-demo">
+        <div class="grid gap-03"><div class="col-12"><span class="doc-cell">col-12</span></div></div>
+        <div class="grid gap-03"><div class="col-6"><span class="doc-cell">col-6</span></div><div class="col-6"><span class="doc-cell">col-6</span></div></div>
+        <div class="grid gap-03"><div class="col-4"><span class="doc-cell">col-4</span></div><div class="col-4"><span class="doc-cell">col-4</span></div><div class="col-4"><span class="doc-cell">col-4</span></div></div>
+        <div class="grid gap-03"><div class="col-3"><span class="doc-cell">col-3</span></div><div class="col-3"><span class="doc-cell">col-3</span></div><div class="col-3"><span class="doc-cell">col-3</span></div><div class="col-3"><span class="doc-cell">col-3</span></div></div>
+        <div class="grid gap-03"><div class="col-8"><span class="doc-cell">col-8</span></div><div class="col-4"><span class="doc-cell">col-4</span></div></div>
+        <div class="grid gap-03"><div class="col-6 col-start-4"><span class="doc-cell">col-6 col-start-4</span></div></div>
+      </div>
+
+      <h2 class="h4 doc-sub">Selon la largeur d'écran</h2>
+      <p class="text-muted text-sm">Ajoutez le point de rupture : <code>.col-md-6</code> ne s'applique qu'à partir de 768 px. Ci-dessous, chaque bloc porte <code>.col-sm-6 .col-lg-3</code> : une colonne sur mobile, deux à partir de 640 px, quatre à partir de 1024 px. Tirez la poignée à droite de l'aperçu pour changer sa largeur.</p>
+      <div class="doc-demo doc-layout-demo doc-resizable" data-desktop="1100">
+        <div class="grid gap-03"><div class="col-sm-6 col-lg-3"><span class="doc-cell">col-sm-6 col-lg-3</span></div><div class="col-sm-6 col-lg-3"><span class="doc-cell">col-sm-6 col-lg-3</span></div><div class="col-sm-6 col-lg-3"><span class="doc-cell">col-sm-6 col-lg-3</span></div><div class="col-sm-6 col-lg-3"><span class="doc-cell">col-sm-6 col-lg-3</span></div></div>
+      </div>
+      <div class="table-wrap">
+        <table class="table doc-util">
+          <thead><tr><th scope="col">Point de rupture</th><th scope="col">À partir de</th></tr></thead>
+          <tbody>
+            <tr><td><code>sm</code></td><td class="text-muted">640 px</td></tr>
+            <tr><td><code>md</code></td><td class="text-muted">768 px</td></tr>
+            <tr><td><code>lg</code></td><td class="text-muted">1024 px</td></tr>
+            <tr><td><code>xl</code></td><td class="text-muted">1280 px</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table class="table doc-util">
+          <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>.grid</code></td><td class="text-muted">12 colonnes égales, écart <code>--gap</code> ; <code>--grid-cols</code> change le nombre de colonnes.</td></tr>
+            <tr><td><code>.col-1 … .col-12</code></td><td class="text-muted">Occupe N colonnes.</td></tr>
+            <tr><td><code>.col-start-1 … .col-start-12</code></td><td class="text-muted">Commence à la colonne N (décalage).</td></tr>
+            <tr><td><code>.col-auto</code></td><td class="text-muted">Revient au placement automatique, sur une colonne.</td></tr>
+            <tr><td><code>.col-sm-* .col-md-* .col-lg-* .col-xl-*</code></td><td class="text-muted">Les mêmes, à partir du point de rupture ; aussi <code>.col-md-start-*</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <pre class="doc-code"><code>&lt;div class="container"&gt;
+  &lt;div class="grid"&gt;
+    &lt;main class="col-lg-8"&gt;…&lt;/main&gt;
+    &lt;aside class="col-lg-4"&gt;…&lt;/aside&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
     </section>
 
     <!-- Tailles -->
@@ -447,6 +644,17 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <table class="table" id="doc-size-table">
           <thead><tr><th>Taille</th><th class="num">Hauteur</th><th class="num">Marge X</th><th class="num">Écart</th><th class="num">Texte</th><th class="num">Icône</th><th>Exemple</th></tr></thead>
           <tbody></tbody>
+        </table>
+      </div>
+
+      <h2 class="h4 doc-sub">Classes de taille</h2>
+      <p class="text-muted text-sm">Posées sur un composant ou sur un conteneur : tout ce qui est dedans suit.</p>
+      <div class="table-wrap">
+        <table class="table doc-util">
+          <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>.size-xs … .size-xl</code></td><td class="text-muted">Hauteur, marges, police, icône et rayon des contrôles (<code>--c-*</code>) ; <code>md</code> par défaut.</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
@@ -460,6 +668,49 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <div style="box-shadow: var(--shadow-md)"><code>--shadow-md</code></div>
         <div style="box-shadow: var(--shadow-lg)"><code>--shadow-lg</code></div>
       </div>
+    </section>
+
+    <section id="motion" class="doc-section">
+      <h1 class="h2" tabindex="-1">Motion</h1>
+      <p class="text-muted">Le mouvement sert à expliquer : d'où vient un élément, où il va, ce qui vient de changer. Socle n'a que trois durées et deux courbes, utilisées par tous les composants. Quand le système demande moins d'animations (<code>prefers-reduced-motion</code>), les trois durées tombent à 1 ms : tout ce qui utilise les tokens s'arrête sans rien changer d'autre.</p>
+      <div class="doc-demo doc-motion" id="doc-motion">
+          <div class="doc-motion-row" style="--d: var(--duration-fast); --e: var(--easing-standard)"><code>fast · standard</code><span class="doc-motion-track"><span class="doc-motion-dot"></span></span><span class="text-sm text-muted">Survol, couleur, petit changement d'état</span></div>
+          <div class="doc-motion-row" style="--d: var(--duration-normal); --e: var(--easing-out)"><code>normal · out</code><span class="doc-motion-track"><span class="doc-motion-dot"></span></span><span class="text-sm text-muted">Menu, popover, info-bulle, notification qui apparaît</span></div>
+          <div class="doc-motion-row" style="--d: var(--duration-normal); --e: var(--easing-standard)"><code>normal · standard</code><span class="doc-motion-track"><span class="doc-motion-dot"></span></span><span class="text-sm text-muted">Interrupteur, onglet, élément qui se déplace</span></div>
+          <div class="doc-motion-row" style="--d: var(--duration-slow); --e: var(--easing-out)"><code>slow · out</code><span class="doc-motion-track"><span class="doc-motion-dot"></span></span><span class="text-sm text-muted">Modale, tiroir, accordéon qui s'ouvre</span></div>
+          <div class="row"><button type="button" class="btn btn-outline tone-neutral size-sm" id="doc-motion-play"><i class="icon ph-play" aria-hidden="true"></i>Lancer</button></div>
+      </div>
+      <h2 class="h4 doc-sub">Durées</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Token</th><th>Valeur</th><th>Pour</th></tr></thead>
+        <tbody>
+          <tr><td><code>--duration-fast</code></td><td>100 ms</td><td>Retour immédiat : survol, couleur, focus</td></tr>
+          <tr><td><code>--duration-normal</code></td><td>180 ms</td><td>Petits éléments qui apparaissent ou bougent : menus, popovers, interrupteurs</td></tr>
+          <tr><td><code>--duration-slow</code></td><td>280 ms</td><td>Grandes surfaces : modales, tiroirs, accordéons</td></tr>
+        </tbody>
+      </table></div>
+      <h2 class="h4 doc-sub">Courbes</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Token</th><th>Valeur</th><th>Pour</th></tr></thead>
+        <tbody>
+          <tr><td><code>--easing-standard</code></td><td><code>cubic-bezier(0.2, 0, 0, 1)</code></td><td>Ce qui change de place ou d'état à l'écran</td></tr>
+          <tr><td><code>--easing-out</code></td><td><code>cubic-bezier(0, 0, 0.2, 1)</code></td><td>Ce qui entre : démarre vite, ralentit à l'arrivée</td></tr>
+        </tbody>
+      </table></div>
+      <h2 class="h4 doc-sub">Animations fournies</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Nom</th><th>Effet</th><th>Utilisée par</th></tr></thead>
+        <tbody>
+          <tr><td><code>socle-pop</code></td><td>Apparaît en grandissant un peu</td><td>Menus, popovers, modales, calendrier</td></tr>
+          <tr><td><code>socle-fade</code></td><td>Fondu</td><td>Voile des modales</td></tr>
+          <tr><td><code>socle-slide</code></td><td>Monte de 8 px en apparaissant</td><td>Notifications</td></tr>
+          <tr><td><code>socle-drawer-right</code>, <code>-left</code>, <code>-bottom</code></td><td>Glisse depuis le bord</td><td>Tiroirs</td></tr>
+          <tr><td><code>socle-spin</code>, <code>socle-indeterminate</code>, <code>socle-shimmer</code></td><td>Boucles de chargement</td><td>Spinner, barre de progression, squelette</td></tr>
+        </tbody>
+      </table></div>
+      <h2 class="h4 doc-sub">Règles</h2>
+      <div class="doc-usage"><div class="doc-usage-col is-do"><h3><i class="icon ph-check-circle" aria-hidden="true"></i>À faire</h3><ul><li>Les tokens dans vos propres transitions : <code>transition: transform var(--duration-normal) var(--easing-standard)</code>.</li><li>Animer <code>transform</code> et <code>opacity</code>, qui restent fluides.</li><li>Une animation qui accompagne une action de l'utilisateur, et rien qui bouge sans lui sauf un chargement.</li><li>Pour un mouvement qui ne passe pas par les tokens (parallaxe, vidéo en lecture automatique) : le couper dans <code>@media (prefers-reduced-motion: reduce)</code>.</li></ul></div>
+        <div class="doc-usage-col is-dont"><h3><i class="icon ph-x-circle" aria-hidden="true"></i>À éviter</h3><ul><li>Une animation de plus de 300 ms sur une action fréquente : l'interface paraît lente.</li><li>Un rebond ou un effet décoratif sur un élément qui sert à travailler.</li><li>Un clignotement de plus de trois fois par seconde (WCAG 2.3.1).</li><li>Faire attendre la fin d'une animation pour pouvoir agir.</li></ul></div></div>
     </section>
 
     <section id="icones" class="doc-section">
@@ -512,35 +763,143 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
       <p class="text-sm text-subtle">Cliquer sur une icône copie son code.</p>
       <div class="doc-igrid" id="icon-grid" translate="no"></div>
+
+      <h2 class="h4 doc-sub">Classes d'icônes</h2>
+      <div class="table-wrap">
+        <table class="table doc-util">
+          <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
+          <tbody>
+            <tr><td><code>.icon .ph-*</code></td><td class="text-muted">Une icône Phosphor ; elle suit la taille du texte ou du contrôle.</td></tr>
+            <tr><td><code>.icon-thin, .icon-light, .icon-regular, .icon-bold, .icon-fill</code></td><td class="text-muted">Graisse d'une icône.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="redaction" class="doc-section">
+      <h1 class="h2" tabindex="-1">Rédaction</h1>
+      <p class="text-muted">Les mots font partie de l'interface. Le but : qu'on comprenne du premier coup quoi faire, sans relire. Phrases courtes, voix active, mots de tous les jours, et le même mot pour la même chose partout.</p>
+      <h2 class="h4 doc-sub">Le ton</h2>
+      <div class="doc-usage"><div class="doc-usage-col is-do"><h3><i class="icon ph-check-circle" aria-hidden="true"></i>À faire</h3><ul><li>Vouvoyer, et parler directement à la personne : « Vos projets », « Vous pouvez… ».</li><li>Une idée par phrase, le plus important en premier.</li><li>Les mots de l'utilisateur, pas ceux de la base de données : « adresse e-mail », pas « identifiant SMTP ».</li><li>Rester calme et précis dans les erreurs, sobre dans les réussites.</li></ul></div>
+        <div class="doc-usage-col is-dont"><h3><i class="icon ph-x-circle" aria-hidden="true"></i>À éviter</h3><ul><li>Le jargon technique, les sigles non expliqués, les codes d'erreur seuls.</li><li>L'humour ou les points d'exclamation dans un message d'erreur.</li><li>Rejeter la faute sur l'utilisateur : « Vous avez saisi une date invalide ».</li><li>Le point médian (« inscrit·e·s ») : il gêne les lecteurs d'écran. Préférer une tournure neutre : « les personnes inscrites ».</li></ul></div></div>
+      <h2 class="h4 doc-sub">Majuscules et ponctuation</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Règle</th><th>À écrire</th><th>À éviter</th></tr></thead>
+        <tbody>
+          <tr><td>Majuscule au premier mot seulement, titres et boutons compris</td><td>Créer un projet</td><td>Créer Un Projet</td></tr>
+          <tr><td>Pas de texte tout en capitales dans le HTML : <code>.overline</code> ou <code>text-transform</code> le fait en CSS, et les lecteurs d'écran lisent normalement</td><td>Démarrer + <code>.overline</code></td><td>DÉMARRER</td></tr>
+          <tr><td>Pas de point final dans un bouton, un titre ou un libellé ; un point dans une phrase d'aide</td><td>Enregistrer</td><td>Enregistrer.</td></tr>
+          <tr><td>Espace insécable avant <code>:</code> <code>;</code> <code>!</code> <code>?</code> <code>»</code> et après <code>«</code></td><td>« Brouillon » : 3</td><td>"Brouillon": 3</td></tr>
+          <tr><td>Points de suspension en un seul caractère, pour un bouton qui demande une suite</td><td>Exporter…</td><td>Exporter...</td></tr>
+        </tbody>
+      </table></div>
+      <h2 class="h4 doc-sub">Boutons et liens</h2>
+      <div class="doc-usage"><div class="doc-usage-col is-do"><h3><i class="icon ph-check-circle" aria-hidden="true"></i>À faire</h3><ul><li>Un verbe à l'infinitif et son objet : « Enregistrer le brouillon », « Inviter un membre ».</li><li>Le bouton d'une modale reprend l'action de son titre : « Supprimer le projet ? » → « Supprimer ».</li><li>Un lien qui dit où il mène, compris hors de sa phrase : « Lire les conditions d'utilisation ».</li><li>Signaler un lien qui ouvre un nouvel onglet ou télécharge un fichier (avec son format et son poids).</li></ul></div>
+        <div class="doc-usage-col is-dont"><h3><i class="icon ph-x-circle" aria-hidden="true"></i>À éviter</h3><ul><li>« OK », « Oui », « Valider » quand l'action a un nom.</li><li>« Cliquez ici », « En savoir plus » ou « Voir » répétés : ils ne veulent rien dire dans une liste de liens.</li><li>Deux boutons qui disent la même chose avec des mots différents.</li></ul></div></div>
+      <h2 class="h4 doc-sub">Messages</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Situation</th><th>À écrire</th><th>À éviter</th></tr></thead>
+        <tbody>
+          <tr><td>Erreur de saisie : dire comment corriger</td><td>Saisissez une adresse e-mail complète, par exemple nom@exemple.fr</td><td>Format invalide</td></tr>
+          <tr><td>Erreur du service : rassurer, puis proposer une suite</td><td>L'enregistrement n'a pas abouti. Vos modifications sont gardées : réessayez dans un instant.</td><td>Erreur 500 : internal server error</td></tr>
+          <tr><td>Confirmation d'une action risquée : nommer l'objet et la conséquence</td><td>Supprimer « Rapport mensuel » ? Il sera retiré pour toute l'équipe.</td><td>Êtes-vous sûr ?</td></tr>
+          <tr><td>Réussite : court, au passé</td><td>Projet archivé</td><td>Félicitations, votre projet a bien été archivé avec succès !</td></tr>
+          <tr><td>État vide : expliquer et proposer l'action</td><td>Aucun projet pour l'instant. Créez-en un pour inviter l'équipe.</td><td>Aucune donnée</td></tr>
+        </tbody>
+      </table></div>
+      <h2 class="h4 doc-sub">Nombres, dates et unités</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Quoi</th><th>Écrire</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>Grands nombres</td><td>12 480</td><td>Espace fine insécable ; <code>Intl.NumberFormat</code> le fait</td></tr>
+          <tr><td>Décimales, pourcentages</td><td>82,5 %</td><td>Virgule, espace insécable avant %</td></tr>
+          <tr><td>Montants</td><td>1 250,00 €</td><td>Symbole après le nombre</td></tr>
+          <tr><td>Dates</td><td>16 décembre 2026 · 16/12/2026</td><td>En toutes lettres dans un texte, en chiffres dans un tableau ou un champ</td></tr>
+          <tr><td>Heures</td><td>14 h 30</td><td>« 14:30 » accepté dans un tableau dense</td></tr>
+          <tr><td>Durées relatives</td><td>il y a 5 min · hier à 9 h</td><td>Date exacte dans un <code>&lt;time datetime&gt;</code> et au survol</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="utilitaires" class="doc-section">
+      <h1 class="h2" tabindex="-1">Utilitaires</h1>
+      <p class="text-muted">Toutes les classes de construction de Socle, lues directement dans la feuille de style : chaque ligne donne la classe et ce qu'elle applique. Les explications et les exemples sont sur la page de chaque fondation (Mise en page, Espacement, Typographie…).</p>
+      <div class="tk-table-bar">
+        <label class="input-group size-sm util-search"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" id="util-search" type="search" placeholder="Filtrer : mt-, col-md, text-, gap…" aria-label="Filtrer les utilitaires"></label>
+        <span class="caption text-subtle" id="util-count" aria-live="polite"></span>
+      </div>
+      <div class="table-wrap size-sm">
+        <table class="table util-table" id="util-table" translate="no">
+          <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- ====================== COMPOSANTS ====================== -->
 
     <section id="button" class="doc-section">
       <h1 class="h3" tabindex="-1">Button</h1>
-      <p class="text-muted">Quatre variantes (solid, soft, outline, ghost), tous les tons, cinq tailles.</p>
+      <p class="text-muted">Quatre variantes (solid, soft, outline, ghost), six tons, cinq tailles. Une icône se place avant ou après le libellé ; <code>.btn-icon</code> fait un bouton icône seule, avec un <code>aria-label</code>. Ci-dessous, chaque bouton croise une variante, un ton et une place d'icône ; puis les états désactivé et en attente (<code>aria-busy="true"</code>), et les tailles.</p>
       <div class="doc-demo">
         <div class="row">
-          <button class="btn">Enregistrer</button>
-          <button class="btn btn-soft">Soft</button>
-          <button class="btn btn-outline">Outline</button>
-          <button class="btn btn-ghost">Ghost</button>
-          <button class="btn" disabled>Désactivé</button>
+          <button class="btn"><i class="icon ph-floppy-disk" aria-hidden="true"></i>Enregistrer</button>
+          <button class="btn btn-soft tone-neutral">Trier<i class="icon ph-caret-down" aria-hidden="true"></i></button>
+          <button class="btn btn-outline tone-danger"><i class="icon ph-trash" aria-hidden="true"></i>Supprimer</button>
+          <button class="btn btn-ghost tone-success">Valider</button>
+          <button class="btn btn-icon tone-warning" aria-label="Alertes"><i class="icon ph-bell" aria-hidden="true"></i></button>
+          <button class="btn btn-soft btn-icon tone-info" aria-label="Aide"><i class="icon ph-question" aria-hidden="true"></i></button>
+          <button class="btn btn-outline tone-neutral" disabled><i class="icon ph-lock" aria-hidden="true"></i>Désactivé</button>
+          <button class="btn" aria-busy="true">Envoyer</button>
         </div>
         <div class="row">
-          <button class="btn tone-neutral">Neutre</button>
-          <button class="btn btn-outline tone-neutral">Annuler</button>
-          <button class="btn tone-danger">Supprimer</button>
-          <button class="btn btn-soft tone-warning">Valider</button>
-          <button class="btn btn-outline tone-success">Publier</button>
-          <button class="btn btn-icon btn-soft tone-info" aria-label="Ajouter"><i class="icon ph-plus" aria-hidden="true"></i></button>
+          <button class="btn btn-soft size-xs"><i class="icon ph-plus" aria-hidden="true"></i>xs</button>
+          <button class="btn btn-soft size-sm"><i class="icon ph-plus" aria-hidden="true"></i>sm</button>
+          <button class="btn btn-soft size-md"><i class="icon ph-plus" aria-hidden="true"></i>md</button>
+          <button class="btn btn-soft size-lg"><i class="icon ph-plus" aria-hidden="true"></i>lg</button>
+          <button class="btn btn-soft size-xl"><i class="icon ph-plus" aria-hidden="true"></i>xl</button>
         </div>
+      </div>
+    </section>
+
+    <section id="button-group" class="doc-section">
+      <h1 class="h3" tabindex="-1">Button group</h1>
+      <p class="text-muted">Des boutons liés, collés en une barre : <code>&lt;div class="btn-group" role="group" aria-label="…"&gt;</code>, avec des <code>.btn</code> de même variante. Les boutons pleins et doux sont séparés d'un filet, les contours fusionnent. <code>.btn-group-vertical</code> les empile. Un bouton suivi d'un <a class="link" href="#dropdown">Menu déroulant</a> fait un split button ; <code>aria-pressed</code> fait des boutons bascule, que <code>socle.js</code> inverse au clic.</p>
+      <div class="doc-demo">
         <div class="row">
-          <button class="btn size-xs">xs</button>
-          <button class="btn size-sm">sm</button>
-          <button class="btn size-md">md</button>
-          <button class="btn size-lg">lg</button>
-          <button class="btn size-xl">xl</button>
+          <div class="btn-group" role="group" aria-label="Fiche">
+            <button class="btn btn-outline tone-neutral"><i class="icon ph-pencil-simple" aria-hidden="true"></i>Modifier</button>
+            <button class="btn btn-outline tone-neutral"><i class="icon ph-copy" aria-hidden="true"></i>Dupliquer</button>
+            <button class="btn btn-outline tone-neutral"><i class="icon ph-archive" aria-hidden="true"></i>Archiver</button>
+          </div>
+          <div class="btn-group" role="group" aria-label="Mise en forme">
+            <button class="btn btn-outline btn-icon tone-neutral" aria-pressed="true" aria-label="Gras"><i class="icon ph-text-b" aria-hidden="true"></i></button>
+            <button class="btn btn-outline btn-icon tone-neutral" aria-pressed="false" aria-label="Italique"><i class="icon ph-text-italic" aria-hidden="true"></i></button>
+            <button class="btn btn-outline btn-icon tone-neutral" aria-pressed="false" aria-label="Souligné"><i class="icon ph-text-underline" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="doc-demo doc-demo-tall">
+        <div class="row">
+          <div class="btn-group" role="group" aria-label="Enregistrer">
+            <button class="btn"><i class="icon ph-floppy-disk" aria-hidden="true"></i>Enregistrer</button>
+            <details class="dropdown align-end">
+              <summary class="btn btn-icon" aria-label="Autres façons d'enregistrer"><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+              <div class="menu" role="menu">
+                <button class="menu-item" role="menuitem">Enregistrer comme brouillon</button>
+                <button class="menu-item" role="menuitem">Programmer la publication…</button>
+              </div>
+            </details>
+          </div>
+          <div class="btn-group" role="group" aria-label="Pages">
+            <button class="btn btn-soft tone-neutral"><i class="icon ph-arrow-left" aria-hidden="true"></i>Précédent</button>
+            <button class="btn btn-soft tone-neutral">Suivant<i class="icon ph-arrow-right" aria-hidden="true"></i></button>
+          </div>
+          <div class="btn-group btn-group-vertical" role="group" aria-label="Vue">
+            <button class="btn btn-outline tone-neutral"><i class="icon ph-list-bullets" aria-hidden="true"></i>Liste</button>
+            <button class="btn btn-outline tone-neutral"><i class="icon ph-pencil-simple" aria-hidden="true"></i>Édition</button>
+            <button class="btn btn-outline tone-neutral"><i class="icon ph-archive" aria-hidden="true"></i>Archives</button>
+          </div>
         </div>
       </div>
     </section>
@@ -672,6 +1031,95 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <div class="combobox">
             <div class="input-group"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" role="combobox" id="cb-unite" placeholder="Choisir une unité" value="Compagnie Bravo"><button class="btn btn-ghost btn-icon tone-neutral size-xs combobox-toggle" tabindex="-1" aria-label="Afficher les options"><i class="icon ph-caret-down" aria-hidden="true"></i></button></div>
             <ul class="menu combobox-list" role="listbox" aria-label="Unités"><li role="option">Compagnie Alpha</li><li role="option" aria-selected="true">Compagnie Bravo</li><li role="option">Escadron Charlie</li><li role="option">Section Delta</li><li role="option">Groupement de soutien</li></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="datepicker" class="doc-section">
+      <h1 class="h3" tabindex="-1">Date picker</h1>
+      <p class="text-muted">Un champ de date qu'on peut taper ou choisir dans un calendrier. La saisie est guidée : seuls les chiffres passent et les <code>/</code> s'ajoutent tout seuls (<code>16122026</code> donne <code>16/12/2026</code>, <code>4/</code> devient <code>04/</code>). Un clic n'importe où dans le champ ouvre le calendrier sans retirer le curseur : on peut taper ou cliquer, et le calendrier suit la date tapée. Dans le calendrier, le titre du mois ouvre la vue des mois, puis celle des années : pratique pour remonter loin. Côté HTML : un <code>.input</code> et un bouton <code>.datepicker-toggle</code> dans un <code>.datepicker</code>, socle.js ajoute le calendrier. Le format, les noms des mois et le premier jour de la semaine suivent <code>&lt;html lang&gt;</code>. La date choisie est dans <code>input.dataset.value</code> (<code>AAAA-MM-JJ</code>) et dans un <code>input[type="hidden"]</code> du <code>.datepicker</code> s'il y en a un ; le choix émet <code>change</code> et <code>socle:select</code>. Une date mal écrite ou hors limites met <code>aria-invalid</code> sur le champ.</p>
+      <div class="doc-demo doc-grid-2 doc-demo-tall" style="align-items: start">
+        <div class="field"><label class="label" for="dp-depart">Date de départ</label>
+          <div class="datepicker">
+            <div class="input-group"><input class="input" id="dp-depart" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une date"><i class="icon ph-calendar-blank" aria-hidden="true"></i></button></div>
+            <input type="hidden" name="depart">
+          </div>
+        </div>
+        <div class="field"><label class="label" for="dp-rdv">Rendez-vous (jours ouvrés, 3 prochains mois)</label>
+          <span class="hint" id="dp-rdv-hint">Samedis, dimanches et dates passées désactivés.</span>
+          <div class="datepicker" data-min="today" data-max="2027-03-31" data-disabled-days="0,6">
+            <div class="input-group"><input class="input" id="dp-rdv" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa" aria-describedby="dp-rdv-hint"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une date"><i class="icon ph-calendar-blank" aria-hidden="true"></i></button></div>
+          </div>
+        </div>
+      </div>
+      <h2 class="h4 doc-sub">Calendrier seul</h2>
+      <p class="text-muted text-sm"><code>.datepicker-inline</code>, sans champ : le calendrier reste affiché. Les tailles (<code>.size-sm</code>, <code>.size-lg</code>) et les tons (<code>.tone-*</code>) s'appliquent au <code>.datepicker</code>.</p>
+      <div class="doc-demo">
+        <div class="datepicker datepicker-inline" data-value="2026-12-16" data-label="Calendrier de décembre"></div>
+      </div>
+      <h2 class="h4 doc-sub">Période</h2>
+      <p class="text-muted text-sm"><code>.datepicker-range</code> : deux <code>.input</code> (début, fin) dans le même cadre et un calendrier de deux mois. Premier clic : le début ; la période se dessine jusqu'au jour survolé ; second clic : la fin. <code>socle:select</code> donne <code>detail.start</code> et <code>detail.end</code> ; deux <code>input[type="hidden"]</code> reçoivent les dates, dans l'ordre.</p>
+      <div class="doc-demo doc-demo-tall" style="align-items: start">
+        <div class="field" style="max-width: 340px"><span class="label" id="dp-sejour-l">Dates du voyage</span>
+          <div class="datepicker datepicker-range" data-min="today">
+            <div class="input-group"><input class="input" aria-label="Départ" aria-describedby="dp-sejour-l" placeholder="Départ"><span class="datepicker-range-sep" aria-hidden="true">→</span><input class="input" aria-label="Arrivée" aria-describedby="dp-sejour-l" placeholder="Arrivée"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir les dates"><i class="icon ph-calendar-blank" aria-hidden="true"></i></button></div>
+            <input type="hidden" name="depart"><input type="hidden" name="arrivee">
+          </div>
+        </div>
+      </div>
+      <h2 class="h4 doc-sub">Mois ou année seuls</h2>
+      <p class="text-muted text-sm"><code>data-mode="month"</code> : le calendrier s'ouvre sur les mois, la valeur est <code>AAAA-MM</code> et le champ <code>mm/aaaa</code> (une date d'expiration, un mois de facturation). <code>data-mode="year"</code> : douze années à la fois, valeur <code>AAAA</code>.</p>
+      <div class="doc-demo doc-grid-2 doc-demo-tall" style="align-items: start">
+        <div class="field"><label class="label" for="dp-mois">Mois de facturation</label>
+          <div class="datepicker" data-mode="month" data-max="today"><div class="input-group"><input class="input" id="dp-mois" placeholder="mm/aaaa"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir un mois"><i class="icon ph-calendar-blank" aria-hidden="true"></i></button></div></div>
+        </div>
+        <div class="field"><label class="label" for="dp-annee">Année de mise en service</label>
+          <div class="datepicker" data-mode="year" data-min="1990-01-01" data-max="today"><div class="input-group"><input class="input" id="dp-annee" placeholder="aaaa"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une année"><i class="icon ph-calendar-blank" aria-hidden="true"></i></button></div></div>
+        </div>
+      </div>
+      <h2 class="h4 doc-sub">Au clavier</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Touche</th><th>Effet</th></tr></thead>
+        <tbody>
+          <tr><td><kbd class="kbd">↓</kbd> dans le champ</td><td>Ouvre le calendrier, ou y entre s'il est déjà ouvert</td></tr>
+          <tr><td><kbd class="kbd">←</kbd> <kbd class="kbd">→</kbd> <kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd></td><td>Jour précédent ou suivant, semaine précédente ou suivante</td></tr>
+          <tr><td><kbd class="kbd">Début</kbd> <kbd class="kbd">Fin</kbd></td><td>Premier ou dernier jour de la semaine</td></tr>
+          <tr><td><kbd class="kbd">Page ↑</kbd> <kbd class="kbd">Page ↓</kbd></td><td>Mois précédent ou suivant (avec <kbd class="kbd">Maj</kbd> : année)</td></tr>
+          <tr><td><kbd class="kbd">←</kbd> <kbd class="kbd">→</kbd> <kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> sur les mois ou les années</td><td>Case précédente ou suivante, rangée du dessus ou du dessous</td></tr>
+          <tr><td><kbd class="kbd">Entrée</kbd> <kbd class="kbd">Espace</kbd></td><td>Choisit la date (ou ouvre le mois, l'année)</td></tr>
+          <tr><td><kbd class="kbd">Échap</kbd></td><td>Revient à la vue des jours, puis ferme le calendrier</td></tr>
+        </tbody>
+      </table></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Attribut sur <code>.datepicker</code></th><th>Effet</th></tr></thead>
+        <tbody>
+          <tr><td><code>data-min</code>, <code>data-max</code></td><td>Limites, en <code>AAAA-MM-JJ</code> ou <code>today</code></td></tr>
+          <tr><td><code>data-disabled-days="0,6"</code></td><td>Jours de la semaine désactivés (0 = dimanche)</td></tr>
+          <tr><td><code>data-value</code></td><td>Date de départ (<code>AAAA-MM-JJ/AAAA-MM-JJ</code> pour une période)</td></tr>
+          <tr><td><code>data-mode</code></td><td><code>month</code> ou <code>year</code></td></tr>
+          <tr><td><code>data-months</code></td><td>Nombre de mois affichés côte à côte (2 par défaut pour une période)</td></tr>
+          <tr><td><code>data-week-start</code></td><td>Premier jour de la semaine (0 ou 1), sinon celui de la langue</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="timepicker" class="doc-section">
+      <h1 class="h3" tabindex="-1">Time picker</h1>
+      <p class="text-muted">Une heure à taper ou à choisir dans deux colonnes qui défilent, heures et minutes : un <code>.input</code> et un bouton <code>.timepicker-toggle</code> dans un <code>.timepicker</code>, socle.js ajoute le panneau. Un clic dans le champ l'ouvre sans retirer le curseur. Saisie guidée comme pour la date : chiffres seulement, le <code>:</code> s'ajoute seul, et <code>9</code> ou <code>930</code> deviennent <code>09:00</code> et <code>09:30</code> à la sortie du champ ; les colonnes suivent ce qu'on tape. Choisir l'heure garde le panneau ouvert, choisir les minutes le ferme. Au clavier : <kbd class="kbd">↓</kbd> entre dans les heures, flèches haut et bas pour changer, gauche et droite pour passer d'une colonne à l'autre, Entrée ou Échap pour revenir au champ. Les minutes vont de <code>data-step</code> en <code>data-step</code> (5 par défaut) ; <code>data-min</code> et <code>data-max</code> grisent ce qui sort des limites. On peut taper une minute qui n'est pas proposée. Format 24 h. Valeur dans <code>input.dataset.value</code> (<code>hh:mm</code>) et un <code>input[type="hidden"]</code> ; le choix émet <code>change</code> et <code>socle:select</code>.</p>
+      <div class="doc-demo doc-grid-2 doc-demo-tall" style="align-items: start">
+        <div class="field"><label class="label" for="tp-rdv">Heure du rendez-vous</label>
+          <span class="hint" id="tp-rdv-hint">Entre 08:00 et 18:00, par quart d'heure.</span>
+          <div class="timepicker" data-step="15" data-min="08:00" data-max="18:00">
+            <div class="input-group"><input class="input" id="tp-rdv" placeholder="hh:mm" aria-describedby="tp-rdv-hint"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ph-clock" aria-hidden="true"></i></button></div>
+            <input type="hidden" name="heure">
+          </div>
+        </div>
+        <div class="field"><span class="label" id="tp-plage-l">Plage horaire</span>
+          <div class="row" style="--gap: var(--space-03); flex-wrap: nowrap">
+            <div class="timepicker"><div class="input-group"><input class="input" aria-label="Début" aria-describedby="tp-plage-l" placeholder="hh:mm" value="09:00"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ph-clock" aria-hidden="true"></i></button></div></div>
+            <span class="text-subtle" aria-hidden="true">→</span>
+            <div class="timepicker"><div class="input-group"><input class="input" aria-label="Fin" aria-describedby="tp-plage-l" placeholder="hh:mm" value="17:30"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ph-clock" aria-hidden="true"></i></button></div></div>
           </div>
         </div>
       </div>
@@ -1011,6 +1459,59 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <div class="tab-panel" role="tabpanel" id="tpe-2" aria-labelledby="tbe-2" hidden><p class="text-muted">Les styles, tokens compris.</p></div>
           <div class="tab-panel" role="tabpanel" id="tpe-3" aria-labelledby="tbe-3" hidden><p class="text-muted">Le comportement.</p></div>
         </div>
+      </div>
+      <h2 class="h5">Verticaux et imbriqués</h2>
+      <p class="text-muted"><code>.tab-list-vertical</code> avec <code>aria-orientation="vertical"</code> (flèches haut/bas) ; <code>.tabs-vertical</code> place la liste à gauche du contenu. Les onglets se rangent en niveaux <code>.tab-group</code>, décalés et soulignés d'un filet : un <code>&lt;div role="group"&gt;</code> pour un niveau fixe, un <code>&lt;details&gt;</code> avec <code>&lt;summary class="tab-group-label"&gt;</code> pour un niveau pliable. Les niveaux s'imbriquent.</p>
+      <div class="doc-demo">
+        <div class="tabs tabs-vertical">
+          <div class="tab-list tab-list-vertical" role="tablist" aria-orientation="vertical" aria-label="Réglages">
+            <button class="tab" role="tab" aria-selected="true" aria-controls="tpv-1" id="tbv-1"><i class="icon ph-gear"></i>Général</button>
+            <div class="tab-group" role="group" aria-labelledby="tgv-1">
+              <span class="tab-group-label" id="tgv-1">Compte</span>
+              <button class="tab" role="tab" aria-selected="false" aria-controls="tpv-2" id="tbv-2" tabindex="-1">Profil</button>
+              <button class="tab" role="tab" aria-selected="false" aria-controls="tpv-3" id="tbv-3" tabindex="-1">Sécurité</button>
+            </div>
+            <div class="tab-group" role="group" aria-labelledby="tgv-2">
+              <span class="tab-group-label" id="tgv-2">Espace</span>
+              <button class="tab" role="tab" aria-selected="false" aria-controls="tpv-4" id="tbv-4" tabindex="-1">Membres</button>
+              <button class="tab" role="tab" aria-selected="false" aria-controls="tpv-5" id="tbv-5" tabindex="-1">Facturation</button>
+            </div>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="tpv-1" aria-labelledby="tbv-1"><p class="text-muted">Langue, fuseau horaire et thème.</p></div>
+          <div class="tab-panel" role="tabpanel" id="tpv-2" aria-labelledby="tbv-2" hidden><p class="text-muted">Nom, photo et biographie.</p></div>
+          <div class="tab-panel" role="tabpanel" id="tpv-3" aria-labelledby="tbv-3" hidden><p class="text-muted">Mot de passe et double authentification.</p></div>
+          <div class="tab-panel" role="tabpanel" id="tpv-4" aria-labelledby="tbv-4" hidden><p class="text-muted">Invitations et rôles.</p></div>
+          <div class="tab-panel" role="tabpanel" id="tpv-5" aria-labelledby="tbv-5" hidden><p class="text-muted">Moyens de paiement et factures.</p></div>
+        </div>
+      </div>
+      <p class="text-muted">En navigation (un lien par page), la même liste devient un <code>&lt;nav&gt;</code> de liens <code>.tab</code>, la page courante marquée par <code>aria-current="page"</code>. Ici, des niveaux pliables imbriqués et un niveau fixe :</p>
+      <div class="doc-demo">
+        <nav class="tab-list tab-list-vertical" aria-label="Documentation" style="max-width: 16rem">
+          <a class="tab" href="#tabs">Introduction</a>
+          <details class="tab-group" open>
+            <summary class="tab-group-label">Composants<i class="icon ph-caret-down"></i></summary>
+            <details class="tab-group" open>
+              <summary class="tab-group-label">Actions<i class="icon ph-caret-down"></i></summary>
+              <a class="tab" href="#tabs">Button</a>
+              <a class="tab" href="#tabs">Button group</a>
+            </details>
+            <details class="tab-group" open>
+              <summary class="tab-group-label">Navigation<i class="icon ph-caret-down"></i></summary>
+              <a class="tab" href="#tabs">Breadcrumb</a>
+              <a class="tab" href="#tabs" aria-current="page">Tabs</a>
+            </details>
+            <details class="tab-group">
+              <summary class="tab-group-label">Formulaires<i class="icon ph-caret-down"></i></summary>
+              <a class="tab" href="#tabs">Input</a>
+              <a class="tab" href="#tabs">Select</a>
+            </details>
+          </details>
+          <div class="tab-group">
+            <span class="tab-group-label">Patterns</span>
+            <a class="tab" href="#tabs">Sidebar</a>
+            <a class="tab" href="#tabs">Dashboard</a>
+          </div>
+        </nav>
       </div>
     </section>
 
@@ -1451,8 +1952,179 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
     <section id="footer" class="doc-section">
       <h1 class="h3" tabindex="-1">Pied de page</h1>
-      <p class="text-muted">Pied de site : <code>.footer-brand</code> (marque et phrase), des colonnes <code>.footer-col</code> de liens avec <code>.footer-title</code>, puis <code>.footer-bottom</code> (mentions, réseaux). Les colonnes passent à la ligne d'elles-mêmes ; <code>--footer-max</code> règle la largeur du contenu.</p>
+      <p class="text-muted">Pied de site : <code>.footer-brand</code> (marque, phrase et réseaux sociaux <code>.footer-social</code>), des colonnes <code>.footer-col</code> de liens avec <code>.footer-title</code>, dont une pour les sites externes (liens <code>.link-external</code>), puis <code>.footer-bottom</code>. Celui-ci porte toujours les liens légaux <code>.footer-legal</code> (plan du site, accessibilité et son niveau de conformité, mentions légales, données personnelles, gestion des cookies, paramètres d'affichage), puis le copyright à gauche et la version du site <code>.footer-version</code> à droite. Trois tailles : <code>.footer-sm</code> pour une application, md par défaut, <code>.footer-lg</code> pour un site vitrine ; <code>--footer-max</code> règle la largeur du contenu.</p>
       <div class="doc-demo doc-demo-flush" data-render="footer"></div>
+    </section>
+
+
+    <section id="special-fields" class="doc-section">
+      <h1 class="h3" tabindex="-1">Champs spécifiques</h1>
+      <p class="text-muted">Les champs qu'on retrouve partout, réglés une fois pour toutes : le bon <code>type</code>, le bon clavier sur mobile (<code>inputmode</code>) et le bon <code>autocomplete</code>, pour que le navigateur et le gestionnaire de mots de passe remplissent à la place de l'utilisateur. <code>socle.js</code> gère l'affichage du mot de passe, ses règles en direct et le code à usage unique.</p>
+      <h2 class="h4 doc-sub">Mot de passe</h2>
+      <p class="text-muted text-sm">Un bouton <code>.password-toggle</code> (<code>aria-pressed</code>) montre le texte : plus fiable qu'une confirmation à retaper. À la création, <code>autocomplete="new-password"</code>, les règles en <code>.password-rules</code> (<code>data-rule="length:12"</code>, <code>lower</code>, <code>upper</code>, <code>digit</code>, <code>symbol</code>) se cochent pendant la frappe et la jauge <code>.strength</code> suit. À la connexion, <code>current-password</code> et rien d'autre.</p>
+      <div class="doc-demo doc-grid-2" style="align-items: start">
+        <div class="field"><label class="label" for="sf-pw-new">Nouveau mot de passe</label>
+          <div class="input-group"><input class="input" type="password" id="sf-pw-new" autocomplete="new-password" aria-describedby="sf-pw-rules"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs password-toggle" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="icon ph-eye" aria-hidden="true"></i></button></div>
+          <div class="strength" aria-hidden="true"><span class="strength-bar"><span></span><span></span><span></span><span></span></span><span class="strength-label"></span></div>
+          <ul class="list list-check password-rules" id="sf-pw-rules">
+            <li class="is-off" data-rule="length:12">12 caractères au moins</li>
+            <li class="is-off" data-rule="lower">Une minuscule</li>
+            <li class="is-off" data-rule="upper">Une majuscule</li>
+            <li class="is-off" data-rule="digit">Un chiffre</li>
+            <li class="is-off" data-rule="symbol">Un caractère spécial</li>
+          </ul>
+        </div>
+        <div class="field"><div class="auth-row"><label class="label" for="sf-pw">Mot de passe</label><a class="link text-sm" href="#">Mot de passe oublié ?</a></div>
+          <div class="input-group"><input class="input" type="password" id="sf-pw" autocomplete="current-password" value="correct-cheval"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs password-toggle" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="icon ph-eye" aria-hidden="true"></i></button></div>
+        </div>
+      </div>
+      <h2 class="h4 doc-sub">Code de vérification</h2>
+      <p class="text-muted text-sm">Un <code>.otp</code> de six champs d'un caractère : la saisie passe au suivant, Retour revient au précédent, un code collé (ou proposé par le téléphone grâce à <code>autocomplete="one-time-code"</code>) remplit toutes les cases. Le code complet est dans <code>data-value</code> et émet <code>socle:complete</code>. Chaque case a son propre libellé pour les lecteurs d'écran.</p>
+      <div class="doc-demo">
+        <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label">Code reçu par SMS</legend>
+          <span class="hint" id="sf-otp-hint">6 chiffres, valable 10 minutes.</span>
+          <div class="otp" id="sf-otp" aria-describedby="sf-otp-hint">
+            <input class="input" inputmode="numeric" autocomplete="one-time-code" aria-label="Chiffre 1">
+            <input class="input" inputmode="numeric" autocomplete="off" aria-label="Chiffre 2">
+            <input class="input" inputmode="numeric" autocomplete="off" aria-label="Chiffre 3">
+            <span class="otp-sep" aria-hidden="true">–</span>
+            <input class="input" inputmode="numeric" autocomplete="off" aria-label="Chiffre 4">
+            <input class="input" inputmode="numeric" autocomplete="off" aria-label="Chiffre 5">
+            <input class="input" inputmode="numeric" autocomplete="off" aria-label="Chiffre 6">
+          </div>
+          <span class="hint" id="sf-otp-out" aria-live="polite"></span>
+        </fieldset>
+      </div>
+      <h2 class="h4 doc-sub">Coordonnées</h2>
+      <p class="text-muted text-sm"><code>.input-pair</code> met deux contrôles côte à côte : indicatif et numéro, code postal (<code>.input-short</code>) et ville. Un exemple dans l'aide vaut mieux qu'un format imposé : on accepte espaces, points et tirets.</p>
+      <div class="doc-demo doc-grid-2" style="align-items: start">
+        <div class="field"><label class="label" for="sf-tel">Téléphone</label>
+          <span class="hint" id="sf-tel-hint">Exemple : 06 12 34 56 78</span>
+          <div class="input-pair"><select class="select" aria-label="Indicatif" autocomplete="tel-country-code"><option value="+33">🇫🇷 +33</option><option value="+32">🇧🇪 +32</option><option value="+41">🇨🇭 +41</option><option value="+352">🇱🇺 +352</option><option value="+1">🇨🇦 +1</option></select><input class="input" type="tel" id="sf-tel" autocomplete="tel-national" aria-describedby="sf-tel-hint"></div>
+        </div>
+        <div class="field"><label class="label" for="sf-mail">E-mail</label>
+          <span class="hint" id="sf-mail-hint">Exemple : nom@exemple.fr</span>
+          <input class="input" type="email" id="sf-mail" autocomplete="email" spellcheck="false" aria-describedby="sf-mail-hint">
+        </div>
+        <div class="field"><label class="label" for="sf-rue">Adresse</label>
+          <input class="input" id="sf-rue" autocomplete="address-line1">
+        </div>
+        <div class="field"><span class="label" id="sf-ville-l">Code postal et ville</span>
+          <div class="input-pair"><input class="input input-short" inputmode="numeric" autocomplete="postal-code" maxlength="5" aria-label="Code postal"><input class="input" autocomplete="address-level2" aria-label="Ville"></div>
+        </div>
+        <div class="field"><label class="label" for="sf-montant">Montant</label>
+          <div class="input-group"><input class="input" id="sf-montant" inputmode="decimal" placeholder="0,00"><span class="input-addon">€</span></div>
+        </div>
+        <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label">Date de naissance</legend>
+          <span class="hint" id="sf-bday-hint">Exemple : 14 07 1990</span>
+          <div class="input-pair">
+            <input class="input input-short" inputmode="numeric" autocomplete="bday-day" maxlength="2" aria-label="Jour" aria-describedby="sf-bday-hint" style="width:4.5em">
+            <input class="input input-short" inputmode="numeric" autocomplete="bday-month" maxlength="2" aria-label="Mois" style="width:4.5em">
+            <input class="input input-short" inputmode="numeric" autocomplete="bday-year" maxlength="4" aria-label="Année" style="width:6em">
+          </div>
+        </fieldset>
+      </div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Champ</th><th><code>type</code></th><th><code>inputmode</code></th><th><code>autocomplete</code></th></tr></thead>
+        <tbody>
+          <tr><td>Mot de passe (création)</td><td><code>password</code></td><td></td><td><code>new-password</code></td></tr>
+          <tr><td>Mot de passe (connexion)</td><td><code>password</code></td><td></td><td><code>current-password</code></td></tr>
+          <tr><td>Code de vérification</td><td><code>text</code></td><td><code>numeric</code></td><td><code>one-time-code</code></td></tr>
+          <tr><td>E-mail</td><td><code>email</code></td><td></td><td><code>email</code></td></tr>
+          <tr><td>Téléphone</td><td><code>tel</code></td><td></td><td><code>tel</code> ou <code>tel-national</code></td></tr>
+          <tr><td>Code postal</td><td><code>text</code></td><td><code>numeric</code></td><td><code>postal-code</code></td></tr>
+          <tr><td>Montant</td><td><code>text</code></td><td><code>decimal</code></td><td></td></tr>
+          <tr><td>Date de naissance</td><td><code>text</code> ×3</td><td><code>numeric</code></td><td><code>bday-day</code>, <code>bday-month</code>, <code>bday-year</code></td></tr>
+          <tr><td>Nom, prénom</td><td><code>text</code></td><td></td><td><code>family-name</code>, <code>given-name</code></td></tr>
+          <tr><td>Recherche</td><td><code>search</code></td><td></td><td><code>off</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="error-summary" class="doc-section">
+      <h1 class="h3" tabindex="-1">Résumé d'erreurs</h1>
+      <p class="text-muted">Quand un formulaire envoyé contient des erreurs : un <code>.alert.tone-danger.error-summary</code> en haut du formulaire liste chaque erreur avec un lien vers le champ, et prend le focus (<code>tabindex="-1"</code>) pour être lu tout de suite. Sous chaque champ, le même message dans un <code>.field-error</code> relié par <code>aria-describedby</code>, et <code>aria-invalid="true"</code> sur le champ. <code>socle.js</code> fait que les liens du résumé mettent le focus dans le champ. Ajoutez « Erreur : » au début du <code>&lt;title&gt;</code> de la page. Les messages disent quoi faire, pas seulement ce qui ne va pas.</p>
+      <div class="doc-demo">
+        <form class="stack" id="es-form" novalidate style="--gap: var(--space-05); max-width: 480px">
+          <div class="alert tone-danger error-summary" id="es-summary" tabindex="-1" role="group" aria-labelledby="es-title" hidden>
+            <i class="icon ph-warning-circle alert-icon" aria-hidden="true"></i>
+            <div><strong class="alert-title" id="es-title"></strong><ul class="error-summary-list"></ul></div>
+          </div>
+          <div class="field"><label class="label" for="es-nom">Nom complet</label>
+            <p class="field-error" id="es-nom-err" hidden><i class="icon ph-warning-circle" aria-hidden="true"></i><span></span></p>
+            <input class="input" id="es-nom" autocomplete="name">
+          </div>
+          <div class="field"><label class="label" for="es-mail">E-mail</label>
+            <span class="hint" id="es-mail-hint">Pour vous envoyer la confirmation.</span>
+            <p class="field-error" id="es-mail-err" hidden><i class="icon ph-warning-circle" aria-hidden="true"></i><span></span></p>
+            <input class="input" type="email" id="es-mail" autocomplete="email" spellcheck="false" value="camille@" aria-describedby="es-mail-hint">
+          </div>
+          <div class="field"><label class="label" for="es-date">Date d'arrivée</label>
+            <span class="hint" id="es-date-hint">Format : jj/mm/aaaa</span>
+            <p class="field-error" id="es-date-err" hidden><i class="icon ph-warning-circle" aria-hidden="true"></i><span></span></p>
+            <div class="datepicker" data-min="today"><div class="input-group"><input class="input" id="es-date" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa" aria-describedby="es-date-hint"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une date"><i class="icon ph-calendar-blank" aria-hidden="true"></i></button></div></div>
+          </div>
+          <label class="check"><input type="checkbox" class="checkbox" id="es-cgu"> J'accepte les conditions d'utilisation</label>
+          <p class="field-error" id="es-cgu-err" hidden><i class="icon ph-warning-circle" aria-hidden="true"></i><span></span></p>
+          <div class="row"><button class="btn">Envoyer</button><button type="reset" class="btn btn-ghost tone-neutral">Réinitialiser</button></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="cookies" class="doc-section">
+      <h1 class="h3" tabindex="-1">Consentement aux cookies</h1>
+      <p class="text-muted">Un <code>.cookie-banner</code> fixé en bas de l'écran à la première visite, qui ne bloque pas la page. Comme l'exige la CNIL, refuser est aussi simple qu'accepter : « Tout refuser » et « Tout accepter » ont le même style et la même taille ; « Personnaliser » ouvre une Modal avec un interrupteur par finalité (<code>.cookie-list</code>). Le choix se garde 6 mois et se modifie à tout moment depuis le lien « Gestion des cookies » du pied de page. Le stockage du choix est à la charge de l'application.</p>
+      <div class="doc-demo doc-demo-cookies">
+        <div class="cookie-banner" role="region" aria-labelledby="ck-title">
+          <h2 class="cookie-banner-title" id="ck-title">Vos choix sur les cookies</h2>
+          <p>Nous utilisons des cookies pour mesurer l'audience et améliorer le site. Les cookies nécessaires au fonctionnement ne demandent pas votre accord. <a class="link" href="#">En savoir plus</a></p>
+          <div class="cookie-banner-actions">
+            <button type="button" class="btn btn-ghost tone-neutral cookie-banner-more" data-modal="ck-modal">Personnaliser</button>
+            <button type="button" class="btn btn-outline tone-neutral" data-ck="none">Tout refuser</button>
+            <button type="button" class="btn btn-outline tone-neutral" data-ck="all">Tout accepter</button>
+          </div>
+        </div>
+        <dialog class="modal" id="ck-modal" aria-labelledby="ck-modal-title">
+          <h2 class="modal-title" id="ck-modal-title">Gestion des cookies</h2>
+          <p class="text-muted text-sm">Choisissez finalité par finalité. Vous pourrez changer d'avis à tout moment.</p>
+          <ul class="cookie-list">
+            <li><div><strong id="ck-1">Nécessaires</strong><p>Session, sécurité, mémorisation de ce choix. Toujours actifs.</p></div><input type="checkbox" class="switch" role="switch" checked disabled aria-labelledby="ck-1"></li>
+            <li><div><strong id="ck-2">Mesure d'audience</strong><p>Statistiques anonymes de visite.</p></div><input type="checkbox" class="switch" role="switch" aria-labelledby="ck-2" data-ck-cat></li>
+            <li><div><strong id="ck-3">Vidéos et contenus externes</strong><p>Lecteurs vidéo et cartes intégrés.</p></div><input type="checkbox" class="switch" role="switch" aria-labelledby="ck-3" data-ck-cat></li>
+          </ul>
+          <div class="modal-actions"><button type="button" class="btn btn-outline tone-neutral" data-ck="none" data-close>Tout refuser</button><button type="button" class="btn" data-ck="save" data-close>Enregistrer mes choix</button></div>
+          <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button>
+        </dialog>
+      </div>
+    </section>
+
+    <section id="error-pages" class="doc-section">
+      <h1 class="h3" tabindex="-1">Pages d'erreur</h1>
+      <p class="text-muted"><code>.error-page</code> centre un <code>.error-page-inner</code> : le code (<code>.error-page-code</code>), un titre en mots simples, une phrase qui dit ce qui s'est passé et quoi faire, puis des issues (<code>.error-page-actions</code>). Sur une vraie page, <code>.error-page</code> est le <code>&lt;main&gt;</code> et le titre un <code>&lt;h1&gt;</code> (des <code>div</code> et <code>h2</code> ici, dans la doc). Le serveur doit renvoyer le vrai statut HTTP (404, 500), et le <code>&lt;title&gt;</code> reprend le titre. Pas de jargon technique ni de faute rejetée sur l'utilisateur.</p>
+      <h2 class="h4 doc-sub">404 : page introuvable</h2>
+      <div class="doc-demo doc-demo-flush">
+        <div class="error-page">
+          <div class="error-page-inner">
+            <span class="error-page-code" aria-hidden="true">404</span>
+            <h2 class="h2 error-page-title">Page introuvable</h2>
+            <p class="error-page-text">L'adresse est peut-être mal écrite, ou la page a été déplacée. Cherchez ce dont vous avez besoin, ou repartez de l'accueil.</p>
+            <form class="error-page-search" role="search"><label class="input-group"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" type="search" aria-label="Rechercher sur le site" placeholder="Rechercher sur le site"></label></form>
+            <div class="error-page-actions"><a class="btn" href="#">Retour à l'accueil</a><a class="btn btn-ghost tone-neutral" href="#">Plan du site</a></div>
+          </div>
+        </div>
+      </div>
+      <h2 class="h4 doc-sub">500 : erreur du serveur</h2>
+      <div class="doc-demo doc-demo-flush">
+        <div class="error-page tone-danger">
+          <div class="error-page-inner">
+            <span class="error-page-code" aria-hidden="true">500</span>
+            <h2 class="h2 error-page-title">Le service rencontre un problème</h2>
+            <p class="error-page-text">Ce n'est pas de votre fait, et vos données sont intactes. Réessayez dans quelques minutes.</p>
+            <div class="error-page-actions"><button class="btn tone-neutral" type="button">Réessayer</button><a class="btn btn-ghost tone-neutral" href="#">Retour à l'accueil</a></div>
+            <p class="error-page-meta">Si le problème continue, contactez le support en donnant cette référence : <code>7F3A-21C9</code></p>
+          </div>
+        </div>
+      </div>
     </section>
 
 
@@ -1506,11 +2178,11 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
   <button class="btn doc-theme-fab" data-theme-toggle aria-controls="theme-panel">Thème</button>
 </div>
 
-<script src="dist/socle.js?v=20261216p" defer></script>
-<script src="docs/theme-panel.js?v=20261216p" defer></script>
-<script src="docs/builder.js?v=20261216p" defer></script>
-<script src="docs/i18n.js?v=20261216p" defer></script>
-<script src="docs/docs.js?v=20261216p" defer></script>
-<script src="docs/tokens.js?v=20261216p" defer></script>
+<script src="dist/socle.js?v=20261216w" defer></script>
+<script src="docs/theme-panel.js?v=20261216w" defer></script>
+<script src="docs/builder.js?v=20261216w" defer></script>
+<script src="docs/i18n.js?v=20261216w" defer></script>
+<script src="docs/docs.js?v=20261216w" defer></script>
+<script src="docs/tokens.js?v=20261216w" defer></script>
 </body>
 </html>
