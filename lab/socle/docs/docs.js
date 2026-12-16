@@ -165,6 +165,17 @@
     d.innerHTML = `<summary>Voir le code</summary><pre class="doc-code"><code>${esc(code)}</code></pre>`;
     demo.after(d);
   }
+  // Exemples responsive : la démo passe dans une iframe qu'on élargit ou rétrécit à la poignée de droite.
+  // Valeur = largeur d'écran simulée au départ (au-dessus des @media du composant), 0 = largeur de la zone.
+  const RESPONSIVE = { navbar: 0, stepper: 720, table: 0, 'data-table': 0, auth: 0, settings: 1100, footer: 0 };
+  for (const [id, desktop] of Object.entries(RESPONSIVE)) {
+    const demo = $(`section#${CSS.escape(id)} .doc-demo`);
+    if (!demo || !window.DocBuilder?.resizableFrame) continue;
+    const box = document.createElement('div');
+    box.className = 'doc-demo-frame';
+    demo.replaceWith(box);
+    window.DocBuilder.resizableFrame(box, { rootClass: demo.className, desktop }, (root) => { for (const a of demo.attributes) root.setAttribute(a.name, a.value); root.innerHTML = demo.innerHTML; }).paint();
+  }
   $('#cb-indet').indeterminate = true;
   // Démo d'upload : ajoute les fichiers choisis avec une fausse progression
   const sizeTxt = (n) => (n > 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1e3)) + ' Ko');

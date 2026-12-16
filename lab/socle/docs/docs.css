@@ -287,9 +287,10 @@ html { scroll-padding-top: var(--space-07); }
 .doc-bd-stage.is-flush > .sidebar { width: 260px; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); }
 .doc-bd-stage.is-flush > .navbar { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); }
 .doc-bd-stage > .tabs, .doc-bd-stage > .accordion, .doc-bd-stage > .table-wrap, .doc-bd-stage > .table, .doc-bd-stage > .alert, .doc-bd-stage > .stepper:not(.stepper-vertical), .doc-bd-stage > .empty, .doc-bd-stage > p, .doc-bd-stage > hr, .doc-bd-stage > .divider-label { width: 100%; }
-/* Aperçu redimensionnable (builders responsive) : iframe + poignée à tirer sur la droite */
-.doc-bd-stage.is-frame { padding: var(--space-05); align-items: flex-start; justify-content: flex-start; }
-.doc-bd-frame { position: relative; display: flex; max-width: 100%; padding-right: 16px; }
+/* Exemple redimensionnable (démos responsive) : iframe + poignée à tirer sur la droite */
+.doc-demo-frame { display: block; }
+.doc-demo-frame .doc-bd-view { border-radius: var(--radius-xl); background: var(--color-bg-subtle); }
+.doc-bd-frame { position: relative; display: flex; width: fit-content; max-width: 100%; padding-right: 16px; }
 .doc-bd-view { overflow: hidden; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-bg-canvas); box-sizing: content-box; }
 .doc-bd-iframe { display: block; border: 0; transform-origin: 0 0; }
 .doc-bd-frame.is-dragging .doc-bd-view { pointer-events: none; }
