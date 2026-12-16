@@ -190,13 +190,13 @@ ${o.map((x, i) => `  <label class="check"><input type="radio" class="radio" name
 
   P.segmented = {
     usage: {
-      do: ['Pour basculer entre 2 et 5 vues ou périodes d\'un même contenu.', 'Des libellés courts et de longueur proche.'],
+      do: ['Pour basculer entre 2 et 5 vues ou périodes d\'un même contenu.', 'Des libellés courts et de longueur proche.', '.segmented-vertical quand les libellés ne tiennent pas sur une ligne : dans un panneau de réglages, une barre latérale.'],
       dont: ['Pour naviguer entre des contenus différents : utiliser des Tabs.', 'Plus de 5 options.'],
     },
-    controls: [text('options', 'Options (séparées par des virgules)', 'Jour, Semaine, Mois, Année'), num('selected', 'Option choisie', 1, 5, 2), toggle('full', 'Pleine largeur (.is-full)'), SIZE],
+    controls: [text('options', 'Options (séparées par des virgules)', 'Jour, Semaine, Mois, Année'), num('selected', 'Option choisie', 1, 5, 2), toggle('full', 'Pleine largeur (.is-full)'), toggle('vertical', 'Verticale (.segmented-vertical)'), SIZE],
     render: (s) => {
       const o = list(s.options).slice(0, 5);
-      return `<div class="${cx('segmented', s.full && 'is-full', sz(s))}" role="radiogroup" aria-label="Période">
+      return `<div class="${cx('segmented', s.vertical && 'segmented-vertical', s.full && 'is-full', sz(s))}" role="radiogroup" aria-label="Période">
 ${o.map((x, i) => `  <label><input type="radio" name="bd-seg"${attr(i === Math.min(s.selected, o.length) - 1, 'checked')}>${esc(x)}</label>`).join('\n')}
 </div>`;
     },
@@ -1011,7 +1011,9 @@ ${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-lab
     const name = `bd-${id}-${c.k}`;
     const lab = `<span class="label">${esc(c.label)}</span>`;
     if (c.type === 'seg') {
-      wrap.innerHTML = `${lab}<div class="segmented is-full size-xs" role="radiogroup" aria-label="${esc(c.label)}">${c.options.map(opt).map(([v, l]) => `<label><input type="radio" name="${name}" value="${esc(v)}"${v === state[c.k] ? ' checked' : ''}>${esc(l)}</label>`).join('')}</div>`;
+      // libellés trop longs pour une ligne du panneau : options empilées
+      const vert = c.options.map(opt).reduce((n, [, l]) => n + String(l).length, 0) > 28;
+      wrap.innerHTML = `${lab}<div class="segmented is-full size-xs${vert ? ' segmented-vertical' : ''}" role="radiogroup" aria-label="${esc(c.label)}">${c.options.map(opt).map(([v, l]) => `<label><input type="radio" name="${name}" value="${esc(v)}"${v === state[c.k] ? ' checked' : ''}>${esc(l)}</label>`).join('')}</div>`;
       wrap.addEventListener('change', (e) => onChange(c.k, e.target.value));
     } else if (c.type === 'select' || c.type === 'icon') {
       const opts = c.type === 'icon' ? [['', 'Aucune'], ...ICONS.map((n) => [n, n])] : c.options.map(opt);

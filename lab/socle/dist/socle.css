@@ -2026,6 +2026,9 @@ a.card:hover { border-color: var(--color-border-strong); }
   align-self: flex-start; justify-self: start;
 }
 .segmented.is-full { display: grid; width: 100%; align-self: stretch; justify-self: stretch; }
+/* .segmented-vertical : options empilées, texte à gauche (libellés longs ou nombreux, panneau étroit) */
+.segmented.segmented-vertical { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+.segmented.segmented-vertical label { justify-content: flex-start; }
 .segmented label {
   position: relative; display: flex; align-items: center; justify-content: center; gap: var(--c-gap);
   height: calc(var(--c-h) - 4px); padding: 0 var(--c-px);

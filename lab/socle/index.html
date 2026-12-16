@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Socle — design system</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261216n">
-  <link rel="stylesheet" href="dist/icons.css?v=20261216n">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216n">
-  <link rel="stylesheet" href="docs/docs.css?v=20261216n">
+  <link rel="stylesheet" href="dist/socle.css?v=20261216p">
+  <link rel="stylesheet" href="dist/icons.css?v=20261216p">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216p">
+  <link rel="stylesheet" href="docs/docs.css?v=20261216p">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -753,7 +753,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
     <section id="segmented" class="doc-section">
       <h1 class="h3" tabindex="-1">Segmented control</h1>
-      <p class="text-muted">Bascule entre 2 à 5 options exclusives. Ce sont des radios cachés : clavier et formulaires marchent sans JS. <code>.is-full</code> prend toute la largeur.</p>
+      <p class="text-muted">Bascule entre 2 à 5 options exclusives. Ce sont des radios cachés : clavier et formulaires marchent sans JS. <code>.is-full</code> prend toute la largeur ; <code>.segmented-vertical</code> empile les options, texte à gauche, pour des libellés longs ou un panneau étroit.</p>
       <div class="doc-demo">
         <div class="segmented" role="radiogroup" aria-label="Période">
           <label><input type="radio" name="per" value="j">Jour</label>
@@ -764,6 +764,13 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <div class="segmented size-sm" role="radiogroup" aria-label="Vue">
           <label><input type="radio" name="vue" checked>Liste</label>
           <label><input type="radio" name="vue">Grille</label>
+        </div>
+      </div>
+      <div class="doc-demo">
+        <div class="segmented segmented-vertical" role="radiogroup" aria-label="Notifications" style="width: 240px">
+          <label><input type="radio" name="notif" checked><i class="icon ph-bell" aria-hidden="true"></i>Toutes les activités</label>
+          <label><input type="radio" name="notif"><i class="icon ph-at" aria-hidden="true"></i>Mentions seulement</label>
+          <label><input type="radio" name="notif"><i class="icon ph-bell-slash" aria-hidden="true"></i>Aucune</label>
         </div>
       </div>
     </section>
@@ -1499,11 +1506,11 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
   <button class="btn doc-theme-fab" data-theme-toggle aria-controls="theme-panel">Thème</button>
 </div>
 
-<script src="dist/socle.js?v=20261216n" defer></script>
-<script src="docs/theme-panel.js?v=20261216n" defer></script>
-<script src="docs/builder.js?v=20261216n" defer></script>
-<script src="docs/i18n.js?v=20261216n" defer></script>
-<script src="docs/docs.js?v=20261216n" defer></script>
-<script src="docs/tokens.js?v=20261216n" defer></script>
+<script src="dist/socle.js?v=20261216p" defer></script>
+<script src="docs/theme-panel.js?v=20261216p" defer></script>
+<script src="docs/builder.js?v=20261216p" defer></script>
+<script src="docs/i18n.js?v=20261216p" defer></script>
+<script src="docs/docs.js?v=20261216p" defer></script>
+<script src="docs/tokens.js?v=20261216p" defer></script>
 </body>
 </html>
