@@ -72,6 +72,7 @@
     <button id="bVideP" aria-pressed="false" title="Après les travaux, sans meubles · touche 4 (')" aria-keyshortcuts="4">Vide après</button>
   </div>
   <button id="bEcran" class="tog on" role="switch" aria-checked="true"><i></i>Écran projecteur</button>
+  <button id="bMeuble" class="tog on" role="switch" aria-checked="true" title="Meuble fait maison en bois clair, 15 cm de profondeur, qui passe derrière et au-dessus du canapé, avec une niche au-dessus de l'accoudoir"><i></i>Meuble canapé</button>
   <button id="bBar" class="tog" role="switch" aria-checked="false" title="Le bar actuel sur le muret, une table de 50 cm en dessous et des chaises classiques"><i></i>Ancien bar + table</button>
 </div>
 <div id="vues">
@@ -100,7 +101,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const S = 1 / 200;                 // px -> m
 const CX = 710.5, CY = 996;        // centre du plan
 const X = px => (px - CX) * S;
-const Z = py => (py - CY) * S;
+// Façade côté terrasse rapprochée de 28 cm (mesure réelle : 5 cm entre le mur et le canapé) :
+// tout ce qui est côté balcon (y ≤ 402) recule de 56 px, la bande 402–468 est tassée, le reste ne bouge pas
+const FACADE = 402, DECALE = 56, BANDE = 468;
+const plie = py => py <= FACADE ? py + DECALE : py >= BANDE ? py : FACADE + DECALE + (py - FACADE) * (BANDE - FACADE - DECALE) / (BANDE - FACADE);
+const Z = py => (plie(py) - CY) * S;
 const H = 250;                     // hauteur sous plafond (hypothèse)
 const CUT = 130;                   // hauteur des murs en mode "coupé"
 
@@ -256,11 +261,11 @@ const crepiImg = (rep) => { const t = texture(256, (g, n) => {
   for (let i = 0; i < 9000; i++) { const v = alea(); g.fillStyle = v < .5 ? 'rgba(255,240,225,.35)' : 'rgba(150,95,55,.18)'; g.fillRect(alea() * n, alea() * n, 1 + alea() * 2, 1 + alea() * 2); }
 }); t.repeat.set(rep, rep); return t; };
 const crepiBoite = crepiImg(4), crepiArche = crepiImg(2.5);
-// Tissu chiné du canapé : bleu marine tirant vers le vert (pétrole), fils clairs et sombres mêlés
+// Tissu chiné du canapé : vert sauge grisé, fils clairs et sombres mêlés (photo de l'utilisateur)
 const tissuCanapeTex = texture(256, (g, n) => {
-  g.fillStyle = '#233c4f'; g.fillRect(0, 0, n, n);
+  g.fillStyle = '#7a8f88'; g.fillRect(0, 0, n, n);
   for (let i = 0; i < 14000; i++) {
-    const v = alea(); g.fillStyle = v < .35 ? 'rgba(150,200,165,.32)' : v < .7 ? 'rgba(12,25,45,.45)' : 'rgba(80,135,120,.35)';
+    const v = alea(); g.fillStyle = v < .35 ? 'rgba(200,215,205,.30)' : v < .7 ? 'rgba(55,72,68,.30)' : 'rgba(140,165,155,.35)';
     g.fillRect(alea() * n, alea() * n, 1 + alea() * 2, 1);
   }
 });
@@ -396,7 +401,7 @@ const root = new THREE.Group();   // tout ce qui est exporté
 scene.add(root);
 let archi, mobilier;
 let cur;                          // groupe courant pour B()
-let mode = 'projet', coupe = false, ecran = true, exterieur = true, ancienBar = false;   // ancienBar : variante du projet avec le bar actuel + table basse le long du muret   // murs toujours pleine hauteur, murs et porte extérieurs toujours affichés
+let mode = 'projet', coupe = false, ecran = true, exterieur = true, ancienBar = false, meubleCanape = true;   // ancienBar : variante du projet avec le bar actuel + table basse le long du muret   // murs toujours pleine hauteur, murs et porte extérieurs toujours affichés
 let visite = false, obst = [];    // mode visite : boîtes de collision   // mode : 'vide' | 'actuel' | 'projet'
 
 // Arêtes adoucies pour le mobilier (0 = arêtes vives, pour l'architecture)
@@ -415,8 +420,8 @@ function mesh(geo, m, name) {
 }
 // Boîte en coordonnées plan (px) + hauteurs (cm)
 function B(x0, y0, x1, y1, z0, z1, m, name, parent = cur) {
-  const o = mesh(boite((x1 - x0) * S, (z1 - z0) / 100, (y1 - y0) * S, m), m, name);
-  o.position.set(X((x0 + x1) / 2), (z0 + z1) / 200, Z((y0 + y1) / 2));
+  const o = mesh(boite((x1 - x0) * S, (z1 - z0) / 100, Z(y1) - Z(y0), m), m, name);
+  o.position.set(X((x0 + x1) / 2), (z0 + z1) / 200, (Z(y0) + Z(y1)) / 2);
   parent.add(o);
   return o;
 }
@@ -462,7 +467,7 @@ function porte(x0, y0, x1, y1, name, ouverte) {       // ouverture 204 cm + lint
   const vertical = (y1 - y0) > (x1 - x0);
   const top = coupe ? Math.min(204, CUT) : 204;
   if (vertical && ouverte) {                         // porte animée : vantail monté sur un pivot (gond) qui tourne de 90°
-    const sens = ouverte.sens, dz = ouverte.gond === 'debut' ? 1 : -1, face = sens > 0 ? x1 : x0, lg = (y1 - y0 - 2) * S;
+    const sens = ouverte.sens, dz = ouverte.gond === 'debut' ? 1 : -1, face = sens > 0 ? x1 : x0, lg = Z(y1) - Z(y0) - 2 * S;
     const pivot = new THREE.Group(); pivot.userData.nom = name; pivot.name = name;
     pivot.position.set(X(face), 0, Z(ouverte.gond === 'debut' ? y0 : y1)); cur.add(pivot);
     const vantail = mesh(new THREE.BoxGeometry(8 * S, top / 100, lg), mat.porte); vantail.position.set(-sens * 5 * S, top / 200, dz * (lg / 2 + S)); pivot.add(vantail);
@@ -1308,27 +1313,51 @@ function construire() {
     B(963, 283, 993, 286, 0, 70, osb, null, mo); B(963, 385, 993, 388, 0, 70, osb, null, mo);   // joues avant et arrière
     for (const z of [24, 47]) B(963, 286, 993, 385, z, z + 2, osb, null, mo);        // 2 étagères de 15 cm ouvertes sur le côté, sans fond
   }
-  // Canapé 170 × 95
-  const cy1 = projet ? 850 : 818;   // 186 cm en projet, 170 aujourd'hui
-  const can = new THREE.Group(); can.userData.nom = projet ? 'Canapé 186 × 95' : 'Canapé 170 × 95'; can.name = 'Canapé'; cur.add(can);
-  { // Canapé 2 places du modèle en photo : accoudoirs droits, 2 coussins d'assise et 2 de dossier, socle tissu, pieds chromés
+  // Canapé 186 × 93 (le même aujourd'hui et en projet), entre le mur côté terrasse et le frigo
+  const cy0 = 468, cy1 = cy0 + 372;   // 5 cm du mur côté terrasse (façade rapprochée), 5 cm du frigo
+  const can = new THREE.Group(); can.userData.nom = 'Canapé 186 × 93'; can.name = 'Canapé'; cur.add(can);
+  { // Canapé 2 places de la photo : tissu sauge, accoudoirs droits fins, 2 gros coussins de dossier et 2 d'assise, pieds chromés inclinés
     const tc = mat.tissuCanape ??= new THREE.MeshStandardMaterial({ map: tissuCanapeTex, bumpMap: tissuCanapeTex, bumpScale: 1.5, roughness: 1 });
     mou.add(tc);
-    const ym = (478 + cy1) / 2, a0 = 478 + 30, a1 = cy1 - 30;                       // accoudoirs de 15 cm
-    for (const [x, y] of [[262, 486], [262, cy1 - 8], [424, 486], [424, cy1 - 8]]) {   // pieds chromés
-      const p = mesh(new THREE.CylinderGeometry(0.012, 0.008, 0.08, 12), mat.inox); p.position.set(X(x), 0.04, Z(y)); can.add(p);
+    const x0 = meubleCanape ? 280 : 250, x1 = x0 + 186;                             // 93 cm de profondeur, dos au mur ou au meuble de 15 cm
+    const ym = (cy0 + cy1) / 2, a0 = cy0 + 28, a1 = cy1 - 28;                       // accoudoirs de 14 cm
+    for (const [x, y, sx, sy] of [[x0 + 10, cy0 + 8, -1, -1], [x0 + 10, cy1 - 8, -1, 1], [x1 - 12, cy0 + 8, 1, -1], [x1 - 12, cy1 - 8, 1, 1]]) {   // pieds chromés évasés
+      const p = mesh(new THREE.CylinderGeometry(0.009, 0.007, 0.11, 10), mat.inox);
+      p.position.set(X(x), 0.05, Z(y)); p.rotation.set(sy * 0.25, 0, -sx * 0.25); can.add(p);
     }
-    B(256, a0, 428, a1, 8, 30, tc, null, can);                                       // socle
-    B(254, 478, 432, a0, 8, 62, tc, null, can); B(254, a1, 432, cy1, 8, 62, tc, null, can);   // accoudoirs
-    B(254, a0, 278, a1, 30, 60, tc, null, can);                                      // structure du dossier
+    B(x0 + 4, a0, x1 - 4, a1, 10, 36, tc, null, can);                               // socle
+    B(x0, cy0, x1, a0, 10, 64, tc, null, can); B(x0, a1, x1, cy1, 10, 64, tc, null, can);   // accoudoirs
+    B(x0, a0, x0 + 22, a1, 36, 86, tc, null, can);                                   // structure du dossier
     for (const [y0, y1] of [[a0, ym - 1], [ym + 1, a1]]) {
-      B(266, y0, 298, y1, 44, 88, tc, null, can);                                    // coussins de dossier
-      B(292, y0, 430, y1, 30, 46, tc, null, can);                                    // coussins d'assise
+      B(x0 + 18, y0, x0 + 58, y1, 46, 92, tc, null, can);                            // coussins de dossier, épais et hauts
+      B(x0 + 52, y0, x1 + 2, y1, 36, 50, tc, null, can);                             // coussins d'assise, débordent un peu du socle
+    }
+  }
+  if (meubleCanape) { // Meuble fait maison en bois clair : console de 15 cm derrière le canapé, du mur côté terrasse au frigo,
+    // plateau à fleur du haut du dossier (92 cm), niche ouverte au-dessus de l'accoudoir côté terrasse
+    const mc = new THREE.Group(); mc.userData.nom = 'Meuble derrière le canapé (15 cm, fait maison)'; mc.name = 'Meuble canapé'; cur.add(mc);
+    const bc = mat.chene, yN = cy0 + 28;                                             // la niche va du mur jusqu'à l'intérieur de l'accoudoir
+    B(250, 402, 280, 848, 89.5, 92, bc, null, mc);                                   // plateau 15 × 223
+    B(250, 402, 280, 405, 0, 89.5, bc, null, mc);                                      // montant contre le mur côté terrasse
+    B(250, 844, 280, 848, 0, 89.5, bc, null, mc);                                      // montant côté frigo
+    B(250, 405, 280, yN, 66, 68, bc, null, mc);                                      // fond de la niche, juste au-dessus de l'accoudoir
+    B(250, yN, 280, yN + 4, 0, 89.5, bc, null, mc);                                    // joue de la niche
+    // 3 livres debout dans la niche, dos vers la pièce (posés au-delà de la bande tassée, y ≥ 468)
+    for (const [y0, y1, h, c] of [[476, 482, 18, 0x3f6a8a], [482, 487, 19.5, 0xd9d2c4], [487, 494, 17, 0x9c4a3c]])
+      B(253, y0, 278, y1, 68, 68 + h, M(c), 'Livres', mc);
+    { // Petite lampe champignon sur le plateau, au-dessus de la niche : pied laiton, abat-jour opalin allumé
+      const g = deco(265, 482, 92, 'Lampe à poser'); mc.add(g);
+      const laiton = mat.laiton ??= M(0xb8955a, { roughness: 0.35, metalness: 0.6 });
+      const opale = mat.opale ??= M(0xfff6e6, { emissive: 0xffdca0, emissiveIntensity: 0.7, roughness: 0.4 });
+      const pied = mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.012, 28), laiton); pied.position.y = 0.006; g.add(pied);
+      const tige = mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.2, 12), laiton); tige.position.y = 0.11; g.add(tige);
+      const dome = mesh(new THREE.SphereGeometry(0.085, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), opale); dome.position.y = 0.2; g.add(dome);
+      const bord = mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.004, 28, 1, true), opale); bord.position.y = 0.198; g.add(bord);
     }
   }
   { // Cadre au-dessus du canapé : affiche « Port-Cros » 50 × 70, baguette noire fine
     const cd = new THREE.Group(); cd.userData.nom = 'Affiche Port-Cros 50 × 70'; cd.name = 'Cadre'; cur.add(cd);
-    const ym = (478 + cy1) / 2, noirC = mat.cadreNoir ??= M(0x1d1d1f, { roughness: 0.5 });
+    const ym = (cy0 + cy1) / 2, noirC = mat.cadreNoir ??= M(0x1d1d1f, { roughness: 0.5 });
     B(248, ym - 52, 252, ym + 52, 110, 182, noirC, null, cd);                          // baguette (52 × 72)
     const af = mesh(new THREE.PlaneGeometry(0.5, 0.7), mat.affiche ??= new THREE.MeshStandardMaterial({ map: afficheTex, roughness: 0.35 }));
     af.rotation.y = Math.PI / 2; af.position.set(X(252) + 0.001, 1.46, Z(ym)); cd.add(af);
@@ -1701,9 +1730,11 @@ for (const [id, m] of [['bVide', 'vide'], ['bActuel', 'actuel'], ['bProjet', 'pr
     mode = m; construire();
     for (const b of ['bVide', 'bActuel', 'bProjet', 'bVideP']) { $(b).classList.toggle('on', b === id); $(b).setAttribute('aria-pressed', b === id); }
     for (const b of ['bEcran', 'bBar']) $(b).style.display = m === 'projet' ? '' : 'none';
+    $('bMeuble').style.display = m === 'projet' || m === 'actuel' ? '' : 'none';
   };
 const bascule = (id, val) => { $(id).classList.toggle('on', val); $(id).setAttribute('aria-checked', val); };
 $('bBar').onclick = () => { ancienBar = !ancienBar; bascule('bBar', ancienBar); construire(); };
+$('bMeuble').onclick = () => { meubleCanape = !meubleCanape; bascule('bMeuble', meubleCanape); construire(); };
 $('bEcran').onclick = () => { ecran = !ecran; bascule('bEcran', ecran); construire(); };
 $('bDessus').onclick = () => vue(true);
 $('b3d').onclick = () => vue(false);
