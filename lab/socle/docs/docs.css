@@ -10,8 +10,20 @@ html { scroll-padding-top: var(--space-07); }
 }
 /* les liens sont des onglets verticaux (.tab-list-vertical .tab, catégories en niveaux fixes .tab-group) : seuls les intertitres de section et le logo sont propres à la doc */
 .doc-nav .tab { flex: none; }
-.doc-nav .overline { margin: var(--space-04) 0 var(--space-02); padding: var(--space-05) var(--c-px) 0; border-top: 1px solid var(--color-border-subtle); }
-.doc-nav .overline + .tab-group > .tab-group-label { margin-top: 0; }
+/* sections du menu : <details> pliables, l'intertitre est le <summary> */
+.doc-nav-section { display: flex; flex-direction: column; gap: 1px; }
+.doc-nav-section[open] { padding-bottom: var(--space-03); }
+.doc-nav-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-03);
+  margin: var(--space-04) 0 0; padding: var(--space-05) var(--c-px) var(--space-02); border-top: 1px solid var(--color-border-subtle);
+  list-style: none; cursor: pointer; -webkit-user-select: none; user-select: none;
+}
+.doc-nav-head::-webkit-details-marker { display: none; }
+.doc-nav-head:hover { color: var(--color-text-default); }
+.doc-nav-head:focus-visible { outline: var(--focus-width) solid var(--color-border-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+.doc-nav-head .icon { font-size: 1.1em; transition: rotate var(--duration-fast) var(--easing-standard); }
+.doc-nav-section:not([open]) > .doc-nav-head .icon { rotate: -90deg; }
+.doc-nav-head + .tab-group > .tab-group-label { margin-top: 0; }
 .doc-lang { align-self: center; --c-h: 20px; --c-px: 6px; --c-fs: 10px; opacity: 0.75; transition: opacity var(--duration-fast); }
 .doc-lang:hover, .doc-lang:focus-within { opacity: 1; }
 .doc-brand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-03); }
@@ -210,7 +222,10 @@ html { scroll-padding-top: var(--space-07); }
 @media (max-width: 800px) {
   .doc { grid-template-columns: minmax(0, 1fr); }
   .doc-nav { position: sticky; top: 0; z-index: 40; height: auto; flex-direction: row; overflow-x: auto; padding: var(--space-03) var(--space-04); border-right: 0; border-bottom: 1px solid var(--color-border-subtle); background: var(--color-bg-canvas); }
-  .doc-nav .overline, .doc-nav .tab-group-label { display: none; }
+  .doc-nav .doc-nav-head, .doc-nav .tab-group-label { display: none; }
+  /* sur mobile le menu est une rangée qui défile : plus de sections, tous les liens restent visibles */
+  .doc-nav-section { display: contents; }
+  .doc-nav-section::details-content { display: contents; content-visibility: visible; }
   /* le groupe devient un morceau de la rangée */
   .doc-nav .tab-group { display: flex; flex-direction: row; flex: none; gap: 1px; }
   .doc-nav .tab { width: auto; margin-left: 0; }

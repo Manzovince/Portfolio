@@ -299,12 +299,21 @@
   const groupOf = {};
   const catOf = {};
   let group = '', sub = '';
-  for (const el of $$('.doc-nav > .overline, .doc-nav a[href^="#"]')) {
-    if (el.matches('.overline')) { group = el.firstChild.textContent.trim(); continue; }
+  for (const el of $$('.doc-nav-head, .doc-nav a[href^="#"]')) {
+    if (el.matches('.doc-nav-head')) { group = el.textContent.trim(); continue; }
     const id = el.getAttribute('href').slice(1);
     groupOf[id] = group;
     catOf[id] = el.closest('.tab-group')?.querySelector('[data-cat]').dataset.cat || '';
   }
+  // sections du menu pliables (details) : celles qu'on a fermées restent fermées (localStorage), sauf celle de la page affichée
+  const FOLD = 'socle-doc-nav-closed';
+  const navSections = $$('.doc-nav-section');
+  let closed = [];
+  try { closed = JSON.parse(localStorage.getItem(FOLD)) || []; } catch {}
+  navSections.forEach((d) => { if (closed.includes(d.dataset.key)) d.open = false; });
+  navSections.forEach((d) => d.addEventListener('toggle', () => {
+    try { localStorage.setItem(FOLD, JSON.stringify(navSections.filter((x) => !x.open).map((x) => x.dataset.key))); } catch {}
+  }));
   const B = window.DocBuilder;
   const li = (t) => { const l = document.createElement('li'); l.textContent = t; return l; };
   const decorated = new Set();
@@ -366,6 +375,8 @@
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     const act = navLinks.find((a) => a.classList.contains('is-active'));
+    const fold = act?.closest('.doc-nav-section');
+    if (fold && !fold.open) fold.open = true;
     act?.scrollIntoView({ block: 'nearest' });
     const title = sec.querySelector('h1, h2')?.textContent.trim();
     document.title = id === 'intro' ? 'Socle — design system' : `${title} — Socle`;

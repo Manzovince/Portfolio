@@ -197,6 +197,8 @@
 "Supprimer": "Delete",
 "Valider": "Confirm",
 "Publier": "Publish",
+"Couleurs, typographie, espacement, mise en page, tailles, rayons et ombres, motion, icônes, rédaction : les valeurs de base, les règles et leurs classes, affichées en direct.": "Colors, typography, spacing, layout, sizes, radii and shadows, motion, icons, writing: the base values, the rules and their classes, shown live.",
+"Les fichiers de tokens, la liste de tous les utilitaires et trois pages d'exemple complètes.": "The token files, the list of every utility, and three complete example pages.",
 "Pas des minutes": "Minute step",
 "1 min": "1 min",
 "5 min": "5 min",

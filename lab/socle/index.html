@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Socle — design system</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261216w">
-  <link rel="stylesheet" href="dist/icons.css?v=20261216w">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216w">
-  <link rel="stylesheet" href="docs/docs.css?v=20261216w">
+  <link rel="stylesheet" href="dist/socle.css?v=20261216x">
+  <link rel="stylesheet" href="dist/icons.css?v=20261216x">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216x">
+  <link rel="stylesheet" href="docs/docs.css?v=20261216x">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -29,121 +29,131 @@
       <a class="doc-logo" href="#intro"><span class="doc-logo-mark"></span>Socle</a>
       <span class="segmented size-xs doc-lang" role="radiogroup" aria-label="Langue de la documentation" translate="no"><label lang="fr"><input type="radio" name="doc-lang" value="fr" checked>FR</label><label lang="en"><input type="radio" name="doc-lang" value="en">EN</label></span>
     </div>
-    <p class="overline text-subtle">Démarrer</p>
-    <a class="tab" href="#presentation">Présentation</a>
-    <a class="tab" href="#installation">Intégrer à un projet</a>
-    <a class="tab" href="#theme">Thème et personnalisation</a>
-    <a class="tab" href="#accessibilite">Accessibilité</a>
-    <p class="overline text-subtle">Fondations</p>
-    <a class="tab" href="#couleurs">Couleurs</a>
-    <a class="tab" href="#typographie">Typographie</a>
-    <a class="tab" href="#espacement">Espacement</a>
-    <a class="tab" href="#mise-en-page">Mise en page</a>
-    <a class="tab" href="#tailles">Tailles</a>
-    <a class="tab" href="#rayons">Rayons &amp; ombres</a>
-    <a class="tab" href="#motion">Motion</a>
-    <a class="tab" href="#icones">Icônes</a>
-    <a class="tab" href="#redaction">Rédaction</a>
-    <a class="tab" href="#utilitaires">Utilitaires</a>
-    <p class="overline text-subtle">Composants</p>
-    <div class="tab-group" role="group" aria-labelledby="nav-c-actions">
-      <span class="tab-group-label" id="nav-c-actions"><span data-cat="actions">Actions</span></span>
-      <a class="tab" href="#button">Button</a>
-      <a class="tab" href="#button-group">Button group</a>
-      <a class="tab" href="#link">Link</a>
-      <a class="tab" href="#dropdown">Dropdown menu</a>
-    </div>
-    <div class="tab-group" role="group" aria-labelledby="nav-c-forms">
-      <span class="tab-group-label" id="nav-c-forms"><span data-cat="forms">Formulaires</span></span>
-      <a class="tab" href="#input">Input</a>
-      <a class="tab" href="#textarea">Textarea</a>
-      <a class="tab" href="#input-group">Input group</a>
-      <a class="tab" href="#input-number">Number input</a>
-      <a class="tab" href="#select">Select</a>
-      <a class="tab" href="#combobox">Combobox</a>
-        <a class="tab" href="#datepicker">Date picker</a>
-        <a class="tab" href="#timepicker">Time picker</a>
-      <a class="tab" href="#checkbox">Checkbox</a>
-      <a class="tab" href="#radio">Radio</a>
-      <a class="tab" href="#choice-card">Choice card</a>
-      <a class="tab" href="#switch">Switch</a>
-      <a class="tab" href="#segmented">Segmented control</a>
-      <a class="tab" href="#slider">Slider</a>
-      <a class="tab" href="#upload">File upload</a>
-    </div>
-    <div class="tab-group" role="group" aria-labelledby="nav-c-navigation">
-      <span class="tab-group-label" id="nav-c-navigation"><span data-cat="navigation">Navigation</span></span>
-      <a class="tab" href="#nav-link">Nav link</a>
-      <a class="tab" href="#skip-link">Skip link</a>
-      <a class="tab" href="#tabs">Tabs</a>
-      <a class="tab" href="#breadcrumb">Breadcrumb</a>
-      <a class="tab" href="#pagination">Pagination</a>
-      <a class="tab" href="#stepper">Stepper</a>
-    </div>
-    <div class="tab-group" role="group" aria-labelledby="nav-c-feedback">
-      <span class="tab-group-label" id="nav-c-feedback"><span data-cat="feedback">Feedback</span></span>
-      <a class="tab" href="#alert">Alert</a>
-      <a class="tab" href="#banner">Banner</a>
-      <a class="tab" href="#toast">Toast</a>
-      <a class="tab" href="#progress">Spinner &amp; Progress</a>
-      <a class="tab" href="#skeleton">Skeleton</a>
-    </div>
-    <div class="tab-group" role="group" aria-labelledby="nav-c-overlays">
-      <span class="tab-group-label" id="nav-c-overlays"><span data-cat="overlays">Superpositions</span></span>
-      <a class="tab" href="#tooltip">Tooltip</a>
-      <a class="tab" href="#popover">Popover</a>
-      <a class="tab" href="#modal">Modal</a>
-      <a class="tab" href="#drawer">Drawer</a>
-    </div>
-    <div class="tab-group" role="group" aria-labelledby="nav-c-data">
-      <span class="tab-group-label" id="nav-c-data"><span data-cat="data">Données</span></span>
-      <a class="tab" href="#badge">Badge</a>
-      <a class="tab" href="#avatar">Avatar</a>
-      <a class="tab" href="#kbd">Kbd</a>
-      <a class="tab" href="#table">Table</a>
-      <a class="tab" href="#desc-list">Description list</a>
-      <a class="tab" href="#list">List</a>
-      <a class="tab" href="#timeline">Timeline</a>
-    </div>
-    <div class="tab-group" role="group" aria-labelledby="nav-c-layout">
-      <span class="tab-group-label" id="nav-c-layout"><span data-cat="layout">Structure</span></span>
-      <a class="tab" href="#card">Card</a>
-      <a class="tab" href="#divider">Divider</a>
-      <a class="tab" href="#accordion">Accordion</a>
-    </div>
-    <p class="overline text-subtle">Patterns</p>
-    <div class="tab-group" role="group" aria-labelledby="nav-p-shell">
-      <span class="tab-group-label" id="nav-p-shell"><span data-cat="shell">Mise en page</span></span>
-      <a class="tab" href="#navbar">Barre de navigation</a>
-      <a class="tab" href="#sidebar">Barre latérale</a>
-      <a class="tab" href="#page-header">En-tête de page</a>
-      <a class="tab" href="#footer">Pied de page</a>
-    </div>
-    <div class="tab-group" role="group" aria-labelledby="nav-p-forms">
-      <span class="tab-group-label" id="nav-p-forms"><span data-cat="forms">Formulaires</span></span>
-      <a class="tab" href="#field">Champ de formulaire</a>
-      <a class="tab" href="#special-fields">Champs spécifiques</a>
-      <a class="tab" href="#error-summary">Résumé d'erreurs</a>
-    </div>
-    <div class="tab-group" role="group" aria-labelledby="nav-p-data">
-      <span class="tab-group-label" id="nav-p-data"><span data-cat="data">Données</span></span>
-      <a class="tab" href="#stat">Chiffre clé</a>
-      <a class="tab" href="#data-table">Tableau de données</a>
-      <a class="tab" href="#empty">État vide</a>
-    </div>
-    <div class="tab-group" role="group" aria-labelledby="nav-p-templates">
-      <span class="tab-group-label" id="nav-p-templates"><span data-cat="templates">Modèles de page</span></span>
-      <a class="tab" href="#auth">Connexion</a>
-      <a class="tab" href="#settings">Réglages</a>
-      <a class="tab" href="#cookies">Consentement aux cookies</a>
-      <a class="tab" href="#error-pages">Pages d'erreur</a>
-    </div>
-    <p class="overline text-subtle">Ressources</p>
-    <a class="tab" href="#tokens">Design tokens</a>
-    <a class="tab" href="examples/dashboard.html">Exemple : dashboard</a>
-    <a class="tab" href="examples/incidents.html">Exemple : incidents</a>
-    <a class="tab" href="examples/vitrine.html">Exemple : vitrine</a>
-  </nav>
+    <details class="doc-nav-section" data-key="start" open>
+      <summary class="doc-nav-head overline text-subtle"><span>Démarrer</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <a class="tab" href="#presentation">Présentation</a>
+      <a class="tab" href="#installation">Intégrer à un projet</a>
+      <a class="tab" href="#theme">Thème et personnalisation</a>
+      <a class="tab" href="#accessibilite">Accessibilité</a>
+    </details>
+    <details class="doc-nav-section" data-key="foundations" open>
+      <summary class="doc-nav-head overline text-subtle"><span>Fondations</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <a class="tab" href="#couleurs">Couleurs</a>
+      <a class="tab" href="#typographie">Typographie</a>
+      <a class="tab" href="#espacement">Espacement</a>
+      <a class="tab" href="#mise-en-page">Mise en page</a>
+      <a class="tab" href="#tailles">Tailles</a>
+      <a class="tab" href="#rayons">Rayons &amp; ombres</a>
+      <a class="tab" href="#motion">Motion</a>
+      <a class="tab" href="#icones">Icônes</a>
+      <a class="tab" href="#redaction">Rédaction</a>
+    </details>
+    <details class="doc-nav-section" data-key="components" open>
+      <summary class="doc-nav-head overline text-subtle"><span>Composants</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <div class="tab-group" role="group" aria-labelledby="nav-c-actions">
+        <span class="tab-group-label" id="nav-c-actions"><span data-cat="actions">Actions</span></span>
+        <a class="tab" href="#button">Button</a>
+        <a class="tab" href="#button-group">Button group</a>
+        <a class="tab" href="#link">Link</a>
+        <a class="tab" href="#dropdown">Dropdown menu</a>
+      </div>
+      <div class="tab-group" role="group" aria-labelledby="nav-c-forms">
+        <span class="tab-group-label" id="nav-c-forms"><span data-cat="forms">Formulaires</span></span>
+        <a class="tab" href="#input">Input</a>
+        <a class="tab" href="#textarea">Textarea</a>
+        <a class="tab" href="#input-group">Input group</a>
+        <a class="tab" href="#input-number">Number input</a>
+        <a class="tab" href="#select">Select</a>
+        <a class="tab" href="#combobox">Combobox</a>
+          <a class="tab" href="#datepicker">Date picker</a>
+          <a class="tab" href="#timepicker">Time picker</a>
+        <a class="tab" href="#checkbox">Checkbox</a>
+        <a class="tab" href="#radio">Radio</a>
+        <a class="tab" href="#choice-card">Choice card</a>
+        <a class="tab" href="#switch">Switch</a>
+        <a class="tab" href="#segmented">Segmented control</a>
+        <a class="tab" href="#slider">Slider</a>
+        <a class="tab" href="#upload">File upload</a>
+      </div>
+      <div class="tab-group" role="group" aria-labelledby="nav-c-navigation">
+        <span class="tab-group-label" id="nav-c-navigation"><span data-cat="navigation">Navigation</span></span>
+        <a class="tab" href="#nav-link">Nav link</a>
+        <a class="tab" href="#skip-link">Skip link</a>
+        <a class="tab" href="#tabs">Tabs</a>
+        <a class="tab" href="#breadcrumb">Breadcrumb</a>
+        <a class="tab" href="#pagination">Pagination</a>
+        <a class="tab" href="#stepper">Stepper</a>
+      </div>
+      <div class="tab-group" role="group" aria-labelledby="nav-c-feedback">
+        <span class="tab-group-label" id="nav-c-feedback"><span data-cat="feedback">Feedback</span></span>
+        <a class="tab" href="#alert">Alert</a>
+        <a class="tab" href="#banner">Banner</a>
+        <a class="tab" href="#toast">Toast</a>
+        <a class="tab" href="#progress">Spinner &amp; Progress</a>
+        <a class="tab" href="#skeleton">Skeleton</a>
+      </div>
+      <div class="tab-group" role="group" aria-labelledby="nav-c-overlays">
+        <span class="tab-group-label" id="nav-c-overlays"><span data-cat="overlays">Superpositions</span></span>
+        <a class="tab" href="#tooltip">Tooltip</a>
+        <a class="tab" href="#popover">Popover</a>
+        <a class="tab" href="#modal">Modal</a>
+        <a class="tab" href="#drawer">Drawer</a>
+      </div>
+      <div class="tab-group" role="group" aria-labelledby="nav-c-data">
+        <span class="tab-group-label" id="nav-c-data"><span data-cat="data">Données</span></span>
+        <a class="tab" href="#badge">Badge</a>
+        <a class="tab" href="#avatar">Avatar</a>
+        <a class="tab" href="#kbd">Kbd</a>
+        <a class="tab" href="#table">Table</a>
+        <a class="tab" href="#desc-list">Description list</a>
+        <a class="tab" href="#list">List</a>
+        <a class="tab" href="#timeline">Timeline</a>
+      </div>
+      <div class="tab-group" role="group" aria-labelledby="nav-c-layout">
+        <span class="tab-group-label" id="nav-c-layout"><span data-cat="layout">Structure</span></span>
+        <a class="tab" href="#card">Card</a>
+        <a class="tab" href="#divider">Divider</a>
+        <a class="tab" href="#accordion">Accordion</a>
+      </div>
+    </details>
+    <details class="doc-nav-section" data-key="patterns" open>
+      <summary class="doc-nav-head overline text-subtle"><span>Patterns</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <div class="tab-group" role="group" aria-labelledby="nav-p-shell">
+        <span class="tab-group-label" id="nav-p-shell"><span data-cat="shell">Mise en page</span></span>
+        <a class="tab" href="#navbar">Barre de navigation</a>
+        <a class="tab" href="#sidebar">Barre latérale</a>
+        <a class="tab" href="#page-header">En-tête de page</a>
+        <a class="tab" href="#footer">Pied de page</a>
+      </div>
+      <div class="tab-group" role="group" aria-labelledby="nav-p-forms">
+        <span class="tab-group-label" id="nav-p-forms"><span data-cat="forms">Formulaires</span></span>
+        <a class="tab" href="#field">Champ de formulaire</a>
+        <a class="tab" href="#special-fields">Champs spécifiques</a>
+        <a class="tab" href="#error-summary">Résumé d'erreurs</a>
+      </div>
+      <div class="tab-group" role="group" aria-labelledby="nav-p-data">
+        <span class="tab-group-label" id="nav-p-data"><span data-cat="data">Données</span></span>
+        <a class="tab" href="#stat">Chiffre clé</a>
+        <a class="tab" href="#data-table">Tableau de données</a>
+        <a class="tab" href="#empty">État vide</a>
+      </div>
+      <div class="tab-group" role="group" aria-labelledby="nav-p-templates">
+        <span class="tab-group-label" id="nav-p-templates"><span data-cat="templates">Modèles de page</span></span>
+        <a class="tab" href="#auth">Connexion</a>
+        <a class="tab" href="#settings">Réglages</a>
+        <a class="tab" href="#cookies">Consentement aux cookies</a>
+        <a class="tab" href="#error-pages">Pages d'erreur</a>
+      </div>
+    </details>
+    <details class="doc-nav-section" data-key="resources" open>
+      <summary class="doc-nav-head overline text-subtle"><span>Ressources</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <a class="tab" href="#tokens">Design tokens</a>
+      <a class="tab" href="#utilitaires">Utilitaires</a>
+      <a class="tab" href="examples/dashboard.html">Exemple : dashboard</a>
+      <a class="tab" href="examples/incidents.html">Exemple : incidents</a>
+      <a class="tab" href="examples/vitrine.html">Exemple : vitrine</a>
+      </details>
+</nav>
 
   <main class="doc-main" id="contenu" tabindex="-1">
 
@@ -222,10 +232,10 @@
         <table class="table">
           <tbody>
             <tr><td><strong>Démarrer</strong></td><td class="text-muted">Ces pages : présentation, intégration dans un projet, thème, accessibilité.</td></tr>
-            <tr><td><strong>Fondations</strong></td><td class="text-muted">Couleurs, typographie, espacement, mise en page, tailles, rayons et ombres, motion, icônes, rédaction : les valeurs de base, les règles et leurs classes, affichées en direct ; puis la liste de tous les utilitaires.</td></tr>
+            <tr><td><strong>Fondations</strong></td><td class="text-muted">Couleurs, typographie, espacement, mise en page, tailles, rayons et ombres, motion, icônes, rédaction : les valeurs de base, les règles et leurs classes, affichées en direct.</td></tr>
             <tr><td><strong>Composants</strong></td><td class="text-muted">Une page par composant : exemples, quand l'utiliser ou pas, et un <strong>builder</strong> pour régler ses paramètres et copier le code.</td></tr>
             <tr><td><strong>Patterns</strong></td><td class="text-muted">Des assemblages de composants (champ de formulaire, chiffre clé, tableau de données, barre de navigation, réglages) : surtout de la mise en page.</td></tr>
-            <tr><td><strong>Ressources</strong></td><td class="text-muted">Les fichiers de tokens et trois pages d'exemple complètes.</td></tr>
+            <tr><td><strong>Ressources</strong></td><td class="text-muted">Les fichiers de tokens, la liste de tous les utilitaires et trois pages d'exemple complètes.</td></tr>
           </tbody>
         </table>
       </div>
@@ -2178,11 +2188,11 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
   <button class="btn doc-theme-fab" data-theme-toggle aria-controls="theme-panel">Thème</button>
 </div>
 
-<script src="dist/socle.js?v=20261216w" defer></script>
-<script src="docs/theme-panel.js?v=20261216w" defer></script>
-<script src="docs/builder.js?v=20261216w" defer></script>
-<script src="docs/i18n.js?v=20261216w" defer></script>
-<script src="docs/docs.js?v=20261216w" defer></script>
-<script src="docs/tokens.js?v=20261216w" defer></script>
+<script src="dist/socle.js?v=20261216x" defer></script>
+<script src="docs/theme-panel.js?v=20261216x" defer></script>
+<script src="docs/builder.js?v=20261216x" defer></script>
+<script src="docs/i18n.js?v=20261216x" defer></script>
+<script src="docs/docs.js?v=20261216x" defer></script>
+<script src="docs/tokens.js?v=20261216x" defer></script>
 </body>
 </html>
