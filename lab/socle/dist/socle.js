@@ -1,6 +1,17 @@
 // Socle — le minimum de JS pour les composants interactifs.
 // Tabs, dropdown (<details>), menus au clavier, modal (<dialog>), tooltips, toasts. Aucune dépendance.
 (() => {
+  // Textes lus par les lecteurs d'écran : choisis selon <html lang>, français ou anglais (anglais pour les autres langues).
+  // Pour une autre langue ou un autre ton : Socle.strings = { close: 'Schließen', menu: 'Menü', noResults: 'Keine Treffer', results: (n) => `${n} Treffer` }
+  const STRINGS = {
+    fr: { close: 'Fermer', menu: 'Menu', noResults: 'Aucun résultat', results: (n) => `${n} résultat${n > 1 ? 's' : ''}` },
+    en: { close: 'Close', menu: 'Menu', noResults: 'No results', results: (n) => `${n} result${n === 1 ? '' : 's'}` },
+  };
+  const t = (key, ...args) => {
+    const lang = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
+    const v = window.Socle?.strings?.[key] ?? (STRINGS[lang] || STRINGS.en)[key];
+    return typeof v === 'function' ? v(...args) : v;
+  };
   // Tabs : .tab-list[role=tablist] > .tab[aria-controls] ; flèches gauche/droite
   function selectTab(tab) {
     const list = tab.closest('[role="tablist"]');
@@ -33,6 +44,7 @@
     if (dismiss) {
       const alert = dismiss.closest('.alert, .banner');
       if (alert && alert.dispatchEvent(new CustomEvent('socle:dismiss', { bubbles: true, cancelable: true }))) {
+        if (alert.contains(document.activeElement)) focusNear(alert);
         alert.classList.add('is-leaving');
         const key = alert.dataset.dismissKey;
         if (key) try { localStorage.setItem('socle-dismiss-' + key, '1'); } catch {}
@@ -122,8 +134,9 @@
     nav.classList.toggle('is-open', open);
     const b = navToggle(nav);
     if (!b) return;
+    // Le nom ne change pas, seul aria-expanded dit si le menu est ouvert (sinon « Fermer le menu, développé »)
     b.setAttribute('aria-expanded', open);
-    b.setAttribute('aria-label', open ? 'Fermer le menu' : 'Menu');
+    if (!b.hasAttribute('aria-label') && !b.hasAttribute('aria-labelledby') && !b.textContent.trim().replace(/[☰×]/g, '')) b.setAttribute('aria-label', t('menu'));
     const i = b.querySelector('.icon');
     if (i) { i.classList.toggle('ph-list', !open); i.classList.toggle('ph-x', open); } else b.textContent = open ? '×' : '☰';
   }
@@ -188,8 +201,19 @@
     }
   }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-tooltip'] });
 
+  // Focus rendu quand un élément qui le contient disparaît (alerte, bandeau, toast) : WCAG 2.4.3.
+  // Vers `back` s'il est encore dans la page, sinon le prochain élément focalisable après `el`, sinon le précédent.
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+  function focusNear(el, back) {
+    if (back?.isConnected && !el.contains(back) && !back.closest('[inert]')) { back.focus(); if (document.activeElement === back) return; }
+    const all = [...document.querySelectorAll(FOCUSABLE)].filter((f) => !el.contains(f) && !f.closest('[inert], [hidden]') && f.getClientRects().length);
+    const after = all.find((f) => el.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING);
+    (after || all.findLast((f) => el.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_PRECEDING))?.focus();
+  }
+
   // Toast : Socle.toast({ title, text, tone: 'success', duration: 4000 })
-  function toast({ title = '', text = '', tone = 'neutral', duration = 4000 } = {}) {
+  // La région live existe dès le chargement : un lecteur d'écran n'annonce pas une région ajoutée avec son contenu.
+  function toastRegion() {
     let region = document.querySelector('.toast-region');
     if (!region) {
       region = document.createElement('div');
@@ -198,15 +222,20 @@
       region.setAttribute('aria-live', 'polite');
       document.body.append(region);
     }
+    return region;
+  }
+  function toast({ title = '', text = '', tone = 'neutral', duration = 4000 } = {}) {
+    const region = toastRegion(), back = document.activeElement;
     const el = document.createElement('div');
     el.className = `toast tone-${tone}`;
-    el.innerHTML = '<div><strong class="toast-title"></strong><span class="toast-text"></span></div><button class="toast-close" aria-label="Fermer"></button>';
+    el.innerHTML = '<div><strong class="toast-title"></strong><span class="toast-text"></span></div><button class="toast-close"></button>';
+    el.querySelector('.toast-close').setAttribute('aria-label', t('close'));
     // Icône Phosphor si dist/icons.css est chargé, sinon le caractère ×
     el.querySelector('.toast-close').innerHTML = hasIcons() ? '<i class="icon ph-x" aria-hidden="true"></i>' : '×';
     el.querySelector('.toast-title').textContent = title;
     el.querySelector('.toast-text').textContent = text;
     let timer, left = duration, start;
-    const remove = () => { clearTimeout(timer); el.classList.add('is-leaving'); setTimeout(() => el.remove(), 200); };
+    const remove = () => { clearTimeout(timer); if (el.contains(document.activeElement)) focusNear(el, back); el.classList.add('is-leaving'); setTimeout(() => el.remove(), 200); };
     // Le compte à rebours s'arrête tant que la souris ou le focus est sur le toast (WCAG 2.2.1)
     const pause = () => { if (!timer) return; clearTimeout(timer); timer = null; left -= Date.now() - start; };
     const resume = () => { if (timer || !duration || el.matches(':hover, :focus-within')) return; start = Date.now(); timer = setTimeout(remove, Math.max(left, 1500)); };
@@ -231,10 +260,17 @@
     sb.classList.toggle('is-open', open);
     if (!sb._scrim && open) { sb._scrim = document.createElement('div'); sb._scrim.className = 'sidebar-scrim'; document.body.append(sb._scrim); }
     if (sb._scrim) sb._scrim.hidden = !open;
+    // Panneau ouvert = le reste de la page est inerte (ni Tab, ni lecteur d'écran), comme derrière une modale
+    if (open && !sb._inert) {
+      sb._inert = [];
+      for (let n = sb; n && n !== document.body; n = n.parentElement)
+        for (const sib of n.parentElement.children)
+          if (sib !== n && sib !== sb._scrim && !sib.inert && !sib.matches('script, style, .toast-region, dialog[open], [popover]')) { sib.inert = true; sb._inert.push(sib); }
+    } else if (!open && sb._inert) { sb._inert.forEach((x) => { x.inert = false; }); sb._inert = null; }
     const toggles = [...document.querySelectorAll('.sidebar-toggle')].filter((t) => sidebarOf(t) === sb);
     toggles.forEach((t) => t.setAttribute('aria-expanded', open));
     if (open) setTimeout(() => sb.querySelector('[aria-current="page"], a[href], button')?.focus(), 0);
-    else if (focusBack && sb.contains(document.activeElement)) toggles[0]?.focus();
+    else if (focusBack && (sb.contains(document.activeElement) || document.activeElement === document.body)) toggles[0]?.focus();
   }
   const sidebarsAll = () => document.querySelectorAll('.sidebar-toggle').forEach((t) => {
     if (!t.hasAttribute('aria-expanded')) t.setAttribute('aria-expanded', sidebarOf(t)?.classList.contains('is-open') || false);
@@ -289,7 +325,7 @@
   const escH = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   function cbParts(el) {
     const box = el.closest('.combobox');
-    return box && { box, input: box.querySelector('[role="combobox"]'), list: box.querySelector('[role="listbox"]') };
+    return box && { box, input: box.querySelector('[role="combobox"]'), list: box.querySelector('[role="listbox"]'), live: box.querySelector(':scope > .combobox-live') };
   }
   function cbInit(box) {
     const { input, list } = cbParts(box) || {};
@@ -302,6 +338,10 @@
     input.setAttribute('autocomplete', 'off');
     list.querySelectorAll('[role="option"]').forEach((o, i) => { if (!o.id) o.id = list.id + '-' + i; o.dataset.label ??= o.textContent.trim(); o.classList.add('menu-item'); });
     list.hidden = true;
+    // Zone live vide dès le départ (une zone créée avec son texte n'est pas toujours annoncée)
+    const live = document.createElement('span');
+    live.className = 'combobox-live sr-only'; live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite');
+    box.append(live);
   }
   const cbOptions = (list) => [...list.querySelectorAll('[role="option"]')];
   const cbVisible = (list) => cbOptions(list).filter((o) => !o.hidden);
@@ -320,8 +360,10 @@
       o.innerHTML = '<span>' + (n && k >= 0 ? escH(label.slice(0, k)) + '<mark>' + escH(label.slice(k, k + n.length)) + '</mark>' + escH(label.slice(k + n.length)) : escH(label)) + '</span>';
     }
     let empty = p.list.querySelector('.combobox-empty');
-    if (!count && !empty) { empty = document.createElement('li'); empty.className = 'combobox-empty'; empty.setAttribute('role', 'presentation'); empty.textContent = p.box.dataset.empty || 'Aucun résultat'; p.list.append(empty); }
+    if (!count && !empty) { empty = document.createElement('li'); empty.className = 'combobox-empty'; empty.setAttribute('role', 'presentation'); empty.textContent = p.box.dataset.empty || t('noResults'); p.list.append(empty); }
     if (empty) empty.hidden = count > 0;
+    // Nombre de résultats annoncé (zone live du combobox), après une courte pause dans la frappe
+    if (p.live) { clearTimeout(p.box._liveT); p.box._liveT = setTimeout(() => { p.live.textContent = n ? (count ? t('results', count) : p.box.dataset.empty || t('noResults')) : ''; }, 500); }
   }
   function cbActive(p, o) {
     cbOptions(p.list).forEach((x) => x.classList.toggle('is-active', x === o));
@@ -401,7 +443,7 @@
     else if (t.matches?.('[data-select-row]')) syncSelection(t.closest('table'));
   });
 
-  const refresh = () => { document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); sidebarsAll(); bannersAll(); combosAll(); document.querySelectorAll('.input-number > .input').forEach(syncNumber); };
+  const refresh = () => { toastRegion(); document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); sidebarsAll(); bannersAll(); combosAll(); document.querySelectorAll('.input-number > .input').forEach(syncNumber); };
   document.addEventListener('input', (e) => { if (e.target.matches?.('input.slider')) fillSlider(e.target); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
 
@@ -459,5 +501,5 @@
     return iconsLoaded;
   }
 
-  window.Socle = { toast, selectTab, refresh, placePopover };
+  window.Socle = { toast, selectTab, refresh, placePopover, strings: window.Socle?.strings || {} };
 })();

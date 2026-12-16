@@ -304,13 +304,13 @@ ${s.close ? `  <button class="btn btn-ghost btn-icon size-xs alert-close" aria-l
   P.combobox = {
     js: true,
     usage: {
-      do: ['Au-delà d\'une dizaine d\'options, quand on connaît ce qu\'on cherche.', 'Un libellé visible et un placeholder qui dit qu\'on peut taper.', 'data-value sur les options si la valeur envoyée diffère du texte.'],
+      do: ['Au-delà d\'une dizaine d\'options, quand on connaît ce qu\'on cherche.', 'Un libellé visible et un placeholder qui dit qu\'on peut taper.', 'Le <label for> à côté du .combobox, pas autour : un label n\'englobe que son champ.', 'data-value sur les options si la valeur envoyée diffère du texte.'],
       dont: ['Pour 2 à 6 options : un Radio ou un Segmented control montre tout d\'un coup.', 'Des options avec icônes ou deux lignes : le filtre ne garde que le texte.'],
     },
     controls: [text('label', 'Libellé', 'Pays'), text('options', 'Options (séparées par des virgules)', 'Allemagne, Belgique, Canada, Espagne, France, Italie, Portugal, Québec, Suisse'), text('placeholder', 'Placeholder', 'Tapez pour filtrer…'), toggle('icon', 'Icône loupe', true), SIZE],
     stage: 'narrow',
-    render: (s) => `<label class="field" for="cb-demo">
-  <span class="label">${esc(s.label)}</span>
+    render: (s) => `<div class="field">
+  <label class="label" for="cb-demo">${esc(s.label)}</label>
   <div class="combobox">
     <div class="${cx('input-group', sz(s))}">${s.icon ? '\n      ' + ic('magnifying-glass') : ''}
       <input class="input" role="combobox" id="cb-demo" placeholder="${esc(s.placeholder)}">
@@ -320,7 +320,7 @@ ${s.close ? `  <button class="btn btn-ghost btn-icon size-xs alert-close" aria-l
 ${list(s.options).map((o) => `      <li role="option">${esc(o)}</li>`).join('\n')}
     </ul>
   </div>
-</label>`,
+</div>`,
   };
 
   P.banner = {
@@ -1020,6 +1020,31 @@ ${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-lab
     return { paint };
   }
 
+  /* Un exemple affiché dans la doc reste un fragment de page : son <main> devient un <div>, son <h1> un <h2>
+     (la page de doc a déjà les siens), et un id déjà pris ailleurs est renommé, liens compris.
+     Le code montré, lui, garde le HTML d'origine. */
+  let demoN = 0;
+  function demoSafe(root) {
+    const swap = (el, tag) => {
+      const n = document.createElement(tag);
+      for (const a of el.attributes) n.setAttribute(a.name, a.value);
+      n.append(...el.childNodes);
+      el.replaceWith(n);
+    };
+    root.querySelectorAll('main').forEach((el) => swap(el, 'div'));
+    root.querySelectorAll('h1').forEach((el) => swap(el, 'h2'));
+    root.querySelectorAll('[id]').forEach((el) => {
+      const id = el.id;
+      if (document.querySelectorAll(`#${CSS.escape(id)}`).length < 2) return;
+      const nid = `demo${++demoN}-${id}`;
+      el.id = nid;
+      root.querySelectorAll(`[href="#${CSS.escape(id)}"]`).forEach((a) => a.setAttribute('href', '#' + nid));
+      root.querySelectorAll(`[for="${CSS.escape(id)}"]`).forEach((l) => l.htmlFor = nid);
+      for (const attr of ['aria-controls', 'aria-labelledby', 'aria-describedby'])
+        root.querySelectorAll(`[${attr}~="${CSS.escape(id)}"]`).forEach((x) => x.setAttribute(attr, x.getAttribute(attr).split(/\s+/).map((v) => (v === id ? nid : v)).join(' ')));
+    });
+  }
+
   function mount(id, section) {
     const cfg = P[id];
     if (!cfg) return;
@@ -1038,6 +1063,7 @@ ${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-lab
       // une modale ou un drawer ouvert reste ouvert pendant les réglages
       const wasOpen = !!stage.querySelector('dialog[open]');
       stage.innerHTML = html;
+      demoSafe(stage);
       if (wasOpen) stage.querySelector('dialog')?.showModal();
       code.textContent = cfg.code ? cfg.code(state) : html;
       cfg.after?.(stage, state);
@@ -1053,5 +1079,5 @@ ${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-lab
     draw();
   }
 
-  return { pages: P, mount, resizableFrame };
+  return { pages: P, mount, resizableFrame, demoSafe };
 })();

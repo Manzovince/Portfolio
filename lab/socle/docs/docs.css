@@ -24,7 +24,7 @@ html { scroll-padding-top: var(--space-07); }
 .doc-nav a.is-sub { position: relative; margin-left: calc(var(--control-sm-padding-x) * 0.75 + var(--space-03)); }
 .doc-nav a.is-sub::before { content: ""; position: absolute; left: calc(-1 * var(--space-03)); top: -1px; bottom: 0; width: 1px; background: var(--color-border-subtle); }
 .doc-nav a.is-sub.is-active::before { background: var(--color-accent-9); }
-.doc-lang { --c-h: 20px; --c-px: 6px; --c-fs: 10px; opacity: 0.75; transition: opacity var(--duration-fast); }
+.doc-lang { align-self: center; --c-h: 20px; --c-px: 6px; --c-fs: 10px; opacity: 0.75; transition: opacity var(--duration-fast); }
 .doc-lang:hover, .doc-lang:focus-within { opacity: 1; }
 .doc-brand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-03); }
 .doc-logo { display: flex; align-items: center; gap: var(--space-03); font-weight: var(--font-weight-extrabold); font-size: var(--font-size-xl); color: var(--color-text-default); text-decoration: none; padding: 0 var(--space-03); }
@@ -338,3 +338,6 @@ html { scroll-padding-top: var(--space-07); }
   .doc-chip, .doc-role i, .doc-aa, .doc-tones > div > span, .doc-logo-mark { forced-color-adjust: none; }
   .doc-bd-stage { border-block: 1px solid CanvasText; }
 }
+
+/* titre de page : reçoit le focus au changement de section (annoncé), sans contour : on ne le manipule pas */
+.doc-section > h1[tabindex="-1"]:focus { outline: none; }

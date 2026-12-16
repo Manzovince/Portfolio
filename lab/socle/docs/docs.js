@@ -157,13 +157,18 @@
     if (cfg) demo.innerHTML = '\n' + cfg.render(Object.fromEntries(cfg.controls.map((c) => [c.k, c.value]))) + '\n';
   }
   for (const demo of $$('.doc-demo')) {
-    const lines = demo.innerHTML.replace(/^\n+|\s+$/g, '').split('\n');
+    // le code montré est celui à écrire : sans ce que socle.js ajoute au chargement
+    const src = demo.cloneNode(true);
+    src.querySelectorAll('.combobox-live').forEach((e) => e.remove());
+    src.querySelectorAll('[data-ready]').forEach((e) => e.removeAttribute('data-ready'));
+    const lines = src.innerHTML.replace(/^\n+|\s+$/g, '').split('\n');
     const indent = Math.min(...lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length));
     const code = lines.map((l) => l.slice(indent)).join('\n');
     const d = document.createElement('details');
     d.className = 'doc-snippet';
     d.innerHTML = `<summary>Voir le code</summary><pre class="doc-code"><code>${esc(code)}</code></pre>`;
     demo.after(d);
+    window.DocBuilder?.demoSafe(demo);
   }
   // Exemples responsive : la démo passe dans une iframe qu'on élargit ou rétrécit à la poignée de droite.
   // Valeur = largeur d'écran simulée au départ (au-dessus des @media du composant), 0 = largeur de la zone.
@@ -320,13 +325,18 @@
     const sec = pages.find((p) => p.id === id);
     decorate(sec);
     pages.forEach((p) => (p.hidden = p !== sec));
-    navLinks.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === '#' + id));
+    navLinks.forEach((a) => {
+      const on = a.getAttribute('href') === '#' + id;
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
     const act = navLinks.find((a) => a.classList.contains('is-active'));
     if (act?.classList.contains('is-folded')) { let b = act; while (b && !b.matches('.doc-nav-sub')) b = b.previousElementSibling; if (b) setFold(b, false); }
     act?.scrollIntoView({ block: 'nearest' });
     const title = sec.querySelector('h1, h2')?.textContent.trim();
     document.title = id === 'intro' ? 'Socle — design system' : `${title} — Socle`;
-    if (!first) scrollTo({ top: 0, behavior: 'instant' });
+    // nouvelle page : on revient en haut et le focus va sur son titre, que le lecteur d'écran annonce
+    if (!first) { scrollTo({ top: 0, behavior: 'instant' }); sec.querySelector('h1')?.focus({ preventScroll: true }); }
     Socle.refresh();
     requestAnimationFrame(renderValues);
   }
@@ -340,12 +350,12 @@
     for (const [id, pair] of Object.entries(NAMES)) {
       const name = pair[lang === 'en' ? 1 : 0];
       for (const a of $$(`a[href="#${id}"]`)) if (a.closest('.doc-nav') || pair.includes(a.textContent.trim())) { a.textContent = name; a.translate = false; }
-      const h = $(`#${id} > h2`);
+      const h = $(`#${id} > h1`);
       if (h) { h.textContent = name; h.translate = false; }
       $$(`[data-name="${id}"]`).forEach((el) => { el.textContent = name; el.translate = false; });
     }
     $$('[data-cat]').forEach((el) => { const c = CATS[el.dataset.cat]; if (c) el.textContent = c[lang === 'en' ? 1 : 0]; });
-    const h = current && current !== 'intro' && $(`#${current} > h2`);
+    const h = current && current !== 'intro' && $(`#${current} > h1`);
     if (h) document.title = `${h.textContent} — Socle`;
     $$('input[name="doc-lang"]').forEach((r) => { r.checked = r.value === lang; });
   }
