@@ -723,16 +723,17 @@ ${st.map((x, i) => `  <li class="${cx('step', i + 1 < c && 'is-done')}"${i + 1 =
   P.navbar = {
     js: true,
     usage: {
-      do: ['Pour un site ou une app avec 2 à 6 sections principales.', 'navbar-sticky pour la garder visible au défilement.', 'Laisser socle.js gérer le mode mobile : le bouton menu apparaît seul quand les liens ne tiennent plus.'],
+      do: ['Pour un site ou une app avec 2 à 6 sections principales.', 'navbar-sticky pour la garder visible au défilement.', 'navbar-sm pour une interface dense (outil, back-office), navbar-lg pour un site vitrine.', 'Laisser socle.js gérer le mode mobile : le bouton menu apparaît seul quand les liens ne tiennent plus.'],
       dont: ['Plus de 6 liens : préférer une Sidebar.'],
     },
-    controls: [text('brand', 'Marque', 'Socle'), text('links', 'Liens (séparés par des virgules)', 'Tableau de bord, Projets, Équipe, Rapports'), num('active', 'Lien actif', 1, 6, 1),
+    controls: [seg('size', 'Taille', [['sm', 'sm'], ['', 'md'], ['lg', 'lg']], ''), text('brand', 'Marque', 'Socle'), text('links', 'Liens (séparés par des virgules)', 'Tableau de bord, Projets, Équipe, Rapports'), num('active', 'Lien actif', 1, 6, 1),
       toggle('menu', 'Menu sur le 2e lien', true), toggle('search', 'Bouton recherche', true), toggle('avatar', 'Avatar', true), toggle('cta', 'Bouton d\'action')],
     stage: 'flush',
     render: (s) => {
       const l = list(s.links).slice(0, 6);
-      return `<header class="navbar">
-  <a class="navbar-brand" href="#"><span class="avatar avatar-square size-sm">${ic('cube')}</span>${esc(s.brand)}</a>
+      const z = { sm: 'size-xs', lg: 'size-md' }[s.size] || 'size-sm'; // contrôles d'un cran sous la barre
+      return `<header class="navbar${s.size ? ' navbar-' + s.size : ''}">
+  <a class="navbar-brand" href="#"><span class="avatar avatar-square ${z}">${ic('cube')}</span>${esc(s.brand)}</a>
   <nav class="navbar-links" aria-label="Principale">
 ${l.map((x, i) => {
   const cur = i + 1 === s.active ? ' aria-current="page"' : '';
@@ -747,7 +748,7 @@ ${l.map((x, i) => {
   return `    <a class="nav-link" href="#"${cur}>${esc(x)}</a>`;
 }).join('\n')}
   </nav>
-  <div class="navbar-end">${s.search ? `\n    <button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Rechercher">${ic('magnifying-glass')}</button>` : ''}${s.cta ? '\n    <button class="btn size-sm">Essai gratuit</button>' : ''}${s.avatar ? '\n    <span class="avatar size-sm">CL</span>' : ''}
+  <div class="navbar-end">${s.search ? `\n    <button class="btn btn-ghost btn-icon tone-neutral ${z}" aria-label="Rechercher">${ic('magnifying-glass')}</button>` : ''}${s.cta ? `\n    <button class="btn ${z}">Essai gratuit</button>` : ''}${s.avatar ? `\n    <span class="avatar ${z}">CL</span>` : ''}
   </div>
 </header>`;
     },

@@ -3015,6 +3015,15 @@ svg.stat-spark { height: 32px; }
 .navbar-links { display: flex; align-items: center; gap: var(--space-02); min-width: 0; overflow-x: auto; }
 .navbar-end { display: flex; align-items: center; gap: var(--space-03); margin-left: auto; }
 .navbar-sticky { position: sticky; top: 0; z-index: 30; }
+/* Tailles : .navbar-sm (interfaces denses), défaut md, .navbar-lg (site vitrine). Elles reposent les variables --c-* lues par .nav-link. */
+.navbar-sm { --c-h: var(--control-sm-height); --c-px: var(--control-sm-padding-x); --c-gap: var(--control-sm-gap); --c-fs: var(--control-sm-font-size); --c-icon: var(--control-sm-icon-size); --c-radius: var(--control-sm-radius); --nav-px: var(--inset-md); gap: var(--space-04); min-height: calc(var(--c-h) + var(--space-02) * 2); }
+.navbar-sm .navbar-brand { font-size: var(--font-size-md); gap: var(--space-02); }
+.navbar-sm .navbar-links { gap: var(--space-01); }
+.navbar-sm .nav-link { padding: 0 var(--space-03); }
+.navbar-lg { --c-h: var(--control-lg-height); --c-px: var(--control-lg-padding-x); --c-gap: var(--control-lg-gap); --c-fs: var(--control-lg-font-size); --c-icon: var(--control-lg-icon-size); --c-radius: var(--control-lg-radius); gap: var(--space-08); min-height: calc(var(--c-h) + var(--inset-md) * 2); }
+.navbar-lg .navbar-brand { font-size: var(--font-size-xl); }
+.navbar-lg .navbar-links { gap: var(--space-03); }
+.navbar-lg .navbar-end { gap: var(--space-04); }
 /* onglet avec menu : <details class="dropdown"><summary class="nav-link">…</summary><div class="menu">… */
 .navbar-links .dropdown > .nav-link { cursor: pointer; }
 .navbar-links .dropdown > .nav-link > .ph-caret-down { font-size: 0.9em; margin-left: calc(var(--c-gap) * -0.5); transition: transform var(--duration-fast); }
