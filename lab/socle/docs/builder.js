@@ -90,16 +90,31 @@ ${links}
   P.input = {
     usage: {
       do: ['Toujours un libellé visible (voir le pattern Champ de formulaire).', 'Le bon type : email, tel, number, search… le clavier mobile s\'adapte.', 'aria-invalid="true" pour une erreur, avec un message qui dit comment corriger.'],
-      dont: ['Le placeholder comme seul libellé : il disparaît à la saisie.', 'Désactiver un champ sans dire pourquoi.'],
+      dont: ['Le placeholder comme seul libellé : il disparaît à la saisie.', 'Désactiver un champ sans dire pourquoi.', 'Un champ sur une ligne pour un texte long : utiliser une Zone de texte.'],
     },
-    controls: [select('type', 'Type', ['text', 'email', 'password', 'search', 'number', 'tel']), text('placeholder', 'Placeholder', 'Ada Lovelace'), text('value', 'Valeur', ''),
-      toggle('multiline', 'Zone de texte (textarea)'), STATE, SIZE],
+    controls: [select('type', 'Type', ['text', 'email', 'password', 'search', 'number', 'tel']), text('placeholder', 'Placeholder', 'Ada Lovelace'), text('value', 'Valeur', ''), STATE, SIZE],
     stage: 'narrow',
     render: (s) => {
-      const c = cx('input', sz(s));
       const a = attr(s.placeholder, `placeholder="${esc(s.placeholder)}"`) + attr(s.state === 'error', 'aria-invalid="true"') + attr(s.state === 'disabled', 'disabled');
-      if (s.multiline) return `<textarea class="${c}"${a} aria-label="Message">${esc(s.value)}</textarea>`;
-      return `<input class="${c}" type="${s.type}"${s.value ? ` value="${esc(s.value)}"` : ''}${a} aria-label="Nom">`;
+      return `<input class="${cx('input', sz(s))}" type="${s.type}"${s.value ? ` value="${esc(s.value)}"` : ''}${a} aria-label="Nom">`;
+    },
+  };
+
+  P.textarea = {
+    js: true,
+    usage: {
+      do: ['Pour un texte libre de plus d\'une phrase : un message, une description, une adresse.', 'Une hauteur de départ qui laisse voir 3 à 5 lignes, ou .input-grow.', 'Un compteur (data-count + maxlength) quand la limite compte vraiment : un message, une bio.'],
+      dont: ['Retirer la poignée sans hauteur auto : un long texte devient pénible à relire.', 'Un compteur sur un champ sans limite utile : il ajoute du bruit.', 'Une zone de texte pour une valeur courte (nom, ville) : utiliser un Champ texte.'],
+    },
+    controls: [text('label', 'Libellé', 'Message'), text('placeholder', 'Placeholder', 'Votre message…'), text('value', 'Valeur', ''),
+      toggle('grow', 'Hauteur auto', true), toggle('handle', 'Poignée de redimensionnement', true), toggle('count', 'Compteur', true), num('max', 'Limite (maxlength)', 50, 500, 280, 10), STATE, SIZE],
+    stage: 'narrow',
+    render: (s) => {
+      const a = (s.count ? ` maxlength="${s.max}" data-count` : '') + attr(s.placeholder, `placeholder="${esc(s.placeholder)}"`) + attr(s.state === 'error', 'aria-invalid="true"') + attr(s.state === 'disabled', 'disabled');
+      return `<label class="field" style="width: 100%">
+  <span class="label">${esc(s.label)}</span>
+  <textarea class="${cx('input', s.grow && 'input-grow', !s.handle && 'input-no-resize', sz(s))}"${a}>${esc(s.value)}</textarea>
+</label>`;
     },
   };
 
@@ -138,6 +153,29 @@ ${list(s.options).map((o) => `  <option>${esc(o)}</option>`).join('\n')}
   <legend class="label">${esc(s.legend)}</legend>
 ${o.map((x, i) => `  <label class="check"><input type="radio" class="radio" name="bd-radio"${attr(i === 0, 'checked')}${attr(s.disabledLast && i === o.length - 1, 'disabled')}> ${esc(x)}</label>`).join('\n')}
 </fieldset>`;
+    },
+  };
+
+  P['choice-card'] = {
+    js: false,
+    usage: {
+      do: ['Pour 2 à 6 options qu\'on compare avant de choisir : une offre, un mode de livraison, des modules.', 'Un titre court et une ligne qui fait la différence (prix, délai, limite).', 'La même position de contrôle pour toutes les cartes d\'un groupe.'],
+      dont: ['Un lien ou un bouton dans la carte : le clic coche la carte, il ne doit pas faire autre chose.', 'Des cartes pour un simple oui / non : utiliser un Switch ou une Checkbox.', 'Plus de 6 options : préférer une liste de radios ou un Select.'],
+    },
+    controls: [seg('type', 'Contrôle', [['radio', 'Radio'], ['checkbox', 'Checkbox']]),
+      select('pos', 'Position', [['top-left', 'Haut gauche'], ['top-right', 'Haut droite'], ['bottom-left', 'Bas gauche'], ['bottom-right', 'Bas droite'], ['top', 'Haut, centré'], ['bottom', 'Bas, centré'], ['left', 'Gauche, centré'], ['right', 'Droite, centré']], 'top-right'),
+      toggle('desc', 'Description', true), toggle('icon', 'Icône', false), toggle('disabled', 'Une option désactivée'), num('items', 'Cartes', 2, 4, 3), TONE, SIZE],
+    render: (s) => {
+      const O = [['Découverte', '1 projet, 2 membres. Gratuit.', 'rocket-launch'], ['Équipe', 'Projets illimités, 10 membres.', 'users-three'], ['Entreprise', 'SSO et support dédié.', 'buildings'], ['Sur mesure', 'Parlons de votre projet.', 'chat-circle']];
+      const radio = s.type === 'radio';
+      const cards = O.slice(0, s.items).map(([t, d, i], k) => {
+        const a = (k === 1 ? ' checked' : '') + (s.disabled && k === s.items - 1 ? ' disabled' : '');
+        return `  <label class="${cx('choice-card', s.pos !== 'top-left' && 'choice-card-' + s.pos)}">
+    <input type="${s.type}" class="${s.type}"${radio ? ' name="offre"' : ''}${a}>
+    <span class="choice-card-body">${s.icon ? ic(i) : ''}<span class="choice-card-title">${t}</span>${s.desc ? `<span class="choice-card-desc">${d}</span>` : ''}</span>
+  </label>`;
+      });
+      return `<fieldset class="${cx('choice-group', tn(s), sz(s))}">\n  <legend class="label">${radio ? 'Offre' : 'Options'}</legend>\n${cards.join('\n')}\n</fieldset>`;
     },
   };
 
@@ -403,6 +441,35 @@ ${list(s.options).map((o) => `      <li role="option">${esc(o)}</li>`).join('\n'
     },
   };
 
+  P.list = {
+    js: false,
+    usage: {
+      do: ['<ul> quand l\'ordre ne compte pas, <ol> pour des étapes ou un classement.', 'Des éléments courts et de même forme (tous des noms, ou tous des phrases).', '.list-check pour comparer des offres ; .is-off dit ce qui n\'est pas inclus, la croix ne suffit pas seule : le texte reste lisible.'],
+      dont: ['Plus de deux niveaux de sous-listes.', 'Une liste pour mettre en page des blocs sans rapport : utiliser une grille.', 'Une liste à un seul élément.'],
+    },
+    controls: [seg('kind', 'Type', [['ul', 'Puces'], ['ol', 'Numéros'], ['check', 'Coches'], ['plain', 'Sans marqueur'], ['divided', 'Séparée'], ['rich', 'Lignes riches']]),
+      num('items', 'Éléments', 2, 6, 4), toggle('nested', 'Sous-liste (puces, numéros)'), TONE, SIZE],
+    render: (s) => {
+      const T = ['Projets illimités', '10 membres', 'Historique sur 90 jours', 'Connexion d\'entreprise (SSO)', 'Support prioritaire', 'Export des données'];
+      const c = (extra) => cx('list', extra, tn(s), sz(s));
+      if (s.kind === 'rich') {
+        const R = [['CL', 'Camille Laurent', 'camille@exemple.fr', 'Admin'], ['YB', 'Yanis Benali', 'yanis@exemple.fr', 'Membre'], ['AM', 'Awa Marchand', 'awa@exemple.fr', 'Membre'],
+          ['TN', 'Théo Nguyen', 'theo@exemple.fr', 'Invité'], ['LR', 'Léa Rossi', 'lea@exemple.fr', 'Membre'], ['MD', 'Malik Diop', 'malik@exemple.fr', 'Membre']];
+        return `<ul class="${c('list-divided')}">\n${R.slice(0, s.items).map(([i, n, m, r]) => `  <li class="list-item">
+    <span class="list-item-media"><span class="avatar">${i}</span></span>
+    <span class="list-item-body"><span class="list-item-title">${n}</span><span class="list-item-desc">${m}</span></span>
+    <span class="list-item-end"><span class="badge tone-neutral size-sm">${r}</span></span>
+  </li>`).join('\n')}\n</ul>`;
+      }
+      const tag = s.kind === 'ol' ? 'ol' : 'ul';
+      const extra = { check: 'list-check', plain: 'list-plain', divided: 'list-divided' }[s.kind];
+      const sub = s.nested && (s.kind === 'ul' || s.kind === 'ol')
+        ? `\n    <${tag} class="list">\n      <li>Lecture seule</li>\n      <li>Commentaires</li>\n    </${tag}>\n  ` : '';
+      const items = T.slice(0, s.items).map((t, i) => `  <li${s.kind === 'check' && i === 3 ? ' class="is-off"' : ''}>${t}${i === 1 ? sub : ''}</li>`);
+      return `<${tag} class="${c(extra)}">\n${items.join('\n')}\n</${tag}>`;
+    },
+  };
+
   P['desc-list'] = {
     usage: {
       do: ['Pour la fiche d\'un objet : ses propriétés et leurs valeurs.', 'Des libellés courts, toujours dans le même ordre d\'une fiche à l\'autre.', 'En colonnes pour 3 à 6 chiffres résumés en haut d\'une page.'],
@@ -598,6 +665,8 @@ ${s.content === 'form' ? `  <div class="stack" style="--gap: var(--space-04)">
     controls: [text('trigger', 'Bouton', 'Actions'), seg('variant', 'Bouton', [['btn-outline', 'Outline'], ['btn-soft', 'Soft'], ['btn-ghost', 'Ghost']]), seg('align', 'Alignement', [['', 'Gauche'], ['align-end', 'Droite']]),
       toggle('icons', 'Icônes', true), toggle('shortcuts', 'Raccourcis'), toggle('label', 'Titre de groupe'), toggle('danger', 'Action destructrice', true)],
     stage: 'tall',
+    // l'aperçu montre le menu ouvert, et le rouvre à chaque réglage
+    after: (stage) => stage.querySelector('details.dropdown')?.setAttribute('open', ''),
     render: (s) => {
       const items = [['pencil-simple', 'Renommer', 'R'], ['copy', 'Dupliquer', '⌘D'], ['share-network', 'Partager', '']];
       return `<details class="${cx('dropdown', s.align)}">

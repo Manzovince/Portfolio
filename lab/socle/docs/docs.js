@@ -159,11 +159,15 @@
   for (const demo of $$('.doc-demo')) {
     // le code montré est celui à écrire : sans ce que socle.js ajoute au chargement
     const src = demo.cloneNode(true);
-    src.querySelectorAll('.combobox-live').forEach((e) => e.remove());
+    src.querySelectorAll('.combobox-live, .input-count').forEach((e) => e.remove());
+    src.querySelectorAll('[aria-describedby*="socle-count-"]').forEach((e) => {
+      const v = e.getAttribute('aria-describedby').split(' ').filter((x) => !x.startsWith('socle-count-')).join(' ');
+      if (v) e.setAttribute('aria-describedby', v); else e.removeAttribute('aria-describedby');
+    });
     src.querySelectorAll('[data-ready]').forEach((e) => e.removeAttribute('data-ready'));
     const lines = src.innerHTML.replace(/^\n+|\s+$/g, '').split('\n');
     const indent = Math.min(...lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length));
-    const code = lines.map((l) => l.slice(indent)).join('\n');
+    const code = lines.map((l) => l.slice(indent)).join('\n').replace(/ data-count=""/g, ' data-count');
     const d = document.createElement('details');
     d.className = 'doc-snippet';
     d.innerHTML = `<summary>Voir le code</summary><pre class="doc-code"><code>${esc(code)}</code></pre>`;
@@ -338,12 +342,18 @@
     // nouvelle page : on revient en haut et le focus va sur son titre, que le lecteur d'écran annonce
     if (!first) { scrollTo({ top: 0, behavior: 'instant' }); sec.querySelector('h1')?.focus({ preventScroll: true }); }
     Socle.refresh();
+    // page Dropdown : le premier exemple arrive ouvert, pour voir le menu sans cliquer
+    if (id === 'dropdown') sec.querySelector('.doc-demo details.dropdown')?.setAttribute('open', '');
     requestAnimationFrame(renderValues);
   }
+  // builder Dropdown : un clic dans ses réglages ne referme pas l'aperçu (socle.js l'a fermé juste avant : on rouvre)
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#dropdown .doc-bd-controls')) $('#dropdown .doc-bd-stage details.dropdown')?.setAttribute('open', '');
+  });
   // les liens factices des démos (href="#") ne changent pas de page
   document.addEventListener('click', (e) => { if (e.target.closest('.doc-main a[href="#"]')) e.preventDefault(); });
   // Noms des composants et patterns : français ou anglais (choix mémorisé)
-  const NAMES = {"button": ["Bouton", "Button"], "link": ["Lien", "Link"], "nav-link": ["Lien de navigation", "Nav link"], "skip-link": ["Lien d'évitement", "Skip link"], "input": ["Champ texte", "Input"], "input-group": ["Groupe de champ", "Input group"], "input-number": ["Champ nombre", "Number input"], "select": ["Liste déroulante", "Select"], "combobox": ["Liste filtrable", "Combobox"], "checkbox": ["Case à cocher", "Checkbox"], "radio": ["Bouton radio", "Radio"], "switch": ["Interrupteur", "Switch"], "segmented": ["Contrôle segmenté", "Segmented control"], "slider": ["Curseur", "Slider"], "upload": ["Envoi de fichier", "File upload"], "badge": ["Badge", "Badge"], "avatar": ["Avatar", "Avatar"], "kbd": ["Touche", "Kbd"], "card": ["Carte", "Card"], "divider": ["Séparateur", "Divider"], "alert": ["Alerte", "Alert"], "banner": ["Bandeau", "Banner"], "progress": ["Chargement & progression", "Spinner & Progress"], "skeleton": ["Squelette", "Skeleton"], "tooltip": ["Info-bulle", "Tooltip"], "tabs": ["Onglets", "Tabs"], "accordion": ["Accordéon", "Accordion"], "modal": ["Fenêtre modale", "Modal"], "drawer": ["Tiroir", "Drawer"], "popover": ["Fenêtre contextuelle", "Popover"], "toast": ["Notification", "Toast"], "dropdown": ["Menu déroulant", "Dropdown menu"], "breadcrumb": ["Fil d'Ariane", "Breadcrumb"], "pagination": ["Pagination", "Pagination"], "stepper": ["Étapes", "Stepper"], "timeline": ["Chronologie", "Timeline"], "table": ["Tableau", "Table"], "desc-list": ["Liste de descriptions", "Description list"], "field": ["Champ de formulaire", "Form field"], "empty": ["État vide", "Empty state"], "page-header": ["En-tête de page", "Page header"], "stat": ["Chiffre clé", "Stat"], "navbar": ["Barre de navigation", "Navbar"], "sidebar": ["Barre latérale", "Sidebar"], "data-table": ["Tableau de données", "Data table"], "auth": ["Connexion", "Sign-in"], "settings": ["Réglages", "Settings"], "footer": ["Pied de page", "Footer"]};
+  const NAMES = {"button": ["Bouton", "Button"], "link": ["Lien", "Link"], "nav-link": ["Lien de navigation", "Nav link"], "skip-link": ["Lien d'évitement", "Skip link"], "input": ["Champ texte", "Input"], "textarea": ["Zone de texte", "Textarea"], "input-group": ["Groupe de champ", "Input group"], "input-number": ["Champ nombre", "Number input"], "select": ["Liste déroulante", "Select"], "combobox": ["Liste filtrable", "Combobox"], "checkbox": ["Case à cocher", "Checkbox"], "radio": ["Bouton radio", "Radio"], "choice-card": ["Carte de choix", "Choice card"], "switch": ["Interrupteur", "Switch"], "segmented": ["Contrôle segmenté", "Segmented control"], "slider": ["Curseur", "Slider"], "upload": ["Envoi de fichier", "File upload"], "badge": ["Badge", "Badge"], "avatar": ["Avatar", "Avatar"], "kbd": ["Touche", "Kbd"], "card": ["Carte", "Card"], "divider": ["Séparateur", "Divider"], "alert": ["Alerte", "Alert"], "banner": ["Bandeau", "Banner"], "progress": ["Chargement & progression", "Spinner & Progress"], "skeleton": ["Squelette", "Skeleton"], "tooltip": ["Info-bulle", "Tooltip"], "tabs": ["Onglets", "Tabs"], "accordion": ["Accordéon", "Accordion"], "modal": ["Fenêtre modale", "Modal"], "drawer": ["Tiroir", "Drawer"], "popover": ["Fenêtre contextuelle", "Popover"], "toast": ["Notification", "Toast"], "dropdown": ["Menu déroulant", "Dropdown menu"], "breadcrumb": ["Fil d'Ariane", "Breadcrumb"], "pagination": ["Pagination", "Pagination"], "stepper": ["Étapes", "Stepper"], "timeline": ["Chronologie", "Timeline"], "table": ["Tableau", "Table"], "desc-list": ["Liste de descriptions", "Description list"], "list": ["Liste", "List"], "field": ["Champ de formulaire", "Form field"], "empty": ["État vide", "Empty state"], "page-header": ["En-tête de page", "Page header"], "stat": ["Chiffre clé", "Stat"], "navbar": ["Barre de navigation", "Navbar"], "sidebar": ["Barre latérale", "Sidebar"], "data-table": ["Tableau de données", "Data table"], "auth": ["Connexion", "Sign-in"], "settings": ["Réglages", "Settings"], "footer": ["Pied de page", "Footer"]};
   const CATS = { actions: ['Actions', 'Actions'], forms: ['Formulaires', 'Forms'], navigation: ['Navigation', 'Navigation'], feedback: ['Feedback', 'Feedback'], overlays: ['Superpositions', 'Overlays'], data: ['Données', 'Data display'], layout: ['Structure', 'Layout'], shell: ['Mise en page', 'Page layout'], templates: ['Modèles de page', 'Page templates'] };
   let lang = window.DocI18n?.lang || 'fr';
   function applyNames() {

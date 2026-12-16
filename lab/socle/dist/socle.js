@@ -1,11 +1,14 @@
 // Socle — le minimum de JS pour les composants interactifs.
-// Tabs, dropdown (<details>), menus au clavier, modal (<dialog>), tooltips, toasts. Aucune dépendance.
+// Tabs, dropdown (<details>), menus au clavier, modal (<dialog>), tooltips, toasts, compteur de caractères. Aucune dépendance.
 (() => {
   // Textes lus par les lecteurs d'écran : choisis selon <html lang>, français ou anglais (anglais pour les autres langues).
-  // Pour une autre langue ou un autre ton : Socle.strings = { close: 'Schließen', menu: 'Menü', noResults: 'Keine Treffer', results: (n) => `${n} Treffer` }
+  // Pour une autre langue ou un autre ton : Socle.strings = { close: 'Schließen', menu: 'Menü', noResults: 'Keine Treffer', results: (n) => `${n} Treffer`,
+  //   chars: (n) => `${n} Zeichen`, left: (n) => `noch ${n} Zeichen` }
   const STRINGS = {
-    fr: { close: 'Fermer', menu: 'Menu', noResults: 'Aucun résultat', results: (n) => `${n} résultat${n > 1 ? 's' : ''}` },
-    en: { close: 'Close', menu: 'Menu', noResults: 'No results', results: (n) => `${n} result${n === 1 ? '' : 's'}` },
+    fr: { close: 'Fermer', menu: 'Menu', noResults: 'Aucun résultat', results: (n) => `${n} résultat${n > 1 ? 's' : ''}`,
+      chars: (n) => `${n} caractère${n > 1 ? 's' : ''}`, left: (n) => (n ? `${n} caractère${n > 1 ? 's' : ''} restant${n > 1 ? 's' : ''}` : 'Limite atteinte') },
+    en: { close: 'Close', menu: 'Menu', noResults: 'No results', results: (n) => `${n} result${n === 1 ? '' : 's'}`,
+      chars: (n) => `${n} character${n === 1 ? '' : 's'}`, left: (n) => (n ? `${n} character${n === 1 ? '' : 's'} left` : 'Limit reached') },
   };
   const t = (key, ...args) => {
     const lang = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
@@ -443,7 +446,43 @@
     else if (t.matches?.('[data-select-row]')) syncSelection(t.closest('table'));
   });
 
-  const refresh = () => { toastRegion(); document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); sidebarsAll(); bannersAll(); combosAll(); document.querySelectorAll('.input-number > .input').forEach(syncNumber); };
+  // Zone de texte : compteur (.input[data-count], limite = maxlength) et hauteur auto (.input-grow) sans field-sizing.
+  // Le compteur visible est lu au focus (aria-describedby) ; près de la limite, le reste est annoncé (sans spam : 600 ms après la frappe).
+  let countN = 0, countLive = null;
+  function countInit(el) {
+    if (el._count) return;
+    if (!countLive) {
+      countLive = document.createElement('span');
+      countLive.className = 'sr-only socle-live'; countLive.setAttribute('role', 'status');
+      document.body.append(countLive);
+    }
+    const out = document.createElement('span');
+    out.className = 'input-count'; out.id = 'socle-count-' + ++countN; out.setAttribute('aria-hidden', 'true');
+    const field = el.parentElement?.matches('.field') ? el.parentElement : null;
+    if (field) field.append(out); else el.after(out);
+    el.setAttribute('aria-describedby', [el.getAttribute('aria-describedby'), out.id].filter(Boolean).join(' '));
+    el._count = out;
+    countUpdate(el, true);
+  }
+  function countUpdate(el, quiet) {
+    const out = el._count, n = el.value.length, max = el.maxLength > 0 ? el.maxLength : 0, left = max - n;
+    const near = max > 0 && left <= Math.max(10, Math.round(max * 0.1));
+    out.textContent = max ? `${n} / ${max}` : t('chars', n);
+    out.classList.toggle('is-near', near && left > 0);
+    out.classList.toggle('is-full', max > 0 && left <= 0);
+    if (quiet || !near) return;
+    clearTimeout(el._countT);
+    el._countT = setTimeout(() => { countLive.textContent = t('left', Math.max(0, left)); }, 600);
+  }
+  const GROW = !window.CSS?.supports?.('field-sizing', 'content');
+  function grow(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + el.offsetHeight - el.clientHeight + 'px'; }
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el._count) countUpdate(el);
+    if (GROW && el.matches?.('textarea.input-grow')) grow(el);
+  });
+
+  const refresh = () => { toastRegion(); document.querySelectorAll('.input[data-count]').forEach(countInit); if (GROW) document.querySelectorAll('textarea.input-grow').forEach(grow); document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); sidebarsAll(); bannersAll(); combosAll(); document.querySelectorAll('.input-number > .input').forEach(syncNumber); };
   document.addEventListener('input', (e) => { if (e.target.matches?.('input.slider')) fillSlider(e.target); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
 

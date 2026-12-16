@@ -1713,6 +1713,19 @@ p { margin: 0; }
   transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
 }
 textarea.input { min-height: calc(var(--c-h) * 2.5); padding-block: calc(var(--c-px) * 0.5); line-height: var(--font-line-height-normal); resize: vertical; }
+/* .input-grow : la zone grandit avec le texte, jusqu'à 12 lignes puis défile (socle.js prend le relais sans field-sizing).
+   La poignée reste : la tirer fixe la hauteur. .input-no-resize retire la poignée. */
+textarea.input.input-grow { field-sizing: content; max-height: calc(12lh + var(--c-px)); overflow-y: auto; }
+textarea.input.input-no-resize { resize: none; }
+/* Compteur : <textarea class="input" maxlength="280" data-count> ; socle.js ajoute <span class="input-count">12 / 280</span>
+   en fin de .field (à droite de l'aide) ou juste après le champ. .is-near à 10 % de la fin, .is-full au maximum. */
+.input-count { justify-self: end; align-self: flex-end; font-size: var(--font-size-xs); color: var(--color-text-subtle); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.input-count.is-near { color: var(--color-warning-text); }
+.input-count.is-full { color: var(--color-danger-text); font-weight: var(--font-weight-semibold); }
+.field:has(> .input-count) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-04); }
+.field:has(> .input-count) > * { grid-column: 1 / -1; }
+.field:has(> .input-count) > .hint { grid-column: 1; }
+.field:has(> .input-count) > .input-count { grid-column: 2; }
 .input::placeholder { color: var(--color-text-subtle); }
 .input:hover, .select:hover { border-color: var(--color-border-control-hover); }
 .input:focus, .select:focus { outline: none; border-color: var(--color-border-focus); box-shadow: 0 0 0 1px var(--color-border-focus); }
@@ -1974,6 +1987,37 @@ a.card:hover { border-color: var(--color-border-strong); }
 .radio:checked::before { transform: scale(1); }
 .radio:disabled { background: var(--color-bg-muted); border-color: var(--color-border-subtle); }
 .radio:disabled::before { background: var(--color-text-disabled); }
+
+/* Carte de choix : une carte entière cliquable qui porte une checkbox ou un radio.
+   <label class="choice-card"><input type="radio" class="radio" name="offre">
+     <span class="choice-card-body"><span class="choice-card-title">Pro</span><span class="choice-card-desc">…</span></span></label>
+   Contrôle en haut à gauche par défaut ; .choice-card-top-right, -bottom-left, -bottom-right (coins),
+   .choice-card-top, -bottom, -left, -right (centré sur ce côté). Groupe : <fieldset class="choice-group"><legend class="label">.
+   Survol : bord renforcé ; coché : bord et fond du ton (.tone-*) ; le focus clavier entoure toute la carte. */
+.choice-card {
+  display: flex; align-items: flex-start; gap: var(--space-04); padding: var(--inset-md, var(--space-05));
+  background: var(--color-bg-surface); color: var(--color-text-default); font-size: var(--c-fs); line-height: var(--font-line-height-normal);
+  border: 1px solid var(--color-border-default); border-radius: var(--radius-lg); cursor: pointer;
+  transition: border-color var(--duration-fast), background-color var(--duration-fast), box-shadow var(--duration-fast);
+}
+.choice-card > :is(.radio, .checkbox) { margin-block: calc((1lh - var(--c-icon) - 2px) / 2); }
+.choice-card > :is(.radio, .checkbox):focus-visible { outline: none; }
+.choice-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-01); }
+.choice-card-title { font-weight: var(--font-weight-semibold); }
+.choice-card-desc { font-size: 0.875em; color: var(--color-text-muted); }
+.choice-card-body > .icon { font-size: 1.5em; color: var(--t-text); margin-bottom: var(--space-02); }
+.choice-card:hover { border-color: var(--color-border-control-hover); background: var(--color-bg-subtle); }
+.choice-card:has(:checked) { border-color: var(--t-indicator); background: var(--t-bg); box-shadow: inset 0 0 0 1px var(--t-indicator); }
+.choice-card:has(:focus-visible) { outline: var(--focus-width) solid var(--color-border-focus); outline-offset: var(--focus-offset); }
+.choice-card:has(:disabled) { cursor: not-allowed; color: var(--color-text-disabled); background: var(--color-bg-muted); border-color: var(--color-border-subtle); box-shadow: none; }
+.choice-card:has(:disabled) .choice-card-desc { color: inherit; }
+.choice-card-top-right, .choice-card-bottom-right, .choice-card-right { flex-direction: row-reverse; }
+.choice-card-bottom-left, .choice-card-bottom-right { align-items: flex-end; }
+.choice-card-left, .choice-card-right { align-items: center; }
+.choice-card-top, .choice-card-bottom { flex-direction: column; align-items: center; text-align: center; }
+.choice-card-bottom { flex-direction: column-reverse; }
+.choice-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--space-04); min-width: 0; margin: 0; padding: 0; border: 0; }
+.choice-group > legend { padding: 0; margin-bottom: var(--space-03); }
 
 /* ---------- 17. Segmented control (radios cachés) ---------- */
 .segmented {
@@ -2410,6 +2454,37 @@ a.card:hover { border-color: var(--color-border-strong); }
 .desc-list-stacked dt { font-size: var(--font-size-xs); }
 .desc-list-stacked dd { font-weight: var(--font-weight-medium); }
 
+/* Liste : <ul class="list"> à puces, <ol class="list"> numérotée (sous-listes : cercles, puis lettres).
+   .list-check : coches (li.is-off = croix, texte atténué) ; .list-plain : sans marqueur ; .list-divided : lignes séparées d'un trait.
+   .tone-* colore puces et coches, .size-* règle le texte. Ligne riche : <li class="list-item"> avec .list-item-media (avatar, icône),
+   .list-item-body (.list-item-title + .list-item-desc) et .list-item-end (méta, bouton). */
+.list { --list-gap: 0.5em; margin: 0; padding-left: 1.5em; font-size: var(--c-fs); line-height: var(--font-line-height-normal); color: var(--color-text-default); }
+ul.list { list-style: disc; }
+ol.list { list-style: decimal; }
+.list > li + li { margin-top: var(--list-gap); }
+.list > li > .list { margin-top: var(--list-gap); font-size: 1em; }
+ul.list ul.list { list-style: circle; }
+ol.list ol.list { list-style: lower-alpha; }
+ul.list > li::marker { color: var(--t-indicator); }
+ol.list > li::marker { color: var(--color-text-muted); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.list:is(.list-check, .list-plain, .list-divided) { list-style: none; }
+.list:is(.list-plain, .list-divided) { padding-left: 0; }
+.list.list-check { padding-left: 1.6em; }
+.list-check > li { position: relative; }
+.list-check > li::before { content: ''; position: absolute; left: -1.6em; top: calc(0.5lh - 0.55em); width: 1.1em; height: 1.1em; background: var(--t-indicator); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.list-check > li.is-off { color: var(--color-text-muted); }
+.list-check > li.is-off::before { background: var(--color-text-subtle); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E"); }
+.list-divided > li + li { margin-top: 0; border-top: 1px solid var(--color-border-subtle); }
+.list-divided > li { padding-block: var(--space-04); }
+.list-divided > li:first-child { padding-top: 0; }
+.list-divided > li:last-child { padding-bottom: 0; }
+.list-item { display: flex; align-items: center; gap: var(--space-04); }
+.list-item-media { flex: none; display: inline-flex; color: var(--color-text-muted); }
+.list-item-body { flex: 1; min-width: 0; }
+.list-item-title { display: block; font-weight: var(--font-weight-medium); color: var(--color-text-default); overflow-wrap: anywhere; }
+.list-item-desc { display: block; font-size: 0.875em; color: var(--color-text-muted); }
+.list-item-end { flex: none; display: flex; align-items: center; gap: var(--space-03); color: var(--color-text-muted); font-size: 0.875em; }
+
 
 @media (forced-colors: active) {
   .skip-link { border: 2px solid CanvasText; }
@@ -2418,6 +2493,8 @@ a.card:hover { border-color: var(--color-border-strong); }
   .input-group:focus-within { outline: 2px solid Highlight; outline-offset: 1px; }
   .timeline-item:not(:last-child)::before { background: CanvasText; }
   .timeline-marker { border: 1px solid CanvasText; }
+  .list-check > li::before { forced-color-adjust: none; background: CanvasText; }
+  .choice-card:has(:checked) { outline: 2px solid Highlight; }
   .timeline-marker:empty { border: 0; }
   .timeline-marker:empty::after { forced-color-adjust: none; background: CanvasText; }
   /* Focus : l'ombre des champs disparaît → contour */

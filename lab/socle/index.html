@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Socle — design system</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261216g">
-  <link rel="stylesheet" href="dist/icons.css?v=20261216g">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216g">
-  <link rel="stylesheet" href="docs/docs.css?v=20261216g">
+  <link rel="stylesheet" href="dist/socle.css?v=20261216n">
+  <link rel="stylesheet" href="dist/icons.css?v=20261216n">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216n">
+  <link rel="stylesheet" href="docs/docs.css?v=20261216n">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -48,12 +48,14 @@
     <a class="is-sub" href="#dropdown">Dropdown menu</a>
     <button type="button" class="caption doc-nav-sub" data-group="c-forms" aria-expanded="true"><span data-cat="forms">Formulaires</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
     <a class="is-sub" href="#input">Input</a>
+    <a class="is-sub" href="#textarea">Textarea</a>
     <a class="is-sub" href="#input-group">Input group</a>
     <a class="is-sub" href="#input-number">Number input</a>
     <a class="is-sub" href="#select">Select</a>
     <a class="is-sub" href="#combobox">Combobox</a>
     <a class="is-sub" href="#checkbox">Checkbox</a>
     <a class="is-sub" href="#radio">Radio</a>
+    <a class="is-sub" href="#choice-card">Choice card</a>
     <a class="is-sub" href="#switch">Switch</a>
     <a class="is-sub" href="#segmented">Segmented control</a>
     <a class="is-sub" href="#slider">Slider</a>
@@ -82,6 +84,7 @@
     <a class="is-sub" href="#kbd">Kbd</a>
     <a class="is-sub" href="#table">Table</a>
     <a class="is-sub" href="#desc-list">Description list</a>
+    <a class="is-sub" href="#list">List</a>
     <a class="is-sub" href="#timeline">Timeline</a>
     <button type="button" class="caption doc-nav-sub" data-group="c-layout" aria-expanded="true"><span data-cat="layout">Structure</span><i class="icon ph-caret-down" aria-hidden="true"></i></button>
     <a class="is-sub" href="#card">Card</a>
@@ -586,14 +589,24 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
     <section id="input" class="doc-section">
       <h1 class="h3" tabindex="-1">Input</h1>
-      <p class="text-muted">Champ texte et zone de texte. L'erreur se signale avec <code>aria-invalid="true"</code>. Pour le libellé et l'aide, voir le pattern <a class="link" href="#field">Champ de formulaire</a>.</p>
+      <p class="text-muted">Champ texte sur une ligne. L'erreur se signale avec <code>aria-invalid="true"</code>. Pour le libellé et l'aide, voir le pattern <a class="link" href="#field">Champ de formulaire</a> ; pour plusieurs lignes, la <a class="link" href="#textarea">Zone de texte</a>.</p>
       <div class="doc-demo doc-grid-2">
         <label class="field"><span class="label">Nom</span><input class="input" placeholder="Ada Lovelace"><span class="hint">Tel qu'il apparaîtra sur votre profil.</span></label>
         <label class="field"><span class="label">E-mail</span><input class="input" value="ada@" aria-invalid="true"><span class="hint">Adresse incomplète.</span></label>
         <label class="field"><span class="label">Désactivé</span><input class="input" value="Lecture seule" disabled></label>
         <label class="field"><span class="label">Petit</span><input class="input size-sm" placeholder="size-sm"></label>
-        <label class="field" style="grid-column: 1 / -1"><span class="label">Message</span><textarea class="input" placeholder="Votre message…"></textarea></label>
       </div>
+    </section>
+
+    <section id="textarea" class="doc-section">
+      <h1 class="h3" tabindex="-1">Textarea</h1>
+      <p class="text-muted">Zone de texte sur plusieurs lignes : un <code>&lt;textarea class="input"&gt;</code>, avec les mêmes tailles, états et erreurs que le <a class="link" href="#input">Champ texte</a>. Par défaut, une poignée en bas à droite permet de l'agrandir en hauteur ; <code>.input-no-resize</code> la retire.</p>
+      <div class="doc-demo doc-grid-2">
+        <label class="field"><span class="label">Description</span><textarea class="input" placeholder="Quelques lignes sur le projet…"></textarea><span class="hint">Poignée en bas à droite.</span></label>
+        <label class="field"><span class="label">Commentaire</span><textarea class="input input-no-resize" aria-invalid="true">Trop court</textarea><span class="hint">Au moins 20 caractères.</span></label>
+        <label class="field" style="grid-column: 1 / -1"><span class="label">Message</span><textarea class="input input-grow" maxlength="280" data-count placeholder="Votre message…"></textarea><span class="hint">Visible par toute l'équipe.</span></label>
+      </div>
+      <p class="text-muted"><code>.input-grow</code> la fait grandir avec le texte, jusqu'à 12 lignes, puis elle défile ; si on tire la poignée, la hauteur devient fixe. <code>data-count</code> ajoute un compteur, « 12 / 280 » avec <code>maxlength</code>, à droite de l'aide. Le compteur est lu au focus, et le nombre de caractères restants est annoncé près de la limite. Les deux demandent <code>socle.js</code>, sauf la hauteur auto, en CSS seul sur Chrome et Safari récents.</p>
     </section>
 
     <section id="input-group" class="doc-section">
@@ -692,6 +705,35 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <legend class="label">En ligne, petit, ton success</legend>
           <label class="check"><input type="radio" class="radio" name="r2" checked> Oui</label>
           <label class="check"><input type="radio" class="radio" name="r2"> Non</label>
+        </fieldset>
+      </div>
+    </section>
+
+    <section id="choice-card" class="doc-section">
+      <h1 class="h3" tabindex="-1">Choice card</h1>
+      <p class="text-muted">Une carte entière qui sert de radio ou de checkbox : c'est un <code>&lt;label&gt;</code>, donc un clic n'importe où la coche. Survol : bord renforcé ; cochée : bord et fond du ton (<code>.tone-*</code>) ; au clavier, le focus entoure la carte. Le contrôle est en haut à gauche par défaut ; <code>.choice-card-top-right</code>, <code>-bottom-left</code>, <code>-bottom-right</code> le placent dans un autre coin, <code>.choice-card-top</code>, <code>-bottom</code>, <code>-left</code>, <code>-right</code> au milieu d'un côté. Les cartes se rangent dans un <code>&lt;fieldset class="choice-group"&gt;</code> avec sa <code>&lt;legend&gt;</code>.</p>
+      <div class="doc-demo">
+        <fieldset class="choice-group">
+          <legend class="label">Offre</legend>
+          <label class="choice-card choice-card-top-right"><input type="radio" class="radio" name="cc-offre"><span class="choice-card-body"><span class="choice-card-title">Découverte</span><span class="choice-card-desc">1 projet, 2 membres. Gratuit.</span></span></label>
+          <label class="choice-card choice-card-top-right"><input type="radio" class="radio" name="cc-offre" checked><span class="choice-card-body"><span class="choice-card-title">Équipe</span><span class="choice-card-desc">Projets illimités, 10 membres. 12 € par mois.</span></span></label>
+          <label class="choice-card choice-card-top-right"><input type="radio" class="radio" name="cc-offre" disabled><span class="choice-card-body"><span class="choice-card-title">Entreprise</span><span class="choice-card-desc">SSO et support dédié. Bientôt.</span></span></label>
+        </fieldset>
+      </div>
+      <div class="doc-demo">
+        <fieldset class="choice-group">
+          <legend class="label">Modules</legend>
+          <label class="choice-card choice-card-left"><input type="checkbox" class="checkbox" checked><span class="choice-card-body"><span class="choice-card-title">Facturation</span><span class="choice-card-desc">Devis, factures, relances.</span></span></label>
+          <label class="choice-card choice-card-left"><input type="checkbox" class="checkbox"><span class="choice-card-body"><span class="choice-card-title">Stock</span><span class="choice-card-desc">Inventaire et alertes.</span></span></label>
+          <label class="choice-card choice-card-left"><input type="checkbox" class="checkbox" checked><span class="choice-card-body"><span class="choice-card-title">Rapports</span><span class="choice-card-desc">Chiffres de la semaine.</span></span></label>
+        </fieldset>
+      </div>
+      <div class="doc-demo">
+        <fieldset class="choice-group tone-info">
+          <legend class="label">Livraison</legend>
+          <label class="choice-card choice-card-bottom"><input type="radio" class="radio" name="cc-liv" checked><span class="choice-card-body"><i class="icon ph-truck" aria-hidden="true"></i><span class="choice-card-title">Standard</span><span class="choice-card-desc">3 à 5 jours</span></span></label>
+          <label class="choice-card choice-card-bottom"><input type="radio" class="radio" name="cc-liv"><span class="choice-card-body"><i class="icon ph-lightning" aria-hidden="true"></i><span class="choice-card-title">Express</span><span class="choice-card-desc">24 h</span></span></label>
+          <label class="choice-card choice-card-bottom"><input type="radio" class="radio" name="cc-liv"><span class="choice-card-body"><i class="icon ph-storefront" aria-hidden="true"></i><span class="choice-card-title">Retrait</span><span class="choice-card-desc">En magasin</span></span></label>
         </fieldset>
       </div>
     </section>
@@ -1144,6 +1186,66 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
     </section>
 
+    <section id="list" class="doc-section">
+      <h1 class="h3" tabindex="-1">List</h1>
+      <p class="text-muted">Listes de texte sur <code>&lt;ul&gt;</code> et <code>&lt;ol&gt;</code> : à puces, numérotées, à coches pour des avantages, sans marqueur ou séparées d'un trait. Les sous-listes passent aux cercles, puis aux lettres. Puces et coches prennent la couleur du ton (<code>.tone-*</code>), le texte la taille (<code>.size-*</code>). Une ligne riche (<code>.list-item</code>) aligne une image, un titre, une description et une action.</p>
+      <div class="doc-demo doc-grid-2">
+        <ul class="list">
+          <li>Des tokens au format DTCG</li>
+          <li>Une feuille CSS sans dépendance
+            <ul class="list">
+              <li>Thème clair et sombre</li>
+              <li>Tailles xs à xl</li>
+            </ul>
+          </li>
+          <li>Un petit script pour l'interactif</li>
+        </ul>
+        <ol class="list">
+          <li>Installer le paquet</li>
+          <li>Importer la feuille <code>socle.css</code></li>
+          <li>Choisir l'accent et le neutre
+            <ol class="list">
+              <li>Dans le panneau Thème</li>
+              <li>Ou par les variables CSS</li>
+            </ol>
+          </li>
+        </ol>
+      </div>
+      <div class="doc-demo doc-grid-2">
+        <ul class="list list-check tone-success">
+          <li>Projets illimités</li>
+          <li>10 membres</li>
+          <li>Historique sur 90 jours</li>
+          <li class="is-off">Connexion d'entreprise (SSO)</li>
+        </ul>
+        <ul class="list list-divided">
+          <li>Paiements</li>
+          <li>Livraison</li>
+          <li>Retours</li>
+          <li>Factures</li>
+        </ul>
+      </div>
+      <div class="doc-demo">
+        <ul class="list list-divided">
+          <li class="list-item">
+            <span class="list-item-media"><span class="avatar">CL</span></span>
+            <span class="list-item-body"><span class="list-item-title">Camille Laurent</span><span class="list-item-desc">camille@exemple.fr</span></span>
+            <span class="list-item-end"><span class="badge tone-neutral size-sm">Admin</span></span>
+          </li>
+          <li class="list-item">
+            <span class="list-item-media"><span class="avatar">YB</span></span>
+            <span class="list-item-body"><span class="list-item-title">Yanis Benali</span><span class="list-item-desc">yanis@exemple.fr</span></span>
+            <span class="list-item-end">Invité il y a 2 j<button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Retirer Yanis Benali"><i class="icon ph-x" aria-hidden="true"></i></button></span>
+          </li>
+          <li class="list-item">
+            <span class="list-item-media"><i class="icon ph-file-pdf" aria-hidden="true"></i></span>
+            <span class="list-item-body"><span class="list-item-title">Rapport annuel.pdf</span><span class="list-item-desc">2,4 Mo · modifié le 12 déc.</span></span>
+            <span class="list-item-end"><a class="link" href="#">Télécharger</a></span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
     <section id="timeline" class="doc-section">
       <h1 class="h3" tabindex="-1">Timeline</h1>
       <p class="text-muted">Fil d'activité ou historique, du plus récent au plus ancien. Chaque <code>.timeline-item</code> a un marqueur (icône, point si vide, ou <code>.avatar</code>) relié au suivant, et un <code>.timeline-body</code> avec son <code>&lt;time&gt;</code>. Un ton sur l'élément colore son marqueur.</p>
@@ -1397,11 +1499,11 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
   <button class="btn doc-theme-fab" data-theme-toggle aria-controls="theme-panel">Thème</button>
 </div>
 
-<script src="dist/socle.js?v=20261216g" defer></script>
-<script src="docs/theme-panel.js?v=20261216g" defer></script>
-<script src="docs/builder.js?v=20261216g" defer></script>
-<script src="docs/i18n.js?v=20261216g" defer></script>
-<script src="docs/docs.js?v=20261216g" defer></script>
-<script src="docs/tokens.js?v=20261216g" defer></script>
+<script src="dist/socle.js?v=20261216n" defer></script>
+<script src="docs/theme-panel.js?v=20261216n" defer></script>
+<script src="docs/builder.js?v=20261216n" defer></script>
+<script src="docs/i18n.js?v=20261216n" defer></script>
+<script src="docs/docs.js?v=20261216n" defer></script>
+<script src="docs/tokens.js?v=20261216n" defer></script>
 </body>
 </html>
