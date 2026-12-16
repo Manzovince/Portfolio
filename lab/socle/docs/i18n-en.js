@@ -1,6 +1,10 @@
 // Dictionnaire anglais de la doc Socle et des exemples (généré : clés = texte français, {0}… = éléments enfants).
 (() => {
   const dict = {
+"Couleur copiée": "Color copied",
+"Icône copiée": "Icon copied",
+"Il est prêt à coller dans votre projet.": "It's ready to paste into your project.",
+"tokens.json est prêt.": "tokens.json is ready.",
 "Graisse": "Weight",
 "Thème (par défaut)": "Theme (default)",
 "Suit le texte": "Follows text",
@@ -1941,6 +1945,10 @@
   const T = (s) => dict[s];
   const MONTHS = { janv: 'Jan', 'févr': 'Feb', mars: 'Mar', avr: 'Apr', mai: 'May', juin: 'Jun', juil: 'Jul', 'août': 'Aug', sept: 'Sep', oct: 'Oct', nov: 'Nov', 'déc': 'Dec' };
   const rules = [
+  [/^(var\(.+\)) est dans le presse-papiers\.$/, '$1 is on the clipboard.'],
+  [/^Le code de ([\w-]+) est dans le presse-papiers\.$/, 'The code for $1 is on the clipboard.'],
+  [/^([\w-]+) vaut (.+)\.$/, '$1 is $2.'],
+  [/^Copiez ce code à la main : (.+)$/, 'Copy this code by hand: $1'],
   [/^Copier (var\(.+\))$/, 'Copy $1'],
   [/^(\d+) tokens?$/, '$1 tokens'],
   [/^(\d+) couche\(s\)$/, '$1 layer(s)'],

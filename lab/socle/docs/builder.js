@@ -766,7 +766,7 @@ ${s.content === 'form' ? `  <div class="stack" style="--gap: var(--space-04)">
       dont: ['Une information à garder sous les yeux : utiliser une Alert.', 'Plusieurs toasts d\'un coup pour une seule action.'],
     },
     controls: [text('title', 'Titre', 'Fichier exporté'), text('body', 'Texte', 'tokens.json est prêt.'), { ...TONE, value: 'success' }, num('duration', 'Durée (s, 0 = reste affiché)', 0, 10, 4)],
-    render: (s) => `<div class="toast tone-${s.tone}" style="animation: none; max-width: 360px"><div><strong class="toast-title">${esc(s.title)}</strong>${esc(s.body)}</div><button class="toast-close" aria-label="Fermer">${ic('x')}</button></div>
+    render: (s) => `<div class="toast tone-${s.tone}" style="animation: none; max-width: 360px"><div><strong class="toast-title">${esc(s.title)}</strong><span class="toast-text">${esc(s.body)}</span></div><button class="toast-close" aria-label="Fermer">${ic('x')}</button></div>
 <button class="btn btn-soft tone-neutral" data-bd-toast>Afficher le toast</button>`,
     code: (s) => `Socle.toast({\n  title: '${s.title.replace(/'/g, "\\'")}',\n  text: '${s.body.replace(/'/g, "\\'")}',\n  tone: '${s.tone}',\n  duration: ${s.duration * 1000},\n});`,
     codeLang: 'js',
@@ -1292,7 +1292,7 @@ ${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-lab
     for (const c of cfg.controls) ctrls.append(control(id, c, state, (k, v) => { state[k] = v; draw(); }));
     box.querySelector('.doc-bd-copy').addEventListener('click', async () => {
       const t = code.textContent;
-      try { await navigator.clipboard.writeText(t); Socle.toast({ title: 'Code copié', tone: 'success', duration: 2000 }); }
+      try { await navigator.clipboard.writeText(t); Socle.toast({ title: 'Code copié', text: 'Il est prêt à coller dans votre projet.', tone: 'success', duration: 2500 }); }
       catch { Socle.toast({ title: 'Copie impossible', text: 'Sélectionnez le code à la main.', tone: 'danger' }); }
     });
     section.append(box);

@@ -112,8 +112,8 @@
       const b = e.target.closest('.doc-palette-chip');
       if (!b) return;
       const code = `var(${b.dataset.token})`;
-      try { await navigator.clipboard.writeText(code); Socle.toast({ title: 'Copié', text: code, tone: 'success', duration: 2500 }); }
-      catch { Socle.toast({ title: b.dataset.token, text: hexOf(code), tone: 'neutral', duration: 6000 }); }
+      try { await navigator.clipboard.writeText(code); Socle.toast({ title: 'Couleur copiée', text: `${code} est dans le presse-papiers.`, tone: 'success', duration: 2500 }); }
+      catch { Socle.toast({ title: 'Copie impossible', text: `${b.dataset.token} vaut ${hexOf(code)}.`, tone: 'neutral', duration: 6000 }); }
     });
   }
 
@@ -288,8 +288,8 @@
       if (!b) return;
       const w = $('#icon-weight').value, z = $('#icon-size').value;
       const code = `<i class="icon${w ? ' icon-' + w : ''} ph-${b.dataset.n}${z ? ' size-' + z : ''}" aria-hidden="true"></i>`;
-      try { await navigator.clipboard.writeText(code); Socle.toast({ title: 'Copié', text: code, tone: 'success', duration: 2500 }); }
-      catch { Socle.toast({ title: b.dataset.n, text: code, tone: 'neutral', duration: 6000 }); }
+      try { await navigator.clipboard.writeText(code); Socle.toast({ title: 'Icône copiée', text: `Le code de ${b.dataset.n} est dans le presse-papiers.`, tone: 'success', duration: 2500 }); }
+      catch { Socle.toast({ title: 'Copie impossible', text: `Copiez ce code à la main : ${code}`, tone: 'neutral', duration: 8000 }); }
     });
   });
 
