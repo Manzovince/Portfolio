@@ -535,7 +535,7 @@ async function selectSpot(sp, fly) {
   S.sel = sp; S.cut = null;
   if (fly) { S.view.s = Math.max(S.view.s, VW < 640 ? 0.8 : 1.1); S.view.cx = sp.x; S.view.cy = sp.y; if (VW < 640) S.view.cy -= VH * 0.22 / S.view.s; clampView(); }
   $('sheet').hidden = false; $('sheet').classList.add('spot'); $('sName').textContent = sp.n; $('sMeta').textContent = sp.k + ' · lecture des fonds…'; $('sProf').textContent = '';
-  renderSpotCond(); if (window.onSpotSheet) onSpotSheet(sp); draw();
+  renderCond(true); renderSpotCond(); if (window.onSpotSheet) onSpotSheet(sp); draw();
   await refineSpot(sp);
   if (S.sel !== sp) return;
   const open = DIRS.filter((_, i) => sp.exp[i] > 0.75);
@@ -556,7 +556,7 @@ async function showCut() {
   $('sProf').textContent = p.maxD === 0 ? '' : p.lidarShare > 0.6 ? 'Relevé laser 2015' : p.lidarShare > 0.1 ? 'En partie hors relevé laser (moins précis au large)' : 'Hors relevé laser : fonds au pas de ~115 m';
   drawProfile(p);
 }
-$('sheetClose').onclick = () => { $('sheet').hidden = true; S.sel = null; S.cut = null; draw(); };
+$('sheetClose').onclick = () => { $('sheet').hidden = true; S.sel = null; S.cut = null; renderCond(); draw(); };
 function drawProfile(p) {
   const cv = $('profile'), c = cv.getContext('2d'), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
@@ -625,14 +625,17 @@ function sectorAtView() {
   let best = null, bd = 1e18; for (const sc of SECTORS) { const d = (sc.x - S.view.cx) ** 2 + (sc.y - S.view.cy) ** 2; if (d < bd) { bd = d; best = sc; } }
   return best;
 }
-function updateSectorFromView() { const sc = sectorAtView(); if (sc !== curSector) { curSector = sc; renderCond(true); } }
+function updateSectorFromView() { const sc = sectorAtView(); if (sc !== curSector) { curSector = sc; if (!S.sel) renderCond(true); } }
 function renderCond(noDraw) {
   if (!S.wx) return;
-  const i = hourIdx(S.t); curSector = curSector || sectorAtView(); const sc = curSector;
+  const i = hourIdx(S.t); curSector = curSector || sectorAtView();
+  const sel = S.sel && S.sel.sector ? S.sel : null, sc = sel ? sel.sector : curSector;
   for (const sp of S.spots) { sp.est = estimate(sp, i); sp.score = sp.est.score; }
+  if (sel && sel.point && sel.est) sel.est = estimate(sel, i);
   const mine = S.spots.filter((sp) => sp.sector === sc).sort((a, b) => b.score - a.score);
-  const e = (mine[0] || S.spots[0]).est;
-  $('cSector').textContent = sc.n;
+  // un endroit sélectionné (spot ou point en mer) : ses propres conditions, houle ressentie sur place
+  const e = sel && sel.est ? { ...sel.est, hs: sel.est.hsSpot } : (mine[0] || S.spots[0]).est;
+  $('cSector').textContent = sel && sel.est ? (sel.point ? 'ce point' : sel.n) : sc.n;
   $('cVis').textContent = `${Math.max(2, Math.round(e.vis * 0.7))}–${Math.round(e.vis * 1.3)} m`;
   const now = Math.floor(Date.now() / 3600000) * 3600000;
   $('cWhen').textContent = S.t === now ? 'maintenant' : fmtWhen(S.t);

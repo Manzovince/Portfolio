@@ -81,7 +81,7 @@ async function clickZone(x, y) {
     $('sMeta').textContent = `${sp.sector.n} · exposé ${open.length ? 'du ' + compactDirs(open) : 'à peu de choses'} · ${lid ? 'relevé laser 2015' : 'fonds peu précis ici (hors relevé laser)'}`;
     if (S.wx) sp.est = estimate(sp, hourIdx(S.t));
   }
-  renderSpotCond();
+  renderCond(true); renderSpotCond();
   $('sWreck').innerHTML = `<div>${zoneTxt}${nearTxt}</div>`;
   const go = $('goNear'); if (go) go.onclick = (ev) => { ev.preventDefault(); selectSpot(near, true); };
   draw();
@@ -116,7 +116,6 @@ $('s3d').onclick = () => { if (S.sel) open3D(S.sel); };
 
 // ---------- Rose des vents ----------
 function onCond(e) {
-  if (S.sel && S.sel.point && S.sel.est) S.sel.est = estimate(S.sel, hourIdx(S.t));
   const sw = 1 + Math.min(1.6, e.wind / 18);
   $('cRose').innerHTML = `<circle r="10.5" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1"/>`
     + `<path d="M0 -10.5V-8" stroke="currentColor" stroke-opacity=".55" stroke-width="1.2"/>`
@@ -191,7 +190,7 @@ $('offline').onclick = async () => {
   if (!('caches' in window)) return;
   const btn = $('offline'); btn.disabled = true;
   const c = await caches.open('sls-tiles');
-  const base = ['./', 'index.html', 'style.css?v=13', 'app.js?v=10', 'extras.js?v=12', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
+  const base = ['./', 'index.html', 'style.css?v=13', 'app.js?v=14', 'extras.js?v=14', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
     'data/meta.json', 'data/overview.bin', 'data/coast.json', 'data/places.json', 'data/spots.json', 'data/zones.json', 'icon.svg', 'manifest.webmanifest'];
   const urls = [...base, ...allTileUrls()];
   let done = 0;
