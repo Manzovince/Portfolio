@@ -84,7 +84,7 @@ function onCond(e) {
     + `<path d="M0 -10.5V-8" stroke="currentColor" stroke-opacity=".55" stroke-width="1.2"/>`
     + `<g transform="rotate(${Math.round(e.wd)})" stroke="currentColor" fill="currentColor" stroke-linecap="round"><path d="M0 -8.5V5" stroke-width="${sw.toFixed(2)}" fill="none"/><path d="M-3 3.5 0 8.5 3 3.5Z" stroke-width=".6"/></g>`;
   $('cRose').setAttribute('aria-label', `Vent de ${card(e.wd)}`);
-  $('cMini').innerHTML = `<span>Eau <b>${e.sst == null ? '—' : fr(e.sst) + ' °C'}</b></span><span>Vent <svg viewBox="-12 -12 24 24" aria-hidden="true">${$('cRose').innerHTML}</svg><b>${Math.round(e.wind)} nd ${card(e.wd)}</b></span><span>Houle <b>${fr(e.hs)} m</b></span>`;
+  $('cMini').innerHTML = `<span>Visibilité <b>${esc($('cVis').textContent)}</b></span><span>Eau <b>${e.sst == null ? '—' : fr(e.sst) + ' °C'}</b></span><span>Vent <svg viewBox="-12 -12 24 24" aria-hidden="true">${$('cRose').innerHTML}</svg><b>${Math.round(e.wind)} nd ${card(e.wd)}</b></span><span>Houle <b>${fr(e.hs)} m</b></span>`;
 }
 
 // ---------- Position GPS ----------
@@ -152,7 +152,7 @@ $('offline').onclick = async () => {
   if (!('caches' in window)) return;
   const btn = $('offline'); btn.disabled = true;
   const c = await caches.open('sls-tiles');
-  const base = ['./', 'index.html', 'style.css?v=10', 'app.js?v=10', 'extras.js?v=10', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
+  const base = ['./', 'index.html', 'style.css?v=11', 'app.js?v=10', 'extras.js?v=11', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
     'data/meta.json', 'data/overview.bin', 'data/coast.json', 'data/places.json', 'data/spots.json', 'data/zones.json', 'icon.svg', 'manifest.webmanifest'];
   const urls = [...base, ...allTileUrls()];
   let done = 0;
