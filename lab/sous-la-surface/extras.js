@@ -45,16 +45,53 @@ function inRing(r, x, y) {
   }
   return c;
 }
-function clickZone(x, y) {
-  if (!SET.zones) return;
+// Clic hors d'un spot : fiche de l'endroit (profondeur ou altitude, exposition, conditions estimées, zone, spot le plus proche)
+function zoneAt(x, y) {
+  if (!SET.zones) return null;
   const hit = ZONES.filter((z) => !z.line && x >= z.bb[0] && x <= z.bb[2] && y >= z.bb[1] && y <= z.bb[3] && z.rings.reduce((c, r) => c !== inRing(r, x, y), false));
-  if (!hit.length) return;
-  const z = hit[hit.length - 1];              // la plus petite
-  S.sel = null; S.cut = null;
-  onSpotSheet(null); $('sheet').hidden = false; $('sheet').classList.remove('spot'); $('sheet').classList.add('zone');
-  $('sName').textContent = z.n; $('sMeta').textContent = z.d;
-  $('sProf').textContent = 'Source : OpenStreetMap. Indicatif : la réglementation en vigueur fait foi (Préfecture maritime, Parc national).';
-  $('sCond').innerHTML = ''; draw();
+  return hit.length ? hit[hit.length - 1] : null;      // la plus petite
+}
+const fmtDist = (d) => d >= 1000 ? fr(d / 1000) + ' km' : Math.round(d / 10) * 10 + ' m';
+let ptSeq = 0;
+async function clickZone(x, y) {
+  if (x < 0 || y < 0 || x > S.Wm || y > S.Hm) return;
+  const seq = ++ptSeq, z = zoneAt(x, y);
+  let near = null, nd = 1e18; for (const s of S.spots) { const d = Math.hypot(s.x - x, s.y - y); if (d < nd) { nd = d; near = s; } }
+  const sp = { n: 'Ce point', x, y, k: 'Point', point: true };
+  analyseSpot(sp);                                   // secteur, exposition…
+  S.cut = null; S.sel = sp;
+  onSpotSheet(sp); $('sheet').hidden = false; $('sheet').classList.add('spot'); $('sheet').classList.remove('zone');
+  $('sName').textContent = 'Ce point'; $('sMeta').textContent = 'lecture des fonds…'; $('sCond').innerHTML = ''; draw();
+  await ensureArea(0, x - 500, y - 500, x + 500, y + 500);
+  if (seq !== ptSeq || S.sel !== sp) return;
+  const zz = zAt(0, x, y) ?? zOv(x, y) ?? 0, land = zz > 0;
+  sp.ex = x; sp.ey = y; sp.depth = Math.max(0, -zz);
+  sp.fetch = DIRS.map((_, i) => fetchDist(x, y, i * 22.5));
+  sp.exp = sp.fetch.map((f) => clamp(Math.log(1 + f / 200) / Math.log(1 + 100000 / 200), 0, 1));
+  sp.goal = Math.max(20, Math.round((sp.depth + 15) / 5) * 5); Object.assign(sp, seaward((a, b) => zAt(0, a, b), x, y, sp.goal));
+  const nearTxt = near ? `<p class="near">Spot le plus proche : <a href="#" id="goNear">${esc(near.n)}</a> à ${fmtDist(nd)}</p>` : '';
+  const zoneTxt = z ? `<p class="zoneline"><b>${esc(z.n)}</b> — ${esc(z.d)}</p>` : '';
+  if (land) {
+    $('sName').textContent = `Altitude ${Math.round(zz)} m`;
+    $('sMeta').textContent = sp.sector.n + ' · à terre';
+    sp.est = null; $('sActions').hidden = true;
+  } else {
+    const open = DIRS.filter((_, i) => sp.exp[i] > 0.75), lid = lidarAt(0, x, y);
+    $('sName').textContent = `Fond ${fr(sp.depth, sp.depth < 10 ? 1 : 0)} m`;
+    $('sMeta').textContent = `${sp.sector.n} · exposé ${open.length ? 'du ' + compactDirs(open) : 'à peu de choses'} · ${lid ? 'relevé laser 2015' : 'fonds peu précis ici (hors relevé laser)'}`;
+    if (S.wx) sp.est = estimate(sp, hourIdx(S.t));
+  }
+  renderSpotCond();
+  $('sWreck').innerHTML = `<div>${zoneTxt}${nearTxt}</div>`;
+  const go = $('goNear'); if (go) go.onclick = (ev) => { ev.preventDefault(); selectSpot(near, true); };
+  draw();
+}
+function drawPointMark() {
+  const sp = S.sel; if (!sp || !sp.point) return;
+  const [sx, sy] = toScreen(sp.x, sp.y);
+  g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.strokeStyle = T.ink; g.lineWidth = 1.5;
+  g.beginPath(); g.arc(sx, sy, 7, 0, 7); g.moveTo(sx - 12, sy); g.lineTo(sx - 4, sy); g.moveTo(sx + 4, sy); g.lineTo(sx + 12, sy); g.moveTo(sx, sy - 12); g.lineTo(sx, sy - 4); g.moveTo(sx, sy + 4); g.lineTo(sx, sy + 12); g.stroke();
+  g.restore();
 }
 
 // ---------- Fiche épave ----------
@@ -79,6 +116,7 @@ $('s3d').onclick = () => { if (S.sel) open3D(S.sel); };
 
 // ---------- Rose des vents ----------
 function onCond(e) {
+  if (S.sel && S.sel.point && S.sel.est) S.sel.est = estimate(S.sel, hourIdx(S.t));
   const sw = 1 + Math.min(1.6, e.wind / 18);
   $('cRose').innerHTML = `<circle r="10.5" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1"/>`
     + `<path d="M0 -10.5V-8" stroke="currentColor" stroke-opacity=".55" stroke-width="1.2"/>`
@@ -102,6 +140,7 @@ $('gps').onclick = () => {
   }, () => { flash('Position indisponible.'); $('gps').click(); }, { enableHighAccuracy: true, maximumAge: 5000 });
 };
 function drawTop() {
+  drawPointMark();
   if (!gpsFix) return;
   const [sx, sy] = toScreen(gpsFix.x, gpsFix.y), r = gpsFix.acc * S.view.s;
   g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -152,7 +191,7 @@ $('offline').onclick = async () => {
   if (!('caches' in window)) return;
   const btn = $('offline'); btn.disabled = true;
   const c = await caches.open('sls-tiles');
-  const base = ['./', 'index.html', 'style.css?v=11', 'app.js?v=10', 'extras.js?v=11', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
+  const base = ['./', 'index.html', 'style.css?v=12', 'app.js?v=10', 'extras.js?v=12', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
     'data/meta.json', 'data/overview.bin', 'data/coast.json', 'data/places.json', 'data/spots.json', 'data/zones.json', 'icon.svg', 'manifest.webmanifest'];
   const urls = [...base, ...allTileUrls()];
   let done = 0;
