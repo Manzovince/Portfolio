@@ -465,7 +465,6 @@ function zoomAt(sx, sy, f) {
 }
 $('zin').onclick = () => zoomAt(VW / 2, VH / 2, 1.5);
 $('zout').onclick = () => zoomAt(VW / 2, VH / 2, 1 / 1.5);
-$('home').onclick = () => { home(); draw(); };
 $('cut').onclick = () => {
   S.cutting = !S.cutting; $('cut').setAttribute('aria-pressed', S.cutting); map.classList.toggle('cutting', S.cutting);
   if (!S.cutting) { S.cut = null; if (!S.sel) $('sheet').hidden = true; draw(); }
