@@ -418,7 +418,7 @@ function render() {
   if (window.drawOverlays) drawOverlays(px10);
   drawLabels(px10);
   if (window.drawTop) drawTop();
-  const cut = S.cut || (S.sel && S.sel.cutLine);
+  const cut = S.cut;   // la coupe d'un spot reste dans la fiche, pas sur la carte
   if (cut) {
     const a = toScreen(cut[0], cut[1]), b = toScreen(cut[2], cut[3]);
     g.strokeStyle = T.ink; g.lineWidth = 1.5; g.setLineDash(S.cut ? [] : [4, 4]);
