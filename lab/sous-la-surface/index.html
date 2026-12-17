@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sous la surface</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#f6f5f1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="map"></canvas>
+
+<header class="title">
+  <h1>Sous la surface <button id="infoBtn" class="info" aria-label="Sources des données" aria-expanded="false">i</button></h1>
+  <p>Saint-Mandrier-sur-Mer</p>
+</header>
+
+<section class="card cond" id="cond" aria-live="polite">
+  <button class="cond-head" id="condToggle" aria-expanded="true">
+    <span class="k">Visibilité estimée · <span id="cSector"></span></span>
+    <span class="big" id="cVis">—</span>
+    <span class="when" id="cWhen"></span>
+  </button>
+  <div class="cond-body">
+    <dl class="rows">
+      <div><dt>Eau</dt><dd id="cSst">—</dd></div>
+      <div><dt>Houle</dt><dd id="cWave">—</dd></div>
+      <div><dt>Vent</dt><dd id="cWind">—</dd></div>
+      <div><dt>Pluie 72 h</dt><dd id="cRain">—</dd></div>
+    </dl>
+    <canvas id="spark" aria-label="Indice de plongée sur 48 heures"></canvas>
+    <p class="note" id="cBest"></p>
+    <ol class="spots" id="cSpots"></ol>
+    <p class="note" id="cWhy"></p>
+  </div>
+</section>
+
+<section class="card sheet" id="sheet" hidden>
+  <button class="x" id="sheetClose" aria-label="Fermer">×</button>
+  <h2 id="sName"></h2>
+  <p class="meta" id="sMeta"></p>
+  <canvas id="profile"></canvas>
+  <p class="meta" id="sProf"></p>
+  <div class="spotcond" id="sCond"></div>
+</section>
+
+<div class="tools">
+  <button id="home" title="Revenir à Saint-Mandrier">Saint-Mandrier</button>
+  <button id="cut" aria-pressed="false" title="Tracer une coupe des fonds">Coupe</button>
+  <button id="zin" aria-label="Zoomer">+</button>
+  <button id="zout" aria-label="Dézoomer">−</button>
+</div>
+
+<div class="legend" id="legend" aria-hidden="true"></div>
+<div class="readout" id="readout"></div>
+<footer class="credits" id="credits"></footer>
+<div class="loading" id="loading">Lecture des fonds…</div>
+
+<script src="app.js"></script>
+</body>
+</html>
