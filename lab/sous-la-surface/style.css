@@ -78,3 +78,4 @@ body.show-credits .credits{display:block;pointer-events:auto}
 .info{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:4px;vertical-align:2px;border:1px solid #9a9da0;border-radius:50%;font:italic 600 10px/1 Georgia,serif;color:#5a5d60;background:rgba(246,245,241,.8);cursor:pointer}
 .info[aria-expanded="true"]{background:#1d1f21;color:#f6f5f1;border-color:#1d1f21}
 @media (max-width:640px){body.show-credits .credits{display:block;left:16px;right:16px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 40px)}}
+@media (max-width:640px){.legend{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 52px)}}
