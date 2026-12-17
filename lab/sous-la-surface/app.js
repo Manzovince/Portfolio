@@ -239,7 +239,7 @@ async function boot() {
   S.places = places; S.spots = spots;
   for (const sc of SECTORS) { const [x, y] = local(sc.sea[1], sc.sea[0]); sc.x = x; sc.y = y; }
   for (const sp of spots) analyseSpot(sp);
-  $('credits').textContent = 'Fonds : ' + meta.sources.join(' · ') + ' · Conditions : Open-Meteo';
+  $('creditsTxt').textContent = 'Fonds : ' + meta.sources.join(' · ') + ' · Zones et épaves : OpenStreetMap, Wikidata, Wikipédia (CC BY-SA) · Conditions : Open-Meteo';
   buildLegend(); placeLegend();
   home();
   ensureArea(3, 0, 0, S.Wm, S.Hm);
@@ -402,7 +402,9 @@ function render() {
   }
   g.stroke(); g.restore();
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (window.drawOverlays) drawOverlays(px10);
   drawLabels(px10);
+  if (window.drawTop) drawTop();
   const cut = S.cut || (S.sel && S.sel.cutLine);
   if (cut) {
     const a = toScreen(cut[0], cut[1]), b = toScreen(cut[2], cut[3]);
@@ -512,7 +514,7 @@ function readout(sx, sy) {
 function clickAt(sx, sy) {
   let best = null, bd = 18;
   for (const sp of S.spots) { const [px, py] = toScreen(sp.x, sp.y), d = Math.hypot(px - sx, py - sy); if (d < bd) { bd = d; best = sp; } }
-  if (best) selectSpot(best);
+  if (best) selectSpot(best); else if (window.clickZone) clickZone(...toLocal(sx, sy));
 }
 
 // ---------- Fiche spot et coupe ----------
@@ -520,14 +522,14 @@ async function selectSpot(sp, fly) {
   S.sel = sp; S.cut = null;
   if (fly) { S.view.s = Math.max(S.view.s, VW < 640 ? 0.8 : 1.1); S.view.cx = sp.x; S.view.cy = sp.y; if (VW < 640) S.view.cy -= VH * 0.22 / S.view.s; clampView(); }
   $('sheet').hidden = false; $('sName').textContent = sp.n; $('sMeta').textContent = sp.k + ' · lecture des fonds…'; $('sProf').textContent = '';
-  renderSpotCond(); draw();
+  renderSpotCond(); if (window.onSpotSheet) onSpotSheet(sp); draw();
   await refineSpot(sp);
   if (S.sel !== sp) return;
   sp.cutLine = [sp.ex, sp.ey, sp.ex + Math.sin(sp.sea * RAD) * 400, sp.ey + Math.cos(sp.sea * RAD) * 400];
   const p = await profileAsync(...sp.cutLine);
   if (S.sel !== sp) return;
   const open = DIRS.filter((_, i) => sp.exp[i] > 0.75);
-  const extra = [sp.sunk ? 'coulé le ' + new Date(sp.sunk).toLocaleDateString('fr-FR') : null, sp.d].filter(Boolean).join(' · ');
+  const extra = [sp.sunk && !sp.w ? 'coulé le ' + new Date(sp.sunk).toLocaleDateString('fr-FR') : null, sp.d].filter(Boolean).join(' · ');
   $('sMeta').textContent = `${sp.k} · ${sp.sector.n} · face au ${card(sp.sea)} · ${sp.dist ? sp.goal + ' m à ' + Math.round(sp.dist / 10) * 10 + ' m' + (sp.goal > 20 ? ' (départ à ' + Math.round(sp.depth) + ' m)' : ' du bord') : 'peu profond'} · exposé ${open.length ? 'du ' + compactDirs(open) : 'à peu de choses'}${extra ? ' · ' + extra : ''}`;
   drawProfile(p);
   $('sProf').textContent = `Coupe vers le large sur 400 m · fond max ${Math.round(p.maxD)} m · pente max ${Math.round(p.slope)}° · ` + (p.lidarShare > 0.6 ? 'relevé laser 2015' : 'fonds peu précis ici (hors relevé laser, ~115 m)');
@@ -538,7 +540,7 @@ let cutSeq = 0;
 async function showCut() {
   const c = S.cut; if (!c) return;
   S.sel = null; const seq = ++cutSeq;
-  $('sheet').hidden = false; $('sName').textContent = 'Coupe'; $('sCond').innerHTML = '';
+  $('sheet').hidden = false; $('sName').textContent = 'Coupe'; $('sCond').innerHTML = ''; if (window.onSpotSheet) onSpotSheet(null);
   const p = await profileAsync(c[0], c[1], c[2], c[3]);
   if (seq !== cutSeq) return;
   $('sMeta').textContent = `${p.L >= 1000 ? fr(p.L / 1000) + ' km' : Math.round(p.L) + ' m'} · fond max ${fr(p.maxD, p.maxD < 10 ? 1 : 0)} m${p.maxH > 1 ? ' · alt. max ' + Math.round(p.maxH) + ' m' : ''} · pente max sous l’eau ${Math.round(p.slope)}°`;
@@ -648,6 +650,7 @@ function renderCond(noDraw) {
   if (!isDay(S.t + 1800000)) why.push('de nuit');
   $('cWhy').textContent = (why.length ? why.join(' · ') + '. ' : '') + 'Visibilité : estimation (saison, pluie, houle, vent), pas une mesure.';
   drawSpark(mine);
+  if (window.onCond) onCond(e);
   if (S.sel) renderSpotCond();
   if (!noDraw) draw();
 }

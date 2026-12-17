@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b2028" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -25,7 +25,7 @@
     <dl class="rows">
       <div><dt>Eau</dt><dd id="cSst">—</dd></div>
       <div><dt>Houle</dt><dd id="cWave">—</dd></div>
-      <div><dt>Vent</dt><dd id="cWind">—</dd></div>
+      <div><dt>Vent</dt><dd class="windd"><svg id="cRose" viewBox="-12 -12 24 24" aria-hidden="true"></svg><span id="cWind">—</span></dd></div>
       <div><dt>Pluie 72 h</dt><dd id="cRain">—</dd></div>
     </dl>
     <canvas id="spark" aria-label="Indice de plongée sur 48 heures"></canvas>
@@ -42,9 +42,18 @@
   <canvas id="profile"></canvas>
   <p class="meta" id="sProf"></p>
   <div class="spotcond" id="sCond"></div>
+  <div class="wreck" id="sWreck"></div>
+  <div class="sheet-actions" id="sActions"><button id="s3d">Vue 3D</button></div>
 </section>
 
+<div class="v3d" id="v3d" hidden>
+  <canvas id="v3dc"></canvas>
+  <button class="x" id="v3dClose" aria-label="Fermer la vue 3D">×</button>
+  <p class="v3dnote" id="v3dNote"></p>
+</div>
+
 <div class="tools">
+  <button id="gps" aria-label="Ma position" aria-pressed="false" title="Ma position"><svg viewBox="-8 -8 16 16" width="14" height="14"><circle r="3.2" fill="currentColor"/><circle r="6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
   <button id="infoBtn" class="info" aria-label="Sources des données" aria-expanded="false">i</button>
   <button id="cut" aria-pressed="false" title="Tracer une coupe des fonds">Coupe</button>
   <button id="zin" aria-label="Zoomer">+</button>
@@ -53,9 +62,10 @@
 
 <div class="legend" id="legend" aria-hidden="true"></div>
 <div class="readout" id="readout"></div>
-<footer class="credits" id="credits"></footer>
+<footer class="credits" id="credits"><span id="creditsTxt"></span><span class="offline"><button id="offline">Garder la carte hors ligne</button> <span id="offlineState"></span></span></footer>
 <div class="loading" id="loading">Lecture des fonds…</div>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
+<script src="extras.js?v=7"></script>
 </body>
 </html>
