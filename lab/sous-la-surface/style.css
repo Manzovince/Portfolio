@@ -79,3 +79,7 @@ body.show-credits .credits{display:block;pointer-events:auto}
 .info[aria-expanded="true"]{background:#1d1f21;color:#f6f5f1;border-color:#1d1f21}
 @media (max-width:640px){body.show-credits .credits{display:block;left:16px;right:16px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 40px)}}
 @media (max-width:640px){.legend{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 52px)}}
+/* plus de titre : la carte des conditions remonte, le bouton i rejoint les outils */
+@media (max-width:640px){.cond{top:max(12px,env(safe-area-inset-top))}}
+.tools .info{width:auto;height:auto;margin:0;vertical-align:0;border:1px solid var(--line);border-radius:8px;font:italic 600 14px/1 Georgia,serif;color:#5a5d60;background:rgba(255,255,255,.92);padding:0 12px}
+.tools .info[aria-expanded="true"]{background:#1d1f21;color:#f6f5f1;border-color:#1d1f21}

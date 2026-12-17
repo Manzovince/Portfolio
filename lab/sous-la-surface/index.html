@@ -9,15 +9,10 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#f6f5f1">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <canvas id="map"></canvas>
-
-<header class="title">
-  <h1>Sous la surface <button id="infoBtn" class="info" aria-label="Sources des données" aria-expanded="false">i</button></h1>
-  <p>Saint-Mandrier-sur-Mer</p>
-</header>
 
 <section class="card cond" id="cond" aria-live="polite">
   <button class="cond-head" id="condToggle" aria-expanded="true">
@@ -49,6 +44,7 @@
 </section>
 
 <div class="tools">
+  <button id="infoBtn" class="info" aria-label="Sources des données" aria-expanded="false">i</button>
   <button id="cut" aria-pressed="false" title="Tracer une coupe des fonds">Coupe</button>
   <button id="zin" aria-label="Zoomer">+</button>
   <button id="zout" aria-label="Dézoomer">−</button>
@@ -59,6 +55,6 @@
 <footer class="credits" id="credits"></footer>
 <div class="loading" id="loading">Lecture des fonds…</div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
