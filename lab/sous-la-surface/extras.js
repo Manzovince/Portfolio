@@ -51,7 +51,7 @@ function clickZone(x, y) {
   if (!hit.length) return;
   const z = hit[hit.length - 1];              // la plus petite
   S.sel = null; S.cut = null;
-  onSpotSheet(null); $('sheet').hidden = false; $('sheet').classList.add('zone');
+  onSpotSheet(null); $('sheet').hidden = false; $('sheet').classList.remove('spot'); $('sheet').classList.add('zone');
   $('sName').textContent = z.n; $('sMeta').textContent = z.d;
   $('sProf').textContent = 'Source : OpenStreetMap. Indicatif : la réglementation en vigueur fait foi (Préfecture maritime, Parc national).';
   $('sCond').innerHTML = ''; draw();
@@ -152,7 +152,7 @@ $('offline').onclick = async () => {
   if (!('caches' in window)) return;
   const btn = $('offline'); btn.disabled = true;
   const c = await caches.open('sls-tiles');
-  const base = ['./', 'index.html', 'style.css?v=9', 'app.js?v=9', 'extras.js?v=8', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
+  const base = ['./', 'index.html', 'style.css?v=10', 'app.js?v=10', 'extras.js?v=10', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
     'data/meta.json', 'data/overview.bin', 'data/coast.json', 'data/places.json', 'data/spots.json', 'data/zones.json', 'icon.svg', 'manifest.webmanifest'];
   const urls = [...base, ...allTileUrls()];
   let done = 0;

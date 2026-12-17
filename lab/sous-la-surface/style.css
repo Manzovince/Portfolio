@@ -148,3 +148,4 @@ body.show-credits .legend{visibility:hidden}
 .cond.closed .cond-head .when{order:2;font-size:11px}
 .cond.closed .cond-head .mini{order:3;grid-column:1/-1;margin-top:0;gap:12px;font-size:11.5px}
 .cond.closed .est{display:none}
+.sheet.spot #profile,.sheet.spot #sProf{display:none}

@@ -534,18 +534,14 @@ function clickAt(sx, sy) {
 async function selectSpot(sp, fly) {
   S.sel = sp; S.cut = null;
   if (fly) { S.view.s = Math.max(S.view.s, VW < 640 ? 0.8 : 1.1); S.view.cx = sp.x; S.view.cy = sp.y; if (VW < 640) S.view.cy -= VH * 0.22 / S.view.s; clampView(); }
-  $('sheet').hidden = false; $('sName').textContent = sp.n; $('sMeta').textContent = sp.k + ' · lecture des fonds…'; $('sProf').textContent = '';
+  $('sheet').hidden = false; $('sheet').classList.add('spot'); $('sName').textContent = sp.n; $('sMeta').textContent = sp.k + ' · lecture des fonds…'; $('sProf').textContent = '';
   renderSpotCond(); if (window.onSpotSheet) onSpotSheet(sp); draw();
   await refineSpot(sp);
-  if (S.sel !== sp) return;
-  sp.cutLine = [sp.ex, sp.ey, sp.ex + Math.sin(sp.sea * RAD) * 400, sp.ey + Math.cos(sp.sea * RAD) * 400];
-  const p = await profileAsync(...sp.cutLine);
   if (S.sel !== sp) return;
   const open = DIRS.filter((_, i) => sp.exp[i] > 0.75);
   const extra = [sp.sunk && !sp.w ? 'coulé le ' + new Date(sp.sunk).toLocaleDateString('fr-FR') : null, sp.d].filter(Boolean).join(' · ');
   $('sMeta').textContent = `${sp.k} · ${sp.sector.n} · face au ${card(sp.sea)} · ${sp.dist ? sp.goal + ' m à ' + Math.round(sp.dist / 10) * 10 + ' m' + (sp.goal > 20 ? ' (départ à ' + Math.round(sp.depth) + ' m)' : ' du bord') : 'peu profond'} · exposé ${open.length ? 'du ' + compactDirs(open) : 'à peu de choses'}${extra ? ' · ' + extra : ''}`;
-  drawProfile(p);
-  $('sProf').textContent = `Coupe vers le large sur 400 m · fond max ${Math.round(p.maxD)} m · pente max ${Math.round(p.slope)}° · ` + (p.lidarShare > 0.6 ? 'relevé laser 2015' : 'fonds peu précis ici (hors relevé laser, ~115 m)');
+  if (!lidarAt(0, sp.ex, sp.ey)) $('sMeta').textContent += ' · fonds peu précis ici (hors relevé laser)';
   draw();
 }
 function compactDirs(list) { return list.length > 6 ? list[0] + ' au ' + list[list.length - 1] : list.join(', '); }
@@ -553,7 +549,7 @@ let cutSeq = 0;
 async function showCut() {
   const c = S.cut; if (!c) return;
   S.sel = null; const seq = ++cutSeq;
-  $('sheet').hidden = false; $('sName').textContent = 'Coupe'; $('sCond').innerHTML = ''; if (window.onSpotSheet) onSpotSheet(null);
+  $('sheet').hidden = false; $('sheet').classList.remove('spot'); $('sName').textContent = 'Coupe'; $('sCond').innerHTML = ''; if (window.onSpotSheet) onSpotSheet(null);
   const p = await profileAsync(c[0], c[1], c[2], c[3]);
   if (seq !== cutSeq) return;
   $('sMeta').textContent = `${p.L >= 1000 ? fr(p.L / 1000) + ' km' : Math.round(p.L) + ' m'} · fond max ${fr(p.maxD, p.maxD < 10 ? 1 : 0)} m${p.maxH > 1 ? ' · alt. max ' + Math.round(p.maxH) + ' m' : ''} · pente max sous l’eau ${Math.round(p.slope)}°`;
