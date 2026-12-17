@@ -155,3 +155,8 @@ body.show-credits .legend{visibility:hidden}
 .wreck .near,.wreck .zoneline{font-size:12px;color:var(--muted);line-height:1.45}
 .wreck .zoneline{margin-bottom:4px}
 .wreck .zoneline b{color:var(--ink);font-weight:500}
+/* repliée : plus de nom de secteur, une seule ligne de données + l'heure */
+.cond.closed .cond-head{grid-template-columns:1fr auto;align-items:center}
+.cond.closed .cond-head .k{display:none}
+.cond.closed .cond-head .mini{order:1;grid-column:1}
+.cond.closed .cond-head .when{order:2}

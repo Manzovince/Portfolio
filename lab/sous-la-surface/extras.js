@@ -191,7 +191,7 @@ $('offline').onclick = async () => {
   if (!('caches' in window)) return;
   const btn = $('offline'); btn.disabled = true;
   const c = await caches.open('sls-tiles');
-  const base = ['./', 'index.html', 'style.css?v=12', 'app.js?v=10', 'extras.js?v=12', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
+  const base = ['./', 'index.html', 'style.css?v=13', 'app.js?v=10', 'extras.js?v=12', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
     'data/meta.json', 'data/overview.bin', 'data/coast.json', 'data/places.json', 'data/spots.json', 'data/zones.json', 'icon.svg', 'manifest.webmanifest'];
   const urls = [...base, ...allTileUrls()];
   let done = 0;
