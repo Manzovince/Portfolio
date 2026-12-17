@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="paper-theme">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Racine.css</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Cormorant+Upright:wght@300;400;500;600;700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=La+Belle+Aurore&display=swap"
+        rel="stylesheet">
+    <!-- Iconify -->
+    <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="racine.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <!-- ================================================================
+       HEADER — Navigation principale
+     ================================================================== -->
+    <header>
+        <a href="#" style="text-decoration: none;">
+            <h1 class="font-serif" style="font-size: var(--font-size-3xl); font-weight: var(--font-weight-semibold);">
+                Racine Design System</h1>
+        </a>
+        <button popovertarget="theme-dropdown" style="anchor-name: --theme-dropdown;" class="sm">Thèmes</button>
+        <div popover id="theme-dropdown"
+            style="position-anchor: --theme-dropdown; top: anchor(bottom);left: anchor(left); padding: 0">
+            <div class="toggle theme-switch" style="flex-direction: column; border: none;">
+                <input type="radio" name="theme-header" id="light-theme-header" value="light-theme" checked>
+                <label for="light-theme-header" style="display: flex; align-items: center; gap: 8px">Light <iconify-icon
+                        icon="lucide:sun" style="font-size: 16px;"></iconify-icon></label>
+
+                <input type="radio" name="theme-header" id="dark-theme-header" value="dark-theme">
+                <label for="dark-theme-header" style="display: flex; align-items: center; gap: 8px">Dark <iconify-icon
+                        icon="lucide:moon" style="font-size: 16px;"></iconify-icon></label>
+
+                <input type="radio" name="theme-header" id="paper-theme-header" value="paper-theme">
+                <label for="paper-theme-header" style="display: flex; align-items: center; gap: 8px">Paper <iconify-icon
+                        icon="lucide:file-text" style="font-size: 16px;"></iconify-icon> </label>
+
+                <input type="radio" name="theme-header" id="forest-theme-header" value="forest-theme">
+                <label for="forest-theme-header" style="display: flex; align-items: center; gap: 8px">Forest <iconify-icon
+                        icon="lucide:trees" style="font-size: 16px;"></iconify-icon></label>
+
+                <input type="radio" name="theme-header" id="ocean-theme-header" value="ocean-theme">
+                <label for="ocean-theme-header" style="display: flex; align-items: center; gap: 8px">Ocean <iconify-icon
+                        icon="lucide:fish" style="font-size: 16px;"></iconify-icon></label>
+            </div>
+        </div>
+    </header>
+
+    <!-- Side Navigation -->
+    <nav id="side-nav">
+        <a href="#hero">Introduction</a>
+        <a href="#couleurs">Couleurs</a>
+        <a href="#text">Texte</a>
+        <a href="#tableau">Tableau</a>
+        <a href="#formulaires">Formulaires</a>
+        <a href="#composants">Composants</a>
+        <a href="#icons">Icons</a>
+        <a href="#media">Media</a>
+        <a href="#other">Autre</a>
+    </nav>
+
+    <main>
+
+        <!-- ── HERO ──────────────────────────────────────────────────── -->
+        <section id="hero">
+            <hgroup>
+                <h1 style="font-size: var(--font-size-5xl);">Bienvenue sur <strong>Racine.css</strong>.</h1>
+                <p>Une bibliothèque CSS moderne et flexible pour styliser vos pages HTML5.</p>
+            </hgroup>
+
+            <h4>Principes</h4>
+            <ul class="list">
+                <li><strong>Sémantique d'abord.</strong> S'appuyer sur le sens des balises pour une structure logique et
+                    robuste.</li>
+                <li><strong>Versatile.</strong> Adaptable à différents contextes et besoins.</li>
+                <li><strong>Accessible.</strong> Conçu pour être utilisé par tous.</li>
+            </ul>
+
+        </section>
+
+        <!-- ================================================================
+            COLORS
+         ================================================================== -->
+        <section id="couleurs">
+            <h2>Palette de couleur</h2>
+
+            <div class="toggle theme-switch">
+                <input type="radio" name="theme-colors" id="light-theme-colors" value="light-theme" checked>
+                <label for="light-theme-colors" style="display: flex; align-items: center; gap: 8px">Light <iconify-icon
+                        icon="lucide:sun" style="font-size: 16px;"></iconify-icon></label>
+
+                <input type="radio" name="theme-colors" id="dark-theme-colors" value="dark-theme">
+                <label for="dark-theme-colors" style="display: flex; align-items: center; gap: 8px">Dark <iconify-icon
+                        icon="lucide:moon" style="font-size: 16px;"></iconify-icon></label>
+
+                <input type="radio" name="theme-colors" id="paper-theme-colors" value="paper-theme">
+                <label for="paper-theme-colors" style="display: flex; align-items: center; gap: 8px">Paper <iconify-icon
+                        icon="lucide:file-text" style="font-size: 16px;"></iconify-icon> </label>
+
+                <input type="radio" name="theme-colors" id="forest-theme-colors" value="forest-theme">
+                <label for="forest-theme-colors" style="display: flex; align-items: center; gap: 8px">Forest <iconify-icon
+                        icon="lucide:trees" style="font-size: 16px;"></iconify-icon></label>
+
+                <input type="radio" name="theme-colors" id="ocean-theme-colors" value="ocean-theme">
+                <label for="ocean-theme-colors" style="display: flex; align-items: center; gap: 8px">Ocean <iconify-icon
+                        icon="lucide:fish" style="font-size: 16px;"></iconify-icon></label>
+            </div>
+
+            <h5>Fond <i style="text-transform: none;">(niveaux d'élévation, dérivés de <code>--color-bg</code>)</i></h5>
+            <div class="swatch-grid">
+                <div style="background:var(--color-bg);border:.5px solid var(--color-border-subtle)">--color-bg</div>
+                <div style="background:var(--color-surface-1)">--color-surface-1</div>
+                <div style="background:var(--color-surface-2)">--color-surface-2</div>
+                <div style="background:var(--color-surface-3)">--color-surface-3</div>
+            </div>
+
+            <h5>Interaction <i style="text-transform: none;">(composants non-input : toggle, summary, switch, range…)</i>
+            </h5>
+            <div class="swatch-grid">
+                <div style="background:var(--color-bg-hover)">--color-bg-hover</div>
+                <div style="background:var(--color-bg-active)">--color-bg-active</div>
+            </div>
+
+            <h5>Champs de formulaire <i style="text-transform: none;">(inputs, textarea, select)</i></h5>
+            <div class="swatch-grid">
+                <div style="background:var(--color-input-bg)">--color-input-bg</div>
+                <div style="background:var(--color-input-bg-hover)">--color-input-bg-hover</div>
+                <div style="background:var(--color-input-bg-disabled)">--color-input-bg-disabled</div>
+            </div>
+
+            <h5>Bordure</h5>
+            <div class="swatch-grid">
+                <div style="background:var(--color-border)">--color-border</div>
+                <div style="background:var(--color-border-subtle)">--color-border-subtle</div>
+                <div style="background:var(--color-border-strong);color:var(--color-text-inverse)">--color-border-strong
+                </div>
+            </div>
+
+            <h5>Texte</h5>
+            <div class="swatch-grid">
+                <div style="background:var(--color-text);color:var(--color-text-inverse)">--color-text</div>
+                <div style="background:var(--color-text-secondary);color:var(--color-text-inverse)">
+                    --color-text-secondary</div>
+                <div style="background:var(--color-text-placeholder);color:var(--color-text-inverse)">
+                    --color-text-placeholder</div>
+                <div style="background:var(--color-text-disabled);color:var(--color-text-inverse)">--color-text-disabled
+                </div>
+                <div style="background:var(--color-text-inverse);border:.5px solid var(--color-border-subtle)">
+                    --color-text-inverse
+                </div>
+            </div>
+
+            <h5>Principale</h5>
+            <div class="swatch-grid">
+                <div style="background:var(--color-primary);color:var(--color-text-inverse)">--color-primary</div>
+                <div style="background:var(--color-primary-hover);color:var(--color-text-inverse)">--color-primary-hover
+                </div>
+                <div style="background:var(--color-primary-active);color:var(--color-text-inverse)">
+                    --color-primary-active</div>
+                <div style="background:color-mix(in srgb, var(--color-primary) 22%, transparent)">
+                    --color-primary-discreet
+                </div>
+            </div>
+
+            <h5>Accentuée</h5>
+            <div class="swatch-grid">
+                <div style="background:var(--color-accent);color:var(--color-text-inverse)">--color-accent</div>
+                <div style="background:var(--color-accent-hover);color:var(--color-text-inverse)">--color-accent-hover
+                </div>
+                <div style="background:var(--color-accent-active);color:var(--color-text-inverse)">--color-accent-active
+                </div>
+                <div style="background:color-mix(in srgb, var(--color-accent) 22%, transparent)">--color-accent-discreet
+                </div>
+            </div>
+
+            <h5>Focus</h5>
+            <div class="swatch-grid">
+                <div style="background:var(--color-focus);color:var(--color-text-inverse)">--color-focus</div>
+            </div>
+
+            <h5>Contextuelle</h5>
+            <div class="swatch-grid">
+                <div style="background:var(--color-success);color:var(--color-text-inverse)">--color-success</div>
+                <div style="background:var(--color-success-hover);color:var(--color-text-inverse)">--color-success-hover
+                </div>
+                <div style="background:var(--color-success-active);color:var(--color-text-inverse)">
+                    --color-success-active</div>
+            </div>
+            <div class="swatch-grid">
+                <div style="background:var(--color-warning)">--color-warning</div>
+                <div style="background:var(--color-warning-hover)">--color-warning-hover</div>
+                <div style="background:var(--color-warning-active)">--color-warning-active</div>
+            </div>
+            <div class="swatch-grid">
+                <div style="background:var(--color-danger);color:var(--color-text-inverse)">--color-danger</div>
+                <div style="background:var(--color-danger-hover);color:var(--color-text-inverse)">--color-danger-hover
+                </div>
+                <div style="background:var(--color-danger-active);color:var(--color-text-inverse)">--color-danger-active
+                </div>
+            </div>
+            <div class="swatch-grid">
+                <div style="background:var(--color-info);color:var(--color-text-inverse)">--color-info</div>
+                <div style="background:var(--color-info-hover);color:var(--color-text-inverse)">--color-info-hover</div>
+                <div style="background:var(--color-info-active);color:var(--color-text-inverse)">--color-info-active
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+            TYPOGRAPHIE
+         ================================================================== -->
+        <section id="text">
+            <h2>Texte</h2>
+
+            <h1>Titre h1 — Niveau 1</h1>
+            <h2>Titre h2 — Niveau 2</h2>
+            <h3>Titre h3 — Niveau 3</h3>
+            <h4>Titre h4 — Niveau 4</h4>
+            <h5>Titre h5 — Niveau 5</h5>
+            <h6>Titre h6 — Niveau 6</h6>
+
+            <p>
+                Le corps de texte utilise <strong>IBM Plex Sans</strong> en 16px avec une hauteur de ligne
+                de 1.75 pour une lisibilité optimale. Les paragraphes sont naturellement contraints à
+                <code>65ch</code> de largeur maximale — le sweet spot pour la lecture sur écran.
+            </p>
+
+            <p>
+                Les liens sont <a href="#">clairement identifiables</a> grâce à leur couleur primaire.
+                Le texte peut être en <strong>gras</strong>, <em>italique</em>,
+                <mark>surligné</mark>, <del>supprimé</del>, <s>obsolète</s>, <sub>sub</sub>, <sup>sup</sup> ou rendu en
+                <small>petite taille</small>.
+            </p>
+
+            <p>
+                Les abréviations comme <abbr title="HyperText Markup Language">HTML</abbr> et
+                <abbr title="Cascading Style Sheets">CSS</abbr> sont marquées avec un soulignement pointillé.
+                Le code inline ressemble à <code>display: block</code>, les raccourcis clavier à
+                <kbd>Ctrl</kbd> + <kbd>K</kbd>, et la sortie d'un programme à <samp>Build successful.</samp>.
+            </p>
+
+            <h5>Autres polices</h5>
+            <p class="font-serif" style="font-size: var(--font-size-2xl);">
+                Un texte avec <strong>Cormorant Garamond</strong>, qui fonctionne aussi en <i>italique</i>.
+            </p>
+
+            <p class="font-serif-upright" style="font-size: var(--font-size-2xl);">
+                Un texte avec <strong>Cormorant Upright</strong>, qui fonctionne aussi en <i>italique</i>.
+            </p>
+
+            <p class="font-cursive" style="font-size: var(--font-size-3xl);">
+                Un texte avec <strong>La belle aurore</strong>, qui fonctionne aussi en <i>italique</i>.
+            </p>
+
+            <p class="font-mono">
+                Un texte avec <strong>IBM Plex Mono</strong> <i>(via <code>.font-mono</code>)</i>, idéal pour du code ou
+                des données tabulaires.
+            </p>
+
+            <h5>Annotation Ruby</h5>
+            <span>
+                <ruby>漢<rp>(</rp>
+                    <rt>かん</rt>
+                    <rp>)</rp>字<rp>(</rp>
+                    <rt>じ</rt>
+                    <rp>)</rp>
+                </ruby>
+            </span>
+
+            <span>
+                <ruby>Texte principale<rp>(</rp>
+                    <rt>Texte secondaire</rt>
+                    <rp>)</rp>
+                </ruby>
+            </span>
+
+            <h5>Citation</h5>
+            <blockquote>
+                <p>
+                    Le design n'est pas juste ce à quoi ça ressemble et ce que ça fait ressentir.
+                    Le design, c'est comment ça fonctionne.
+                </p>
+                <cite>Steve Jobs</cite>
+            </blockquote>
+
+            <h5>Bloc de code</h5>
+            <pre><code>/* Variables CSS — Personnalisation en un endroit */
+:root {
+  --color-primary: #0f62fe;
+  --font-sans:     'IBM Plex Sans', sans-serif;
+  --space-5:       1rem;
+}
+
+/* Résultat : HTML sémantique, beau sans classes */
+&lt;article&gt;
+  &lt;h1&gt;Titre&lt;/h1&gt;
+  &lt;p&gt;Contenu…&lt;/p&gt;
+&lt;/article&gt;</code></pre>
+
+
+            <h5>Séparation <i style="text-transform: none;">(avec <code>.hr</code>)</i></h5>
+            <hr style="border-color: var(--color-border-subtle);">
+            <hr>
+            <hr style="border-color: var(--color-border-strong);">
+
+            <h2>Listes</h2>
+
+            <h5>Liste par défaut <i style="text-transform: none;">(sans classe)</i></h5>
+            <ul>
+                <li>Aucune puce, aucun style décoratif</li>
+                <li>Aucune indentation non plus</li>
+                <li>Utile pour du contenu simple, sans mise en avant</li>
+            </ul>
+
+            <h5>Liste non ordonnée <i style="text-transform: none;">(avec <code>.list</code>)</i></h5>
+            <ul class="list">
+                <li>Variables CSS pour chaque token de design</li>
+                <li>Échelle typographique modulaire avec <code>clamp()</code></li>
+                <li>Formulaires complets et accessibles (WCAG AA)</li>
+                <li>Aucune classe HTML requise
+                    <ul class="list">
+                        <li>Sous-élément imbriqué niveau 2</li>
+                        <li>Encore un sous-élément</li>
+                    </ul>
+                </li>
+                <li>Responsive natif via unités relatives</li>
+            </ul>
+
+            <h5>Liste ordonnée <i style="text-transform: none;">(avec <code>.list</code>)</i></h5>
+            <ol class="list">
+                <li>Télécharger <code>racine.css</code></li>
+                <li>L'inclure dans le <code>&lt;head&gt;</code> de votre HTML</li>
+                <li>Écrire du HTML5 sémantique sans classes</li>
+                <li>Personnaliser les variables CSS si besoin</li>
+                <li>Déployer</li>
+            </ol>
+
+            <h5>Liste de définitions</h5>
+            <dl>
+                <dt>Design Token</dt>
+                <dd>Variable stockant une décision de design (couleur, espacement) pour en garantir la cohérence.</dd>
+
+                <dt>Classless CSS</dt>
+                <dd>Approche où le CSS sélectionne uniquement des éléments HTML natifs, sans classes utilitaires.</dd>
+
+                <dt>WCAG</dt>
+                <dd>Web Content Accessibility Guidelines — normes d'accessibilité publiées par le W3C.</dd>
+            </dl>
+
+            <h5>Fil d'ariane <i style="text-transform: none;">(avec <code>.breadcrumbs</code>)</i></h5>
+            <ul class="breadcrumbs">
+                <li><a href="#">Accueil</a></li>
+                <li><a href="#">Documentation</a></li>
+                <li>v0.0.1</li>
+            </ul>
+
+            <h5>Onglets <i style="text-transform: none;">(avec <code>.tabs</code>)</i></h5>
+            <div class="tabs">
+                <input type="radio" name="tabs-demo" id="tab-apercu" checked>
+                <label for="tab-apercu">Aperçu</label>
+                <div class="tabs-panel">
+                    <p>Contenu de l'onglet Aperçu.</p>
+                </div>
+
+                <input type="radio" name="tabs-demo" id="tab-details">
+                <label for="tab-details">Détails</label>
+                <div class="tabs-panel">
+                    <p>Contenu de l'onglet Détails.</p>
+                </div>
+
+                <input type="radio" name="tabs-demo" id="tab-historique">
+                <label for="tab-historique">Historique</label>
+                <div class="tabs-panel">
+                    <p>Contenu de l'onglet Historique.</p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ================================================================
+            TABLEAUX
+         ================================================================== -->
+        <section id="tableau">
+            <h2>Tableau</h2>
+
+            <table>
+                <caption>Factures émises au cours du dernier trimestre — statuts mis à jour quotidiennement.</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Facture</th>
+                        <th scope="col">Client</th>
+                        <th scope="col">Date d'émission</th>
+                        <th scope="col" style="text-align: right;">Montant</th>
+                        <th scope="col">Statut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row"><code>INV-2041</code></th>
+                        <td>Atelier Nordique</td>
+                        <td><time datetime="2026-07-12">12 juillet 2026</time></td>
+                        <td style="text-align: right;">1 240,00 €</td>
+                        <td><span class="badge badge-pill discreet success">Payée</span></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>INV-2042</code></th>
+                        <td>Studio Lumen</td>
+                        <td><time datetime="2026-07-18">18 juillet 2026</time></td>
+                        <td style="text-align: right;">860,50 €</td>
+                        <td><span class="badge badge-pill discreet warning">En attente</span></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>INV-2043</code></th>
+                        <td>Maison Verdier</td>
+                        <td><time datetime="2026-07-25">25 juillet 2026</time></td>
+                        <td style="text-align: right;">430,00 €</td>
+                        <td><span class="badge badge-pill discreet danger">En retard</span></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><code>INV-2044</code></th>
+                        <td>Cabinet Delacroix</td>
+                        <td><time datetime="2026-08-01">1er août 2026</time></td>
+                        <td style="text-align: right;">2 175,00 €</td>
+                        <td><span class="badge badge-pill discreet success">Payée</span></td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3">Total facturé</td>
+                        <td style="text-align: right;">4 705,50 €</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+        </section>
+
+        <!-- ================================================================
+            FORMULAIRES
+         ================================================================== -->
+        <section id="formulaires">
+            <h2>Formulaires</h2>
+
+            <fieldset>
+                <legend>Champs</legend>
+
+                <input type="search" id="search" name="search" placeholder="Commencez à chercher...">
+
+                <label for="nom">Nom complet</label>
+                <input type="text" id="nom" name="nom" placeholder="Jean Dupont" autocomplete="name">
+
+                <label for="email">Adresse e-mail</label>
+                <input type="email" id="email" name="email" placeholder="jean@exemple.fr" autocomplete="email">
+
+                <label for="url">Site web</label>
+                <input type="url" id="url" name="url" placeholder="https://exemple.fr">
+
+                <label for="tel">Téléphone</label>
+                <input type="tel" id="tel" name="tel" placeholder="+33 6 00 00 00 00">
+
+                <label for="pwd">Mot de passe</label>
+                <input type="password" id="pwd" name="pwd" placeholder="••••••••">
+
+                <label for="message">Message</label>
+                <textarea id="message" name="message" rows="5" placeholder="Votre message ici…"></textarea>
+
+            </fieldset>
+
+            <fieldset>
+                <legend>Sélécteurs</legend>
+
+                <label for="pays">Pays</label>
+                <select id="pays" name="pays">
+                    <option value="" disabled selected hidden>- Sélectionner un pays -</option>
+                    <option value="fr">France</option>
+                    <option value="be">Belgique</option>
+                    <option value="ch">Suisse</option>
+                    <option value="ca">Canada</option>
+                </select>
+
+                <label for="langues">Langues (sélection multiple)</label>
+                <select id="langues" name="langues" multiple>
+                    <option value="fr" selected>Français</option>
+                    <option value="en" selected>Anglais</option>
+                    <option value="de">Allemand</option>
+                    <option value="es">Espagnol</option>
+                    <option value="it">Italien</option>
+                </select>
+
+                <label for="date">Date de naissance</label>
+                <input type="date" id="date" name="date">
+
+                <label for="datetime">Rendez-vous <i>(datetime-local)</i></label>
+                <input type="datetime-local" id="datetime" name="datetime">
+
+                <label for="month">Mois d'expiration <i>(month)</i></label>
+                <input type="month" id="month" name="month">
+
+                <label for="week">Semaine de livraison <i>(week)</i></label>
+                <input type="week" id="week" name="week">
+
+                <label for="time">Heure de rendez-vous <i>(time)</i></label>
+                <input type="time" id="time" name="time">
+
+                <label for="volume">Volume (range)</label>
+                <input type="range" id="volume" name="volume" min="0" max="100" value="65">
+
+                <label for="couleur">Couleur préférée</label>
+                <input type="color" id="couleur" name="couleur" value="#0f62fe">
+
+                <br><br>
+
+                <label>Frequency <i>(avec <code>.toggle</code>)</i></label>
+                <div class="toggle">
+                    <input type="radio" name="frequency" id="day" value="day">
+                    <label for="day">Day</label>
+
+                    <input type="radio" name="frequency" id="week" value="week">
+                    <label for="week">Week</label>
+
+                    <input type="radio" name="frequency" id="month" value="month">
+                    <label for="month">Month</label>
+
+                    <input type="radio" name="frequency" id="freq-year" value="year">
+                    <label for="freq-year">Year</label>
+                </div>
+                <div class="toggle" style="margin-left: 32px; gap: 8px;">
+                    <input type="checkbox" name="frequency-multi" id="aaa" value="aaa">
+                    <label for="aaa">Day</label>
+
+                    <input type="checkbox" name="frequency-multi" id="bbb" value="bbb">
+                    <label for="bbb">Week</label>
+
+                    <input type="checkbox" name="frequency-multi" id="ccc" value="ccc">
+                    <label for="ccc">Month</label>
+                </div>
+
+                <br><br>
+
+                <label>
+                    <input type="checkbox" name="cgu" id="cgu">
+                    J'accepte les conditions générales d'utilisation
+                </label>
+
+                <label>
+                    <input type="checkbox" name="newsletter" id="newsletter" checked>
+                    M'abonner à la newsletter (déjà coché)
+                </label>
+
+                <label>
+                    <input type="checkbox" name="desactive" id="desactive" disabled>
+                    Option indisponible (désactivée)
+                </label>
+
+                <br>
+
+                <label>
+                    <input type="radio" name="abonnement" value="gratuit">
+                    Offre gratuite
+                </label>
+                <label>
+                    <input type="radio" name="abonnement" value="pro" checked>
+                    Offre Pro (sélectionnée)
+                </label>
+                <label>
+                    <input type="radio" name="abonnement" value="enterprise" disabled>
+                    Offre Enterprise
+                </label>
+
+                <br>
+
+                <label>
+                    <input type="checkbox" name="switch" role="switch">
+                    Enable AI
+                </label>
+
+            </fieldset>
+
+            <fieldset>
+                <legend>Tailles</legend>
+
+                <label for="small">Small</label>
+                <input type="text" id="small" name="small" class="sm" value="Data">
+
+                <label for="medium">Medium</label>
+                <input type="text" id="medium" name="medium" class="md" value="Data">
+
+                <label for="large">Large</label>
+                <input type="text" id="large" name="large" class="lg" value="Data">
+
+                <label for="xlarge">X Large</label>
+                <input type="text" id="xlarge" name="xlarge" class="xl" value="Data">
+            </fieldset>
+
+            <fieldset>
+                <legend>États</legend>
+
+                <label for="valid">Champ valide</label>
+                <input type="text" id="valid" name="valid" value="Bonjour" aria-invalid="false">
+
+                <label for="invalid">Champ invalide</label>
+                <input type="text" id="invalid" name="invalid" value="Au revoir" aria-invalid="true">
+
+                <label for="disabled">Champ désactivé</label>
+                <input type="text" id="disabled" name="disabled" value="Non modifiable" disabled>
+            </fieldset>
+
+            <p>
+                <button type="submit">Envoyer le formulaire</button>
+                <input type="reset" value="Réinitialiser" class="btn outline danger">
+            </p>
+
+            <h3>Barre de progression</h3>
+            <label>Progression : 65%</label>
+            <progress value="65" max="100"></progress>
+
+            <br><br>
+
+            <label>Niveau de batterie</label>
+            <meter value="0.8" min="0" max="1" low="0.25" high="0.75" optimum="1"></meter>
+
+        </section>
+
+        <!-- ================================================================
+            COMPOSANTS INTERACTIF
+         ================================================================== -->
+        <section id="composants">
+            <h2>Composants interactifs</h2>
+
+            <h3>Boutons</h3>
+
+            <!-- ── SOLID ──────────────────────────────────────────────────── -->
+            <h5>Solid</h5>
+            <div>
+                <button>Primary</button>
+                <button class="accent">Accent</button>
+                <button class="success">Success</button>
+                <button class="warning">Warning</button>
+                <button class="danger">Danger</button>
+                <button class="info">Info</button>
+            </div>
+
+            <!-- ── OUTLINE ────────────────────────────────────────────────── -->
+            <h5>Outline</h5>
+            <div>
+                <button class="outline">Primary</button>
+                <button class="outline accent">Accent</button>
+                <button class="outline success">Success</button>
+                <button class="outline warning">Warning</button>
+                <button class="outline danger">Danger</button>
+                <button class="outline info">Info</button>
+            </div>
+
+
+            <!-- ── DISCREET ───────────────────────────────────────────────── -->
+            <h5>Discreet</h5>
+            <div>
+                <button class="discreet">Primary</button>
+                <button class="discreet accent">Accent</button>
+                <button class="discreet success">Success</button>
+                <button class="discreet warning">Warning</button>
+                <button class="discreet danger">Danger</button>
+                <button class="discreet info">Info</button>
+            </div>
+
+
+            <h5>Flat</h5>
+            <div>
+                <button class="flat">Primary</button>
+                <button class="flat accent">Accent</button>
+                <button class="flat success">Success</button>
+                <button class="flat warning">Warning</button>
+                <button class="flat danger">Danger</button>
+                <button class="flat info">Info</button>
+            </div>
+
+            <!-- ── BALISE <a> ─────────────────────────────────────────────── -->
+            <p style="margin-top: var(--space-2xl);">Ajoutez la classe <code>.btn</code> (avec <code>outline</code>, <code>discreet</code> ou <code>flat</code> au besoin) pour obtenir ces styles sur une balise <code>&lt;a&gt;</code>.</p>
+
+
+            <!-- ── TAILLES ────────────────────────────────────────────────── -->
+            <h5>Tailles</h5>
+            <div>
+                <button class="sm">SM</button>
+                <button class="outline">MD</button>
+                <button class="lg discreet">LG</button>
+                <button class="xl">XL</button>
+            </div>
+
+            <!-- ── DISABLED ───────────────────────────────────────────────── -->
+            <h5>Désactivé <i style="text-transform: none;">(<code>disabled</code> ou <code>aria-disabled="true"</code>)</i>
+            </h5>
+            <div>
+                <button disabled>Primary</button>
+                <button class="outline" disabled>Outline</button>
+                <a class="btn discreet" aria-disabled="true">Discreet (a)</a>
+            </div>
+
+            <!-- ── WITH ICONS ────────────────────────────────────────────── -->
+            <h5>Icons <i style="text-transform: none;">(avec <code>.icon</code>, <code>.icon-start</code> ou
+                    <code>.icon-end</code>)</i></h5>
+
+            <h6>Icon seule <i style="text-transform: none;">(<code>.icon</code>)</i></h6>
+            <div>
+                <button class="icon"><iconify-icon icon="mdi:home"></iconify-icon></button>
+                <button class="outline icon"><iconify-icon icon="mdi:heart"></iconify-icon></button>
+                <button class="discreet icon"><iconify-icon icon="mdi:bell"></iconify-icon></button>
+                <button class="flat icon"><iconify-icon icon="mdi:cog"></iconify-icon></button>
+                <button class="danger icon"><iconify-icon icon="mdi:delete"></iconify-icon></button>
+                <button class="discreet icon sm"><iconify-icon icon="mdi:home"></iconify-icon></button>
+                <button class="discreet icon lg"><iconify-icon icon="mdi:home"></iconify-icon></button>
+            </div>
+
+            <h6>Icon avant le texte <i style="text-transform: none;">(<code>.icon-start</code>)</i></h6>
+            <div>
+                <button class="icon-start"><iconify-icon icon="mdi:plus"></iconify-icon>Ajouter</button>
+                <button class="outline icon-start"><iconify-icon icon="mdi:content-save"></iconify-icon>Enregistrer</button>
+                <button class="danger outline sm icon-start"><iconify-icon
+                        icon="mdi:delete"></iconify-icon>Supprimer</button>
+                <button class="discreet icon-start"><iconify-icon icon="mdi:filter-variant"></iconify-icon>Filtrer</button>
+            </div>
+
+            <h6>Icon après le texte <i style="text-transform: none;">(<code>.icon-end</code>)</i></h6>
+            <div>
+                <button class="discreet icon-end">Télécharger <iconify-icon icon="mdi:download"></iconify-icon></button>
+                <button class="outline icon-end">Suivant <iconify-icon icon="mdi:arrow-right"></iconify-icon></button>
+                <button class="flat icon-end">Voir plus <iconify-icon icon="mdi:chevron-down"></iconify-icon></button>
+                <a class="btn icon-end">Ouvrir <iconify-icon icon="mdi:open-in-new"></iconify-icon></a>
+            </div>
+
+            <hr style="border-color: var(--color-border-subtle);">
+
+            <!-- ── BADGES ────────────────────────────────────────────────── -->
+            <h3>Badges <i style="text-transform: none;">(avec <code>.badge</code> et <code>.badge-pill</code>)</i></h3>
+
+            <h6>Solid <i style="text-transform: none;">(défaut)</i></h6>
+            <div>
+                <span class="badge">Neutre</span>
+                <span class="badge primary">Primary</span>
+                <span class="badge accent">Accent</span>
+                <span class="badge success">Payée</span>
+                <span class="badge warning">En attente</span>
+                <span class="badge danger">En retard</span>
+                <span class="badge info">Info</span>
+            </div>
+
+            <h6>Outline <i style="text-transform: none;">(<code>.outline</code>)</i></h6>
+            <div>
+                <span class="badge outline">Neutre</span>
+                <span class="badge outline primary">Primary</span>
+                <span class="badge outline success">Payée</span>
+                <span class="badge outline warning">En attente</span>
+                <span class="badge outline danger">En retard</span>
+                <span class="badge outline info">Info</span>
+            </div>
+
+            <h6>Discreet <i style="text-transform: none;">(<code>.discreet</code>)</i></h6>
+            <div>
+                <span class="badge discreet">Neutre</span>
+                <span class="badge discreet primary">Primary</span>
+                <span class="badge discreet success">Payée</span>
+                <span class="badge discreet warning">En attente</span>
+                <span class="badge discreet danger">En retard</span>
+                <span class="badge discreet info">Info</span>
+            </div>
+
+            <h6>Flat <i style="text-transform: none;">(<code>.flat</code>)</i></h6>
+            <div>
+                <span class="badge flat">Neutre</span>
+                <span class="badge flat primary">Primary</span>
+                <span class="badge flat success">Payée</span>
+                <span class="badge flat warning">En attente</span>
+                <span class="badge flat danger">En retard</span>
+                <span class="badge flat info">Info</span>
+            </div>
+
+            <h6>Pill <i style="text-transform: none;">(<code>.badge-pill</code>)</i></h6>
+            <div>
+                <span class="badge badge-pill">Neutre</span>
+                <span class="badge badge-pill primary">Primary</span>
+                <span class="badge badge-pill discreet success">Payée</span>
+                <span class="badge badge-pill discreet warning">En attente</span>
+                <span class="badge badge-pill discreet danger">En retard</span>
+            </div>
+
+            <h6>Tailles <i style="text-transform: none;">(<code>.sm</code>, <code>.lg</code>, <code>.xl</code> — sans classe = md)</i></h6>
+            <div>
+                <span class="badge sm primary">SM</span>
+                <span class="badge primary">MD</span>
+                <span class="badge lg primary">LG</span>
+                <span class="badge xl primary">XL</span>
+            </div>
+
+            <hr>
+
+            <h5>Encart <i>(aside)</i></h5>
+            <aside>
+                <strong>Note :</strong> Ce framework est conçu comme une fondation.
+                Les variables CSS permettent de surcharger l'ensemble du design en quelques lignes.
+                Commencez par modifier <code>--color-primary</code> et <code>--font-sans</code>.
+            </aside>
+
+            <h5>Accordéons <i>(details/summary)</i></h5>
+            <details>
+                <summary>Comment personnaliser les couleurs ?</summary>
+                <p>
+                    Surchargez simplement les variables CSS dans votre propre feuille de style.
+                    Par exemple : <code>[data-theme="your-theme"] { --color-primary: #your-color; }</code>
+                    Toutes les couleurs se mettront à jour automatiquement.
+                </p>
+            </details>
+            <details open>
+                <summary>Y a-t-il des dépendances JavaScript ?</summary>
+                <p>
+                    Aucune. Ce framework est 100% CSS. Aucun JS n'est nécessaire pour le style de base.
+                    Les interactions natives du navigateur (<code>&lt;details&gt;</code>, <code>&lt;dialog&gt;</code>)
+                    fonctionnent sans script.
+                </p>
+            </details>
+
+            <h5>Modale <i>(dialog)</i></h5>
+            <button onclick="document.getElementById('dialog1').showModal();">Ouvrir la modale</button>
+            <dialog id="dialog1">
+                <div class="header">
+                    <h3>Titre du dialog</h3>
+                    <form method="dialog">
+                        <button type="submit" class="flat icon"><iconify-icon icon="mdi:close"></iconify-icon></button>
+                    </form>
+                </div>
+                <p>Voici un élément natif de "dialog".</p>
+                <div class="footer">
+                    <button>Action</button>
+                    <form method="dialog">
+                        <button type="submit" class="flat">Fermer</button>
+                    </form>
+                </div>
+            </dialog>
+
+            <h5>Popover</h5>
+            <button popovertarget="pop1" style="anchor-name: --pop1;">Popover au clic</button>
+            <div popover id="pop1" style="position-anchor: --pop1; top: anchor(top);left: calc(anchor(right) + 8px);">
+                <p>Bonjour le monde !</p>
+            </div>
+
+            <br><br>
+
+            <button popovertarget="pop2" style="anchor-name: --pop2;">Dropdown popover</button>
+            <div popover id="pop2" style="position-anchor: --pop2; top: anchor(bottom);left: anchor(left); padding: 0;">
+                <div class="toggle" style="flex-direction: column;">
+                    <input type="radio" name="dropdown-demo" id="dropdown1" value="dropdown1" checked>
+                    <label for="dropdown1">Option One</label>
+
+                    <input type="radio" name="dropdown-demo" id="dropdown2" value="dropdown2">
+                    <label for="dropdown2">Option Two</label>
+
+                    <input type="radio" name="dropdown-demo" id="dropdown3" value="dropdown3">
+                    <label for="dropdown3">Option Three</label>
+                </div>
+            </div>
+
+            <h5>Tooltip</h5>
+            <a href="" data-tooltip="Bonjour le monde !">Tooltip au survol</a>
+            <br><br>
+            <button data-tooltip="Bonjour le monde !">Tooltip au survol</button>
+
+            <h5>Adresse</h5>
+            <address>
+                <strong>Anthropic</strong><br>
+                548 Market St, PMB 90375<br>
+                San Francisco, CA 94104<br>
+                <a href="mailto:hello@anthropic.com">hello@anthropic.com</a>
+            </address>
+
+            <h5>Horodatage</h5>
+            <p>
+                Dernière mise à jour :
+                <time datetime="2026-01-01">1er Janvier 2026</time>.
+            </p>
+
+        </section>
+
+        <!-- ================================================================
+            ICONS
+        ================================================================== -->
+        <section id="icons">
+            <h1>Icons</h1>
+
+            <!-- ── MATERIAL ───────────────────────────────────────────────── -->
+            <h5>Material icons</h5>
+            <iconify-icon icon="mdi:home"></iconify-icon>
+            <iconify-icon icon="mdi:heart"></iconify-icon>
+            <iconify-icon icon="mdi:star"></iconify-icon>
+            <iconify-icon icon="mdi:bell"></iconify-icon>
+            <iconify-icon icon="mdi:delete"></iconify-icon>
+            <iconify-icon icon="mdi:cloud-upload"></iconify-icon>
+
+            <!-- ── LUCIDE ─────────────────────────────────────────────────── -->
+            <h5>Lucide icons</h5>
+            <iconify-icon icon="lucide:home"></iconify-icon>
+            <iconify-icon icon="lucide:settings"></iconify-icon>
+            <iconify-icon icon="lucide:user"></iconify-icon>
+            <iconify-icon icon="lucide:search"></iconify-icon>
+            <iconify-icon icon="lucide:shopping-cart"></iconify-icon>
+            <iconify-icon icon="lucide:mail"></iconify-icon>
+            <iconify-icon icon="lucide:calendar"></iconify-icon>
+            <iconify-icon icon="lucide:chart-bar"></iconify-icon>
+
+            <!-- ── REMIX ──────────────────────────────────────────────────── -->
+            <h5>Remix icons</h5>
+            <iconify-icon icon="ri:home-3-line"></iconify-icon>
+            <iconify-icon icon="ri:settings-3-line"></iconify-icon>
+            <iconify-icon icon="ri:user-line"></iconify-icon>
+            <iconify-icon icon="ri:search-line"></iconify-icon>
+            <iconify-icon icon="ri:shopping-cart-2-line"></iconify-icon>
+            <iconify-icon icon="ri:mail-line"></iconify-icon>
+            <iconify-icon icon="ri:calendar-line"></iconify-icon>
+            <iconify-icon icon="ri:bar-chart-fill"></iconify-icon>
+
+            <!-- ── SOCIAL MEDIA ───────────────────────────────────────────── -->
+            <h5>Social media</h5>
+            <iconify-icon icon="logos:github-icon"></iconify-icon>
+            <iconify-icon icon="logos:discord-icon"></iconify-icon>
+            <iconify-icon icon="ri:twitter-x-fill"></iconify-icon>
+            <iconify-icon icon="skill-icons:instagram"></iconify-icon>
+            <iconify-icon icon="logos:youtube-icon"></iconify-icon>
+            <iconify-icon icon="logos:linkedin-icon"></iconify-icon>
+            <iconify-icon icon="logos:twitch"></iconify-icon>
+            <iconify-icon icon="logos:reddit-icon"></iconify-icon>
+
+            <!-- ── TECH / DEV ─────────────────────────────────────────────── -->
+            <h5>Tech & Dev</h5>
+            <iconify-icon icon="logos:javascript"></iconify-icon>
+            <iconify-icon icon="logos:typescript-icon"></iconify-icon>
+            <iconify-icon icon="logos:react"></iconify-icon>
+            <iconify-icon icon="logos:vue"></iconify-icon>
+            <iconify-icon icon="logos:python"></iconify-icon>
+            <iconify-icon icon="logos:git-icon"></iconify-icon>
+            <iconify-icon icon="logos:figma"></iconify-icon>
+            <iconify-icon icon="logos:docker-icon"></iconify-icon>
+
+            <!-- ── FLAGS ──────────────────────────────────────────────────── -->
+            <h5>Flags</h5>
+            <iconify-icon icon="flag:fr-4x3"></iconify-icon>
+            <iconify-icon icon="flag:gb-4x3"></iconify-icon>
+            <iconify-icon icon="flag:us-4x3"></iconify-icon>
+            <iconify-icon icon="flag:de-4x3"></iconify-icon>
+            <iconify-icon icon="flag:jp-4x3"></iconify-icon>
+
+            <!-- ── ANIMATED ───────────────────────────────────────────────── -->
+            <h5>Animated</h5>
+            <iconify-icon icon="line-md:confirm-circle"></iconify-icon>
+            <iconify-icon icon="line-md:loading-twotone-loop"></iconify-icon>
+            <iconify-icon icon="line-md:sun-rising-loop"></iconify-icon>
+            <iconify-icon icon="line-md:alert-circle-loop"></iconify-icon>
+            <iconify-icon icon="line-md:heart-filled"></iconify-icon>
+            <iconify-icon icon="line-md:downloading-loop"></iconify-icon>
+            <iconify-icon icon="svg-spinners:ring-resize"></iconify-icon>
+            <iconify-icon icon="svg-spinners:pulse-rings-3"></iconify-icon>
+        </section>
+
+        <!-- ================================================================
+            MEDIA
+         ================================================================== -->
+        <section id="media">
+            <h1>Media</h1>
+            <h4>Figure & image</h4>
+            <figure>
+                <img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=900&q=80"
+                    alt="Code source affiché sur un écran d'ordinateur" loading="lazy" width="900" height="500">
+                <figcaption>
+                    Illustration : L'esthétique technique de Classless privilégie la lisibilité du contenu.
+                    Photo via Unsplash.
+                </figcaption>
+            </figure>
+
+            <h4>Picture <i style="text-transform: none;">(sources responsives)</i></h4>
+            <picture>
+                <source srcset="https://picsum.photos/id/1015/1200/500" media="(min-width: 900px)">
+                <source srcset="https://picsum.photos/id/1015/700/500" media="(min-width: 500px)">
+                <img src="https://picsum.photos/id/1015/400/500" alt="Paysage de montagne, exemple de source responsive"
+                    width="400" height="500">
+            </picture>
+
+            <h4>Image Map</h4>
+            <img src="https://picsum.photos/600/400" alt="Image map" usemap="#map-example" width="600" height="400">
+            <map name="map-example">
+                <area shape="rect" coords="0,0,100,100" href="#" alt="Left half">
+                <area shape="circle" coords="150,50,40" href="#" alt="Right circle">
+            </map>
+
+
+            <h4>Audio</h4>
+            <audio controls preload="metadata">
+                <source src="https://commons.wikimedia.org/wiki/File:Lorem_ipsum.ogg" type="audio/ogg">
+                <!-- <source src="audio.mp3" type="audio/mpeg"> -->
+                Your browser does not support the audio element.
+                <track kind="captions" src="captions.vtt" srclang="en" label="English">
+            </audio>
+
+            <h4>Video</h4>
+            <video controls width="600" height="400" poster="poster.png" preload="metadata">
+                <source src="https://lorem.video/test_1080p_vp9_30fps_30s_25crf_opus_128kbps.webm" type="video/webm">
+                <source src="https://lorem.video/720p" type="video/mp4">
+                Your browser does not support the video element.
+                <track kind="subtitles" src="subtitles.vtt" srclang="fr" label="Français">
+                <track kind="chapters" src="chapters.vtt" srclang="en" label="Chapters">
+            </video>
+
+            <h4>Canvas</h4>
+            <canvas id="canvas-el" width="600" height="400"
+                style="border: solid var(--border-width) var(--color-border)">
+                Canvas not supported.
+            </canvas>
+            <script>
+                const canvas = document.getElementById('canvas-el');
+                const ctx = canvas.getContext('2d');
+                const colors = ['#7F77DD', '#1D9E75', '#D85A30', '#378ADD', '#D4537E'];
+                let balls = [];
+
+                function Ball(x, y) {
+                    this.x = x; this.y = y;
+                    this.r = 10 + Math.random() * 20;
+                    this.vx = (Math.random() - 0.5) * 6;
+                    this.vy = (Math.random() - 0.5) * 6;
+                    this.color = colors[Math.floor(Math.random() * colors.length)];
+                }
+
+                Ball.prototype.update = function () {
+                    this.x += this.vx; this.y += this.vy;
+                    if (this.x - this.r < 0) { this.x = this.r; this.vx *= -1; }
+                    if (this.x + this.r > canvas.width) { this.x = canvas.width - this.r; this.vx *= -1; }
+                    if (this.y - this.r < 0) { this.y = this.r; this.vy *= -1; }
+                    if (this.y + this.r > canvas.height) { this.y = canvas.height - this.r; this.vy *= -1; }
+                };
+
+                Ball.prototype.draw = function () {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.globalAlpha = 0.85;
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                };
+
+                // Seed initial balls
+                for (let i = 0; i < 1; i++)
+                    balls.push(new Ball(50 + Math.random() * 500, 50 + Math.random() * 300));
+
+                // Click to add
+                canvas.addEventListener('click', e => {
+                    const r = canvas.getBoundingClientRect();
+                    balls.push(new Ball(e.clientX - r.left, e.clientY - r.top));
+                });
+
+                function loop() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    balls.forEach(b => { b.update(); b.draw(); });
+                    requestAnimationFrame(loop);
+                }
+                loop();
+            </script>
+
+            <h4>SVG (inline)</h4>
+            <svg width="600" height="440" viewBox="0 0 600 440" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <!-- Arrow marker -->
+                    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                        orient="auto-start-reverse">
+                        <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5"
+                            stroke-linecap="round" />
+                    </marker>
+                    <!-- Pattern fill -->
+                    <pattern id="dots" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
+                        <circle cx="2" cy="2" r="1.5" fill="#7F77DD" />
+                    </pattern>
+                    <!-- Gradient fill -->
+                    <linearGradient id="grad" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#7F77DD" />
+                        <stop offset="100%" stop-color="#1D9E75" />
+                    </linearGradient>
+                    <!-- ClipPath -->
+                    <clipPath id="clip1">
+                        <rect x="0" y="0" width="60" height="60" />
+                    </clipPath>
+                    <!-- Reusable shape -->
+                    <circle id="dot" cx="0" cy="0" r="8" fill="#BA7517" />
+                </defs>
+                <!-- rect -->
+                <rect x="40" y="40" width="70" height="44" rx="4" fill="none" stroke="#7F77DD" stroke-width="1.5" />
+                <!-- circle -->
+                <circle cx="175" cy="62" r="22" fill="none" stroke="#1D9E75" stroke-width="1.5" />
+                <!-- ellipse -->
+                <ellipse cx="285" cy="62" rx="40" ry="22" fill="none" stroke="#D85A30" stroke-width="1.5" />
+                <!-- gradient fill -->
+                <rect x="360" y="40" width="80" height="44" rx="4" fill="url(#grad)" />
+                <!-- pattern fill -->
+                <rect x="470" y="40" width="70" height="44" rx="4" fill="url(#dots)" stroke="#7F77DD"
+                    stroke-width="0.5" />
+                <!-- line + marker -->
+                <line x1="40" y1="128" x2="100" y2="168" stroke="#888" stroke-width="1.5" marker-end="url(#arrow)" />
+                <!-- polyline -->
+                <polyline points="140,168 158,128 176,148 194,128 212,168" fill="none" stroke="#D4537E"
+                    stroke-width="1.5" />
+                <!-- polygon -->
+                <polygon points="290,128 318,168 262,168" fill="#BA7517" opacity="0.85" />
+                <!-- path: quadratic bezier -->
+                <path d="M360,168 Q410,114 460,168" fill="none" stroke="#378ADD" stroke-width="1.5" />
+                <!-- path: cubic bezier -->
+                <path d="M490,168 C505,114 535,114 550,168" fill="none" stroke="#1D9E75" stroke-width="1.5" />
+                <!-- path: arc -->
+                <path d="M50,250 A40,40 0 0,1 130,250" fill="none" stroke="#D85A30" stroke-width="1.5" />
+                <!-- text + tspan -->
+                <text x="170" y="230" font-size="14" fill="#222">
+                    Hello <tspan fill="#7F77DD" font-weight="500">world</tspan>
+                </text>
+                <text x="170" y="250" font-size="12" fill="#888">secondary</text>
+                <text x="170" y="268" font-family="monospace" font-size="12" fill="#555">monospace</text>
+                <!-- g + transform (rotate) -->
+                <g transform="translate(400, 248) rotate(15)">
+                    <rect x="-45" y="-18" width="90" height="36" rx="4" fill="none" stroke="#7F77DD"
+                        stroke-width="1.5" />
+                    <text x="0" y="5" text-anchor="middle" font-size="12" fill="#7F77DD">rotated group</text>
+                </g>
+                <!-- clipPath -->
+                <g transform="translate(530, 215)">
+                    <g clip-path="url(#clip1)">
+                        <circle cx="20" cy="20" r="40" fill="#D85A30" opacity="0.8" />
+                    </g>
+                    <rect x="0" y="0" width="60" height="60" fill="none" stroke="#D85A30" stroke-width="0.5"
+                        stroke-dasharray="3,3" />
+                </g>
+                <!-- image -->
+                <image x="40" y="300" width="70" height="50"
+                    href="https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/SVG_logo.svg/200px-SVG_logo.svg.png" />
+                <!-- foreignObject: HTML inside SVG -->
+                <foreignObject x="140" y="300" width="130" height="50">
+                    <div xmlns="http://www.w3.org/1999/xhtml"
+                        style="font-size:12px;color:#1D9E75;border:1px solid #1D9E75;border-radius:4px;padding:6px 8px;">
+                        HTML inside SVG
+                    </div>
+                </foreignObject>
+                <!-- use: reuse a defined shape -->
+                <use href="#dot" x="310" y="320" />
+                <use href="#dot" x="335" y="315" />
+                <use href="#dot" x="360" y="320" />
+                <!-- stroke-dasharray patterns -->
+                <line x1="420" y1="308" x2="580" y2="308" stroke="#888" stroke-width="1.5" stroke-dasharray="6,3" />
+                <line x1="420" y1="322" x2="580" y2="322" stroke="#888" stroke-width="1.5" stroke-dasharray="2,2" />
+                <line x1="420" y1="336" x2="580" y2="336" stroke="#888" stroke-width="1.5"
+                    stroke-dasharray="10,4,2,4" />
+            </svg>
+
+            <h4>Iframe</h4>
+            <iframe src="https://example.com" width="600" height="300" title="Example iframe" loading="lazy"
+                sandbox="allow-scripts"></iframe>
+
+            <h4>Object & Embed</h4>
+            <object data="file.pdf" type="application/pdf" width="300" height="150">
+                <p>PDF not supported. <a href="file.pdf">Download</a>.</p>
+            </object>
+
+            <embed src="file.swf" type="application/x-shockwave-flash" width="200" height="100">
+        </section>
+
+        <!-- ================================================================
+            OTHER
+        ================================================================== -->
+        <section id="other">
+            <h1>Classes utilitaires et autre</h1>
+
+            <!-- ── SKELETON ───────────────────────────────────────────── -->
+            <h5>Skeleton</h5>
+            <h2 class="skeleton">Ce titre est en train de charger...</h2>
+            <br>
+            <p class="skeleton" style="white-space: pre;">
+                Ce paragraphe est en train de charger et le background
+                ne dépassera pas la fin de cette phrase.
+                Mais je peux aussi écrire une looooongue ligne !</p>
+            <br><br>
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="" height="200" width="400"
+                class="skeleton">
+
+            <!-- ── BROKEN ───────────────────────────────────────────── -->
+            <h5>Broken image</h5>
+            <img src="" alt="" height="200" width="400"
+                onerror="this.src='https://placehold.co/400x200?text=Source+non+disponible&font=lora';">
+            <br>
+            <img src="" alt="This is the alternative text of a broken image" class="broken">
+
+            <!-- ── ILLUSTRATIONS ───────────────────────────────────────────── -->
+            <h5>ILLUSTRATIONS</h5>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                <!-- Schema -->
+                <svg width="400" height="300" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"
+                    style="border: solid 1px var(--color-border-subtle);">
+                    <defs>
+                        <pattern id="hachures" width="6" height="6" patternUnits="userSpaceOnUse"
+                            patternTransform="rotate(45)">
+                            <line x1="0" y1="0" x2="0" y2="8" stroke="var(--color-border-strong)" stroke-width="1" />
+                        </pattern>
+                        <clipPath id="intersection">
+                            <circle cx="150" cy="150" r="80" />
+                        </clipPath>
+                    </defs>
+                    <circle cx="150" cy="150" r="80" fill="none" stroke="var(--color-primary)" stroke-width="2" />
+                    <circle cx="250" cy="150" r="80" fill="none" stroke="var(--color-accent)" stroke-width="2" />
+                    <circle cx="250" cy="150" r="80" fill="url(#hachures)" clip-path="url(#intersection)" />
+                </svg>
+
+                <!-- Paper -->
+                <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg"
+                    style="border: solid 1px var(--color-border-subtle);">
+                    <filter id="paperTexture">
+                        <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="5" result="noise" />
+
+                        <feDiffuseLighting in="noise" lighting-color="#fdfaf0" surfaceScale="2">
+                            <feDistantLight azimuth="45" elevation="60" />
+                        </feDiffuseLighting>
+                    </filter>
+
+                    <rect width="100%" height="100%" filter="url(#paperTexture)" opacity="0.4" />
+                </svg>
+
+                <!-- Noise -->
+                <svg width="400" height="300" xmlns="http://www.w3.org/2000/svg"
+                    style="border: solid 1px var(--color-border-subtle);">
+                    <filter id="noiseFilter">
+                        <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="8" stitchTiles="stitch" />
+                    </filter>
+
+                    <rect width="100%" height="100%" filter="url(#noiseFilter)" />
+                </svg>
+
+                <!-- Noise 2 -->
+                <svg width="400" height="300" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"
+                    style="border: solid 1px var(--color-border-subtle);">
+                    <defs>
+                        <filter id="texturedNoise">
+                            <feTurbulence type="fractalNoise" baseFrequency="0.03" result="noise" />
+
+                            <feDiffuseLighting in="noise" lighting-color="white" surfaceScale="2">
+                                <feDistantLight azimuth="45" elevation="60" />
+                            </feDiffuseLighting>
+                        </filter>
+                    </defs>
+
+                    <rect width="100%" height="100%" filter="url(#texturedNoise)" />
+                </svg>
+
+                <!-- Test -->
+                <svg width="0" height="0">
+                    <filter id="pixelate" x="0" y="0">
+                        <feMorphology operator="dilate" radius=".1" in="SourceGraphic" />
+
+                        <feComponentTransfer>
+                            <feFuncR type="discrete" tableValues="0 0.2 0.4 0.6 0.8 1" />
+                            <feFuncG type="discrete" tableValues="0 0.2 0.4 0.6 0.8 1" />
+                            <feFuncB type="discrete" tableValues="0 0.2 0.4 0.6 0.8 1" />
+                        </feComponentTransfer>
+                    </filter>
+                </svg>
+
+                <img src="https://picsum.photos/400/300" style="filter: url(#pixelate);" />
+
+                <!-- Dots -->
+                <svg width="400" height="300" viewBox="0 0 400 300" role="img" xmlns="http://www.w3.org/2000/svg"
+                    style="border: solid 1px var(--color-border-subtle);">
+                    <defs>
+                        <filter id="dots-noise" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+                            <feTurbulence type="turbulence" baseFrequency="0.065" numOctaves="2" seed="42"
+                                result="noise" />
+                            <feColorMatrix type="saturate" values="0" in="noise" result="gray" />
+                            <feComponentTransfer in="gray" result="threshold">
+                                <feFuncR type="discrete" tableValues="0 0 0 0 0 0 0 1" />
+                                <feFuncG type="discrete" tableValues="0 0 0 0 0 0 0 1" />
+                                <feFuncB type="discrete" tableValues="0 0 0 0 0 0 0 1" />
+                                <feFuncA type="linear" slope="1" />
+                            </feComponentTransfer>
+                            <feGaussianBlur stdDeviation="1.2" in="threshold" result="blurred" />
+                            <feComponentTransfer in="blurred" result="crisp">
+                                <feFuncR type="discrete" tableValues="0 0 0 0 0 1" />
+                                <feFuncG type="discrete" tableValues="0 0 0 0 0 1" />
+                                <feFuncB type="discrete" tableValues="0 0 0 0 0 1" />
+                            </feComponentTransfer>
+                            <feColorMatrix type="matrix" in="crisp"
+                                values="0 0 0 0 0.55&#xA;                0 0 0 0 0.55&#xA;                0 0 0 0 0.55&#xA;                0 0 0 8 -4" />
+                        </filter>
+
+                        <filter id="dots2" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+                            <feTurbulence type="turbulence" baseFrequency="0.12" numOctaves="1" seed="7"
+                                result="noise2" />
+                            <feColorMatrix type="saturate" values="0" in="noise2" result="gray2" />
+                            <feComponentTransfer in="gray2" result="t2">
+                                <feFuncR type="discrete" tableValues="0 0 0 0 0 0 1" />
+                                <feFuncG type="discrete" tableValues="0 0 0 0 0 0 1" />
+                                <feFuncB type="discrete" tableValues="0 0 0 0 0 0 1" />
+                            </feComponentTransfer>
+                            <feGaussianBlur stdDeviation="0.7" in="t2" result="b2" />
+                            <feComponentTransfer in="b2" result="c2">
+                                <feFuncR type="discrete" tableValues="0 0 0 0 1" />
+                                <feFuncG type="discrete" tableValues="0 0 0 0 1" />
+                                <feFuncB type="discrete" tableValues="0 0 0 0 1" />
+                            </feComponentTransfer>
+                            <feColorMatrix type="matrix" in="c2"
+                                values="0 0 0 0 0.4&#xA;                0 0 0 0 0.4&#xA;                0 0 0 0 0.4&#xA;                0 0 0 12 -6" />
+                        </filter>
+                    </defs>
+
+                    <rect width="400" height="300" fill="transparent" />
+                    <rect width="400" height="300" filter="url(#dots-noise)" />
+                    <rect width="400" height="300" filter="url(#dots2)" opacity="0.5" />
+                </svg>
+
+            </div>
+
+
+            <!-- ── DEBUG ───────────────────────────────────────────── -->
+            <h5>Debug</h5>
+            <div class="debug">The <code>.debug</code> class was added to this <code>div</code> element.</div>
+            <br>
+            <p class="debug">The <code>.d</code> class was added to this <code>p</code> element.</p>
+
+        </section>
+
+    </main>
+
+    <!-- ================================================================
+       FOOTER
+    ================================================================== -->
+    <footer>
+        <p>
+            <strong>Racine.css v0.1.0</strong>
+        </p>
+        <p>&copy; <time id="year" datetime="2026">2026</time> · Tous droits réservés · Vincent Manzoni</p>
+    </footer>
+
+</body>
+
+<script src="./main.js"></script>
+
+</html>

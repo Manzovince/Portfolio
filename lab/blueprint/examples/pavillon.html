@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+</head>
+<body>
+<title>Blueprint en situation</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout : une feuille de plan quadrillée — bandeau d'outils, plan à gauche, réglages à droite, nomenclature, puis les cinq papiers côte à côte. */
+:root{--paper:#f4f1e8;--paper-raised:#fbf9f3;--paper-sunken:#ebe6d8;--grid-minor:#f0ede2;--grid-major:#e9e4d6;--line:#b3ab94;--line-strong:#6e6853;--ink:#1b2232;--ink-muted:#4b5263;--ink-subtle:#7c7a6d;--accent:#1f4ea6;--on-accent:#ffffff;--accent-wash:#dde4f0;--redline:#b1231b;--ok:#1c6b52;--warn:#8a5600;--focus:#c43d00;--space-0\.5:4px;--space-1:8px;--space-2:16px;--space-3:24px;--space-5:40px;--space-10:80px;--radius-0:0;--pitch-minor:8px;--pitch-major:40px;--stroke-hair:1px;--stroke-rule:2px;--mark-size:8px;--font-display:"Barlow Condensed", "Arial Narrow", sans-serif;--font-sans:"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;--font-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#141414;--paper-raised:#1c1c1c;--paper-sunken:#0d0d0d;--grid-minor:#171717;--grid-major:#1d1d1d;--line:#4a4a4a;--line-strong:#9a9a9a;--ink:#ededed;--ink-muted:#b3b3b3;--ink-subtle:#7c7c7c;--accent:#5cd2ff;--on-accent:#04161e;--accent-wash:#11272f;--redline:#ff7a6b;--ok:#7ee08a;--warn:#ffc24b;--focus:#ffd84d;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#141414;--paper-raised:#1c1c1c;--paper-sunken:#0d0d0d;--grid-minor:#171717;--grid-major:#1d1d1d;--line:#4a4a4a;--line-strong:#9a9a9a;--ink:#ededed;--ink-muted:#b3b3b3;--ink-subtle:#7c7c7c;--accent:#5cd2ff;--on-accent:#04161e;--accent-wash:#11272f;--redline:#ff7a6b;--ok:#7ee08a;--warn:#ffc24b;--focus:#ffd84d;color-scheme:dark}
+:root[data-bp="papier"],[data-bp="papier"]{--paper:#f4f1e8;--paper-raised:#fbf9f3;--paper-sunken:#ebe6d8;--grid-minor:#f0ede2;--grid-major:#e9e4d6;--line:#b3ab94;--line-strong:#6e6853;--ink:#1b2232;--ink-muted:#4b5263;--ink-subtle:#7c7a6d;--accent:#1f4ea6;--on-accent:#ffffff;--accent-wash:#dde4f0;--redline:#b1231b;--ok:#1c6b52;--warn:#8a5600;--focus:#c43d00;color-scheme:light}
+:root[data-bp="sepia"],[data-bp="sepia"]{--paper:#ede0c8;--paper-raised:#f6ecda;--paper-sunken:#e3d3b5;--grid-minor:#eadcc1;--grid-major:#e3d3b5;--line:#b49d75;--line-strong:#76603e;--ink:#2c1f13;--ink-muted:#5a4530;--ink-subtle:#86704f;--accent:#7b3a12;--on-accent:#ffffff;--accent-wash:#ead3b4;--redline:#9c2118;--ok:#3a5e26;--warn:#7a4f00;--focus:#1f4ea6;color-scheme:light}
+:root[data-bp="ocean"],[data-bp="ocean"]{--paper:#0f3a6b;--paper-raised:#15457b;--paper-sunken:#0b2f57;--grid-minor:#123e70;--grid-major:#174477;--line:#4f80b8;--line-strong:#a4c4e8;--ink:#f3f8fd;--ink-muted:#c3d8ee;--ink-subtle:#86acd8;--accent:#ffd166;--on-accent:#1a1405;--accent-wash:#1e5893;--redline:#ffa294;--ok:#94e6b8;--warn:#ffc75f;--focus:#9ef0ff;color-scheme:dark}
+:root[data-bp="foret"],[data-bp="foret"]{--paper:#13261d;--paper-raised:#1a3127;--paper-sunken:#0e1d16;--grid-minor:#152a20;--grid-major:#1a3226;--line:#466e58;--line-strong:#8fb59c;--ink:#ebf3e7;--ink-muted:#b9cfb7;--ink-subtle:#7f9f89;--accent:#cde57f;--on-accent:#18230a;--accent-wash:#24432f;--redline:#ffa08c;--ok:#8fe3cd;--warn:#f2c55e;--focus:#ffe08a;color-scheme:dark}
+:root[data-bp="carbone"],[data-bp="carbone"]{--paper:#141414;--paper-raised:#1c1c1c;--paper-sunken:#0d0d0d;--grid-minor:#171717;--grid-major:#1d1d1d;--line:#4a4a4a;--line-strong:#9a9a9a;--ink:#ededed;--ink-muted:#b3b3b3;--ink-subtle:#7c7c7c;--accent:#5cd2ff;--on-accent:#04161e;--accent-wash:#11272f;--redline:#ff7a6b;--ok:#7ee08a;--warn:#ffc24b;--focus:#ffd84d;color-scheme:dark}
+
+
+
+/* Blueprint — composants CSS. Aucun rayon, aucune ombre : tout est grille et trait. */
+
+*, *::before, *::after { box-sizing: border-box; border-radius: 0 !important; }
+
+
+/* ---------- Grille de construction ---------- */
+.bp-grid {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size:
+    var(--pitch-major) var(--pitch-major),
+    var(--pitch-major) var(--pitch-major),
+    var(--pitch-minor) var(--pitch-minor),
+    var(--pitch-minor) var(--pitch-minor);
+  background-position: -1px -1px;
+}
+.bp-grid--major {
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px);
+  background-size: var(--pitch-major) var(--pitch-major);
+}
+.bp-hatch {
+  background-image: repeating-linear-gradient(-45deg, var(--line) 0 1px, transparent 1px 6px);
+}
+
+/* Ligne de construction : traits mixtes (axe) */
+.bp-axis { border: 0; height: 1px; margin: var(--space-2) 0;
+  background-image: linear-gradient(90deg, var(--line) 0 16px, transparent 16px 20px, var(--line) 20px 22px, transparent 22px 26px);
+  background-size: 26px 1px; }
+.bp-rule { border: 0; height: var(--stroke-hair); background: var(--line-strong); margin: var(--space-2) 0; }
+
+/* Repères d'angle (corner marks) — un seul pseudo-élément (::after).
+   Un pseudo-élément absolu se place depuis le bord INTÉRIEUR de la bordure :
+   on recule donc de --bp-bw pour partir du bord extérieur. */
+.bp-marks { position: relative; --bp-bw: var(--stroke-hair); }
+.bp-marks::after {
+  content: ""; position: absolute; pointer-events: none; z-index: 1;
+  inset: calc((var(--mark-size) + var(--bp-bw)) * -1);
+  --m: calc(var(--mark-size) * 2);
+  background:
+    linear-gradient(var(--line-strong), var(--line-strong)) left top / var(--m) 1px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) left top / 1px var(--m) no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) right bottom / var(--m) 1px no-repeat,
+    linear-gradient(var(--line-strong), var(--line-strong)) right bottom / 1px var(--m) no-repeat;
+}
+
+/* ---------- Lignes de construction ----------
+   Prolonge les quatre bords d'un élément au-delà de sa boîte, dans l'exact
+   alignement de sa bordure. Un seul pseudo-élément (::before), huit segments
+   qui partent du bord extérieur de la bordure et s'estompent vers l'extérieur.
+   --bp-ext-x / --bp-ext-y : longueur des prolongements
+   --bp-bw : épaisseur de la bordure de l'élément (1px par défaut ; 0 sans bordure)
+   --bp-lw : épaisseur du prolongement (= la bordure, 1px minimum)        */
+.bp-construct {
+  position: relative;
+  --bp-ext-x: 32px; --bp-ext-y: 32px;
+  --bp-bw: var(--stroke-hair); --bp-lw: var(--stroke-hair);
+  --bp-cl: var(--line-strong);
+}
+.bp-construct::before {
+  content: ""; position: absolute; pointer-events: none;
+  /* recule de la bordure : le cadre du pseudo-élément coïncide avec le bord extérieur + prolongement */
+  top: calc((var(--bp-ext-y) + var(--bp-bw)) * -1);
+  bottom: calc((var(--bp-ext-y) + var(--bp-bw)) * -1);
+  left: calc((var(--bp-ext-x) + var(--bp-bw)) * -1);
+  right: calc((var(--bp-ext-x) + var(--bp-bw)) * -1);
+  background:
+    /* horizontaux : prolongent le haut et le bas, à gauche et à droite */
+    linear-gradient(90deg, transparent, var(--bp-cl)) left 0 top var(--bp-ext-y) / var(--bp-ext-x) var(--bp-lw) no-repeat,
+    linear-gradient(270deg, transparent, var(--bp-cl)) right 0 top var(--bp-ext-y) / var(--bp-ext-x) var(--bp-lw) no-repeat,
+    linear-gradient(90deg, transparent, var(--bp-cl)) left 0 bottom var(--bp-ext-y) / var(--bp-ext-x) var(--bp-lw) no-repeat,
+    linear-gradient(270deg, transparent, var(--bp-cl)) right 0 bottom var(--bp-ext-y) / var(--bp-ext-x) var(--bp-lw) no-repeat,
+    /* verticaux : prolongent la gauche et la droite, en haut et en bas */
+    linear-gradient(180deg, transparent, var(--bp-cl)) left var(--bp-ext-x) top 0 / var(--bp-lw) var(--bp-ext-y) no-repeat,
+    linear-gradient(0deg, transparent, var(--bp-cl)) left var(--bp-ext-x) bottom 0 / var(--bp-lw) var(--bp-ext-y) no-repeat,
+    linear-gradient(180deg, transparent, var(--bp-cl)) right var(--bp-ext-x) top 0 / var(--bp-lw) var(--bp-ext-y) no-repeat,
+    linear-gradient(0deg, transparent, var(--bp-cl)) right var(--bp-ext-x) bottom 0 / var(--bp-lw) var(--bp-ext-y) no-repeat;
+}
+.bp-construct--long { --bp-ext-x: var(--space-10); --bp-ext-y: var(--space-10); }
+.bp-construct--full { --bp-ext-x: 2400px; --bp-ext-y: 1600px; --bp-cl: var(--line); }
+.bp-construct--h { --bp-ext-y: 0px; }            /* seulement les horizontales */
+.bp-construct--v { --bp-ext-x: 0px; }            /* seulement les verticales */
+.bp-construct--strong { --bp-cl: var(--accent); }
+.bp-construct--flush { --bp-bw: 0px; }            /* élément sans bordure propre (enveloppe d'un tableau…) */
+/* Composants à bordure épaisse : le prolongement reprend leur épaisseur */
+.bp-titleblock.bp-construct, .bp-sheet.bp-construct, .bp-field--error .bp-input.bp-construct { --bp-bw: var(--stroke-rule); --bp-lw: var(--stroke-rule); }
+.bp-tabs.bp-construct { --bp-bw: 0px; }           /* bordure basse intégrée à la boîte */
+/* Conteneur qui rogne les lignes de construction (obligatoire autour de --full) */
+.bp-canvas { position: relative; overflow: clip; }
+
+/* ---------- Texte ---------- */
+.bp-label { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+.bp-annot { font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bp-title { font-family: var(--font-display); font-size: 24px; line-height: 32px; font-weight: 500; letter-spacing: .02em; margin: 0; }
+.bp-display { font-family: var(--font-display); font-size: 40px; line-height: 40px; font-weight: 600; letter-spacing: .01em; text-transform: uppercase; margin: 0; }
+.bp-row { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
+.bp-stack { display: grid; gap: var(--space-2); }
+
+/* ---------- Focus ---------- */
+:where(.bp-btn, .bp-input, .bp-check input, .bp-switch input, .bp-tab, a):focus-visible {
+  outline: var(--stroke-rule) solid var(--focus); outline-offset: 2px;
+}
+
+/* ---------- Bouton ---------- */
+.bp-btn {
+  position: relative; display: inline-flex; align-items: center; gap: var(--space-1);
+  height: var(--pitch-major); padding: 0 var(--space-2);
+  font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink); background: var(--paper-raised);
+  border: var(--stroke-hair) solid var(--line-strong); cursor: pointer;
+}
+.bp-btn:hover { background: var(--accent-wash); }
+.bp-btn:active { transform: translate(1px, 1px); }
+.bp-btn--primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.bp-btn--primary:hover { background: var(--accent); box-shadow: inset 0 0 0 1px var(--on-accent); }
+.bp-btn--ghost { background: transparent; border-style: dashed; }
+.bp-btn--danger { color: var(--redline); border-color: var(--redline); }
+.bp-btn--sm { height: 32px; padding: 0 var(--space-1); }
+.bp-btn:disabled { color: var(--ink-subtle); border-color: var(--line); background: transparent; cursor: not-allowed;
+  background-image: repeating-linear-gradient(-45deg, var(--line) 0 1px, transparent 1px 6px); }
+.bp-btn .bp-glyph { font-family: var(--font-mono); font-size: 14px; line-height: 1; }
+
+/* ---------- Champ ---------- */
+.bp-field { display: grid; gap: var(--space-0\.5); max-width: 320px; min-width: 0; }
+.bp-field > * { min-width: 0; }
+.bp-field__head { display: flex; justify-content: space-between; align-items: baseline; }
+.bp-input {
+  height: var(--pitch-major); padding: 0 var(--space-2); width: 100%; min-width: 0;
+  font-family: var(--font-mono); font-size: 13px; color: var(--ink);
+  background: var(--paper-raised); border: var(--stroke-hair) solid var(--line-strong);
+}
+.bp-input::placeholder { color: var(--ink-subtle); }
+.bp-input:hover { border-color: var(--ink-muted); }
+.bp-field--error .bp-input { border-color: var(--redline); border-width: var(--stroke-rule); }
+.bp-help { font-size: 13px; line-height: 16px; color: var(--ink-muted); }
+.bp-field--error .bp-help { color: var(--redline); }
+
+/* ---------- Case / option ---------- */
+.bp-check { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 15px; cursor: pointer; }
+.bp-check input { appearance: none; margin: 0; width: 16px; height: 16px; flex: none;
+  border: var(--stroke-hair) solid var(--line-strong); background: var(--paper-raised); display: grid; place-content: center; cursor: pointer; }
+.bp-check input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+.bp-check input[type="checkbox"]:checked::after { content: ""; width: 10px; height: 10px;
+  background: linear-gradient(45deg, transparent calc(50% - 1px), var(--on-accent) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+              linear-gradient(-45deg, transparent calc(50% - 1px), var(--on-accent) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }
+.bp-check input[type="radio"] { transform: rotate(45deg) scale(.85); }
+.bp-check input[type="radio"]:checked::after { content: ""; width: 8px; height: 8px; background: var(--accent); }
+.bp-check input:disabled + span { color: var(--ink-subtle); }
+
+/* ---------- Interrupteur ---------- */
+.bp-switch { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
+.bp-switch input { appearance: none; margin: 0; width: 40px; height: 24px; position: relative; cursor: pointer;
+  background: var(--paper-sunken); border: var(--stroke-hair) solid var(--line-strong); }
+.bp-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+  background: var(--ink-muted); transition: left .12s steps(2); }
+.bp-switch input:checked { background: var(--accent-wash); border-color: var(--accent); }
+.bp-switch input:checked::after { left: 19px; background: var(--accent); }
+
+/* ---------- Tag ---------- */
+.bp-tag { display: inline-flex; align-items: center; gap: var(--space-0\.5); height: 24px; padding: 0 var(--space-1);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-muted); border: var(--stroke-hair) solid var(--line-strong); background: var(--paper-raised); }
+.bp-tag::before { content: ""; width: 6px; height: 6px; background: currentColor; }
+.bp-tag--accent { color: var(--accent); border-color: var(--accent); }
+.bp-tag--ok { color: var(--ok); border-color: var(--ok); }
+.bp-tag--warn { color: var(--warn); border-color: var(--warn); }
+.bp-tag--redline { color: var(--redline); border-color: var(--redline); }
+.bp-tag--redline::before { width: 8px; height: 2px; }
+
+/* ---------- Panneau ---------- */
+.bp-panel { position: relative; background: var(--paper-raised); border: var(--stroke-hair) solid var(--line-strong); }
+.bp-panel__head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2);
+  height: var(--pitch-major); padding: 0 var(--space-2); border-bottom: var(--stroke-hair) solid var(--line-strong); }
+.bp-panel__body { padding: var(--space-3); }
+.bp-panel__foot { display: flex; justify-content: flex-end; gap: var(--space-1); padding: var(--space-1) var(--space-2);
+  border-top: var(--stroke-hair) dashed var(--line); }
+.bp-panel__ref { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .08em;
+  padding: 0 var(--space-1); height: 24px; display: inline-flex; align-items: center; background: var(--ink); color: var(--paper); }
+
+/* ---------- Onglets ---------- */
+.bp-tabs { display: flex; border-bottom: var(--stroke-hair) solid var(--line-strong); }
+.bp-tab { appearance: none; background: transparent; border: 0; border-right: var(--stroke-hair) solid var(--line);
+  height: var(--pitch-major); padding: 0 var(--space-2); cursor: pointer;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted);
+  position: relative; }
+.bp-tab:hover { color: var(--ink); background: var(--accent-wash); }
+.bp-tab[aria-selected="true"] { color: var(--accent); background: var(--paper-raised); }
+.bp-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: var(--stroke-rule); background: var(--accent); }
+.bp-tab .bp-tab__n { color: var(--ink-subtle); margin-right: var(--space-0\.5); }
+
+/* ---------- Tableau ---------- */
+.bp-table { border-collapse: separate; border-spacing: 0; border-top: var(--stroke-hair) solid var(--line-strong); border-left: var(--stroke-hair) solid var(--line-strong); width: 100%; font-size: 13px; line-height: 16px; background: var(--paper-raised); }
+.bp-table th { text-align: left; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-muted); background: var(--paper-sunken); }
+.bp-table th, .bp-table td { height: 32px; padding: 0 var(--space-1); white-space: nowrap; border: 0; border-right: var(--stroke-hair) solid var(--line-strong); border-bottom: var(--stroke-hair) solid var(--line-strong); }
+.bp-table td.num, .bp-table th.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.bp-table tbody tr:hover td { background: var(--accent-wash); }
+.bp-table tr[aria-selected="true"] td { background: var(--accent-wash); }
+.bp-table tr[aria-selected="true"] td:first-child { box-shadow: inset var(--stroke-rule) 0 0 var(--accent); }
+
+/* ---------- Note ---------- */
+.bp-notice { display: grid; grid-template-columns: var(--pitch-major) 1fr; border: var(--stroke-hair) solid var(--line-strong); background: var(--paper-raised); }
+.bp-notice__glyph { display: grid; place-content: center; font-family: var(--font-mono); font-size: 16px; font-weight: 500;
+  border-right: var(--stroke-hair) solid var(--line-strong); color: var(--accent); }
+.bp-notice__body { padding: var(--space-1) var(--space-2); font-size: 13px; line-height: 16px; display: grid; gap: var(--space-0\.5); }
+.bp-notice--ok { border-color: var(--ok); } .bp-notice--ok .bp-notice__glyph { color: var(--ok); border-color: var(--ok); }
+.bp-notice--warn { border-color: var(--warn); } .bp-notice--warn .bp-notice__glyph { color: var(--warn); border-color: var(--warn); }
+.bp-notice--redline { border-color: var(--redline); } .bp-notice--redline .bp-notice__glyph { color: var(--redline); border-color: var(--redline); }
+
+/* ---------- Cote (dimension) ---------- */
+.bp-dim { display: grid; grid-template-columns: var(--stroke-hair) 1fr auto 1fr var(--stroke-hair); align-items: center; height: 24px; color: var(--line-strong); }
+.bp-dim__ext { height: 24px; background: var(--line-strong); }
+.bp-dim__line { height: var(--stroke-hair); background: var(--line-strong); position: relative; }
+.bp-dim__line:first-of-type::before, .bp-dim__line:last-of-type::after { content: ""; position: absolute; top: -4px; width: 0; height: 0;
+  border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+.bp-dim__line:first-of-type::before { left: 0; border-right: var(--mark-size) solid var(--line-strong); }
+.bp-dim__line:last-of-type::after { right: 0; border-left: var(--mark-size) solid var(--line-strong); }
+.bp-dim__val { padding: 0 var(--space-1); font-family: var(--font-mono); font-size: 12px; color: var(--ink); background: transparent; font-variant-numeric: tabular-nums; }
+.bp-dim--accent { color: var(--accent); }
+.bp-dim--accent .bp-dim__ext, .bp-dim--accent .bp-dim__line { background: var(--accent); }
+.bp-dim--accent .bp-dim__line:first-of-type::before { border-right-color: var(--accent); }
+.bp-dim--accent .bp-dim__line:last-of-type::after { border-left-color: var(--accent); }
+.bp-dim--accent .bp-dim__val { color: var(--accent); }
+.bp-dim--v { grid-template-columns: none; grid-template-rows: var(--stroke-hair) 1fr auto 1fr var(--stroke-hair); width: 24px; height: auto; justify-items: center; }
+.bp-dim--v .bp-dim__ext { width: 24px; height: var(--stroke-hair); }
+.bp-dim--v .bp-dim__line { width: var(--stroke-hair); height: 100%; }
+.bp-dim--v .bp-dim__line::before, .bp-dim--v .bp-dim__line::after { display: none; }
+.bp-dim--v .bp-dim__val { writing-mode: vertical-rl; transform: rotate(180deg); padding: var(--space-1) 0; }
+
+/* ---------- Repère (callout) ---------- */
+.bp-callout { display: inline-flex; align-items: center; }
+.bp-callout__n { width: 24px; height: 24px; display: grid; place-content: center; font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  color: var(--paper); background: var(--ink); }
+.bp-callout__leader { width: 40px; height: var(--stroke-hair); background: var(--line-strong); position: relative; }
+.bp-callout__leader::after { content: ""; position: absolute; right: -3px; top: -3px; width: 7px; height: 7px; background: var(--line-strong); transform: rotate(45deg); }
+.bp-callout__text { margin-left: var(--space-1); font-size: 13px; line-height: 16px; }
+.bp-callout--accent .bp-callout__n { background: var(--accent); color: var(--on-accent); }
+.bp-callout--accent .bp-callout__leader, .bp-callout--accent .bp-callout__leader::after { background: var(--accent); }
+
+/* ---------- Règle (progress) ---------- */
+.bp-ruler { display: grid; gap: var(--space-0\.5); }
+.bp-ruler__track { position: relative; height: 16px; border: var(--stroke-hair) solid var(--line-strong); background: var(--paper-sunken);
+  background-image: linear-gradient(90deg, var(--line-strong) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 10% 8px, 2% 4px; background-repeat: repeat-x; background-position: -1px 0, -1px 0; }
+.bp-ruler__fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); opacity: 1; }
+.bp-ruler__fill::after { content: ""; position: absolute; right: -1px; top: -6px; bottom: -6px; width: var(--stroke-rule); background: var(--ink); }
+.bp-ruler__scale { display: flex; justify-content: space-between; }
+
+/* ---------- Cartouche (title block) ---------- */
+.bp-titleblock { display: grid; grid-template-columns: 2fr 1fr 1fr; border: var(--stroke-rule) solid var(--ink); background: var(--paper-raised); max-width: 560px; }
+.bp-titleblock > div { padding: var(--space-0\.5) var(--space-1); border-right: var(--stroke-hair) solid var(--line-strong); border-bottom: var(--stroke-hair) solid var(--line-strong); display: grid; align-content: start; }
+.bp-titleblock > div:nth-child(3), .bp-titleblock > div:nth-child(5) { border-right: 0; } /* colonne de droite : la 3e et la 5e cellule */
+.bp-titleblock .bp-titleblock__main { grid-row: span 2; align-content: space-between; }
+.bp-titleblock .bp-titleblock__name { font-family: var(--font-display); font-size: 24px; line-height: 32px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+.bp-titleblock .bp-titleblock__wide { grid-column: 1 / -1; border-bottom: 0; border-right: 0; }
+
+/* ---------- Feuille (sheet) ---------- */
+.bp-sheet { position: relative; padding: var(--space-3); border: var(--stroke-rule) solid var(--ink); }
+.bp-sheet__frame { position: relative; border: var(--stroke-hair) solid var(--line-strong); min-height: 160px; }
+.bp-sheet__x, .bp-sheet__y { position: absolute; display: flex; font-family: var(--font-mono); font-size: 11px; color: var(--ink-subtle); }
+.bp-sheet__x { top: 4px; left: var(--space-3); right: var(--space-3); height: 16px; }
+.bp-sheet__x span, .bp-sheet__y span { flex: 1; display: grid; place-content: center; border-left: var(--stroke-hair) solid var(--line); }
+.bp-sheet__x span:first-child, .bp-sheet__y span:first-child { border-left: 0; }
+.bp-sheet__y { left: 4px; top: var(--space-3); bottom: var(--space-3); width: 16px; flex-direction: column; }
+.bp-sheet__y span { border-left: 0; border-top: var(--stroke-hair) solid var(--line); }
+.bp-sheet__y span:first-child { border-top: 0; }
+
+
+html { background: var(--paper); }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 24px; margin: 0; overflow-x: clip; }
+.page { position: relative; overflow: clip; }
+.page.bp-grid { background-attachment: local; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper-raised); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.wrap { max-width: 1200px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* Bandeau */
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper-raised); border-bottom: var(--stroke-hair) solid var(--line-strong); }
+.topbar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); padding-block: var(--space-1); }
+.brand { display: flex; align-items: center; gap: var(--space-1); }
+.brand__mark { width: 24px; height: 24px; background: var(--accent); position: relative; flex: none; }
+.brand__mark::after { content: ""; position: absolute; inset: 6px; border: var(--stroke-hair) solid var(--on-accent); }
+.brand__name { font-family: var(--font-display); font-weight: 600; font-size: 22px; letter-spacing: .02em; }
+.themes { display: flex; flex-wrap: wrap; gap: 0; border: var(--stroke-hair) solid var(--line-strong); }
+.swatch { appearance: none; display: inline-flex; align-items: center; gap: var(--space-1); height: 32px; padding: 0 var(--space-1);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-muted); background: var(--paper-raised); border: 0; border-right: var(--stroke-hair) solid var(--line); cursor: pointer; }
+.swatch:last-child { border-right: 0; }
+.swatch:hover { color: var(--ink); background: var(--accent-wash); }
+.swatch[aria-pressed="true"] { color: var(--ink); background: var(--paper); box-shadow: inset 0 calc(var(--stroke-rule) * -1) 0 var(--accent); }
+.swatch:focus-visible { outline: var(--stroke-rule) solid var(--focus); outline-offset: -2px; }
+.swatch__chip { width: 14px; height: 14px; display: grid; grid-template-columns: 1fr 1fr; border: var(--stroke-hair) solid var(--line-strong); }
+.swatch__chip i { display: block; }
+
+/* Feuille */
+main { padding-block: var(--space-5) var(--space-10); }
+.sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-3); margin-bottom: var(--space-3); }
+.sheet-head h1 { font-family: var(--font-display); font-size: clamp(40px, 7vw, 64px); line-height: 1; font-weight: 600; text-transform: uppercase; letter-spacing: .01em; margin: 0; text-wrap: balance; }
+.sheet-head p { margin: var(--space-1) 0 0; color: var(--ink-muted); max-width: 56ch; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--space-5); margin-top: var(--space-5); }
+.layout > * { min-width: 0; }
+.col { display: grid; gap: var(--space-5); align-content: start; }
+.plan { position: relative; background-color: var(--paper); }
+.plan svg { display: block; width: 100%; height: auto; }
+.plan.nogrid { background-image: none; }
+.plan.nodims .dims { display: none; }
+.plan.nocallouts .co { display: none; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.legend i { width: 24px; height: 0; border-top: var(--stroke-rule) solid var(--ink); display: inline-block; }
+.legend i.l2 { border-top: var(--stroke-hair) dashed var(--line); }
+.legend i.l3 { border-top: var(--stroke-hair) solid var(--accent); }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.form .bp-field { max-width: none; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2); }
+.table-wrap { overflow-x: auto; }
+.bottom { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--space-10); margin-top: var(--space-10); align-items: start; }
+.bottom > * { min-width: 0; }
+
+/* Les cinq papiers */
+.papers { margin-top: var(--space-10); }
+.papers h2 { font-family: var(--font-display); font-size: 40px; line-height: 40px; font-weight: 600; text-transform: uppercase; margin: 0; }
+.papers > p { color: var(--ink-muted); margin: var(--space-1) 0 var(--space-3); max-width: 60ch; }
+.paper-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-3); }
+.paper-card { background: var(--paper); color: var(--ink); border: var(--stroke-hair) solid var(--line-strong); padding: var(--space-2); display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+.paper-card__top { display: flex; justify-content: space-between; align-items: baseline; }
+.paper-card__name { font-family: var(--font-display); font-size: 24px; line-height: 32px; font-weight: 600; text-transform: uppercase; }
+.paper-card .bp-grid { height: 80px; border: var(--stroke-hair) solid var(--line-strong); position: relative; }
+.paper-card .bp-btn { width: 100%; justify-content: center; }
+.paper-card .chips { display: grid; grid-template-columns: repeat(6, 1fr); height: 16px; border: var(--stroke-hair) solid var(--line-strong); }
+.paper-card .chips i { display: block; }
+.paper-card .tags { display: flex; flex-wrap: wrap; gap: var(--space-0\.5); }
+
+@media (max-width: 1000px) {
+  .paper-row { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+}
+@media (max-width: 860px) {
+  .layout, .bottom { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .two { grid-template-columns: 1fr; }
+  .bp-tab { padding: 0 var(--space-1); }
+  .swatch__label { display: none; }
+  .swatch { padding: 0 var(--space-1); }
+}
+</style>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand"><span class="brand__mark" aria-hidden="true"></span><span class="brand__name">Blueprint</span><span class="bp-label">Exemple</span></div>
+    <div class="themes" role="group" aria-label="Thème">
+      <button class="swatch" id="sw-papier" data-set="papier" aria-pressed="false"><span class="swatch__chip" data-bp="papier" aria-hidden="true"><i style="background:var(--paper)"></i><i style="background:var(--accent)"></i></span><span class="swatch__label">Papier</span></button>
+      <button class="swatch" id="sw-sepia" data-set="sepia" aria-pressed="false"><span class="swatch__chip" data-bp="sepia" aria-hidden="true"><i style="background:var(--paper)"></i><i style="background:var(--accent)"></i></span><span class="swatch__label">Sépia</span></button>
+      <button class="swatch" id="sw-ocean" data-set="ocean" aria-pressed="false"><span class="swatch__chip" data-bp="ocean" aria-hidden="true"><i style="background:var(--paper)"></i><i style="background:var(--accent)"></i></span><span class="swatch__label">Océan</span></button>
+      <button class="swatch" id="sw-foret" data-set="foret" aria-pressed="false"><span class="swatch__chip" data-bp="foret" aria-hidden="true"><i style="background:var(--paper)"></i><i style="background:var(--accent)"></i></span><span class="swatch__label">Forêt</span></button>
+      <button class="swatch" id="sw-carbone" data-set="carbone" aria-pressed="false"><span class="swatch__chip" data-bp="carbone" aria-hidden="true"><i style="background:var(--paper)"></i><i style="background:var(--accent)"></i></span><span class="swatch__label">Carbone</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="page bp-grid">
+<main class="wrap">
+  <div class="sheet-head">
+    <div>
+      <span class="bp-label">Projet 2026-114 · Feuille 04 / 12</span>
+      <h1>Pavillon Nord</h1>
+      <p>Plan du rez-de-chaussée, échelle 1:100. Atelier, bureau et réserve sur une trame de 1 200 mm.</p>
+    </div>
+    <div class="bp-row">
+      <span class="bp-tag bp-tag--accent">En revue</span>
+      <button class="bp-btn bp-construct bp-construct--v" id="btn-export"><span class="bp-glyph">↓</span>Exporter</button>
+      <button class="bp-btn bp-btn--primary bp-construct bp-construct--v" id="btn-valider"><span class="bp-glyph">✓</span>Valider la révision</button>
+    </div>
+  </div>
+
+  <div class="bp-tabs bp-construct bp-construct--full bp-construct--h" role="tablist" id="tabs">
+    <button class="bp-tab" role="tab" aria-selected="true" id="tab-1"><span class="bp-tab__n">01</span>Plan</button>
+    <button class="bp-tab" role="tab" aria-selected="false" id="tab-2"><span class="bp-tab__n">02</span>Coupe A–A</button>
+    <button class="bp-tab" role="tab" aria-selected="false" id="tab-3"><span class="bp-tab__n">03</span>Élévation</button>
+    <button class="bp-tab" role="tab" aria-selected="false" id="tab-4"><span class="bp-tab__n">04</span>Détails</button>
+  </div>
+
+  <div class="layout">
+    <section class="bp-panel bp-marks bp-construct bp-construct--full" aria-label="Plan du rez-de-chaussée">
+      <div class="bp-panel__head"><span class="bp-label">Plan RDC · 1:100</span><span class="bp-panel__ref">P-04</span></div>
+      <div class="plan bp-grid" id="plan">
+        <svg viewBox="0 0 520 360" role="img" aria-label="Plan : atelier à gauche, bureau et réserve à droite">
+          <style>
+            .w{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:square}
+            .wt{fill:none;stroke:var(--ink);stroke-width:1.5}
+            .ax{stroke:var(--line);stroke-width:1;stroke-dasharray:16 4 2 4}
+            .rm{fill:var(--paper-raised);opacity:.6}
+            .rl{fill:var(--ink);font:600 15px var(--font-display);letter-spacing:.06em;text-transform:uppercase}
+            .rs{fill:var(--ink-muted);font:400 11px var(--font-mono)}
+            .dl{stroke:var(--line-strong);stroke-width:1}
+            .df{fill:var(--line-strong)}
+            .dt{fill:var(--ink);font:400 11px var(--font-mono)}
+            .db{fill:var(--paper)}
+            .ac{stroke:var(--accent);stroke-width:1}
+            .acf{fill:var(--accent)}
+            .act{fill:var(--accent);font:500 11px var(--font-mono)}
+            .cb{fill:var(--ink)}
+            .ct{fill:var(--paper);font:500 11px var(--font-mono)}
+            .cl{stroke:var(--line-strong);stroke-width:1}
+            .dr{fill:none;stroke:var(--ink-muted);stroke-width:1}
+            .ht{stroke:var(--line);stroke-width:1}
+            .ab{fill:var(--paper-raised);stroke:var(--line-strong);stroke-width:1}
+            .abt{fill:var(--ink-muted);font:500 11px var(--font-mono)}
+          </style>
+          <!-- axes -->
+          <line class="ax" x1="20" y1="170" x2="500" y2="170"/>
+          <line class="ax" x1="200" y1="40" x2="200" y2="320"/>
+          <rect class="ab" x="192" y="20" width="16" height="16"/><text class="abt" x="200" y="32" text-anchor="middle">B</text>
+          <rect class="ab" x="4" y="162" width="16" height="16"/><text class="abt" x="12" y="174" text-anchor="middle">2</text>
+          <!-- pièces -->
+          <rect class="rm" x="60" y="60" width="140" height="220"/>
+          <rect class="rm" x="200" y="60" width="260" height="110"/>
+          <rect class="rm" x="200" y="170" width="260" height="110"/>
+          <!-- murs -->
+          <path class="w" d="M60 60H460V280H60Z"/>
+          <path class="wt" d="M200 60V130M200 160V280M200 170H300M330 170H460"/>
+          <!-- portes -->
+          <path class="dr" d="M200 130A30 30 0 0 1 230 160M200 160H230"/>
+          <path class="dr" d="M300 170A30 30 0 0 0 330 200M330 170V200"/>
+          <path class="dr" d="M100 280A30 30 0 0 1 130 250M130 280V250" />
+          <line x1="100" y1="280" x2="130" y2="280" style="stroke:var(--paper);stroke-width:4"/>
+          <!-- fenêtres -->
+          <g><line class="ht" x1="260" y1="57" x2="400" y2="57"/><line class="ht" x1="260" y1="63" x2="400" y2="63"/><line x1="260" y1="60" x2="400" y2="60" style="stroke:var(--paper);stroke-width:2"/></g>
+          <g><line class="ht" x1="457" y1="200" x2="457" y2="250"/><line class="ht" x1="463" y1="200" x2="463" y2="250"/><line x1="460" y1="200" x2="460" y2="250" style="stroke:var(--paper);stroke-width:2"/></g>
+          <!-- libellés -->
+          <text class="rl" x="130" y="168" text-anchor="middle">Atelier</text><text class="rs" x="130" y="184" text-anchor="middle">27,72 m²</text>
+          <text class="rl" x="380" y="112" text-anchor="middle">Bureau</text><text class="rs" x="380" y="128" text-anchor="middle">25,74 m²</text>
+          <text class="rl" x="400" y="232" text-anchor="middle">Réserve</text><text class="rs" x="400" y="248" text-anchor="middle">25,74 m²</text>
+          <!-- cotes -->
+          <g class="dims">
+            <line class="dl" x1="60" y1="20" x2="60" y2="52"/><line class="dl" x1="460" y1="20" x2="460" y2="52"/><line class="dl" x1="200" y1="36" x2="200" y2="52"/>
+            <line class="dl" x1="60" y1="44" x2="460" y2="44"/>
+            <path class="df" d="M60 44l8-3v6zM200 44l-8-3v6zM200 44l8-3v6zM460 44l-8-3v6z"/>
+            <rect class="db" x="110" y="37" width="40" height="14"/><text class="dt" x="130" y="48" text-anchor="middle">4 200</text>
+            <rect class="db" x="306" y="37" width="48" height="14"/><text class="dt" x="330" y="48" text-anchor="middle">7 800</text>
+            <line class="ac" x1="460" y1="60" x2="500" y2="60"/><line class="ac" x1="460" y1="280" x2="500" y2="280"/>
+            <line class="ac" x1="490" y1="60" x2="490" y2="280"/>
+            <path class="acf" d="M490 60l-3 8h6zM490 280l-3-8h6z"/>
+            <rect class="db" x="482" y="146" width="16" height="48"/>
+            <text class="act" x="0" y="0" transform="translate(494 170) rotate(-90)" text-anchor="middle">6 600</text>
+            <line class="dl" x1="60" y1="300" x2="200" y2="300"/><line class="dl" x1="60" y1="290" x2="60" y2="310"/><line class="dl" x1="200" y1="290" x2="200" y2="310"/>
+            <path class="df" d="M60 300l8-3v6zM200 300l-8-3v6z"/>
+            <rect class="db" x="110" y="293" width="40" height="14"/><text class="dt" x="130" y="304" text-anchor="middle">4 200</text>
+          </g>
+          <!-- repères -->
+          <g class="co">
+            <line class="cl" x1="88" y1="100" x2="118" y2="130"/><rect class="acf" x="115" y="127" width="6" height="6" transform="rotate(45 118 130)"/>
+            <rect class="cb" x="68" y="76" width="24" height="24"/><text class="ct" x="80" y="92" text-anchor="middle">01</text>
+            <line class="cl" x1="244" y1="96" x2="300" y2="110"/><rect class="acf" x="297" y="107" width="6" height="6" transform="rotate(45 300 110)"/>
+            <rect class="cb" x="220" y="80" width="24" height="24"/><text class="ct" x="232" y="96" text-anchor="middle">02</text>
+            <line class="cl" x1="244" y1="232" x2="320" y2="228"/><rect class="acf" x="317" y="225" width="6" height="6" transform="rotate(45 320 228)"/>
+            <rect class="cb" x="220" y="220" width="24" height="24"/><text class="ct" x="232" y="236" text-anchor="middle">03</text>
+          </g>
+        </svg>
+      </div>
+      <div class="bp-panel__foot" style="justify-content:space-between;flex-wrap:wrap">
+        <div class="legend bp-annot"><span><i></i>Mur porteur</span><span><i class="l2"></i>Axe</span><span><i class="l3"></i>Cote critique</span></div>
+        <span class="bp-annot" style="color:var(--ink-muted)">Cotes en mm</span>
+      </div>
+    </section>
+
+    <div class="col">
+      <div class="bp-notice bp-notice--warn bp-construct bp-construct--h">
+        <span class="bp-notice__glyph">!</span>
+        <div class="bp-notice__body"><span class="bp-label">À vérifier</span><span>La cote 6 600 diffère du relevé de géomètre (6 580). Confirmer avant validation.</span></div>
+      </div>
+
+      <section class="bp-panel bp-construct" aria-label="Paramètres de la feuille">
+        <div class="bp-panel__head"><span class="bp-label">Paramètres de la feuille</span><span class="bp-panel__ref">F-04</span></div>
+        <form class="bp-panel__body form" id="params">
+          <div class="two">
+            <label class="bp-field" for="f-trame">
+              <span class="bp-field__head"><span class="bp-label">Trame</span><span class="bp-annot" style="color:var(--ink-subtle)">mm</span></span>
+              <input class="bp-input" id="f-trame" value="1 200">
+            </label>
+            <label class="bp-field" for="f-ech">
+              <span class="bp-field__head"><span class="bp-label">Échelle</span></span>
+              <input class="bp-input" id="f-ech" value="1:100">
+            </label>
+          </div>
+          <label class="bp-field bp-field--error" for="f-hsp">
+            <span class="bp-field__head"><span class="bp-label">Hauteur sous plafond</span><span class="bp-annot" style="color:var(--ink-subtle)">mm</span></span>
+            <input class="bp-input" id="f-hsp" value="2 450" aria-invalid="true" aria-describedby="f-hsp-help">
+            <span class="bp-help" id="f-hsp-help">× Minimum 2 500 pour un local de travail.</span>
+          </label>
+          <hr class="bp-axis" style="margin:0">
+          <div class="bp-stack" style="gap:8px">
+            <label class="bp-check" for="c-grid"><input type="checkbox" id="c-grid" checked><span>Afficher la grille</span></label>
+            <label class="bp-check" for="c-dims"><input type="checkbox" id="c-dims" checked><span>Afficher les cotes</span></label>
+            <label class="bp-switch" for="s-co"><input type="checkbox" id="s-co" checked><span>Repères numérotés</span></label>
+          </div>
+          <div class="bp-stack" style="gap:8px">
+            <span class="bp-label">Unité d'affichage</span>
+            <div class="bp-row" style="gap:16px">
+              <label class="bp-check" for="u-mm"><input type="radio" name="unit" id="u-mm" checked><span>mm</span></label>
+              <label class="bp-check" for="u-cm"><input type="radio" name="unit" id="u-cm"><span>cm</span></label>
+              <label class="bp-check" for="u-m"><input type="radio" name="unit" id="u-m"><span>m</span></label>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <div class="bp-ruler">
+        <div class="bp-row" style="justify-content:space-between"><span class="bp-label">Contrôle des cotes</span><span class="bp-annot">18 / 24</span></div>
+        <div class="bp-ruler__track bp-construct bp-construct--h" role="progressbar" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100" aria-label="Contrôle des cotes"><div class="bp-ruler__fill" style="width:75%"></div></div>
+        <div class="bp-ruler__scale bp-annot" style="color:var(--ink-subtle)"><span>0</span><span>12</span><span>24</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <section aria-label="Nomenclature des locaux" class="bp-stack" style="gap:8px">
+      <span class="bp-label">Nomenclature des locaux</span>
+      <div class="bp-construct bp-construct--long bp-construct--flush"><div class="table-wrap">
+        <table class="bp-table">
+          <thead><tr><th>Rep.</th><th>Local</th><th>Sol</th><th class="num">Dim. m</th><th class="num">Surface m²</th><th>État</th></tr></thead>
+          <tbody>
+            <tr><td>01</td><td>Atelier</td><td>Béton quartzé</td><td class="num">4,20 × 6,60</td><td class="num">27,72</td><td><span class="bp-tag bp-tag--ok">Conforme</span></td></tr>
+            <tr aria-selected="true"><td>02</td><td>Bureau</td><td>Parquet chêne</td><td class="num">7,80 × 3,30</td><td class="num">25,74</td><td><span class="bp-tag bp-tag--warn">À vérifier</span></td></tr>
+            <tr><td>03</td><td>Réserve</td><td>Béton brut</td><td class="num">7,80 × 3,30</td><td class="num">25,74</td><td><span class="bp-tag bp-tag--redline">HSP</span></td></tr>
+          </tbody>
+        </table>
+      </div></div>
+    </section>
+
+    <div class="bp-titleblock bp-construct bp-construct--long bp-construct--strong" style="max-width:none">
+      <div class="bp-titleblock__main"><span class="bp-label">Projet</span><span class="bp-titleblock__name">Pavillon Nord</span></div>
+      <div><span class="bp-label">Échelle</span><span class="bp-annot">1:100</span></div>
+      <div><span class="bp-label">Feuille</span><span class="bp-annot">04 / 12</span></div>
+      <div><span class="bp-label">Révision</span><span class="bp-annot">C · 2026-10-24</span></div>
+      <div><span class="bp-label">Thème</span><span class="bp-annot" id="tb-theme">Papier</span></div>
+      <div class="bp-titleblock__wide"><span class="bp-label">Désignation</span><span style="font-size:13px;line-height:16px">Plan du rez-de-chaussée, atelier, bureau et réserve</span></div>
+    </div>
+  </div>
+
+  <section class="papers" aria-label="Les cinq thèmes">
+    <span class="bp-label">Thèmes</span>
+    <h2>Cinq papiers</h2>
+    <p>Mêmes tokens, même grille, même trait : seul le support change. Cliquer une feuille pour l'appliquer à toute la page.</p>
+    <div class="paper-row" id="papers"></div>
+  </section>
+</main>
+</div>
+
+<script>
+(function () {
+  var THEMES = [
+    { id: 'papier', name: 'Papier', note: 'Calque crème, crayon bleu' },
+    { id: 'sepia', name: 'Sépia', note: 'Archive, terre de Sienne' },
+    { id: 'ocean', name: 'Océan', note: 'Cyanotype, craie jaune' },
+    { id: 'foret', name: 'Forêt', note: 'Vert sapin, crayon lime' },
+    { id: 'carbone', name: 'Carbone', note: 'Graphite, cyan DAO' }
+  ];
+  var root = document.documentElement;
+
+  function apply(id, save) {
+    root.setAttribute('data-bp', id);
+    document.querySelectorAll('.swatch').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.set === id)); });
+    var t = THEMES.filter(function (x) { return x.id === id; })[0];
+    document.getElementById('tb-theme').textContent = t ? t.name : id;
+    if (save) { try { localStorage.setItem('bp-theme', id); } catch (e) {} }
+  }
+
+  // Cartes des cinq papiers
+  var row = document.getElementById('papers');
+  THEMES.forEach(function (t) {
+    var c = document.createElement('div');
+    c.className = 'paper-card bp-construct';
+    c.setAttribute('data-bp', t.id);
+    c.innerHTML =
+      '<div class="paper-card__top"><span class="paper-card__name">' + t.name + '</span><span class="bp-annot" style="color:var(--ink-subtle)">' + t.id + '</span></div>' +
+      '<span class="bp-help">' + t.note + '</span>' +
+      '<div class="bp-grid"><span class="bp-callout bp-callout--accent" style="position:absolute;left:8px;top:8px"><span class="bp-callout__n">0' + (THEMES.indexOf(t) + 1) + '</span><span class="bp-callout__leader" style="width:24px"></span></span></div>' +
+      '<div class="bp-dim"><i class="bp-dim__ext"></i><i class="bp-dim__line"></i><span class="bp-dim__val">1 200</span><i class="bp-dim__line"></i><i class="bp-dim__ext"></i></div>' +
+      '<div class="chips" aria-hidden="true"><i style="background:var(--paper)"></i><i style="background:var(--grid-major)"></i><i style="background:var(--line-strong)"></i><i style="background:var(--ink)"></i><i style="background:var(--accent)"></i><i style="background:var(--redline)"></i></div>' +
+      '<div class="tags"><span class="bp-tag bp-tag--ok">OK</span><span class="bp-tag bp-tag--redline">Erreur</span></div>' +
+      '<button class="bp-btn bp-btn--primary" type="button" id="use-' + t.id + '">Appliquer</button>';
+    c.querySelector('button').addEventListener('click', function () { apply(t.id, true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    row.appendChild(c);
+  });
+
+  document.querySelectorAll('.swatch').forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.dataset.set, true); });
+  });
+
+  // Thème initial : choix mémorisé, sinon suit le clair / sombre du lecteur
+  var saved = null;
+  try { saved = localStorage.getItem('bp-theme'); } catch (e) {}
+  if (saved && THEMES.some(function (t) { return t.id === saved; })) apply(saved, false);
+  else {
+    var dark = root.getAttribute('data-theme') === 'dark' ||
+      (root.getAttribute('data-theme') !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    apply(dark ? 'carbone' : 'papier', false);
+  }
+
+  // Onglets
+  var tabs = document.querySelectorAll('#tabs .bp-tab');
+  tabs.forEach(function (t) { t.addEventListener('click', function () { tabs.forEach(function (o) { o.setAttribute('aria-selected', String(o === t)); }); }); });
+
+  // Calques du plan
+  var plan = document.getElementById('plan');
+  document.getElementById('c-grid').addEventListener('change', function (e) { plan.classList.toggle('nogrid', !e.target.checked); });
+  document.getElementById('c-dims').addEventListener('change', function (e) { plan.classList.toggle('nodims', !e.target.checked); });
+  document.getElementById('s-co').addEventListener('change', function (e) { plan.classList.toggle('nocallouts', !e.target.checked); });
+  document.getElementById('params').addEventListener('submit', function (e) { e.preventDefault(); });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="paper-theme">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Horizon</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,300..700;1,300..700&display=swap"
+        rel="stylesheet">
+    <!-- Iconify -->
+    <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Manzovince/Racine@main/racine.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <main>
+        <form id="task-form" class="toolbar">
+            <div class="input-group">
+                <input type="text" id="task-input" placeholder="Ajouter une tâche…" autocomplete="off" required>
+                <select id="task-column" aria-label="Colonne">
+                    <option value="today">Today</option>
+                    <option value="week">Week</option>
+                    <option value="month">Month</option>
+                    <option value="year">Year</option>
+                    <option value="someday">Someday</option>
+                </select>
+            </div>
+            <div class="toolbar-actions">
+                <button type="submit" class="icon-start">
+                    <iconify-icon icon="mdi:plus"></iconify-icon>
+                    Ajouter
+                </button>
+                <button type="button" id="ai-toggle" class="btn icon flat" aria-pressed="false"
+                    aria-label="Générer un plan IA à la création">
+                    <iconify-icon icon="mdi:robot-off-outline"></iconify-icon>
+                </button>
+            </div>
+        </form>
+
+        <div class="board">
+            <section class="column" data-column="today">
+                <header class="column-header">
+                    <h2>Today</h2>
+                    <span class="meta" data-meta="today"></span>
+                </header>
+                <ul class="task-list" data-list="today"></ul>
+                <div class="column-add">
+                    <button type="button" class="btn flat column-add-btn">+ Nouvelle tâche</button>
+                    <form class="column-add-form" hidden>
+                        <input type="text" class="column-add-input" placeholder="Nouvelle tâche…" autocomplete="off">
+                    </form>
+                </div>
+            </section>
+
+            <section class="column" data-column="week">
+                <header class="column-header">
+                    <h2>Week</h2>
+                    <span class="meta" data-meta="week"></span>
+                </header>
+                <ul class="task-list" data-list="week"></ul>
+                <div class="column-add">
+                    <button type="button" class="btn flat column-add-btn">+ Nouvelle tâche</button>
+                    <form class="column-add-form" hidden>
+                        <input type="text" class="column-add-input" placeholder="Nouvelle tâche…" autocomplete="off">
+                    </form>
+                </div>
+            </section>
+
+            <section class="column" data-column="month">
+                <header class="column-header">
+                    <h2>Month</h2>
+                    <span class="meta" data-meta="month"></span>
+                </header>
+                <ul class="task-list" data-list="month"></ul>
+                <div class="column-add">
+                    <button type="button" class="btn flat column-add-btn">+ Nouvelle tâche</button>
+                    <form class="column-add-form" hidden>
+                        <input type="text" class="column-add-input" placeholder="Nouvelle tâche…" autocomplete="off">
+                    </form>
+                </div>
+            </section>
+
+            <section class="column" data-column="year">
+                <header class="column-header">
+                    <h2>Year</h2>
+                    <span class="meta" data-meta="year"></span>
+                </header>
+                <ul class="task-list" data-list="year"></ul>
+                <div class="column-add">
+                    <button type="button" class="btn flat column-add-btn">+ Nouvelle tâche</button>
+                    <form class="column-add-form" hidden>
+                        <input type="text" class="column-add-input" placeholder="Nouvelle tâche…" autocomplete="off">
+                    </form>
+                </div>
+            </section>
+
+            <section class="column" data-column="someday">
+                <header class="column-header">
+                    <h2>Someday</h2>
+                </header>
+                <ul class="task-list" data-list="someday"></ul>
+                <div class="column-add">
+                    <button type="button" class="btn flat column-add-btn">+ Nouvelle tâche</button>
+                    <form class="column-add-form" hidden>
+                        <input type="text" class="column-add-input" placeholder="Nouvelle tâche…" autocomplete="off">
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="theme-footer">
+        <div class="footer-left">
+            <span>&copy; Horizon system</span>
+            <button type="button" id="ai-key-btn" class="btn flat sm">Clé IA</button>
+        </div>
+        <div class="theme-picker" role="group" aria-label="Thème">
+            <span class="theme-option" role="button" tabindex="0" data-theme="light-theme">Light</span>
+            <span class="theme-option" role="button" tabindex="0" data-theme="dark-theme">Dark</span>
+            <span class="theme-option" role="button" tabindex="0" data-theme="paper-theme">Paper</span>
+            <span class="theme-option" role="button" tabindex="0" data-theme="forest-theme">Forest</span>
+            <span class="theme-option" role="button" tabindex="0" data-theme="ocean-theme">Ocean</span>
+        </div>
+    </footer>
+
+    <script src="js/theme.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

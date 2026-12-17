@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr" data-theme="papier">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blueprint · Table</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../bundle.css">
+
+<script>
+(function(){var t=null;try{t=localStorage.getItem('bp-theme')}catch(e){}
+if(t)document.documentElement.setAttribute('data-theme',t);
+window.addEventListener('message',function(e){if(e.data&&e.data.bpTheme)document.documentElement.setAttribute('data-theme',e.data.bpTheme)});})();
+</script>
+</head>
+<body>
+<table class="bp-table" style="max-width:560px">
+  <thead><tr><th>Rep.</th><th>Désignation</th><th>Matière</th><th class="num">Qté</th><th class="num">Long. mm</th></tr></thead>
+  <tbody>
+    <tr><td class="num" style="text-align:left">01</td><td>Montant</td><td>Chêne</td><td class="num">4</td><td class="num">2 400,0</td></tr>
+    <tr aria-selected="true"><td class="num" style="text-align:left">02</td><td>Traverse haute</td><td>Chêne</td><td class="num">2</td><td class="num">1 180,0</td></tr>
+    <tr><td class="num" style="text-align:left">03</td><td>Cheville</td><td>Hêtre</td><td class="num">16</td><td class="num">60,0</td></tr>
+  </tbody>
+</table>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuttle · cartes</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { --table: #e8e3d9; --ink: #2b2a27; }
+  body { margin: 0; background: var(--table); color: var(--ink); font-family: 'Futura','Avenir Next','Century Gothic',system-ui,sans-serif; padding: 16px; }
+  header { max-width: 1100px; margin: 0 auto 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: .04em; }
+  a { color: inherit; }
+  p { max-width: 1100px; margin: 6px auto; font-size: 14px; line-height: 1.45; opacity: .75; }
+  .suit { max-width: 1100px; margin: 18px auto 0; }
+  .suit h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; opacity: .6; margin: 0 0 8px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+  .row div { aspect-ratio: 250/350; border-radius: 7px; box-shadow: 0 1px 3px rgba(0,0,0,.18), 0 3px 10px rgba(0,0,0,.06); }
+  .row svg { width: 100%; height: 100%; display: block; }
+  .big { display: flex; gap: 14px; flex-wrap: wrap; max-width: 1100px; margin: 12px auto 0; }
+  .big div { width: 200px; aspect-ratio: 250/350; border-radius: 13px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+  .big svg { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Cuttle</h1><nav id="nav"></nav><a href="./">← Retour au jeu</a></header>
+<p id="intro"></p>
+<div class="big" id="big"></div>
+<div id="all"></div>
+<script type="module">
+  const NOTES = {
+    geo: 'Chaque carte de valeur N dessine un polygone à N sommets.',
+    mer: 'Chaque carte de valeur N montre un banc de N créatures sur la houle.',
+    astre: 'Chaque carte de valeur N trace une constellation de N astres.',
+    nat: 'Chaque carte de valeur N est une planche de N spécimens épinglés.',
+  };
+  const ids = ['geo', 'mer', 'astre', 'nat'];
+  const Ts = Object.fromEntries(await Promise.all(ids.map(async k => [k, await import(`./themes/${k}.js`)])));
+  const k = ids.includes(new URLSearchParams(location.search).get('t')) ? new URLSearchParams(location.search).get('t') : 'geo';
+  const T = Ts[k];
+  document.title = `Cuttle · ${T.name}`;
+  document.getElementById('ttl').textContent = `Cuttle — ${T.name}`;
+  document.getElementById('nav').innerHTML = ids.map(i => i === k ? `<b>${Ts[i].name}</b>` : `<a href="?t=${i}">${Ts[i].name}</a>`).join(' · ');
+  for (const [v, c] of Object.entries(T.tableCss)) document.documentElement.style.setProperty(v, c);
+  document.body.style.background = T.tableCss['--table'];
+  const mini = su => `<svg viewBox="-12 -12 24 24" style="width:1em;height:1em;vertical-align:-.15em">${T.mini(su)}</svg>`;
+  document.getElementById('intro').innerHTML = `Ordre des couleurs (${T.orderNote}) : ${T.suitNames.map((n, i) => mini(i) + ' ' + n).join(' &lt; ')}. ${NOTES[k]} Figures : V ${T.figureNames[11]}, D ${T.figureNames[12]}, R ${T.figureNames[13]}.`;
+  const big = document.getElementById('big');
+  for (const id of [24, 41, 46, 51]) big.insertAdjacentHTML('beforeend', `<div>${T.face(id)}</div>`);
+  big.insertAdjacentHTML('beforeend', `<div>${T.back()}</div>`);
+  const all = document.getElementById('all');
+  for (let su = 0; su < 4; su++) {
+    let h = `<section class="suit"><h2>${mini(su)} ${T.suitNames[su]}</h2><div class="row">`;
+    for (let r = 1; r <= 13; r++) h += `<div>${T.face((r - 1) * 4 + su)}</div>`;
+    all.insertAdjacentHTML('beforeend', h + '</div></section>');
+  }
+</script>
+</body>
+</html>

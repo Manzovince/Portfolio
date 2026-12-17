@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Cuttle</title>
+<meta name="theme-color" content="#e8e3d9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cuttle">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <button id="bMenu" class="icon" aria-label="Réglages">⚙</button>
+    <div id="status" class="status"></div>
+    <button id="bLog" class="icon" aria-label="Journal">☰</button>
+  </header>
+
+  <section class="side opp">
+    <div class="who"><span id="oppName"></span><span id="oppCount" class="muted"></span></div>
+    <div id="oppHand" class="hand small"></div>
+    <div class="bar"><div id="oppScore" class="score"></div><div id="oppEffects" class="effects"></div></div>
+    <div id="oppPoints" class="points"></div>
+  </section>
+
+  <section class="center">
+    <div id="deck" class="pile"></div>
+    <div id="msg" class="msg"></div>
+    <div id="scrap" class="pile"></div>
+  </section>
+
+  <section class="side me">
+    <div id="myPoints" class="points"></div>
+    <div class="bar"><div id="myScore" class="score"></div><div id="myEffects" class="effects"></div></div>
+    <div id="myHand" class="hand"></div>
+  </section>
+</div>
+
+<div id="sheet" class="sheet" hidden></div>
+<div id="modal" class="modal" hidden><div class="box" id="modalBox"></div></div>
+<div id="handoff" class="handoff" hidden></div>
+
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>

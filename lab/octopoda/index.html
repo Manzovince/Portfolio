@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Octopoda</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="10" rx="6" ry="5.4"/><path d="M6.6 13.5c-2 2-3.4 2.2-4.6 4.6M9 15c-1.2 2.4-1.2 3.6-2.4 5.6M12 15.4c0 2.6.4 3.6.4 6M15 15c1.2 2.4 1.2 3.6 2.4 5.6M17.4 13.5c2 2 3.4 2.2 4.6 4.6"/></svg><span>Octopoda</span></div>
+    <div id="turnbar" class="turnbar"></div>
+    <div class="grow"></div>
+    <button id="btn-help" class="ghostbtn">Rules</button>
+    <button id="btn-params" class="ghostbtn">Parameters</button>
+    <button id="btn-new" class="ghostbtn primary">New game</button>
+  </header>
+
+  <main>
+    <section class="stage">
+      <svg id="board" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="zoom">
+        <button data-zoom="out" title="Zoom out">&#8722;</button>
+        <button data-zoom="fit" title="Fit table">&#9635;</button>
+        <button data-zoom="in" title="Zoom in">&#43;</button>
+      </div>
+      <div id="toast" class="toast" hidden></div>
+      <div id="curtain" class="curtain" hidden></div>
+    </section>
+    <aside id="side" class="side"></aside>
+  </main>
+
+  <footer id="tray" class="tray"></footer>
+  <div id="modal" class="modal" hidden></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+/* Blueprint — generated from tokens.json */
+/* Ne pas modifier : lancer python3 scripts/build.py */
+
+:root, [data-theme="papier"] { --paper:#f4f1e8;--paper-raised:#fbf9f3;--paper-sunken:#ebe6d8;--grid-minor:#f0ede2;--grid-major:#e9e4d6;--line:#b3ab94;--line-strong:#6e6853;--ink:#1b2232;--ink-muted:#4b5263;--ink-subtle:#7c7a6d;--accent:#1f4ea6;--on-accent:#ffffff;--accent-wash:#dde4f0;--redline:#b1231b;--ok:#1c6b52;--warn:#8a5600;--focus:#c43d00; color-scheme: light; }
+[data-theme="sepia"] { --paper:#ede0c8;--paper-raised:#f6ecda;--paper-sunken:#e3d3b5;--grid-minor:#eadcc1;--grid-major:#e3d3b5;--line:#b49d75;--line-strong:#76603e;--ink:#2c1f13;--ink-muted:#5a4530;--ink-subtle:#86704f;--accent:#7b3a12;--on-accent:#ffffff;--accent-wash:#ead3b4;--redline:#9c2118;--ok:#3a5e26;--warn:#7a4f00;--focus:#1f4ea6; color-scheme: light; }
+[data-theme="ocean"] { --paper:#0f3a6b;--paper-raised:#15457b;--paper-sunken:#0b2f57;--grid-minor:#123e70;--grid-major:#174477;--line:#4f80b8;--line-strong:#a4c4e8;--ink:#f3f8fd;--ink-muted:#c3d8ee;--ink-subtle:#86acd8;--accent:#ffd166;--on-accent:#1a1405;--accent-wash:#1e5893;--redline:#ffa294;--ok:#94e6b8;--warn:#ffc75f;--focus:#9ef0ff; color-scheme: dark; }
+[data-theme="foret"] { --paper:#13261d;--paper-raised:#1a3127;--paper-sunken:#0e1d16;--grid-minor:#152a20;--grid-major:#1a3226;--line:#466e58;--line-strong:#8fb59c;--ink:#ebf3e7;--ink-muted:#b9cfb7;--ink-subtle:#7f9f89;--accent:#cde57f;--on-accent:#18230a;--accent-wash:#24432f;--redline:#ffa08c;--ok:#8fe3cd;--warn:#f2c55e;--focus:#ffe08a; color-scheme: dark; }
+[data-theme="carbone"] { --paper:#141414;--paper-raised:#1c1c1c;--paper-sunken:#0d0d0d;--grid-minor:#171717;--grid-major:#1d1d1d;--line:#4a4a4a;--line-strong:#9a9a9a;--ink:#ededed;--ink-muted:#b3b3b3;--ink-subtle:#7c7c7c;--accent:#5cd2ff;--on-accent:#04161e;--accent-wash:#11272f;--redline:#ff7a6b;--ok:#7ee08a;--warn:#ffc24b;--focus:#ffd84d; color-scheme: dark; }
+
+:root { --space-0\.5:4px; --space-1:8px; --space-2:16px; --space-3:24px; --space-5:40px; --space-10:80px; --radius-0:0; --pitch-minor:8px; --pitch-major:40px; --stroke-hair:1px; --stroke-rule:2px; --mark-size:8px; --font-display:"Barlow Condensed", "Arial Narrow", sans-serif; --font-sans:"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; --font-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+
+.display-xl { font-family: var(--font-display); font-size: 64px; line-height: 64px; font-weight: 600; letter-spacing: 0.01em; }
+.display { font-family: var(--font-display); font-size: 40px; line-height: 40px; font-weight: 600; letter-spacing: 0.01em; }
+.title { font-family: var(--font-display); font-size: 24px; line-height: 32px; font-weight: 500; letter-spacing: 0.02em; }
+.heading { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 600; }
+.body { font-family: var(--font-sans); font-size: 15px; line-height: 24px; font-weight: 400; }
+.body-sm { font-family: var(--font-sans); font-size: 13px; line-height: 16px; font-weight: 400; }
+.label { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.08em; }
+.annot { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 400; }
+.code { font-family: var(--font-mono); font-size: 13px; line-height: 24px; font-weight: 400; }

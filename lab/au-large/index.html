@@ -1,0 +1,692 @@
+<title>Au Large</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Martian+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: full-bleed Mercator chart, boat fixed at centre; instruments float top, destination + helm float bottom. */
+:root {
+  --sea: #d6e4e9;
+  --land: #eef0ea;
+  --coast: #3f535c;
+  --ink: #1b282e;
+  --muted: #64787f;
+  --accent: #b0246b;          /* chart magenta: routes and waypoints */
+  --panel: rgba(247, 250, 250, .84);
+  --line: rgba(27, 40, 46, .13);
+  --grid: rgba(27, 40, 46, .07);
+  --wind: rgba(27, 40, 46, .30);
+  --font-ui: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-num: "Martian Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sea: #0c171e; --land: #24363e; --coast: #7a95a1; --ink: #dde7eb; --muted: #87a0aa;
+    --accent: #ee6aad; --panel: rgba(13, 23, 30, .82); --line: rgba(221, 231, 235, .12);
+    --grid: rgba(221, 231, 235, .05); --wind: rgba(221, 231, 235, .26); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sea: #0c171e; --land: #24363e; --coast: #7a95a1; --ink: #dde7eb; --muted: #87a0aa;
+  --accent: #ee6aad; --panel: rgba(13, 23, 30, .82); --line: rgba(221, 231, 235, .12);
+  --grid: rgba(221, 231, 235, .05); --wind: rgba(221, 231, 235, .26); color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--sea); color: var(--ink); font-family: var(--font-ui); overflow: hidden; }
+#app { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+.panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.top {
+  position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none;
+}
+.top > * { pointer-events: auto; }
+.inst { padding: 10px 14px 11px; display: grid; gap: 8px; min-width: 0; }
+.brand { font-weight: 700; font-size: 15px; letter-spacing: .01em; display: flex; align-items: baseline; gap: 8px; }
+.brand small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.cells { display: grid; grid-template-columns: repeat(3, auto); gap: 6px 18px; }
+.cell { display: grid; gap: 1px; min-width: 0; }
+.cell b { font-weight: 600; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.cell span { font-family: var(--font-num); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cell span i { font-style: normal; color: var(--muted); font-size: 11px; }
+#vTack.port { color: var(--accent); }
+
+.ctrl { display: flex; flex-direction: column; gap: 6px; padding: 6px; }
+button {
+  font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line);
+  border-radius: 7px; cursor: pointer;
+}
+button:hover { background: var(--grid); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ctrl button { width: 40px; height: 34px; font-family: var(--font-num); font-size: 12px; }
+.ctrl button.on { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+
+.bottom {
+  position: fixed; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: flex-end; justify-content: center; gap: 10px; pointer-events: none;
+}
+.bottom > * { pointer-events: auto; }
+.steer { display: flex; gap: 6px; padding: 6px; }
+.steer button { width: 54px; height: 54px; font-size: 18px; }
+@media (hover: hover) and (pointer: fine) { .steer { display: none; } }
+.dest { display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 14px; min-width: 0; flex: 0 1 460px; }
+.dest .what { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.dest .what b { font-weight: 600; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.dest .what span { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dest .what em { font-style: normal; font-family: var(--font-num); font-size: 12px; color: var(--accent); }
+.dest button { padding: 8px 12px; font-size: 13px; font-weight: 600; flex: none; }
+
+#toast {
+  position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%);
+  padding: 8px 14px; font-weight: 600; font-size: 14px; color: var(--accent); pointer-events: none;
+}
+.hint {
+  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  font-size: 12px; color: var(--muted); white-space: nowrap; pointer-events: none; transition: opacity .6s;
+}
+
+#modal {
+  position: fixed; inset: 0; display: grid; place-items: center; padding: 16px;
+  background: color-mix(in srgb, var(--sea) 55%, transparent);
+}
+.card { width: min(420px, 100%); padding: 22px 22px 18px; display: grid; gap: 14px; border-radius: 14px; }
+.card h2 { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.1; text-wrap: balance; letter-spacing: -.01em; }
+.card p { margin: 0; color: var(--muted); line-height: 1.5; font-size: 14px; }
+.card p strong { color: var(--ink); font-weight: 600; }
+.choices { display: grid; gap: 6px; }
+.choice {
+  display: grid; grid-template-columns: 1fr auto auto; align-items: baseline; gap: 12px;
+  padding: 11px 13px; text-align: left; border-radius: 9px;
+}
+.choice span { font-weight: 600; font-size: 15px; }
+.choice em { font-style: normal; font-family: var(--font-num); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.choice:hover em:last-child { color: var(--accent); }
+.free { justify-self: start; border: 0; padding: 4px 0; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.free:hover { background: none; color: var(--ink); }
+.keys { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.keys kbd { font-family: var(--font-num); font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--ink); }
+
+@media (max-width: 560px) {
+  .cells { grid-template-columns: repeat(3, auto); gap: 5px 12px; }
+  .cell span { font-size: 11.5px; }
+  .brand small { display: none; }
+  .inst { padding: 8px 10px; }
+  .dest .what span { font-size: 14px; }
+}
+</style>
+
+<div id="app">
+  <canvas id="c" aria-label="Sea chart centred on your boat"></canvas>
+
+  <div class="top">
+    <div class="inst panel">
+      <div class="brand">Au Large <small id="vPassages">no passages yet</small></div>
+      <div class="cells">
+        <div class="cell"><b>Speed</b><span id="vSog">0.0 <i>kn</i></span></div>
+        <div class="cell"><b>Heading</b><span id="vHdg">000°</span></div>
+        <div class="cell"><b>Wind</b><span id="vWind">0 <i>kn</i> 000°</span></div>
+        <div class="cell"><b>Wind angle</b><span id="vTack">0°</span></div>
+        <div class="cell"><b>Position</b><span id="vPos">—</span></div>
+        <div class="cell"><b>Day</b><span id="vTime">1 · 08:00</span></div>
+      </div>
+    </div>
+    <div class="ctrl panel">
+      <button id="bWarp" title="Time warp (T)">×1</button>
+      <button id="bPause" title="Pause (Space)">II</button>
+      <button id="bIn" title="Zoom in (+)">+</button>
+      <button id="bOut" title="Zoom out (−)">−</button>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="steer panel">
+      <button id="bLeft" aria-label="Turn to port">◀</button>
+      <button id="bRight" aria-label="Turn to starboard">▶</button>
+    </div>
+    <div class="dest panel">
+      <div class="what">
+        <b id="dLabel">Bound for</b>
+        <span id="dName">—</span>
+        <em id="dInfo"></em>
+      </div>
+      <button id="bPick">Change</button>
+    </div>
+  </div>
+
+  <div class="hint" id="hint">Click or drag on the chart to set a course</div>
+  <div id="toast" class="panel" hidden>Aground. Steer back out to sea.</div>
+
+  <div id="modal" hidden>
+    <div class="card panel">
+      <h2 id="mTitle">Au Large</h2>
+      <p id="mText"></p>
+      <div class="choices" id="mList"></div>
+      <button class="free" id="mFree">Sail freely instead</button>
+      <div class="keys" id="mKeys">
+        <span><kbd>←</kbd> <kbd>→</kbd> steer</span>
+        <span>click chart to set course</span>
+        <span><kbd>T</kbd> time warp</span>
+        <span><kbd>+</kbd> <kbd>−</kbd> zoom</span>
+        <span><kbd>Space</kbd> pause</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="land.js"></script>
+<script>
+(() => {
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrap180 = a => ((a + 180) % 360 + 360) % 360 - 180;
+const norm360 = a => (a % 360 + 360) % 360;
+const mercDeg = lat => Math.log(Math.tan(Math.PI / 4 + clamp(lat, -85, 85) * D2R / 2)) * R2D;
+const invMerc = m => (2 * Math.atan(Math.exp(m * D2R)) - Math.PI / 2) * R2D;
+const pad3 = n => String(Math.round(norm360(n)) % 360).padStart(3, "0");
+
+/* ---------- Coastlines (Natural Earth 1:50m, 0.01° quantised) ---------- */
+const rings = window.LAND.map(d => {
+  const n = d.length / 2, lon = new Float32Array(n), lat = new Float32Array(n), my = new Float32Array(n);
+  let x = 0, y = 0, minLon = 999, maxLon = -999, minLat = 999, maxLat = -999;
+  for (let i = 0; i < n; i++) {
+    x += d[2 * i]; y += d[2 * i + 1];
+    lon[i] = x / 100; lat[i] = y / 100; my[i] = mercDeg(lat[i]);
+    if (lon[i] < minLon) minLon = lon[i]; if (lon[i] > maxLon) maxLon = lon[i];
+    if (lat[i] < minLat) minLat = lat[i]; if (lat[i] > maxLat) maxLat = lat[i];
+  }
+  return { lon, lat, my, minLon, maxLon, minLat, maxLat, minM: mercDeg(minLat), maxM: mercDeg(maxLat) };
+});
+
+function isLand(lat, lon) {
+  lon = wrap180(lon);
+  let inside = false;
+  for (const r of rings) {
+    if (lat < r.minLat || lat > r.maxLat || lon < r.minLon || lon > r.maxLon) continue;
+    const X = r.lon, Y = r.lat, n = X.length;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const yi = Y[i], yj = Y[j];
+      if ((yi > lat) !== (yj > lat) && lon < X[i] + (lat - yi) * (X[j] - X[i]) / (yj - yi)) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/* ---------- Ports ---------- */
+const PORTS = [
+  ["Brest", 48.38, -4.49, 48.30, -4.78], ["La Rochelle", 46.15, -1.16], ["Falmouth", 50.15, -5.07], ["Portsmouth", 50.79, -1.10],
+  ["Dublin", 53.35, -6.20], ["Rotterdam", 51.97, 4.08], ["Copenhagen", 55.69, 12.60], ["Bergen", 60.39, 5.32],
+  ["Helsinki", 60.15, 24.95], ["Reykjavík", 64.15, -21.94], ["Lisbon", 38.69, -9.20], ["Cádiz", 36.53, -6.30],
+  ["Gibraltar", 36.14, -5.35], ["Palma", 39.57, 2.64], ["Barcelona", 41.37, 2.18], ["Marseille", 43.30, 5.36],
+  ["Ajaccio", 41.92, 8.74], ["Naples", 40.84, 14.26], ["Valletta", 35.90, 14.51], ["Piraeus", 37.94, 23.64],
+  ["Istanbul", 41.01, 28.98], ["Alexandria", 31.20, 29.92], ["Funchal", 32.64, -16.91], ["Las Palmas", 28.13, -15.42],
+  ["Horta", 38.53, -28.62], ["Mindelo", 16.89, -24.99], ["Dakar", 14.68, -17.43], ["Bermuda", 32.29, -64.78],
+  ["Antigua", 17.01, -61.77], ["Pointe-à-Pitre", 16.23, -61.53], ["Fort-de-France", 14.60, -61.07], ["Havana", 23.14, -82.36],
+  ["Nassau", 25.08, -77.34], ["New York", 40.69, -74.03], ["Halifax", 44.64, -63.56], ["Saint-Pierre", 46.78, -56.17],
+  ["Nuuk", 64.17, -51.73], ["Colón", 9.36, -79.90], ["Balboa", 8.95, -79.56], ["Salvador", -12.97, -38.52],
+  ["Rio de Janeiro", -22.90, -43.16], ["Buenos Aires", -34.60, -58.36], ["Ushuaia", -54.81, -68.30], ["Valparaíso", -33.04, -71.63],
+  ["Callao", -12.05, -77.15], ["Galápagos", -0.74, -90.31], ["Los Angeles", 33.73, -118.26], ["San Francisco", 37.81, -122.42],
+  ["Vancouver", 49.29, -123.12], ["Anchorage", 61.22, -149.90], ["Honolulu", 21.30, -157.87], ["Papeete", -17.53, -149.57],
+  ["Suva", -18.14, 178.42], ["Nouméa", -22.27, 166.44], ["Auckland", -36.84, 174.77], ["Sydney", -33.85, 151.21],
+  ["Hobart", -42.88, 147.34], ["Fremantle", -32.06, 115.74], ["Benoa", -8.75, 115.21], ["Singapore", 1.26, 103.84],
+  ["Manila", 14.59, 120.96], ["Hong Kong", 22.29, 114.17], ["Shanghai", 31.23, 121.50], ["Yokohama", 35.45, 139.65],
+  ["Colombo", 6.94, 79.84], ["Malé", 4.17, 73.51], ["Mumbai", 18.94, 72.84], ["Aden", 12.79, 45.03],
+  ["Zanzibar", -6.16, 39.19], ["Port Louis", -20.16, 57.50], ["Le Port", -20.94, 55.29], ["Durban", -29.87, 31.03],
+  ["Cape Town", -33.91, 18.43],
+].map(([name, lat, lon, slat, slon]) => ({ name, lat, lon, sea: slat === undefined ? null : { lat: slat, lon: slon } }));
+
+function seaPoint(p) {
+  if (p.sea) return p.sea;
+  if (!isLand(p.lat, p.lon)) return (p.sea = { lat: p.lat, lon: p.lon });
+  for (let r = 0.02; r < 2; r += 0.02) {
+    const k = Math.max(12, Math.round(r * 120));
+    for (let i = 0; i < k; i++) {
+      const a = i / k * Math.PI * 2;
+      const lat = p.lat + r * Math.cos(a), lon = p.lon + r * Math.sin(a) / Math.cos(p.lat * D2R);
+      if (!isLand(lat, lon)) return (p.sea = { lat, lon });
+    }
+  }
+  return (p.sea = { lat: p.lat, lon: p.lon });
+}
+function gcNm(a, b) {
+  const p1 = a.lat * D2R, p2 = b.lat * D2R, dl = (b.lon - a.lon) * D2R;
+  const c = Math.sin(p1) * Math.sin(p2) + Math.cos(p1) * Math.cos(p2) * Math.cos(dl);
+  return Math.acos(clamp(c, -1, 1)) * R2D * 60;
+}
+function rhumbBearing(a, b) {
+  const dl = wrap180(b.lon - a.lon), dm = mercDeg(b.lat) - mercDeg(a.lat);
+  return norm360(Math.atan2(dl, dm) * R2D);
+}
+
+/* ---------- Wind: zonal climatology (trades, doldrums, westerlies) + drifting weather ---------- */
+// [lat, u east kn, v north kn] — velocity the air moves with
+const BANDS = [[-90, -6, 2], [-72, -8, 3], [-60, 6, -1], [-48, 20, -4], [-38, 10, -2], [-30, 1, 1], [-18, -12, 6],
+  [-5, -5, 2], [0, -2, 0], [5, -5, -2], [16, -12, -6], [29, 1, -1], [40, 10, 3], [50, 15, 4], [62, 3, 1], [74, -8, -3], [90, -6, -2]];
+function wind(lat, lon, t) {
+  let i = 0; while (i < BANDS.length - 2 && lat > BANDS[i + 1][0]) i++;
+  const [l0, u0, v0] = BANDS[i], [l1, u1, v1] = BANDS[i + 1];
+  const f = clamp((lat - l0) / (l1 - l0), 0, 1), s = f * f * (3 - 2 * f);
+  let u = u0 + (u1 - u0) * s, v = v0 + (v1 - v0) * s;
+  const tt = t;
+  u += 7 * (Math.sin(lon * 0.09 + tt * 0.021) * Math.cos(lat * 0.11 + tt * 0.013) + 0.6 * Math.sin(lon * 0.23 - lat * 0.17 - tt * 0.034));
+  v += 7 * (Math.cos(lon * 0.07 - tt * 0.017) * Math.sin(lat * 0.13 + lon * 0.05 + tt * 0.027) + 0.6 * Math.cos(lon * 0.19 + lat * 0.21 + tt * 0.029));
+  const spd = Math.hypot(u, v);
+  return { u, v, spd, from: norm360(Math.atan2(u, v) * R2D + 180) };
+}
+
+/* ---------- Boat polar ---------- */
+function polar(twa) {
+  if (twa < 32) return 0;
+  if (twa < 45) return (twa - 32) / 13 * 0.55;
+  if (twa < 95) return 0.55 + (twa - 45) / 50 * 0.21;
+  if (twa < 125) return 0.76 + (twa - 95) / 30 * 0.03;
+  return 0.79 - (twa - 125) / 55 * 0.19;
+}
+const targetSpeed = (ws, twa) => 12 * (1 - Math.exp(-ws * polar(twa) / 10));
+
+/* ---------- State ---------- */
+const WARPS = [1, 4, 16, 64];
+const HOURS_PER_SEC = 0.5;
+const KEY = "au-large-v1";
+let S;
+function freshState() {
+  const brest = seaPoint(PORTS[0]);
+  const h = Math.round(norm360(wind(brest.lat, brest.lon, 0).from - 100)); // start on a beam reach
+  return { lat: brest.lat, lon: brest.lon, h, target: h, spd: 0, t: 0, log: 0,
+    from: 0, dest: null, legT: 0, legLog: 0, passages: [], trail: [[brest.lat, brest.lon]], warp: 0, zoom: 90 };
+}
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s.lat === "number") return s; } catch (e) {}
+  return null;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- Canvas ---------- */
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let W = 0, H = 0, dpr = 1, bottomH = 120;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const b = document.querySelector(".bottom").getBoundingClientRect();
+  bottomH = H - b.top;
+  seedParticles();
+}
+let C = {};
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ["sea", "land", "coast", "ink", "muted", "accent", "line", "grid", "wind", "panel"]) C[k] = cs.getPropertyValue("--" + k).trim();
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
+new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+
+// projection: boat at centre, z = px per degree longitude
+let camLon = 0, camM = 0, z = 90;
+const toX = lon => W / 2 + wrap180(lon - camLon) * z;
+const toY = lat => H / 2 - (mercDeg(lat) - camM) * z;
+const fromXY = (x, y) => ({ lon: wrap180(camLon + (x - W / 2) / z), lat: invMerc(camM - (y - H / 2) / z) });
+
+/* ---------- Wind particles ---------- */
+let parts = [];
+function seedParticles() {
+  const n = Math.round(clamp(W * H / 5200, 80, 420));
+  parts = Array.from({ length: n }, () => newPart(Math.random()));
+}
+function newPart(age) { return { x: Math.random() * W, y: Math.random() * H, age: age * 3, life: 2.5 + Math.random() * 2 }; }
+
+/* ---------- Drawing ---------- */
+function niceStep(pxPerDeg) {
+  for (const s of [0.25, 0.5, 1, 2, 5, 10, 15, 30]) if (s * pxPerDeg >= 90) return s;
+  return 30;
+}
+function drawGrid() {
+  const st = niceStep(z);
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath();
+  const lonL = camLon - W / 2 / z, lonR = camLon + W / 2 / z;
+  for (let L = Math.floor(lonL / st) * st; L <= lonR; L += st) { const x = Math.round(W / 2 + (L - camLon) * z) + .5; ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+  const latT = invMerc(camM + H / 2 / z), latB = invMerc(camM - H / 2 / z);
+  for (let P = Math.floor(latB / st) * st; P <= latT; P += st) { if (Math.abs(P) > 85) continue; const y = Math.round(toY(P)) + .5; ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+}
+function drawLand() {
+  const lonHalf = W / 2 / z, mHalf = H / 2 / z;
+  const vMinLon = camLon - lonHalf, vMaxLon = camLon + lonHalf, vMinM = camM - mHalf, vMaxM = camM + mHalf;
+  const fill = new Path2D(), coast = new Path2D();
+  const offs = [0]; if (vMinLon < -180) offs.push(-360); if (vMaxLon > 180) offs.push(360);
+  for (const off of offs) {
+    const ox = W / 2 + (off - camLon) * z, oy = H / 2 + camM * z;
+    for (const r of rings) {
+      if (r.maxLon + off < vMinLon || r.minLon + off > vMaxLon || r.maxM < vMinM || r.minM > vMaxM) continue;
+      const X = r.lon, Y = r.lat, M = r.my, n = X.length;
+      let lx = ox + X[0] * z, ly = oy - M[0] * z, pl = X[0], pa = Y[0];
+      fill.moveTo(lx, ly); coast.moveTo(lx, ly);
+      for (let i = 1; i < n; i++) {
+        const px = ox + X[i] * z, py = oy - M[i] * z;
+        if (i < n - 1 && Math.abs(px - lx) + Math.abs(py - ly) < 0.9) continue;
+        fill.lineTo(px, py);
+        // don't ink the artificial seams along the antimeridian or the south pole
+        const seam = (Math.abs(pl) > 179.99 && Math.abs(X[i]) > 179.99) || (pa < -84.9 && Y[i] < -84.9);
+        seam ? coast.moveTo(px, py) : coast.lineTo(px, py);
+        lx = px; ly = py; pl = X[i]; pa = Y[i];
+      }
+      fill.closePath();
+    }
+  }
+  ctx.fillStyle = C.land; ctx.fill(fill, "evenodd");
+  ctx.strokeStyle = C.coast; ctx.lineWidth = z > 150 ? 1.2 : 0.9; ctx.lineJoin = "round"; ctx.stroke(coast);
+}
+function drawParticles(dtReal) {
+  ctx.strokeStyle = C.wind; ctx.lineCap = "round";
+  for (const p of parts) {
+    p.age += dtReal;
+    if (p.age > p.life || p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) Object.assign(p, newPart(0));
+    const g = fromXY(p.x, p.y), w = wind(g.lat, g.lon, S.t);
+    p.x += w.u * 2.2 * dtReal; p.y -= w.v * 2.2 * dtReal;
+    const a = Math.min(p.age / 0.6, (p.life - p.age) / 0.8, 1);
+    if (a <= 0) continue;
+    const len = 4 + w.spd * 0.9, k = len / (w.spd || 1);
+    ctx.globalAlpha = a; ctx.lineWidth = 1.1; ctx.beginPath();
+    ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - w.u * k, p.y + w.v * k); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function shiftParticles(dx, dy) { for (const p of parts) { p.x += dx; p.y += dy; } }
+
+function drawTrail() {
+  const tr = S.trail; if (tr.length < 2) return;
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.setLineDash([2, 4]); ctx.globalAlpha = .55;
+  ctx.beginPath();
+  let px = null;
+  for (let i = 0; i < tr.length; i++) {
+    const x = toX(tr[i][1]), y = toY(tr[i][0]);
+    if (px === null || Math.abs(x - px) > W) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    px = x;
+  }
+  ctx.lineTo(W / 2, H / 2);
+  ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+}
+function drawPorts() {
+  ctx.font = `500 11px ${getComputedStyle(document.body).getPropertyValue("--font-ui") || "sans-serif"}`;
+  PORTS.forEach((p, i) => {
+    const x = toX(p.lon), y = toY(p.lat);
+    if (x < -60 || x > W + 60 || y < -20 || y > H + 20) return;
+    const isDest = i === S.dest;
+    ctx.fillStyle = isDest ? C.accent : C.ink;
+    ctx.beginPath(); ctx.arc(x, y, isDest ? 3.5 : 2.2, 0, 7); ctx.fill();
+    if (isDest) { ctx.strokeStyle = C.accent; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.stroke(); }
+    if (z >= 14 || isDest) {
+      ctx.fillStyle = isDest ? C.accent : C.muted;
+      ctx.fillText(p.name, x + (isDest ? 12 : 6), y + 4);
+    }
+  });
+}
+function drawCourse() {
+  if (S.dest === null) return;
+  const d = seaPoint(PORTS[S.dest]);
+  const x = toX(d.lon), y = toY(d.lat);
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 1.2; ctx.globalAlpha = .7; ctx.setLineDash([8, 6]);
+  ctx.beginPath(); ctx.moveTo(W / 2, H / 2); ctx.lineTo(x, y); ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+}
+function drawBoat(w) {
+  const rel = wrap180(w.from - S.h), twa = Math.abs(rel);
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(S.h * D2R);
+  // hull
+  ctx.fillStyle = C.panel; ctx.strokeStyle = C.ink; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(0, -13); ctx.bezierCurveTo(6, -6, 6, 6, 4, 10); ctx.lineTo(-4, 10); ctx.bezierCurveTo(-6, 6, -6, -6, 0, -13);
+  ctx.fill(); ctx.stroke();
+  // sail: boom swings to leeward, roughly half the wind angle
+  const side = rel > 0 ? -1 : 1, luff = twa < 32;
+  const b = luff ? (Math.sin(performance.now() / 70) * 8) * D2R : clamp(twa * 0.5, 8, 85) * D2R;
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(side * Math.sin(b) * 14, -4 + Math.cos(b) * 14); ctx.stroke();
+  ctx.restore();
+}
+function drawCompass(w) {
+  const r = 46, cx = W - 16 - r - 6, cy = H - bottomH - r - 26;
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.fillStyle = C.panel; ctx.strokeStyle = C.line; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(0, 0, r + 8, 0, 7); ctx.fill(); ctx.stroke();
+  // no-go zone around the wind
+  const a = (w.from - 90) * D2R;
+  ctx.fillStyle = C.grid; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, a - 32 * D2R, a + 32 * D2R); ctx.closePath();
+  ctx.globalAlpha = 1; ctx.fill(); ctx.strokeStyle = C.line; ctx.stroke();
+  // ticks
+  ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
+  for (let d = 0; d < 360; d += 30) {
+    const t = (d - 90) * D2R, i = d % 90 ? r - 4 : r - 7;
+    ctx.beginPath(); ctx.moveTo(Math.cos(t) * i, Math.sin(t) * i); ctx.lineTo(Math.cos(t) * r, Math.sin(t) * r); ctx.stroke();
+  }
+  ctx.fillStyle = C.ink; ctx.font = `600 10px ${"Bricolage Grotesque, sans-serif"}`; ctx.textAlign = "center"; ctx.fillText("N", 0, -r + 17);
+  // wind arrow from outside toward centre
+  ctx.strokeStyle = C.ink; ctx.fillStyle = C.ink; ctx.lineWidth = 1.6;
+  const ox = Math.cos(a) * (r + 4), oy = Math.sin(a) * (r + 4), ix = Math.cos(a) * 16, iy = Math.sin(a) * 16;
+  ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ix, iy); ctx.stroke();
+  ctx.save(); ctx.translate(ix, iy); ctx.rotate(a + Math.PI); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-7, -4); ctx.lineTo(-7, 4); ctx.closePath(); ctx.fill(); ctx.restore();
+  // set course tick
+  const ta = (S.target - 90) * D2R;
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(Math.cos(ta) * (r - 2), Math.sin(ta) * (r - 2)); ctx.lineTo(Math.cos(ta) * (r + 6), Math.sin(ta) * (r + 6)); ctx.stroke();
+  // heading line
+  const ha = (S.h - 90) * D2R;
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ha) * (r - 8), Math.sin(ha) * (r - 8)); ctx.stroke();
+  ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawScale() {
+  const nmPerPx = 60 * Math.cos(S.lat * D2R) / z;
+  let best = 1;
+  for (const s of [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000]) if (s / nmPerPx <= 110) best = s;
+  const len = best / nmPerPx, x = 18, y = H - bottomH - 22;
+  ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2; ctx.globalAlpha = .7;
+  ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x, y); ctx.lineTo(x + len, y); ctx.lineTo(x + len, y - 4); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.fillStyle = C.muted; ctx.font = "400 10px Martian Mono, monospace"; ctx.textAlign = "left";
+  ctx.fillText(best + " nm", x, y - 8);
+}
+
+/* ---------- HUD ---------- */
+const $ = id => document.getElementById(id);
+function fmtPos(v, pos, neg) {
+  const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60;
+  return `${d}°${m.toFixed(1).padStart(4, "0")}′${v >= 0 ? pos : neg}`;
+}
+function fmtDur(h) { const d = Math.floor(h / 24), r = Math.round(h - d * 24); return d ? `${d} d ${r} h` : `${r} h`; }
+let hudT = 0;
+function updateHud(w) {
+  const rel = wrap180(w.from - S.h), twa = Math.round(Math.abs(rel));
+  $("vSog").innerHTML = `${S.spd.toFixed(1)} <i>kn</i>`;
+  $("vHdg").textContent = pad3(S.h) + "°";
+  $("vWind").innerHTML = `${Math.round(w.spd)} <i>kn</i> ${pad3(w.from)}°`;
+  const tack = $("vTack");
+  tack.innerHTML = twa < 32 ? `${twa}° <i>in irons</i>` : `${twa}° <i>${rel > 0 ? "stbd" : "port"}</i>`;
+  $("vPos").textContent = `${fmtPos(S.lat, "N", "S")} ${fmtPos(S.lon, "E", "W")}`;
+  const T = S.t + 8, day = Math.floor(T / 24) + 1, hh = Math.floor(T % 24), mm = Math.floor((T * 60) % 60);
+  $("vTime").textContent = `${day} · ${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  const n = S.passages.length;
+  $("vPassages").textContent = n ? `${n} passage${n > 1 ? "s" : ""} · ${Math.round(S.log)} nm logged` : `${Math.round(S.log)} nm logged`;
+  if (S.dest === null) {
+    $("dLabel").textContent = "Free sailing"; $("dName").textContent = "No destination"; $("dInfo").textContent = ""; $("bPick").textContent = "Choose";
+  } else {
+    const d = seaPoint(PORTS[S.dest]), dist = gcNm(S, d), brg = rhumbBearing(S, d);
+    const eta = S.spd > 0.5 ? " · ETA " + fmtDur(dist / S.spd) : "";
+    $("dLabel").textContent = `Bound for · from ${PORTS[S.from].name}`;
+    $("dName").textContent = PORTS[S.dest].name;
+    $("dInfo").textContent = `${Math.round(dist)} nm · ${pad3(brg)}°${eta}`;
+    $("bPick").textContent = "Change";
+  }
+  $("bWarp").textContent = "×" + WARPS[S.warp];
+  $("bPause").classList.toggle("on", paused);
+  $("bPause").textContent = paused ? "▶" : "II";
+}
+
+/* ---------- Destinations ---------- */
+function nearestPort() {
+  let best = 0, bd = 1e9;
+  PORTS.forEach((p, i) => { const d = gcNm(S, p); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+function choices(fromIdx) {
+  const from = PORTS[fromIdx];
+  const c = PORTS.map((p, i) => ({ i, d: gcNm(from, p) })).filter(o => o.i !== fromIdx && o.d > 60).sort((a, b) => a.d - b.d).slice(0, 7);
+  for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
+  return c.slice(0, 3).sort((a, b) => a.d - b.d);
+}
+function openModal(title, html, fromIdx, showKeys) {
+  $("mTitle").textContent = title; $("mText").innerHTML = html;
+  $("mKeys").hidden = !showKeys;
+  const list = $("mList"); list.innerHTML = "";
+  for (const o of choices(fromIdx)) {
+    const b = document.createElement("button"); b.className = "choice";
+    b.innerHTML = `<span>${PORTS[o.i].name}</span><em>${Math.round(o.d)} nm</em><em>${pad3(rhumbBearing(S, PORTS[o.i]))}°</em>`;
+    b.onclick = () => { S.dest = o.i; S.from = fromIdx; S.legT = S.t; S.legLog = S.log; closeModal(); };
+    list.appendChild(b);
+  }
+  $("modal").hidden = false; paused = true;
+}
+function closeModal() { $("modal").hidden = true; paused = false; save(); }
+$("mFree").onclick = () => { S.dest = null; closeModal(); };
+$("bPick").onclick = () => {
+  const n = nearestPort();
+  openModal("Set a destination", `Nearest harbour is <strong>${PORTS[n].name}</strong>. Pick where to sail next. Distances are great-circle; the magenta line is the rhumb line.`, n, false);
+};
+function arrive() {
+  const leg = { from: PORTS[S.from].name, to: PORTS[S.dest].name, hours: S.t - S.legT, nm: S.log - S.legLog };
+  S.passages.push(leg);
+  const avg = leg.nm / Math.max(leg.hours, 0.01);
+  const here = S.dest; S.from = here; S.dest = null;
+  openModal(`Landfall, ${leg.to}`,
+    `<strong>${Math.round(leg.nm)} nm</strong> from ${leg.from} in <strong>${fmtDur(leg.hours)}</strong>, averaging ${avg.toFixed(1)} kn. Where next?`, here, false);
+}
+
+/* ---------- Input ---------- */
+let paused = false;
+const keys = { left: false, right: false };
+addEventListener("keydown", e => {
+  if (!$("modal").hidden) return;
+  const k = e.key;
+  if (k === "ArrowLeft" || k === "a" || k === "A") keys.left = true;
+  else if (k === "ArrowRight" || k === "d" || k === "D") keys.right = true;
+  else if (k === " ") { paused = !paused; e.preventDefault(); }
+  else if (k === "t" || k === "T") S.warp = (S.warp + 1) % WARPS.length;
+  else if (k === "+" || k === "=") zoomBy(1.4);
+  else if (k === "-" || k === "_") zoomBy(1 / 1.4);
+  else return;
+  hideHint();
+});
+addEventListener("keyup", e => {
+  if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+  if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+});
+addEventListener("blur", () => { keys.left = keys.right = false; });
+function zoomBy(f) { S.zoom = clamp(S.zoom * f, 3, 700); }
+$("bIn").onclick = () => zoomBy(1.4);
+$("bOut").onclick = () => zoomBy(1 / 1.4);
+$("bWarp").onclick = () => { S.warp = (S.warp + 1) % WARPS.length; };
+$("bPause").onclick = () => { paused = !paused; };
+function hold(btn, key) {
+  btn.addEventListener("pointerdown", e => { keys[key] = true; btn.setPointerCapture(e.pointerId); hideHint(); });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) btn.addEventListener(ev, () => { keys[key] = false; });
+}
+hold($("bLeft"), "left"); hold($("bRight"), "right");
+
+const ptrs = new Map(); let pinch0 = 0, zoom0 = 0;
+function steerTo(x, y) { S.target = norm360(Math.atan2(x - W / 2, -(y - H / 2)) * R2D); hideHint(); }
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); zoom0 = S.zoom; }
+  else if (ptrs.size === 1) steerTo(e.clientX, e.clientY);
+});
+cv.addEventListener("pointermove", e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; S.zoom = clamp(zoom0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch0, 3, 700); }
+  else if (ptrs.size === 1) steerTo(e.clientX, e.clientY);
+});
+for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, e => ptrs.delete(e.pointerId));
+cv.addEventListener("wheel", e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+let hintShown = true;
+function hideHint() { if (hintShown) { hintShown = false; $("hint").style.opacity = 0; } }
+
+/* ---------- Simulation ---------- */
+let aground = false, lastTrail = 0, saveT = 0;
+function step(dt) {
+  const warp = WARPS[S.warp];
+  if (keys.left) S.target = norm360(S.target - 70 * dt);
+  if (keys.right) S.target = norm360(S.target + 70 * dt);
+  const dh = wrap180(S.target - S.h), turn = 45 * dt;
+  S.h = norm360(S.h + clamp(dh, -turn, turn));
+
+  const w = wind(S.lat, S.lon, S.t), twa = Math.abs(wrap180(w.from - S.h));
+  const tgt = targetSpeed(w.spd, twa);
+  S.spd += (tgt - S.spd) * (1 - Math.exp(-dt / (tgt < S.spd ? 2.2 : 1.6)));
+
+  const dtH = dt * HOURS_PER_SEC * warp;
+  S.t += dtH;
+  let dist = S.spd * dtH;
+  const n = Math.max(1, Math.ceil(dist / 0.5)), d = dist / n;
+  aground = false;
+  for (let i = 0; i < n; i++) {
+    const nlat = S.lat + d * Math.cos(S.h * D2R) / 60;
+    const nlon = wrap180(S.lon + d * Math.sin(S.h * D2R) / (60 * Math.cos(S.lat * D2R)));
+    // look a little ahead of the bow so the boat stops at the beach, not inside it
+    const ahead = 0.4 / 60;
+    if (isLand(nlat + ahead * Math.cos(S.h * D2R), nlon + ahead * Math.sin(S.h * D2R) / Math.cos(S.lat * D2R))) { aground = true; S.spd *= 0.2; break; }
+    S.lat = clamp(nlat, -80, 84); S.lon = nlon; S.log += d; lastTrail += d;
+  }
+  if (lastTrail > Math.max(0.4, 3 / z * 60)) {
+    S.trail.push([+S.lat.toFixed(4), +S.lon.toFixed(4)]); lastTrail = 0;
+    if (S.trail.length > 5000) S.trail.splice(0, S.trail.length - 5000);
+  }
+  if (S.dest !== null && gcNm(S, seaPoint(PORTS[S.dest])) < 8) arrive();
+}
+
+let last = performance.now(), toastT = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const prevLon = camLon, prevM = camM;
+  if (!paused) step(dt);
+  z += (S.zoom - z) * (1 - Math.exp(-dt * 10));
+  camLon = S.lon; camM = mercDeg(S.lat);
+  shiftParticles(-wrap180(camLon - prevLon) * z, (camM - prevM) * z);
+  const w = wind(S.lat, S.lon, S.t);
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = C.sea; ctx.fillRect(0, 0, W, H);
+  drawGrid();
+  drawParticles(paused ? 0 : dt);
+  drawLand();
+  drawTrail();
+  drawCourse();
+  drawPorts();
+  drawBoat(w);
+  drawCompass(w);
+  drawScale();
+
+  if (aground) toastT = 1.2; else toastT -= dt;
+  $("toast").hidden = toastT <= 0;
+  if ((hudT += dt) > 0.1) { hudT = 0; updateHud(w); }
+  if ((saveT += dt) > 3) { saveT = 0; save(); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Boot ---------- */
+function start(data) {
+  S = (data && data.state) || load() || freshState();
+  z = S.zoom; camLon = S.lon; camM = mercDeg(S.lat);
+  readColors(); resize();
+  addEventListener("resize", resize);
+  addEventListener("pagehide", save);
+  window.claude?.hot?.snapshot?.(() => ({ state: S }));
+  if (!S.passages.length && S.dest === null && S.log < 1) {
+    openModal("Au Large", "Real coastlines, real harbours, a wind pattern modelled on the trade winds and westerlies. You can't sail closer than about 35° to the wind; bear away to tack. Pick a first passage from <strong>Brest</strong>.", 0, true);
+  } else if (S.dest === null) { hideHint(); }
+  updateHud(wind(S.lat, S.lon, S.t));
+  requestAnimationFrame(t => { last = t; frame(t); });
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>

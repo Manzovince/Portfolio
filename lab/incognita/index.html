@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#efe4cc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Terra Incognita</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --paper:#efe4cc; --paper2:#e2d3b1; --ink:#2b2622; --muted:#7a6d5c; --card:#f6eedb; --chip:#f7efdc; --field:#fffaf0; --line:#a8874a;
+  --route:#1f3a5f; --accent:#b8442f; --accent-soft:#b8442f40; --ok:#3d7a4f; --warn:#c0812a; --on-route:#fff; --on-accent:#fff;
+  --fog:#e8dcc0; --fog2:#d8c8a3; --deep:#7fa9b8; --sea:#a3c6cc; --shallow:#c3dcd9; --reef:#d6c6a6; --coast:#5b4a2d;
+  --beach:#e6d29a; --grass:#b9c784; --forest:#88a86a; --jungle:#6c9a5a; --desert:#e0c27e; --hills:#b9a46f; --mountain:#9c8566; --snow:#f4f1ea; --tundra:#c9c7b3;
+  --toast:#2b2622; --toast-ink:#fff; --scrim:#2b262299; --shadow:#0005;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#081325; --paper2:#1a2c4a; --ink:#e4ebf6; --muted:#8ea2c0; --card:#0e1d36; --chip:#11233f; --field:#14284a; --line:#3a5680;
+  --route:#8fc1ff; --accent:#ff7f61; --accent-soft:#ff7f6140; --ok:#5fbf86; --warn:#e3a341; --on-route:#081325; --on-accent:#0b1626;
+  --fog:#0b1830; --fog2:#13233f; --deep:#0e3557; --sea:#14466c; --shallow:#1f5f80; --reef:#4a6670; --coast:#d8c9a0;
+  --beach:#8c7d55; --grass:#4f6b45; --forest:#3a5a3c; --jungle:#2f5537; --desert:#8c7448; --hills:#6d6047; --mountain:#5b5048; --snow:#c9d3df; --tundra:#5f6670;
+  --toast:#dfe8f5; --toast-ink:#081325; --scrim:#000b; --shadow:#000a;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#081325; --paper2:#1a2c4a; --ink:#e4ebf6; --muted:#8ea2c0; --card:#0e1d36; --chip:#11233f; --field:#14284a; --line:#3a5680;
+  --route:#8fc1ff; --accent:#ff7f61; --accent-soft:#ff7f6140; --ok:#5fbf86; --warn:#e3a341; --on-route:#081325; --on-accent:#0b1626;
+  --fog:#0b1830; --fog2:#13233f; --deep:#0e3557; --sea:#14466c; --shallow:#1f5f80; --reef:#4a6670; --coast:#d8c9a0;
+  --beach:#8c7d55; --grass:#4f6b45; --forest:#3a5a3c; --jungle:#2f5537; --desert:#8c7448; --hills:#6d6047; --mountain:#5b5048; --snow:#c9d3df; --tundra:#5f6670;
+  --toast:#dfe8f5; --toast-ink:#081325; --scrim:#000b; --shadow:#000a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.35 Georgia,"Iowan Old Style",serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--paper2);flex-wrap:wrap}
+header h1{margin:0;font-size:20px;letter-spacing:.06em;font-variant:small-caps;white-space:nowrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;background:var(--chip);white-space:nowrap}
+.grow{flex:1}
+.iconbtn{border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:3px 9px}
+main{display:grid;gap:12px;padding:12px 16px 24px;max-width:1280px;margin:0 auto}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1.7fr) minmax(330px,1fr);align-items:start}#mapWrap{grid-row:1/4}}
+.card{background:var(--card);border:1px solid var(--paper2);border-radius:12px;padding:12px}
+#mapWrap{padding:0;position:relative;overflow:hidden;height:min(62vh,640px)}
+@media(min-width:960px){#mapWrap{height:calc(100vh - 90px);position:sticky;top:12px}}
+#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#map.drag{cursor:grabbing}
+.mapbtns{position:absolute;right:8px;top:8px;display:grid;gap:6px}
+.mapbtns button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--card);box-shadow:0 2px 6px var(--shadow);font-size:17px;padding:0}
+.mapbtns button.on{background:var(--route);color:var(--on-route);border-color:var(--route)}
+.scale{position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--muted);background:var(--card);border-radius:6px;padding:1px 6px;opacity:.85;pointer-events:none}
+h2{margin:0 0 8px;font-size:15px;font-variant:small-caps;letter-spacing:.05em;color:var(--muted);display:flex;align-items:center;gap:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}
+.seg button{border:0;background:var(--field);padding:7px}
+.seg button.on{background:var(--route);color:var(--on-route)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.stat{background:var(--field);border:1px solid var(--paper2);border-radius:9px;padding:5px 8px;font-size:12px;color:var(--muted)}
+.stat b{display:block;font-size:17px;color:var(--ink);font-weight:normal}
+.bar{height:5px;border-radius:3px;background:var(--paper2);margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.bar i.low{background:var(--accent)}
+.status{font-size:13px;color:var(--muted);margin:-2px 0 10px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{text-align:center;font-size:12px;color:var(--muted)}
+.die{width:60px;height:60px;margin:4px auto 0;border-radius:12px;border:2px solid var(--ink);background:var(--field);display:block;padding:0;position:relative}
+.die.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.die.blank{border-style:dashed;opacity:.45}
+span.die{cursor:default}
+.dgroup{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:4px}
+.dgroup .die{width:40px;height:40px;margin:0;border-radius:9px}
+.die.aside{opacity:.35;border-style:dashed}
+.die.mod::after{content:attr(data-mod);position:absolute;top:-8px;right:-8px;font-size:11px;background:var(--accent);color:var(--on-accent);border-radius:50%;width:20px;height:20px;line-height:20px}
+.die svg{width:100%;height:100%}
+.dieval{font-size:12px;color:var(--ink);margin-top:3px;min-height:16px}
+.modbar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px;min-height:32px}
+.btn{border:1px solid var(--ink);background:var(--field);border-radius:9px;padding:7px 12px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.primary{background:var(--route);color:var(--on-route);border-color:var(--route)}
+.btn.small{padding:4px 9px;font-size:13px}
+.btn.wide{width:100%;margin-top:10px;padding:10px}
+.info{margin:10px 0 0;min-height:38px;font-size:14px}
+.info b{color:var(--accent)}
+.hint{font-size:13px;color:var(--muted)}
+.pace{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.pace button{border:1px solid var(--line);background:var(--field);border-radius:8px;padding:4px 10px}
+.pace button.on{background:var(--route);color:var(--on-route);border-color:var(--route)}
+.tick{height:3px;background:var(--paper2);border-radius:2px;margin-top:10px;overflow:hidden}
+.tick i{display:block;height:100%;width:0;background:var(--route)}
+.ups{display:grid;gap:8px}
+.up{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:var(--field);border:1px solid var(--paper2);border-radius:9px;padding:7px 10px}
+.up .lv{font-size:12px;color:var(--muted)}
+.up .pips{letter-spacing:2px;font-size:10px;color:var(--route)}
+.check{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-top:8px}
+.disc{display:grid;gap:4px;max-height:220px;overflow:auto}
+.disc button{display:flex;gap:8px;align-items:baseline;text-align:left;border:0;background:none;padding:3px 2px;border-bottom:1px dotted var(--paper2)}
+.disc button span:last-child{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+.log{font-size:12px;color:var(--muted);max-height:180px;overflow:auto;display:grid;gap:3px}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tabs button{border:1px solid var(--line);background:var(--field);border-radius:8px;padding:3px 10px;font-size:13px}
+.tabs button.on{background:var(--route);color:var(--on-route);border-color:var(--route)}
+#modal{position:fixed;inset:0;background:var(--scrim);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+#modal.on{display:flex}
+.mbox{background:var(--paper);border-radius:14px;padding:18px;max-width:440px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 10px 40px var(--shadow)}
+.mbox h3{margin:0 0 8px;font-variant:small-caps;letter-spacing:.05em}
+.mbox .btns{display:grid;gap:8px;margin-top:12px}
+.mbox input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;width:100%;background:var(--field);color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;gap:6px;z-index:20;width:min(92vw,440px);pointer-events:none}
+.t{background:var(--toast);color:var(--toast-ink);padding:8px 12px;border-radius:10px;font-size:14px;animation:tin .25s ease}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Terra Incognita</h1>
+  <span class="chip" id="goldChip"></span>
+  <span class="chip" id="renChip"></span>
+  <span class="grow"></span>
+  <button class="iconbtn" id="themeBtn" aria-label="Theme"></button>
+  <button class="iconbtn" id="langBtn"></button>
+  <button class="iconbtn" id="menuBtn" aria-label="Menu">☰</button>
+</header>
+<main>
+  <section class="card" id="mapWrap">
+    <canvas id="map"></canvas>
+    <div class="mapbtns">
+      <button id="followBtn" aria-label="Follow ship">🎯</button>
+      <button id="zinBtn" aria-label="Zoom in">+</button>
+      <button id="zoutBtn" aria-label="Zoom out">−</button>
+    </div>
+    <div class="scale" id="coords"></div>
+  </section>
+  <section class="card" id="ctrl"></section>
+  <section class="card" id="portCard"></section>
+  <section class="card" id="journal"></section>
+</main>
+<div id="modal"><div class="mbox" id="mbox"></div></div>
+<div id="toast"></div>
+
+<script src="engine.js"></script>
+<script>
+'use strict';
+const { K, UK, T, R3, DIRS, NB, hdist, disk } = TI;
+const SAVE = 'incognita-v1';
+const PACES = [1, 3, 10], BASE_MS = 3000;
+
+// ---------- Language ----------
+let LANG = (()=>{ try{ const s=localStorage.getItem('incognita-lang'); if(s) return s; }catch(e){} return /^fr/i.test(navigator.language||'')?'fr':'en'; })();
+const STR = {
+en:{
+  captain:'⛵ Captain', idle:'🌙 Idle', supplies:'Supplies', crew:'Crew', hold:'Hold',
+  goldT:'gold banked', holdT:'treasure aboard — bank it at a harbour',
+  docked:n=>`Moored at <b>${n}</b> — resupplied, crew rested.`, atSea:r=>`At sea · round ${r} of this voyage`,
+  labels:['Heading','Speed','Lookout'], dir:['','N','NE','SE','S','SW','NW'], arrows:['','↑','↗','↘','↓','↙','↖'],
+  hexes:v=>v+' hex'+(v===1?'':'es'), sightR:v=>'sight '+v, diceWord:'dice', setAside:'Set aside', useDie:'Add to speed',
+  roll:'🎲 Roll the dice', sail:'⛵ Set sail', reset:'Reset', minus:'−1 · crew', plus:'+1 · crew',
+  tapHint:'Tap two dice to swap them · tap one to spend crew on it (±1) · all speed dice add up',
+  sailing:(d,s)=>`Sailing <b>${d}</b> for <b>${s}</b>`, toLand:n=>` — landfall on ${n}`, toNew:' — landfall on <b>unknown land</b>!', toReef:' — onto a reef', toForage:t=>` · 🧺 shore party on unsearched ${t}`, toKraken:' — <b>kraken waters</b> 🐙', toPort:n=>` — moor at ${n}`, toSea:'', noMove:'Land dead ahead: you won\'t move.',
+  lowSup:n=>`⚠️ ${n} supplies left — think of the way home.`,
+  pace:'Pace', paused:'Paused', pause:'⏸', play:'▶', idleHint:'The captain rolls and steers on their own. The voyage continues while the app is closed (at quarter pace, up to 5 hours).',
+  harbour:'Harbour', notDocked:'Upgrades are bought in a harbour. Treasure aboard is only safe once banked there.',
+  up_hold:'Larger hold', upd_hold:'+3 supplies per voyage', up_glass:'Spyglass', upd_glass:'+1 lookout range', up_crew:'Crew quarters', upd_crew:'+1 crew', up_hull:'Copper hull', upd_hull:'reefs, then krakens, hurt less', up_sails:'Extra sails', upd_sails:'+1 die, added to the speed',
+  buy:c=>`${c} 💰`, max:'Max', autoBuy:'Auto-buy upgrades in idle mode',
+  disc:'Discoveries', log:"Ship's log", none:'Nothing charted yet.', lands:'Lands', ports:'Harbours',
+  cat:{islet:n=>`${n} Islet`, island:n=>`Isle of ${n}`, large:n=>`Great ${n}`, continent:n=>`${n}land`}, port:n=>`Port ${n}`,
+  catName:{islet:'islet',island:'island',large:'large island',continent:'continent'},
+  e_portSeen:e=>`🏘️ A harbour sighted: ${e.N}.`,
+  e_land:e=>`🏝️ Landfall on an unknown ${e.C}! You name it <b>${e.N}</b> — +${e.g} gold${e.w?`, +${e.w} fresh water`:''}.`,
+  e_landAgain:e=>`The shores of ${e.N} again.`,
+  e_forage:e=>`🧺 Shore party (${e.T}): ${[e.s&&`+${e.s} supplies`, e.c&&`a castaway joins the crew`, e.g&&`+${e.g} gold`, e.full&&`no room for more`].filter(Boolean).join(', ')}.`,
+  e_forageNone:e=>`🧺 The shore party finds nothing useful (${e.T}).`,
+  e_village:e=>`🛖 A friendly village: ${e.c?`+${e.c} crew`:'no one to recruit'}${e.s?`, +${e.s} supplies`:''}.`,
+  e_fruit:e=>e.s?`🍌 Fruit trees: +${e.s} supplies.`:'🍌 Fruit trees — but the hold is already full.', e_mine:e=>`⛏️ An abandoned mine: +${e.g} gold.`, e_ruins:e=>`🏛️ Ancient ruins: +${e.g} gold.`,
+  e_statue:()=>'🗿 Giant stone heads stare at the sea.', e_volcano:()=>'🌋 A smoking volcano charted.',
+  e_wreck:e=>`⚓ A wreck! ${e.g} gold salvaged.`, e_flotsam:e=>`🛢️ Flotsam: +${e.n} supplies.`, e_whale:()=>'🐋 Whales breach alongside.',
+  e_bottle:()=>'🍾 A message in a bottle maps a distant sea.', e_kraken:e=>`🐙 Kraken! −${e.n} supplies${e.c?', a sailor lost':''}.`,
+  e_whirl:()=>'🌀 A whirlpool flings the ship away!', e_reef:()=>'🪸 Scraped a reef: −1 supply.', e_reefSafe:()=>'🪸 Reef — the copper hull holds.',
+  e_dock:e=>`⚓ Moored at ${e.N}: ${e.g} gold banked. Voyage: ${e.v.rounds} rounds, ${e.v.charted} hexes charted.`,
+  e_dockQuiet:e=>`Resupplied at ${e.N}.`, e_strand:e=>`🥀 Out of supplies! The crew limps back to port${e.g?` — ${e.g} gold lost`:''}.`,
+  bought:k=>`🔧 ${STR.en['up_'+k]} upgraded.`,
+  terr:['Deep ocean','Open sea','Shallows','Reef','Beach','Grassland','Forest','Jungle','Desert','Hills','Mountains','Snowfields','Tundra'],
+  poi:{wreck:'wreck',flotsam:'flotsam',whale:'whales',kraken:'kraken',whirl:'whirlpool',bottle:'bottle',port:'harbour',ruins:'ruins',statue:'statues',volcano:'volcano',village:'village',fruit:'fruit trees',mine:'mine'},
+  foraged:'searched',
+  uncharted:'Uncharted', ranks:['Cabin boy','Deckhand','Sailor','Navigator','Explorer','Cartographer','Admiral','Legend'],
+  renown:'renown', charted:'charted', voyages:'voyages',
+  away:(r,c,g,f)=>`While you were away the ship sailed <b>${r}</b> rounds: ${c} hexes charted, ${g} gold earned, ${f} discoveries.`, awayT:'Welcome back, captain', catching:'Catching up…',
+  howT:'How to play', newWorld:'New world', seedL:'World seed (share it to sail the same seas)', start:'Set sail in this world', close:'Close', ok:'Aye',
+  confirmNew:'Abandon this world and its charts?', otherLang:'🇫🇷 Français', langShort:'FR', menu:'Menu',
+  howHtml:`<h3>How to play</h3>
+  <p>An endless sea, generated from a seed: open ocean, archipelagos and whole continents. Chart as much of it as you can.</p>
+  <p><b>Each round</b> three dice are rolled. Give one to <b>Heading</b> (1 N, 2 NE, 3 SE, 4 S, 5 SW, 6 NW), one to <b>Speed</b> (hexes) and one to <b>Lookout</b> (how far you see where you stop). Tap two dice to swap them; spend <b>crew</b> to nudge a die ±1.</p>
+  <p><b>Sailing.</b> You sail in a straight line. Land stops you: that's a <b>landfall</b> — your shore party explores inland and names new lands. Reefs stop you too.</p>
+  <p><b>Ashore.</b> The first time you land on a hex, the party forages it: forests, jungles and grassland give <b>supplies</b> (sometimes a castaway joins the <b>crew</b>), hills, mountains and deserts give <b>gold</b>. Within 2 hexes it also finds 🛖 villages (crew + supplies), 🍌 fruit trees (supplies), ⛏️ mines and 🏛️ ruins (gold).</p>
+  <p><b>Supplies.</b> Each round eats one. Stop next to <b>any</b> 🏘️ harbour you have sighted to moor: it refills supplies, rests the crew, <b>banks</b> your treasure and becomes your fallback port. Run out and the crew limps back to the last harbour — treasure aboard is lost, but your charts are kept.</p>
+  <p><b>At sea</b> you only find what's on the hex where you stop: ⚓ wrecks (gold), 🛢️ flotsam (supplies), 🍾 bottles (a distant map), 🐋 whales, and beware 🐙 krakens and 🌀 whirlpools.</p>
+  <p><b>Renown</b> grows with every 10 hexes charted and every discovery. Gold buys upgrades in harbours — the <b>Extra sails</b> add a 4th then a 5th die: every die not used for heading or lookout adds to the speed (you may set extras aside).</p>
+  <p><b>Idle mode</b> hands the helm to an auto-captain who rolls, steers, returns to port and buys upgrades. It keeps sailing while the app is closed.</p>
+  <p class="hint">Inspired by Voyages by Postmark Games.</p>`,
+},
+fr:{
+  captain:'⛵ Capitaine', idle:'🌙 Auto', supplies:'Vivres', crew:'Équipage', hold:'Cale',
+  goldT:'or en banque', holdT:'trésor à bord — à mettre en banque dans un port',
+  docked:n=>`Amarré à <b>${n}</b> — vivres refaits, équipage reposé.`, atSea:r=>`En mer · tour ${r} de ce voyage`,
+  labels:['Cap','Vitesse','Vigie'], dir:['','N','NE','SE','S','SO','NO'], arrows:['','↑','↗','↘','↓','↙','↖'],
+  hexes:v=>v+' case'+(v>1?'s':''), sightR:v=>'vue '+v, diceWord:'dés', setAside:'Mettre de côté', useDie:'Ajouter à la vitesse',
+  roll:'🎲 Lancer les dés', sail:'⛵ Larguer les amarres', reset:'Annuler', minus:'−1 · équipage', plus:'+1 · équipage',
+  tapHint:'Touchez deux dés pour les échanger · un seul pour y dépenser de l’équipage (±1) · les dés de vitesse s’additionnent',
+  sailing:(d,s)=>`Cap au <b>${d}</b> sur <b>${s}</b>`, toLand:n=>` — on accoste ${n}`, toNew:' — on accoste une <b>terre inconnue</b> !', toReef:' — sur un récif', toForage:t=>` · 🧺 expédition sur ${t} non fouillé(e)`, toKraken:' — <b>eaux du kraken</b> 🐙', toPort:n=>` — amarrage à ${n}`, toSea:'', noMove:'La terre est droit devant : vous ne bougerez pas.',
+  lowSup:n=>`⚠️ Plus que ${n} vivres — pensez au retour.`,
+  pace:'Allure', paused:'En pause', pause:'⏸', play:'▶', idleHint:'Le capitaine lance et barre tout seul. Le voyage continue même app fermée (au quart de l’allure, jusqu’à 5 heures).',
+  harbour:'Port', notDocked:'Les améliorations s’achètent au port. Le trésor à bord n’y est à l’abri qu’une fois mis en banque.',
+  up_hold:'Cale agrandie', upd_hold:'+3 vivres par voyage', up_glass:'Longue-vue', upd_glass:'+1 de portée de vigie', up_crew:'Quartiers', upd_crew:'+1 équipage', up_hull:'Coque cuivrée', upd_hull:'récifs, puis krakens, moins dangereux', up_sails:'Voilure', upd_sails:'+1 dé, ajouté à la vitesse',
+  buy:c=>`${c} 💰`, max:'Max', autoBuy:'Achat auto des améliorations en mode auto',
+  disc:'Découvertes', log:'Journal de bord', none:'Rien de cartographié pour l’instant.', lands:'Terres', ports:'Ports',
+  cat:{islet:n=>`Îlot ${n}`, island:n=>`Île de ${n}`, large:n=>`Grande ${n}`, continent:n=>`Terre de ${n}`}, port:n=>`Port-${n}`,
+  catName:{islet:'îlot',island:'île',large:'grande île',continent:'continent'},
+  e_portSeen:e=>`🏘️ Un port en vue : ${e.N}.`,
+  e_land:e=>`🏝️ On accoste un ${e.C} inconnu ! Vous le nommez <b>${e.N}</b> — +${e.g} or${e.w?`, +${e.w} eau douce`:''}.`,
+  e_landAgain:e=>`De nouveau les rivages de ${e.N}.`,
+  e_forage:e=>`🧺 Expédition à terre (${e.T}) : ${[e.s&&`+${e.s} vivres`, e.c&&`un naufragé rejoint l’équipage`, e.g&&`+${e.g} or`, e.full&&`plus de place à bord`].filter(Boolean).join(', ')}.`,
+  e_forageNone:e=>`🧺 L’expédition à terre ne trouve rien d’utile (${e.T}).`,
+  e_village:e=>`🛖 Un village accueillant : ${e.c?`+${e.c} équipage`:'personne à recruter'}${e.s?`, +${e.s} vivres`:''}.`,
+  e_fruit:e=>e.s?`🍌 Des arbres fruitiers : +${e.s} vivres.`:'🍌 Des arbres fruitiers — mais la cale est déjà pleine.', e_mine:e=>`⛏️ Une mine abandonnée : +${e.g} or.`, e_ruins:e=>`🏛️ Des ruines anciennes : +${e.g} or.`,
+  e_statue:()=>'🗿 Des têtes de pierre géantes fixent la mer.', e_volcano:()=>'🌋 Un volcan fumant cartographié.',
+  e_wreck:e=>`⚓ Une épave ! ${e.g} or récupérés.`, e_flotsam:e=>`🛢️ Des débris flottants : +${e.n} vivres.`, e_whale:()=>'🐋 Des baleines sautent le long de la coque.',
+  e_bottle:()=>'🍾 Une bouteille à la mer révèle une mer lointaine.', e_kraken:e=>`🐙 Kraken ! −${e.n} vivres${e.c?', un marin perdu':''}.`,
+  e_whirl:()=>'🌀 Un tourbillon projette le navire au loin !', e_reef:()=>'🪸 Raclé un récif : −1 vivre.', e_reefSafe:()=>'🪸 Récif — la coque cuivrée tient bon.',
+  e_dock:e=>`⚓ Amarré à ${e.N} : ${e.g} or en banque. Voyage : ${e.v.rounds} tours, ${e.v.charted} cases cartographiées.`,
+  e_dockQuiet:e=>`Vivres refaits à ${e.N}.`, e_strand:e=>`🥀 Plus de vivres ! L’équipage rentre péniblement au port${e.g?` — ${e.g} or perdus`:''}.`,
+  bought:k=>`🔧 ${STR.fr['up_'+k]} améliorée.`,
+  terr:['Océan profond','Haute mer','Hauts-fonds','Récif','Plage','Prairie','Forêt','Jungle','Désert','Collines','Montagnes','Neiges','Toundra'],
+  poi:{wreck:'épave',flotsam:'débris',whale:'baleines',kraken:'kraken',whirl:'tourbillon',bottle:'bouteille',port:'port',ruins:'ruines',statue:'statues',volcano:'volcan',village:'village',fruit:'arbres fruitiers',mine:'mine'},
+  foraged:'fouillé',
+  uncharted:'Inexploré', ranks:['Mousse','Matelot','Marin','Navigateur','Explorateur','Cartographe','Amiral','Légende'],
+  renown:'renommée', charted:'cartographiées', voyages:'voyages',
+  away:(r,c,g,f)=>`En votre absence le navire a navigué <b>${r}</b> tours : ${c} cases cartographiées, ${g} or gagnés, ${f} découvertes.`, awayT:'Bon retour, capitaine', catching:'Rattrapage…',
+  howT:'Comment jouer', newWorld:'Nouveau monde', seedL:'Graine du monde (partagez-la pour naviguer les mêmes mers)', start:'Naviguer dans ce monde', close:'Fermer', ok:'Hissez !',
+  confirmNew:'Abandonner ce monde et ses cartes ?', otherLang:'🇬🇧 English', langShort:'EN', menu:'Menu',
+  howHtml:`<h3>Comment jouer</h3>
+  <p>Une mer sans fin, générée à partir d’une graine : haute mer, archipels et continents entiers. Cartographiez-en le plus possible.</p>
+  <p><b>À chaque tour</b> trois dés sont lancés. Attribuez-en un au <b>Cap</b> (1 N, 2 NE, 3 SE, 4 S, 5 SO, 6 NO), un à la <b>Vitesse</b> (en cases) et un à la <b>Vigie</b> (jusqu’où vous voyez là où vous vous arrêtez). Touchez deux dés pour les échanger ; dépensez de l’<b>équipage</b> pour modifier un dé de ±1.</p>
+  <p><b>Navigation.</b> Vous allez en ligne droite. La terre vous arrête : c’est un <b>accostage</b> — l’équipe à terre explore et nomme les nouvelles terres. Les récifs vous arrêtent aussi.</p>
+  <p><b>À terre.</b> La première fois que vous accostez une case, l’expédition la fouille : forêts, jungles et prairies donnent des <b>vivres</b> (parfois un naufragé rejoint l’<b>équipage</b>), collines, montagnes et déserts donnent de l’<b>or</b>. À 2 cases autour, elle trouve aussi 🛖 villages (équipage + vivres), 🍌 arbres fruitiers (vivres), ⛏️ mines et 🏛️ ruines (or).</p>
+  <p><b>Vivres.</b> Chaque tour en consomme un. Arrêtez-vous à côté de <b>n’importe quel</b> 🏘️ port aperçu pour vous y amarrer : vivres refaits, équipage reposé, trésor <b>mis en banque</b>, et il devient votre port de repli. À court de vivres, l’équipage rentre au dernier port — le trésor à bord est perdu, mais vos cartes sont gardées.</p>
+  <p><b>En mer</b> vous ne trouvez que ce qui est sur la case d’arrivée : ⚓ épaves (or), 🛢️ débris (vivres), 🍾 bouteilles (une carte lointaine), 🐋 baleines ; gare aux 🐙 krakens et 🌀 tourbillons.</p>
+  <p>La <b>renommée</b> grandit toutes les 10 cases cartographiées et à chaque découverte. L’or achète des améliorations au port — la <b>Voilure</b> ajoute un 4e puis un 5e dé : chaque dé qui ne sert ni au cap ni à la vigie s’ajoute à la vitesse (on peut mettre les dés en trop de côté).</p>
+  <p><b>Le mode auto</b> confie la barre à un capitaine automatique qui lance, barre, rentre au port et achète les améliorations. Il continue même app fermée.</p>
+  <p class="hint">Inspiré de Voyages de Postmark Games.</p>`,
+}};
+const tr = (k, ...a) => { const v = (STR[LANG]||STR.en)[k] ?? STR.en[k]; return typeof v === 'function' ? v(...a) : v; };
+const landName = L => tr('cat')[L.c](L.n);
+const portName = p => tr('port', p.n);
+
+// ---------- State ----------
+let G = null, ui = { phase:'roll', rolled:null, slot:[], mods:[], sel:null }, anim = null, lastSave = 0;
+const $ = id => document.getElementById(id);
+function opts(){ const s=G.s; if(!s.opts) s.opts={mode:'manual', pace:1, paused:false, autoBuy:true, log:[]}; return s.opts; }
+function save(force){
+  const now=Date.now(); if(!force && now-lastSave<4000) return; lastSave=now;
+  G.s.lastTick = now;
+  try{ localStorage.setItem(SAVE, JSON.stringify(TI.serialize(G.s))); }catch(e){}
+}
+function loadSave(){ try{ const d=JSON.parse(localStorage.getItem(SAVE)); if(d && d.seed!=null) return TI.load(d); }catch(e){} return null; }
+
+// ---------- Events → text ----------
+function evText(e){
+  const s=G.s, x=Object.assign({}, e);
+  if(e.k==='land'){ const L=Object.values(s.lands).find(l=>l.q===e.q&&l.r===e.r); x.N=L?landName(L):e.n; x.C=tr('catName')[e.c]; }
+  if(e.k==='forage'||e.k==='forageNone') x.T=tr('terr')[e.t].toLowerCase();
+  if(e.k==='landAgain'){ const L=Object.values(s.lands).find(l=>l.n===e.n); x.N=L?landName(L):e.n; }
+  if(['portSeen','dock','dockQuiet'].includes(e.k)) x.N=tr('port', e.n);
+  const f = (STR[LANG]||STR.en)['e_'+e.k]; return typeof f==='function' ? f(x) : null;
+}
+const LOUD = new Set(['forage','forageNone','village','fruit','mine','land','ruins','statue','volcano','wreck','kraken','whirl','strand','dock','portSeen','bottle','whale','flotsam','reef']);
+const IDLE_LOUD = new Set(['village','mine','land','strand','portSeen','volcano','statue']);
+function report(out, quiet){
+  const o=opts();
+  out.forEach(e=>{
+    if(e.k==='reefSafe' || e.k==='landAgain' && quiet) return;
+    const t=evText(e); if(!t) return;
+    o.log.unshift(t); if(o.log.length>80) o.log.length=80;
+    if(!quiet && (o.mode==='idle' ? IDLE_LOUD.has(e.k) : LOUD.has(e.k))) toast(t);
+  });
+}
+
+// ---------- Round ----------
+// ui.slot[i] says where die i goes: 0 heading · 1 speed · 2 lookout · 3 set aside (extra dice only).
+const dval = (v, i) => TI.wrap(v.rolled[i] + v.mods[i]);
+function diceOf(v){
+  const hd=dval(v, v.slot.indexOf(0)), lk=dval(v, v.slot.indexOf(2));
+  const sp=v.slot.reduce((t,sl,i)=>sl===1?t+dval(v,i):t, 0);
+  return [hd, sp, lk];
+}
+function currentDice(){ return diceOf(ui); }
+function viewOfChoice(dice, c){ // how the auto-captain placed its dice, in the same shape as ui
+  const slot=dice.map(()=>3), mods=dice.map(()=>0);
+  slot[c.a.h]=0; slot[c.a.l]=2; c.a.s.forEach(i=>slot[i]=1);
+  if(c.mod) mods[c.mod[2]]=c.mod[1];
+  return { rolled:dice, slot, mods };
+}
+const crewSpent = () => ui.mods.reduce((a,m)=>a+Math.abs(m),0);
+function runRound(dice, crewUsed, quiet){
+  const s=G.s, before=s.revealed.size;
+  const from=s.ship.pos.slice();
+  TI.departed(G);
+  const { mv, out } = TI.playRound(G, dice, crewUsed);
+  report(out, quiet);
+  if(!quiet){
+    const fresh=[...s.revealed].slice(before);
+    const tele = !(s.ship.pos[0]===mv.end[0] && s.ship.pos[1]===mv.end[1]);
+    const dur = Math.min(900, Math.max(180, intervalMs()*.45)) * (opts().mode==='manual'?1.1:1);
+    anim = { path:mv.path, t0:performance.now(), dur, fresh:new Set(fresh), rad:TI.pathSight(s), tele, from };
+  }
+  if(s.ship.docked && opts().mode==='idle' && opts().autoBuy){ const b=TI.autoBuy(G); b.forEach(k=>{ const t=tr('bought',k); opts().log.unshift(t); if(!quiet) toast(t); }); }
+  return out;
+}
+function intervalMs(){ return BASE_MS / PACES[opts().pace]; }
+
+// Manual
+function rollDice(){
+  const n=TI.diceCount(G.s); ui.rolled=TI.roll(n); ui.slot=ui.rolled.map((_,i)=>i<3?i:1); ui.mods=ui.rolled.map(()=>0);
+  ui.sel=null; ui.phase='plan'; renderCtrl(); draw();
+}
+function setSail(){
+  const d=currentDice();
+  runRound(d, crewSpent());
+  ui.phase='roll'; ui.rolled=null; ui.sel=null; ui.mods=[];
+  save(true); renderAll();
+}
+function tapDie(j){
+  if(ui.phase!=='plan') return;
+  if(ui.sel==null){ ui.sel=j; }
+  else if(ui.sel===j){ ui.sel=null; }
+  else if(spd(ui.slot[ui.sel]) && spd(ui.slot[j])){ ui.sel=j; }
+  else { const a=ui.sel; [ui.slot[a],ui.slot[j]]=[ui.slot[j],ui.slot[a]]; ui.sel=null; }
+  renderCtrl(); draw();
+}
+const spd = sl => sl===1 || sl===3;
+function toggleAside(){
+  const j=ui.sel; if(j==null || !spd(ui.slot[j])) return;
+  if(ui.slot[j]===3) ui.slot[j]=1;
+  else if(ui.slot.filter(x=>x===1).length>1) ui.slot[j]=3;
+  renderCtrl(); draw();
+}
+function nudge(m){
+  const j=ui.sel; if(j==null) return;
+  const back = ui.mods[j]!==0 && Math.sign(ui.mods[j])!==m;
+  if(!back && crewSpent()>=G.s.ship.crew) return;
+  ui.mods[j]+=m; renderCtrl(); draw();
+}
+
+// Idle loop
+let nextAt = 0, catching = false;
+// Rounds run on a timer (keeps going when animation frames are throttled); drawing runs on frames.
+function logic(){
+  const now=performance.now(), o=opts();
+  if(anim && now - anim.t0 > anim.dur){ anim=null; if(o.mode==='manual') renderCtrl(); else renderStatus(); draw(); }
+  if(o.mode==='idle' && !o.paused && !catching && !anim){
+    if(!nextAt) nextAt = now + intervalMs();
+    if(now >= nextAt){
+      nextAt = now + intervalMs();
+      const dice=TI.roll(TI.diceCount(G.s)), c=TI.choose(G, dice);
+      ui.shown=viewOfChoice(dice, c);
+      runRound(c.d, c.crew);
+      save(); renderAll();
+    }
+    const bar=$('tickBar'); if(bar) bar.style.width = Math.max(0, Math.min(100, 100 - (nextAt-now)/intervalMs()*100))+'%';
+  }
+}
+function frame(){
+  if(anim) draw(); else if(follow && camEase()) draw();
+  requestAnimationFrame(frame);
+}
+async function catchUp(){
+  const s=G.s, o=opts(); if(o.mode!=='idle' || o.paused || !s.lastTick) return;
+  const n=Math.min(1500, Math.floor((Date.now()-s.lastTick)/(BASE_MS*4))); // quarter pace while away, 5 h max
+  if(n<3) return;
+  catching=true;
+  const c0=s.charted, f0=Object.keys(s.lands).length+Object.keys(s.sights).length+Object.keys(s.ports).length;
+  const e0=s.earned||0;
+  openModal(`<h3>${tr('awayT')}</h3><p class="hint" id="catchMsg">${tr('catching')}</p>`);
+  for(let i=0;i<n;i++){
+    const c=TI.choose(G, TI.roll(TI.diceCount(s))); runRound(c.d, c.crew, true);
+    if(i%40===39){ $('catchMsg').textContent = tr('catching')+' '+Math.round(i/n*100)+'%'; await new Promise(r=>setTimeout(r,0)); }
+  }
+  catching=false;
+  const earned = (s.earned||0) - e0;
+  const f=Object.keys(s.lands).length+Object.keys(s.sights).length+Object.keys(s.ports).length-f0;
+  openModal(`<h3>${tr('awayT')}</h3><p>${tr('away', n, s.charted-c0, Math.max(0,earned), f)}</p><div class="btns"><button class="btn primary" onclick="closeModal()">${tr('ok')}</button></div>`);
+  centerOnShip(true); save(true); renderAll();
+}
+
+// ---------- Map rendering ----------
+const cv=$('map'), ctx=cv.getContext('2d');
+let cam={x:0,y:0,z:16}, follow=true, C={}, fogPat=null, W=0, H=0, DPR=1;
+const hx = (q,r) => [1.5*q, R3*(r+q/2)];
+const toScreen = (x,y) => [(x-cam.x)*cam.z + W/2, (y-cam.y)*cam.z + H/2];
+function readColors(){
+  const cs=getComputedStyle(document.documentElement), g=n=>cs.getPropertyValue('--'+n).trim();
+  C={}; ['fog','fog2','deep','sea','shallow','reef','beach','grass','forest','jungle','desert','hills','mountain','snow','tundra','coast','route','accent','ink','paper','card','muted'].forEach(n=>C[n]=g(n));
+  C.t=[C.deep,C.sea,C.shallow,C.reef,C.beach,C.grass,C.forest,C.jungle,C.desert,C.hills,C.mountain,C.snow,C.tundra];
+  const p=document.createElement('canvas'); p.width=p.height=10; const pc=p.getContext('2d');
+  pc.fillStyle=C.fog; pc.fillRect(0,0,10,10); pc.strokeStyle=C.fog2; pc.lineWidth=1.2; pc.beginPath(); pc.moveTo(0,10); pc.lineTo(10,0); pc.stroke();
+  fogPat=ctx.createPattern(p,'repeat');
+}
+function resize(){
+  const r=cv.getBoundingClientRect(); DPR=Math.min(2, devicePixelRatio||1);
+  W=r.width; H=r.height; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); draw();
+}
+function hexPath(p, sx, sy, s){ for(let i=0;i<6;i++){ const a=Math.PI/3*i, x=sx+s*Math.cos(a), y=sy+s*Math.sin(a); i?p.lineTo(x,y):p.moveTo(x,y); } p.closePath(); }
+function shipAt(now){
+  const s=G.s;
+  if(!anim) { const [x,y]=hx(...s.ship.pos); return {x,y,hex:s.ship.pos,t:1}; }
+  const t=Math.min(1,(now-anim.t0)/anim.dur), e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  const P=anim.path, f=e*(P.length-1), i=Math.min(P.length-2, Math.floor(f)), u=f-i;
+  if(P.length<2){ const [x,y]=hx(...P[0]); return {x,y,hex:P[0],t}; }
+  const a=hx(...P[i]), b=hx(...P[i+1]);
+  return {x:a[0]+(b[0]-a[0])*u, y:a[1]+(b[1]-a[1])*u, hex:P[Math.round(f)], idx:f, t};
+}
+function hidden(k, sh){ // fog lifts progressively while the ship sails
+  if(!anim || !anim.fresh.has(k) || sh.t>=1) return false;
+  const h=UK(k), upto=Math.floor(sh.idx||0)+1;
+  for(let i=0;i<=upto && i<anim.path.length;i++) if(hdist(h, anim.path[i])<=anim.rad) return false;
+  return true;
+}
+function camEase(){
+  const s=G.s, sh=shipAt(performance.now());
+  const dx=sh.x-cam.x, dy=sh.y-cam.y; if(Math.abs(dx)+Math.abs(dy) < .01) return false;
+  cam.x+=dx*.12; cam.y+=dy*.12; return true;
+}
+function centerOnShip(now){ const sh=shipAt(performance.now()); if(now){ cam.x=sh.x; cam.y=sh.y; } follow=true; $('followBtn').classList.add('on'); draw(); }
+const EMO={village:'🛖',fruit:'🍌',mine:'⛏️',wreck:'⚓',flotsam:'🛢️',whale:'🐋',kraken:'🐙',whirl:'🌀',bottle:'🍾',port:'🏘️',ruins:'🏛️',statue:'🗿',volcano:'🌋'};
+function draw(){
+  if(!G || !W) return;
+  const s=G.s, w=G.w, now=performance.now(), z=cam.z, sh=shipAt(now);
+  if(follow && anim){ cam.x+= (sh.x-cam.x)*.15; cam.y+=(sh.y-cam.y)*.15; }
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle=fogPat||C.fog; ctx.fillRect(0,0,W,H);
+  const x0=cam.x-W/2/z-2, x1=cam.x+W/2/z+2, y0=cam.y-H/2/z-2, y1=cam.y+H/2/z+2;
+  const q0=Math.floor(x0/1.5), q1=Math.ceil(x1/1.5);
+  const paths=C.t.map(()=>new Path2D()), coast=new Path2D(), grid=new Path2D(), icons=[];
+  const rs=z*1.03;
+  for(let q=q0;q<=q1;q++){
+    const r0=Math.floor(y0/R3-q/2), r1=Math.ceil(y1/R3-q/2);
+    for(let r=r0;r<=r1;r++){
+      const k=K(q,r); if(!s.revealed.has(k) || hidden(k,sh)) continue;
+      const t=w.terr(q,r), [x,y]=hx(q,r), [sx,sy]=toScreen(x,y);
+      hexPath(paths[t], sx, sy, rs);
+      if(z>=14 && t<4) hexPath(grid, sx, sy, z);
+      if(TI.isLandT(t)){
+        for(let d=0; d<6; d++){
+          // flat-top edge between corner d and d+1 faces neighbour NBE[d]
+          const [dq,dr]=NBE[d];
+          if(!w.isLand(q+dq,r+dr) && s.revealed.has(K(q+dq,r+dr))){
+            const a1=Math.PI/3*d, a2=Math.PI/3*(d+1);
+            coast.moveTo(sx+z*Math.cos(a1), sy+z*Math.sin(a1)); coast.lineTo(sx+z*Math.cos(a2), sy+z*Math.sin(a2));
+          }
+        }
+      }
+      if(z>=8){ const p=w.poi(q,r); if(p && !(s.taken.has(k) && !TI.isLandT(t))) icons.push([p, sx, sy, s.taken.has(k), k]); }
+    }
+  }
+  paths.forEach((p,i)=>{ ctx.fillStyle=C.t[i]; ctx.fill(p); });
+  if(z>=14){ ctx.strokeStyle=C.paper; ctx.globalAlpha=.18; ctx.lineWidth=.6; ctx.stroke(grid); ctx.globalAlpha=1; }
+  ctx.strokeStyle=C.coast; ctx.lineWidth=Math.max(1, z/9); ctx.lineCap='round'; ctx.stroke(coast);
+  // trail
+  const tr_=s.ship.trail, n0=Math.max(0, tr_.length-80);
+  ctx.save(); ctx.strokeStyle=C.route; ctx.lineWidth=Math.max(1.2,z/8); ctx.setLineDash([z*.35, z*.35]); ctx.lineJoin='round';
+  for(let i=n0+1;i<tr_.length;i++){
+    if(!tr_[i]||!tr_[i-1]) continue;
+    if(anim && i===tr_.length-1 && !anim.tele) continue; // the live move is drawn below
+    ctx.globalAlpha=.15+.6*(i-n0)/(tr_.length-n0);
+    const a=toScreen(...hx(...tr_[i-1])), b=toScreen(...hx(...tr_[i]));
+    ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+  }
+  if(anim){ const a=toScreen(...hx(...anim.path[0])), b=toScreen(sh.x,sh.y); ctx.globalAlpha=.8; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+  ctx.restore();
+  // icons
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  icons.forEach(([p,sx,sy,taken,k])=>{
+    ctx.globalAlpha = taken && !['statue','volcano'].includes(p) ? .28 : 1;
+    const home = s.ports[k] && s.ports[k].home;
+    ctx.font=`${Math.round(z*1.05)}px system-ui,"Apple Color Emoji","Segoe UI Emoji"`;
+    ctx.fillText(home?'🏠':EMO[p], sx, sy+1);
+  });
+  ctx.globalAlpha=1;
+  // labels
+  if(z>=5){
+    ctx.fillStyle=C.ink; ctx.strokeStyle=C.card; ctx.lineWidth=3; ctx.lineJoin='round';
+    ctx.font=`italic ${Math.round(Math.max(11,Math.min(16,z*.85)))}px Georgia,serif`;
+    Object.values(s.lands).forEach(L=>{
+      const [sx,sy]=toScreen(...hx(L.q,L.r)); if(sx<-200||sx>W+200||sy<-40||sy>H+40) return;
+      const t=landName(L); ctx.strokeText(t, sx, sy-z*1.3); ctx.fillText(t, sx, sy-z*1.3);
+    });
+    if(z>=11){ ctx.font=`${Math.round(Math.max(10,z*.7))}px Georgia,serif`;
+      Object.values(s.ports).forEach(p=>{ const [sx,sy]=toScreen(...hx(p.q,p.r)); if(sx<-100||sx>W+100||sy<-40||sy>H+40) return; const t=portName(p); ctx.strokeText(t,sx,sy+z*1.15); ctx.fillText(t,sx,sy+z*1.15); });
+    }
+  }
+  // plan preview
+  if(opts().mode==='manual' && ui.phase==='plan' && !anim){
+    const [hd,sp,lk]=currentDice(), mv=TI.computeMove(G, s.ship.pos, hd, sp);
+    ctx.save(); ctx.strokeStyle=C.accent; ctx.lineWidth=Math.max(1.5,z/6); ctx.setLineDash([z*.4,z*.3]); ctx.lineCap='round';
+    ctx.beginPath(); mv.path.forEach((h,i)=>{ const p=toScreen(...hx(...h)); i?ctx.lineTo(...p):ctx.moveTo(...p); });
+    if(mv.landfall){ const p=toScreen(...hx(...mv.landfall)); ctx.lineTo(...p); }
+    ctx.stroke(); ctx.setLineDash([]);
+    const e=toScreen(...hx(...mv.end)), rad=TI.lookoutRad(s, lk);
+    ctx.globalAlpha=.7; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(e[0], e[1], (rad+.5)*z*R3, 0, Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=1; ctx.fillStyle=C.accent; ctx.beginPath(); ctx.arc(e[0],e[1],Math.max(3,z*.3),0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  // idle goal marker
+  if(opts().mode==='idle' && s.ship.goal && z>=6){
+    const [gx,gy]=toScreen(...hx(...s.ship.goal)); ctx.save(); ctx.strokeStyle=C.accent; ctx.globalAlpha=.55; ctx.lineWidth=1.5;
+    const m=Math.max(4,z*.4); ctx.beginPath(); ctx.moveTo(gx-m,gy-m); ctx.lineTo(gx+m,gy+m); ctx.moveTo(gx+m,gy-m); ctx.lineTo(gx-m,gy+m); ctx.stroke(); ctx.restore();
+  }
+  // ship
+  const [px,py]=toScreen(sh.x,sh.y);
+  ctx.fillStyle=C.card; ctx.globalAlpha=.85; ctx.beginPath(); ctx.arc(px,py,Math.max(9,z*.95),0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
+  ctx.strokeStyle=C.route; ctx.lineWidth=2; ctx.stroke();
+  ctx.font=`${Math.round(Math.max(13,z*1.25))}px system-ui,"Apple Color Emoji","Segoe UI Emoji"`; ctx.fillText('⛵', px, py+1);
+  $('coords').textContent = `${s.ship.pos[0]}, ${s.ship.pos[1]} · ${s.charted.toLocaleString()} ${tr('charted')}`;
+}
+// Neighbour across each flat-top edge, in corner order (0°,60°,…): SE, S, SW, NW, N, NE.
+const NBE=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]];
+
+// ---------- Map input ----------
+const ptrs=new Map(); let dragged=false, pinch0=null;
+cv.addEventListener('pointerdown', e=>{ cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY}); dragged=false; if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch0={d:Math.hypot(a.x-b.x,a.y-b.y), z:cam.z}; } });
+cv.addEventListener('pointermove', e=>{
+  const p=ptrs.get(e.pointerId); if(!p) return;
+  const dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
+  if(Math.hypot(p.x-p.x0,p.y-p.y0)>5) dragged=true;
+  if(ptrs.size===2 && pinch0){ const [a,b]=[...ptrs.values()]; setZoom(pinch0.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch0.d); return; }
+  if(dragged){ cam.x-=dx/cam.z; cam.y-=dy/cam.z; setFollow(false); cv.classList.add('drag'); draw(); }
+});
+const up=e=>{ const p=ptrs.get(e.pointerId); ptrs.delete(e.pointerId); if(ptrs.size<2) pinch0=null; cv.classList.remove('drag'); if(p && !dragged && e.type==='pointerup') tapMap(e); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e=>{ e.preventDefault(); setZoom(cam.z*Math.pow(1.0015,-e.deltaY)); }, {passive:false});
+function setZoom(z){ cam.z=Math.max(3, Math.min(40, z)); draw(); }
+function setFollow(f){ follow=f; $('followBtn').classList.toggle('on', f); }
+function tapMap(e){
+  const r=cv.getBoundingClientRect(), x=(e.clientX-r.left-W/2)/cam.z+cam.x, y=(e.clientY-r.top-H/2)/cam.z+cam.y;
+  let q=2/3*x, rr=-x/3+y/R3, s3=-q-rr; let rq=Math.round(q), rr2=Math.round(rr), rs=Math.round(s3);
+  const dq=Math.abs(rq-q), dr=Math.abs(rr2-rr), ds=Math.abs(rs-s3);
+  if(dq>dr&&dq>ds) rq=-rr2-rs; else if(dr>ds) rr2=-rq-rs;
+  const s=G.s, k=K(rq,rr2);
+  if(!s.revealed.has(k)){ toast(tr('uncharted')); return; }
+  const t=G.w.terr(rq,rr2), p=G.w.poi(rq,rr2); let msg=tr('terr')[t];
+  if(TI.isLandT(t)){ const L=G.w.landmass(rq,rr2); const known=L.id!=null?s.lands[L.id]:Object.values(s.lands).find(x=>x.c==='continent'&&L.hexes.has(K(x.q,x.r))); if(known) msg+=' · '+landName(known); }
+  if(s.ports[k]) msg+=' · 🏘️ '+portName(s.ports[k]); else if(p && p!=='port') msg+=' · '+EMO[p]+' '+tr('poi')[p]+(s.taken.has(k)?' ✓':'');
+  if(s.foraged && s.foraged.has(k)) msg+=' · 🧺 '+tr('foraged');
+  toast(msg);
+}
+$('zinBtn').onclick=()=>setZoom(cam.z*1.35);
+$('zoutBtn').onclick=()=>setZoom(cam.z/1.35);
+$('followBtn').onclick=()=>centerOnShip(false);
+
+// ---------- Panels ----------
+function pipSvg(v){
+  const P={1:[[50,50]],2:[[28,28],[72,72]],3:[[28,28],[50,50],[72,72]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[28,28],[72,28],[50,50],[28,72],[72,72]],6:[[28,26],[72,26],[28,50],[72,50],[28,74],[72,74]]};
+  return '<svg viewBox="0 0 100 100">'+(P[v]||[]).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="var(--ink)"/>`).join('')+'</svg>';
+}
+function rank(){ const r=G.s.renown; let i=0; TI.RANKS.forEach((t,j)=>{ if(r>=t) i=j; }); return i; }
+function renderHeader(){
+  const s=G.s;
+  $('goldChip').innerHTML = `💰 ${s.gold}${s.ship.carry?` <span style="color:var(--muted)">+${s.ship.carry}</span>`:''}`;
+  $('goldChip').title = tr('goldT');
+  $('renChip').textContent = `🏅 ${s.renown} · ${tr('ranks')[rank()]}`;
+  $('langBtn').textContent = tr('langShort');
+  const th=document.documentElement.dataset.theme; $('themeBtn').textContent = th==='dark'?'🌙':th==='light'?'☀️':'◐';
+}
+function statusHtml(){
+  const s=G.s, sp=s.ship, ms=TI.maxSupplies(s), mc=TI.maxCrew(s);
+  const low = sp.supplies <= Math.max(3, ms/4);
+  const port = sp.docked ? s.ports[sp.docked] : null;
+  return `<div class="stats">
+    <div class="stat">${tr('supplies')}<b>🍞 ${sp.supplies}/${ms}</b><div class="bar"><i class="${low?'low':''}" style="width:${sp.supplies/ms*100}%"></i></div></div>
+    <div class="stat">${tr('crew')}<b>👥 ${sp.crew}/${mc}</b><div class="bar"><i style="width:${sp.crew/mc*100}%"></i></div></div>
+    <div class="stat" title="${tr('holdT')}">${tr('hold')}<b>💰 ${sp.carry}</b></div>
+  </div>
+  <div class="status">${port ? tr('docked', portName(port)) : tr('atSea', s.voyage.rounds)}${!port && low && opts().mode==='manual' ? '<br>'+tr('lowSup', sp.supplies) : ''}</div>`;
+}
+function renderStatus(){ const el=$('statusBox'); if(el) el.innerHTML=statusHtml(); renderHeader(); }
+function renderCtrl(){
+  const o=opts(), s=G.s;
+  let h=`<div class="seg"><button data-mode="manual" class="${o.mode==='manual'?'on':''}">${tr('captain')}</button><button data-mode="idle" class="${o.mode==='idle'?'on':''}">${tr('idle')}</button></div><div id="statusBox">${statusHtml()}</div>`;
+  const view = o.mode==='manual' ? (ui.rolled ? ui : null) : ui.shown;
+  const dice = view ? diceOf(view) : null, manual = o.mode==='manual';
+  const dieBtn = i => { const m=view.mods[i], v=dval(view,i);
+    return `<button class="die ${ui.sel===i&&manual?'sel':''} ${m?'mod':''} ${view.slot[i]===3?'aside':''}" data-mod="${m>0?'+'+m:m}" data-die="${i}">${pipSvg(v)}</button>`; };
+  const nd = TI.diceCount(s);
+  h+='<div class="slots">'+tr('labels').map((lab,j)=>{
+    const v=dice?dice[j]:null;
+    const sub = v==null?'':j===0?`${tr('arrows')[v]} ${tr('dir')[v]}`:j===1?tr('hexes',v):tr('sightR', TI.lookoutRad(s,v));
+    let body;
+    if(!view) body = j===1 && nd>3 ? `<div class="dgroup">${'<span class="die blank small"></span>'.repeat(nd-2)}</div>` : '<span class="die blank"></span>';
+    else if(j===1){ const idx=view.slot.map((sl,i)=>spd(sl)?i:-1).filter(i=>i>=0); body = idx.length>1 ? `<div class="dgroup">${idx.map(dieBtn).join('')}</div>` : dieBtn(idx[0]); }
+    else body = dieBtn(view.slot.indexOf(j));
+    return `<div class="slot">${lab}${j===1&&nd>3?` <span class="hint">(${nd-2} ${tr('diceWord')})</span>`:''}${body}<div class="dieval">${sub}</div></div>`;
+  }).join('')+'</div>';
+  if(o.mode==='manual'){
+    if(ui.phase==='plan'){
+      const sel=ui.sel!=null, left=s.ship.crew-crewSpent();
+      const aside = sel && spd(ui.slot[ui.sel]) && ui.rolled.length>3 ? (ui.slot[ui.sel]===3 ? `<button class="btn small" data-aside>${tr('useDie')}</button>` : `<button class="btn small" data-aside ${ui.slot.filter(x=>x===1).length<2?'disabled':''}>${tr('setAside')}</button>`) : '';
+      h+=`<div class="modbar">${sel?`<button class="btn small" data-nudge="-1" ${left<=0&&!(ui.mods[ui.sel]>0)?'disabled':''}>${tr('minus')}</button><button class="btn small" data-nudge="1" ${left<=0&&!(ui.mods[ui.sel]<0)?'disabled':''}>${tr('plus')}</button>`:''}${aside}${crewSpent()?`<button class="btn small" data-reset>${tr('reset')}</button>`:''}</div>`;
+      h+=`<div class="info">${planText()}</div><div class="hint">${tr('tapHint')}</div><button class="btn primary wide" id="sailBtn">${tr('sail')}</button>`;
+    } else h+=`<button class="btn primary wide" id="rollBtn" ${anim?'disabled':''}>${tr('roll')}</button>`;
+  } else {
+    h+=`<div class="pace"><span class="hint">${tr('pace')}</span>${PACES.map((p,i)=>`<button data-pace="${i}" class="${o.pace===i?'on':''}">${p}×</button>`).join('')}<span class="grow"></span><button data-pause class="${o.paused?'on':''}">${o.paused?tr('play'):tr('pause')}</button></div>
+    <div class="tick"><i id="tickBar"></i></div><p class="hint">${o.paused?tr('paused')+' · ':''}${tr('idleHint')}</p>`;
+  }
+  const el=$('ctrl'); el.innerHTML=h;
+  el.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+  if(manual) el.querySelectorAll('[data-die]').forEach(b=>b.onclick=()=>tapDie(+b.dataset.die));
+  el.querySelectorAll('[data-nudge]').forEach(b=>b.onclick=()=>nudge(+b.dataset.nudge));
+  el.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{ ui.mods=ui.mods.map(()=>0); renderCtrl(); draw(); });
+  el.querySelectorAll('[data-aside]').forEach(b=>b.onclick=toggleAside);
+  el.querySelectorAll('[data-pace]').forEach(b=>b.onclick=()=>{ o.pace=+b.dataset.pace; nextAt=0; save(true); renderCtrl(); });
+  el.querySelectorAll('[data-pause]').forEach(b=>b.onclick=()=>{ o.paused=!o.paused; nextAt=0; save(true); renderCtrl(); });
+  if($('rollBtn')) $('rollBtn').onclick=rollDice;
+  if($('sailBtn')) $('sailBtn').onclick=setSail;
+}
+function planText(){
+  const s=G.s, [hd,sp,lk]=currentDice(), mv=TI.computeMove(G, s.ship.pos, hd, sp);
+  let t=tr('sailing', tr('dir')[hd], tr('hexes', mv.path.length-1));
+  if(mv.landfall){
+    const L=G.w.landmass(...mv.landfall), known=L.id!=null?s.lands[L.id]:Object.values(s.lands).find(x=>x.c==='continent'&&L.hexes.has(K(x.q,x.r)));
+    t+= known ? tr('toLand', landName(known)) : tr('toNew');
+    if(!s.foraged.has(K(...mv.landfall))) t+=tr('toForage', tr('terr')[G.w.terr(...mv.landfall)].toLowerCase());
+  } else if(mv.stop==='reef') t+=tr('toReef');
+  const p=TI.adjacentPort(G, mv.end); if(p) t+=tr('toPort', portName(p));
+  if(!mv.landfall && G.w.poi(...mv.end)==='kraken') t+=tr('toKraken');
+  return /[!.]$/.test(t.replace(/<[^>]+>/g,'')) ? t : t+'.';
+}
+function setMode(m){
+  const o=opts(); o.mode=m; ui.phase='roll'; ui.rolled=null; ui.sel=null; ui.mods=[]; ui.shown=null; nextAt=0;
+  save(true); renderAll(); draw();
+}
+function renderPort(){
+  const s=G.s, o=opts(), docked=!!s.ship.docked;
+  let h=`<h2>🏘️ ${tr('harbour')}</h2>`;
+  if(!docked) h+=`<p class="hint" style="margin:0 0 8px">${tr('notDocked')}</p>`;
+  h+='<div class="ups">'+TI.UP.map(k=>{
+    const lv=s.up[k], mx=TI.UP_MAX[k], c=TI.costOf(k, lv), maxed=lv>=mx;
+    return `<div class="up"><div><div>${tr('up_'+k)}</div><div class="lv">${tr('upd_'+k)}</div></div>
+      <button class="btn small" data-buy="${k}" ${maxed||!docked||s.gold<c?'disabled':''}>${maxed?tr('max'):tr('buy',c)}</button>
+      <div class="pips">${'●'.repeat(lv)}${'○'.repeat(Math.max(0,mx-lv))}</div></div>`;
+  }).join('')+'</div>';
+  h+=`<label class="check"><input type="checkbox" id="autoBuy" ${o.autoBuy?'checked':''}> ${tr('autoBuy')}</label>`;
+  const el=$('portCard'); el.innerHTML=h;
+  el.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{ if(TI.buy(G,b.dataset.buy)){ toast(tr('bought',b.dataset.buy)); save(true); renderAll(); } });
+  $('autoBuy').onchange=e=>{ o.autoBuy=e.target.checked; save(true); };
+}
+let jTab='disc';
+function renderJournal(){
+  const s=G.s, o=opts();
+  let h=`<div class="tabs"><button data-tab="disc" class="${jTab==='disc'?'on':''}">${tr('disc')}</button><button data-tab="log" class="${jTab==='log'?'on':''}">${tr('log')}</button></div>`;
+  if(jTab==='disc'){
+    const lands=Object.values(s.lands).slice().reverse(), ports=Object.values(s.ports).slice().reverse();
+    const sights=Object.entries(s.sights).map(([k,p])=>({k:+k,p})).reverse();
+    if(!lands.length && ports.length<=1 && !sights.length) h+=`<p class="hint">${tr('none')}</p>`;
+    h+='<div class="disc">'+
+      lands.map(L=>`<button data-go="${L.q},${L.r}"><span>${L.c==='continent'?'🗺️':L.c==='islet'?'🪨':'🏝️'}</span><span>${landName(L)}</span><span>${tr('catName')[L.c]}${L.size?' · '+L.size:''}</span></button>`).join('')+
+      ports.map(p=>`<button data-go="${p.q},${p.r}"><span>${p.home?'🏠':'🏘️'}</span><span>${portName(p)}</span><span>${tr('poi').port}</span></button>`).join('')+
+      sights.map(({k,p})=>{ const [q,r]=UK(k); return `<button data-go="${q},${r}"><span>${EMO[p]}</span><span>${tr('poi')[p]}</span><span>${q}, ${r}</span></button>`; }).join('')+'</div>';
+  } else h+=`<div class="log">${o.log.slice(0,60).map(t=>`<div>${t}</div>`).join('')||tr('none')}</div>`;
+  h+=`<p class="hint" style="margin:8px 0 0">${s.charted.toLocaleString()} ${tr('charted')} · ${s.voyages} ${tr('voyages')} · ${s.renown} ${tr('renown')}</p>`;
+  const el=$('journal'); el.innerHTML=h;
+  el.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ jTab=b.dataset.tab; renderJournal(); });
+  el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ const [q,r]=b.dataset.go.split(',').map(Number); const [x,y]=hx(q,r); cam.x=x; cam.y=y; setFollow(false); setZoom(Math.max(cam.z,10)); $('mapWrap').scrollIntoView({behavior:'smooth',block:'nearest'}); });
+}
+function renderAll(){ renderHeader(); renderCtrl(); renderPort(); renderJournal(); }
+
+// ---------- Modal / toast / menu ----------
+function openModal(h){ $('mbox').innerHTML=h; $('modal').classList.add('on'); }
+function closeModal(){ $('modal').classList.remove('on'); }
+$('modal').addEventListener('click', e=>{ if(e.target.id==='modal' && !catching) closeModal(); });
+function toast(m){ const t=document.createElement('div'); t.className='t'; t.innerHTML=m; $('toast').appendChild(t); while($('toast').children.length>3) $('toast').firstChild.remove(); setTimeout(()=>t.remove(), 3600); }
+$('menuBtn').onclick=()=>{
+  openModal(`<h3>${tr('menu')}</h3><div class="btns">
+    <button class="btn" id="howB">${tr('howT')}</button>
+    <label class="hint">${tr('seedL')}</label><input id="seedIn" value="${G.s.seed}" inputmode="numeric">
+    <button class="btn primary" id="newB">${tr('newWorld')}</button>
+    <button class="btn" id="closeB">${tr('close')}</button></div>`);
+  $('howB').onclick=()=>openModal(tr('howHtml')+`<div class="btns"><button class="btn" onclick="closeModal()">${tr('close')}</button></div>`);
+  $('closeB').onclick=closeModal;
+  $('newB').onclick=()=>{
+    const v=$('seedIn').value.trim(); let seed = /^\d+$/.test(v) ? +v : [...v].reduce((a,c)=>Math.imul(a^c.charCodeAt(0),16777619)>>>0, 2166136261);
+    if(String(seed)===String(G.s.seed)) seed=Math.floor(Math.random()*1e9);
+    if(!confirm(tr('confirmNew'))) return;
+    newWorld(seed); closeModal();
+  };
+};
+$('langBtn').onclick=()=>{ LANG=LANG==='fr'?'en':'fr'; try{localStorage.setItem('incognita-lang',LANG);}catch(e){} document.documentElement.lang=LANG; renderAll(); draw(); };
+$('themeBtn').onclick=()=>{
+  const r=document.documentElement, cur=r.dataset.theme||'auto', nx=cur==='auto'?'light':cur==='light'?'dark':'auto';
+  if(nx==='auto') delete r.dataset.theme; else r.dataset.theme=nx;
+  try{localStorage.setItem('incognita-theme',nx);}catch(e){}
+  readColors(); renderHeader(); draw();
+};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ()=>{ readColors(); draw(); });
+
+function newWorld(seed){
+  const keep = G ? Object.assign({}, opts(), {log:[]}) : null;
+  G = TI.newGame(seed); if(keep) G.s.opts=keep;
+  ui={ phase:'roll', rolled:null, slot:[], mods:[], sel:null }; anim=null; nextAt=0;
+  save(true); centerOnShip(true); renderAll();
+}
+
+// ---------- Boot ----------
+(function(){
+  try{ const th=localStorage.getItem('incognita-theme'); if(th==='light'||th==='dark') document.documentElement.dataset.theme=th; }catch(e){}
+  document.documentElement.lang=LANG;
+  readColors();
+  G = loadSave();
+  if(!G){ G = TI.newGame(Math.floor(Math.random()*1e9)); save(true); openModal(tr('howHtml')+`<div class="btns"><button class="btn primary" onclick="closeModal()">${tr('ok')}</button></div>`); }
+  window.addEventListener('resize', resize);
+  new ResizeObserver(resize).observe(cv);
+  resize(); centerOnShip(true); renderAll();
+  catchUp();
+  setInterval(logic, 100); requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') save(true); else catchUp(); });
+  if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>

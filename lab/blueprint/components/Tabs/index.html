@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr" data-theme="papier">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blueprint · Tabs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../bundle.css">
+
+<script>
+(function(){var t=null;try{t=localStorage.getItem('bp-theme')}catch(e){}
+if(t)document.documentElement.setAttribute('data-theme',t);
+window.addEventListener('message',function(e){if(e.data&&e.data.bpTheme)document.documentElement.setAttribute('data-theme',e.data.bpTheme)});})();
+</script>
+</head>
+<body>
+<div class="bp-tabs" role="tablist">
+  <button class="bp-tab" role="tab" aria-selected="true"><span class="bp-tab__n">01</span>Plan</button>
+  <button class="bp-tab" role="tab"><span class="bp-tab__n">02</span>Coupe</button>
+  <button class="bp-tab" role="tab"><span class="bp-tab__n">03</span>Élévation</button>
+  <button class="bp-tab" role="tab"><span class="bp-tab__n">04</span>Détails</button>
+</div>
+</body>
+</html>

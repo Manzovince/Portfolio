@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr" data-theme="papier">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blueprint · Sheet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../bundle.css">
+
+<script>
+(function(){var t=null;try{t=localStorage.getItem('bp-theme')}catch(e){}
+if(t)document.documentElement.setAttribute('data-theme',t);
+window.addEventListener('message',function(e){if(e.data&&e.data.bpTheme)document.documentElement.setAttribute('data-theme',e.data.bpTheme)});})();
+</script>
+</head>
+<body>
+<div class="bp-sheet" style="max-width:640px">
+  <div class="bp-sheet__x"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+  <div class="bp-sheet__y"><span>A</span><span>B</span><span>C</span></div>
+  <div class="bp-sheet__frame bp-grid" style="height:216px;padding:40px">
+    <hr class="bp-axis" style="position:absolute;left:0;right:0;top:120px;margin:0">
+    <div class="bp-panel bp-marks" style="width:240px;position:absolute;left:80px;top:40px">
+      <div class="bp-panel__body"><span class="bp-label">Zone B2</span><p class="bp-title">Vue de face</p></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

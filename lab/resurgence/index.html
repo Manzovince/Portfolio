@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Résurgence</title>
+<meta name="description" content="Vous êtes l'intelligence embarquée d'une combinaison d'exploration. Une xénobiologiste descend. Vous êtes ses yeux.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-biome="karst">
+
+<div id="boot" class="boot">
+  <div class="boot-inner">
+    <div class="boot-mark">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="29"/>
+        <path d="M32 61C22 48 22 40 32 32s10-16 0-29"/>
+        <path d="M3 32h58"/>
+      </svg>
+    </div>
+    <h1>RÉSURGENCE</h1>
+    <p class="boot-sub">LHS&nbsp;1140&nbsp;b — massif de Vaugine<br>Consortium Ardan · mission de relevé 4402</p>
+    <div class="boot-lines" id="boot-lines"></div>
+    <div class="boot-actions">
+      <button id="boot-new" class="btn btn-hot">Nouvelle descente</button>
+      <button id="boot-cont" class="btn" hidden>Reprendre</button>
+    </div>
+    <p class="boot-foot">Casque recommandé. La partie s'enregistre toute seule.</p>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="tb-mark">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10.5"/>
+      <path d="M12 22.5C8.2 17.5 8.2 14.5 12 12s3.8-6 0-10.5"/>
+      <path d="M1.5 12h21"/>
+    </svg>
+    <span>RÉSURGENCE</span>
+  </div>
+  <div class="tb-zone"><b id="tb-zone">—</b><i id="tb-node">—</i></div>
+  <div class="grow"></div>
+  <div class="tb-clock"><span class="lbl">MISSION</span><b id="tb-clock">T+000:00</b></div>
+  <button id="btn-menu" class="ghostbtn" title="Menu">≡</button>
+</header>
+
+<main class="shell">
+
+  <aside class="rail">
+    <section class="gauges">
+      <div class="gauge" id="g-ox">
+        <div class="g-head"><span>OXYGÈNE</span><b>—</b></div>
+        <div class="g-bar"><i></i><u></u></div>
+        <div class="g-foot" data-foot>—</div>
+      </div>
+      <div class="gauge" id="g-en">
+        <div class="g-head"><span>ÉNERGIE</span><b>—</b></div>
+        <div class="g-bar"><i></i><u></u></div>
+        <div class="g-foot" data-foot>—</div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>Soute</h2>
+      <div id="hold" class="hold"></div>
+    </section>
+
+    <section class="block grow-1">
+      <h2>Systèmes</h2>
+      <div id="systems" class="systems"></div>
+    </section>
+
+    <section class="block">
+      <h2>Relevé</h2>
+      <div id="progress" class="progress"></div>
+    </section>
+  </aside>
+
+  <section class="display">
+    <div class="disp-head">
+      <div><span class="lbl">SECTEUR</span><b id="d-zone">—</b></div>
+      <div class="grow"></div>
+      <div class="disp-modes">
+        <button class="chip" data-scan="topo">Sonde topo</button>
+        <button class="chip" data-scan="bio">Sonde bio</button>
+      </div>
+    </div>
+
+    <div class="disp-stage">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+      <div id="ticker" class="ticker" hidden></div>
+    </div>
+
+    <div class="console">
+      <div class="con-dial">
+        <svg id="dial" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140"></svg>
+      </div>
+      <div class="con-read" id="readout"></div>
+      <div class="con-act" id="actions"></div>
+    </div>
+  </section>
+
+  <aside class="pane">
+    <nav class="tabs" id="tabs">
+      <button class="tab is-on" data-tab="journal">Journal</button>
+      <button class="tab" data-tab="taxo">Taxonomie</button>
+      <button class="tab" data-tab="carte">Carte</button>
+    </nav>
+    <div class="pane-body">
+      <div class="tabview" data-view="journal">
+        <div id="log" class="log"></div>
+        <div id="reply" class="reply"></div>
+      </div>
+      <div class="tabview" data-view="taxo" hidden>
+        <div id="taxo" class="taxo"></div>
+      </div>
+      <div class="tabview" data-view="carte" hidden>
+        <div id="carte" class="carte"></div>
+      </div>
+    </div>
+  </aside>
+
+</main>
+
+<div id="modal" class="modal" hidden></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
