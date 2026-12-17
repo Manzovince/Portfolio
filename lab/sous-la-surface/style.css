@@ -83,3 +83,17 @@ body.show-credits .credits{display:block;pointer-events:auto}
 @media (max-width:640px){.cond{top:max(12px,env(safe-area-inset-top))}}
 .tools .info{width:auto;height:auto;margin:0;vertical-align:0;border:1px solid var(--line);border-radius:8px;font:italic 600 14px/1 Georgia,serif;color:#5a5d60;background:rgba(255,255,255,.92);padding:0 12px}
 .tools .info[aria-expanded="true"]{background:#1d1f21;color:#f6f5f1;border-color:#1d1f21}
+/* légende dans le coin bas gauche, au niveau des boutons ; remontée seulement si elle les touche */
+.legend,.legend.raised{left:16px;right:auto}
+.legend{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 4px)}
+.legend.raised{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 44px)}
+@media (max-width:640px){.legend{left:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 4px)}.legend.raised{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 44px)}}
+body.show-credits .legend{visibility:hidden}
+/* ---------- thème sombre : écran de bord la nuit ---------- */
+@media (prefers-color-scheme: dark){
+  :root{--paper:#1b2028;--ink:#e8e6e1;--muted:#8f98a3;--line:#323a45;--accent:#7fb3d9;--card:rgba(24,30,38,.86);color-scheme:dark}
+  .legend,.credits{color:#b5bcc5;background:rgba(20,26,34,.82)}
+  .tools .info{color:#b5bcc5;background:var(--card)}
+  .tools .info[aria-expanded="true"],.tools button[aria-pressed="true"]{background:var(--ink);color:#1b2028;border-color:var(--ink)}
+  .readout{background:#e8e6e1;color:#1b2028}
+}

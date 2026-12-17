@@ -95,24 +95,47 @@ function zOv(x, y) {
 }
 
 // palette : clair près du bord, bleu ardoise au large ; terre : papier qui se grise un peu en altitude
-const STOPS = [[0, [233, 241, 242]], [5, [207, 227, 232]], [10, [180, 211, 222]], [20, [146, 188, 207]], [30, [115, 163, 191]], [50, [83, 134, 171]], [80, [60, 106, 146]], [150, [42, 79, 117]], [600, [28, 52, 80]], [3000, [18, 34, 54]]];
+// Deux thèmes : clair (papier) et sombre (écran de bord la nuit), selon le réglage du système
+const THEMES = {
+  light: {
+    stops: [[0, [233, 241, 242]], [5, [207, 227, 232]], [10, [180, 211, 222]], [20, [146, 188, 207]], [30, [115, 163, 191]], [50, [83, 134, 171]], [80, [60, 106, 146]], [150, [42, 79, 117]], [600, [28, 52, 80]], [3000, [18, 34, 54]]],
+    paper: [246, 245, 241], high: [228, 224, 214], landShade: 0.28, bg: '#f6f5f1',
+    landLine: ['rgba(120,104,82,.38)', 'rgba(120,104,82,.16)'], shallow: ['rgba(29,63,92,.5)', 'rgba(29,63,92,.2)'], deep: ['rgba(235,242,247,.5)', 'rgba(235,242,247,.2)'],
+    coast: '#3a3d40', ink: '#1d1f21', soft: '#4a4d50', halo: 'rgba(246,245,241,.92)', spotRing: '#f6f5f1',
+    profSea: '#e9f1f2', profGround: '#d8d3c7', grid: '#e2e0da', muted: '#7c7f82', accent: '#1f5f8b', night: 'rgba(0,0,0,.045)',
+  },
+  dark: {
+    stops: [[0, [58, 84, 104]], [5, [50, 76, 98]], [10, [43, 68, 91]], [20, [36, 60, 83]], [30, [30, 52, 74]], [50, [24, 43, 64]], [80, [19, 35, 54]], [150, [14, 27, 43]], [600, [10, 19, 31]], [3000, [6, 12, 20]]],
+    paper: [40, 46, 56], high: [62, 70, 82], landShade: 0.4, bg: '#1b2028',
+    landLine: ['rgba(190,200,214,.22)', 'rgba(190,200,214,.09)'], shallow: ['rgba(200,225,240,.4)', 'rgba(200,225,240,.15)'], deep: ['rgba(170,205,230,.3)', 'rgba(170,205,230,.11)'],
+    coast: '#a9b4c2', ink: '#e8e6e1', soft: '#b5bcc5', halo: 'rgba(20,26,34,.85)', spotRing: '#1b2028',
+    profSea: '#24384a', profGround: '#46505e', grid: '#333b46', muted: '#8f98a3', accent: '#7fb3d9', night: 'rgba(255,255,255,.05)',
+  },
+};
+const darkQ = matchMedia('(prefers-color-scheme: dark)');
+let T = darkQ.matches ? THEMES.dark : THEMES.light;
+darkQ.addEventListener('change', () => {
+  T = darkQ.matches ? THEMES.dark : THEMES.light;
+  for (const t of S.tiles.values()) if (t.state === 'ok') { if (t.base && t.base.close) t.base.close(); t.base = null; t.building = false; queueWork(t); }
+  $('legend').innerHTML = ''; buildLegend(); if (S.wx) renderCond(); if (S.sel || S.cut) (S.sel ? selectSpot(S.sel) : showCut()); draw();
+});
 function depthColor(d) {
+  const STOPS = T.stops;
   for (let i = 1; i < STOPS.length; i++) if (d <= STOPS[i][0]) {
     const [d0, c0] = STOPS[i - 1], [d1, c1] = STOPS[i], f = (d - d0) / (d1 - d0);
     return [c0[0] + (c1[0] - c0[0]) * f, c0[1] + (c1[1] - c0[1]) * f, c0[2] + (c1[2] - c0[2]) * f];
   }
   return STOPS[STOPS.length - 1][1];
 }
-const PAPER = [246, 245, 241], HIGH = [228, 224, 214];
 function buildTileBase(t) {
-  const res = S.meta.levels[t.l].res, img = new ImageData(TN, TN), px = img.data, Z = t.z;
+  const res = S.meta.levels[t.l].res, img = new ImageData(TN, TN), px = img.data, Z = t.z, PAPER = T.paper, HIGH = T.high;
   const kShade = { 0: 1.0, 1: 0.9, 2: 0.8, 3: 0.7 }[t.l];
   for (let r = 0; r < TN; r++) for (let c = 0; c < TN; c++) {
     const i = r * TN + c, z = Z[i], o = i * 4;
     const zl = Z[c > 0 ? i - 1 : i], zr = Z[c < TN - 1 ? i + 1 : i], zu = Z[r > 0 ? i - TN : i], zd = Z[r < TN - 1 ? i + TN : i];
     if (z > 0) {                                  // terre : papier, teinte légère avec l'altitude, ombrage du nord-ouest
       const dx = (Math.max(zr, 0) - Math.max(zl, 0)) / (2 * res), dy = (Math.max(zd, 0) - Math.max(zu, 0)) / (2 * res);
-      const shade = clamp(1 - (dx - dy) * 0.28, 0.88, 1.04), f = clamp(z / 700, 0, 1);
+      const shade = clamp(1 - (dx - dy) * T.landShade, 0.84, 1.08), f = clamp(z / 700, 0, 1);
       px[o] = (PAPER[0] + (HIGH[0] - PAPER[0]) * f) * shade; px[o + 1] = (PAPER[1] + (HIGH[1] - PAPER[1]) * f) * shade; px[o + 2] = (PAPER[2] + (HIGH[2] - PAPER[2]) * f) * shade; px[o + 3] = 255;
       continue;
     }
@@ -217,7 +240,7 @@ async function boot() {
   for (const sc of SECTORS) { const [x, y] = local(sc.sea[1], sc.sea[0]); sc.x = x; sc.y = y; }
   for (const sp of spots) analyseSpot(sp);
   $('credits').textContent = 'Fonds : ' + meta.sources.join(' · ') + ' · Conditions : Open-Meteo';
-  buildLegend();
+  buildLegend(); placeLegend();
   home();
   ensureArea(3, 0, 0, S.Wm, S.Hm);
   $('loading').remove();
@@ -296,7 +319,12 @@ async function profileAsync(x1, y1, x2, y2) {
 // ---------- Vue ----------
 const map = $('map'), g = map.getContext('2d', { alpha: false });
 let VW = 0, VH = 0, DPR = 1;
-function resize() { DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; map.width = VW * DPR; map.height = VH * DPR; draw(); }
+function placeLegend() {        // la légende va dans le coin en bas, à côté des boutons, s'il y a la place
+  const lg = $('legend'), tb = document.querySelector('.tools').getBoundingClientRect();
+  lg.classList.remove('raised');
+  if (lg.getBoundingClientRect().right > tb.left - 8) lg.classList.add('raised');
+}
+function resize() { placeLegend(); DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; map.width = VW * DPR; map.height = VH * DPR; draw(); }
 function home() {
   const [x, y] = local(...HOME_VIEW); S.view.cx = x; S.view.cy = y;
   S.view.s = Math.min(VW / 12000, VH / 8000) * (VW < 640 ? 1.3 : 1.15); clampView();
@@ -326,7 +354,7 @@ function render() {
   if (!S.meta) return;
   const v = S.view, L = viewLevel(), px10 = v.s * 10;
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  g.fillStyle = '#f6f5f1'; g.fillRect(0, 0, VW, VH);
+  g.fillStyle = T.bg; g.fillRect(0, 0, VW, VH);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium';   // 'high' coûte ~10 ms par frame pour un gain invisible
   // fonds : du plus grossier au niveau voulu (une tuile pas encore là laisse voir le niveau du dessous)
   // une tuile grossière n'est dessinée que si une tuile fine visible manque encore
@@ -353,11 +381,11 @@ function render() {
     for (const c of t.contours) {
       if (c.land) {
         if (!c.major && px10 < 0.5) continue;
-        g.strokeStyle = c.major ? 'rgba(120,104,82,.38)' : 'rgba(120,104,82,.16)'; g.lineWidth = (c.major ? 0.8 : 0.5) / k; g.stroke(c.p); continue;
+        g.strokeStyle = T.landLine[c.major ? 0 : 1]; g.lineWidth = (c.major ? 0.8 : 0.5) / k; g.stroke(c.p); continue;
       }
       if (!c.major && px10 < 0.9 && c.L > 30) continue;
       const deep = c.L > 30;
-      g.strokeStyle = deep ? (c.major ? 'rgba(235,242,247,.5)' : 'rgba(235,242,247,.2)') : (c.major ? 'rgba(29,63,92,.5)' : 'rgba(29,63,92,.2)');
+      g.strokeStyle = (deep ? T.deep : T.shallow)[c.major ? 0 : 1];
       g.lineWidth = (c.major ? 0.9 : 0.6) / k; g.stroke(c.p);
     }
   }
@@ -365,7 +393,7 @@ function render() {
   g.setTransform(DPR * v.s, 0, 0, -DPR * v.s, DPR * (VW / 2 - v.cx * v.s), DPR * (VH / 2 + v.cy * v.s));
   const [qx0, qy1] = toLocal(0, 0), [qx1, qy0] = toLocal(VW, VH);
   g.save(); g.beginPath(); g.rect(0, 0, S.Wm, S.Hm); g.clip();
-  g.strokeStyle = '#3a3d40'; g.lineWidth = 0.9 / v.s; g.lineJoin = 'round'; g.beginPath();
+  g.strokeStyle = T.coast; g.lineWidth = 0.9 / v.s; g.lineJoin = 'round'; g.beginPath();
   const step = v.s < 0.05 ? 4 : v.s < 0.15 ? 2 : 1;
   for (const { ring, bb } of S.coast) {
     if (bb[2] < qx0 || bb[0] > qx1 || bb[3] < qy0 || bb[1] > qy1) continue;
@@ -378,18 +406,22 @@ function render() {
   const cut = S.cut || (S.sel && S.sel.cutLine);
   if (cut) {
     const a = toScreen(cut[0], cut[1]), b = toScreen(cut[2], cut[3]);
-    g.strokeStyle = '#1d1f21'; g.lineWidth = 1.5; g.setLineDash(S.cut ? [] : [4, 4]);
+    g.strokeStyle = T.ink; g.lineWidth = 1.5; g.setLineDash(S.cut ? [] : [4, 4]);
     g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
-    g.fillStyle = '#1d1f21'; for (const p of [a, b]) { g.beginPath(); g.arc(p[0], p[1], 3, 0, 7); g.fill(); }
+    g.fillStyle = T.ink; for (const p of [a, b]) { g.beginPath(); g.arc(p[0], p[1], 3, 0, 7); g.fill(); }
   }
   const target = 90 / v.s, nice = [50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find((n) => n >= target) || 10000;
-  const len = nice * v.s, x0 = VW < 640 ? 16 : 20, y0 = VH - (VW < 640 ? 70 : 40);
-  g.strokeStyle = '#1d1f21'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0 - 4); g.lineTo(x0, y0); g.lineTo(x0 + len, y0); g.lineTo(x0 + len, y0 - 4); g.stroke();
-  g.fillStyle = '#1d1f21'; g.font = '11px ' + FONT; g.textBaseline = 'middle'; g.fillText(nice >= 1000 ? nice / 1000 + ' km' : nice + ' m', x0 + len + 6, y0 - 2);
+  const lg = $('legend').getBoundingClientRect(), len = nice * v.s, x0 = VW < 640 ? 16 : 20;
+  const y0 = lg.left < x0 + len + 60 && lg.height ? lg.top - 10 : VH - (VW < 640 ? 70 : 40);   // échelle au-dessus de la légende si elles se croisent
+  const bar = () => { g.beginPath(); g.moveTo(x0, y0 - 4); g.lineTo(x0, y0); g.lineTo(x0 + len, y0); g.lineTo(x0 + len, y0 - 4); };
+  const txt = nice >= 1000 ? nice / 1000 + ' km' : nice + ' m';
+  g.font = '11px ' + FONT; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.strokeStyle = T.halo; g.lineWidth = 3.5; bar(); g.stroke(); g.strokeText(txt, x0 + len + 6, y0 - 2);
+  g.strokeStyle = T.ink; g.lineWidth = 1; bar(); g.stroke(); g.fillStyle = T.ink; g.fillText(txt, x0 + len + 6, y0 - 2);
   if (S.wx) updateSectorFromView();
 }
 function label(text, x, y, color) {
-  g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(246,245,241,.92)'; g.strokeText(text, x, y);
+  g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = T.halo; g.strokeText(text, x, y);
   g.fillStyle = color; g.fillText(text, x, y);
 }
 function drawLabels(px10) {
@@ -400,14 +432,14 @@ function drawLabels(px10) {
   for (const sp of S.spots) {
     const [sx, sy] = toScreen(sp.x, sp.y); if (!onScreen(sx, sy)) continue;
     const sc = sp.score;
-    g.fillStyle = sc == null ? '#1f5f8b' : sc > 66 ? '#2f7d5b' : sc > 40 ? '#b08a2e' : '#b4513a';
-    g.strokeStyle = '#f6f5f1'; g.lineWidth = 2;
+    g.fillStyle = sc == null ? T.accent : sc > 66 ? '#2f7d5b' : sc > 40 ? '#b08a2e' : '#b4513a';
+    g.strokeStyle = T.spotRing; g.lineWidth = 2;
     const r = sp === S.sel ? 6 : px10 > 0.3 ? 4.5 : 3.2;
     g.beginPath(); if (sp.k === 'Épave') g.rect(sx - r, sy - r, r * 2, r * 2); else g.arc(sx, sy, r, 0, 7); g.fill(); g.stroke();
     if (px10 > 0.35 || sp === S.sel) {
       g.font = (sp === S.sel ? '600 ' : '500 ') + '12px ' + FONT;
       const w = g.measureText(sp.n).width;
-      if (sp === S.sel || free(sx + 6, sy, w + 6)) label(sp.n, sx + 9, sy, '#1d1f21');
+      if (sp === S.sel || free(sx + 6, sy, w + 6)) label(sp.n, sx + 9, sy, T.ink);
     }
   }
   for (const p of S.places) {
@@ -418,8 +450,8 @@ function drawLabels(px10) {
     const big = p.k === 'ville' || p.k === 'ile';
     g.font = (big ? '600 12px ' : '11px ') + FONT;
     if (!free(sx, sy, g.measureText(p.n).width + 6)) continue;
-    if (!big) { g.fillStyle = '#4a4d50'; g.beginPath(); g.arc(sx, sy, 1.8, 0, 7); g.fill(); }
-    label(p.n, sx + (big ? 0 : 5), sy, big ? '#1d1f21' : '#4a4d50');
+    if (!big) { g.fillStyle = T.soft; g.beginPath(); g.arc(sx, sy, 1.8, 0, 7); g.fill(); }
+    label(p.n, sx + (big ? 0 : 5), sy, big ? T.ink : T.soft);
   }
 }
 function buildLegend() {
@@ -521,15 +553,15 @@ function drawProfile(p) {
   const top = 8, bot = H - 14, left = 32;
   const span = maxD + maxH, Y = (z) => top + (maxH - clamp(z, -maxD, maxH)) / span * (bot - top);
   const X = (d) => left + d / p.L * (W - left - 4);
-  c.fillStyle = '#e9f1f2'; c.fillRect(left, Y(0), W - left - 4, bot - Y(0));
-  c.font = '10px ' + FONT; c.fillStyle = '#7c7f82'; c.strokeStyle = '#e2e0da'; c.lineWidth = 1;
+  c.fillStyle = T.profSea; c.fillRect(left, Y(0), W - left - 4, bot - Y(0));
+  c.font = '10px ' + FONT; c.fillStyle = T.muted; c.strokeStyle = T.grid; c.lineWidth = 1;
   const step = [5, 10, 20, 50, 100, 200, 500].find((s) => span / s <= 6) || 1000;
   for (let d = -Math.floor(maxH / step) * step; d <= maxD; d += step) { c.beginPath(); c.moveTo(left, Y(-d)); c.lineTo(W - 4, Y(-d)); c.stroke(); c.textAlign = 'right'; c.fillText((d < 0 ? '+' + -d : d) + '', left - 5, Y(-d) + 3); }
   c.textAlign = 'center'; c.fillText(p.L >= 1000 ? fr(p.L / 1000) + ' km' : Math.round(p.L) + ' m', W - 22, H - 2);
   const yy = (q) => Y(isNaN(q.z) ? 0 : q.z);
-  c.beginPath(); c.moveTo(X(0), bot); for (const q of p.pts) c.lineTo(X(q.d), yy(q)); c.lineTo(X(p.L), bot); c.closePath(); c.fillStyle = '#d8d3c7'; c.fill();
-  c.beginPath(); p.pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](X(q.d), yy(q))); c.strokeStyle = '#1d1f21'; c.lineWidth = 1.2; c.stroke();
-  c.strokeStyle = '#1f5f8b'; c.beginPath(); c.moveTo(left, Y(0)); c.lineTo(W - 4, Y(0)); c.stroke();
+  c.beginPath(); c.moveTo(X(0), bot); for (const q of p.pts) c.lineTo(X(q.d), yy(q)); c.lineTo(X(p.L), bot); c.closePath(); c.fillStyle = T.profGround; c.fill();
+  c.beginPath(); p.pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](X(q.d), yy(q))); c.strokeStyle = T.ink; c.lineWidth = 1.2; c.stroke();
+  c.strokeStyle = T.accent; c.beginPath(); c.moveTo(left, Y(0)); c.lineTo(W - 4, Y(0)); c.stroke();
 }
 
 // ---------- Conditions (Open-Meteo, un point par secteur) ----------
@@ -635,14 +667,14 @@ function drawSpark(list) {
   cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
   const now = Math.floor(Date.now() / 3600000) * 3600000, t0 = now - 3 * 3600000, t1 = now + 45 * 3600000;
   const X = (t) => (t - t0) / (t1 - t0) * W, Y = (s) => H - 12 - s / 100 * (H - 16);
-  c.fillStyle = 'rgba(0,0,0,.045)';
+  c.fillStyle = T.night;
   for (let t = t0; t < t1; t += 3600000) if (!isDay(t + 1800000)) c.fillRect(X(t), 0, X(t + 3600000) - X(t) + 0.5, H - 12);
   c.beginPath();
   for (let t = t0, f = true; t <= t1; t += 3600000) { const k = hourIdx(t), s = Math.max(...list.map((sp) => estimate(sp, k).score)); c[f ? 'moveTo' : 'lineTo'](X(t), Y(s)); f = false; }
-  c.strokeStyle = '#1f5f8b'; c.lineWidth = 1.4; c.stroke();
-  c.fillStyle = '#7c7f82'; c.font = '10px ' + FONT; c.textAlign = 'center';
+  c.strokeStyle = T.accent; c.lineWidth = 1.4; c.stroke();
+  c.fillStyle = T.muted; c.font = '10px ' + FONT; c.textAlign = 'center';
   for (let t = t0; t <= t1; t += 3600000) { const h = new Date(t).getHours(); if (h === 0) c.fillText(new Date(t).toLocaleDateString('fr-FR', { weekday: 'short' }), X(t), H - 1); else if (h === 12) c.fillText('12 h', X(t), H - 1); }
-  c.strokeStyle = '#1d1f21'; c.lineWidth = 1; c.beginPath(); c.moveTo(X(S.t), 0); c.lineTo(X(S.t), H - 12); c.stroke();
+  c.strokeStyle = T.ink; c.lineWidth = 1; c.beginPath(); c.moveTo(X(S.t), 0); c.lineTo(X(S.t), H - 12); c.stroke();
   S.spark = { t0, t1 };
 }
 function sparkPick(e) {
