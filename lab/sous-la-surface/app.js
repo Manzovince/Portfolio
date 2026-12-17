@@ -112,13 +112,25 @@ const THEMES = {
     profSea: '#24384a', profGround: '#46505e', grid: '#333b46', muted: '#8f98a3', accent: '#7fb3d9', night: 'rgba(255,255,255,.05)',
   },
 };
+// Réglages (thème, couches), gardés dans le navigateur
+const SET = Object.assign({ theme: 'auto', zones: true, relief: true, places: true }, (() => { try { return JSON.parse(localStorage.getItem('sls.settings')) || {}; } catch (e) { return {}; } })());
+const saveSet = () => localStorage.setItem('sls.settings', JSON.stringify(SET));
 const darkQ = matchMedia('(prefers-color-scheme: dark)');
-let T = darkQ.matches ? THEMES.dark : THEMES.light;
-darkQ.addEventListener('change', () => {
-  T = darkQ.matches ? THEMES.dark : THEMES.light;
+const isDark = () => SET.theme === 'dark' || (SET.theme === 'auto' && darkQ.matches);
+let T = isDark() ? THEMES.dark : THEMES.light;
+function setThemeAttr() {
+  document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = isDark() ? '#1b2028' : '#f6f5f1';
+}
+setThemeAttr();
+function applyTheme() {
+  setThemeAttr();
+  const next = isDark() ? THEMES.dark : THEMES.light; if (next === T) return;
+  T = next;
   for (const t of S.tiles.values()) if (t.state === 'ok') { if (t.base && t.base.close) t.base.close(); t.base = null; t.building = false; queueWork(t); }
   $('legend').innerHTML = ''; buildLegend(); if (S.wx) renderCond(); if (S.sel || S.cut) (S.sel ? selectSpot(S.sel) : showCut()); draw();
-});
+}
+darkQ.addEventListener('change', applyTheme);
 function depthColor(d) {
   const STOPS = T.stops;
   for (let i = 1; i < STOPS.length; i++) if (d <= STOPS[i][0]) {
@@ -380,6 +392,7 @@ function render() {
     const k = tileTransform(L, tx, ty);
     for (const c of t.contours) {
       if (c.land) {
+        if (!SET.relief) continue;
         if (!c.major && px10 < 0.5) continue;
         g.strokeStyle = T.landLine[c.major ? 0 : 1]; g.lineWidth = (c.major ? 0.8 : 0.5) / k; g.stroke(c.p); continue;
       }
@@ -444,7 +457,7 @@ function drawLabels(px10) {
       if (sp === S.sel || free(sx + 6, sy, w + 6)) label(sp.n, sx + 9, sy, T.ink);
     }
   }
-  for (const p of S.places) {
+  if (SET.places) for (const p of S.places) {
     if (p.k === 'plage' && px10 < 1.6) continue;
     if ((p.k === 'pointe' || p.k === 'anse') && px10 < 0.8) continue;
     if (p.k === 'ilot' && px10 < 0.6) continue;
@@ -687,7 +700,6 @@ function sparkPick(e) {
 }
 $('spark').addEventListener('pointerdown', (e) => { $('spark').setPointerCapture(e.pointerId); sparkPick(e); });
 $('spark').addEventListener('pointermove', (e) => { if (e.buttons) sparkPick(e); });
-$('infoBtn').onclick = () => { const on = document.body.classList.toggle('show-credits'); $('infoBtn').setAttribute('aria-expanded', on); };
 $('condToggle').onclick = () => { const c = $('cond').classList.toggle('closed'); $('condToggle').setAttribute('aria-expanded', !c); if (!c) renderCond(); };
 if (innerWidth < 640) { $('cond').classList.add('closed'); $('condToggle').setAttribute('aria-expanded', false); }
 

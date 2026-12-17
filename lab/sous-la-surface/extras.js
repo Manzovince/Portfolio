@@ -24,7 +24,7 @@ fetch('data/zones.json').then((r) => r.json()).then((zs) => {
 }).catch(() => {});
 
 function drawOverlays() {
-  if (!ZONES.length) return;
+  if (!ZONES.length || !SET.zones) return;
   const v = S.view, [qx0, qy1] = toLocal(0, 0), [qx1, qy0] = toLocal(VW, VH);
   g.save();
   g.setTransform(DPR * v.s, 0, 0, -DPR * v.s, DPR * (VW / 2 - v.cx * v.s), DPR * (VH / 2 + v.cy * v.s));
@@ -46,6 +46,7 @@ function inRing(r, x, y) {
   return c;
 }
 function clickZone(x, y) {
+  if (!SET.zones) return;
   const hit = ZONES.filter((z) => !z.line && x >= z.bb[0] && x <= z.bb[2] && y >= z.bb[1] && y <= z.bb[3] && z.rings.reduce((c, r) => c !== inRing(r, x, y), false));
   if (!hit.length) return;
   const z = hit[hit.length - 1];              // la plus petite
@@ -83,6 +84,7 @@ function onCond(e) {
     + `<path d="M0 -10.5V-8" stroke="currentColor" stroke-opacity=".55" stroke-width="1.2"/>`
     + `<g transform="rotate(${Math.round(e.wd)})" stroke="currentColor" fill="currentColor" stroke-linecap="round"><path d="M0 -8.5V5" stroke-width="${sw.toFixed(2)}" fill="none"/><path d="M-3 3.5 0 8.5 3 3.5Z" stroke-width=".6"/></g>`;
   $('cRose').setAttribute('aria-label', `Vent de ${card(e.wd)}`);
+  $('cMini').innerHTML = `<span>Eau <b>${e.sst == null ? '—' : fr(e.sst) + ' °C'}</b></span><span>Vent <svg viewBox="-12 -12 24 24" aria-hidden="true">${$('cRose').innerHTML}</svg><b>${Math.round(e.wind)} nd ${card(e.wd)}</b></span><span>Houle <b>${fr(e.hs)} m</b></span>`;
 }
 
 // ---------- Position GPS ----------
@@ -150,7 +152,7 @@ $('offline').onclick = async () => {
   if (!('caches' in window)) return;
   const btn = $('offline'); btn.disabled = true;
   const c = await caches.open('sls-tiles');
-  const base = ['./', 'index.html', 'style.css?v=7', 'app.js?v=7', 'extras.js?v=7', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
+  const base = ['./', 'index.html', 'style.css?v=8', 'app.js?v=8', 'extras.js?v=8', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
     'data/meta.json', 'data/overview.bin', 'data/coast.json', 'data/places.json', 'data/spots.json', 'data/zones.json', 'icon.svg', 'manifest.webmanifest'];
   const urls = [...base, ...allTileUrls()];
   let done = 0;
@@ -167,3 +169,18 @@ $('offline').onclick = async () => {
   await Promise.all([step(), step(), step(), step()]);
   btn.disabled = false; offlineStatus();
 };
+
+// ---------- Réglages ----------
+function openSettings(on) {
+  $('settings').hidden = !on; $('setBtn').setAttribute('aria-expanded', on);
+  if (on) { syncSettings(); offlineStatus(); }
+}
+function syncSettings() {
+  for (const b of $('setTheme').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === SET.theme);
+  $('setZones').checked = SET.zones; $('setRelief').checked = SET.relief; $('setPlaces').checked = SET.places;
+}
+$('setBtn').onclick = () => openSettings($('settings').hidden);
+$('setClose').onclick = () => openSettings(false);
+$('setTheme').onclick = (ev) => { const v = ev.target.closest('button')?.dataset.v; if (!v) return; SET.theme = v; saveSet(); syncSettings(); applyTheme(); };
+for (const [id, k] of [['setZones', 'zones'], ['setRelief', 'relief'], ['setPlaces', 'places']]) $(id).onchange = () => { SET[k] = $(id).checked; saveSet(); draw(); };
+addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('settings').hidden) openSettings(false); });

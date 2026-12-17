@@ -8,9 +8,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1b2028" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="style.css?v=7">
+<meta name="theme-color" content="#f6f5f1">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -20,6 +19,7 @@
     <span class="k">Visibilité estimée · <span id="cSector"></span></span>
     <span class="big" id="cVis">—</span>
     <span class="when" id="cWhen"></span>
+    <span class="mini" id="cMini"></span>
   </button>
   <div class="cond-body">
     <dl class="rows">
@@ -54,7 +54,7 @@
 
 <div class="tools">
   <button id="gps" aria-label="Ma position" aria-pressed="false" title="Ma position"><svg viewBox="-8 -8 16 16" width="14" height="14"><circle r="3.2" fill="currentColor"/><circle r="6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
-  <button id="infoBtn" class="info" aria-label="Sources des données" aria-expanded="false">i</button>
+  <button id="setBtn" aria-label="Réglages" aria-expanded="false" title="Réglages"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></button>
   <button id="cut" aria-pressed="false" title="Tracer une coupe des fonds">Coupe</button>
   <button id="zin" aria-label="Zoomer">+</button>
   <button id="zout" aria-label="Dézoomer">−</button>
@@ -62,10 +62,19 @@
 
 <div class="legend" id="legend" aria-hidden="true"></div>
 <div class="readout" id="readout"></div>
-<footer class="credits" id="credits"><span id="creditsTxt"></span><span class="offline"><button id="offline">Garder la carte hors ligne</button> <span id="offlineState"></span></span></footer>
+<section class="card settings" id="settings" hidden aria-label="Réglages">
+  <button class="x" id="setClose" aria-label="Fermer">×</button>
+  <h2>Réglages</h2>
+  <div class="set-row"><span>Thème</span><div class="seg" id="setTheme"><button data-v="auto">Auto</button><button data-v="light">Clair</button><button data-v="dark">Sombre</button></div></div>
+  <label class="set-row"><span>Zones réglementées</span><input type="checkbox" id="setZones"></label>
+  <label class="set-row"><span>Courbes de niveau à terre</span><input type="checkbox" id="setRelief"></label>
+  <label class="set-row"><span>Noms des lieux</span><input type="checkbox" id="setPlaces"></label>
+  <div class="set-row"><span>Hors ligne<small id="offlineState"></small></span><button id="offline" class="pill">Enregistrer la carte · 53 Mo</button></div>
+  <p class="set-src" id="creditsTxt"></p>
+</section>
 <div class="loading" id="loading">Lecture des fonds…</div>
 
-<script src="app.js?v=7"></script>
-<script src="extras.js?v=7"></script>
+<script src="app.js?v=8"></script>
+<script src="extras.js?v=8"></script>
 </body>
 </html>
