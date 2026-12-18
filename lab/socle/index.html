@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Socle - Présentation</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261222g">
-  <link rel="stylesheet" href="dist/icons.css?v=20261222g">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261222g">
-  <link rel="stylesheet" href="docs/docs.css?v=20261222g">
+  <link rel="stylesheet" href="dist/socle.css?v=20261222i">
+  <link rel="stylesheet" href="dist/icons.css?v=20261222i">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261222i">
+  <link rel="stylesheet" href="docs/docs.css?v=20261222i">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -1036,22 +1036,19 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
     <section id="input" class="doc-section">
       <h1 class="h3" tabindex="-1">Input</h1>
-      <p class="text-muted">Champ texte sur une ligne. L'erreur se signale avec <code>aria-invalid="true"</code>. Pour le libellé et l'aide, voir le modèle <a class="link" href="#field">Champ de formulaire</a> ; pour plusieurs lignes, la <a class="link" href="#textarea">Zone de texte</a>.</p>
+      <p class="text-muted">Champ texte sur une ligne. L'erreur se signale avec <code>aria-invalid="true"</code>. Pour le libellé et l'aide, voir le modèle <a class="link" href="#field">Champ de formulaire</a> ; pour plusieurs lignes, la <a class="link" href="#textarea">Zone de texte</a>. Tous les champs existent sans bordure : <code>.input-borderless</code>, sur le champ ou sur un conteneur (<code>.field</code>, formulaire), met un fond gris ; le focus et l'erreur gardent leur bordure. À réserver aux interfaces denses, avec un libellé visible.</p>
       <div class="doc-demo doc-grid-2">
         <label class="field"><span class="label">Nom</span><input class="input" placeholder="Ada Lovelace"><span class="hint">Tel qu'il apparaîtra sur votre profil.</span></label>
         <label class="field"><span class="label">E-mail</span><input class="input" value="ada@" aria-invalid="true"><span class="hint">Adresse incomplète.</span></label>
         <label class="field"><span class="label">Désactivé</span><input class="input" value="Lecture seule" disabled></label>
         <label class="field"><span class="label">Petit</span><input class="input size-sm" placeholder="size-sm"></label>
+      
+        <label class="field input-borderless"><span class="label">Nom</span><input class="input" placeholder="Ada Lovelace"></label>
+        <label class="field input-borderless"><span class="label">E-mail</span><input class="input" value="ada@" aria-invalid="true"><span class="hint">Adresse incomplète.</span></label>
+        <label class="field input-borderless"><span class="label">Pays</span><select class="select"><option>France</option><option>Belgique</option><option>Suisse</option></select></label>
+        <label class="field input-borderless"><span class="label">Recherche</span><span class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" type="search" placeholder="Rechercher…"></span></label>
+        <label class="field input-borderless" style="grid-column: 1 / -1"><span class="label">Note</span><textarea class="input" placeholder="Quelques mots…"></textarea></label>
       </div>
-      <h2 class="h4 doc-sub">Sans bordure</h2>
-      <p class="text-muted"><code>.input-borderless</code> retire la bordure et met un fond gris ; le focus et l'erreur gardent leur bordure. La classe se pose sur un champ (<code>.input</code>, <code>.select</code>, <code>textarea</code>, <code>.input-group</code>) ou sur un conteneur, un formulaire ou un <code>.field</code>, pour tous les champs qu'il contient. Le fond seul se distingue peu de la page : libellé visible obligatoire, et à réserver aux interfaces denses (barre d'outils, filtres, tableau éditable).</p>
-      <form class="doc-demo doc-grid-2 input-borderless" onsubmit="return false">
-        <label class="field"><span class="label">Nom</span><input class="input" placeholder="Ada Lovelace"></label>
-        <label class="field"><span class="label">E-mail</span><input class="input" value="ada@" aria-invalid="true"><span class="hint">Adresse incomplète.</span></label>
-        <label class="field"><span class="label">Pays</span><select class="select"><option>France</option><option>Belgique</option><option>Suisse</option></select></label>
-        <label class="field"><span class="label">Recherche</span><span class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" type="search" placeholder="Rechercher…"></span></label>
-        <label class="field" style="grid-column: 1 / -1"><span class="label">Note</span><textarea class="input" placeholder="Quelques mots…"></textarea></label>
-      </form>
     </section>
 
     <section id="textarea" class="doc-section">
@@ -1061,6 +1058,10 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <label class="field"><span class="label">Description</span><textarea class="input" placeholder="Quelques lignes sur le projet…"></textarea><span class="hint">Poignée en bas à droite.</span></label>
         <label class="field"><span class="label">Commentaire</span><textarea class="input input-no-resize" aria-invalid="true">Trop court</textarea><span class="hint">Au moins 20 caractères.</span></label>
         <label class="field" style="grid-column: 1 / -1"><span class="label">Message</span><textarea class="input input-grow" maxlength="280" data-count placeholder="Votre message…"></textarea><span class="hint">Visible par toute l'équipe.</span></label>
+      
+        <label class="field input-borderless"><span class="label">Description</span><textarea class="input" placeholder="Quelques lignes sur le projet…"></textarea><span class="hint">Poignée en bas à droite.</span></label>
+        <label class="field input-borderless"><span class="label">Commentaire</span><textarea class="input input-no-resize" aria-invalid="true">Trop court</textarea><span class="hint">Au moins 20 caractères.</span></label>
+        <label class="field input-borderless" style="grid-column: 1 / -1"><span class="label">Message</span><textarea class="input input-grow" maxlength="280" data-count placeholder="Votre message…"></textarea><span class="hint">Visible par toute l'équipe.</span></label>
       </div>
       <p class="text-muted"><code>.input-grow</code> la fait grandir avec le texte, jusqu'à 12 lignes, puis elle défile ; si on tire la poignée, la hauteur devient fixe. <code>data-count</code> ajoute un compteur, « 12 / 280 » avec <code>maxlength</code>, à droite de l'aide. Le compteur est lu au focus, et le nombre de caractères restants est annoncé près de la limite. Les deux demandent <code>socle.js</code>, sauf la hauteur auto, en CSS seul sur Chrome et Safari récents.</p>
     </section>
@@ -1081,6 +1082,19 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <div class="input-group"><i class="icon ti-mail" aria-hidden="true"></i><input class="input" value="ada@" aria-invalid="true"></div><span class="hint">Adresse incomplète.</span></label>
         <label class="field"><span class="label">Désactivé</span>
           <div class="input-group"><i class="icon ti-lock" aria-hidden="true"></i><input class="input" value="Lecture seule" disabled></div></label>
+      
+        <label class="field input-borderless"><span class="label">Recherche</span>
+          <div class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" type="search" placeholder="Rechercher…" value="Atlas"><button class="btn btn-ghost btn-icon tone-neutral size-xs input-clear" aria-label="Effacer"><i class="icon ti-x" aria-hidden="true"></i></button></div></label>
+        <label class="field input-borderless"><span class="label">Raccourci</span>
+          <div class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" type="search" placeholder="Unité, véhicule…"><kbd class="kbd">⌘K</kbd></div></label>
+        <label class="field input-borderless"><span class="label">Site web</span>
+          <div class="input-group"><span class="input-addon">https://</span><input class="input" value="socle.design"><button class="btn btn-soft size-xs"><i class="icon ti-copy" aria-hidden="true"></i>Copier</button></div></label>
+        <label class="field input-borderless"><span class="label">Budget</span>
+          <div class="input-group"><input class="input" inputmode="decimal" value="1 200"><span class="input-addon">€ HT</span></div></label>
+        <label class="field input-borderless"><span class="label">E-mail</span>
+          <div class="input-group"><i class="icon ti-mail" aria-hidden="true"></i><input class="input" value="ada@" aria-invalid="true"></div><span class="hint">Adresse incomplète.</span></label>
+        <label class="field input-borderless"><span class="label">Désactivé</span>
+          <div class="input-group"><i class="icon ti-lock" aria-hidden="true"></i><input class="input" value="Lecture seule" disabled></div></label>
       </div>
       <div class="doc-demo">
         <div class="row">
@@ -1100,6 +1114,13 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <div class="field" style="width: 120px"><span class="label">Petit</span><div class="input-group input-number size-sm"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ti-minus" aria-hidden="true"></i></button><input class="input" type="number" value="4" min="0" max="12" step="1" aria-label="Invités"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ti-plus" aria-hidden="true"></i></button></div></div>
           <div class="field" style="width: 140px"><span class="label">Désactivé</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ti-minus" aria-hidden="true"></i></button><input class="input" type="number" value="3" min="0" max="10" step="1" aria-label="Places" disabled><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ti-plus" aria-hidden="true"></i></button></div></div>
         </div>
+      
+        <div class="row" style="--gap: var(--space-06); align-items: flex-end">
+          <div class="field input-borderless" style="width: 140px"><span class="label">Quantité</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ti-minus" aria-hidden="true"></i></button><input class="input" type="number" value="1" min="1" max="10" step="1" aria-label="Quantité"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ti-plus" aria-hidden="true"></i></button></div></div>
+          <div class="field input-borderless" style="width: 170px"><span class="label">Poids</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ti-minus" aria-hidden="true"></i></button><input class="input" type="number" value="2.5" min="0" max="50" step="0.5" aria-label="Poids en kilos"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ti-plus" aria-hidden="true"></i></button><span class="input-addon">kg</span></div></div>
+          <div class="field input-borderless" style="width: 120px"><span class="label">Petit</span><div class="input-group input-number size-sm"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ti-minus" aria-hidden="true"></i></button><input class="input" type="number" value="4" min="0" max="12" step="1" aria-label="Invités"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ti-plus" aria-hidden="true"></i></button></div></div>
+          <div class="field input-borderless" style="width: 140px"><span class="label">Désactivé</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ti-minus" aria-hidden="true"></i></button><input class="input" type="number" value="3" min="0" max="10" step="1" aria-label="Places" disabled><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ti-plus" aria-hidden="true"></i></button></div></div>
+        </div>
       </div>
     </section>
 
@@ -1110,6 +1131,11 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <label class="field"><span class="label">Pays</span>
           <select class="select"><option>France</option><option>Belgique</option><option>Suisse</option><option>Canada</option></select></label>
         <label class="field"><span class="label">Taille lg</span>
+          <select class="select size-lg"><option>Grand</option><option>Moyen</option></select></label>
+      
+        <label class="field input-borderless"><span class="label">Pays</span>
+          <select class="select"><option>France</option><option>Belgique</option><option>Suisse</option><option>Canada</option></select></label>
+        <label class="field input-borderless"><span class="label">Taille lg</span>
           <select class="select size-lg"><option>Grand</option><option>Moyen</option></select></label>
       </div>
     </section>
@@ -1127,6 +1153,19 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <div class="field"><label class="label" for="cb-unite">Unité</label>
           <div class="combobox">
             <div class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" role="combobox" id="cb-unite" placeholder="Choisir une unité" value="Compagnie Bravo"><button class="btn btn-ghost btn-icon tone-neutral size-xs combobox-toggle" tabindex="-1" aria-label="Afficher les options"><i class="icon ti-chevron-down" aria-hidden="true"></i></button></div>
+            <ul class="menu combobox-list" role="listbox" aria-label="Unités"><li role="option">Compagnie Alpha</li><li role="option" aria-selected="true">Compagnie Bravo</li><li role="option">Escadron Charlie</li><li role="option">Section Delta</li><li role="option">Groupement de soutien</li></ul>
+          </div>
+        </div>
+      
+        <div class="field input-borderless"><label class="label" for="cb-pays-sb">Pays</label>
+          <div class="combobox">
+            <div class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" role="combobox" id="cb-pays-sb" placeholder="Tapez pour filtrer…"><button class="btn btn-ghost btn-icon tone-neutral size-xs combobox-toggle" tabindex="-1" aria-label="Afficher les options"><i class="icon ti-chevron-down" aria-hidden="true"></i></button></div>
+            <ul class="menu combobox-list" role="listbox" aria-label="Pays"><li role="option">Allemagne</li><li role="option">Autriche</li><li role="option">Belgique</li><li role="option">Canada</li><li role="option">Danemark</li><li role="option">Espagne</li><li role="option">Estonie</li><li role="option">Finlande</li><li role="option">France</li><li role="option">Grèce</li><li role="option">Irlande</li><li role="option">Italie</li><li role="option">Luxembourg</li><li role="option">Norvège</li><li role="option">Pays-Bas</li><li role="option">Pologne</li><li role="option">Portugal</li><li role="option">Québec</li><li role="option">Suède</li><li role="option">Suisse</li></ul>
+          </div>
+        </div>
+        <div class="field input-borderless"><label class="label" for="cb-unite-sb">Unité</label>
+          <div class="combobox">
+            <div class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" role="combobox" id="cb-unite-sb" placeholder="Choisir une unité" value="Compagnie Bravo"><button class="btn btn-ghost btn-icon tone-neutral size-xs combobox-toggle" tabindex="-1" aria-label="Afficher les options"><i class="icon ti-chevron-down" aria-hidden="true"></i></button></div>
             <ul class="menu combobox-list" role="listbox" aria-label="Unités"><li role="option">Compagnie Alpha</li><li role="option" aria-selected="true">Compagnie Bravo</li><li role="option">Escadron Charlie</li><li role="option">Section Delta</li><li role="option">Groupement de soutien</li></ul>
           </div>
         </div>
@@ -1148,6 +1187,19 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
             <div class="input-group"><input class="input" id="dp-rdv" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa" aria-describedby="dp-rdv-hint"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une date"><i class="icon ti-calendar" aria-hidden="true"></i></button></div>
           </div>
           <span class="hint" id="dp-rdv-hint">Samedis, dimanches et dates passées désactivés.</span>
+        </div>
+      
+        <div class="field input-borderless"><label class="label" for="dp-depart-sb">Date de départ</label>
+          <div class="datepicker">
+            <div class="input-group"><input class="input" id="dp-depart-sb" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une date"><i class="icon ti-calendar" aria-hidden="true"></i></button></div>
+            <input type="hidden" name="depart">
+          </div>
+        </div>
+        <div class="field input-borderless"><label class="label" for="dp-rdv-sb">Rendez-vous (jours ouvrés, 3 prochains mois)</label>
+          <div class="datepicker" data-min="today" data-max="2027-03-31" data-disabled-days="0,6">
+            <div class="input-group"><input class="input" id="dp-rdv-sb" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa" aria-describedby="dp-rdv-hint-sb"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une date"><i class="icon ti-calendar" aria-hidden="true"></i></button></div>
+          </div>
+          <span class="hint" id="dp-rdv-hint-sb">Samedis, dimanches et dates passées désactivés.</span>
         </div>
       </div>
       <h2 class="h4 doc-sub">Calendrier seul</h2>
@@ -1217,6 +1269,21 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
             <div class="timepicker" style="max-width: 9rem"><div class="input-group"><input class="input" aria-label="Début" aria-describedby="tp-plage-l" placeholder="hh:mm" value="09:00"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ti-clock" aria-hidden="true"></i></button></div></div>
             <span class="text-subtle" aria-hidden="true">→</span>
             <div class="timepicker" style="max-width: 9rem"><div class="input-group"><input class="input" aria-label="Fin" aria-describedby="tp-plage-l" placeholder="hh:mm" value="17:30"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ti-clock" aria-hidden="true"></i></button></div></div>
+          </div>
+        </div>
+      
+        <div class="field input-borderless"><label class="label" for="tp-rdv-sb">Heure du rendez-vous</label>
+          <div class="timepicker" data-step="15" data-min="08:00" data-max="18:00" style="max-width: 9rem">
+            <div class="input-group"><input class="input" id="tp-rdv-sb" placeholder="hh:mm" aria-describedby="tp-rdv-hint-sb"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ti-clock" aria-hidden="true"></i></button></div>
+            <input type="hidden" name="heure">
+          </div>
+          <span class="hint" id="tp-rdv-hint-sb">Entre 08:00 et 18:00, par quart d'heure.</span>
+        </div>
+        <div class="field input-borderless"><span class="label" id="tp-plage-l-sb">Plage horaire</span>
+          <div class="row" style="--gap: var(--space-03); flex-wrap: nowrap">
+            <div class="timepicker" style="max-width: 9rem"><div class="input-group"><input class="input" aria-label="Début" aria-describedby="tp-plage-l-sb" placeholder="hh:mm" value="09:00"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ti-clock" aria-hidden="true"></i></button></div></div>
+            <span class="text-subtle" aria-hidden="true">→</span>
+            <div class="timepicker" style="max-width: 9rem"><div class="input-group"><input class="input" aria-label="Fin" aria-describedby="tp-plage-l-sb" placeholder="hh:mm" value="17:30"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ti-clock" aria-hidden="true"></i></button></div></div>
           </div>
         </div>
       </div>
@@ -1976,6 +2043,12 @@ npm run build</code></pre></div>
         <label class="field"><span class="label">Rôle</span><select class="select"><option>Lecture</option><option selected>Édition</option><option>Administration</option></select><span class="hint">Modifiable plus tard.</span></label>
         <label class="field"><span class="label" style="display:flex;justify-content:space-between">Quota <span class="text-muted fw-regular">60 Go</span></span><input type="range" class="slider" min="0" max="100" value="60"></label>
         <label class="field" style="grid-column: 1 / -1"><span class="label">Message</span><textarea class="input" placeholder="Votre message…"></textarea><span class="hint">500 caractères maximum.</span></label>
+      
+        <label class="field input-borderless"><span class="label">Nom</span><input class="input" placeholder="Ada Lovelace"><span class="hint">Tel qu'il apparaîtra sur votre profil.</span></label>
+        <label class="field input-borderless"><span class="label">E-mail</span><input class="input" type="email" value="ada@" aria-invalid="true"><span class="hint">Adresse incomplète.</span></label>
+        <label class="field input-borderless"><span class="label">Rôle</span><select class="select"><option>Lecture</option><option selected>Édition</option><option>Administration</option></select><span class="hint">Modifiable plus tard.</span></label>
+        <label class="field input-borderless"><span class="label" style="display:flex;justify-content:space-between">Quota <span class="text-muted fw-regular">60 Go</span></span><input type="range" class="slider" min="0" max="100" value="60"></label>
+        <label class="field input-borderless" style="grid-column: 1 / -1"><span class="label">Message</span><textarea class="input" placeholder="Votre message…"></textarea><span class="hint">500 caractères maximum.</span></label>
       </div>
     </section>
 
@@ -2138,6 +2211,21 @@ npm run build</code></pre></div>
         </div>
         <div class="field"><div class="auth-row"><label class="label" for="sf-pw">Mot de passe</label><a class="link text-sm" href="#">Mot de passe oublié ?</a></div>
           <div class="input-group"><input class="input" type="password" id="sf-pw" autocomplete="current-password" value="correct-cheval"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs password-toggle" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="icon ti-eye" aria-hidden="true"></i></button></div>
+        </div>
+      
+        <div class="field input-borderless"><label class="label" for="sf-pw-new-sb">Nouveau mot de passe</label>
+          <div class="input-group"><input class="input" type="password" id="sf-pw-new-sb" autocomplete="new-password" aria-describedby="sf-pw-rules-sb"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs password-toggle" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="icon ti-eye" aria-hidden="true"></i></button></div>
+          <div class="strength" aria-hidden="true"><span class="strength-bar"><span></span><span></span><span></span><span></span></span><span class="strength-label"></span></div>
+          <ul class="list list-check password-rules" id="sf-pw-rules-sb">
+            <li class="is-off" data-rule="length:12">12 caractères au moins</li>
+            <li class="is-off" data-rule="lower">Une minuscule</li>
+            <li class="is-off" data-rule="upper">Une majuscule</li>
+            <li class="is-off" data-rule="digit">Un chiffre</li>
+            <li class="is-off" data-rule="symbol">Un caractère spécial</li>
+          </ul>
+        </div>
+        <div class="field input-borderless"><div class="auth-row"><label class="label" for="sf-pw-sb">Mot de passe</label><a class="link text-sm" href="#">Mot de passe oublié ?</a></div>
+          <div class="input-group"><input class="input" type="password" id="sf-pw-sb" autocomplete="current-password" value="correct-cheval"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs password-toggle" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="icon ti-eye" aria-hidden="true"></i></button></div>
         </div>
       </div>
       <h2 class="h4 doc-sub">Code de vérification</h2>
@@ -2432,12 +2520,12 @@ npm run build</code></pre></div>
   <dialog class="drawer drawer-no-backdrop doc-theme" id="theme-panel" aria-labelledby="t-title"></dialog>
 </div>
 
-<script src="dist/socle.js?v=20261222g" defer></script>
-<script src="docs/theme-panel.js?v=20261222g" defer></script>
-<script src="docs/builder.js?v=20261222g" defer></script>
-<script src="docs/docs.js?v=20261222g" defer></script>
-<script src="docs/tokens.js?v=20261222g" defer></script>
-<script src="docs/figma.js?v=20261222g" defer></script>
-<script src="docs/search.js?v=20261222g" defer></script>
+<script src="dist/socle.js?v=20261222i" defer></script>
+<script src="docs/theme-panel.js?v=20261222i" defer></script>
+<script src="docs/builder.js?v=20261222i" defer></script>
+<script src="docs/docs.js?v=20261222i" defer></script>
+<script src="docs/tokens.js?v=20261222i" defer></script>
+<script src="docs/figma.js?v=20261222i" defer></script>
+<script src="docs/search.js?v=20261222i" defer></script>
 </body>
 </html>
