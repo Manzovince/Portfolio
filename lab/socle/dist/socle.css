@@ -2228,7 +2228,8 @@ summary.tab-group-label .icon { font-size: 0.9em; transition: rotate var(--durat
 .modal-no-backdrop::backdrop { background: transparent; }
 .modal-title { font: var(--typography-heading-4-weight) var(--typography-heading-4-size)/var(--typography-heading-4-line-height) var(--typography-heading-4-family); margin: 0 0 var(--space-03); }
 /* Croix en haut à droite : en dernier dans le HTML, pour que le focus aille d'abord au contenu */
-.modal-close { position: absolute; top: calc(var(--inset-lg) - var(--space-02)); right: calc(var(--inset-lg) - var(--space-02)); }
+/* croix en size-lg : grande zone de clic, icône calée sur le coin intérieur */
+.modal-close { position: absolute; top: calc(var(--inset-lg) - var(--space-03)); right: calc(var(--inset-lg) - var(--space-03)); }
 .modal:has(.modal-close) .modal-title { padding-right: var(--space-08); }
 .modal-actions { display: flex; gap: var(--space-03); justify-content: flex-end; margin-top: var(--inset-lg); }
 

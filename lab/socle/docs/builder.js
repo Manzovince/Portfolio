@@ -682,7 +682,7 @@ ${FAQ.slice(0, s.count).map(([q, a], i) => `  <details class="accordion-item"${s
   <h2 class="modal-title" id="bd-modal-title">${esc(s.title)}</h2>
   <p class="text-muted">${esc(s.body)}</p>
   <div class="modal-actions">${s.cancel ? '<button class="btn btn-ghost tone-neutral" data-close>Annuler</button>' : ''}<button class="${cx('btn', tn(s))}" data-close>${esc(s.confirm)}</button></div>${s.close ? `
-  <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close>${ic('x')}</button>` : ''}
+  <button type="button" class="btn btn-ghost btn-icon tone-neutral size-lg modal-close" aria-label="Fermer" data-close>${ic('x')}</button>` : ''}
 </dialog>`,
   };
 
@@ -848,7 +848,7 @@ ${st.map((x, i) => `  <li class="${cx('step', i + 1 < c && 'is-done')}"${i + 1 =
       dont: ['Signaler une erreur par la couleur seule.', 'Valider pendant la saisie avant que la personne ait fini.'],
     },
     controls: [text('label', 'Libellé', 'E-mail'), seg('control', 'Champ', [['input', 'Input'], ['select', 'Select'], ['textarea', 'Textarea'], ['slider', 'Slider']]), text('hint', 'Aide', 'On ne la partage avec personne.'),
-      toggle('error', 'En erreur'), text('errorText', 'Message d\'erreur', 'Adresse incomplète.'), SIZE],
+      toggle('error', 'En erreur'), text('errorText', 'Message d\'erreur', 'Adresse incomplète.'), SIZE, BORDERLESS],
     stage: 'narrow',
     render: (s) => {
       const inv = s.error ? ' aria-invalid="true"' : '', c = sz(s);
@@ -859,7 +859,7 @@ ${st.map((x, i) => `  <li class="${cx('step', i + 1 < c && 'is-done')}"${i + 1 =
         slider: `<input type="range" class="${cx('slider', c)}" value="60"${inv}>`,
       }[s.control];
       const hint = s.error ? s.errorText : s.hint;
-      return `<label class="field">
+      return `<label class="${cx('field', s.borderless && s.control !== 'slider' && 'input-borderless')}">
   <span class="label">${esc(s.label)}</span>
   ${ctl}${hint ? `\n  <span class="hint">${esc(hint)}</span>` : ''}
 </label>`;
