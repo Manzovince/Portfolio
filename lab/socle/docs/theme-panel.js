@@ -140,7 +140,7 @@
   for (const h of HUES) {
     const b = document.createElement('button');
     b.dataset.v = h; b.onclick = () => { state.accent = h; apply(); };
-    if (SIGS.includes(h)) { b.className = 'doc-sig'; b.innerHTML = `<i style="background:var(--color-${h}-9)"></i>${h}`; $('#t-sigs', panel).append(b); }
+    if (SIGS.includes(h)) { b.className = 'doc-sig'; b.innerHTML = `<i style="background:var(--color-${h}-9)"></i>${h[0].toUpperCase() + h.slice(1)}`; $('#t-sigs', panel).append(b); }
     else { b.style.background = `var(--color-${h}-9)`; b.title = h; b.setAttribute('aria-label', h); $('#t-hues', panel).append(b); }
   }
   const neutralBox = $('#t-neutral', panel);

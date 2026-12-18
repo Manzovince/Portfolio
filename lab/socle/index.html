@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Socle - Présentation</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261221i">
-  <link rel="stylesheet" href="dist/icons.css?v=20261221i">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261221i">
-  <link rel="stylesheet" href="docs/docs.css?v=20261221i">
+  <link rel="stylesheet" href="dist/socle.css?v=20261221m">
+  <link rel="stylesheet" href="dist/icons.css?v=20261221m">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261221m">
+  <link rel="stylesheet" href="docs/docs.css?v=20261221m">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -44,6 +44,7 @@
       <a class="tab" href="#intro">Présentation</a>
       <a class="tab" href="#installation">Intégrer à un projet</a>
       <a class="tab" href="#theme">Thème et personnalisation</a>
+      <a class="tab" href="#design">Design dans Figma</a>
       <a class="tab" href="#accessibilite">Accessibilité</a>
     </details>
     <details class="doc-nav-section" data-key="foundations">
@@ -360,6 +361,68 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
     </section>
 
     <!-- Accessibilité -->
+    <section id="design" class="doc-section">
+      <h1 class="h2" tabindex="-1">Design dans Figma</h1>
+      <p class="text-lg text-muted doc-lead">Socle n'a pas encore de bibliothèque de composants Figma : on y travaille avec les mêmes tokens que le code, importés en variables, et la doc sert de référence pour chaque composant. Une maquette faite ainsi se traduit en classes Socle sans interprétation.</p>
+
+      <h2 class="h4 doc-sub">1. Préparer le fichier</h2>
+      <ul class="doc-list text-muted">
+        <li><strong>Polices :</strong> <a class="link link-external" href="https://fonts.google.com/specimen/Atkinson+Hyperlegible+Next" target="_blank" rel="noopener">Atkinson Hyperlegible Next</a> pour le texte et <a class="link link-external" href="https://fonts.google.com/specimen/Atkinson+Hyperlegible+Mono" target="_blank" rel="noopener">Atkinson Hyperlegible Mono</a> pour le code. Elles sont dans Google Fonts, donc disponibles directement dans Figma.</li>
+        <li><strong>Icônes :</strong> le plugin Figma officiel de <a class="link link-external" href="https://tabler.io/icons" target="_blank" rel="noopener">Tabler Icons</a>. Les noms sont les mêmes que dans le code : l'icône <code>home</code> du plugin devient <code>ti-home</code>.</li>
+        <li><strong>Tokens :</strong> le plugin <a class="link link-external" href="https://tokens.studio" target="_blank" rel="noopener">Tokens Studio for Figma</a>, qui lit le format des tokens de Socle (W3C DTCG).</li>
+      </ul>
+
+      <h2 class="h4 doc-sub">2. Importer les tokens</h2>
+      <button type="button" class="card card-hover doc-icon-link doc-figma-dl" id="figma-download">
+        <i class="icon ti-download size-lg" aria-hidden="true"></i>
+        <span><strong><span>Télécharger socle.tokens.json</span></strong>
+        <span class="text-sm text-muted">Généré à partir de la feuille de style de ce site, donc toujours à jour : une base (typographie, espacements, rayons, tailles de contrôle) et les couleurs sémantiques pour chaque mode et chaque signature, soit 8 thèmes de « Clair · Marine » à « Sombre · Transversal ».</span></span>
+      </button>
+      <ol class="list text-muted">
+        <li>Dans Tokens Studio, ouvrir les réglages et choisir le format de tokens <strong>W3C DTCG</strong>.</li>
+        <li>Charger le fichier depuis le menu <strong>Tools</strong> (<em>Load from file</em>), puis choisir <code>socle.tokens.json</code>.</li>
+        <li>Choisir un thème, par exemple <strong>Clair · Marine</strong> : les tokens prennent ses valeurs.</li>
+        <li>Le menu <strong>Styles &amp; Variables</strong> exporte vers Figma : il crée les variables (couleurs, espacements, rayons, tailles) et les styles (texte, ombres) dans le fichier.</li>
+      </ol>
+      <p class="text-sm text-subtle">Les valeurs sont aplaties : une variable vaut directement son hexadécimal, sans la chaîne d'alias du code. Pour suivre une évolution de Socle, retéléchargez le fichier et rechargez-le dans Tokens Studio.</p>
+
+      <h2 class="h4 doc-sub">3. Ce qui correspond à quoi</h2>
+      <div class="table-wrap size-sm">
+        <table class="table">
+          <thead><tr><th scope="col">Dans Figma</th><th scope="col">Dans le code</th><th scope="col">À retenir</th></tr></thead>
+          <tbody>
+            <tr><td>Variables <code>color/bg</code>, <code>color/text</code>, <code>color/border</code></td><td><code>--color-bg-*</code>, <code>--color-text-*</code>, <code>--color-border-*</code></td><td class="text-muted">Les seules couleurs à poser sur une maquette ; les contrastes AA sont déjà vérifiés.</td></tr>
+            <tr><td>Variables <code>color/signature</code>, <code>danger</code>, <code>success</code>…</td><td><code>.tone-*</code></td><td class="text-muted">Le ton d'un composant : fond, bordure, aplat et texte vont ensemble.</td></tr>
+            <tr><td>Variables <code>space</code>, <code>inset</code></td><td><code>--space-*</code>, utilitaires <code>gap-*</code>, <code>p-*</code></td><td class="text-muted">Pour les écarts et marges de l'auto layout : pas de valeur hors échelle.</td></tr>
+            <tr><td>Variables <code>radius</code></td><td><code>--radius-*</code></td><td class="text-muted">Le code les multiplie par le réglage d'arrondi du thème.</td></tr>
+            <tr><td>Variables <code>control/xs</code> à <code>xl</code></td><td><code>.size-xs</code> à <code>.size-xl</code></td><td class="text-muted">Hauteur, marge, écart, taille de texte et d'icône d'un contrôle : 24, 32, 40, 48 et 56 px de haut.</td></tr>
+            <tr><td>Styles de texte <code>typography/…</code></td><td><code>.h1</code>…<code>.h6</code>, <code>.text-*</code>, <code>.caption</code></td><td class="text-muted">Taille, graisse, interligne et approche ensemble.</td></tr>
+            <tr><td>Styles d'effet <code>shadow/sm</code>, <code>md</code>, <code>lg</code></td><td><code>--shadow-*</code></td><td class="text-muted">Pour ce qui flotte : menus, fenêtres, cartes surélevées.</td></tr>
+            <tr><td>Modes Clair / Sombre</td><td><code>data-theme</code></td><td class="text-muted">Concevoir en clair, vérifier en basculant sur le thème sombre.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="h4 doc-sub">4. Concevoir avec Socle</h2>
+      <div class="doc-usage">
+        <div class="card card-stripe tone-success doc-usage-col is-do"><h3><i class="icon ti-circle-check" aria-hidden="true"></i>À faire</h3><ul>
+          <li>Partir des composants de la doc : leur page montre chaque variante, chaque taille et chaque état.</li>
+          <li>Utiliser les variables sémantiques (<code>bg</code>, <code>text</code>, <code>border</code>, tons) et l'échelle d'espacement.</li>
+          <li>Nommer les calques comme les classes : <code>btn btn-outline size-sm</code>.</li>
+          <li>Annoter ce que le code ne devine pas : texte pour les lecteurs d'écran, ordre de lecture, comportement.</li>
+        </ul></div>
+        <div class="card card-stripe tone-danger doc-usage-col is-dont"><h3><i class="icon ti-circle-x" aria-hidden="true"></i>À éviter</h3><ul>
+          <li>Une couleur prise à la pipette ou une valeur d'espacement hors échelle.</li>
+          <li>Redessiner un composant qui existe avec une autre forme.</li>
+          <li>Transmettre une information par la couleur seule.</li>
+          <li>Du texte sous 14 px ou une cible cliquable sous 24 px.</li>
+        </ul></div>
+      </div>
+
+      <h2 class="h4 doc-sub">5. De la maquette au code</h2>
+      <p class="text-muted">Ouvrir la page du composant, régler son <strong>builder</strong> comme sur la maquette (variante, ton, taille, état), puis copier le code. Les pages de patterns font de même pour les blocs plus grands : barre de navigation, tableau de données, formulaires.</p>
+    </section>
+
     <section id="accessibilite" class="doc-section">
       <h1 class="h2" tabindex="-1">Accessibilité</h1>
       <p class="text-lg text-muted doc-lead">Socle vise le niveau AA du WCAG 2.2. Une partie est garantie par le design system, le reste dépend de la façon de l'utiliser.</p>
@@ -470,12 +533,12 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
       <h3 class="h5 doc-sub">Titres</h3>
       <div class="doc-type">
-        <div><code>h1 · .h1</code><span class="caption text-subtle" data-spec="heading-1"></span></div><p class="h1">Le vif zéphyr jubile</p>
-        <div><code>h2 · .h2</code><span class="caption text-subtle" data-spec="heading-2"></span></div><p class="h2">Le vif zéphyr jubile</p>
-        <div><code>h3 · .h3</code><span class="caption text-subtle" data-spec="heading-3"></span></div><p class="h3">Le vif zéphyr jubile</p>
-        <div><code>h4 · .h4</code><span class="caption text-subtle" data-spec="heading-4"></span></div><p class="h4">Le vif zéphyr jubile</p>
-        <div><code>h5 · .h5</code><span class="caption text-subtle" data-spec="heading-5"></span></div><p class="h5">Le vif zéphyr jubile</p>
-        <div><code>h6 · .h6</code><span class="caption text-subtle" data-spec="heading-6"></span></div><p class="h6">Le vif zéphyr jubile</p>
+        <div><span class="doc-codes"><code>h1</code><code>.h1</code></span><span class="caption text-subtle" data-spec="heading-1"></span></div><p class="h1">Le vif zéphyr jubile</p>
+        <div><span class="doc-codes"><code>h2</code><code>.h2</code></span><span class="caption text-subtle" data-spec="heading-2"></span></div><p class="h2">Le vif zéphyr jubile</p>
+        <div><span class="doc-codes"><code>h3</code><code>.h3</code></span><span class="caption text-subtle" data-spec="heading-3"></span></div><p class="h3">Le vif zéphyr jubile</p>
+        <div><span class="doc-codes"><code>h4</code><code>.h4</code></span><span class="caption text-subtle" data-spec="heading-4"></span></div><p class="h4">Le vif zéphyr jubile</p>
+        <div><span class="doc-codes"><code>h5</code><code>.h5</code></span><span class="caption text-subtle" data-spec="heading-5"></span></div><p class="h5">Le vif zéphyr jubile</p>
+        <div><span class="doc-codes"><code>h6</code><code>.h6</code></span><span class="caption text-subtle" data-spec="heading-6"></span></div><p class="h6">Le vif zéphyr jubile</p>
       </div>
 
       <h3 class="h5 doc-sub">Texte courant</h3>
@@ -2359,10 +2422,11 @@ npm run build</code></pre></div>
   <dialog class="drawer drawer-no-backdrop doc-theme" id="theme-panel" aria-labelledby="t-title"></dialog>
 </div>
 
-<script src="dist/socle.js?v=20261221i" defer></script>
-<script src="docs/theme-panel.js?v=20261221i" defer></script>
-<script src="docs/builder.js?v=20261221i" defer></script>
-<script src="docs/docs.js?v=20261221i" defer></script>
-<script src="docs/tokens.js?v=20261221i" defer></script>
+<script src="dist/socle.js?v=20261221m" defer></script>
+<script src="docs/theme-panel.js?v=20261221m" defer></script>
+<script src="docs/builder.js?v=20261221m" defer></script>
+<script src="docs/docs.js?v=20261221m" defer></script>
+<script src="docs/tokens.js?v=20261221m" defer></script>
+<script src="docs/figma.js?v=20261221m" defer></script>
 </body>
 </html>
