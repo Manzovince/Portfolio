@@ -5,7 +5,8 @@ window.DocBuilder = (() => {
   const cx = (...a) => a.filter(Boolean).join(' ');
   const sz = (s) => (s.size && s.size !== 'md' ? 'size-' + s.size : '');
   const tn = (s, def = 'signature') => (s.tone && s.tone !== def ? 'tone-' + s.tone : '');
-  const ic = (n, extra) => (n ? `<i class="${cx('icon', 'ti-' + n, extra)}" aria-hidden="true"></i>` : '');
+  // n === true : l'icône générique (ti-circle-dashed), à remplacer par la vraie dans le projet
+  const ic = (n, extra) => (n ? `<i class="${cx('icon', 'ti-' + (n === true ? 'circle-dashed' : n), extra)}" aria-hidden="true"></i>` : '');
   const list = (csv) => String(csv).split(',').map((x) => x.trim()).filter(Boolean);
   const attr = (cond, a) => (cond ? ' ' + a : '');
 
@@ -13,9 +14,8 @@ window.DocBuilder = (() => {
   const SIZE = { k: 'size', label: 'Taille', type: 'seg', options: ['xs', 'sm', 'md', 'lg', 'xl'], value: 'md' };
   const TONES = [['signature', 'Signature'], ['neutral', 'Neutre'], ['danger', 'Danger'], ['success', 'Succès'], ['warning', 'Avertissement'], ['info', 'Info']];
   const TONE = { k: 'tone', label: 'Ton', type: 'select', options: TONES, value: 'signature' };
-  const ICONS = ['plus', 'check', 'arrow-right', 'download', 'upload', 'trash', 'pencil', 'settings', 'heart', 'star',
-    'search', 'bell', 'user', 'folder', 'home', 'send', 'sparkles', 'info-circle', 'alert-triangle', 'calendar'];
-  const ICON = (value = '', k = 'icon', label = 'Icône') => ({ k, label, type: 'icon', value });
+  // pas de choix d'icône : un interrupteur, et l'icône générique quand il est actif
+  const ICON = (value = false, k = 'icon', label = 'Icône') => ({ k, label, type: 'toggle', value: !!value });
   const text = (k, label, value) => ({ k, label, type: 'text', value });
   const toggle = (k, label, value = false) => ({ k, label, type: 'toggle', value });
   const seg = (k, label, options, value) => ({ k, label, type: 'seg', options, value: value ?? (Array.isArray(options[0]) ? options[0][0] : options[0]) });
@@ -34,12 +34,12 @@ window.DocBuilder = (() => {
       dont: ['Un bouton pour naviguer vers une autre page : utiliser un lien.', 'Un bouton icône sans aria-label.'],
     },
     controls: [text('label', 'Texte', 'Enregistrer'), seg('variant', 'Variante', [['', 'Plein'], ['btn-soft', 'Doux'], ['btn-outline', 'Contour'], ['btn-ghost', 'Discret']]),
-      TONE, SIZE, ICON(''), seg('iconPos', 'Position de l\'icône', [['before', 'Avant'], ['after', 'Après']]), toggle('iconOnly', 'Icône seule'),
+      TONE, SIZE, ICON(true), seg('iconPos', 'Position de l\'icône', [['before', 'Avant'], ['after', 'Après']]), toggle('iconOnly', 'Icône seule'),
       seg('state', 'État', [['normal', 'Normal'], ['busy', 'Chargement'], ['disabled', 'Désactivé']])],
     render: (s) => {
       const c = cx('btn', s.variant, s.iconOnly && 'btn-icon', tn(s), sz(s));
       const a = attr(s.state === 'busy', 'aria-busy="true"') + attr(s.state === 'disabled', 'disabled');
-      if (s.iconOnly) return `<button class="${c}" aria-label="${esc(s.label)}"${a}>${ic(s.icon || 'plus')}</button>`;
+      if (s.iconOnly) return `<button class="${c}" aria-label="${esc(s.label)}"${a}>${ic(true)}</button>`;
       const i = ic(s.icon);
       return `<button class="${c}"${a}>${s.iconPos === 'before' ? i : ''}${esc(s.label)}${s.iconPos === 'after' ? i : ''}</button>`;
     },
@@ -93,7 +93,7 @@ window.DocBuilder = (() => {
     stage: 'narrow',
     render: (s) => `<nav class="stack" style="--gap: var(--space-01)" aria-label="Exemple">
   <a class="${cx('nav-link', tn(s), sz(s))}" href="#"${s.current ? ' aria-current="page"' : ''}>${ic(s.icon)}${esc(s.label)}${s.badge ? `<span class="badge tone-neutral size-sm">${esc(s.badge)}</span>` : ''}</a>
-  <a class="${cx('nav-link', tn(s), sz(s))}" href="#">${ic(s.icon && 'settings')}Réglages</a>
+  <a class="${cx('nav-link', tn(s), sz(s))}" href="#">${ic(s.icon)}Réglages</a>
 </nav>`,
   };
 
@@ -272,8 +272,8 @@ ${o.map((x, i) => `  <label><input type="radio" name="bd-seg"${attr(i === Math.m
       dont: ['Un badge cliquable : utiliser un bouton.', 'Une phrase entière.'],
     },
     controls: [text('label', 'Texte', 'En ligne'), seg('variant', 'Variante', [['', 'Doux'], ['badge-solid', 'Plein'], ['badge-outline', 'Contour']]), toggle('pill', 'Arrondi (pill)'),
-      seg('lead', 'Devant', [['none', 'Rien'], ['dot', 'Point'], ['icon', 'Icône']], 'dot'), ICON('check'), { ...TONE, value: 'success' }, SIZE],
-    render: (s) => `<span class="${cx('badge', s.variant, s.pill && 'badge-pill', tn(s), sz(s))}">${s.lead === 'dot' ? '<span class="dot"></span>' : s.lead === 'icon' ? ic(s.icon) : ''}${esc(s.label)}</span>`,
+      seg('lead', 'Devant', [['none', 'Rien'], ['dot', 'Point'], ['icon', 'Icône']], 'dot'), { ...TONE, value: 'success' }, SIZE],
+    render: (s) => `<span class="${cx('badge', s.variant, s.pill && 'badge-pill', tn(s), sz(s))}">${s.lead === 'dot' ? '<span class="dot"></span>' : s.lead === 'icon' ? ic(true) : ''}${esc(s.label)}</span>`,
   };
 
   P.avatar = {
@@ -281,11 +281,11 @@ ${o.map((x, i) => `  <label><input type="radio" name="bd-seg"${attr(i === Math.m
       do: ['Initiales en repli quand il n\'y a pas de photo.', 'Carré pour une organisation ou un projet, rond pour une personne.', 'alt vide sur l\'image si le nom est écrit à côté.'],
       dont: ['Plus de 5 avatars dans un groupe : finir par « +N ».'],
     },
-    controls: [seg('content', 'Contenu', [['initials', 'Initiales'], ['icon', 'Icône'], ['image', 'Image']]), text('initials', 'Initiales', 'CL'), ICON('user'),
+    controls: [seg('content', 'Contenu', [['initials', 'Initiales'], ['icon', 'Icône'], ['image', 'Image']]), text('initials', 'Initiales', 'CL'),
       seg('shape', 'Forme', [['', 'Rond'], ['avatar-square', 'Carré']]), toggle('group', 'Groupe'), TONE, SIZE],
     render: (s) => {
       const img = `<img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23f5d90a'/%3E%3Ccircle cx='20' cy='16' r='7' fill='%23a35829'/%3E%3Cpath d='M6 40c2-9 8-13 14-13s12 4 14 13z' fill='%23a35829'/%3E%3C/svg%3E">`;
-      const inner = s.content === 'image' ? img : s.content === 'icon' ? ic(s.icon) : esc(s.initials);
+      const inner = s.content === 'image' ? img : s.content === 'icon' ? ic(true) : esc(s.initials);
       const one = `<span class="${cx('avatar', s.shape, tn(s), sz(s))}">${inner}</span>`;
       if (!s.group) return one;
       return `<div class="avatar-group">
@@ -310,14 +310,14 @@ ${o.map((x, i) => `  <label><input type="radio" name="bd-seg"${attr(i === Math.m
   P['code-block'] = {
     js: true,
     usage: {
-      do: ['Pour un extrait à recopier : commande, balisage, configuration.', 'data-lang quand plusieurs langages se côtoient sur la page.', 'Les numéros de ligne pour un extrait long qu\'on commente ligne par ligne.', 'La version repliable sous un exemple, pour ne pas cacher l\'exemple.'],
-      dont: ['Pour un nom de classe ou une valeur dans une phrase : un simple <code>.', 'Des numéros de ligne sur deux lignes de code.', 'Un bloc de code pour un texte que personne ne copiera.'],
+      do: ['Pour un extrait à recopier : commande, balisage, configuration.', 'data-lang quand plusieurs langages se côtoient sur la page.', 'Les numéros de ligne pour un extrait long qu\'on commente ligne par ligne.', '.code-block-color pour un extrait long ou dense, où les couleurs aident à lire la structure.', 'La version repliable sous un exemple, pour ne pas cacher l\'exemple.'],
+      dont: ['Pour un nom de classe ou une valeur dans une phrase : un simple <code>.', 'Des numéros de ligne sur deux lignes de code.', 'Un bloc de code pour un texte que personne ne copiera.', 'Compter sur la couleur seule pour transmettre un sens.'],
     },
-    controls: [text('lang', 'Langue (data-lang)', 'HTML'), toggle('lines', 'Numéros de ligne'), toggle('copy', 'Bouton Copier', true), toggle('fold', 'Repliable (details)'),
+    controls: [text('lang', 'Langue (data-lang)', 'HTML'), toggle('lines', 'Numéros de ligne'), toggle('color', 'Coloration'), toggle('copy', 'Bouton Copier', true), toggle('fold', 'Repliable (details)'),
       text('summary', 'Texte du résumé (repliable)', 'Voir le code')],
     render: (s) => {
       const code = '&lt;nav class="breadcrumb" aria-label="Fil d\'Ariane"&gt;\n  &lt;a href="/"&gt;Accueil&lt;/a&gt;\n  &lt;a href="/projets" aria-current="page"&gt;Projets&lt;/a&gt;\n&lt;/nav&gt;';
-      const cls = `code-block${s.lines ? ' code-block-lines' : ''}`, attrs = `${s.lang ? ` data-lang="${esc(s.lang)}"` : ''}${s.copy ? '' : ' data-copy="false"'}`;
+      const cls = `code-block${s.lines ? ' code-block-lines' : ''}${s.color ? ' code-block-color' : ''}`, attrs = `${s.lang ? ` data-lang="${esc(s.lang)}"` : ''}${s.copy ? '' : ' data-copy="false"'}`;
       return s.fold
         ? `<details class="${cls}"${attrs}><summary>${esc(s.summary)}</summary><pre><code>${code}</code></pre></details>`
         : `<div class="${cls}"${attrs}><pre><code>${code}</code></pre></div>`;
@@ -425,7 +425,7 @@ ${list(s.options).map((o) => `      <li role="option">${esc(o)}</li>`).join('\n'
       const hint = s.hint ? `\n  <span class="hint" id="dp-demo-hint">Format : ${fmt}</span>` : '';
       const desc = (extra) => [extra, s.hint && 'dp-demo-hint'].filter(Boolean).join(' ');
       if (range) return `<div class="field">
-  <span class="label" id="dp-demo-l">${esc(s.label)}</span>${hint}
+  <span class="label" id="dp-demo-l">${esc(s.label)}</span>
   <div class="${cls('datepicker')}"${data}>
     <div class="input-group">
       <input class="input" aria-label="Départ" aria-describedby="${desc('dp-demo-l')}" placeholder="Départ">
@@ -433,16 +433,16 @@ ${list(s.options).map((o) => `      <li role="option">${esc(o)}</li>`).join('\n'
       <input class="input" aria-label="Arrivée" aria-describedby="${desc('dp-demo-l')}" placeholder="Arrivée">
       ${btn}
     </div>
-  </div>
+  </div>${hint}
 </div>`;
       return `<div class="field">
-  <label class="label" for="dp-demo">${esc(s.label)}</label>${hint}
+  <label class="label" for="dp-demo">${esc(s.label)}</label>
   <div class="${cls('datepicker')}"${data}>
     <div class="input-group">
       <input class="input" id="dp-demo" inputmode="numeric" autocomplete="off" placeholder="${fmt}"${s.hint ? ' aria-describedby="dp-demo-hint"' : ''}>
       ${btn}
     </div>
-  </div>
+  </div>${hint}
 </div>`;
     },
   };
@@ -874,7 +874,7 @@ ${st.map((x, i) => `  <li class="${cx('step', i + 1 < c && 'is-done')}"${i + 1 =
     controls: [ICON('inbox'), text('title', 'Titre', 'Aucun projet'), text('body', 'Texte', 'Créez votre premier projet pour inviter l\'équipe.'), text('action', 'Action principale', 'Nouveau projet'),
       toggle('secondary', 'Action secondaire', true), toggle('bordered', 'Bordure', true), TONE],
     render: (s) => `<div class="${cx('empty', s.bordered && 'empty-bordered', tn(s))}">
-  <div class="empty-icon">${ic(s.icon || 'inbox')}</div>
+  ${s.icon ? `<div class="empty-icon">${ic(true)}</div>` : ''}
   <h3 class="empty-title">${esc(s.title)}</h3>
   <p class="empty-text">${esc(s.body)}</p>
   <div class="empty-actions">${s.action ? `<button class="btn">${esc(s.action)}</button>` : ''}${s.secondary ? '<button class="btn btn-ghost tone-neutral">Importer</button>' : ''}</div>
@@ -1080,11 +1080,10 @@ ${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-lab
       const vert = c.options.map(opt).reduce((n, [, l]) => n + String(l).length, 0) > 28;
       wrap.innerHTML = `${lab}<div class="segmented is-full size-xs${vert ? ' segmented-vertical' : ''}" role="radiogroup" aria-label="${esc(c.label)}">${c.options.map(opt).map(([v, l]) => `<label><input type="radio" name="${name}" value="${esc(v)}"${v === state[c.k] ? ' checked' : ''}>${esc(l)}</label>`).join('')}</div>`;
       wrap.addEventListener('change', (e) => onChange(c.k, e.target.value));
-    } else if (c.type === 'select' || c.type === 'icon') {
-      const opts = c.type === 'icon' ? [['', 'Aucune'], ...ICONS.map((n) => [n, n])] : c.options.map(opt);
-      wrap.innerHTML = `${lab}<div class="doc-bd-select">${c.type === 'icon' ? `<i class="icon ti-${state[c.k] || 'ban'}" aria-hidden="true"></i>` : ''}<select class="select size-sm">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === state[c.k] ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
+    } else if (c.type === 'select') {
+      const opts = c.options.map(opt);
+      wrap.innerHTML = `${lab}<div class="doc-bd-select"><select class="select size-sm">${opts.map(([v, l]) => `<option value="${esc(v)}"${v === state[c.k] ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
       wrap.querySelector('select').addEventListener('change', (e) => {
-        if (c.type === 'icon') wrap.querySelector('.icon').className = `icon ti-${e.target.value || 'ban'}`;
         onChange(c.k, e.target.value);
       });
       wrap.querySelector('select').setAttribute('aria-label', c.label);
@@ -1188,7 +1187,7 @@ ${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-lab
     box.className = 'doc-bd';
     box.innerHTML = `<div class="doc-bd-main">
         <div class="doc-bd-stage${cfg.stage ? ' is-' + cfg.stage : ''}"></div>
-        <div class="code-block doc-bd-code" data-lang="HTML"><pre><code></code></pre></div>
+        <div class="code-block code-block-color doc-bd-code" data-lang="HTML"><pre><code></code></pre></div>
       </div>
       <div class="doc-bd-controls" aria-label="Réglages"></div>`;
     const stage = box.querySelector('.doc-bd-stage'), code = box.querySelector('.doc-bd-code code'), ctrls = box.querySelector('.doc-bd-controls');

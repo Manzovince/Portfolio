@@ -250,7 +250,7 @@
     input: ['input'], textarea: ['input-count', 'textarea.input'], 'input-group': ['input-group', 'input-addon', 'input-clear'], 'input-number': ['input-number'],
     select: ['select'], combobox: ['combobox'], datepicker: ['datepicker'], timepicker: ['timepicker'], checkbox: ['checkbox', 'check'], radio: ['radio', 'radio-group'],
     'choice-card': ['choice-card', 'choice-group'], switch: ['switch'], segmented: ['segmented'], slider: ['slider'], upload: ['dropzone', 'file'],
-    badge: ['badge'], avatar: ['avatar'], kbd: ['kbd'], 'code-block': ['code-block', 'code-line'], card: ['card'], divider: ['divider'], alert: ['alert'], banner: ['banner'],
+    badge: ['badge'], avatar: ['avatar'], kbd: ['kbd'], 'code-block': ['code-block', 'code-line', 'tok'], card: ['card'], divider: ['divider'], alert: ['alert'], banner: ['banner'],
     progress: ['progress', 'spinner'], skeleton: ['skeleton'], tooltip: ['[data-tooltip]'], tabs: ['tab', 'tabs'], accordion: ['accordion'],
     modal: ['modal'], drawer: ['drawer'], popover: ['popover'], toast: ['toast'], dropdown: ['dropdown', 'menu'], breadcrumb: ['breadcrumb'],
     pagination: ['pagination', 'page'], stepper: ['stepper', 'step'], timeline: ['timeline'], table: ['table', 'th-sort'], list: ['list'],

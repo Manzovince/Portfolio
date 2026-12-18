@@ -164,11 +164,16 @@
       if (v) e.setAttribute('aria-describedby', v); else e.removeAttribute('aria-describedby');
     });
     src.querySelectorAll('[data-ready]').forEach((e) => e.removeAttribute('data-ready'));
+    src.querySelectorAll('.code-block-head, .code-block-copy').forEach((e) => e.remove());
+    src.querySelectorAll('summary > .code-block-lang').forEach((e) => e.remove());
+    src.querySelectorAll('.code-block-fold').forEach((e) => e.replaceWith(...e.childNodes));
+    src.querySelectorAll('.code-line, [class^="tok-"]').forEach((e) => e.replaceWith(...e.childNodes));
+    src.querySelectorAll('.code-block pre[tabindex]').forEach((e) => e.removeAttribute('tabindex'));
     const lines = src.innerHTML.replace(/^\n+|\s+$/g, '').split('\n');
-    const indent = Math.min(...lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length));
-    const code = lines.map((l) => l.slice(indent)).join('\n').replace(/ data-count=""/g, ' data-count');
+    const indent = (lines.find((l) => l.trim()) || '').match(/^ */)[0].length;
+    const code = lines.map((l) => (l.startsWith(" ".repeat(indent)) ? l.slice(indent) : l)).join('\n').replace(/ data-count=""/g, ' data-count');
     const d = document.createElement('details');
-    d.className = 'code-block doc-snippet';
+    d.className = 'code-block code-block-color doc-snippet';
     d.dataset.lang = 'HTML';
     d.innerHTML = `<summary>Voir le code</summary><pre><code>${esc(code)}</code></pre>`;
     demo.after(d);
@@ -262,46 +267,6 @@
       text: { neutral: 'Dernière sauvegarde il y a un instant.', success: '42,00 € ont été crédités.', danger: 'Le serveur ne répond pas.' }[t],
     });
   }
-
-  /* ---------- galerie d'icônes ---------- */
-  fetch('icons/icons.json').then((r) => r.json()).then((list) => {
-    const grid = $('#icon-grid'), count = $('#icon-count'), search = $('#icon-search');
-    grid.innerHTML = list.map(([n]) => `<button class="doc-icell" data-n="${n}" title="${n}"><i class="icon ti-${n}" aria-hidden="true"></i><span>${n}</span></button>`).join('');
-    const cells = [...grid.children];
-    const filter = () => {
-      const q = search.value.trim().toLowerCase();
-      let k = 0;
-      list.forEach(([n, tags], i) => {
-        const on = !q || n.includes(q) || tags.includes(q);
-        cells[i].hidden = !on;
-        if (on) k++;
-      });
-      count.textContent = `${k} icône${k > 1 ? 's' : ''}`;
-    };
-    search.addEventListener('input', filter);
-    filter();
-    // graisse et taille : appliquées à l'aperçu et au code copié
-    const wSel = $('#icon-weight'), zSel = $('#icon-size');
-    const apply = () => {
-      grid.style.setProperty('--icon-family', wSel.value ? `var(--font-family-icon-${wSel.value})` : '');
-      grid.classList.toggle('doc-icon-fill', wSel.value === 'fill'); // la version pleine change aussi le glyphe
-      const z = parseInt(zSel.value, 10); grid.style.setProperty('--doc-icell-size', z > 0 ? `${z}px` : '');
-    };
-    wSel.addEventListener('change', apply); zSel.addEventListener('input', apply);
-    // champ vide (= taille du texte) : les boutons − / + partent de cette taille, pas du minimum
-    zSel.closest('.input-number').addEventListener('click', (e) => { if (e.target.closest('[data-step]') && !zSel.value) zSel.value = zSel.placeholder; }, true);
-    // le placeholder affiche la taille du texte actuelle (elle suit le réglage du thème)
-    const textPx = () => { zSel.placeholder = Math.round(parseFloat(getComputedStyle(document.body).fontSize)); };
-    textPx(); document.addEventListener('socle:theme', textPx);
-    grid.addEventListener('click', async (e) => {
-      const b = e.target.closest('.doc-icell');
-      if (!b) return;
-      const w = $('#icon-weight').value, z = parseInt($('#icon-size').value, 10);
-      const code = `<i class="icon${w ? ' icon-' + w : ''} ti-${b.dataset.n}"${z > 0 ? ` style="font-size: ${z}px"` : ''} aria-hidden="true"></i>`;
-      try { await navigator.clipboard.writeText(code); Socle.toast({ title: 'Icône copiée', text: `Le code de ${b.dataset.n} est dans le presse-papiers.`, tone: 'success', duration: 2500 }); }
-      catch { Socle.toast({ title: 'Copie impossible', text: `Copiez ce code à la main : ${code}`, tone: 'neutral', duration: 8000 }); }
-    });
-  });
 
   /* ---------- pages : une section = une page, choisie par le hash ---------- */
   const pages = $$('.doc-main > .doc-section');

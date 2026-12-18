@@ -1132,7 +1132,12 @@
   // Bloc de code : <div class="code-block" data-lang="HTML"><pre><code>…</code></pre></div> (ou <details class="code-block"> avec <summary>)
   // Ajoute l'en-tête (langue) et le bouton Copier ; .code-block-lines numérote les lignes (le texte copié reste intact).
   function codeInit(box) {
-    if (box.dataset.ready) return box._codeScroll?.();
+    if (box.dataset.ready) {
+      // contenu remplacé depuis (ex. textContent d'un builder) : on recolore / renumérote
+      const c = box.querySelector('pre code') || box.querySelector('pre');
+      if (c && !c.childElementCount) codeDecorate(box, c);
+      return box._codeScroll?.();
+    }
     const pre = box.querySelector('pre'), code = pre?.querySelector('code') || pre;
     if (!pre) return;
     box.dataset.ready = '1';
@@ -1158,7 +1163,8 @@
     if (isDetails) {
       const sum = box.querySelector(':scope > summary');
       if (lang && sum && !sum.querySelector('.code-block-lang')) sum.insertAdjacentHTML('beforeend', '<span class="code-block-lang"></span>'), sum.lastChild.textContent = lang;
-      if (btn) { const body = document.createElement('div'); body.className = 'code-block-body'; pre.before(body); body.append(pre, btn); }
+      // Copier reste visible replié : il sort du <details> (un bouton dans le <summary> le ferait basculer)
+      if (btn) { const wrap = document.createElement('div'); wrap.className = 'code-block-fold'; box.before(wrap); wrap.append(box, btn); }
     } else if (lang) {
       const head = document.createElement('div');
       head.className = 'code-block-head';
@@ -1167,7 +1173,76 @@
       if (btn) head.append(btn);
       pre.before(head);
     } else if (btn) box.append(btn);
-    if (box.classList.contains('code-block-lines')) codeLines(code);
+    codeDecorate(box, code);
+  }
+  function codeDecorate(box, code) {
+    const lines = box.classList.contains('code-block-lines');
+    if (box.classList.contains('code-block-color')) codePaint(code, codeTokens(code.textContent.replace(/\n$/, ''), box.dataset.lang), lines);
+    else if (lines) codeLines(code);
+  }
+  /* Coloration (.code-block-color) : un petit découpage par expressions régulières, sans dépendance.
+     Langue lue dans data-lang : HTML/XML/SVG, CSS, JS/JSON/TS, Terminal/Bash/Shell. Autre langue : texte simple. */
+  // une déclaration de fonction (hissée) : refresh() tourne avant que le reste du fichier soit évalué
+  function codeKw(w) { return /^(?:const|let|var|function|return|if|else|for|while|do|switch|case|break|continue|new|class|extends|import|export|from|default|async|await|try|catch|finally|throw|typeof|instanceof|in|of|this|null|undefined|true|false)$/.test(w); }
+  function codeScan(src, re, classify) {
+    var out = [], last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(src))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      if (m.index > last) out.push([null, src.slice(last, m.index)]);
+      var c = classify(m);
+      if (Array.isArray(c[0])) out.push.apply(out, c); else out.push(c);
+      last = re.lastIndex;
+    }
+    if (last < src.length) out.push([null, src.slice(last)]);
+    return out;
+  }
+  function codeTokens(src, lang) {
+    lang = (lang || '').toLowerCase();
+    if (/html|xml|svg/.test(lang)) {
+      return codeScan(src, /<!--[\s\S]*?-->|<\/?[A-Za-z][^>]*>?/g, function (m) {
+        if (m[0].startsWith('<!--')) return ['com', m[0]];
+        return codeScan(m[0], /(<\/?[\w:-]+)|(\/?>)|("[^"]*"|'[^']*')|([\w:@.-]+)/g, function (t) {
+          return [t[1] || t[2] ? 'tag' : t[3] ? 'str' : 'attr', t[0]];
+        });
+      });
+    }
+    if (/css/.test(lang)) {
+      var depth = 0;
+      return codeScan(src, /(\/\*[\s\S]*?\*\/)|("[^"]*"|'[^']*')|(@[\w-]+)|(--[\w-]+)|(#[\da-fA-F]{3,8}\b|(?<![\w-])-?\d*\.?\d+(?:%|[a-z]+)?)|([\w-]+)(?=\s*:(?!:)[^{;]*[;}])|([.#]?[\w-]+)|([{}])/g, function (m) {
+        if (m[8]) { depth += m[8] === '{' ? 1 : -1; return ['punc', m[0]]; }
+        if (m[7]) return [depth ? null : 'tag', m[0]];
+        return [m[1] ? 'com' : m[2] ? 'str' : m[3] ? 'kw' : m[4] ? 'num' : m[5] ? 'num' : 'attr', m[0]];
+      });
+    }
+    if (/js|javascript|json|ts|typescript/.test(lang)) {
+      return codeScan(src, /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(`(?:\\[\s\S]|[^`])*`|"(?:\\.|[^"\n])*"|'(?:\\.|[^'\n])*')|(\b\d+\.?\d*\b)|([A-Za-z_$][\w$]*)(?=\s*\()|([A-Za-z_$][\w$]*)/g, function (m) {
+        if (m[5]) return [codeKw(m[5]) ? 'kw' : null, m[0]];
+        return [m[1] ? 'com' : m[2] ? 'str' : m[3] ? 'num' : codeKw(m[4]) ? 'kw' : 'attr', m[0]];
+      });
+    }
+    if (/terminal|bash|shell|sh|zsh|console/.test(lang)) {
+      return codeScan(src, /(#.*$)|("[^"]*"|'[^']*')|((?<=^\s*|[|&;]\s*)[\w./@:-]+)|((?<=\s)--?[\w-]+(?:=\S*)?)|(\$\w+)/gm, function (m) {
+        return [m[1] ? 'com' : m[2] ? 'str' : m[3] ? 'kw' : m[4] ? 'attr' : 'num', m[0]];
+      });
+    }
+    return [[null, src]];
+  }
+  function codePaint(code, toks, lines) {
+    var nodes = [], box = code, mk = function () { var l = document.createElement('span'); l.className = 'code-line'; return l; };
+    if (lines) { box = mk(); nodes.push(box); }
+    toks.forEach(function (tk) {
+      tk[1].split('\n').forEach(function (part, i) {
+        if (i) {
+          if (lines) { box = mk(); nodes.push('\n', box); } else part = '\n' + part;
+        }
+        if (!part) return;
+        var n = part;
+        if (tk[0]) { n = document.createElement('span'); n.className = 'tok-' + tk[0]; n.textContent = part; }
+        if (lines) box.append(n); else nodes.push(n);
+      });
+    });
+    code.replaceChildren.apply(code, nodes);
   }
   function codeLines(code) {
     const lines = code.textContent.replace(/\n$/, '').split('\n');
