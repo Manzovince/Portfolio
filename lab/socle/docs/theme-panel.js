@@ -89,7 +89,8 @@
     </div>
     <div class="doc-theme-group">
       <label class="label" for="t-density">Densité des composants <output id="t-density-out" class="doc-out"></output></label>
-      <input type="range" class="slider size-sm" id="t-density" min="0.75" max="1.25" step="0.05" value="1">
+      <input type="range" class="slider size-sm" id="t-density" min="0.75" max="1.3" step="0.05" value="1" aria-describedby="t-density-hint">
+      <p class="hint" id="t-density-hint">Tout à droite : réglage terrain (gants, véhicule, extérieur), contrôles de 44 px minimum et espaces resserrés.</p>
     </div>
     <div class="doc-theme-group">
       <label class="label" for="t-font">Taille du texte <output id="t-font-out" class="doc-out"></output></label>
@@ -127,7 +128,9 @@
     root.dataset.neutral = state.neutralAuto ? (state.accent === 'custom' ? 'gray' : pairOf(state.accent)) : state.neutral;
     root.dataset.iconWeight = state.icon;
     root.style.setProperty('--theme-radius', state.radius);
-    root.style.setProperty('--theme-density', state.density);
+    // tout à droite du curseur (1,3) : réglage terrain, qui remplace la densité
+    if (state.density >= 1.3) { root.dataset.density = 'terrain'; root.style.setProperty('--theme-density', 1); }
+    else { delete root.dataset.density; root.style.setProperty('--theme-density', state.density); }
     root.style.fontSize = state.font === 100 ? '' : state.font + '%';
     localStorage.setItem('socle-theme', JSON.stringify(state));
     syncPanel();
@@ -164,7 +167,7 @@
   };
   const syncRanges = [
     range('t-radius', 'radius', (v) => (v === 0 ? 'carrés' : '×' + v)),
-    range('t-density', 'density', (v) => '×' + v.toFixed(2)),
+    range('t-density', 'density', (v) => (v >= 1.3 ? 'Terrain' : '×' + v.toFixed(2))),
     range('t-font', 'font', (v) => Math.round(16 * v / 100 * 10) / 10 + ' px'),
   ];
   function syncPanel() {
@@ -205,7 +208,9 @@
   $('#t-copy', panel).onclick = async () => {
     const attrs = [`data-theme="${state.mode === 'auto' ? 'auto' : state.mode}"`, `data-accent="${state.accent}"`, `data-neutral="${root.dataset.neutral}"`];
     if (state.icon !== 'regular') attrs.push(`data-icon-weight="${state.icon}"`);
-    const vars = [`--theme-radius: ${state.radius};`, `--theme-density: ${state.density};`];
+    if (state.density >= 1.3) attrs.push('data-density="terrain"');
+    const vars = [`--theme-radius: ${state.radius};`];
+    if (state.density < 1.3) vars.push(`--theme-density: ${state.density};`);
     if (state.accent === 'custom') vars.push(`--accent-custom: ${state.custom};`, `--accent-custom-contrast: ${root.style.getPropertyValue('--accent-custom-contrast')};`);
     if (state.font !== 100) vars.push(`font-size: ${state.font}%;`);
     const txt = `<html ${attrs.join(' ').replace('data-theme="auto" ', '')}>\n\n:root {\n  ${vars.join('\n  ')}\n}`;

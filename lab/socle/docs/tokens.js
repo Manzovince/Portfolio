@@ -50,7 +50,7 @@
   const ready = () => (loading ??= load());
 
   // Valeur DTCG du token selon le thème courant (alias accent/neutral rebranchés en direct)
-  const theme = () => ({ mode: root.dataset.theme === 'dark' ? 'dark' : 'light', accent: root.dataset.accent || 'indigo', neutral: root.dataset.neutral || 'slate' });
+  const theme = () => ({ mode: root.dataset.theme === 'dark' ? 'dark' : 'light', accent: root.dataset.accent || 'marine', neutral: root.dataset.neutral || 'slate' });
   function valueOf(id) {
     const t = theme();
     let m;
@@ -250,7 +250,7 @@
     input: ['input'], textarea: ['input-count', 'textarea.input'], 'input-group': ['input-group', 'input-addon', 'input-clear'], 'input-number': ['input-number'],
     select: ['select'], combobox: ['combobox'], datepicker: ['datepicker'], timepicker: ['timepicker'], checkbox: ['checkbox', 'check'], radio: ['radio', 'radio-group'],
     'choice-card': ['choice-card', 'choice-group'], switch: ['switch'], segmented: ['segmented'], slider: ['slider'], upload: ['dropzone', 'file'],
-    badge: ['badge'], avatar: ['avatar'], kbd: ['kbd'], 'code-block': ['code-block', 'code-line', 'tok'], card: ['card'], divider: ['divider'], alert: ['alert'], banner: ['banner'],
+    badge: ['badge'], avatar: ['avatar'], kbd: ['kbd'], 'code-block': ['code-block', 'code-line', 'tok'], card: ['card'], divider: ['divider'], alert: ['alert'], banner: ['banner'], classification: ['classification'],
     progress: ['progress', 'spinner'], skeleton: ['skeleton'], tooltip: ['[data-tooltip]'], tabs: ['tab', 'tabs'], accordion: ['accordion'],
     modal: ['modal'], drawer: ['drawer'], popover: ['popover'], toast: ['toast'], dropdown: ['dropdown', 'menu'], breadcrumb: ['breadcrumb'],
     pagination: ['pagination', 'page'], stepper: ['stepper', 'step'], timeline: ['timeline'], table: ['table', 'th-sort'], list: ['list'],

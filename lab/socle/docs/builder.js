@@ -481,6 +481,23 @@ ${list(s.options).map((o) => `      <li role="option">${esc(o)}</li>`).join('\n'
 </div>`,
   };
 
+  P.classification = {
+    usage: {
+      do: ['Le niveau en toutes lettres, dans les deux bandeaux, sur toutes les pages, écrans de connexion et d\'erreur compris.', 'Le niveau le plus élevé de ce qui est affiché, mis à jour si le contenu change.', 'Des marges d\'impression (@page { margin-block: 2cm }) : imprimés, les bandeaux sont fixés en haut et en bas de chaque page.'],
+      dont: ['Une pastille de couleur seule, sans texte.', 'Un bandeau qu\'on peut fermer ou masquer.', 'Le niveau écrit en capitales dans le HTML : le CSS s\'en charge, et les lecteurs d\'écran lisent normalement.'],
+    },
+    controls: [seg('level', 'Niveau', [['np', 'Non protégé'], ['dr', 'DR'], ['s', 'Secret'], ['ts', 'Très Secret']], 'dr'), text('caveat', 'Mention complémentaire', 'Spécial France'),
+      seg('place', 'Position', [['top', 'Haut'], ['bottom', 'Bas']])],
+    stage: 'flush',
+    render: (s) => {
+      const name = { np: 'Non protégé', dr: 'Diffusion Restreinte', s: 'Secret', ts: 'Très Secret' }[s.level];
+      const inner = `<span>${name}</span>${s.caveat ? `<span>${esc(s.caveat)}</span>` : ''}`;
+      return s.place === 'top'
+        ? `<div class="classification classification-top" data-level="${s.level}" role="note" aria-label="Niveau de protection">${inner}</div>`
+        : `<div class="classification classification-bottom" data-level="${s.level}" aria-hidden="true">${inner}</div>`;
+    },
+  };
+
   P['input-group'] = {
     js: true,
     usage: {

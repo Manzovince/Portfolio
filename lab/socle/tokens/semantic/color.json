@@ -17,15 +17,15 @@
       "11": { "$value": "{color.marine.11}" },
       "12": { "$value": "{color.marine.12}" },
       "contrast": { "$value": "{color.accent.onSolid}", "$description": "Texte posé sur un aplat d'accent (alias de onSolid)." },
-      "solid": { "$value": "{color.indigo.solid}", "$description": "Aplat : accent.9, foncé ou éclairci au plus juste pour 4,5:1 avec onSolid (calculé par tools/build.mjs)." },
-      "solidHover": { "$value": "{color.indigo.solidHover}" },
-      "onSolid": { "$value": "{color.indigo.onSolid}" },
-      "indicator": { "$value": "{color.indigo.indicator}", "$description": "État coché / rempli : 3:1 sur les fonds et la piste." },
-      "onIndicator": { "$value": "{color.indigo.onIndicator}" },
-      "link": { "$value": "{color.indigo.link}", "$description": "accent.11 ajusté : 4,5:1 sur les fonds 1 à 3." }
+      "solid": { "$value": "{color.marine.solid}", "$description": "Aplat : accent.9, foncé ou éclairci au plus juste pour 4,5:1 avec onSolid (calculé par tools/build.mjs)." },
+      "solidHover": { "$value": "{color.marine.solidHover}" },
+      "onSolid": { "$value": "{color.marine.onSolid}" },
+      "indicator": { "$value": "{color.marine.indicator}", "$description": "État coché / rempli : 3:1 sur les fonds et la piste." },
+      "onIndicator": { "$value": "{color.marine.onIndicator}" },
+      "link": { "$value": "{color.marine.link}", "$description": "accent.11 ajusté : 4,5:1 sur les fonds 1 à 3." }
     },
     "neutral": {
-      "$description": "Gris de l'interface. Slate par défaut (accordé à indigo).",
+      "$description": "Gris de l'interface. Slate par défaut (accordé à marine).",
       "1": { "$value": "{color.slate.1}" },
       "2": { "$value": "{color.slate.2}" },
       "3": { "$value": "{color.slate.3}" },
@@ -39,7 +39,6 @@
       "11": { "$value": "{color.slate.11}" },
       "12": { "$value": "{color.slate.12}" }
     },
-
     "bg": {
       "canvas": { "$value": "{color.neutral.1}", "$description": "Fond de page." },
       "surface": { "$value": "{color.white}", "$description": "Cartes, modales, menus." },
@@ -65,7 +64,6 @@
       "disabled": { "$value": "{color.neutral.8}" },
       "accent": { "$value": "{color.accent.link}", "$description": "Liens, texte signature (accent.11 ajusté pour 4,5:1)." }
     },
-
     "signature": {
       "$description": "Rôles de l'accent, utilisés par les composants via le système de 'tone'.",
       "bg": { "$value": "{color.accent.3}" },
@@ -139,18 +137,35 @@
       "onIndicator": { "$value": "{color.neutral.1}" },
       "text": { "$value": "color-mix(in oklab, {color.neutral.11}, {color.neutral.12} 15%)", "$description": "4,5:1 minimum sur les fonds 3, 4 et 5 du ton." },
       "contrast": { "$value": "{color.neutral.1}" }
+    },
+    "classification": {
+      "$description": "Bandeau et marques de classification (.classification, .classification-mark, data-level). Teintes fixes, indépendantes de la signature et du mode. Couleurs proposées : à valider avec l'officier de sécurité (IGI 1300 et instructions de l'armée).",
+      "np": {
+        "$description": "Non protégé",
+        "bg": { "$value": "{color.green.solid}" },
+        "text": { "$value": "{color.green.onSolid}" }
+      },
+      "dr": {
+        "$description": "Diffusion Restreinte (mention de protection)",
+        "bg": { "$value": "{color.blue.solid}" },
+        "text": { "$value": "{color.blue.onSolid}" }
+      },
+      "s": {
+        "$description": "Secret",
+        "bg": { "$value": "{color.red.solid}" },
+        "text": { "$value": "{color.red.onSolid}" }
+      },
+      "ts": {
+        "$description": "Très Secret",
+        "bg": { "$value": "{color.orange.solid}" },
+        "text": { "$value": "{color.orange.onSolid}" }
+      }
     }
   },
   "shadow": {
     "$type": "shadow",
-    "sm": { "$value": [{ "offsetX": "0px", "offsetY": "1px", "blur": "2px", "spread": "0px", "color": "{color.blackA.3}" }] },
-    "md": { "$value": [
-      { "offsetX": "0px", "offsetY": "2px", "blur": "4px", "spread": "-1px", "color": "{color.blackA.3}" },
-      { "offsetX": "0px", "offsetY": "4px", "blur": "12px", "spread": "-2px", "color": "{color.blackA.3}" }
-    ] },
-    "lg": { "$value": [
-      { "offsetX": "0px", "offsetY": "8px", "blur": "16px", "spread": "-4px", "color": "{color.blackA.4}" },
-      { "offsetX": "0px", "offsetY": "20px", "blur": "40px", "spread": "-8px", "color": "{color.blackA.5}" }
-    ] }
+    "sm": { "$value": [{"offsetX": "0px", "offsetY": "1px", "blur": "2px", "spread": "0px", "color": "{color.blackA.3}"}] },
+    "md": { "$value": [{"offsetX": "0px", "offsetY": "2px", "blur": "4px", "spread": "-1px", "color": "{color.blackA.3}"}, {"offsetX": "0px", "offsetY": "4px", "blur": "12px", "spread": "-2px", "color": "{color.blackA.3}"}] },
+    "lg": { "$value": [{"offsetX": "0px", "offsetY": "8px", "blur": "16px", "spread": "-4px", "color": "{color.blackA.4}"}, {"offsetX": "0px", "offsetY": "20px", "blur": "40px", "spread": "-8px", "color": "{color.blackA.5}"}] }
   }
 }

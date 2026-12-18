@@ -26,7 +26,8 @@
     root.dataset.neutral = s.neutralAuto === false ? s.neutral : accent === 'custom' ? 'gray' : pairOf(accent);
     root.dataset.iconWeight = s.icon || 'regular';
     root.style.setProperty('--theme-radius', s.radius ?? 1);
-    root.style.setProperty('--theme-density', s.density ?? 1);
+    if ((s.density ?? 1) >= 1.3) { root.dataset.density = 'terrain'; root.style.setProperty('--theme-density', 1); }
+    else { delete root.dataset.density; root.style.setProperty('--theme-density', s.density ?? 1); }
     root.style.fontSize = s.font && s.font !== 100 ? s.font + '%' : '';
     document.dispatchEvent(new CustomEvent('socle:theme'));
   }

@@ -451,3 +451,14 @@ details.doc-snippet[open] > summary { border-radius: 0; }
 .doc-demo:has(.btn-group):not(:has(.dropdown, [popover])) { overflow-x: auto; }
 /* la mention de version colle au titre au-dessus */
 .doc-home-kicker { margin-top: calc(var(--space-05) * -1 + var(--space-02)); }
+/* page Symboles militaires */
+.doc-milsym-builder { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(220px, 280px); gap: var(--space-06); padding: var(--space-06); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-bg-surface); margin-bottom: var(--space-04); }
+.doc-milsym-preview { display: grid; place-items: center; min-height: 240px; border-radius: var(--radius-md); background: var(--color-bg-subtle); }
+.doc-milsym-controls { display: flex; flex-direction: column; gap: var(--space-04); }
+@media (max-width: 640px) { .doc-milsym-builder { grid-template-columns: 1fr; } }
+.doc-milsym-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-04); }
+.doc-milsym-cell { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-03); padding: var(--space-05) var(--space-03); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-bg-surface); text-align: center; }
+.doc-milsym-cell svg { flex: none; }
+.doc-milsym-cell figcaption { display: flex; flex-direction: column; gap: var(--space-01); font-size: var(--font-size-sm); }
+.doc-milsym-cell code { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.doc-milsym-table td { vertical-align: middle; }

@@ -1080,7 +1080,7 @@
     if (GROW && el.matches?.('textarea.input-grow')) grow(el);
   });
 
-  const refresh = () => { toastRegion(); document.querySelectorAll('.code-block').forEach(codeInit); document.querySelectorAll('.input[data-count]').forEach(countInit); if (GROW) document.querySelectorAll('textarea.input-grow').forEach(grow); document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); sidebarsAll(); bannersAll(); combosAll(); datesAll(); document.querySelectorAll('.input-number > .input').forEach(syncNumber); };
+  const refresh = () => { toastRegion(); document.querySelectorAll('.code-block').forEach(codeInit); document.querySelectorAll('.input[data-count]').forEach(countInit); if (GROW) document.querySelectorAll('textarea.input-grow').forEach(grow); document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); sidebarsAll(); bannersAll(); combosAll(); datesAll(); document.querySelectorAll('.input-number > .input').forEach(syncNumber); window.Socle?.milsym?.render(); };
   document.addEventListener('input', (e) => { if (e.target.matches?.('input.slider')) fillSlider(e.target); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
 
@@ -1258,5 +1258,6 @@
     return iconsLoaded;
   }
 
-  window.Socle = { toast, selectTab, refresh, placePopover, strings: window.Socle?.strings || {} };
+  // garde ce qu'un autre script a déjà posé (milsym.js chargé avant)
+  window.Socle = { ...window.Socle, toast, selectTab, refresh, placePopover, strings: window.Socle?.strings || {} };
 })();

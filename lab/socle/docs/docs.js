@@ -478,3 +478,40 @@
   requestAnimationFrame(renderValues);
   document.fonts?.ready.then(renderValues);
 })();
+
+/* ---------- pages Défense : GDH en direct et symboles militaires ---------- */
+(() => {
+  const $ = (s) => document.querySelector(s);
+  // Groupe date-heure (Zulu) : 181430Z DEC 26
+  const gdh = $('#doc-gdh');
+  if (gdh) {
+    const M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], p = (n) => String(n).padStart(2, '0');
+    const tick = () => { const d = new Date(); gdh.textContent = `${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}Z ${M[d.getUTCMonth()]} ${p(d.getUTCFullYear() % 100)}`; };
+    tick(); setInterval(tick, 15000);
+  }
+  const ms = window.Socle?.milsym;
+  if (!ms || !$('#symboles')) return;
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const fill = (id, map, empty) => { const sel = $(id); sel.innerHTML = (empty ? `<option value="">${empty}</option>` : '') + Object.entries(map).map(([k, v]) => `<option value="${k}">${v[0].toUpperCase() + v.slice(1)}</option>`).join(''); };
+  fill('#ms-affiliation', ms.AFFILIATIONS);
+  fill('#ms-dimension', ms.DIMENSIONS);
+  fill('#ms-icon', ms.ICONS, 'Aucune');
+  fill('#ms-echelon', ms.ECHELONS, 'Aucun');
+  $('#ms-icon').value = 'infantry'; $('#ms-echelon').value = 'company';
+  const state = () => ({ affiliation: $('#ms-affiliation').value, dimension: $('#ms-dimension').value, icon: $('#ms-icon').value, echelon: $('#ms-echelon').value,
+    status: $('#ms-planned').checked ? 'planned' : '', hq: $('#ms-hq').checked, taskForce: $('#ms-tf').checked, mono: $('#ms-mono').checked });
+  function update() {
+    const s = state();
+    $('#ms-preview').innerHTML = ms({ ...s, size: 96 });
+    const attrs = [`data-affiliation="${s.affiliation}"`, `data-dimension="${s.dimension}"`, s.icon && `data-icon="${s.icon}"`, s.echelon && `data-echelon="${s.echelon}"`,
+      s.status && 'data-status="planned"', s.hq && 'data-hq', s.taskForce && 'data-task-force', s.mono && 'data-mono'].filter(Boolean);
+    $('#ms-code').textContent = `<span class="milsym" ${attrs.join(' ')}></span>`;
+  }
+  for (const el of document.querySelectorAll('.doc-milsym-controls :is(select, input)')) el.addEventListener('input', update);
+  update();
+  const cell = (svg, name, code) => `<figure class="doc-milsym-cell">${svg}<figcaption><span>${name[0].toUpperCase() + name.slice(1)}</span><code>${esc(code)}</code></figcaption></figure>`;
+  $('#ms-icons').innerHTML = Object.entries(ms.ICONS).map(([k, v]) => cell(ms({ icon: k, dimension: ['fixed-wing'].includes(k) ? 'air' : k === 'combatant' ? 'sea' : 'land' }), v, k)).join('');
+  $('#ms-echelons').innerHTML = Object.entries(ms.ECHELONS).map(([k, v]) => cell(ms({ icon: 'infantry', echelon: k }), v, k)).join('');
+  $('#ms-icon-list').innerHTML = Object.keys(ms.ICONS).map((k) => `<code>${k}</code>`).join(' ');
+  $('#ms-echelon-list').innerHTML = Object.keys(ms.ECHELONS).map((k) => `<code>${k}</code>`).join(' ');
+})();

@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Socle - Présentation</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261222m">
-  <link rel="stylesheet" href="dist/icons.css?v=20261222m">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261222m">
-  <link rel="stylesheet" href="docs/docs.css?v=20261222m">
+  <link rel="stylesheet" href="dist/socle.css?v=20261222n">
+  <link rel="stylesheet" href="dist/icons.css?v=20261222n">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261222n">
+  <link rel="stylesheet" href="docs/docs.css?v=20261222n">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -28,6 +28,7 @@
     <a class="nav-link" href="#couleurs" data-top="foundations">Fondations</a>
     <a class="nav-link" href="#button" data-top="components">Composants</a>
     <a class="nav-link" href="#navbar" data-top="patterns">Modèles</a>
+    <a class="nav-link" href="#classification" data-top="defense">Défense</a>
     <a class="nav-link" href="#tokens" data-top="resources">Ressources</a>
   </nav>
   <div class="navbar-end">
@@ -158,6 +159,12 @@
         <a class="tab" href="#legal-notice">Mentions légales</a>
         <a class="tab" href="#legal-data">Données personnelles</a>
       </div>
+    </details>
+    <details class="doc-nav-section" data-key="defense">
+      <summary class="doc-nav-head overline text-subtle"><span>Défense</span><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
+      <a class="tab" href="#classification">Bandeau de classification</a>
+      <a class="tab" href="#formats-militaires">Formats militaires</a>
+      <a class="tab" href="#symboles">Symboles militaires</a>
     </details>
     <details class="doc-nav-section" data-key="resources">
       <summary class="doc-nav-head overline text-subtle"><span>Ressources</span><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
@@ -332,6 +339,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
             <tr><td><code>data-icon-weight</code></td><td><code>light</code> <code>regular</code> <code>bold</code> <code>fill</code></td><td class="text-muted">Graisse de toutes les icônes.</td></tr>
             <tr><td><code>--theme-radius</code></td><td><code>0</code> à <code>3</code></td><td class="text-muted">Multiplie les rayons (0 = angles droits).</td></tr>
             <tr><td><code>--theme-density</code></td><td><code>0.75</code> à <code>1.25</code></td><td class="text-muted">Multiplie hauteurs et marges internes des composants.</td></tr>
+            <tr><td><code>data-density</code></td><td><code>terrain</code></td><td class="text-muted">Réglage terrain (gants, véhicule en mouvement, tablette en extérieur) : contrôles de 44 px minimum et 52 px par défaut, cases, radios et interrupteurs plus gros, espaces entre éléments resserrés d'un cran. Remplace <code>--theme-density</code>. Dans le panneau Thème : curseur de densité tout à droite.</td></tr>
             <tr><td><code>font-size</code></td><td>en %</td><td class="text-muted">Tout est en rem : la page entière suit.</td></tr>
           </tbody>
         </table>
@@ -494,6 +502,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
       <h3 class="h5 doc-sub">Tons</h3>
       <p class="text-muted text-sm">Une classe <code>.tone-*</code> sur un composant (ou un parent) change toutes ses couleurs d'un coup.</p>
+      <p class="text-muted text-sm">Avec une signature d'armée, les tons trop proches de sa teinte changent d'échelle, pour qu'un bouton principal ne se lise pas « succès » ou « info » : marine et transversal → info en cyan ; air → info en violet ; terre → succès en teal.</p>
       <div class="doc-tones">
         <div class="tone-signature"><span class="doc-tone-solid">signature</span><span class="doc-tone-soft">Aa</span></div>
         <div class="tone-neutral"><span class="doc-tone-solid">neutral</span><span class="doc-tone-soft">Aa</span></div>
@@ -2472,6 +2481,154 @@ npm run build</code></pre></div>
     </section>
 
     <!-- Tokens -->
+    <section id="classification" class="doc-section">
+      <h1 class="h3" tabindex="-1">Bandeau de classification</h1>
+      <p class="text-muted">Indique en permanence le niveau de protection des informations affichées. Un bandeau en haut, le même en bas ; ils restent visibles au défilement et se répètent sur chaque page imprimée. Le niveau est écrit en toutes lettres : la couleur le double, elle ne le remplace jamais.</p>
+      <div class="alert tone-warning" role="note"><i class="icon ti-alert-triangle" aria-hidden="true"></i><div><p class="alert-title">Libellés et couleurs à valider</p><p>Les mentions suivent l'IGI 1300 (niveaux <em>Secret</em> et <em>Très Secret</em>, mention de protection <em>Diffusion Restreinte</em>). Les couleurs sont une proposition : faites valider libellés, couleurs et règles d'emploi par l'officier de sécurité avant toute mise en service.</p></div></div>
+      <div class="doc-demo doc-demo-flush stack" style="gap: var(--space-03); padding-block: var(--space-05)">
+        <div class="classification" data-level="np" role="note" aria-label="Niveau de protection"><span>Non protégé</span></div>
+        <div class="classification" data-level="dr" role="note" aria-label="Niveau de protection"><span>Diffusion Restreinte</span></div>
+        <div class="classification" data-level="dr" role="note" aria-label="Niveau de protection"><span>Diffusion Restreinte</span><span>Spécial France</span></div>
+        <div class="classification" data-level="s" role="note" aria-label="Niveau de protection"><span>Secret</span></div>
+        <div class="classification" data-level="ts" role="note" aria-label="Niveau de protection"><span>Très Secret</span></div>
+      </div>
+      <h2 class="h4 doc-sub">En haut et en bas de page</h2>
+      <p class="text-muted">Le bandeau du haut est le premier élément du <code>&lt;body&gt;</code>, avant le lien d'évitement et la navbar (une <code>.navbar-sticky</code> se range dessous). Celui du bas est le dernier élément, en <code>aria-hidden="true"</code> pour ne pas être lu deux fois.</p>
+      <div class="doc-demo doc-demo-flush">
+        <div class="classification classification-top" data-level="dr" role="note" aria-label="Niveau de protection"><span>Diffusion Restreinte</span></div>
+        <div class="stack" style="padding: var(--space-06)"><p class="h5" style="margin:0">Compte rendu de situation</p><p class="text-muted" style="margin:0">Contenu de la page.</p></div>
+        <div class="classification classification-bottom" data-level="dr" aria-hidden="true"><span>Diffusion Restreinte</span></div>
+      </div>
+      <h2 class="h4 doc-sub">Marquage d'un paragraphe</h2>
+      <p class="text-muted">Quand une page mélange des informations de niveaux différents, <code>.classification-mark</code> marque chaque paragraphe ou bloc, avec le sigle du niveau. Le bandeau, lui, porte toujours le niveau le plus élevé de la page.</p>
+      <div class="doc-demo stack">
+        <p style="margin:0"><span class="classification-mark" data-level="np" aria-label="Non protégé">NP</span>Le convoi quitte le quartier à 6 h.</p>
+        <p style="margin:0"><span class="classification-mark" data-level="dr" aria-label="Diffusion Restreinte">DR</span>Itinéraire et points de regroupement en annexe B.</p>
+      </div>
+</section>
+
+    <section id="formats-militaires" class="doc-section">
+      <h1 class="h2" tabindex="-1">Formats militaires</h1>
+      <p class="text-muted">Dates, heures, positions et unités ont des formats propres aux armées, que les utilisateurs lisent sans effort. Les écrire autrement, c'est risquer une erreur d'heure ou de position. Les exemples sont à confronter aux règles de votre armée et de vos partenaires.</p>
+      <h2 class="h4 doc-sub">Date et heure</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Quoi</th><th>Écrire</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>Groupe date-heure (GDH)</td><td><code class="nowrap">181430Z DEC 26</code></td><td>Jour, heure et minutes sur 6 chiffres, lettre du fuseau, mois sur 3 lettres, année sur 2 chiffres. Ici : 18 décembre 2026 à 14 h 30 UTC. Mois en anglais dans les messages OTAN (JAN … DEC).</td></tr>
+          <tr><td>Heure</td><td><code>1430Z</code> · <code>14:30 Z</code></td><td>Toujours sur 24 h et sur 4 chiffres, toujours suivie du fuseau. Minuit : <code>0000</code> (début de journée).</td></tr>
+          <tr><td>Fuseau</td><td><code>Z</code> · <code>A</code> · <code>B</code> · <code>J</code></td><td>Z (Zulu) = UTC, référence par défaut. A = UTC+1 (heure d'hiver en métropole), B = UTC+2 (heure d'été). J (Juliett) = heure locale de l'observateur.</td></tr>
+          <tr><td>Heure Zulu et locale</td><td>14:30 Z · 15:30 locale</td><td>Les deux côte à côte quand l'utilisateur doit agir en heure locale ; la Zulu en premier.</td></tr>
+          <tr><td>Jour J, heure H</td><td>J−1 · J+3 · H−2 · H+30 min</td><td>Signe moins typographique (−). Date réelle au survol ou dans un <code>&lt;time datetime&gt;</code> quand elle est connue.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="doc-demo"><p style="margin:0">GDH en ce moment : <code id="doc-gdh" class="fs-lg">—</code></p></div>
+      <h2 class="h4 doc-sub">Positions</h2>
+      <p class="text-muted">Exemple : un point du port de Toulon, en WGS 84. Les coordonnées s'écrivent en police à chasse fixe (<code>--font-family-mono</code>) pour que les chiffres s'alignent.</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Système</th><th>Écrire</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>MGRS (carroyage OTAN)</td><td><code class="nowrap">31T GH 38182 78769</code></td><td>Zone et bande, carré de 100 km, puis est et nord. 10 chiffres = 1 m, 8 = 10 m, 6 = 100 m : même nombre de chiffres à l'est et au nord.</td></tr>
+          <tr><td>UTM</td><td><code class="nowrap">31T 738182 E 4778769 N</code></td><td>Zone, puis est et nord en mètres.</td></tr>
+          <tr><td>Degrés, minutes, secondes</td><td><code class="nowrap">43°07′27″ N 005°55′41″ E</code></td><td>Longitude sur 3 chiffres. Signes prime (′) et seconde (″), pas d'apostrophe.</td></tr>
+          <tr><td>Degrés et minutes décimales (marine, aéronautique)</td><td><code class="nowrap">43°07,45′ N 005°55,68′ E</code></td><td>Usage de la navigation.</td></tr>
+          <tr><td>Degrés décimaux</td><td><code class="nowrap">43,1242° N 5,9280° E</code></td><td>Virgule à l'écran, point dans les fichiers et les échanges (<code>43.1242, 5.9280</code>, latitude d'abord).</td></tr>
+          <tr><td>Système géodésique</td><td>WGS 84</td><td>Le préciser dès qu'il diffère, et dans tout export.</td></tr>
+        </tbody>
+      </table></div>
+      <h2 class="h4 doc-sub">Unités</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Grandeur</th><th>Écrire</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>Distance</td><td>12 km · 35 NM</td><td>Kilomètres à terre ; milles nautiques (1 NM = 1 852 m) en mer et dans les airs.</td></tr>
+          <tr><td>Vitesse</td><td>60 km/h · 18 kt</td><td>Nœuds (kt) en mer et dans les airs.</td></tr>
+          <tr><td>Altitude, niveau de vol</td><td>3 500 ft · FL 350</td><td>Pieds en aéronautique. FL 350 = 35 000 ft en pression standard, sans espace dans les messages (FL350).</td></tr>
+          <tr><td>Profondeur, immersion</td><td>120 m</td><td>Mètres.</td></tr>
+          <tr><td>Cap, gisement, azimut</td><td>045° · 270°</td><td>Toujours sur 3 chiffres. Préciser vrai ou magnétique quand c'est ambigu.</td></tr>
+          <tr><td>Angle de tir</td><td>1 600 ‰</td><td>Millièmes OTAN : 6 400 pour un tour complet.</td></tr>
+        </tbody>
+      </table></div>
+      <h2 class="h4 doc-sub">Urgence des messages</h2>
+      <p class="text-muted">Quatre niveaux de précédence OTAN, du plus au moins urgent. À l'écran, toujours le mot, et une couleur constante d'une application à l'autre.</p>
+      <div class="doc-demo"><div class="row">
+        <span class="badge badge-solid tone-danger"><i class="icon ti-bolt" aria-hidden="true"></i>Flash (Z)</span>
+        <span class="badge badge-solid tone-warning"><i class="icon ti-alert-triangle" aria-hidden="true"></i>Immédiat (O)</span>
+        <span class="badge tone-info"><i class="icon ti-arrow-up" aria-hidden="true"></i>Priorité (P)</span>
+        <span class="badge tone-neutral">Routine (R)</span>
+      </div></div>
+      <h2 class="h4 doc-sub">Alphabet phonétique OTAN</h2>
+      <p class="text-muted">Pour épeler un indicatif ou un code dans une interface vocale, une aide ou un message d'erreur.</p>
+      <div class="table-wrap"><table class="table">
+        <tbody>
+          <tr><td>A Alfa</td><td>B Bravo</td><td>C Charlie</td><td>D Delta</td><td>E Echo</td><td>F Foxtrot</td><td>G Golf</td></tr>
+          <tr><td>H Hotel</td><td>I India</td><td>J Juliett</td><td>K Kilo</td><td>L Lima</td><td>M Mike</td><td>N November</td></tr>
+          <tr><td>O Oscar</td><td>P Papa</td><td>Q Quebec</td><td>R Romeo</td><td>S Sierra</td><td>T Tango</td><td>U Uniform</td></tr>
+          <tr><td>V Victor</td><td>W Whiskey</td><td>X X-ray</td><td>Y Yankee</td><td>Z Zulu</td><td></td><td></td></tr>
+        </tbody>
+      </table></div>
+      <h2 class="h4 doc-sub">Utilisation</h2>
+      <div class="doc-usage"><div class="card card-stripe tone-success doc-usage-col is-do"><h3><i class="icon ti-circle-check" aria-hidden="true"></i>À faire</h3><ul><li>Toujours le fuseau avec une heure, toujours le système avec une position.</li><li>Accepter la saisie sans espaces (<code>31TGH3818278769</code>) et l'afficher découpée.</li><li>Un format par type de champ dans toute l'application, rappelé dans l'aide du champ (<code>.hint</code>).</li><li>Une valeur machine dans <code>&lt;time datetime="2026-12-18T14:30Z"&gt;</code>.</li></ul></div>
+        <div class="card card-stripe tone-danger doc-usage-col is-dont"><h3><i class="icon ti-circle-x" aria-hidden="true"></i>À éviter</h3><ul><li>L'heure sur 12 h, ou sans fuseau.</li><li>Des coordonnées tronquées sans le dire (précision inconnue).</li><li>Mélanger km et NM, ou ft et m, dans un même écran sans les nommer.</li></ul></div></div>
+    </section>
+
+    <section id="symboles" class="doc-section">
+      <h1 class="h2" tabindex="-1">Symboles militaires</h1>
+      <p class="text-muted">Symbologie OTAN APP-6 (équivalent américain : MIL-STD-2525). Le cadre dit à qui appartient l'unité (sa forme et sa couleur) et dans quel milieu elle évolue ; l'icône au centre dit son arme ; le signe au-dessus, son échelon. <code>dist/milsym.js</code>, optionnel, dessine ces symboles en SVG, sans dépendance.</p>
+      <div class="alert tone-info" role="note"><i class="icon ti-info-circle" aria-hidden="true"></i><div><p class="alert-title">Sous-ensemble de la norme</p><p>Cadres, affiliations, milieux, statut, échelons, poste de commandement et une douzaine d'armes. Pas de code SIDC ni de champs de texte autour du symbole. Pour tout le catalogue, la bibliothèque libre milsymbol (licence MIT) fonctionne aussi hors ligne. Tracés à faire relire par un spécialiste avant usage opérationnel.</p></div></div>
+      <h2 class="h4 doc-sub">Composer un symbole</h2>
+      <div class="doc-milsym-builder">
+        <div class="doc-milsym-preview" id="ms-preview" aria-live="polite"></div>
+        <div class="doc-milsym-controls">
+          <div class="field"><label class="label" for="ms-affiliation">Affiliation</label><select class="select size-sm" id="ms-affiliation"></select></div>
+          <div class="field"><label class="label" for="ms-dimension">Milieu</label><select class="select size-sm" id="ms-dimension"></select></div>
+          <div class="field"><label class="label" for="ms-icon">Arme</label><select class="select size-sm" id="ms-icon"></select></div>
+          <div class="field"><label class="label" for="ms-echelon">Échelon</label><select class="select size-sm" id="ms-echelon"></select></div>
+          <div class="stack" style="--gap: var(--space-03)">
+            <label class="check size-sm"><input type="checkbox" class="checkbox" id="ms-planned">Prévu (cadre en tirets)</label>
+            <label class="check size-sm"><input type="checkbox" class="checkbox" id="ms-hq">Poste de commandement</label>
+            <label class="check size-sm"><input type="checkbox" class="checkbox" id="ms-tf">Force opérationnelle</label>
+            <label class="check size-sm"><input type="checkbox" class="checkbox" id="ms-mono">Sans couleur (impression noir et blanc)</label>
+          </div>
+        </div>
+      </div>
+      <div class="code-block code-block-color" data-lang="HTML"><pre><code id="ms-code"></code></pre></div>
+      <h2 class="h4 doc-sub">Affiliations et milieux</h2>
+      <p class="text-muted">Bleu et rectangle : ami. Rouge et losange : hostile. Vert et carré : neutre. Jaune et trèfle : inconnu. La forme suffit à les distinguer sans la couleur (daltonisme, impression noir et blanc).</p>
+      <div class="table-wrap"><table class="table doc-milsym-table">
+        <thead><tr><th>Milieu</th><th>Ami</th><th>Hostile</th><th>Neutre</th><th>Inconnu</th></tr></thead>
+        <tbody>
+          <tr><td>Terrestre</td><td><span class="milsym" data-affiliation="friend" data-dimension="land"></span></td><td><span class="milsym" data-affiliation="hostile" data-dimension="land"></span></td><td><span class="milsym" data-affiliation="neutral" data-dimension="land"></span></td><td><span class="milsym" data-affiliation="unknown" data-dimension="land"></span></td></tr>
+          <tr><td>Aérien</td><td><span class="milsym" data-affiliation="friend" data-dimension="air"></span></td><td><span class="milsym" data-affiliation="hostile" data-dimension="air"></span></td><td><span class="milsym" data-affiliation="neutral" data-dimension="air"></span></td><td><span class="milsym" data-affiliation="unknown" data-dimension="air"></span></td></tr>
+          <tr><td>Surface (mer)</td><td><span class="milsym" data-affiliation="friend" data-dimension="sea"></span></td><td><span class="milsym" data-affiliation="hostile" data-dimension="sea"></span></td><td><span class="milsym" data-affiliation="neutral" data-dimension="sea"></span></td><td><span class="milsym" data-affiliation="unknown" data-dimension="sea"></span></td></tr>
+          <tr><td>Sous-marin</td><td><span class="milsym" data-affiliation="friend" data-dimension="subsurface"></span></td><td><span class="milsym" data-affiliation="hostile" data-dimension="subsurface"></span></td><td><span class="milsym" data-affiliation="neutral" data-dimension="subsurface"></span></td><td><span class="milsym" data-affiliation="unknown" data-dimension="subsurface"></span></td></tr>
+        </tbody>
+      </table></div>
+      <h2 class="h4 doc-sub">Armes</h2>
+      <div class="doc-milsym-grid" id="ms-icons"></div>
+      <h2 class="h4 doc-sub">Échelons</h2>
+      <p class="text-muted">Noms OTAN. Attention aux faux amis : la section d'infanterie française correspond au niveau ••• (peloton), et le régiment français au niveau II (bataillon).</p>
+      <div class="doc-milsym-grid" id="ms-echelons"></div>
+      <h2 class="h4 doc-sub">Utilisation</h2>
+      <div class="code-block code-block-color" data-lang="HTML"><pre><code>&lt;span class="milsym" data-affiliation="friend" data-dimension="land"
+      data-icon="infantry" data-echelon="company" data-hq&gt;&lt;/span&gt;
+
+&lt;script src="dist/socle.js" defer&gt;&lt;/script&gt;
+&lt;script src="dist/milsym.js" defer&gt;&lt;/script&gt;
+
+// ou en JS : une chaîne SVG
+Socle.milsym({ affiliation: 'hostile', dimension: 'land', icon: 'armour', echelon: 'battalion', size: 64 })</code></pre></div>
+      <div class="table-wrap doc-sub-table"><table class="table">
+        <thead><tr><th>Attribut</th><th>Valeurs</th></tr></thead>
+        <tbody>
+          <tr><td><code>data-affiliation</code></td><td><code>friend</code> <code>hostile</code> <code>neutral</code> <code>unknown</code></td></tr>
+          <tr><td><code>data-dimension</code></td><td><code>land</code> <code>air</code> <code>sea</code> <code>subsurface</code></td></tr>
+          <tr><td><code>data-icon</code></td><td id="ms-icon-list"></td></tr>
+          <tr><td><code>data-echelon</code></td><td id="ms-echelon-list"></td></tr>
+          <tr><td><code>data-status="planned"</code>, <code>data-hq</code>, <code>data-task-force</code>, <code>data-mono</code>, <code>data-size</code></td><td>Prévu, poste de commandement, force opérationnelle, sans couleur, hauteur du cadre en px (48 par défaut).</td></tr>
+        </tbody>
+      </table></div>
+      <p class="text-muted text-sm">Chaque symbole est une image (<code>role="img"</code>) avec une description générée, par exemple « Infanterie, ami, terrestre, compagnie ». Un <code>aria-label</code> sur le <code>.milsym</code> la remplace.</p>
+    </section>
+
     <section id="tokens" class="doc-section">
       <h1 class="h2" tabindex="-1">Design tokens</h1>
       <p class="text-muted">Trois niveaux : les <strong>primitives</strong> (échelles Radix, tailles, espacements) ne servent jamais directement ; des <strong>alias</strong> (<code>accent</code>, <code>neutral</code>) pointent vers l'échelle choisie par le thème ; les <strong>sémantiques</strong> (fonds, texte, tons, contrôles…) sont ce qu'utilisent les composants. Les liens ci-dessous suivent le thème du panneau : changez la marque, le gris ou le mode, ils se rebranchent.</p>
@@ -2520,12 +2677,13 @@ npm run build</code></pre></div>
   <dialog class="drawer drawer-no-backdrop doc-theme" id="theme-panel" aria-labelledby="t-title"></dialog>
 </div>
 
-<script src="dist/socle.js?v=20261222m" defer></script>
-<script src="docs/theme-panel.js?v=20261222m" defer></script>
-<script src="docs/builder.js?v=20261222m" defer></script>
-<script src="docs/docs.js?v=20261222m" defer></script>
-<script src="docs/tokens.js?v=20261222m" defer></script>
-<script src="docs/figma.js?v=20261222m" defer></script>
-<script src="docs/search.js?v=20261222m" defer></script>
+<script src="dist/socle.js?v=20261222n" defer></script>
+<script src="dist/milsym.js?v=20261222n" defer></script>
+<script src="docs/theme-panel.js?v=20261222n" defer></script>
+<script src="docs/builder.js?v=20261222n" defer></script>
+<script src="docs/docs.js?v=20261222n" defer></script>
+<script src="docs/tokens.js?v=20261222n" defer></script>
+<script src="docs/figma.js?v=20261222n" defer></script>
+<script src="docs/search.js?v=20261222n" defer></script>
 </body>
 </html>
