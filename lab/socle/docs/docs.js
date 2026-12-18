@@ -273,7 +273,7 @@
   const pageIds = new Set(pages.map((p) => p.id));
   const navLinks = $$('.doc-nav a[href^="#"]').filter((a) => pageIds.has(a.getAttribute('href').slice(1)));
   const order = navLinks.map((a) => a.getAttribute('href').slice(1));
-  // groupe de chaque page (Fondations, Composants, Patterns, Ressources) d'après les intertitres du menu
+  // groupe de chaque page (Fondations, Composants, Modèles, Ressources) d'après les intertitres du menu
   const groupOf = {};
   const catOf = {};
   let group = '', sub = '';
@@ -326,7 +326,7 @@
     if (cfg) {
       const meta = document.createElement('p');
       meta.className = 'doc-meta';
-      const kind = groupOf[sec.id] === 'Patterns' ? 'Pattern' : 'Composant';
+      const kind = groupOf[sec.id] === 'Modèles' ? 'Modèle' : 'Composant';
       const cat = catOf[sec.id] ? ` · <span data-cat="${catOf[sec.id]}">${CATS[catOf[sec.id]][0]}</span>` : '';
       meta.innerHTML = `<span class="badge badge-pill">${kind}${cat}</span><span class="badge badge-pill tone-neutral">${cfg.js ? 'CSS + socle.js' : 'CSS seul'}</span>`;
       h.after(meta);
@@ -402,8 +402,9 @@
   });
   // les liens factices des démos (href="#") ne changent pas de page
   document.addEventListener('click', (e) => { if (e.target.closest('.doc-main a[href="#"]')) e.preventDefault(); });
-  // Noms des composants et patterns, catégories du menu (la doc est en français)
+  // Noms des composants et modèles, catégories du menu (la doc est en français)
   const NAMES = {"button": ["Bouton", "Button"], "button-group": ["Groupe de boutons", "Button group"], "link": ["Lien", "Link"], "nav-link": ["Lien de navigation", "Nav link"], "skip-link": ["Lien d'évitement", "Skip link"], "input": ["Champ texte", "Input"], "textarea": ["Zone de texte", "Textarea"], "input-group": ["Groupe de champ", "Input group"], "input-number": ["Champ nombre", "Number input"], "select": ["Liste déroulante", "Select"], "combobox": ["Liste filtrable", "Combobox"], "datepicker": ["Sélecteur de date", "Date picker"], "timepicker": ["Sélecteur d'heure", "Time picker"], "checkbox": ["Case à cocher", "Checkbox"], "radio": ["Bouton radio", "Radio"], "choice-card": ["Carte de choix", "Choice card"], "switch": ["Interrupteur", "Switch"], "segmented": ["Contrôle segmenté", "Segmented control"], "slider": ["Curseur", "Slider"], "upload": ["Envoi de fichier", "File upload"], "badge": ["Badge", "Badge"], "avatar": ["Avatar", "Avatar"], "kbd": ["Touche", "Kbd"], "code-block": ["Bloc de code", "Code block"], "card": ["Carte", "Card"], "divider": ["Séparateur", "Divider"], "alert": ["Alerte", "Alert"], "banner": ["Bandeau", "Banner"], "progress": ["Chargement & progression", "Spinner & Progress"], "skeleton": ["Squelette", "Skeleton"], "tooltip": ["Info-bulle", "Tooltip"], "tabs": ["Onglets", "Tabs"], "accordion": ["Accordéon", "Accordion"], "modal": ["Fenêtre modale", "Modal"], "drawer": ["Tiroir", "Drawer"], "popover": ["Fenêtre contextuelle", "Popover"], "toast": ["Notification", "Toast"], "dropdown": ["Menu déroulant", "Dropdown menu"], "breadcrumb": ["Fil d'Ariane", "Breadcrumb"], "pagination": ["Pagination", "Pagination"], "stepper": ["Étapes", "Stepper"], "timeline": ["Chronologie", "Timeline"], "table": ["Tableau", "Table"], "list": ["Liste", "List"], "field": ["Champ de formulaire", "Form field"], "empty": ["État vide", "Empty state"], "navbar": ["Barre de navigation", "Navbar"], "sidebar": ["Barre latérale", "Sidebar"], "data-table": ["Tableau de données", "Data table"], "auth": ["Connexion", "Sign-in"], "footer": ["Pied de page", "Footer"], "special-fields": ["Champs spécifiques", "Special fields"], "error-summary": ["Résumé d'erreurs", "Error summary"], "cookies": ["Consentement aux cookies", "Cookie consent"], "error-pages": ["Pages d'erreur", "Error pages"]};
+  window.DocNames = NAMES; // pour la recherche (docs/search.js)
   const CATS = { actions: ['Actions', 'Actions'], forms: ['Formulaires', 'Forms'], navigation: ['Navigation', 'Navigation'], feedback: ['Feedback', 'Feedback'], overlays: ['Superpositions', 'Overlays'], data: ['Données', 'Data display'], layout: ['Structure', 'Layout'], shell: ['Mise en page', 'Page layout'], templates: ['Modèles de page', 'Page templates'] };
   function applyNames() {
     for (const [id, pair] of Object.entries(NAMES)) {

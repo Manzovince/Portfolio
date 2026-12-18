@@ -3,7 +3,7 @@ html { --doc-top: 57px; scroll-padding-top: calc(var(--doc-top) + var(--space-07
 /* Barre du haut : la navbar du DS (sticky), au-dessus du menu vertical et du panneau Thème */
 .doc-topbar { --nav-px: var(--space-05); gap: var(--space-04); }
 .doc-topbar .doc-logo-mark { flex: none; }
-.doc-topbar .navbar-links { margin-left: var(--space-04); }
+.doc-topbar:not(.is-collapsed) .navbar-links { margin-left: calc(var(--space-04) - var(--nav-focus-room)); }
 /* le menu de gauche ne montre que la rubrique choisie dans la barre du haut : son intertitre est inutile */
 @media (min-width: 801px) {
   .doc-nav > .doc-nav-section[hidden] { display: none; }
@@ -43,7 +43,7 @@ html { --doc-top: 57px; scroll-padding-top: calc(var(--doc-top) + var(--space-07
 .doc-logo-mark { width: 22px; height: 22px; border-radius: var(--radius-md); background: var(--color-accent-9); box-shadow: inset 0 -8px 0 var(--color-accent-11); }
 
 /* Contenu */
-.doc-main { padding: var(--space-09) var(--space-09) var(--space-10); max-width: 1040px; width: 100%; margin: 0 auto; }
+.doc-main { --doc-px: var(--space-09); padding: var(--space-09) var(--doc-px) var(--space-10); max-width: 1040px; width: 100%; margin: 0 auto; }
 .doc-section { padding-bottom: var(--space-10); display: flex; flex-direction: column; gap: var(--space-05); }
 .doc-main > .doc-section { min-height: 60vh; }
 .doc-lead { max-width: 60ch; }
@@ -98,7 +98,7 @@ html { --doc-top: 57px; scroll-padding-top: calc(var(--doc-top) + var(--space-07
 .doc-demo { --tabs-bg: var(--color-bg-subtle); }
 .doc-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-05); }
 /* Pied de page du DS (.footer-sm), collé aux bords et au bas de la zone de contenu */
-.doc-footer { margin: var(--space-09) calc(var(--space-09) * -1) calc(var(--space-10) * -1); --footer-max: none; }
+.doc-footer { margin: var(--space-09) calc(var(--doc-px) * -1) calc(var(--space-10) * -1); /* touche les bords de .doc-main, quelle que soit sa marge */ --footer-max: none; }
 
 /* Couleurs */
 .doc-scale { display: grid; grid-template-columns: 80px repeat(12, 1fr); gap: 4px; align-items: center; }
@@ -266,9 +266,11 @@ details.doc-snippet[open] > summary { border-radius: 0; }
   .doc-nav .tab-group { display: flex; flex-direction: row; flex: none; gap: 1px; }
   .doc-nav .tab { width: auto; margin-left: 0; white-space: nowrap; }
   .doc-nav .tab::before { display: none; }
-  .doc-main { padding: var(--space-07) var(--space-05) var(--space-10); }
-  .doc-topbar .navbar-links { display: none; }
+  .doc-main { --doc-px: var(--space-05); padding: var(--space-07) var(--doc-px) var(--space-10); }
   .doc-topbar .navbar-end { margin-left: auto; }
+  /* les rubriques sont dans le menu burger de la barre (comportement du composant Navbar) ; le menu en dessous ne montre que la rubrique choisie */
+  .doc .doc-nav > .doc-nav-section[hidden] { display: none !important; }
+  .doc-topbar { z-index: 45; } /* le panneau du menu burger passe au-dessus de la rangée des pages (z-index 40) */
   .doc-type { grid-template-columns: 1fr; gap: var(--space-02); }
   .doc-type > p { margin-bottom: var(--space-04); }
   .doc-scale { grid-template-columns: repeat(12, 1fr); }
@@ -380,7 +382,7 @@ details.doc-snippet[open] > summary { border-radius: 0; }
 /* titre de page : reçoit le focus au changement de section (annoncé), sans contour : on ne le manipule pas */
 .doc-section > h1[tabindex="-1"]:focus { outline: none; }
 
-/* Patterns de page dans une démo : pas fixés, pas plein écran */
+/* Modèles de page dans une démo : pas fixés, pas plein écran */
 .doc-demo-cookies { padding-block: var(--space-09); background: var(--color-bg-subtle); }
 .doc-demo-cookies .cookie-banner { position: static; }
 .doc-demo .error-page { min-height: 0; padding: var(--space-10) var(--space-05); }
@@ -412,3 +414,38 @@ details.doc-snippet[open] > summary { border-radius: 0; }
 .pg-head .h2, .pg-page > p, .pg-page .h4, .pg-page .h5 { margin: 0; }
 .pg-page > .h4 { margin-top: var(--space-05); }
 .pg-ph { padding: 0 0.2em; border-radius: var(--radius-xs); background: var(--color-warning-bg); color: var(--color-warning-text); }
+
+/* ---------- Recherche (docs/search.js) ---------- */
+/* bouton d'ouverture : l'allure d'un champ de recherche sans bordure (.input-group.input-borderless) */
+.doc-search-btn { width: 180px; font: inherit; font-size: var(--c-fs); text-align: left; cursor: pointer; }
+.doc-search-btn .doc-search-btn-label { flex: 1; }
+.doc-search-btn .kbd { font-size: 0.72em; height: 1.6em; }
+@media (max-width: 700px) {
+  .doc-search-btn { width: var(--control-sm-height); padding: 0; justify-content: center; }
+  .doc-search-btn .doc-search-btn-label, .doc-search-btn .kbd { display: none; }
+}
+.doc-search { width: min(640px, calc(100% - var(--space-07))); margin-top: 10vh; padding: var(--space-03); display: none; }
+.doc-search[open] { display: flex; flex-direction: column; max-height: min(80vh, 640px); }
+.doc-search-field { flex: none; }
+.doc-search-field .kbd { font-size: 0.7em; }
+.doc-search-list { list-style: none; margin: var(--space-03) 0 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; }
+.doc-search-list:empty { display: none; }
+.doc-search-item {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-04);
+  padding: var(--space-03) var(--space-04); border-radius: var(--radius-lg); cursor: pointer;
+}
+.doc-search-item > .icon { font-size: var(--control-sm-icon-size); color: var(--color-text-subtle); }
+.doc-search-item[aria-selected="true"] { background: var(--color-signature-bg); }
+.doc-search-item[aria-selected="true"] > .icon { color: var(--color-signature-text); }
+.doc-search-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-03); min-width: 0; font-weight: var(--font-weight-medium); }
+.doc-search-alias { font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); color: var(--color-text-subtle); }
+.doc-search-where { font-size: var(--font-size-sm); color: var(--color-text-subtle); text-align: right; }
+.doc-search-item mark { background: none; color: var(--color-signature-text); font-weight: var(--font-weight-bold); text-decoration: underline; text-underline-offset: 2px; }
+.doc-search-empty { margin: var(--space-05) var(--space-04); font-size: var(--font-size-sm); }
+.doc-search-foot { display: flex; gap: var(--space-05); margin: var(--space-03) var(--space-04) 0; padding-top: var(--space-03); border-top: 1px solid var(--color-border-subtle); font-size: var(--font-size-xs); }
+.doc-search-foot .kbd { margin-right: var(--space-01); }
+@media (max-width: 560px) { .doc-search-where { display: none; } .doc-search-foot { display: none; } }
+.doc-search-snippet { flex-basis: 100%; font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* exemples trop larges pour un téléphone : c'est l'exemple qui défile, pas la page */
+.doc-navbar-size { grid-template-columns: minmax(0, 1fr); }
+.doc-demo:has(.btn-group):not(:has(.dropdown, [popover])) { overflow-x: auto; }

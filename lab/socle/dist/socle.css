@@ -1992,7 +1992,7 @@ p { margin: 0; }
 .btn:is(.btn-outline, .btn-ghost, .btn-soft)[aria-pressed="true"] { background: var(--t-bg-active); color: var(--t-text); box-shadow: inset 0 1px 2px var(--color-black-a-3); }
 .btn[aria-pressed="true"]:not(.btn-outline, .btn-ghost, .btn-soft) { background: var(--t-solid-hover); box-shadow: inset 0 1px 3px var(--color-black-a-5); }
 
-/* ---------- Champ de formulaire (pattern, gardé ici : le compteur, la dropzone… l'ajustent) : libellé + contrôle + aide/erreur ---------- */
+/* ---------- Champ de formulaire (modèle, gardé ici : le compteur, la dropzone… l'ajustent) : libellé + contrôle + aide/erreur ---------- */
 .field { display: flex; flex-direction: column; gap: var(--space-02); }
 .label { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-default); }
 .hint { font-size: var(--font-size-xs); color: var(--color-text-muted); }
@@ -2651,7 +2651,7 @@ details.code-block > summary .code-block-lang { margin-left: auto; }
    Navigation et structure
    ========================================================================== */
 
-/* ---------- 29. Nav link (utilisé par les patterns Navbar et Sidebar, et dans un Drawer) ---------- */
+/* ---------- 29. Nav link (utilisé par les modèles Navbar et Sidebar, et dans un Drawer) ---------- */
 .nav-link {
   display: flex; align-items: center; gap: var(--c-gap);
   min-height: calc(var(--c-h) * 0.9); padding: 0 var(--space-04);
@@ -2779,6 +2779,27 @@ details.code-block > summary .code-block-lang { margin-left: auto; }
 /* la croix n'apparaît que s'il y a du texte (le champ doit avoir un placeholder) */
 .input-group:has(> .input:placeholder-shown) > .input-clear { display: none; }
 .input-group:has(> .input-clear) > .input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+/* ---------- Champs sans bordure : .input-borderless ----------
+   Sur un champ (.input, .select, textarea, .input-group) ou sur un conteneur (form, fieldset, .field, .combobox, .datepicker…) :
+   tous les champs dedans perdent leur bordure et prennent un fond gris. Le focus et l'erreur gardent leur bordure.
+   Le fond seul contraste peu avec la page (WCAG 1.4.11) : libellé visible obligatoire, à réserver aux interfaces denses
+   (barre d'outils, filtres, tableau éditable, recherche d'en-tête). */
+:where(.input, .select, .input-group):is(.input-borderless, .input-borderless *):not(.input-group > *) {
+  background-color: var(--color-bg-muted); border-color: transparent;
+}
+:where(.input, .select, .input-group):is(.input-borderless, .input-borderless *):not(.input-group > *):hover { background-color: var(--color-bg-hover); border-color: transparent; }
+:where(.input, .select):is(.input-borderless, .input-borderless *):not(.input-group > *):focus,
+:where(.input-group):is(.input-borderless, .input-borderless *):not(.input-group > *):focus-within {
+  background-color: var(--color-bg-surface); border-color: var(--color-border-focus);
+}
+:where(.input, .select):is(.input-borderless, .input-borderless *):not(.input-group > *)[aria-invalid="true"],
+:where(.input-group):is(.input-borderless, .input-borderless *):has(> .input[aria-invalid="true"]) { border-color: var(--color-danger-indicator); }
+:where(.input):is(.input-borderless, .input-borderless *):not(.input-group > *)[aria-invalid="true"]:focus,
+:where(.input-group):is(.input-borderless, .input-borderless *):has(> .input[aria-invalid="true"]):focus-within { border-color: var(--color-danger-solid); }
+:where(.input, .select):is(.input-borderless, .input-borderless *):not(.input-group > *):disabled,
+:where(.input-group):is(.input-borderless, .input-borderless *):has(> .input:disabled) { background-color: var(--color-bg-subtle); border-color: transparent; }
+.input-borderless .input-addon, .input-group.input-borderless > .input-addon { background: transparent; }
 
 /* ---------- Skip link : « Aller au contenu », premier élément du <body>, visible seulement au focus ----------
    Plusieurs liens : <nav class="skip-links" aria-label="Accès rapide"> ; la cible porte un id (et tabindex="-1" si ce n'est pas un champ) */
@@ -3078,7 +3099,7 @@ ol.list > li::marker { color: var(--color-text-muted); font-weight: var(--font-w
 
 @layer socle.patterns {
 /* ==========================================================================
-   Socle — patterns
+   Socle — modèles
    Assemblages de composants : peu de style propre, surtout de la mise en page.
    ========================================================================== */
 
@@ -3092,7 +3113,10 @@ ol.list > li::marker { color: var(--color-text-muted); font-weight: var(--font-w
   background: var(--color-bg-surface); border-bottom: 1px solid var(--color-border-subtle);
 }
 .navbar-brand { display: flex; align-items: center; gap: var(--space-03); font-weight: var(--font-weight-extrabold); font-size: var(--font-size-lg); color: var(--color-text-default); text-decoration: none; white-space: nowrap; }
-.navbar-links { display: flex; align-items: center; gap: var(--space-02); min-width: 0; overflow-x: auto; }
+.navbar-links { display: flex; align-items: center; gap: var(--space-02); min-width: 0; overflow-x: auto;
+  /* le défilement rogne ce qui dépasse : une marge intérieure laisse la place au contour de focus, compensée par une marge négative */
+  --nav-focus-room: calc(var(--focus-width) + var(--focus-offset));
+  padding: var(--nav-focus-room); margin: calc(var(--nav-focus-room) * -1); }
 .navbar-end { display: flex; align-items: center; gap: var(--space-03); margin-left: auto; }
 .navbar-sticky { position: sticky; top: 0; z-index: var(--z-index-sticky); }
 /* Tailles : .navbar-sm (interfaces denses), défaut md, .navbar-lg (site vitrine). Elles reposent les variables --c-* lues par .nav-link. */

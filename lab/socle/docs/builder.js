@@ -18,6 +18,7 @@ window.DocBuilder = (() => {
   const ICON = (value = false, k = 'icon', label = 'Icône') => ({ k, label, type: 'toggle', value: !!value });
   const text = (k, label, value) => ({ k, label, type: 'text', value });
   const toggle = (k, label, value = false) => ({ k, label, type: 'toggle', value });
+  const BORDERLESS = { k: 'borderless', label: 'Sans bordure', type: 'toggle', value: false }; // .input-borderless, sur tous les champs
   const seg = (k, label, options, value) => ({ k, label, type: 'seg', options, value: value ?? (Array.isArray(options[0]) ? options[0][0] : options[0]) });
   const select = (k, label, options, value) => ({ k, label, type: 'select', options, value: value ?? (Array.isArray(options[0]) ? options[0][0] : options[0]) });
   const num = (k, label, min, max, value, step = 1) => ({ k, label, type: 'range', min, max, value, step });
@@ -118,14 +119,14 @@ ${links}
 
   P.input = {
     usage: {
-      do: ['Toujours un libellé visible (voir le pattern Champ de formulaire).', 'Le bon type : email, tel, number, search… le clavier mobile s\'adapte.', 'aria-invalid="true" pour une erreur, avec un message qui dit comment corriger.'],
-      dont: ['Le placeholder comme seul libellé : il disparaît à la saisie.', 'Désactiver un champ sans dire pourquoi.', 'Un champ sur une ligne pour un texte long : utiliser une Zone de texte.'],
+      do: ['Toujours un libellé visible (voir le modèle Champ de formulaire).', 'Le bon type : email, tel, number, search… le clavier mobile s\'adapte.', 'aria-invalid="true" pour une erreur, avec un message qui dit comment corriger.', 'Sans bordure (.input-borderless, sur le champ ou sur un conteneur) pour une interface dense : barre d\'outils, filtres, tableau éditable.'],
+      dont: ['Le placeholder comme seul libellé : il disparaît à la saisie.', 'Désactiver un champ sans dire pourquoi.', 'Un champ sur une ligne pour un texte long : utiliser une Zone de texte.', 'Sans bordure dans un formulaire classique, ou sans libellé visible : le fond gris seul se distingue mal de la page.'],
     },
-    controls: [select('type', 'Type', ['text', 'email', 'password', 'search', 'number', 'tel']), text('placeholder', 'Placeholder', 'Ada Lovelace'), text('value', 'Valeur', ''), STATE, SIZE],
+    controls: [select('type', 'Type', ['text', 'email', 'password', 'search', 'number', 'tel']), text('placeholder', 'Placeholder', 'Ada Lovelace'), text('value', 'Valeur', ''), STATE, SIZE, BORDERLESS],
     stage: 'narrow',
     render: (s) => {
       const a = attr(s.placeholder, `placeholder="${esc(s.placeholder)}"`) + attr(s.state === 'error', 'aria-invalid="true"') + attr(s.state === 'disabled', 'disabled');
-      return `<input class="${cx('input', sz(s))}" type="${s.type}"${s.value ? ` value="${esc(s.value)}"` : ''}${a} aria-label="Nom">`;
+      return `<input class="${cx('input', s.borderless && 'input-borderless', sz(s))}" type="${s.type}"${s.value ? ` value="${esc(s.value)}"` : ''}${a} aria-label="Nom">`;
     },
   };
 
@@ -136,13 +137,13 @@ ${links}
       dont: ['Retirer la poignée sans hauteur auto : un long texte devient pénible à relire.', 'Un compteur sur un champ sans limite utile : il ajoute du bruit.', 'Une zone de texte pour une valeur courte (nom, ville) : utiliser un Champ texte.'],
     },
     controls: [text('label', 'Libellé', 'Message'), text('placeholder', 'Placeholder', 'Votre message…'), text('value', 'Valeur', ''),
-      toggle('grow', 'Hauteur auto', true), toggle('handle', 'Poignée de redimensionnement', true), toggle('count', 'Compteur', true), num('max', 'Limite (maxlength)', 50, 500, 280, 10), STATE, SIZE],
+      toggle('grow', 'Hauteur auto', true), toggle('handle', 'Poignée de redimensionnement', true), toggle('count', 'Compteur', true), num('max', 'Limite (maxlength)', 50, 500, 280, 10), STATE, SIZE, BORDERLESS],
     stage: 'narrow',
     render: (s) => {
       const a = (s.count ? ` maxlength="${s.max}" data-count` : '') + attr(s.placeholder, `placeholder="${esc(s.placeholder)}"`) + attr(s.state === 'error', 'aria-invalid="true"') + attr(s.state === 'disabled', 'disabled');
       return `<label class="field" style="width: 100%">
   <span class="label">${esc(s.label)}</span>
-  <textarea class="${cx('input', s.grow && 'input-grow', !s.handle && 'input-no-resize', sz(s))}"${a}>${esc(s.value)}</textarea>
+  <textarea class="${cx('input', s.grow && 'input-grow', !s.handle && 'input-no-resize', s.borderless && 'input-borderless', sz(s))}"${a}>${esc(s.value)}</textarea>
 </label>`;
     },
   };
@@ -152,9 +153,9 @@ ${links}
       do: ['Pour choisir une option parmi beaucoup (plus de 5).', 'Une option par défaut sensée, ou une première option « Choisir… ».'],
       dont: ['Moins de 5 options : préférer des radios ou un segmented control, visibles d\'un coup.', 'Un select pour naviguer entre des pages.'],
     },
-    controls: [text('options', 'Options (séparées par des virgules)', 'France, Belgique, Suisse, Canada'), STATE, SIZE],
+    controls: [text('options', 'Options (séparées par des virgules)', 'France, Belgique, Suisse, Canada'), STATE, SIZE, BORDERLESS],
     stage: 'narrow',
-    render: (s) => `<select class="${cx('select', sz(s))}" aria-label="Pays"${attr(s.state === 'error', 'aria-invalid="true"')}${attr(s.state === 'disabled', 'disabled')}>
+    render: (s) => `<select class="${cx('select', s.borderless && 'input-borderless', sz(s))}" aria-label="Pays"${attr(s.state === 'error', 'aria-invalid="true"')}${attr(s.state === 'disabled', 'disabled')}>
 ${list(s.options).map((o) => `  <option>${esc(o)}</option>`).join('\n')}
 </select>`,
   };
@@ -373,11 +374,11 @@ ${s.close ? `  <button class="btn btn-ghost btn-icon size-xs alert-close" aria-l
       do: ['Pour de petites quantités qu\'on ajuste d\'un cran : invités, exemplaires, étapes.', 'min, max et step sur le champ : les boutons s\'arrêtent aux bornes.', 'L\'unité en .input-addon après le bouton +.'],
       dont: ['Pour un numéro (téléphone, code postal, carte) : un champ texte avec inputmode="numeric".', 'Pour une grande plage : préférer un Slider ou une saisie libre.'],
     },
-    controls: [text('label', 'Libellé', 'Quantité'), num('value', 'Valeur', 0, 20, 2), num('min', 'Minimum', 0, 10, 1), num('max', 'Maximum', 5, 20, 10), seg('step', 'Pas', [['1', '1'], ['0.5', '0,5'], ['5', '5']]), text('unit', 'Unité', ''), STATE, SIZE],
+    controls: [text('label', 'Libellé', 'Quantité'), num('value', 'Valeur', 0, 20, 2), num('min', 'Minimum', 0, 10, 1), num('max', 'Maximum', 5, 20, 10), seg('step', 'Pas', [['1', '1'], ['0.5', '0,5'], ['5', '5']]), text('unit', 'Unité', ''), STATE, SIZE, BORDERLESS],
     stage: 'narrow',
     render: (s) => `<label class="field" style="width: 180px">
   <span class="label">${esc(s.label)}</span>
-  <div class="${cx('input-group input-number', sz(s))}">
+  <div class="${cx('input-group input-number', s.borderless && 'input-borderless', sz(s))}">
     <button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer">${ic('minus')}</button>
     <input class="input" type="number" value="${s.value}" min="${s.min}" max="${s.max}" step="${s.step}"${attr(s.state === 'error', 'aria-invalid="true"')}${attr(s.state === 'disabled', 'disabled')}>
     <button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter">${ic('plus')}</button>${s.unit ? `\n    <span class="input-addon">${esc(s.unit)}</span>` : ''}
@@ -391,12 +392,12 @@ ${s.close ? `  <button class="btn btn-ghost btn-icon size-xs alert-close" aria-l
       do: ['Au-delà d\'une dizaine d\'options, quand on connaît ce qu\'on cherche.', 'Un libellé visible et un placeholder qui dit qu\'on peut taper.', 'Le <label for> à côté du .combobox, pas autour : un label n\'englobe que son champ.', 'data-value sur les options si la valeur envoyée diffère du texte.'],
       dont: ['Pour 2 à 6 options : un Radio ou un Segmented control montre tout d\'un coup.', 'Des options avec icônes ou deux lignes : le filtre ne garde que le texte.'],
     },
-    controls: [text('label', 'Libellé', 'Pays'), text('options', 'Options (séparées par des virgules)', 'Allemagne, Belgique, Canada, Espagne, France, Italie, Portugal, Québec, Suisse'), text('placeholder', 'Placeholder', 'Tapez pour filtrer…'), toggle('icon', 'Icône loupe', true), SIZE],
+    controls: [text('label', 'Libellé', 'Pays'), text('options', 'Options (séparées par des virgules)', 'Allemagne, Belgique, Canada, Espagne, France, Italie, Portugal, Québec, Suisse'), text('placeholder', 'Placeholder', 'Tapez pour filtrer…'), toggle('icon', 'Icône loupe', true), SIZE, BORDERLESS],
     stage: 'narrow',
     render: (s) => `<div class="field">
   <label class="label" for="cb-demo">${esc(s.label)}</label>
   <div class="combobox">
-    <div class="${cx('input-group', sz(s))}">${s.icon ? '\n      ' + ic('search') : ''}
+    <div class="${cx('input-group', s.borderless && 'input-borderless', sz(s))}">${s.icon ? '\n      ' + ic('search') : ''}
       <input class="input" role="combobox" id="cb-demo" placeholder="${esc(s.placeholder)}">
       <button class="btn btn-ghost btn-icon tone-neutral size-xs combobox-toggle" tabindex="-1" aria-label="Afficher les options">${ic('chevron-down')}</button>
     </div>
@@ -413,12 +414,12 @@ ${list(s.options).map((o) => `      <li role="option">${esc(o)}</li>`).join('\n'
       do: ['Pour une date proche ou à situer dans la semaine : rendez-vous, départ, échéance.', 'Le format attendu (jj/mm/aaaa) en placeholder : il disparaît dès qu\'on tape, la saisie guidée prend le relais.', 'data-min, data-max et data-disabled-days plutôt qu\'un message d\'erreur après coup.', 'Laisser la saisie au clavier : c\'est souvent le plus rapide.'],
       dont: ['Pour une date de naissance : trois champs jour, mois, année ou un champ seul, plus rapides que des dizaines de clics.', 'Un champ en lecture seule qui oblige à passer par le calendrier.'],
     },
-    controls: [seg('kind', 'Type', [['day', 'Date'], ['range', 'Période'], ['month', 'Mois'], ['year', 'Année']]), text('label', 'Libellé', 'Date de départ'), toggle('hint', 'Aide sur le format'), toggle('future', 'À partir d\'aujourd\'hui'), toggle('weekdays', 'Jours ouvrés seulement'), toggle('inline', 'Calendrier seul'), SIZE, { ...TONE, value: 'signature' }],
+    controls: [seg('kind', 'Type', [['day', 'Date'], ['range', 'Période'], ['month', 'Mois'], ['year', 'Année']]), text('label', 'Libellé', 'Date de départ'), toggle('hint', 'Aide sur le format'), toggle('future', 'À partir d\'aujourd\'hui'), toggle('weekdays', 'Jours ouvrés seulement'), toggle('inline', 'Calendrier seul'), SIZE, BORDERLESS, { ...TONE, value: 'signature' }],
     stage: 'narrow',
     render: (s) => {
       const range = s.kind === 'range', mode = s.kind === 'month' || s.kind === 'year' ? s.kind : '';
       const data = `${mode ? ` data-mode="${mode}"` : ''}${s.future ? ' data-min="today"' : ''}${s.weekdays && !mode ? ' data-disabled-days="0,6"' : ''}`;
-      const cls = (base) => cx(base, range && 'datepicker-range', sz(s), s.tone && s.tone !== 'signature' ? 'tone-' + s.tone : '');
+      const cls = (base) => cx(base, range && 'datepicker-range', s.borderless && !s.inline && 'input-borderless', sz(s), s.tone && s.tone !== 'signature' ? 'tone-' + s.tone : '');
       if (s.inline) return `<div class="${cls('datepicker datepicker-inline')}"${data} data-label="${esc(s.label)}"></div>`;
       const fmt = mode === 'month' ? 'mm/aaaa' : mode === 'year' ? 'aaaa' : 'jj/mm/aaaa';
       const btn = `<button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="${range ? 'Choisir les dates' : mode === 'month' ? 'Choisir un mois' : mode === 'year' ? 'Choisir une année' : 'Choisir une date'}">${ic('calendar')}</button>`;
@@ -453,11 +454,11 @@ ${list(s.options).map((o) => `      <li role="option">${esc(o)}</li>`).join('\n'
       do: ['Un pas des minutes (data-step) adapté au métier : 15 min pour un rendez-vous, 5 pour un horaire précis.', 'data-min et data-max pour les heures d\'ouverture.', 'Laisser taper une heure précise : les colonnes ne sont qu\'une aide.'],
       dont: ['Pour une durée (1 h 30) : un Number input avec l\'unité.', 'Un pas de 1 minute sans raison : 60 valeurs à faire défiler.'],
     },
-    controls: [text('label', 'Libellé', 'Heure du rendez-vous'), seg('step', 'Pas des minutes', [['1', '1 min'], ['5', '5 min'], ['15', '15 min'], ['30', '30 min']], '5'), toggle('hours', 'Heures de bureau (08:00–18:00)', true), SIZE],
+    controls: [text('label', 'Libellé', 'Heure du rendez-vous'), seg('step', 'Pas des minutes', [['1', '1 min'], ['5', '5 min'], ['15', '15 min'], ['30', '30 min']], '5'), toggle('hours', 'Heures de bureau (08:00–18:00)', true), SIZE, BORDERLESS],
     stage: 'narrow',
     render: (s) => `<div class="field">
   <label class="label" for="tp-demo">${esc(s.label)}</label>
-  <div class="${cx('timepicker', sz(s))}" ${s.step !== '5' ? ` data-step="${s.step}"` : ''}${s.hours ? ' data-min="08:00" data-max="18:00"' : ''} style="max-width: 9rem">
+  <div class="${cx('timepicker', s.borderless && 'input-borderless', sz(s))}" ${s.step !== '5' ? ` data-step="${s.step}"` : ''}${s.hours ? ' data-min="08:00" data-max="18:00"' : ''} style="max-width: 9rem">
     <div class="input-group">
       <input class="input" id="tp-demo" placeholder="hh:mm">
       <button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures">${ic('clock')}</button>
@@ -487,7 +488,7 @@ ${list(s.options).map((o) => `      <li role="option">${esc(o)}</li>`).join('\n'
       dont: ['Une icône à la place du libellé : le champ garde un label visible ou un aria-label.', 'Plus d\'un élément de chaque côté du champ.'],
     },
     controls: [seg('start', 'Début', [['icon', 'Icône'], ['addon', 'Préfixe'], ['none', 'Rien']]), seg('end', 'Fin', [['clear', 'Effacer'], ['kbd', 'Raccourci'], ['addon', 'Unité'], ['button', 'Bouton'], ['none', 'Rien']]),
-      text('placeholder', 'Placeholder', 'Rechercher…'), text('value', 'Valeur', 'Atlas'), STATE, SIZE],
+      text('placeholder', 'Placeholder', 'Rechercher…'), text('value', 'Valeur', 'Atlas'), STATE, SIZE, BORDERLESS],
     stage: 'narrow',
     render: (s) => {
       const start = { icon: '  ' + ic('search') + '\n', addon: '  <span class="input-addon">https://</span>\n', none: '' }[s.start];
@@ -497,7 +498,7 @@ ${list(s.options).map((o) => `      <li role="option">${esc(o)}</li>`).join('\n'
         button: `  <button class="btn btn-soft size-xs">${ic('copy')}Copier</button>\n`, none: '',
       }[s.end];
       const input = `<input class="input"${s.end === 'clear' ? ' type="search"' : ''} placeholder="${esc(s.placeholder)}"${s.value ? ` value="${esc(s.value)}"` : ''} aria-label="Rechercher"${attr(s.state === 'error', 'aria-invalid="true"')}${attr(s.state === 'disabled', 'disabled')}>`;
-      return `<div class="${cx('input-group', sz(s))}">\n${start}  ${input}\n${end}</div>`;
+      return `<div class="${cx('input-group', s.borderless && 'input-borderless', sz(s))}">\n${start}  ${input}\n${end}</div>`;
     },
   };
 
@@ -839,7 +840,7 @@ ${st.map((x, i) => `  <li class="${cx('step', i + 1 < c && 'is-done')}"${i + 1 =
     },
   };
 
-  /* ============================== Patterns ============================== */
+  /* ============================== Modèles ============================== */
 
   P.field = {
     usage: {
@@ -941,7 +942,7 @@ ${L.slice(0, s.items).map(([i, l, b], k) => `    <a class="nav-link" href="#"${k
     },
   };
 
-  /* ============================== Patterns de page ============================== */
+  /* ============================== Modèles de page ============================== */
 
   P['data-table'] = {
     js: true,

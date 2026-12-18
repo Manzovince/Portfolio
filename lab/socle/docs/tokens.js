@@ -316,7 +316,7 @@
     if (!right.length && !direct.length) { box.hidden = true; return; }
     graphInto(g, right, mainClass(s.id), direct);
   }
-  // Pas de graphe sur les pages Patterns (assemblages) : seulement sur les composants
+  // Pas de graphe sur les pages Modèles (assemblages) : seulement sur les composants
   const isPattern = (id) => !!document.querySelector(`details[data-key="patterns"] a[href="#${CSS.escape(id)}"]`);
   const shownComp = () => Object.keys(COMP).filter((id) => !isPattern(id)).map((id) => document.getElementById(id)).find((s) => s && !s.hidden);
   async function showComp() {

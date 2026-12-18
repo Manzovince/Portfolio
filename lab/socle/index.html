@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Socle - Présentation</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261221m">
-  <link rel="stylesheet" href="dist/icons.css?v=20261221m">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261221m">
-  <link rel="stylesheet" href="docs/docs.css?v=20261221m">
+  <link rel="stylesheet" href="dist/socle.css?v=20261222e">
+  <link rel="stylesheet" href="dist/icons.css?v=20261222e">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261222e">
+  <link rel="stylesheet" href="docs/docs.css?v=20261222e">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -27,10 +27,11 @@
     <a class="nav-link" href="#intro" data-top="start">Démarrer</a>
     <a class="nav-link" href="#couleurs" data-top="foundations">Fondations</a>
     <a class="nav-link" href="#button" data-top="components">Composants</a>
-    <a class="nav-link" href="#navbar" data-top="patterns">Patterns</a>
+    <a class="nav-link" href="#navbar" data-top="patterns">Modèles</a>
     <a class="nav-link" href="#tokens" data-top="resources">Ressources</a>
   </nav>
   <div class="navbar-end">
+    <button type="button" class="input-group input-borderless size-sm doc-search-btn" data-search-open aria-label="Rechercher dans la doc"><i class="icon ti-search" aria-hidden="true"></i><span class="doc-search-btn-label" aria-hidden="true">Rechercher…</span><kbd class="kbd" aria-hidden="true">⌘K</kbd></button>
     <button type="button" class="btn size-sm doc-topbar-theme" data-theme-toggle aria-controls="theme-panel" aria-expanded="false"><i class="icon ti-palette" aria-hidden="true"></i>Thème</button>
   </div>
 </header>
@@ -127,7 +128,7 @@
       </div>
     </details>
     <details class="doc-nav-section" data-key="patterns">
-      <summary class="doc-nav-head overline text-subtle"><span>Patterns</span><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
+      <summary class="doc-nav-head overline text-subtle"><span>Modèles</span><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
       <div class="tab-group" role="group" aria-labelledby="nav-p-shell">
         <span class="tab-group-label" id="nav-p-shell"><span data-cat="shell">Mise en page</span></span>
         <a class="tab" href="#navbar">Barre de navigation</a>
@@ -420,7 +421,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
 
       <h2 class="h4 doc-sub">5. De la maquette au code</h2>
-      <p class="text-muted">Ouvrir la page du composant, régler son <strong>builder</strong> comme sur la maquette (variante, ton, taille, état), puis copier le code. Les pages de patterns font de même pour les blocs plus grands : barre de navigation, tableau de données, formulaires.</p>
+      <p class="text-muted">Ouvrir la page du composant, régler son <strong>builder</strong> comme sur la maquette (variante, ton, taille, état), puis copier le code. Les pages de modèles font de même pour les blocs plus grands : barre de navigation, tableau de données, formulaires.</p>
     </section>
 
     <section id="accessibilite" class="doc-section">
@@ -1010,7 +1011,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
     <section id="nav-link" class="doc-section">
       <h1 class="h3" tabindex="-1">Nav link</h1>
-      <p class="text-muted">Lien de navigation avec icône et compteur facultatifs ; la page active porte <code>aria-current="page"</code>. C'est la brique des patterns <a class="link" href="#navbar">Barre de navigation</a> et <a class="link" href="#sidebar">Barre latérale</a>, et d'un menu en Drawer.</p>
+      <p class="text-muted">Lien de navigation avec icône et compteur facultatifs ; la page active porte <code>aria-current="page"</code>. C'est la brique des modèles <a class="link" href="#navbar">Barre de navigation</a> et <a class="link" href="#sidebar">Barre latérale</a>, et d'un menu en Drawer.</p>
       <div class="doc-demo">
         <nav class="stack" style="--gap: var(--space-01); max-width: 260px" aria-label="Exemple">
           <a class="nav-link" href="#" aria-current="page"><i class="icon ti-home" aria-hidden="true"></i>Accueil</a>
@@ -1035,13 +1036,22 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
     <section id="input" class="doc-section">
       <h1 class="h3" tabindex="-1">Input</h1>
-      <p class="text-muted">Champ texte sur une ligne. L'erreur se signale avec <code>aria-invalid="true"</code>. Pour le libellé et l'aide, voir le pattern <a class="link" href="#field">Champ de formulaire</a> ; pour plusieurs lignes, la <a class="link" href="#textarea">Zone de texte</a>.</p>
+      <p class="text-muted">Champ texte sur une ligne. L'erreur se signale avec <code>aria-invalid="true"</code>. Pour le libellé et l'aide, voir le modèle <a class="link" href="#field">Champ de formulaire</a> ; pour plusieurs lignes, la <a class="link" href="#textarea">Zone de texte</a>.</p>
       <div class="doc-demo doc-grid-2">
         <label class="field"><span class="label">Nom</span><input class="input" placeholder="Ada Lovelace"><span class="hint">Tel qu'il apparaîtra sur votre profil.</span></label>
         <label class="field"><span class="label">E-mail</span><input class="input" value="ada@" aria-invalid="true"><span class="hint">Adresse incomplète.</span></label>
         <label class="field"><span class="label">Désactivé</span><input class="input" value="Lecture seule" disabled></label>
         <label class="field"><span class="label">Petit</span><input class="input size-sm" placeholder="size-sm"></label>
       </div>
+      <h2 class="h4 doc-sub">Sans bordure</h2>
+      <p class="text-muted"><code>.input-borderless</code> retire la bordure et met un fond gris ; le focus et l'erreur gardent leur bordure. La classe se pose sur un champ (<code>.input</code>, <code>.select</code>, <code>textarea</code>, <code>.input-group</code>) ou sur un conteneur, un formulaire ou un <code>.field</code>, pour tous les champs qu'il contient. Le fond seul se distingue peu de la page : libellé visible obligatoire, et à réserver aux interfaces denses (barre d'outils, filtres, tableau éditable).</p>
+      <form class="doc-demo doc-grid-2 input-borderless" onsubmit="return false">
+        <label class="field"><span class="label">Nom</span><input class="input" placeholder="Ada Lovelace"></label>
+        <label class="field"><span class="label">E-mail</span><input class="input" value="ada@" aria-invalid="true"><span class="hint">Adresse incomplète.</span></label>
+        <label class="field"><span class="label">Pays</span><select class="select"><option>France</option><option>Belgique</option><option>Suisse</option></select></label>
+        <label class="field"><span class="label">Recherche</span><span class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" type="search" placeholder="Rechercher…"></span></label>
+        <label class="field" style="grid-column: 1 / -1"><span class="label">Note</span><textarea class="input" placeholder="Quelques mots…"></textarea></label>
+      </form>
     </section>
 
     <section id="textarea" class="doc-section">
@@ -1655,7 +1665,7 @@ npm run build</code></pre></div>
             </details>
           </details>
           <div class="tab-group">
-            <span class="tab-group-label">Patterns</span>
+            <span class="tab-group-label">Modèles</span>
             <a class="tab" href="#tabs">Sidebar</a>
             <a class="tab" href="#tabs">Dashboard</a>
           </div>
@@ -2422,11 +2432,12 @@ npm run build</code></pre></div>
   <dialog class="drawer drawer-no-backdrop doc-theme" id="theme-panel" aria-labelledby="t-title"></dialog>
 </div>
 
-<script src="dist/socle.js?v=20261221m" defer></script>
-<script src="docs/theme-panel.js?v=20261221m" defer></script>
-<script src="docs/builder.js?v=20261221m" defer></script>
-<script src="docs/docs.js?v=20261221m" defer></script>
-<script src="docs/tokens.js?v=20261221m" defer></script>
-<script src="docs/figma.js?v=20261221m" defer></script>
+<script src="dist/socle.js?v=20261222e" defer></script>
+<script src="docs/theme-panel.js?v=20261222e" defer></script>
+<script src="docs/builder.js?v=20261222e" defer></script>
+<script src="docs/docs.js?v=20261222e" defer></script>
+<script src="docs/tokens.js?v=20261222e" defer></script>
+<script src="docs/figma.js?v=20261222e" defer></script>
+<script src="docs/search.js?v=20261222e" defer></script>
 </body>
 </html>
