@@ -2047,15 +2047,19 @@ textarea.input.input-no-resize { resize: none; }
   background: var(--color-bg-surface); border: 1px solid var(--color-border-control); border-radius: var(--radius-xs);
   cursor: inherit; transition: background-color var(--duration-fast), border-color var(--duration-fast);
 }
+/* coche : SVG en masque, même tracé que l'icône Tabler « check » (et « minus » pour l'indéterminé), trait épais ;
+   aucune dépendance à la police d'icônes, la couleur vient du fond */
 .checkbox::before {
-  content: ""; width: calc(var(--c-icon) * 0.62); height: calc(var(--c-icon) * 0.62);
+  content: ""; width: calc(var(--c-icon) * 0.9); height: calc(var(--c-icon) * 0.9);
   background: var(--t-on-indicator); transform: scale(0); transition: transform var(--duration-fast) var(--easing-out);
-  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  --check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E");
+  -webkit-mask: var(--check-mask) center / contain no-repeat; mask: var(--check-mask) center / contain no-repeat;
 }
 .checkbox:hover { border-color: var(--color-border-control-hover); }
 .checkbox:checked, .checkbox:indeterminate { background: var(--t-indicator); border-color: var(--t-indicator); }
 .checkbox:checked::before { transform: scale(1); }
-.checkbox:indeterminate::before { transform: scale(1); clip-path: inset(40% 5% 40% 5%); }
+.checkbox:indeterminate::before { transform: scale(1);
+  --check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E"); }
 .checkbox:disabled { background: var(--color-bg-muted); border-color: var(--color-border-subtle); }
 .checkbox:disabled::before { background: var(--color-text-disabled); }
 
