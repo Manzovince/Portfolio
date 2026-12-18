@@ -449,3 +449,5 @@ details.doc-snippet[open] > summary { border-radius: 0; }
 /* exemples trop larges pour un téléphone : c'est l'exemple qui défile, pas la page */
 .doc-navbar-size { grid-template-columns: minmax(0, 1fr); }
 .doc-demo:has(.btn-group):not(:has(.dropdown, [popover])) { overflow-x: auto; }
+/* la mention de version colle au titre au-dessus */
+.doc-home-kicker { margin-top: calc(var(--space-05) * -1 + var(--space-02)); }

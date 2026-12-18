@@ -326,9 +326,7 @@
     if (cfg) {
       const meta = document.createElement('p');
       meta.className = 'doc-meta';
-      const kind = groupOf[sec.id] === 'Modèles' ? 'Modèle' : 'Composant';
-      const cat = catOf[sec.id] ? ` · <span data-cat="${catOf[sec.id]}">${CATS[catOf[sec.id]][0]}</span>` : '';
-      meta.innerHTML = `<span class="badge badge-pill">${kind}${cat}</span><span class="badge badge-pill tone-neutral">${cfg.js ? 'CSS + socle.js' : 'CSS seul'}</span>`;
+      meta.innerHTML = `<span class="badge badge-pill tone-neutral">${cfg.js ? 'CSS + socle.js' : 'CSS seul'}</span>`;
       h.after(meta);
       const firstDemo = sec.querySelector('.doc-demo, .doc-demo-frame');
       if (firstDemo) {
