@@ -8,11 +8,11 @@
     fr: { close: 'Fermer', menu: 'Menu', noResults: 'Aucun résultat', results: (n) => `${n} résultat${n > 1 ? 's' : ''}`,
       chooseDate: 'Choisir une date', calendar: 'Calendrier', prevMonth: 'Mois précédent', nextMonth: 'Mois suivant', prevYear: 'Année précédente', nextYear: 'Année suivante', today: "Aujourd'hui", clear: 'Effacer',
       chooseRange: 'Choisir une période', chooseMonth: 'Choisir un mois', chooseYear: 'Choisir une année', chooseTime: 'Choisir une heure', hours: 'Heures', minutes: 'Minutes', prevYears: 'Années précédentes', nextYears: 'Années suivantes', thisMonth: 'Ce mois-ci', thisYear: 'Cette année', strength: 'Très faible,Faible,Correct,Solide',
-      chars: (n) => `${n} caractère${n > 1 ? 's' : ''}`, left: (n) => (n ? `${n} caractère${n > 1 ? 's' : ''} restant${n > 1 ? 's' : ''}` : 'Limite atteinte') },
+      copy: 'Copier', copied: 'Copié', copyFailed: 'Copie impossible', chars: (n) => `${n} caractère${n > 1 ? 's' : ''}`, left: (n) => (n ? `${n} caractère${n > 1 ? 's' : ''} restant${n > 1 ? 's' : ''}` : 'Limite atteinte') },
     en: { close: 'Close', menu: 'Menu', noResults: 'No results', results: (n) => `${n} result${n === 1 ? '' : 's'}`,
       chooseDate: 'Choose a date', calendar: 'Calendar', prevMonth: 'Previous month', nextMonth: 'Next month', prevYear: 'Previous year', nextYear: 'Next year', today: 'Today', clear: 'Clear',
       chooseRange: 'Choose a date range', chooseMonth: 'Choose a month', chooseYear: 'Choose a year', chooseTime: 'Choose a time', hours: 'Hours', minutes: 'Minutes', prevYears: 'Previous years', nextYears: 'Next years', thisMonth: 'This month', thisYear: 'This year', strength: 'Very weak,Weak,Fair,Strong',
-      chars: (n) => `${n} character${n === 1 ? '' : 's'}`, left: (n) => (n ? `${n} character${n === 1 ? '' : 's'} left` : 'Limit reached') },
+      copy: 'Copy', copied: 'Copied', copyFailed: 'Copy failed', chars: (n) => `${n} character${n === 1 ? '' : 's'}`, left: (n) => (n ? `${n} character${n === 1 ? '' : 's'} left` : 'Limit reached') },
   };
   const t = (key, ...args) => {
     const lang = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();
@@ -1080,7 +1080,7 @@
     if (GROW && el.matches?.('textarea.input-grow')) grow(el);
   });
 
-  const refresh = () => { toastRegion(); document.querySelectorAll('.input[data-count]').forEach(countInit); if (GROW) document.querySelectorAll('textarea.input-grow').forEach(grow); document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); sidebarsAll(); bannersAll(); combosAll(); datesAll(); document.querySelectorAll('.input-number > .input').forEach(syncNumber); };
+  const refresh = () => { toastRegion(); document.querySelectorAll('.code-block').forEach(codeInit); document.querySelectorAll('.input[data-count]').forEach(countInit); if (GROW) document.querySelectorAll('textarea.input-grow').forEach(grow); document.querySelectorAll('input.slider').forEach(fillSlider); tipsAll(); navsAll(); sidebarsAll(); bannersAll(); combosAll(); datesAll(); document.querySelectorAll('.input-number > .input').forEach(syncNumber); };
   document.addEventListener('input', (e) => { if (e.target.matches?.('input.slider')) fillSlider(e.target); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
 
@@ -1128,6 +1128,51 @@
     input.files = dt.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
+
+  // Bloc de code : <div class="code-block" data-lang="HTML"><pre><code>…</code></pre></div> (ou <details class="code-block"> avec <summary>)
+  // Ajoute l'en-tête (langue) et le bouton Copier ; .code-block-lines numérote les lignes (le texte copié reste intact).
+  function codeInit(box) {
+    if (box.dataset.ready) return box._codeScroll?.();
+    const pre = box.querySelector('pre'), code = pre?.querySelector('code') || pre;
+    if (!pre) return;
+    box.dataset.ready = '1';
+    // défilable au clavier seulement s'il déborde (le contenu peut changer, la page être masquée au départ)
+    const scroll = () => { const o = pre.scrollHeight > pre.clientHeight + 1 || pre.scrollWidth > pre.clientWidth + 1; if (o) pre.tabIndex = 0; else pre.removeAttribute('tabindex'); };
+    if (window.ResizeObserver) new ResizeObserver(scroll).observe(pre); else scroll();
+    box._codeScroll = scroll; // rappelé par Socle.refresh() quand le code change
+    const isDetails = box.tagName === 'DETAILS', lang = box.dataset.lang;
+    let btn = null;
+    if (box.dataset.copy !== 'false') {
+      btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'btn btn-ghost tone-neutral size-xs code-block-copy';
+      const label = () => { btn.innerHTML = (hasIcons() ? '<i class="icon ti-copy" aria-hidden="true"></i>' : '') + '<span></span>'; btn.lastChild.textContent = t('copy'); };
+      label();
+      btn.addEventListener('click', async () => {
+        let ok = true;
+        try { await navigator.clipboard.writeText(code.textContent); } catch { ok = false; }
+        btn.innerHTML = (hasIcons() ? `<i class="icon ${ok ? 'ti-check' : 'ti-x'}" aria-hidden="true"></i>` : '') + '<span role="status"></span>';
+        btn.lastChild.textContent = t(ok ? 'copied' : 'copyFailed');
+        clearTimeout(btn._t); btn._t = setTimeout(label, 2000);
+      });
+    }
+    if (isDetails) {
+      const sum = box.querySelector(':scope > summary');
+      if (lang && sum && !sum.querySelector('.code-block-lang')) sum.insertAdjacentHTML('beforeend', '<span class="code-block-lang"></span>'), sum.lastChild.textContent = lang;
+      if (btn) { const body = document.createElement('div'); body.className = 'code-block-body'; pre.before(body); body.append(pre, btn); }
+    } else if (lang) {
+      const head = document.createElement('div');
+      head.className = 'code-block-head';
+      head.innerHTML = '<span class="code-block-lang"></span>';
+      head.firstChild.textContent = lang;
+      if (btn) head.append(btn);
+      pre.before(head);
+    } else if (btn) box.append(btn);
+    if (box.classList.contains('code-block-lines')) codeLines(code);
+  }
+  function codeLines(code) {
+    const lines = code.textContent.replace(/\n$/, '').split('\n');
+    code.replaceChildren(...lines.flatMap((l, i) => { const s = document.createElement('span'); s.className = 'code-line'; s.textContent = l; return i ? ['\n', s] : [s]; }));
+  }
 
   var iconsLoaded; // var : hasIcons() peut être appelé (navbar) avant cette ligne
   function hasIcons() {

@@ -93,7 +93,6 @@ html { --doc-top: 57px; scroll-padding-top: calc(var(--doc-top) + var(--space-07
   .doc-hero-steps .step-label { display: none; }
 }
 .doc-sub { margin-top: var(--space-05); }
-.doc-code { margin: 0; padding: var(--space-05); background: var(--color-bg-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); overflow-x: auto; font-size: var(--font-size-sm); line-height: 1.6; }
 .doc-demo { padding: var(--space-06); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-xl); background: var(--color-bg-subtle); display: flex; flex-direction: column; gap: var(--space-05); }
 .doc-demo-tall { min-height: 300px; }
 .doc-demo { --tabs-bg: var(--color-bg-subtle); }
@@ -175,9 +174,7 @@ html { --doc-top: 57px; scroll-padding-top: calc(var(--doc-top) + var(--space-07
 .doc-tone-borders span { padding: var(--space-02) var(--space-04); border: 1px solid var(--t-border); border-radius: var(--radius-md); background: var(--t-bg); color: var(--t-text); font-size: var(--font-size-sm); }
 
 /* Code d'exemple sous chaque démo */
-.doc-snippet summary { cursor: pointer; font-size: var(--font-size-sm); color: var(--color-text-muted); width: max-content; }
-.doc-snippet summary:hover { color: var(--color-text-default); }
-.doc-snippet pre { margin: var(--space-03) 0 0; max-height: 360px; }
+.doc-snippet { --code-block-max: 360px; }
 
 /* Panneau de thème : styles dans theme-panel.css ; ici, collé sous la barre du haut quand il est rangé en colonne */
 .doc > .doc-theme[open]:not(:modal) { top: var(--doc-top); height: calc(100vh - var(--doc-top)); }
@@ -344,9 +341,7 @@ html { --doc-top: 57px; scroll-padding-top: calc(var(--doc-top) + var(--space-07
 .doc-bd-handle:focus-visible { outline: 2px solid var(--color-border-focus, var(--color-accent-11)); outline-offset: 2px; }
 .doc-bd-width { position: absolute; top: var(--space-02); right: calc(16px + var(--space-02)); padding: 0 var(--space-03); border-radius: var(--radius-full); background: var(--color-bg-surface); font-size: var(--font-size-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity var(--duration-fast); }
 .doc-bd-frame:hover .doc-bd-width, .doc-bd-frame.is-dragging .doc-bd-width, .doc-bd-frame:has(> .doc-bd-handle:focus-visible) .doc-bd-width { opacity: 1; }
-.doc-bd-code { position: relative; border-top: 1px solid var(--color-border-subtle); }
-.doc-bd-code .doc-code { border: 0; border-radius: 0; max-height: 280px; padding-right: 96px; font-size: var(--font-size-xs); }
-.doc-bd-copy { position: absolute; top: var(--space-03); right: var(--space-03); }
+.doc-bd-code { --code-block-max: 280px; border: 0; border-top: 1px solid var(--color-border-subtle); border-radius: 0; font-size: var(--font-size-xs); }
 .doc-bd-controls { display: flex; flex-direction: column; gap: var(--space-05); padding: var(--space-05); background: var(--color-bg-subtle); overflow-y: auto; max-height: 620px; }
 .doc-bd-field { gap: var(--space-02); }
 .doc-bd-field .label { font-size: var(--font-size-xs); }

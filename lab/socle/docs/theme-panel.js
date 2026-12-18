@@ -74,9 +74,8 @@
       <label class="check size-sm doc-custom"><input type="color" id="t-custom" value="#e54d2e"> Couleur personnalisée</label>
     </div>
     <div class="doc-theme-group">
-      <span class="label">Gris</span>
+      <div class="doc-theme-head"><span class="label">Gris</span><label class="check size-sm"><input type="checkbox" class="checkbox" id="t-neutral-auto" checked> Accordé à la signature</label></div>
       <div class="doc-grays" id="t-neutral"></div>
-      <label class="check size-sm"><input type="checkbox" class="checkbox" id="t-neutral-auto" checked> Accordé à la signature</label>
     </div>
     <div class="doc-theme-group">
       <span class="label">Graisse des icônes</span>
@@ -229,7 +228,7 @@
   /* ---------- ouverture ----------
      Le panneau est un tiroir du DS (<dialog class="drawer">).
      Doc sur grand écran : ouvert sans voile (show()), il devient une colonne qu'on peut masquer (choix mémorisé).
-     Ailleurs : tiroir modal (showModal()) avec voile, Échap et focus gardé dedans. */
+     Ailleurs : tiroir modal (showModal()) sans voile, Échap et focus gardé dedans. */
   const layout = panel.closest('.doc');
   const wide = matchMedia('(min-width: 1201px)');
   const DOCK_KEY = 'socle-theme-panel';

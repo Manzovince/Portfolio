@@ -2577,6 +2577,54 @@ summary.tab-group-label .icon { font-size: 0.9em; transition: rotate var(--durat
   background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-bottom-width: 2px; border-radius: var(--radius-sm);
 }
 
+/* ---------- 27 bis. Bloc de code ----------
+   <div class="code-block" data-lang="HTML"><pre><code>…</code></pre></div>
+   socle.js ajoute l'en-tête (langue de data-lang) et le bouton Copier (data-copy="false" pour l'enlever).
+   .code-block-lines : numéros de ligne (non copiés). <details class="code-block"><summary>Voir le code</summary>…</details> : repliable.
+   --code-block-max : hauteur maximale avant défilement. Texte simple, sans coloration. */
+.code-block {
+  position: relative; min-width: 0;
+  background: var(--color-bg-subtle); color: var(--color-text-default);
+  border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg);
+  font-size: var(--font-size-sm);
+}
+.code-block pre {
+  margin: 0; padding: var(--space-03) var(--space-04); overflow: auto; max-height: var(--code-block-max, none);
+  font-size: inherit; line-height: 1.5; tab-size: 2; white-space: pre;
+}
+.code-block pre:focus-visible { outline: var(--focus-width) solid var(--color-border-focus); outline-offset: calc(var(--focus-width) * -1); border-radius: inherit; }
+.code-block code { font-size: inherit; }
+.code-block-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-04);
+  min-height: calc(var(--control-xs-height) + var(--space-01) * 2); padding: var(--space-01) var(--space-01) var(--space-01) var(--space-04);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.code-block-lang { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--color-text-muted); }
+/* sans en-tête, le bouton Copier flotte en haut à droite du code */
+.code-block > .code-block-copy, .code-block-body > .code-block-copy { position: absolute; top: var(--space-02); right: var(--space-02); }
+.code-block:has(> .code-block-copy) pre, .code-block-body:has(> .code-block-copy) pre { padding-right: calc(var(--space-04) + 88px); }
+.code-block-body { position: relative; }
+/* numéros de ligne : un compteur CSS, hors sélection et hors copie */
+.code-block-lines code { counter-reset: code-line; }
+.code-line::before {
+  counter-increment: code-line; content: counter(code-line);
+  display: inline-block; min-width: 2.5ch; margin-right: var(--space-04); text-align: right;
+  color: var(--color-text-subtle); -webkit-user-select: none; user-select: none;
+}
+/* repliable : le résumé fait office d'en-tête */
+details.code-block > summary {
+  display: flex; align-items: center; gap: var(--space-03); padding: var(--space-02) var(--space-04);
+  list-style: none; cursor: pointer; color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium);
+  border-radius: inherit;
+}
+details.code-block > summary::-webkit-details-marker { display: none; }
+details.code-block > summary::before { content: ""; width: 0.45em; height: 0.45em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: -45deg; transition: rotate var(--duration-fast) var(--easing-standard); }
+details.code-block[open] > summary::before { rotate: 45deg; }
+details.code-block > summary:hover { color: var(--color-text-default); }
+details.code-block > summary:focus-visible { outline: var(--focus-width) solid var(--color-border-focus); outline-offset: calc(var(--focus-width) * -1); }
+details.code-block[open] > summary { border-bottom: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+details.code-block > summary .code-block-lang { margin-left: auto; }
+
 /* ---------- 28. Divider ---------- */
 .divider { height: 0; margin: var(--space-05) 0; border: 0; border-top: 1px solid var(--color-border-subtle); }
 .divider-label {

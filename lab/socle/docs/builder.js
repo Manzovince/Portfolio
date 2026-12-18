@@ -307,6 +307,23 @@ ${o.map((x, i) => `  <label><input type="radio" name="bd-seg"${attr(i === Math.m
     render: (s) => `<p${s.size ? ` class="${s.size}"` : ''}>${esc(s.label)} ${String(s.keys).split(/\s+/).filter(Boolean).map((k) => `<kbd class="kbd">${esc(k)}</kbd>`).join(s.join ? ' + ' : ' ')}</p>`,
   };
 
+  P['code-block'] = {
+    js: true,
+    usage: {
+      do: ['Pour un extrait à recopier : commande, balisage, configuration.', 'data-lang quand plusieurs langages se côtoient sur la page.', 'Les numéros de ligne pour un extrait long qu\'on commente ligne par ligne.', 'La version repliable sous un exemple, pour ne pas cacher l\'exemple.'],
+      dont: ['Pour un nom de classe ou une valeur dans une phrase : un simple <code>.', 'Des numéros de ligne sur deux lignes de code.', 'Un bloc de code pour un texte que personne ne copiera.'],
+    },
+    controls: [text('lang', 'Langue (data-lang)', 'HTML'), toggle('lines', 'Numéros de ligne'), toggle('copy', 'Bouton Copier', true), toggle('fold', 'Repliable (details)'),
+      text('summary', 'Texte du résumé (repliable)', 'Voir le code')],
+    render: (s) => {
+      const code = '&lt;nav class="breadcrumb" aria-label="Fil d\'Ariane"&gt;\n  &lt;a href="/"&gt;Accueil&lt;/a&gt;\n  &lt;a href="/projets" aria-current="page"&gt;Projets&lt;/a&gt;\n&lt;/nav&gt;';
+      const cls = `code-block${s.lines ? ' code-block-lines' : ''}`, attrs = `${s.lang ? ` data-lang="${esc(s.lang)}"` : ''}${s.copy ? '' : ' data-copy="false"'}`;
+      return s.fold
+        ? `<details class="${cls}"${attrs}><summary>${esc(s.summary)}</summary><pre><code>${code}</code></pre></details>`
+        : `<div class="${cls}"${attrs}><pre><code>${code}</code></pre></div>`;
+    },
+  };
+
   P.card = {
     usage: {
       do: ['Pour regrouper un contenu et ses actions (une offre, un projet, un réglage).', '.card-elevated pour ce qui flotte au-dessus du reste.', '.card-hover (bordure), .card-hover-shadow (ombre), .card-hover-bg (fond), seuls ou combinés, sur un <a> quand toute la carte mène quelque part.', '.card-stripe et un ton pour classer des cartes d\'un coup d\'œil.', 'Un texte alternatif qui décrit l\'image, ou alt="" si elle est purement décorative.'],
@@ -1171,10 +1188,10 @@ ${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-lab
     box.className = 'doc-bd';
     box.innerHTML = `<div class="doc-bd-main">
         <div class="doc-bd-stage${cfg.stage ? ' is-' + cfg.stage : ''}"></div>
-        <div class="doc-bd-code"><pre class="doc-code"><code></code></pre><button type="button" class="btn btn-soft tone-neutral size-xs doc-bd-copy">${ic('copy')}Copier</button></div>
+        <div class="code-block doc-bd-code" data-lang="HTML"><pre><code></code></pre></div>
       </div>
       <div class="doc-bd-controls" aria-label="Réglages"></div>`;
-    const stage = box.querySelector('.doc-bd-stage'), code = box.querySelector('code'), ctrls = box.querySelector('.doc-bd-controls');
+    const stage = box.querySelector('.doc-bd-stage'), code = box.querySelector('.doc-bd-code code'), ctrls = box.querySelector('.doc-bd-controls');
     let html = '';
     const draw = () => {
       html = cfg.render(state);
@@ -1188,11 +1205,6 @@ ${C.slice(0, s.cols).map(([t, links]) => `      <nav class="footer-col" aria-lab
       Socle.refresh();
     };
     for (const c of cfg.controls) ctrls.append(control(id, c, state, (k, v) => { state[k] = v; draw(); }));
-    box.querySelector('.doc-bd-copy').addEventListener('click', async () => {
-      const t = code.textContent;
-      try { await navigator.clipboard.writeText(t); Socle.toast({ title: 'Code copié', text: 'Il est prêt à coller dans votre projet.', tone: 'success', duration: 2500 }); }
-      catch { Socle.toast({ title: 'Copie impossible', text: 'Sélectionnez le code à la main.', tone: 'danger' }); }
-    });
     section.append(box);
     draw();
   }

@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Socle - Présentation</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261220m">
-  <link rel="stylesheet" href="dist/icons.css?v=20261220m">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261220m">
-  <link rel="stylesheet" href="docs/docs.css?v=20261220m">
+  <link rel="stylesheet" href="dist/socle.css?v=20261220q">
+  <link rel="stylesheet" href="dist/icons.css?v=20261220q">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261220q">
+  <link rel="stylesheet" href="docs/docs.css?v=20261220q">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -113,6 +113,7 @@
         <a class="tab" href="#badge">Badge</a>
         <a class="tab" href="#avatar">Avatar</a>
         <a class="tab" href="#kbd">Kbd</a>
+        <a class="tab" href="#code-block">Code block</a>
         <a class="tab" href="#table">Table</a>
         <a class="tab" href="#list">List</a>
         <a class="tab" href="#timeline">Timeline</a>
@@ -254,14 +255,14 @@
 
       <h2 class="h4 doc-sub">1. Copier les fichiers</h2>
       <p class="text-muted">Gardez la même arborescence : les feuilles de <code>dist/</code> chargent les polices avec des chemins relatifs.</p>
-      <pre class="doc-code"><code>mon-projet/
+      <div class="code-block"><pre><code>mon-projet/
   socle/
     dist/     socle.css · socle.js · icons.css · tokens.css
     fonts/    Atkinson Hyperlegible Next + Mono
-    icons/    polices Tabler Icons (seulement si vous utilisez icons.css)</code></pre>
+    icons/    polices Tabler Icons (seulement si vous utilisez icons.css)</code></pre></div>
 
       <h2 class="h4 doc-sub">2. Relier les fichiers</h2>
-      <pre class="doc-code"><code>&lt;!doctype html&gt;
+      <div class="code-block" data-lang="HTML"><pre><code>&lt;!doctype html&gt;
 &lt;html lang="fr" data-accent="marine" data-neutral="slate"&gt;
 &lt;head&gt;
   &lt;meta charset="utf-8"&gt;
@@ -273,22 +274,22 @@
 &lt;body&gt;
   &lt;button class="btn"&gt;&lt;i class="icon ti-plus" aria-hidden="true"&gt;&lt;/i&gt;Créer&lt;/button&gt;
 &lt;/body&gt;
-&lt;/html&gt;</code></pre>
+&lt;/html&gt;</code></pre></div>
 
       <h2 class="h4 doc-sub">3. Composer avec les classes</h2>
       <p class="text-muted">Chaque composant est une classe de base et des modificateurs. Les tons <code>.tone-*</code> et les tailles <code>.size-*</code> se posent sur le composant ou sur un parent. Le code de chaque page de composant, et celui du builder, se copie tel quel.</p>
-      <pre class="doc-code"><code>&lt;button class="btn btn-outline tone-danger size-sm"&gt;Supprimer&lt;/button&gt;
-&lt;div class="alert alert-bar tone-warning" role="status"&gt;…&lt;/div&gt;</code></pre>
+      <div class="code-block" data-lang="HTML"><pre><code>&lt;button class="btn btn-outline tone-danger size-sm"&gt;Supprimer&lt;/button&gt;
+&lt;div class="alert alert-bar tone-warning" role="status"&gt;…&lt;/div&gt;</code></pre></div>
 
       <h2 class="h4 doc-sub">4. Utiliser les tokens dans votre CSS</h2>
       <p class="text-muted">Pour vos propres blocs, utilisez les variables plutôt que des valeurs en dur : elles suivent le thème, le mode sombre, les rayons et la densité.</p>
-      <pre class="doc-code"><code>.carte-produit {
+      <div class="code-block" data-lang="CSS"><pre><code>.carte-produit {
   padding: var(--space-06);
   background: var(--color-bg-surface);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   color: var(--color-text-muted);
-}</code></pre>
+}</code></pre></div>
       <p class="text-muted text-sm">La liste complète est dans <a class="link" href="#tokens">Design tokens</a> et dans <code>dist/tokens.css</code>.</p>
 
       <h2 class="h4 doc-sub">5. Le script (facultatif)</h2>
@@ -311,8 +312,8 @@
 
       <h2 class="h4 doc-sub">Modifier les tokens à la source</h2>
       <p class="text-muted">Pour changer une valeur de base (une taille, une durée, un rôle de couleur), éditez les fichiers de <code>tokens/</code> puis reconstruisez :</p>
-      <pre class="doc-code"><code>npm install
-npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/tokens.resolved.json</code></pre>
+      <div class="code-block" data-lang="Terminal"><pre><code>npm install
+npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/tokens.resolved.json</code></pre></div>
     </section>
 
     <!-- Thème -->
@@ -333,13 +334,13 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           </tbody>
         </table>
       </div>
-      <pre class="doc-code"><code>&lt;html data-theme="dark" data-accent="terre" data-neutral="sage"
-      style="--theme-radius: 1.5; --theme-density: 0.9"&gt;</code></pre>
+      <div class="code-block" data-lang="HTML"><pre><code>&lt;html data-theme="dark" data-accent="terre" data-neutral="sage"
+      style="--theme-radius: 1.5; --theme-density: 0.9"&gt;</code></pre></div>
       <p class="text-muted">Chaque couleur porte sa valeur claire et sa valeur sombre dans un seul <code>light-dark()</code>, choisi selon <code>color-scheme</code>. Une partie de page peut donc changer de mode seule : <code>style="color-scheme: dark"</code> sur une section la passe en sombre (sauf les ombres, qui suivent la page). Navigateurs : Chrome 123, Safari 17.5, Firefox 120 et suivants.</p>
 
       <h2 class="h4 doc-sub">Une couleur signature sur mesure</h2>
       <p class="text-muted">Avec <code>data-accent="custom"</code>, Socle dérive une échelle de 12 nuances à partir d'une seule couleur. Les aplats, l'état coché et les liens gardent l'AA quelle que soit la couleur : leur luminosité est bornée (syntaxe de couleur relative, navigateurs de 2024 et plus). Le texte des aplats est alors toujours blanc.</p>
-      <pre class="doc-code"><code>&lt;html data-accent="custom" style="--accent-custom: #e5484d"&gt;</code></pre>
+      <div class="code-block" data-lang="HTML"><pre><code>&lt;html data-accent="custom" style="--accent-custom: #e5484d"&gt;</code></pre></div>
 
       <h2 class="h4 doc-sub">Tons et tailles</h2>
       <p class="text-muted">Indépendamment du thème, chaque composant prend un ton (<code>.tone-signature</code>, <code>neutral</code>, <code>danger</code>, <code>success</code>, <code>warning</code>, <code>info</code>) et une taille (<code>.size-xs</code> à <code>.size-xl</code>), sur lui ou sur un parent.</p>
@@ -645,12 +646,12 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           </tbody>
         </table>
       </div>
-      <pre class="doc-code"><code>&lt;div class="container"&gt;
+      <div class="code-block" data-lang="HTML"><pre><code>&lt;div class="container"&gt;
   &lt;div class="grid"&gt;
     &lt;main class="col-lg-8"&gt;…&lt;/main&gt;
     &lt;aside class="col-lg-4"&gt;…&lt;/aside&gt;
   &lt;/div&gt;
-&lt;/div&gt;</code></pre>
+&lt;/div&gt;</code></pre></div>
     </section>
 
     <!-- Tailles -->
@@ -755,12 +756,12 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
     <section id="icones" class="doc-section">
       <h1 class="h2" tabindex="-1">Icônes</h1>
       <p class="text-muted"><a class="link" href="https://tabler.io/icons" target="_blank" rel="noopener">Tabler Icons</a> : 5 618 icônes en police, hébergées dans le projet (<code>icons/</code>, licence MIT). Les noms sont ceux du site Tabler, préfixés par <code>ti-</code>. La police est découpée par catégorie : le navigateur ne télécharge que les morceaux des icônes affichées. Une icône prend la couleur du texte et mesure <code>1em</code> ; dans un composant, elle suit sa taille t-shirt.</p>
-      <pre class="doc-code"><code>&lt;i class="icon ti-home" aria-hidden="true"&gt;&lt;/i&gt;
+      <div class="code-block" data-lang="HTML"><pre><code>&lt;i class="icon ti-home" aria-hidden="true"&gt;&lt;/i&gt;
 
 &lt;!-- graisse pour tout le site --&gt;
 &lt;html data-icon-weight="bold"&gt;
 &lt;!-- ou pour une icône --&gt;
-&lt;i class="icon icon-fill ti-heart" aria-hidden="true"&gt;&lt;/i&gt;</code></pre>
+&lt;i class="icon icon-fill ti-heart" aria-hidden="true"&gt;&lt;/i&gt;</code></pre></div>
 
       <h3 class="h5 doc-sub">Exemples</h3>
       <p class="text-muted text-sm">Trois épaisseurs de trait et une version pleine, avec les mêmes noms : la graisse par défaut est un réglage du thème (<code>data-icon-weight</code>, et le panneau Thème). La version pleine existe pour 1 373 icônes ; les autres gardent leur contour, en trait 2 px.</p>
@@ -1339,6 +1340,23 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="doc-demo">
         <p>Rechercher : <kbd class="kbd">⌘</kbd> <kbd class="kbd">K</kbd> · Fermer : <kbd class="kbd">Échap</kbd> · Sauvegarder : <kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">S</kbd></p>
         <p class="text-sm text-muted">Dans un texte plus petit : <kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> pour naviguer, <kbd class="kbd">↵</kbd> pour valider.</p>
+      </div>
+    </section>
+
+    <section id="code-block" class="doc-section">
+      <h1 class="h3" tabindex="-1">Code block</h1>
+      <p class="text-muted">Un extrait de code à lire ou à copier : texte simple, sans coloration. <code>socle.js</code> ajoute l'en-tête avec la langue (<code>data-lang</code>) et le bouton Copier ; <code>.code-block-lines</code> numérote les lignes, et un <code>&lt;details class="code-block"&gt;</code> le replie.</p>
+      <div class="doc-demo">
+        <div class="code-block" data-lang="HTML"><pre><code>&lt;button class="btn"&gt;Enregistrer&lt;/button&gt;
+&lt;button class="btn btn-outline tone-neutral"&gt;Annuler&lt;/button&gt;</code></pre></div>
+        <div class="code-block code-block-lines" data-lang="CSS"><pre><code>.carte-produit {
+  padding: var(--space-05);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-surface);
+}</code></pre></div>
+        <div class="code-block"><pre><code>npm install
+npm run build</code></pre></div>
+        <details class="code-block" data-lang="HTML"><summary>Voir le code</summary><pre><code>&lt;span class="badge tone-success"&gt;En ligne&lt;/span&gt;</code></pre></details>
       </div>
     </section>
 
@@ -2333,13 +2351,13 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
   </main>
 
   <!-- Panneau de thème : construit par docs/theme-panel.js -->
-  <dialog class="drawer doc-theme" id="theme-panel" aria-labelledby="t-title"></dialog>
+  <dialog class="drawer drawer-no-backdrop doc-theme" id="theme-panel" aria-labelledby="t-title"></dialog>
 </div>
 
-<script src="dist/socle.js?v=20261220m" defer></script>
-<script src="docs/theme-panel.js?v=20261220m" defer></script>
-<script src="docs/builder.js?v=20261220m" defer></script>
-<script src="docs/docs.js?v=20261220m" defer></script>
-<script src="docs/tokens.js?v=20261220m" defer></script>
+<script src="dist/socle.js?v=20261220q" defer></script>
+<script src="docs/theme-panel.js?v=20261220q" defer></script>
+<script src="docs/builder.js?v=20261220q" defer></script>
+<script src="docs/docs.js?v=20261220q" defer></script>
+<script src="docs/tokens.js?v=20261220q" defer></script>
 </body>
 </html>
