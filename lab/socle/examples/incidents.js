@@ -5,16 +5,16 @@
 
   // Sévérité et statut : couleur + icône + texte, jamais la couleur seule
   const SEV = {
-    SEV1: ['tone-danger badge-solid', 'ph-warning-octagon'],
-    SEV2: ['tone-danger', 'ph-warning'],
-    SEV3: ['tone-warning', 'ph-warning-circle'],
-    SEV4: ['tone-neutral', 'ph-info'],
+    SEV1: ['tone-danger badge-solid', 'ti-alert-octagon'],
+    SEV2: ['tone-danger', 'ti-alert-triangle'],
+    SEV3: ['tone-warning', 'ti-alert-circle'],
+    SEV4: ['tone-neutral', 'ti-info-circle'],
   };
   const STATUS = {
-    triage: ['Triage', 'tone-neutral', 'ph-magnifying-glass'],
-    investigating: ['Investigation', 'tone-warning', 'ph-detective'],
-    mitigated: ['Atténué', 'tone-info', 'ph-shield-check'],
-    resolved: ['Résolu', 'tone-success', 'ph-check-circle'],
+    triage: ['Triage', 'tone-neutral', 'ti-search'],
+    investigating: ['Investigation', 'tone-warning', 'ti-spy'],
+    mitigated: ['Atténué', 'tone-info', 'ti-shield-check'],
+    resolved: ['Résolu', 'tone-success', 'ti-circle-check'],
   };
   const ME = 'Camille L.';
   const INCIDENTS = [
@@ -31,7 +31,7 @@
     ['API publique', 'ok'], ['Paiements', 'down'], ['Recherche', 'degraded'], ['Notifications', 'degraded'],
     ['Authentification', 'ok'], ['CDN', 'ok'], ['Back-office', 'ok'],
   ];
-  const SVC = { ok: ['Opérationnel', 'tone-success', 'ph-check-circle'], degraded: ['Dégradé', 'tone-warning', 'ph-warning'], down: ['Panne', 'tone-danger', 'ph-x-circle'] };
+  const SVC = { ok: ['Opérationnel', 'tone-success', 'ti-circle-check'], degraded: ['Dégradé', 'tone-warning', 'ti-alert-triangle'], down: ['Panne', 'tone-danger', 'ti-circle-x'] };
 
   const badge = (cls, icon, text) => { const b = el('span', 'badge size-sm ' + cls); b.innerHTML = `<i class="icon ${icon}" aria-hidden="true"></i>`; b.append(text); return b; };
   const dur = (m) => (m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${Math.round(m / 1440)} j`);

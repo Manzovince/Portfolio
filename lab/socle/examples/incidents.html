@@ -7,8 +7,8 @@
   <link rel="icon" href="../icon.svg">
   <link rel="apple-touch-icon" href="../icon-180.png">
   <title>Vigie — Incidents</title>
-  <link rel="stylesheet" href="../dist/socle.css?v=20261216za">
-  <link rel="stylesheet" href="../dist/icons.css?v=20261216za">
+  <link rel="stylesheet" href="../dist/socle.css?v=20261220m">
+  <link rel="stylesheet" href="../dist/icons.css?v=20261220m">
   <link rel="stylesheet" href="examples.css">
   <script src="theme.js"></script>
 </head>
@@ -17,16 +17,16 @@
 <div class="app">
 
   <aside class="sidebar sidebar-responsive" id="app-sidebar">
-    <div class="sidebar-header"><span class="avatar avatar-square size-sm tone-danger"><i class="icon ph-siren" aria-hidden="true"></i></span><strong>Vigie</strong></div>
+    <div class="sidebar-header"><span class="avatar avatar-square size-sm tone-danger"><i class="icon ti-alarm" aria-hidden="true"></i></span><strong>Vigie</strong></div>
     <nav class="sidebar-nav" aria-label="Application">
-      <a class="nav-link" href="#" aria-current="page"><i class="icon ph-warning-octagon" aria-hidden="true"></i>Incidents<span class="badge tone-danger size-sm" id="nav-open">5</span></a>
-      <a class="nav-link" href="#"><i class="icon ph-heartbeat" aria-hidden="true"></i>Services</a>
-      <a class="nav-link" href="#"><i class="icon ph-calendar-dots" aria-hidden="true"></i>Astreintes</a>
-      <a class="nav-link" href="#"><i class="icon ph-book-open-text" aria-hidden="true"></i>Procédures</a>
-      <a class="nav-link" href="#"><i class="icon ph-file-text" aria-hidden="true"></i>Post-mortems</a>
+      <a class="nav-link" href="#" aria-current="page"><i class="icon ti-alert-octagon" aria-hidden="true"></i>Incidents<span class="badge tone-danger size-sm" id="nav-open">5</span></a>
+      <a class="nav-link" href="#"><i class="icon ti-heartbeat" aria-hidden="true"></i>Services</a>
+      <a class="nav-link" href="#"><i class="icon ti-calendar-event" aria-hidden="true"></i>Astreintes</a>
+      <a class="nav-link" href="#"><i class="icon ti-book-2" aria-hidden="true"></i>Procédures</a>
+      <a class="nav-link" href="#"><i class="icon ti-file-text" aria-hidden="true"></i>Post-mortems</a>
       <span class="sidebar-label">Équipe Plateforme</span>
-      <a class="nav-link" href="#"><i class="icon ph-users-three" aria-hidden="true"></i>Membres</a>
-      <a class="nav-link" href="#"><i class="icon ph-plugs-connected" aria-hidden="true"></i>Intégrations</a>
+      <a class="nav-link" href="#"><i class="icon ti-users-group" aria-hidden="true"></i>Membres</a>
+      <a class="nav-link" href="#"><i class="icon ti-plug-connected" aria-hidden="true"></i>Intégrations</a>
     </nav>
     <div class="inc-oncall">
       <span class="caption text-subtle">D'astreinte maintenant</span>
@@ -37,11 +37,11 @@
 
   <div class="app-main">
     <header class="navbar">
-      <button class="btn btn-ghost btn-icon tone-neutral size-sm sidebar-toggle" aria-controls="app-sidebar" aria-label="Menu"><i class="icon ph-list" aria-hidden="true"></i></button>
+      <button class="btn btn-ghost btn-icon tone-neutral size-sm sidebar-toggle" aria-controls="app-sidebar" aria-label="Menu"><i class="icon ti-menu-2" aria-hidden="true"></i></button>
       <nav class="breadcrumb size-sm" aria-label="Fil d'Ariane"><ol><li><a href="#">Plateforme</a></li><li aria-current="page">Incidents</li></ol></nav>
       <div class="navbar-end">
         <span class="badge tone-success badge-pill inc-live"><span class="dot"></span>Supervision active</span>
-        <button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Aide" data-tooltip="Raccourci : N pour déclarer" data-tooltip-pos="left"><i class="icon ph-question" aria-hidden="true"></i></button>
+        <button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Aide" data-tooltip="Raccourci : N pour déclarer" data-tooltip-pos="left"><i class="icon ti-help-circle" aria-hidden="true"></i></button>
       </div>
     </header>
 
@@ -52,20 +52,20 @@
           <p class="page-header-desc">Tout ce qui touche les services de production, du signalement au post-mortem.</p>
         </div>
         <div class="page-header-actions">
-          <button class="btn tone-danger" data-modal="declare"><i class="icon ph-plus" aria-hidden="true"></i>Déclarer un incident <kbd class="kbd size-xs">N</kbd></button>
+          <button class="btn tone-danger" data-modal="declare"><i class="icon ti-plus" aria-hidden="true"></i>Déclarer un incident <kbd class="kbd size-xs">N</kbd></button>
         </div>
       </div>
 
       <div class="alert tone-danger" role="alert" id="major">
-        <i class="icon ph-warning-octagon alert-icon" aria-hidden="true"></i>
+        <i class="icon ti-alert-octagon alert-icon" aria-hidden="true"></i>
         <div><strong class="alert-title">Incident majeur en cours : paiements refusés en Europe</strong>INC-2041 · SEV1 · ouvert depuis 47 min. Cellule de crise sur le canal #inc-2041. <a class="link" href="#" data-open="INC-2041">Ouvrir l'incident</a></div>
       </div>
 
       <section class="ex-grid ex-grid-4" aria-label="Indicateurs">
-        <article class="card stat"><span class="stat-label"><i class="icon ph-fire" aria-hidden="true"></i>Incidents ouverts</span><span class="stat-value" id="k-open">5</span><div class="stat-foot"><span id="k-open-detail"></span></div></article>
-        <article class="card stat"><span class="stat-label"><i class="icon ph-bell-ringing" aria-hidden="true"></i>Délai de prise en charge</span><span class="stat-value">4 min</span><div class="stat-foot"><span><span class="delta is-good"><i class="icon ph-arrow-down-right" aria-hidden="true"></i>−2 min</span> sur 30 jours</span></div></article>
-        <article class="card stat"><span class="stat-label"><i class="icon ph-timer" aria-hidden="true"></i>Temps moyen de résolution</span><span class="stat-value">1 h 52</span><div class="stat-foot"><span><span class="delta is-bad"><i class="icon ph-arrow-up-right" aria-hidden="true"></i>+18 min</span> sur 30 jours</span></div></article>
-        <article class="card stat"><span class="stat-label"><i class="icon ph-gauge" aria-hidden="true"></i>Disponibilité (30 j)</span><span class="stat-value">99,87 %</span><div class="stat-foot"><span>Objectif 99,9 %</span><span class="badge tone-warning size-sm"><i class="icon ph-warning" aria-hidden="true"></i>Sous l'objectif</span></div></article>
+        <article class="card stat"><span class="stat-label"><i class="icon ti-flame" aria-hidden="true"></i>Incidents ouverts</span><span class="stat-value" id="k-open">5</span><div class="stat-foot"><span id="k-open-detail"></span></div></article>
+        <article class="card stat"><span class="stat-label"><i class="icon ti-bell-ringing" aria-hidden="true"></i>Délai de prise en charge</span><span class="stat-value">4 min</span><div class="stat-foot"><span><span class="delta is-good"><i class="icon ti-arrow-down-right" aria-hidden="true"></i>−2 min</span> sur 30 jours</span></div></article>
+        <article class="card stat"><span class="stat-label"><i class="icon ti-clock-hour-4" aria-hidden="true"></i>Temps moyen de résolution</span><span class="stat-value">1 h 52</span><div class="stat-foot"><span><span class="delta is-bad"><i class="icon ti-arrow-up-right" aria-hidden="true"></i>+18 min</span> sur 30 jours</span></div></article>
+        <article class="card stat"><span class="stat-label"><i class="icon ti-gauge" aria-hidden="true"></i>Disponibilité (30 j)</span><span class="stat-value">99,87 %</span><div class="stat-foot"><span>Objectif 99,9 %</span><span class="badge tone-warning size-sm"><i class="icon ti-alert-triangle" aria-hidden="true"></i>Sous l'objectif</span></div></article>
       </section>
 
       <div class="ex-grid ex-grid-main">
@@ -80,7 +80,7 @@
             <select class="select size-sm" id="f-sev" aria-label="Sévérité" style="width: auto">
               <option value="">Toutes sévérités</option><option>SEV1</option><option>SEV2</option><option>SEV3</option><option>SEV4</option>
             </select>
-            <div class="input-group size-sm inc-search"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" type="search" id="f-q" placeholder="Titre, service, numéro…" aria-label="Rechercher"><button class="btn btn-ghost btn-icon tone-neutral size-xs input-clear" aria-label="Effacer la recherche"><i class="icon ph-x" aria-hidden="true"></i></button></div>
+            <div class="input-group size-sm inc-search"><i class="icon ti-search" aria-hidden="true"></i><input class="input" type="search" id="f-q" placeholder="Titre, service, numéro…" aria-label="Rechercher"><button class="btn btn-ghost btn-icon tone-neutral size-xs input-clear" aria-label="Effacer la recherche"><i class="icon ti-x" aria-hidden="true"></i></button></div>
             <label class="check text-sm"><input type="checkbox" class="checkbox size-sm" id="f-mine"> Assignés à moi</label>
           </div>
           <div class="table-wrap">
@@ -90,7 +90,7 @@
             </table>
           </div>
           <div class="empty" id="no-rows" hidden>
-            <div class="empty-icon tone-success"><i class="icon ph-coffee" aria-hidden="true"></i></div>
+            <div class="empty-icon tone-success"><i class="icon ti-coffee" aria-hidden="true"></i></div>
             <h3 class="empty-title">Rien à signaler</h3>
             <p class="empty-text">Aucun incident ne correspond à ces filtres.</p>
             <div class="empty-actions"><button class="btn btn-outline tone-neutral size-sm" id="reset">Effacer les filtres</button></div>
@@ -121,7 +121,7 @@
               <li><a href="#">Mentions légales</a></li>
               <li><a href="#">Données personnelles</a></li>
               <li><a href="#">Gestion des cookies</a></li>
-              <li><button type="button"><i class="icon ph-gear-six" aria-hidden="true"></i>Paramètres d'affichage</button></li>
+              <li><button type="button"><i class="icon ti-settings-2" aria-hidden="true"></i>Paramètres d'affichage</button></li>
             </ul>
           </nav>
           <span>© 2026 Vigie (exemple fictif construit avec Socle)</span>
@@ -136,11 +136,11 @@
 <dialog class="drawer inc-drawer" id="detail" aria-labelledby="d-title">
   <div class="drawer-header">
     <div><span class="caption text-muted" id="d-id"></span><h2 class="drawer-title" id="d-title"></h2></div>
-    <button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button>
+    <button class="btn btn-ghost btn-icon tone-neutral size-lg" aria-label="Fermer" data-close><i class="icon ti-x" aria-hidden="true"></i></button>
   </div>
   <div class="drawer-body">
     <div class="row" id="d-badges"></div>
-    <dl class="desc-list" id="d-meta"></dl>
+    <dl class="inc-meta" id="d-meta"></dl>
     <div class="tab-list size-sm" role="tablist" aria-label="Détail">
       <button class="tab" role="tab" aria-selected="true" aria-controls="p-timeline" id="t-timeline">Chronologie</button>
       <button class="tab" role="tab" aria-selected="false" aria-controls="p-actions" id="t-actions" tabindex="-1">Actions <span class="badge size-xs tone-neutral">3</span></button>
@@ -158,8 +158,8 @@
     </div>
   </div>
   <div class="drawer-footer">
-    <button class="btn btn-ghost tone-neutral" id="d-addnote"><i class="icon ph-chat-text" aria-hidden="true"></i>Publier la note</button>
-    <button class="btn tone-success" id="d-resolve"><i class="icon ph-check-circle" aria-hidden="true"></i>Marquer résolu</button>
+    <button class="btn btn-ghost tone-neutral" id="d-addnote"><i class="icon ti-message" aria-hidden="true"></i>Publier la note</button>
+    <button class="btn tone-success" id="d-resolve"><i class="icon ti-circle-check" aria-hidden="true"></i>Marquer résolu</button>
   </div>
 </dialog>
 
@@ -184,7 +184,7 @@
       <button type="button" class="btn btn-ghost tone-neutral" data-close>Annuler</button>
       <button type="submit" class="btn tone-danger" value="ok">Déclarer</button>
     </div>
-    <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button>
+    <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close><i class="icon ti-x" aria-hidden="true"></i></button>
   </form>
 </dialog>
 
@@ -207,11 +207,14 @@
   .inc-uptime span.is-warn { background: var(--color-warning-solid); }
   .inc-uptime span.is-down { background: var(--color-danger-solid); }
   .inc-drawer { width: min(520px, 100vw); }
+  .inc-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-03) var(--space-06); margin: 0; font-size: var(--font-size-sm); }
+  .inc-meta dt { color: var(--color-text-muted); }
+  .inc-meta dd { margin: 0; overflow-wrap: anywhere; }
   .inc-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-05); }
   @media (max-width: 640px) { .inc-live { display: none; } }
   @media (max-width: 640px) { .inc-table th:nth-child(4), .inc-table td:nth-child(4) { display: none; } }
 </style>
-<script src="../dist/socle.js?v=20261216za" defer></script>
+<script src="../dist/socle.js?v=20261220m" defer></script>
 <script src="incidents.js" defer></script>
 </body>
 </html>

@@ -160,7 +160,7 @@
     b.setAttribute('aria-expanded', open);
     if (!b.hasAttribute('aria-label') && !b.hasAttribute('aria-labelledby') && !b.textContent.trim().replace(/[☰×]/g, '')) b.setAttribute('aria-label', t('menu'));
     const i = b.querySelector('.icon');
-    if (i) { i.classList.toggle('ph-list', !open); i.classList.toggle('ph-x', open); } else b.textContent = open ? '×' : '☰';
+    if (i) { i.classList.toggle('ti-menu-2', !open); i.classList.toggle('ti-x', open); } else b.textContent = open ? '×' : '☰';
   }
   function fitNavbar(nav) {
     const links = nav.querySelector(':scope > .navbar-links');
@@ -171,7 +171,7 @@
       if (!b) {
         b = document.createElement('button');
         b.type = 'button'; b.className = 'btn btn-ghost btn-icon tone-neutral size-sm navbar-toggle';
-        b.innerHTML = hasIcons() ? '<i class="icon ph-list" aria-hidden="true"></i>' : '☰';
+        b.innerHTML = hasIcons() ? '<i class="icon ti-menu-2" aria-hidden="true"></i>' : '☰';
         nav.append(b);
       }
       if (!links.id) links.id = 'socle-nav-' + ++navN;
@@ -252,8 +252,8 @@
     el.className = `toast tone-${tone}`;
     el.innerHTML = '<div><strong class="toast-title"></strong><span class="toast-text"></span></div><button class="toast-close"></button>';
     el.querySelector('.toast-close').setAttribute('aria-label', t('close'));
-    // Icône Phosphor si dist/icons.css est chargé, sinon le caractère ×
-    el.querySelector('.toast-close').innerHTML = hasIcons() ? '<i class="icon ph-x" aria-hidden="true"></i>' : '×';
+    // Icône Tabler si dist/icons.css est chargé, sinon le caractère ×
+    el.querySelector('.toast-close').innerHTML = hasIcons() ? '<i class="icon ti-x" aria-hidden="true"></i>' : '×';
     el.querySelector('.toast-title').textContent = title;
     el.querySelector('.toast-text').textContent = text;
     let timer, left = duration, start;
@@ -571,7 +571,7 @@
     const loc = new Intl.Locale(dpLang()), info = loc.getWeekInfo?.() || loc.weekInfo;
     return (info?.firstDay ?? (dpLang() === 'en' ? 7 : 1)) % 7;
   };
-  const navBtn = (dir, label) => `<button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs" data-dp-nav="${dir}" aria-label="${label}"><i class="icon ph-caret-${dir < 0 ? 'left' : 'right'}" aria-hidden="true"></i></button>`;
+  const navBtn = (dir, label) => `<button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs" data-dp-nav="${dir}" aria-label="${label}"><i class="icon ti-chevron-${dir < 0 ? 'left' : 'right'}" aria-hidden="true"></i></button>`;
   const spacer = '<span class="datepicker-spacer" aria-hidden="true"></span>';
   // Libellé de la vue (lu à chaque changement)
   function dpViewLabel(s) {
@@ -952,7 +952,7 @@
     const show = input.type === 'password';
     input.type = show ? 'text' : 'password';
     b.setAttribute('aria-pressed', show);
-    const i = b.querySelector('.icon'); if (i) { i.classList.toggle('ph-eye', !show); i.classList.toggle('ph-eye-slash', show); }
+    const i = b.querySelector('.icon'); if (i) { i.classList.toggle('ti-eye', !show); i.classList.toggle('ti-eye-off', show); }
   });
   function pwCheck(input) {
     const field = input.closest('.field'), rules = field?.querySelectorAll('.password-rules [data-rule]');
@@ -1132,7 +1132,7 @@
   var iconsLoaded; // var : hasIcons() peut être appelé (navbar) avant cette ligne
   function hasIcons() {
     if (iconsLoaded === undefined) {
-      const i = document.createElement('i'); i.className = 'ph-x'; document.body.append(i);
+      const i = document.createElement('i'); i.className = 'icon ti-x'; document.body.append(i);
       iconsLoaded = getComputedStyle(i, '::before').content !== 'none'; i.remove();
     }
     return iconsLoaded;

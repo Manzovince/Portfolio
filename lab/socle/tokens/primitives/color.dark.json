@@ -230,6 +230,162 @@
         "$value": "#eeeeec"
       }
     },
+    "marine": {
+      "1": {
+        "$value": "#11141b"
+      },
+      "2": {
+        "$value": "#141821"
+      },
+      "3": {
+        "$value": "#1d263d"
+      },
+      "4": {
+        "$value": "#243151"
+      },
+      "5": {
+        "$value": "#2e3c61"
+      },
+      "6": {
+        "$value": "#37476f"
+      },
+      "7": {
+        "$value": "#415380"
+      },
+      "8": {
+        "$value": "#4d6296"
+      },
+      "9": {
+        "$value": "#1b3176"
+      },
+      "10": {
+        "$value": "#294289"
+      },
+      "11": {
+        "$value": "#a1b6e5"
+      },
+      "12": {
+        "$value": "#d9e2f4"
+      },
+      "$description": "Signature marine : rgb(27, 49, 118). Échelle dérivée de indigo."
+    },
+    "terre": {
+      "1": {
+        "$value": "#111411"
+      },
+      "2": {
+        "$value": "#161917"
+      },
+      "3": {
+        "$value": "#202822"
+      },
+      "4": {
+        "$value": "#27372b"
+      },
+      "5": {
+        "$value": "#314436"
+      },
+      "6": {
+        "$value": "#3b5341"
+      },
+      "7": {
+        "$value": "#47624d"
+      },
+      "8": {
+        "$value": "#52735a"
+      },
+      "9": {
+        "$value": "#033f1d"
+      },
+      "10": {
+        "$value": "#194f2c"
+      },
+      "11": {
+        "$value": "#91c69e"
+      },
+      "12": {
+        "$value": "#cdebd4"
+      },
+      "$description": "Signature terre : rgb(3, 63, 29). Échelle dérivée de grass."
+    },
+    "air": {
+      "1": {
+        "$value": "#0f151c"
+      },
+      "2": {
+        "$value": "#121a22"
+      },
+      "3": {
+        "$value": "#15293c"
+      },
+      "4": {
+        "$value": "#153551"
+      },
+      "5": {
+        "$value": "#1e4161"
+      },
+      "6": {
+        "$value": "#294f72"
+      },
+      "7": {
+        "$value": "#355f86"
+      },
+      "8": {
+        "$value": "#4173a1"
+      },
+      "9": {
+        "$value": "#005c9b"
+      },
+      "10": {
+        "$value": "#1f6eae"
+      },
+      "11": {
+        "$value": "#89b7e4"
+      },
+      "12": {
+        "$value": "#d0e3f6"
+      },
+      "$description": "Signature air : rgb(0, 92, 155). Échelle dérivée de blue."
+    },
+    "transversal": {
+      "1": {
+        "$value": "#14131b"
+      },
+      "2": {
+        "$value": "#181722"
+      },
+      "3": {
+        "$value": "#27233a"
+      },
+      "4": {
+        "$value": "#312b4d"
+      },
+      "5": {
+        "$value": "#3b3459"
+      },
+      "6": {
+        "$value": "#453e66"
+      },
+      "7": {
+        "$value": "#544c79"
+      },
+      "8": {
+        "$value": "#695f96"
+      },
+      "9": {
+        "$value": "#3c2970"
+      },
+      "10": {
+        "$value": "#4b3a82"
+      },
+      "11": {
+        "$value": "#b7aee7"
+      },
+      "12": {
+        "$value": "#e1dff4"
+      },
+      "$description": "Signature transversal : rgb(60, 41, 112). Échelle dérivée de violet."
+    },
     "tomato": {
       "1": {
         "$value": "#181111"

@@ -4,20 +4,21 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
-  const HUES = ['tomato', 'red', 'ruby', 'crimson', 'pink', 'plum', 'purple', 'violet', 'iris', 'indigo', 'blue', 'sky',
+  const SIGS = ['marine', 'terre', 'air', 'transversal']; // signatures principales
+  const HUES = [...SIGS, 'tomato', 'red', 'ruby', 'crimson', 'pink', 'plum', 'purple', 'violet', 'iris', 'indigo', 'blue', 'sky',
     'cyan', 'teal', 'jade', 'mint', 'green', 'grass', 'lime', 'yellow', 'amber', 'orange', 'brown', 'gold', 'bronze'];
   const GRAYS = ['gray', 'mauve', 'slate', 'sage', 'olive', 'sand'];
   // Gris accordés recommandés par Radix
   const PAIR = {
-    mauve: ['tomato', 'red', 'ruby', 'crimson', 'pink', 'plum', 'purple', 'violet'],
-    slate: ['iris', 'indigo', 'blue', 'sky', 'cyan'],
-    sage: ['mint', 'teal', 'jade', 'green'],
+    mauve: ['transversal', 'tomato', 'red', 'ruby', 'crimson', 'pink', 'plum', 'purple', 'violet'],
+    slate: ['marine', 'air', 'iris', 'indigo', 'blue', 'sky', 'cyan'],
+    sage: ['terre', 'mint', 'teal', 'jade', 'green'],
     olive: ['grass', 'lime'],
     sand: ['yellow', 'amber', 'orange', 'brown', 'gold', 'bronze'],
   };
   const pairOf = (hue) => Object.keys(PAIR).find((g) => PAIR[g].includes(hue)) || 'gray';
 
-  const DEFAULT = { mode: 'auto', accent: 'indigo', custom: '#e54d2e', neutral: 'slate', neutralAuto: true, radius: 1, density: 1, font: 100, icon: 'regular' };
+  const DEFAULT = { mode: 'auto', accent: 'marine', custom: '#e54d2e', neutral: 'slate', neutralAuto: true, radius: 1, density: 1, font: 100, icon: 'regular' };
   let state = { ...DEFAULT };
   try { state = { ...DEFAULT, ...JSON.parse(localStorage.getItem('socle-theme') || '{}') }; } catch {}
 
@@ -58,9 +59,9 @@
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   }
   const ratioTxt = (r) => r.toFixed(2).replace('.', ',') + ':1';
-  const verdict = (r) => r >= 4.5 ? '<span class="badge tone-success size-sm"><i class="icon ph-check" aria-hidden="true"></i>AA</span>'
-    : r >= 3 ? '<span class="badge tone-warning size-sm"><i class="icon ph-text-aa" aria-hidden="true"></i>Gros texte</span>'
-    : '<span class="badge tone-danger size-sm"><i class="icon ph-x" aria-hidden="true"></i>Insuffisant</span>';
+  const verdict = (r) => r >= 4.5 ? '<span class="badge tone-success size-sm"><i class="icon ti-check" aria-hidden="true"></i>AA</span>'
+    : r >= 3 ? '<span class="badge tone-warning size-sm"><i class="icon ti-typography" aria-hidden="true"></i>Gros texte</span>'
+    : '<span class="badge tone-danger size-sm"><i class="icon ti-x" aria-hidden="true"></i>Insuffisant</span>';
   const verdictWord = (r) => (r >= 4.5 ? 'conforme AA' : r >= 3 ? 'gros texte seulement' : 'insuffisant');
   const BRIGHT = ['sky', 'mint', 'lime', 'yellow', 'amber'];
   const TONE_OF = { red: 'danger', green: 'success', amber: 'warning', blue: 'info' };
@@ -93,7 +94,8 @@
   // Palette complète : toutes les échelles × 12 nuances
   {
     const GRAYS = ['gray', 'mauve', 'slate', 'sage', 'olive', 'sand'];
-    const HUES = ['tomato', 'red', 'ruby', 'crimson', 'pink', 'plum', 'purple', 'violet', 'iris', 'indigo', 'blue', 'cyan', 'teal', 'jade', 'green', 'grass', 'bronze', 'gold', 'brown', 'orange', 'amber', 'yellow', 'lime', 'mint', 'sky'];
+    const SIGS = ['marine', 'terre', 'air', 'transversal']; // signatures principales
+    const HUES = [...SIGS, 'tomato', 'red', 'ruby', 'crimson', 'pink', 'plum', 'purple', 'violet', 'iris', 'indigo', 'blue', 'cyan', 'teal', 'jade', 'green', 'grass', 'bronze', 'gold', 'brown', 'orange', 'amber', 'yellow', 'lime', 'mint', 'sky'];
     const ALPHA = ['black-a', 'white-a'];
     const steps = Array.from({ length: 12 }, (_, i) => i + 1);
     const row = (n) => `<span class="doc-palette-name">${n}</span>` + steps.map((i) =>
@@ -101,7 +103,7 @@
     const group = (label, names) => `<span class="doc-palette-group caption text-subtle">${label}</span>` + names.map(row).join('');
     const pal = $('#doc-palette'), info = $('#doc-palette-info');
     pal.innerHTML = '<span></span>' + steps.map((i) => `<span class="doc-palette-step">${i}</span>`).join('')
-      + group('Gris', GRAYS) + group('Couleurs', HUES) + group('Transparents', ALPHA);
+      + group('Gris', GRAYS) + group('Signatures', SIGS) + group('Couleurs', HUES.filter((h) => !SIGS.includes(h))) + group('Transparents', ALPHA);
     const show = (e) => {
       const b = e.target.closest('.doc-palette-chip');
       if (b) info.innerHTML = `<code>${b.dataset.token}</code> · ${hexOf(`var(${b.dataset.token})`)}`;
@@ -122,7 +124,7 @@
       `<div class="doc-role"><i style="background:var(--${r})"></i><code>--${r}</code><small data-hex="--${r}"></small></div>`).join('');
   }
 
-  const SIZES = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', '8xl', '9xl'];
+  const SIZES = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', '8xl', '9xl'];
   $('#doc-sizes').innerHTML = SIZES.map((s) => `<div><code>.fs-${s}</code><span class="caption text-subtle" data-px="--font-size-${s}"></span><p class="fs-${s}">Hyperlisible</p></div>`).join('');
 
   const SPACE = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13', '14'];
@@ -173,7 +175,7 @@
   }
   // Exemples responsive : la démo passe dans une iframe qu'on élargit ou rétrécit à la poignée de droite.
   // Valeur = largeur d'écran simulée au départ (au-dessus des @media du composant), 0 = largeur de la zone.
-  const RESPONSIVE = { navbar: 0, stepper: 720, table: 0, 'data-table': 0, auth: 0, settings: 1100, footer: 0 };
+  const RESPONSIVE = { navbar: 0, stepper: 720, table: 0, 'data-table': 0, auth: 0, footer: 0 };
   // + toute démo marquée .doc-resizable (ex. la grille selon la largeur d'écran)
   const resizable = [...Object.entries(RESPONSIVE).map(([id, desktop]) => [$(`section#${CSS.escape(id)} .doc-demo`), desktop]), ...$$('.doc-demo.doc-resizable').map((d) => [d, +d.dataset.desktop || 0])];
   for (const [demo, desktop] of resizable) {
@@ -187,11 +189,10 @@
   // Démo Motion : les pastilles partent (ou reviennent) toutes en même temps
   $('#doc-motion-play')?.addEventListener('click', () => $('#doc-motion').classList.toggle('is-on'));
   // Démo du code à usage unique : affiche le code complet
-  $('#sf-otp')?.addEventListener('socle:complete', (e) => { $('#sf-otp-out').textContent = (document.documentElement.lang === 'en' ? 'Code entered: ' : 'Code saisi : ') + e.detail.value; });
+  $('#sf-otp')?.addEventListener('socle:complete', (e) => { $('#sf-otp-out').textContent = 'Code saisi : ' + e.detail.value; });
   // Démo du résumé d'erreurs : validation à l'envoi, résumé en tête qui prend le focus, message sous chaque champ
   const esForm = $('#es-form');
   if (esForm) {
-    const en = () => document.documentElement.lang === 'en';
     const setErr = (id, msg) => {
       const input = $('#' + id), err = $('#' + id + '-err');
       err.hidden = !msg; err.querySelector('span').textContent = msg || '';
@@ -199,32 +200,35 @@
       if (msg) { input.setAttribute('aria-invalid', 'true'); ids.unshift(err.id); } else input.removeAttribute('aria-invalid');
       if (ids.length) input.setAttribute('aria-describedby', ids.join(' ')); else input.removeAttribute('aria-describedby');
     };
-    esForm.addEventListener('submit', (e) => {
-      e.preventDefault();
+    // validate(true) : envoi réel (toast ou focus sur le résumé) ; validate(false) : état « déjà envoyé » affiché au chargement
+    const validate = (sent) => {
       const errs = [];
       const nom = $('#es-nom').value.trim(), mail = $('#es-mail').value.trim(), date = $('#es-date'), cgu = $('#es-cgu').checked;
       const check = (id, msg) => { setErr(id, msg); if (msg) errs.push([id, msg]); };
-      check('es-nom', nom ? '' : en() ? 'Enter your full name' : 'Saisissez votre nom complet');
-      check('es-mail', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) ? '' : !mail ? (en() ? 'Enter your email address' : 'Saisissez votre adresse e-mail') : en() ? 'Enter a complete email address, like name@example.com' : 'Saisissez une adresse e-mail complète, par exemple nom@exemple.fr');
-      check('es-date', date.dataset.value && date.getAttribute('aria-invalid') !== 'true' ? '' : !date.value ? (en() ? 'Enter your arrival date' : "Saisissez votre date d'arrivée") : en() ? 'Enter a date from today, like 24/12/2026' : "Saisissez une date à partir d'aujourd'hui, par exemple 24/12/2026");
-      check('es-cgu', cgu ? '' : en() ? 'Accept the terms of use to continue' : "Acceptez les conditions d'utilisation pour continuer");
+      check('es-nom', nom ? '' : 'Saisissez votre nom complet');
+      check('es-mail', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) ? '' : !mail ? 'Saisissez votre adresse e-mail' : 'Saisissez une adresse e-mail complète, par exemple nom@exemple.fr');
+      check('es-date', date.dataset.value && date.getAttribute('aria-invalid') !== 'true' ? '' : !date.value ? "Saisissez votre date d'arrivée" : "Saisissez une date à partir d'aujourd'hui, par exemple 24/12/2026");
+      check('es-cgu', cgu ? '' : "Acceptez les conditions d'utilisation pour continuer");
       const sum = $('#es-summary');
-      if (!errs.length) { sum.hidden = true; window.Socle?.toast?.({ title: en() ? 'Form sent' : 'Formulaire envoyé', tone: 'success' }); return; }
-      $('#es-title').textContent = en() ? `${errs.length} error${errs.length > 1 ? 's' : ''} to fix` : `${errs.length} erreur${errs.length > 1 ? 's' : ''} à corriger`;
+      if (!errs.length) { sum.hidden = true; if (sent) window.Socle?.toast?.({ title: 'Formulaire envoyé', tone: 'success' }); return; }
+      $('#es-title').textContent = `${errs.length} erreur${errs.length > 1 ? 's' : ''} à corriger`;
       sum.querySelector('ul').innerHTML = '';
       for (const [id, msg] of errs) { const li = document.createElement('li'), a = document.createElement('a'); a.href = '#' + id; a.textContent = msg; li.append(a); sum.querySelector('ul').append(li); }
-      sum.hidden = false; sum.focus();
-    });
+      sum.hidden = false; if (sent) sum.focus();
+    };
+    esForm.addEventListener('submit', (e) => { e.preventDefault(); validate(true); });
+    // la démo s'ouvre comme si on venait de cliquer sur « Envoyer » : les erreurs sont déjà visibles
+    validate(false);
     esForm.addEventListener('reset', () => { $('#es-summary').hidden = true; ['es-nom', 'es-mail', 'es-date', 'es-cgu'].forEach((id) => setErr(id, '')); });
   }
   // Démo du bandeau cookies : le choix s'affiche dans une notification, le bandeau reste pour la démo
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#cookies [data-ck]');
     if (!b) return;
-    const en = document.documentElement.lang === 'en', k = b.dataset.ck;
+    const k = b.dataset.ck;
     const n = k === 'all' ? 2 : k === 'none' ? 0 : $$('#ck-modal [data-ck-cat]').filter((c) => c.checked).length;
     if (k !== 'save') $$('#ck-modal [data-ck-cat]').forEach((c) => { c.checked = k === 'all'; });
-    window.Socle?.toast?.({ title: en ? 'Choice saved' : 'Choix enregistré', text: en ? `${n} of 2 optional categories accepted.` : `${n} finalité${n > 1 ? 's' : ''} facultative${n > 1 ? 's' : ''} acceptée${n > 1 ? 's' : ''} sur 2.`, tone: 'success' });
+    window.Socle?.toast?.({ title: 'Choix enregistré', text: `${n} finalité${n > 1 ? 's' : ''} facultative${n > 1 ? 's' : ''} acceptée${n > 1 ? 's' : ''} sur 2.`, tone: 'success' });
   });
   // Démo d'upload : ajoute les fichiers choisis avec une fausse progression
   const sizeTxt = (n) => (n > 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1e3)) + ' Ko');
@@ -233,7 +237,7 @@
       const li = document.createElement('li');
       li.className = 'file-item';
       const ext = (f.name.split('.').pop() || '').slice(0, 4);
-      li.innerHTML = `<span class="file-icon"></span><div class="file-body"><span class="file-name"></span><progress class="progress" value="0" max="100"></progress><span class="file-meta"></span></div><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Retirer"><i class="icon ph-x" aria-hidden="true"></i></button>`;
+      li.innerHTML = `<span class="file-icon"></span><div class="file-body"><span class="file-name"></span><progress class="progress" value="0" max="100"></progress><span class="file-meta"></span></div><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Retirer"><i class="icon ti-x" aria-hidden="true"></i></button>`;
       li.querySelector('.file-icon').textContent = ext;
       li.querySelector('.file-name').textContent = f.name;
       li.querySelector('button').onclick = () => li.remove();
@@ -261,7 +265,7 @@
   /* ---------- galerie d'icônes ---------- */
   fetch('icons/icons.json').then((r) => r.json()).then((list) => {
     const grid = $('#icon-grid'), count = $('#icon-count'), search = $('#icon-search');
-    grid.innerHTML = list.map(([n]) => `<button class="doc-icell" data-n="${n}" title="${n}"><i class="icon ph-${n}" aria-hidden="true"></i><span>${n}</span></button>`).join('');
+    grid.innerHTML = list.map(([n]) => `<button class="doc-icell" data-n="${n}" title="${n}"><i class="icon ti-${n}" aria-hidden="true"></i><span>${n}</span></button>`).join('');
     const cells = [...grid.children];
     const filter = () => {
       const q = search.value.trim().toLowerCase();
@@ -279,6 +283,7 @@
     const wSel = $('#icon-weight'), zSel = $('#icon-size');
     const apply = () => {
       grid.style.setProperty('--icon-family', wSel.value ? `var(--font-family-icon-${wSel.value})` : '');
+      grid.classList.toggle('doc-icon-fill', wSel.value === 'fill'); // la version pleine change aussi le glyphe
       const z = parseInt(zSel.value, 10); grid.style.setProperty('--doc-icell-size', z > 0 ? `${z}px` : '');
     };
     wSel.addEventListener('change', apply); zSel.addEventListener('input', apply);
@@ -291,7 +296,7 @@
       const b = e.target.closest('.doc-icell');
       if (!b) return;
       const w = $('#icon-weight').value, z = parseInt($('#icon-size').value, 10);
-      const code = `<i class="icon${w ? ' icon-' + w : ''} ph-${b.dataset.n}"${z > 0 ? ` style="font-size: ${z}px"` : ''} aria-hidden="true"></i>`;
+      const code = `<i class="icon${w ? ' icon-' + w : ''} ti-${b.dataset.n}"${z > 0 ? ` style="font-size: ${z}px"` : ''} aria-hidden="true"></i>`;
       try { await navigator.clipboard.writeText(code); Socle.toast({ title: 'Icône copiée', text: `Le code de ${b.dataset.n} est dans le presse-papiers.`, tone: 'success', duration: 2500 }); }
       catch { Socle.toast({ title: 'Copie impossible', text: `Copiez ce code à la main : ${code}`, tone: 'neutral', duration: 8000 }); }
     });
@@ -310,7 +315,7 @@
     if (el.matches('.doc-nav-head')) { group = el.textContent.trim(); continue; }
     const id = el.getAttribute('href').slice(1);
     groupOf[id] = group;
-    catOf[id] = el.closest('.tab-group')?.querySelector('[data-cat]').dataset.cat || '';
+    catOf[id] = el.closest('.tab-group')?.querySelector('[data-cat]')?.dataset.cat || '';
   }
   // sections du menu pliables (details) : celles qu'on a fermées restent fermées (localStorage), sauf celle de la page affichée
   // par défaut seule « Démarrer » est ouverte ; on retient l'état choisi de chaque section
@@ -325,11 +330,23 @@
   }));
   // menu de gauche repliable, état mémorisé
   const NAVK = 'socle-doc-nav-hidden', docEl = $('.doc');
-  try { if (localStorage.getItem(NAVK) === '1') docEl.classList.add('is-nav-hidden'); } catch {}
+  // hauteur de la barre du haut : décale le menu, le panneau Thème et les ancres
+  const topbar = $('.doc-topbar');
+  if (topbar) new ResizeObserver(() => document.documentElement.style.setProperty('--doc-top', topbar.offsetHeight + 'px')).observe(topbar);
+  // menu de gauche repliable en un rail étroit (le bouton reste en haut), état mémorisé
+  const setNav = (hide) => {
+    docEl.classList.toggle('is-nav-hidden', hide);
+    $$('[data-nav-toggle]').forEach((b) => {
+      b.setAttribute('aria-label', hide ? 'Afficher le menu' : 'Replier le menu');
+      b.setAttribute('aria-expanded', String(!hide));
+      b.querySelector('.icon').className = 'icon ' + (hide ? 'ti-layout-sidebar-left-expand' : 'ti-layout-sidebar-left-collapse');
+    });
+  };
+  try { if (localStorage.getItem(NAVK) === '1') setNav(true); } catch {}
   $$('[data-nav-toggle]').forEach((b) => b.addEventListener('click', () => {
-    const hide = docEl.classList.toggle('is-nav-hidden');
+    const hide = !docEl.classList.contains('is-nav-hidden');
+    setNav(hide);
     try { localStorage.setItem(NAVK, hide ? '1' : '0'); } catch {}
-    $(hide ? '.doc-nav-fab' : '.doc-nav-toggle')?.focus();
   }));
   const B = window.DocBuilder;
   const li = (t) => { const l = document.createElement('li'); l.textContent = t; return l; };
@@ -344,18 +361,18 @@
       const meta = document.createElement('p');
       meta.className = 'doc-meta';
       const kind = groupOf[sec.id] === 'Patterns' ? 'Pattern' : 'Composant';
-      const cat = catOf[sec.id] ? ` · <span data-cat="${catOf[sec.id]}">${CATS[catOf[sec.id]][lang === 'en' ? 1 : 0]}</span>` : '';
+      const cat = catOf[sec.id] ? ` · <span data-cat="${catOf[sec.id]}">${CATS[catOf[sec.id]][0]}</span>` : '';
       meta.innerHTML = `<span class="badge badge-pill">${kind}${cat}</span><span class="badge badge-pill tone-neutral">${cfg.js ? 'CSS + socle.js' : 'CSS seul'}</span>`;
       h.after(meta);
-      const firstDemo = sec.querySelector('.doc-demo');
+      const firstDemo = sec.querySelector('.doc-demo, .doc-demo-frame');
       if (firstDemo) {
         const t = document.createElement('h2'); t.className = 'h4 doc-sub'; t.textContent = 'Exemples';
         firstDemo.before(t);
       }
       const uh = document.createElement('h2'); uh.className = 'h4 doc-sub'; uh.textContent = 'Utilisation';
       const usage = document.createElement('div'); usage.className = 'doc-usage';
-      usage.innerHTML = `<div class="doc-usage-col is-do"><h3><i class="icon ph-check-circle" aria-hidden="true"></i>À faire</h3><ul></ul></div>
-        <div class="doc-usage-col is-dont"><h3><i class="icon ph-x-circle" aria-hidden="true"></i>À éviter</h3><ul></ul></div>`;
+      usage.innerHTML = `<div class="card card-stripe tone-success doc-usage-col is-do"><h3><i class="icon ti-circle-check" aria-hidden="true"></i>À faire</h3><ul></ul></div>
+        <div class="card card-stripe tone-danger doc-usage-col is-dont"><h3><i class="icon ti-circle-x" aria-hidden="true"></i>À éviter</h3><ul></ul></div>`;
       usage.querySelector('.is-do ul').append(...cfg.usage.do.map(li));
       usage.querySelector('.is-dont ul').append(...cfg.usage.dont.map(li));
       const bh = document.createElement('h2'); bh.className = 'h4 doc-sub'; bh.textContent = 'Builder';
@@ -371,7 +388,7 @@
       const mk = (id, dir) => {
         if (!id) return '<span></span>';
         const label = navLinks[order.indexOf(id)].textContent;
-        return `<a class="card" href="#${id}"><span class="caption text-muted">${dir === 'prev' ? 'Précédent' : 'Suivant'}</span><strong>${dir === 'prev' ? '← ' : ''}<span data-name="${id}">${esc(label)}</span>${dir === 'next' ? ' →' : ''}</strong></a>`;
+        return `<a class="card card-hover" href="#${id}"><span class="caption text-muted">${dir === 'prev' ? 'Précédent' : 'Suivant'}</span><strong>${dir === 'prev' ? '← ' : ''}<span data-name="${id}">${esc(label)}</span>${dir === 'next' ? ' →' : ''}</strong></a>`;
       };
       pager.innerHTML = mk(order[k - 1], 'prev') + mk(order[k + 1], 'next');
       sec.append(pager);
@@ -379,6 +396,8 @@
   }
   let current = null;
   function show(id) {
+    if (id === 'rayons') id = 'arrondis'; // ancienne adresse de la page
+    if (id === 'presentation') id = 'intro'; // fusionnée avec l'accueil
     if (!pageIds.has(id)) id = current || 'intro';
     if (id === current) return;
     const first = current === null;
@@ -386,6 +405,11 @@
     const sec = pages.find((p) => p.id === id);
     decorate(sec);
     pages.forEach((p) => (p.hidden = p !== sec));
+    // barre du haut : la rubrique de la page affichée est active
+    const key = $(`.doc-nav a[href="#${CSS.escape(id)}"]`)?.closest('details')?.dataset.key;
+    // menu de gauche : seulement la rubrique choisie dans la barre du haut (l'accueil montre « Démarrer »)
+    $$('.doc-nav > .doc-nav-section').forEach((d) => { const on = d.dataset.key === (key || 'start'); d.hidden = !on; if (on) d.open = true; });
+    $$('.doc-topbar [data-top]').forEach((a) => { if (a.dataset.top === key) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     navLinks.forEach((a) => {
       const on = a.getAttribute('href') === '#' + id;
       a.classList.toggle('is-active', on);
@@ -396,9 +420,11 @@
     if (fold && !fold.open) fold.open = true;
     act?.scrollIntoView({ block: 'nearest' });
     const title = sec.querySelector('h1, h2')?.textContent.trim();
-    document.title = id === 'intro' ? 'Socle — design system' : `${title} — Socle`;
+    document.title = `Socle - ${id === 'intro' ? $('.doc-nav a[href="#intro"]').textContent.trim() : title}`;
     // nouvelle page : on revient en haut et le focus va sur son titre, que le lecteur d'écran annonce
     if (!first) { scrollTo({ top: 0, behavior: 'instant' }); sec.querySelector('h1')?.focus({ preventScroll: true }); }
+    // au chargement, le navigateur saute vers l'ancre de la section (#intro…) : la page doit s'ouvrir tout en haut
+    else { history.scrollRestoration = 'manual'; scrollTo(0, 0); addEventListener('load', () => scrollTo(0, 0), { once: true }); }
     Socle.refresh();
     // page Dropdown : le premier exemple arrive ouvert, pour voir le menu sans cliquer
     if (id === 'dropdown') sec.querySelector('.doc-demo details.dropdown')?.setAttribute('open', '');
@@ -410,29 +436,21 @@
   });
   // les liens factices des démos (href="#") ne changent pas de page
   document.addEventListener('click', (e) => { if (e.target.closest('.doc-main a[href="#"]')) e.preventDefault(); });
-  // Noms des composants et patterns : français ou anglais (choix mémorisé)
-  const NAMES = {"button": ["Bouton", "Button"], "button-group": ["Groupe de boutons", "Button group"], "link": ["Lien", "Link"], "nav-link": ["Lien de navigation", "Nav link"], "skip-link": ["Lien d'évitement", "Skip link"], "input": ["Champ texte", "Input"], "textarea": ["Zone de texte", "Textarea"], "input-group": ["Groupe de champ", "Input group"], "input-number": ["Champ nombre", "Number input"], "select": ["Liste déroulante", "Select"], "combobox": ["Liste filtrable", "Combobox"], "datepicker": ["Sélecteur de date", "Date picker"], "timepicker": ["Sélecteur d'heure", "Time picker"], "checkbox": ["Case à cocher", "Checkbox"], "radio": ["Bouton radio", "Radio"], "choice-card": ["Carte de choix", "Choice card"], "switch": ["Interrupteur", "Switch"], "segmented": ["Contrôle segmenté", "Segmented control"], "slider": ["Curseur", "Slider"], "upload": ["Envoi de fichier", "File upload"], "badge": ["Badge", "Badge"], "avatar": ["Avatar", "Avatar"], "kbd": ["Touche", "Kbd"], "card": ["Carte", "Card"], "divider": ["Séparateur", "Divider"], "alert": ["Alerte", "Alert"], "banner": ["Bandeau", "Banner"], "progress": ["Chargement & progression", "Spinner & Progress"], "skeleton": ["Squelette", "Skeleton"], "tooltip": ["Info-bulle", "Tooltip"], "tabs": ["Onglets", "Tabs"], "accordion": ["Accordéon", "Accordion"], "modal": ["Fenêtre modale", "Modal"], "drawer": ["Tiroir", "Drawer"], "popover": ["Fenêtre contextuelle", "Popover"], "toast": ["Notification", "Toast"], "dropdown": ["Menu déroulant", "Dropdown menu"], "breadcrumb": ["Fil d'Ariane", "Breadcrumb"], "pagination": ["Pagination", "Pagination"], "stepper": ["Étapes", "Stepper"], "timeline": ["Chronologie", "Timeline"], "table": ["Tableau", "Table"], "desc-list": ["Liste de descriptions", "Description list"], "list": ["Liste", "List"], "field": ["Champ de formulaire", "Form field"], "empty": ["État vide", "Empty state"], "page-header": ["En-tête de page", "Page header"], "stat": ["Chiffre clé", "Stat"], "navbar": ["Barre de navigation", "Navbar"], "sidebar": ["Barre latérale", "Sidebar"], "data-table": ["Tableau de données", "Data table"], "auth": ["Connexion", "Sign-in"], "settings": ["Réglages", "Settings"], "footer": ["Pied de page", "Footer"], "special-fields": ["Champs spécifiques", "Special fields"], "error-summary": ["Résumé d'erreurs", "Error summary"], "cookies": ["Consentement aux cookies", "Cookie consent"], "error-pages": ["Pages d'erreur", "Error pages"]};
+  // Noms des composants et patterns, catégories du menu (la doc est en français)
+  const NAMES = {"button": ["Bouton", "Button"], "button-group": ["Groupe de boutons", "Button group"], "link": ["Lien", "Link"], "nav-link": ["Lien de navigation", "Nav link"], "skip-link": ["Lien d'évitement", "Skip link"], "input": ["Champ texte", "Input"], "textarea": ["Zone de texte", "Textarea"], "input-group": ["Groupe de champ", "Input group"], "input-number": ["Champ nombre", "Number input"], "select": ["Liste déroulante", "Select"], "combobox": ["Liste filtrable", "Combobox"], "datepicker": ["Sélecteur de date", "Date picker"], "timepicker": ["Sélecteur d'heure", "Time picker"], "checkbox": ["Case à cocher", "Checkbox"], "radio": ["Bouton radio", "Radio"], "choice-card": ["Carte de choix", "Choice card"], "switch": ["Interrupteur", "Switch"], "segmented": ["Contrôle segmenté", "Segmented control"], "slider": ["Curseur", "Slider"], "upload": ["Envoi de fichier", "File upload"], "badge": ["Badge", "Badge"], "avatar": ["Avatar", "Avatar"], "kbd": ["Touche", "Kbd"], "card": ["Carte", "Card"], "divider": ["Séparateur", "Divider"], "alert": ["Alerte", "Alert"], "banner": ["Bandeau", "Banner"], "progress": ["Chargement & progression", "Spinner & Progress"], "skeleton": ["Squelette", "Skeleton"], "tooltip": ["Info-bulle", "Tooltip"], "tabs": ["Onglets", "Tabs"], "accordion": ["Accordéon", "Accordion"], "modal": ["Fenêtre modale", "Modal"], "drawer": ["Tiroir", "Drawer"], "popover": ["Fenêtre contextuelle", "Popover"], "toast": ["Notification", "Toast"], "dropdown": ["Menu déroulant", "Dropdown menu"], "breadcrumb": ["Fil d'Ariane", "Breadcrumb"], "pagination": ["Pagination", "Pagination"], "stepper": ["Étapes", "Stepper"], "timeline": ["Chronologie", "Timeline"], "table": ["Tableau", "Table"], "list": ["Liste", "List"], "field": ["Champ de formulaire", "Form field"], "empty": ["État vide", "Empty state"], "navbar": ["Barre de navigation", "Navbar"], "sidebar": ["Barre latérale", "Sidebar"], "data-table": ["Tableau de données", "Data table"], "auth": ["Connexion", "Sign-in"], "footer": ["Pied de page", "Footer"], "special-fields": ["Champs spécifiques", "Special fields"], "error-summary": ["Résumé d'erreurs", "Error summary"], "cookies": ["Consentement aux cookies", "Cookie consent"], "error-pages": ["Pages d'erreur", "Error pages"]};
   const CATS = { actions: ['Actions', 'Actions'], forms: ['Formulaires', 'Forms'], navigation: ['Navigation', 'Navigation'], feedback: ['Feedback', 'Feedback'], overlays: ['Superpositions', 'Overlays'], data: ['Données', 'Data display'], layout: ['Structure', 'Layout'], shell: ['Mise en page', 'Page layout'], templates: ['Modèles de page', 'Page templates'] };
-  let lang = window.DocI18n?.lang || 'fr';
   function applyNames() {
     for (const [id, pair] of Object.entries(NAMES)) {
-      const name = pair[lang === 'en' ? 1 : 0];
+      const name = pair[0];
       for (const a of $$(`a[href="#${id}"]`)) if (a.closest('.doc-nav') || pair.includes(a.textContent.trim())) { a.textContent = name; a.translate = false; }
       const h = $(`#${id} > h1`);
       if (h) { h.textContent = name; h.translate = false; }
       $$(`[data-name="${id}"]`).forEach((el) => { el.textContent = name; el.translate = false; });
     }
-    $$('[data-cat]').forEach((el) => { const c = CATS[el.dataset.cat]; if (c) el.textContent = c[lang === 'en' ? 1 : 0]; });
-    const h = current && current !== 'intro' && $(`#${current} > h1`);
-    if (h) document.title = `${h.textContent} — Socle`;
-    $$('input[name="doc-lang"]').forEach((r) => { r.checked = r.value === lang; });
+    $$('[data-cat]').forEach((el) => { const c = CATS[el.dataset.cat]; if (c) el.textContent = c[0]; });
+    const h = current && (current === 'intro' ? $('.doc-nav a[href="#intro"]') : $(`#${current} > h1`));
+    if (h) document.title = `Socle - ${h.textContent.trim()}`;
   }
-  document.addEventListener('change', (e) => {
-    if (e.target.name !== 'doc-lang') return;
-    lang = e.target.value;
-    if (lang === 'en') applyNames();
-    window.DocI18n.set(lang);
-  });
   applyNames();
 
   /* ---------- page Utilitaires : toutes les classes de construction, lues dans dist/socle.css ---------- */
@@ -470,14 +488,24 @@
     utilAll ??= utilRows();
     const q = $('#util-search').value.trim().toLowerCase();
     const list = q ? utilAll.filter((r) => (r.cls + ' ' + r.decl + ' ' + r.media).toLowerCase().includes(q)) : utilAll;
-    tb.innerHTML = list.map((r) => `<tr><td><code>${esc(r.cls)}</code>${r.media ? ` <span class="badge tone-neutral size-xs">${r.media}</span>` : ''}</td><td class="text-muted"><code class="util-decl">${esc(r.decl)}</code></td></tr>`).join('');
-    $('#util-count').textContent = lang === 'en' ? `${list.length} class${list.length > 1 ? 'es' : ''}` : `${list.length} classe${list.length > 1 ? 's' : ''}`;
+    tb.innerHTML = list.map((r) => `<tr><td><code>${esc(r.cls)}</code>${r.media ? ` <span class="badge badge-outline tone-neutral size-xs">${r.media}</span>` : ''}</td><td class="text-muted"><code class="util-decl">${esc(r.decl)}</code></td></tr>`).join('');
+    $('#util-count').textContent = `${list.length} classe${list.length > 1 ? 's' : ''}`;
   }
   $('#util-search')?.addEventListener('input', buildUtil);
   addEventListener('hashchange', () => { if (location.hash === '#utilitaires') buildUtil(); });
   if (location.hash === '#utilitaires') buildUtil(); // les feuilles de style sont chargées avant un script defer
 
   addEventListener('hashchange', () => show(location.hash.slice(1)));
+  // lien vers la page déjà affichée (menu, barre du haut, logo) : pas de saut vers l'ancre de la section, on remonte en haut
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const id = a.getAttribute('href').slice(1);
+    const target = id === 'presentation' ? 'intro' : id;
+    if (target !== current || !pageIds.has(target)) return;
+    e.preventDefault();
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
   // Lien d'évitement : focus sur le contenu sans passer par le routeur
   $('.skip-link').addEventListener('click', (e) => { e.preventDefault(); $('#contenu').focus(); });
   show(location.hash.slice(1));

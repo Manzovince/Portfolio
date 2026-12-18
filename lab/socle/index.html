@@ -6,12 +6,12 @@
   <meta name="robots" content="noindex">
   <link rel="icon" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <title>Socle — design system</title>
+  <title>Socle - Présentation</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261216za">
-  <link rel="stylesheet" href="dist/icons.css?v=20261216za">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261216za">
-  <link rel="stylesheet" href="docs/docs.css?v=20261216za">
+  <link rel="stylesheet" href="dist/socle.css?v=20261220m">
+  <link rel="stylesheet" href="dist/icons.css?v=20261220m">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261220m">
+  <link rel="stylesheet" href="docs/docs.css?v=20261220m">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -21,35 +21,44 @@
 </head>
 <body>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="navbar navbar-sticky doc-topbar">
+  <a class="navbar-brand" href="#intro"><span class="doc-logo-mark" aria-hidden="true"></span>Socle</a>
+  <nav class="navbar-links" aria-label="Rubriques">
+    <a class="nav-link" href="#intro" data-top="start">Démarrer</a>
+    <a class="nav-link" href="#couleurs" data-top="foundations">Fondations</a>
+    <a class="nav-link" href="#button" data-top="components">Composants</a>
+    <a class="nav-link" href="#navbar" data-top="patterns">Patterns</a>
+    <a class="nav-link" href="#tokens" data-top="resources">Ressources</a>
+  </nav>
+  <div class="navbar-end">
+    <button type="button" class="btn size-sm doc-topbar-theme" data-theme-toggle aria-controls="theme-panel" aria-expanded="false"><i class="icon ti-palette" aria-hidden="true"></i>Thème</button>
+  </div>
+</header>
 <div class="doc">
 
   <!-- Navigation -->
   <nav id="doc-nav" class="doc-nav tab-list tab-list-vertical size-sm" aria-label="Sections">
-    <div class="doc-brand">
-      <a class="doc-logo" href="#intro"><span class="doc-logo-mark"></span>Socle</a>
-      <button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs doc-nav-toggle" aria-label="Replier le menu" aria-controls="doc-nav" data-nav-toggle><i class="icon ph-sidebar-simple" aria-hidden="true"></i></button>
-      <span class="segmented size-xs doc-lang" role="radiogroup" aria-label="Langue de la documentation" translate="no"><label lang="fr"><input type="radio" name="doc-lang" value="fr" checked>FR</label><label lang="en"><input type="radio" name="doc-lang" value="en">EN</label></span>
-    </div>
+    <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm doc-nav-toggle" aria-label="Replier le menu" aria-controls="doc-nav" aria-expanded="true" data-nav-toggle><i class="icon ti-layout-sidebar-left-collapse" aria-hidden="true"></i></button>
     <details class="doc-nav-section" data-key="start" open>
-      <summary class="doc-nav-head overline text-subtle"><span>Démarrer</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
-      <a class="tab" href="#presentation">Présentation</a>
+      <summary class="doc-nav-head overline text-subtle"><span>Démarrer</span><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
+      <a class="tab" href="#intro">Présentation</a>
       <a class="tab" href="#installation">Intégrer à un projet</a>
       <a class="tab" href="#theme">Thème et personnalisation</a>
       <a class="tab" href="#accessibilite">Accessibilité</a>
     </details>
     <details class="doc-nav-section" data-key="foundations">
-      <summary class="doc-nav-head overline text-subtle"><span>Fondations</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <summary class="doc-nav-head overline text-subtle"><span>Fondations</span><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
       <a class="tab" href="#couleurs">Couleurs</a>
       <a class="tab" href="#typographie">Typographie</a>
       <a class="tab" href="#espacement">Espacement</a>
       <a class="tab" href="#mise-en-page">Mise en page</a>
-      <a class="tab" href="#rayons">Rayons &amp; ombres</a>
+      <a class="tab" href="#arrondis">Arrondis, bordures &amp; ombres</a>
       <a class="tab" href="#motion">Motion</a>
       <a class="tab" href="#icones">Icônes</a>
       <a class="tab" href="#redaction">Rédaction</a>
     </details>
     <details class="doc-nav-section" data-key="components">
-      <summary class="doc-nav-head overline text-subtle"><span>Composants</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <summary class="doc-nav-head overline text-subtle"><span>Composants</span><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
       <div class="tab-group" role="group" aria-labelledby="nav-c-actions">
         <span class="tab-group-label" id="nav-c-actions"><span data-cat="actions">Actions</span></span>
         <a class="tab" href="#button">Button</a>
@@ -105,7 +114,6 @@
         <a class="tab" href="#avatar">Avatar</a>
         <a class="tab" href="#kbd">Kbd</a>
         <a class="tab" href="#table">Table</a>
-        <a class="tab" href="#desc-list">Description list</a>
         <a class="tab" href="#list">List</a>
         <a class="tab" href="#timeline">Timeline</a>
       </div>
@@ -117,12 +125,11 @@
       </div>
     </details>
     <details class="doc-nav-section" data-key="patterns">
-      <summary class="doc-nav-head overline text-subtle"><span>Patterns</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <summary class="doc-nav-head overline text-subtle"><span>Patterns</span><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
       <div class="tab-group" role="group" aria-labelledby="nav-p-shell">
         <span class="tab-group-label" id="nav-p-shell"><span data-cat="shell">Mise en page</span></span>
         <a class="tab" href="#navbar">Barre de navigation</a>
         <a class="tab" href="#sidebar">Barre latérale</a>
-        <a class="tab" href="#page-header">En-tête de page</a>
         <a class="tab" href="#footer">Pied de page</a>
       </div>
       <div class="tab-group" role="group" aria-labelledby="nav-p-forms">
@@ -133,20 +140,24 @@
       </div>
       <div class="tab-group" role="group" aria-labelledby="nav-p-data">
         <span class="tab-group-label" id="nav-p-data"><span data-cat="data">Données</span></span>
-        <a class="tab" href="#stat">Chiffre clé</a>
         <a class="tab" href="#data-table">Tableau de données</a>
         <a class="tab" href="#empty">État vide</a>
       </div>
       <div class="tab-group" role="group" aria-labelledby="nav-p-templates">
         <span class="tab-group-label" id="nav-p-templates"><span data-cat="templates">Modèles de page</span></span>
         <a class="tab" href="#auth">Connexion</a>
-        <a class="tab" href="#settings">Réglages</a>
         <a class="tab" href="#cookies">Consentement aux cookies</a>
         <a class="tab" href="#error-pages">Pages d'erreur</a>
       </div>
+      <div class="tab-group" role="group" aria-labelledby="nav-p-legal">
+        <span class="tab-group-label" id="nav-p-legal">Pages légales</span>
+        <a class="tab" href="#legal-a11y">Déclaration d'accessibilité</a>
+        <a class="tab" href="#legal-notice">Mentions légales</a>
+        <a class="tab" href="#legal-data">Données personnelles</a>
+      </div>
     </details>
     <details class="doc-nav-section" data-key="resources">
-      <summary class="doc-nav-head overline text-subtle"><span>Ressources</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <summary class="doc-nav-head overline text-subtle"><span>Ressources</span><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
       <a class="tab" href="#tokens">Design tokens</a>
       <a class="tab" href="#utilitaires">Utilitaires</a>
       <a class="tab" href="examples/dashboard.html">Exemple : dashboard</a>
@@ -161,10 +172,10 @@
     <section id="intro" class="doc-section doc-home">
       <div class="doc-home-head">
         <p class="caption text-accent">Design system · v0.1</p>
-        <h1 class="display-2" tabindex="-1">Socle</h1>
+        <h1 class="h1" tabindex="-1">Socle</h1>
         <p class="text-lg text-muted doc-lead">Une base simple et accessible pour construire des interfaces : des tokens, une feuille CSS, un petit script.</p>
         <div class="row">
-          <a class="btn" href="#presentation">Démarrer<i class="icon ph-arrow-right" aria-hidden="true"></i></a>
+          <a class="btn" href="#installation">Démarrer<i class="icon ti-arrow-right" aria-hidden="true"></i></a>
           <a class="btn btn-outline tone-neutral" href="#button">Voir les composants</a>
         </div>
       </div>
@@ -177,10 +188,10 @@
             <div class="segmented is-full size-sm"><label><input type="radio" name="hero-vis" tabindex="-1">Privé</label><label><input type="radio" name="hero-vis" checked tabindex="-1">Équipe</label><label><input type="radio" name="hero-vis" tabindex="-1">Public</label></div>
           </div>
           <label class="field"><span class="label" style="display:flex;justify-content:space-between">Stockage <span class="text-muted fw-regular">40 Go</span></span><input type="range" class="slider size-sm" min="0" max="100" value="40" tabindex="-1"></label>
-          <div class="row" style="justify-content: flex-end"><button class="btn btn-outline tone-neutral size-sm" tabindex="-1">Annuler</button><button class="btn size-sm" tabindex="-1"><i class="icon ph-plus" aria-hidden="true"></i>Créer</button></div>
+          <div class="row" style="justify-content: flex-end"><button class="btn btn-outline tone-neutral size-sm" tabindex="-1">Annuler</button><button class="btn size-sm" tabindex="-1"><i class="icon ti-plus" aria-hidden="true"></i>Créer</button></div>
         </div>
 
-        <div class="alert alert-solid tone-success doc-hero-alert"><i class="icon alert-icon ph-check-circle" aria-hidden="true"></i><div><strong class="alert-title">Projet créé</strong>Atlas est prêt, l'équipe a été prévenue.</div></div>
+        <div class="alert alert-solid tone-success doc-hero-alert"><i class="icon alert-icon ti-circle-check" aria-hidden="true"></i><div><strong class="alert-title">Projet créé</strong>Atlas est prêt, l'équipe a été prévenue.</div></div>
 
         <div class="card doc-hero-prefs">
           <label class="check"><input type="checkbox" role="switch" class="switch" checked tabindex="-1"> Notifications</label>
@@ -190,7 +201,7 @@
 
         <div class="card doc-hero-team">
           <div class="avatar-group"><span class="avatar">CL</span><span class="avatar tone-success">NO</span><span class="avatar tone-warning">IN</span><span class="avatar tone-info">+4</span></div>
-          <div class="row" style="--gap: var(--space-02)"><span class="badge tone-success"><i class="icon ph-check" aria-hidden="true"></i>En ligne</span><span class="badge tone-warning">3 à relire</span><span class="badge badge-outline tone-neutral">v0.1</span></div>
+          <div class="row" style="--gap: var(--space-02)"><span class="badge tone-success"><i class="icon ti-check" aria-hidden="true"></i>En ligne</span><span class="badge tone-warning">3 à relire</span><span class="badge badge-outline tone-neutral">v0.1</span></div>
         </div>
 
         <div class="card doc-hero-steps">
@@ -209,50 +220,30 @@
           <div class="skeleton" style="height: 8px; width: 80%"></div><div class="skeleton" style="height: 8px; width: 55%"></div>
         </div>
 
-        <div class="toast tone-brand doc-hero-toast"><div><strong class="toast-title">Thème copié</strong><span class="toast-text">Attributs HTML et variables CSS.</span></div><button class="toast-close" tabindex="-1"><i class="icon ph-x" aria-hidden="true"></i></button></div>
+        <div class="toast tone-signature doc-hero-toast"><div><strong class="toast-title">Thème copié</strong><span class="toast-text">Attributs HTML et variables CSS.</span></div><button class="toast-close" tabindex="-1"><i class="icon ti-x" aria-hidden="true"></i></button></div>
       </div>
-      <p class="caption text-subtle doc-hero-note"><i class="icon ph-palette" aria-hidden="true"></i> Cette illustration est faite de composants Socle : changez le thème dans le panneau, elle suit.</p>
-    </section>
-
-    <!-- Présentation -->
-    <section id="presentation" class="doc-section">
-      <h1 class="h2" tabindex="-1">Présentation</h1>
-      <p class="text-lg text-muted doc-lead">Socle est un design system minimal : des design tokens, une feuille CSS et un petit script optionnel. Pas de framework ni d'outil de build imposé : on relie deux fichiers et on écrit du HTML avec des classes courtes.</p>
+      <p class="caption text-subtle doc-hero-note"><i class="icon ti-palette" aria-hidden="true"></i> Cette illustration est faite de composants Socle : changez le thème dans le panneau, elle suit.</p>
 
       <h2 class="h4 doc-sub">Principes</h2>
       <div class="doc-grid-2">
-        <div class="card"><strong><i class="icon ph-person-arms-spread" aria-hidden="true"></i> Accessible par défaut</strong><p class="text-sm text-muted">Contrastes AA mesurés, focus visible, navigation au clavier, couleurs forcées de Windows et mouvement réduit pris en charge.</p></div>
-        <div class="card"><strong><i class="icon ph-palette" aria-hidden="true"></i> Thémable sur une ligne</strong><p class="text-sm text-muted">Marque, gris, rayons, densité et mode sombre se règlent par des attributs sur <code>&lt;html&gt;</code>. Rien à recompiler.</p></div>
-        <div class="card"><strong><i class="icon ph-feather" aria-hidden="true"></i> Sobre</strong><p class="text-sm text-muted">38 composants et 10 patterns, sans dépendance. Le CSS fait l'essentiel ; le script n'ajoute que ce qui bouge.</p></div>
-        <div class="card"><strong><i class="icon ph-brackets-curly" aria-hidden="true"></i> Tokens standards</strong><p class="text-sm text-muted">Les valeurs vivent dans des fichiers JSON au format W3C DTCG, transformés en variables CSS au build.</p></div>
-      </div>
-
-      <h2 class="h4 doc-sub">Comment la doc est organisée</h2>
-      <div class="table-wrap">
-        <table class="table">
-          <tbody>
-            <tr><td><strong>Démarrer</strong></td><td class="text-muted">Ces pages : présentation, intégration dans un projet, thème, accessibilité.</td></tr>
-            <tr><td><strong>Fondations</strong></td><td class="text-muted">Couleurs, typographie, espacement, mise en page, rayons et ombres, motion, icônes, rédaction : les valeurs de base, les règles et leurs classes, affichées en direct.</td></tr>
-            <tr><td><strong>Composants</strong></td><td class="text-muted">Une page par composant : exemples, quand l'utiliser ou pas, et un <strong>builder</strong> pour régler ses paramètres et copier le code.</td></tr>
-            <tr><td><strong>Patterns</strong></td><td class="text-muted">Des assemblages de composants (champ de formulaire, chiffre clé, tableau de données, barre de navigation, réglages) : surtout de la mise en page.</td></tr>
-            <tr><td><strong>Ressources</strong></td><td class="text-muted">Les fichiers de tokens, la liste de tous les utilitaires et trois pages d'exemple complètes.</td></tr>
-          </tbody>
-        </table>
+        <div class="card"><strong><i class="icon ti-accessible" aria-hidden="true"></i> Accessible par défaut</strong><p class="text-sm text-muted">Contrastes AA mesurés, focus visible, navigation au clavier, couleurs forcées de Windows et mouvement réduit pris en charge.</p></div>
+        <div class="card"><strong><i class="icon ti-palette" aria-hidden="true"></i> Thémable sur une ligne</strong><p class="text-sm text-muted">Signature, gris, rayons, densité et mode sombre se règlent par des attributs sur <code>&lt;html&gt;</code>. Rien à recompiler.</p></div>
+        <div class="card"><strong><i class="icon ti-braces" aria-hidden="true"></i> Tokens standards</strong><p class="text-sm text-muted">Les valeurs vivent dans des fichiers JSON au format W3C DTCG, transformés en variables CSS au build.</p></div>
       </div>
 
       <h2 class="h4 doc-sub">Sur quoi il repose</h2>
       <ul class="doc-list text-muted">
         <li><a class="link" href="https://www.radix-ui.com/colors" target="_blank" rel="noopener">Radix Colors</a> : 31 échelles de 12 nuances, une claire et une sombre.</li>
         <li><a class="link" href="https://www.brailleinstitute.org/freefont/" target="_blank" rel="noopener">Atkinson Hyperlegible Next</a> : une police pensée pour la lisibilité, de 200 à 800, avec sa version Mono.</li>
-        <li><a class="link" href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a> : 1 512 icônes en 5 graisses.</li>
+        <li><a class="link" href="https://tabler.io/icons" target="_blank" rel="noopener">Tabler Icons</a> : 5 618 icônes, 3 épaisseurs de trait et une version pleine.</li>
       </ul>
 
       <h2 class="h4 doc-sub">Exemples complets</h2>
       <p class="text-muted text-sm">Trois pages construites uniquement avec Socle. Elles reprennent le thème réglé ici.</p>
       <div class="doc-examples">
-        <a class="card" href="examples/dashboard.html"><i class="icon ph-shield-chevron" aria-hidden="true"></i><strong>Dashboard</strong><span class="text-sm text-muted">Situation logistique : indicateurs, graphiques, filtres, demandes</span></a>
-        <a class="card" href="examples/incidents.html"><i class="icon ph-siren" aria-hidden="true"></i><strong>Gestion d'incidents</strong><span class="text-sm text-muted">Liste filtrable, détail en drawer, déclaration</span></a>
-        <a class="card" href="examples/vitrine.html"><i class="icon ph-storefront" aria-hidden="true"></i><strong>Site vitrine</strong><span class="text-sm text-muted">Hero, fonctionnalités, tarifs, FAQ</span></a>
+        <a class="card card-hover" href="examples/dashboard.html"><i class="icon ti-shield-chevron" aria-hidden="true"></i><strong>Dashboard</strong><span class="text-sm text-muted">Situation logistique : indicateurs, graphiques, filtres, demandes</span></a>
+        <a class="card card-hover" href="examples/incidents.html"><i class="icon ti-alarm" aria-hidden="true"></i><strong>Gestion d'incidents</strong><span class="text-sm text-muted">Liste filtrable, détail en drawer, déclaration</span></a>
+        <a class="card card-hover" href="examples/vitrine.html"><i class="icon ti-building-store" aria-hidden="true"></i><strong>Site vitrine</strong><span class="text-sm text-muted">Hero, fonctionnalités, tarifs, FAQ</span></a>
       </div>
     </section>
 
@@ -267,11 +258,11 @@
   socle/
     dist/     socle.css · socle.js · icons.css · tokens.css
     fonts/    Atkinson Hyperlegible Next + Mono
-    icons/    polices Phosphor (seulement si vous utilisez icons.css)</code></pre>
+    icons/    polices Tabler Icons (seulement si vous utilisez icons.css)</code></pre>
 
       <h2 class="h4 doc-sub">2. Relier les fichiers</h2>
       <pre class="doc-code"><code>&lt;!doctype html&gt;
-&lt;html lang="fr" data-accent="indigo" data-neutral="slate"&gt;
+&lt;html lang="fr" data-accent="marine" data-neutral="slate"&gt;
 &lt;head&gt;
   &lt;meta charset="utf-8"&gt;
   &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
@@ -280,7 +271,7 @@
   &lt;script src="socle/dist/socle.js" defer&gt;&lt;/script&gt;      &lt;!-- optionnel --&gt;
 &lt;/head&gt;
 &lt;body&gt;
-  &lt;button class="btn"&gt;&lt;i class="icon ph-plus" aria-hidden="true"&gt;&lt;/i&gt;Créer&lt;/button&gt;
+  &lt;button class="btn"&gt;&lt;i class="icon ti-plus" aria-hidden="true"&gt;&lt;/i&gt;Créer&lt;/button&gt;
 &lt;/body&gt;
 &lt;/html&gt;</code></pre>
 
@@ -333,25 +324,25 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <thead><tr><th>Réglage</th><th>Valeurs</th><th>Effet</th></tr></thead>
           <tbody>
             <tr><td><code>data-theme</code></td><td><code>light</code> · <code>dark</code></td><td class="text-muted">Absent : suit le réglage du système.</td></tr>
-            <tr><td><code>data-accent</code></td><td>une des 25 couleurs, ou <code>custom</code></td><td class="text-muted">Couleur de marque : boutons, liens, focus, sélection.</td></tr>
+            <tr><td><code>data-accent</code></td><td><code>marine</code> <code>terre</code> <code>air</code> <code>transversal</code>, une des 25 couleurs Radix, ou <code>custom</code></td><td class="text-muted">Couleur signature : boutons, liens, focus, sélection.</td></tr>
             <tr><td><code>data-neutral</code></td><td><code>gray</code> <code>mauve</code> <code>slate</code> <code>sage</code> <code>olive</code> <code>sand</code></td><td class="text-muted">Gris des fonds, bordures et textes.</td></tr>
-            <tr><td><code>data-icon-weight</code></td><td><code>thin</code> <code>light</code> <code>regular</code> <code>bold</code> <code>fill</code></td><td class="text-muted">Graisse de toutes les icônes.</td></tr>
+            <tr><td><code>data-icon-weight</code></td><td><code>light</code> <code>regular</code> <code>bold</code> <code>fill</code></td><td class="text-muted">Graisse de toutes les icônes.</td></tr>
             <tr><td><code>--theme-radius</code></td><td><code>0</code> à <code>3</code></td><td class="text-muted">Multiplie les rayons (0 = angles droits).</td></tr>
             <tr><td><code>--theme-density</code></td><td><code>0.75</code> à <code>1.25</code></td><td class="text-muted">Multiplie hauteurs et marges internes des composants.</td></tr>
             <tr><td><code>font-size</code></td><td>en %</td><td class="text-muted">Tout est en rem : la page entière suit.</td></tr>
           </tbody>
         </table>
       </div>
-      <pre class="doc-code"><code>&lt;html data-theme="dark" data-accent="teal" data-neutral="sage"
+      <pre class="doc-code"><code>&lt;html data-theme="dark" data-accent="terre" data-neutral="sage"
       style="--theme-radius: 1.5; --theme-density: 0.9"&gt;</code></pre>
       <p class="text-muted">Chaque couleur porte sa valeur claire et sa valeur sombre dans un seul <code>light-dark()</code>, choisi selon <code>color-scheme</code>. Une partie de page peut donc changer de mode seule : <code>style="color-scheme: dark"</code> sur une section la passe en sombre (sauf les ombres, qui suivent la page). Navigateurs : Chrome 123, Safari 17.5, Firefox 120 et suivants.</p>
 
-      <h2 class="h4 doc-sub">Une couleur de marque sur mesure</h2>
+      <h2 class="h4 doc-sub">Une couleur signature sur mesure</h2>
       <p class="text-muted">Avec <code>data-accent="custom"</code>, Socle dérive une échelle de 12 nuances à partir d'une seule couleur. Les aplats, l'état coché et les liens gardent l'AA quelle que soit la couleur : leur luminosité est bornée (syntaxe de couleur relative, navigateurs de 2024 et plus). Le texte des aplats est alors toujours blanc.</p>
       <pre class="doc-code"><code>&lt;html data-accent="custom" style="--accent-custom: #e5484d"&gt;</code></pre>
 
       <h2 class="h4 doc-sub">Tons et tailles</h2>
-      <p class="text-muted">Indépendamment du thème, chaque composant prend un ton (<code>.tone-brand</code>, <code>neutral</code>, <code>danger</code>, <code>success</code>, <code>warning</code>, <code>info</code>) et une taille (<code>.size-xs</code> à <code>.size-xl</code>), sur lui ou sur un parent.</p>
+      <p class="text-muted">Indépendamment du thème, chaque composant prend un ton (<code>.tone-signature</code>, <code>neutral</code>, <code>danger</code>, <code>success</code>, <code>warning</code>, <code>info</code>) et une taille (<code>.size-xs</code> à <code>.size-xl</code>), sur lui ou sur un parent.</p>
 
       <h2 class="h4 doc-sub">Attributs sur &lt;html&gt;</h2>
       <div class="table-wrap">
@@ -359,7 +350,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
           <tbody>
             <tr><td><code>data-theme="light|dark"</code></td><td class="text-muted">Impose le mode ; sinon il suit le système.</td></tr>
-            <tr><td><code>data-accent="…"</code></td><td class="text-muted">Couleur de marque : une des 25 échelles, ou <code>custom</code>.</td></tr>
+            <tr><td><code>data-accent="…"</code></td><td class="text-muted">Couleur signature : <code>marine</code> (défaut), <code>terre</code>, <code>air</code>, <code>transversal</code>, une des 25 échelles Radix, ou <code>custom</code>.</td></tr>
             <tr><td><code>data-neutral="…"</code></td><td class="text-muted">Gris : gray, mauve, slate, sage, olive, sand.</td></tr>
             <tr><td><code>data-icon-weight="…"</code></td><td class="text-muted">Graisse des icônes par défaut.</td></tr>
           </tbody>
@@ -408,14 +399,22 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
     <section id="couleurs" class="doc-section">
       <h1 class="h2" tabindex="-1">Couleurs</h1>
       <p class="text-muted">Les primitives sont les échelles <a href="https://www.radix-ui.com/colors" target="_blank" rel="noopener">Radix Colors</a> (12 nuances, une version claire et une sombre). Les composants n'utilisent jamais une primitive directement : ils passent par des alias <code>accent</code> et <code>neutral</code>, puis par des rôles (fond, bordure, texte, ton).</p>
+      <h3 class="h5 doc-sub">Les 4 signatures</h3>
+      <p class="text-muted">Quatre couleurs sont les signatures principales, au choix pour définir le thème. Chacune a son échelle de 12 nuances, calquée sur la Radix la plus proche (même clarté à chaque nuance) ; la nuance 9 est la couleur exacte. Les aplats, l'état coché et les liens sont ensuite ajustés pour l'AA, comme pour les autres teintes.</p>
+      <div class="doc-sig-cards">
+        <button type="button" class="doc-sig-card" data-accent-pick="marine"><span style="background:var(--color-marine-9)"></span><strong>marine</strong><code>rgb(27, 49, 118)</code></button>
+        <button type="button" class="doc-sig-card" data-accent-pick="terre"><span style="background:var(--color-terre-9)"></span><strong>terre</strong><code>rgb(3, 63, 29)</code></button>
+        <button type="button" class="doc-sig-card" data-accent-pick="air"><span style="background:var(--color-air-9)"></span><strong>air</strong><code>rgb(0, 92, 155)</code></button>
+        <button type="button" class="doc-sig-card" data-accent-pick="transversal"><span style="background:var(--color-transversal-9)"></span><strong>transversal</strong><code>rgb(60, 41, 112)</code></button>
+      </div>
 
-      <h3 class="h5 doc-sub">Échelles de la marque</h3>
+      <h3 class="h5 doc-sub">Échelles de la signature</h3>
       <div class="doc-scale" data-scale="accent"></div>
       <div class="doc-scale" data-scale="neutral"></div>
       <div class="doc-scale-legend caption text-subtle"><span>1–2 fonds</span><span>3–5 éléments</span><span>6–8 bordures</span><span>9–10 aplats</span><span>11–12 texte</span></div>
 
       <h3 class="h5 doc-sub" id="palette">Palette complète</h3>
-      <p class="text-muted text-sm">Toutes les échelles disponibles : 6 gris, 25 couleurs et les deux échelles transparentes (noir et blanc), en 12 nuances chacune, pour le mode affiché. Survoler une nuance donne son token et sa valeur ; cliquer copie <code>var(--color-…)</code>.</p>
+      <p class="text-muted text-sm">Toutes les échelles disponibles : 6 gris, les 4 signatures, 25 couleurs et les deux échelles transparentes (noir et blanc), en 12 nuances chacune, pour le mode affiché. Survoler une nuance donne son token et sa valeur ; cliquer copie <code>var(--color-…)</code>.</p>
       <div class="doc-palette-wrap">
         <div class="doc-palette" id="doc-palette"></div>
       </div>
@@ -431,7 +430,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <h3 class="h5 doc-sub">Tons</h3>
       <p class="text-muted text-sm">Une classe <code>.tone-*</code> sur un composant (ou un parent) change toutes ses couleurs d'un coup.</p>
       <div class="doc-tones">
-        <div class="tone-brand"><span class="doc-tone-solid">brand</span><span class="doc-tone-soft">Aa</span></div>
+        <div class="tone-signature"><span class="doc-tone-solid">signature</span><span class="doc-tone-soft">Aa</span></div>
         <div class="tone-neutral"><span class="doc-tone-solid">neutral</span><span class="doc-tone-soft">Aa</span></div>
         <div class="tone-danger"><span class="doc-tone-solid">danger</span><span class="doc-tone-soft">Aa</span></div>
         <div class="tone-success"><span class="doc-tone-solid">success</span><span class="doc-tone-soft">Aa</span></div>
@@ -457,7 +456,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <table class="table doc-util">
           <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
           <tbody>
-            <tr><td><code>.tone-brand, .tone-neutral, .tone-danger, .tone-success, .tone-warning, .tone-info</code></td><td class="text-muted">Couleurs du ton (<code>--t-*</code>) ; <code>brand</code> par défaut.</td></tr>
+            <tr><td><code>.tone-signature, .tone-neutral, .tone-danger, .tone-success, .tone-warning, .tone-info</code></td><td class="text-muted">Couleurs du ton (<code>--t-*</code>) ; <code>signature</code> par défaut.</td></tr>
           </tbody>
         </table>
       </div>
@@ -467,13 +466,6 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
     <section id="typographie" class="doc-section">
       <h1 class="h2" tabindex="-1">Typographie</h1>
       <p class="text-muted">Atkinson Hyperlegible Next (Braille Institute), police variable de 200 à 800, avec italique, et sa variante Mono pour le code.</p>
-
-      <h3 class="h5 doc-sub">Displays</h3>
-      <div class="doc-type">
-        <div><code>.display-1</code><span class="caption text-subtle" data-spec="display-1"></span></div><p class="display-1">Lisible</p>
-        <div><code>.display-2</code><span class="caption text-subtle" data-spec="display-2"></span></div><p class="display-2">Lisible</p>
-        <div><code>.display-3</code><span class="caption text-subtle" data-spec="display-3"></span></div><p class="display-3">Lisible</p>
-      </div>
 
       <h3 class="h5 doc-sub">Titres</h3>
       <div class="doc-type">
@@ -491,7 +483,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <div><code>.text-md</code><span class="caption text-subtle" data-spec="body-md"></span></div><p class="text-md">Chaque lettre est dessinée pour ne pas être confondue avec une autre : I l 1, O 0, b d p q.</p>
         <div><code>.text-sm</code><span class="caption text-subtle" data-spec="body-sm"></span></div><p class="text-sm">Chaque lettre est dessinée pour ne pas être confondue avec une autre : I l 1, O 0, b d p q.</p>
         <div><code>.caption</code><span class="caption text-subtle" data-spec="caption"></span></div><p class="caption">Légende, métadonnée, sur-titre</p>
-        <div><code>.overline</code><span class="caption text-subtle">2xs · semi-gras · capitales</span></div><p class="overline">Surtitre de section</p>
+        <div><code>.overline</code><span class="caption text-subtle">xs · semi-gras · capitales</span></div><p class="overline">Surtitre de section</p>
         <div><code>code</code><span class="caption text-subtle">Mono</span></div><p><code>const socle = "Il1|O0";</code></p>
       </div>
 
@@ -507,6 +499,20 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
       <p class="text-muted text-sm">Chaque graisse existe aussi en italique (<code>.italic</code>) : <span class="italic fw-light">light</span>, <span class="italic">regular</span>, <span class="italic fw-bold">bold</span>.</p>
 
+      <h3 class="h5 doc-sub">Interlignage <code class="text-sm">.lh-*</code></h3>
+      <div class="doc-type doc-lh">
+        <div><code>.lh-tight</code><span class="caption text-subtle">1,1 · titres sur plusieurs lignes</span></div><p class="lh-tight">Le vif zéphyr jubile sur les kumquats du clown gracieux. Chaque lettre reste distincte : I l 1, O 0.</p>
+        <div><code>.lh-normal</code><span class="caption text-subtle">1,5 · texte courant</span></div><p class="lh-normal">Le vif zéphyr jubile sur les kumquats du clown gracieux. Chaque lettre reste distincte : I l 1, O 0.</p>
+        <div><code>.lh-relaxed</code><span class="caption text-subtle">1,65 · lecture longue</span></div><p class="lh-relaxed">Le vif zéphyr jubile sur les kumquats du clown gracieux. Chaque lettre reste distincte : I l 1, O 0.</p>
+      </div>
+
+      <h3 class="h5 doc-sub">Interlettrage <code class="text-sm">.ls-*</code></h3>
+      <div class="doc-type">
+        <div><code>.ls-tight</code><span class="caption text-subtle">−0,015 em · grands titres</span></div><p class="ls-tight fs-3xl">Le vif zéphyr jubile</p>
+        <div><code>.ls-normal</code><span class="caption text-subtle">0 em · texte courant</span></div><p class="ls-normal fs-3xl">Le vif zéphyr jubile</p>
+        <div><code>.ls-wide</code><span class="caption text-subtle">0,04 em · petites capitales, légendes</span></div><p class="ls-wide fs-3xl">Le vif zéphyr jubile</p>
+      </div>
+
       <h3 class="h5 doc-sub">Tailles <code class="text-sm">.fs-*</code></h3>
       <div class="doc-sizes" id="doc-sizes"></div>
 
@@ -515,7 +521,6 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <table class="table doc-util">
           <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
           <tbody>
-            <tr><td><code>.display-1 … .display-3</code></td><td class="text-muted">Très grands titres, réduits sur petit écran.</td></tr>
             <tr><td><code>h1 … h6, .h1 … .h6</code></td><td class="text-muted">Titres ; la classe donne le style sans changer le niveau.</td></tr>
             <tr><td><code>.text-lg, .text-md, .text-sm</code></td><td class="text-muted">Corps de texte.</td></tr>
             <tr><td><code>.caption</code></td><td class="text-muted">Légende, métadonnée.</td></tr>
@@ -523,7 +528,9 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
             <tr><td><code>.text-muted, .text-subtle, .text-accent</code></td><td class="text-muted">Couleur secondaire, discrète, ou d'accent.</td></tr>
             <tr><td><code>.italic</code></td><td class="text-muted">Italique.</td></tr>
             <tr><td><code>.fw-extralight … .fw-extrabold</code></td><td class="text-muted">Graisse (7 valeurs).</td></tr>
-            <tr><td><code>.fs-2xs … .fs-9xl</code></td><td class="text-muted">Taille de police (14 valeurs), sans changer la hauteur de ligne.</td></tr>
+            <tr><td><code>.lh-tight, .lh-normal, .lh-relaxed</code></td><td class="text-muted">Interlignage : serré (titres), normal (texte), aéré (lecture longue).</td></tr>
+            <tr><td><code>.ls-tight, .ls-normal, .ls-wide</code></td><td class="text-muted">Interlettrage : resserré (grands titres), normal, espacé (légendes, capitales).</td></tr>
+            <tr><td><code>.fs-xs … .fs-9xl</code></td><td class="text-muted">Taille de police (13 valeurs), sans changer la hauteur de ligne.</td></tr>
           </tbody>
         </table>
       </div>
@@ -647,14 +654,58 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
     </section>
 
     <!-- Tailles -->
-    <section id="rayons" class="doc-section">
-      <h1 class="h2" tabindex="-1">Rayons &amp; ombres</h1>
+    <section id="arrondis" class="doc-section">
+      <h1 class="h2" tabindex="-1">Arrondis, bordures &amp; ombres</h1>
+      <p class="text-muted">Trois façons de détacher un élément : l'arrondi donne le caractère, la bordure délimite, l'ombre fait monter d'un plan. Socle s'appuie d'abord sur les bordures ; l'ombre est réservée à ce qui s'ouvre par-dessus la page.</p>
+
+      <h2 class="h4 doc-sub">Arrondis</h2>
+      <p class="text-muted text-sm">Sept rayons, tous multipliés par le réglage de thème <code>--theme-radius</code> (de 0, angles droits, à 2, très arrondi), sauf <code>none</code> et <code>full</code>. Les contrôles prennent le rayon de leur taille (<code>--control-*-radius</code>).</p>
       <div class="doc-radii" id="doc-radii"></div>
-      <div class="doc-shadows">
-        <div style="box-shadow: var(--shadow-sm)"><code>--shadow-sm</code></div>
-        <div style="box-shadow: var(--shadow-md)"><code>--shadow-md</code></div>
-        <div style="box-shadow: var(--shadow-lg)"><code>--shadow-lg</code></div>
+      <div class="table-wrap size-sm doc-sub-table">
+        <table class="table">
+          <thead><tr><th scope="col">Rayon</th><th scope="col">Pour</th></tr></thead>
+          <tbody>
+            <tr><td><code>xs</code>, <code>sm</code></td><td class="text-muted">Petits éléments : touche de clavier, ligne de squelette, info-bulle.</td></tr>
+            <tr><td><code>md</code></td><td class="text-muted">Contrôles : bouton, champ, liste déroulante, menu.</td></tr>
+            <tr><td><code>lg</code></td><td class="text-muted">Conteneurs : carte, tableau, alerte, popover.</td></tr>
+            <tr><td><code>xl</code>, <code>2xl</code></td><td class="text-muted">Grandes surfaces : modale, tiroir du bas, état vide encadré.</td></tr>
+            <tr><td><code>full</code></td><td class="text-muted">Pastilles : badge arrondi, avatar, interrupteur, barre de progression.</td></tr>
+          </tbody>
+        </table>
       </div>
+      <p class="text-muted text-sm">Deux arrondis imbriqués restent parallèles si le rayon intérieur vaut le rayon extérieur moins la marge : <code>calc(var(--radius-lg) - var(--space-02))</code>.</p>
+
+      <h2 class="h4 doc-sub">Bordures</h2>
+      <p class="text-muted text-sm">Toujours <code>1px solid</code> (<code>--border-width-1</code>) ; 2 px (<code>--border-width-2</code>) seulement pour le focus et un état qu'il faut voir de loin (onglet actif, carte de choix cochée). Le pointillé est réservé aux zones où l'on dépose quelque chose. La couleur dit le rôle :</p>
+      <div class="doc-borders">
+        <div style="border-color: var(--color-border-subtle)"><code>--color-border-subtle</code><span class="caption text-subtle" data-hex="--color-border-subtle"></span><p class="text-sm text-muted">Séparateurs, bord de carte, de tableau, de menu.</p></div>
+        <div style="border-color: var(--color-border-default)"><code>--color-border-default</code><span class="caption text-subtle" data-hex="--color-border-default"></span><p class="text-sm text-muted">Bord décoratif : touche de clavier, zone de dépôt en pointillés.</p></div>
+        <div style="border-color: var(--color-border-strong)"><code>--color-border-strong</code><span class="caption text-subtle" data-hex="--color-border-strong"></span><p class="text-sm text-muted">Bord décoratif au survol.</p></div>
+        <div style="border-color: var(--color-border-control)"><code>--color-border-control</code><span class="caption text-subtle" data-hex="--color-border-control"></span><p class="text-sm text-muted">Bord d'un champ, d'une case, d'un radio : 3:1 minimum sur le fond (WCAG 1.4.11).</p></div>
+        <div style="border-color: var(--color-border-control-hover)"><code>--color-border-control-hover</code><span class="caption text-subtle" data-hex="--color-border-control-hover"></span><p class="text-sm text-muted">Bord d'un contrôle au survol.</p></div>
+        <div class="doc-border-focus"><code>--color-border-focus</code><span class="caption text-subtle" data-hex="--color-border-focus"></span><p class="text-sm text-muted">Anneau de focus : 2 px (<code>--focus-width</code>), décalé de <code>--focus-offset</code>, visible sur tous les fonds quelle que soit la signature.</p></div>
+      </div>
+      <p class="text-muted text-sm">Chaque ton a aussi sa bordure, plus douce, pour les variantes douces et les alertes (<code>--color-signature-border</code>, <code>--color-danger-border</code>…) ; un composant la lit par <code>--t-border</code>.</p>
+      <div class="doc-tone-borders">
+        <span class="tone-signature">signature</span>
+        <span class="tone-neutral">neutral</span>
+        <span class="tone-danger">danger</span>
+        <span class="tone-success">success</span>
+        <span class="tone-warning">warning</span>
+        <span class="tone-info">info</span>
+      </div>
+
+      <h2 class="h4 doc-sub">Ombres</h2>
+      <p class="text-muted text-sm">Trois niveaux, plus denses en mode sombre pour rester visibles. Une ombre dit « ceci est au-dessus » : elle ne sert pas à décorer une carte posée dans la page, qui garde sa bordure.</p>
+      <div class="doc-shadows">
+        <div><div class="doc-shadow-box" style="box-shadow: var(--shadow-sm)"><code>--shadow-sm</code></div><p class="text-sm text-muted">Petit relief : pouce du curseur, interrupteur.</p></div>
+        <div><div class="doc-shadow-box" style="box-shadow: var(--shadow-md)"><code>--shadow-md</code></div><p class="text-sm text-muted">Ce qui s'ouvre sur la page : menus, listes déroulantes, calendrier, carte surélevée.</p></div>
+        <div><div class="doc-shadow-box" style="box-shadow: var(--shadow-lg)"><code>--shadow-lg</code></div><p class="text-sm text-muted">Ce qui passe devant tout : modale, tiroir, notification.</p></div>
+      </div>
+
+      <h2 class="h4 doc-sub">Règles</h2>
+      <div class="doc-usage"><div class="card card-stripe tone-success doc-usage-col is-do"><h3><i class="icon ti-circle-check" aria-hidden="true"></i>À faire</h3><ul><li>Les tokens dans votre propre CSS : <code>border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg)</code>.</li><li>Une bordure <code>control</code> sur tout ce qui se remplit ou se coche : elle doit se voir sans couleur.</li><li>Un seul niveau d'ombre par plan : la modale en <code>lg</code>, pas son contenu.</li></ul></div>
+        <div class="card card-stripe tone-danger doc-usage-col is-dont"><h3><i class="icon ti-circle-x" aria-hidden="true"></i>À éviter</h3><ul><li>Un rayon en pixels écrit à la main : il ne suivrait plus le réglage d'arrondi du thème.</li><li>Une bordure et une ombre fortes sur le même élément.</li><li>Signaler une erreur par la seule couleur de la bordure : ajoutez un texte ou une icône.</li></ul></div></div>
     </section>
 
     <section id="motion" class="doc-section">
@@ -665,7 +716,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <div class="doc-motion-row" style="--d: var(--duration-normal); --e: var(--easing-out)"><code>normal · out</code><span class="doc-motion-track"><span class="doc-motion-dot"></span></span><span class="text-sm text-muted">Menu, popover, info-bulle, notification qui apparaît</span></div>
           <div class="doc-motion-row" style="--d: var(--duration-normal); --e: var(--easing-standard)"><code>normal · standard</code><span class="doc-motion-track"><span class="doc-motion-dot"></span></span><span class="text-sm text-muted">Interrupteur, onglet, élément qui se déplace</span></div>
           <div class="doc-motion-row" style="--d: var(--duration-slow); --e: var(--easing-out)"><code>slow · out</code><span class="doc-motion-track"><span class="doc-motion-dot"></span></span><span class="text-sm text-muted">Modale, tiroir, accordéon qui s'ouvre</span></div>
-          <div class="row"><button type="button" class="btn btn-outline tone-neutral size-sm" id="doc-motion-play"><i class="icon ph-play" aria-hidden="true"></i>Lancer</button></div>
+          <div class="row"><button type="button" class="btn btn-outline tone-neutral size-sm" id="doc-motion-play"><i class="icon ti-player-play" aria-hidden="true"></i>Lancer</button></div>
       </div>
       <h2 class="h4 doc-sub">Durées</h2>
       <div class="table-wrap"><table class="table">
@@ -696,51 +747,49 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         </tbody>
       </table></div>
       <h2 class="h4 doc-sub">Règles</h2>
-      <div class="doc-usage"><div class="doc-usage-col is-do"><h3><i class="icon ph-check-circle" aria-hidden="true"></i>À faire</h3><ul><li>Les tokens dans vos propres transitions : <code>transition: transform var(--duration-normal) var(--easing-standard)</code>.</li><li>Animer <code>transform</code> et <code>opacity</code>, qui restent fluides.</li><li>Une animation qui accompagne une action de l'utilisateur, et rien qui bouge sans lui sauf un chargement.</li><li>Pour un mouvement qui ne passe pas par les tokens (parallaxe, vidéo en lecture automatique) : le couper dans <code>@media (prefers-reduced-motion: reduce)</code>.</li></ul></div>
-        <div class="doc-usage-col is-dont"><h3><i class="icon ph-x-circle" aria-hidden="true"></i>À éviter</h3><ul><li>Une animation de plus de 400 ms sur une action fréquente : l'interface paraît lente.</li><li>Un rebond ou un effet décoratif sur un élément qui sert à travailler.</li><li>Un clignotement de plus de trois fois par seconde (WCAG 2.3.1).</li><li>Faire attendre la fin d'une animation pour pouvoir agir.</li></ul></div></div>
+      <div class="doc-usage"><div class="card card-stripe tone-success doc-usage-col is-do"><h3><i class="icon ti-circle-check" aria-hidden="true"></i>À faire</h3><ul><li>Les tokens dans vos propres transitions : <code>transition: transform var(--duration-normal) var(--easing-standard)</code>.</li><li>Animer <code>transform</code> et <code>opacity</code>, qui restent fluides.</li><li>Une animation qui accompagne une action de l'utilisateur, et rien qui bouge sans lui sauf un chargement.</li><li>Pour un mouvement qui ne passe pas par les tokens (parallaxe, vidéo en lecture automatique) : le couper dans <code>@media (prefers-reduced-motion: reduce)</code>.</li></ul></div>
+        <div class="card card-stripe tone-danger doc-usage-col is-dont"><h3><i class="icon ti-circle-x" aria-hidden="true"></i>À éviter</h3><ul><li>Une animation de plus de 400 ms sur une action fréquente : l'interface paraît lente.</li><li>Un rebond ou un effet décoratif sur un élément qui sert à travailler.</li><li>Un clignotement de plus de trois fois par seconde (WCAG 2.3.1).</li><li>Faire attendre la fin d'une animation pour pouvoir agir.</li></ul></div></div>
     </section>
 
 
     <section id="icones" class="doc-section">
       <h1 class="h2" tabindex="-1">Icônes</h1>
-      <p class="text-muted"><a class="link" href="https://phosphoricons.com" target="_blank" rel="noopener">Phosphor</a> : 1 512 icônes en police, hébergées dans le projet (<code>icons/</code>, licence MIT). Les noms sont ceux du site Phosphor, préfixés par <code>ph-</code>. Une icône prend la couleur du texte et mesure <code>1em</code> ; dans un composant, elle suit sa taille t-shirt.</p>
-      <pre class="doc-code"><code>&lt;i class="icon ph-house" aria-hidden="true"&gt;&lt;/i&gt;
+      <p class="text-muted"><a class="link" href="https://tabler.io/icons" target="_blank" rel="noopener">Tabler Icons</a> : 5 618 icônes en police, hébergées dans le projet (<code>icons/</code>, licence MIT). Les noms sont ceux du site Tabler, préfixés par <code>ti-</code>. La police est découpée par catégorie : le navigateur ne télécharge que les morceaux des icônes affichées. Une icône prend la couleur du texte et mesure <code>1em</code> ; dans un composant, elle suit sa taille t-shirt.</p>
+      <pre class="doc-code"><code>&lt;i class="icon ti-home" aria-hidden="true"&gt;&lt;/i&gt;
 
 &lt;!-- graisse pour tout le site --&gt;
 &lt;html data-icon-weight="bold"&gt;
 &lt;!-- ou pour une icône --&gt;
-&lt;i class="icon icon-fill ph-heart" aria-hidden="true"&gt;&lt;/i&gt;</code></pre>
+&lt;i class="icon icon-fill ti-heart" aria-hidden="true"&gt;&lt;/i&gt;</code></pre>
 
-      <h3 class="h5 doc-sub">Graisses</h3>
-      <p class="text-muted text-sm">Cinq graisses qui partagent les mêmes noms : la graisse par défaut est un réglage du thème (<code>data-icon-weight</code>, et le panneau Thème). La version duotone de Phosphor n'est pas incluse.</p>
-      <div class="doc-iweights">
-        <div class="doc-iw"><div class="doc-iw-icons"><i class="icon icon-thin ph-house" aria-hidden="true"></i><i class="icon icon-thin ph-heart" aria-hidden="true"></i><i class="icon icon-thin ph-chat-circle" aria-hidden="true"></i><i class="icon icon-thin ph-gear" aria-hidden="true"></i></div><code>.icon-thin</code><span class="caption text-subtle">Thin</span></div>
-        <div class="doc-iw"><div class="doc-iw-icons"><i class="icon icon-light ph-house" aria-hidden="true"></i><i class="icon icon-light ph-heart" aria-hidden="true"></i><i class="icon icon-light ph-chat-circle" aria-hidden="true"></i><i class="icon icon-light ph-gear" aria-hidden="true"></i></div><code>.icon-light</code><span class="caption text-subtle">Light</span></div>
-        <div class="doc-iw"><div class="doc-iw-icons"><i class="icon icon-regular ph-house" aria-hidden="true"></i><i class="icon icon-regular ph-heart" aria-hidden="true"></i><i class="icon icon-regular ph-chat-circle" aria-hidden="true"></i><i class="icon icon-regular ph-gear" aria-hidden="true"></i></div><code>.icon-regular</code><span class="caption text-subtle">Regular</span></div>
-        <div class="doc-iw"><div class="doc-iw-icons"><i class="icon icon-bold ph-house" aria-hidden="true"></i><i class="icon icon-bold ph-heart" aria-hidden="true"></i><i class="icon icon-bold ph-chat-circle" aria-hidden="true"></i><i class="icon icon-bold ph-gear" aria-hidden="true"></i></div><code>.icon-bold</code><span class="caption text-subtle">Bold</span></div>
-        <div class="doc-iw"><div class="doc-iw-icons"><i class="icon icon-fill ph-house" aria-hidden="true"></i><i class="icon icon-fill ph-heart" aria-hidden="true"></i><i class="icon icon-fill ph-chat-circle" aria-hidden="true"></i><i class="icon icon-fill ph-gear" aria-hidden="true"></i></div><code>.icon-fill</code><span class="caption text-subtle">Fill</span></div>
-      </div>
-
-      <h3 class="h5 doc-sub">Tailles et couleurs</h3>
+      <h3 class="h5 doc-sub">Exemples</h3>
+      <p class="text-muted text-sm">Trois épaisseurs de trait et une version pleine, avec les mêmes noms : la graisse par défaut est un réglage du thème (<code>data-icon-weight</code>, et le panneau Thème). La version pleine existe pour 1 373 icônes ; les autres gardent leur contour, en trait 2 px.</p>
       <div class="doc-demo">
         <div class="row" style="--gap: var(--space-06)">
-          <i class="icon ph-star size-xs" aria-hidden="true"></i>
-          <i class="icon ph-star size-sm" aria-hidden="true"></i>
-          <i class="icon ph-star size-md" aria-hidden="true"></i>
-          <i class="icon ph-star size-lg" aria-hidden="true"></i>
-          <i class="icon ph-star size-xl" aria-hidden="true"></i>
-          <span class="divider-vertical"></span>
-          <i class="icon ph-heart text-accent size-xl" aria-hidden="true"></i>
-          <i class="icon ph-check-circle size-xl" style="color: var(--color-success-text)" aria-hidden="true"></i>
-          <i class="icon ph-warning size-xl" style="color: var(--color-warning-text)" aria-hidden="true"></i>
-          <i class="icon ph-x-circle size-xl" style="color: var(--color-danger-text)" aria-hidden="true"></i>
+          <i class="icon icon-light ti-heart size-xl" aria-hidden="true"></i>
+          <i class="icon icon-regular ti-heart size-xl" aria-hidden="true"></i>
+          <i class="icon icon-bold ti-heart size-xl" aria-hidden="true"></i>
+          <i class="icon icon-fill ti-heart size-xl" aria-hidden="true"></i>
         </div>
-        <p>Dans le texte, l'icône suit la taille de la ligne : <i class="icon ph-lightning" aria-hidden="true"></i> rapide, <i class="icon ph-lock-simple" aria-hidden="true"></i> sécurisé.</p>
+        <hr class="divider">
+        <div class="row" style="--gap: var(--space-06)">
+          <i class="icon ti-star size-xs" aria-hidden="true"></i>
+          <i class="icon ti-star size-sm" aria-hidden="true"></i>
+          <i class="icon ti-star size-md" aria-hidden="true"></i>
+          <i class="icon ti-star size-lg" aria-hidden="true"></i>
+          <i class="icon ti-star size-xl" aria-hidden="true"></i>
+          <span class="divider-vertical"></span>
+          <i class="icon ti-heart text-accent size-xl" aria-hidden="true"></i>
+          <i class="icon ti-circle-check size-xl" style="color: var(--color-success-text)" aria-hidden="true"></i>
+          <i class="icon ti-alert-triangle size-xl" style="color: var(--color-warning-text)" aria-hidden="true"></i>
+          <i class="icon ti-circle-x size-xl" style="color: var(--color-danger-text)" aria-hidden="true"></i>
+        </div>
+        <p>Dans le texte, l'icône suit la taille de la ligne : <i class="icon ti-bolt" aria-hidden="true"></i> rapide, <i class="icon ti-lock" aria-hidden="true"></i> sécurisé.</p>
         <div class="row">
-          <button class="btn"><i class="icon ph-plus" aria-hidden="true"></i>Nouveau</button>
-          <button class="btn btn-outline tone-neutral size-sm"><i class="icon ph-download-simple" aria-hidden="true"></i>Exporter</button>
-          <button class="btn btn-soft size-lg">Continuer<i class="icon ph-arrow-right" aria-hidden="true"></i></button>
-          <span class="badge tone-success"><i class="icon ph-check" aria-hidden="true"></i>Validé</span>
+          <button class="btn"><i class="icon ti-plus" aria-hidden="true"></i>Nouveau</button>
+          <button class="btn btn-outline tone-neutral size-sm"><i class="icon ti-download" aria-hidden="true"></i>Exporter</button>
+          <button class="btn btn-soft size-lg">Continuer<i class="icon ti-arrow-right" aria-hidden="true"></i></button>
+          <span class="badge tone-success"><i class="icon ti-check" aria-hidden="true"></i>Validé</span>
         </div>
       </div>
 
@@ -751,9 +800,9 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
       <div class="row doc-icon-opts" style="--gap: var(--space-05)">
         <label class="field"><span class="label">Graisse</span>
-          <select class="select size-sm" id="icon-weight" style="width: auto"><option value="">Thème (par défaut)</option><option value="thin">Thin</option><option value="light">Light</option><option value="regular">Regular</option><option value="bold">Bold</option><option value="fill">Fill</option></select></label>
+          <select class="select size-sm" id="icon-weight" style="width: auto"><option value="">Thème (par défaut)</option><option value="light">Light</option><option value="regular">Regular</option><option value="bold">Bold</option><option value="fill">Fill</option></select></label>
         <div class="field" style="width: 160px"><label class="label" for="icon-size">Taille (px)</label>
-          <div class="input-group input-number size-sm"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ph-minus" aria-hidden="true"></i></button><input class="input" type="number" id="icon-size" min="8" max="96" step="2" placeholder="16"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ph-plus" aria-hidden="true"></i></button></div></div>
+          <div class="input-group input-number size-sm"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ti-minus" aria-hidden="true"></i></button><input class="input" type="number" id="icon-size" min="8" max="96" step="2" placeholder="16"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ti-plus" aria-hidden="true"></i></button></div></div>
       </div>
       <p class="text-sm text-subtle">Cliquer sur une icône copie son code, avec la graisse et la taille choisies.</p>
       <div class="doc-igrid" id="icon-grid" translate="no"></div>
@@ -763,8 +812,8 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <table class="table doc-util">
           <thead><tr><th scope="col">Classe</th><th scope="col">Effet</th></tr></thead>
           <tbody>
-            <tr><td><code>.icon .ph-*</code></td><td class="text-muted">Une icône Phosphor ; elle suit la taille du texte ou du contrôle.</td></tr>
-            <tr><td><code>.icon-thin, .icon-light, .icon-regular, .icon-bold, .icon-fill</code></td><td class="text-muted">Graisse d'une icône.</td></tr>
+            <tr><td><code>.icon .ti-*</code></td><td class="text-muted">Une icône Tabler ; elle suit la taille du texte ou du contrôle.</td></tr>
+            <tr><td><code>.icon-light, .icon-regular, .icon-bold, .icon-fill</code></td><td class="text-muted">Graisse d'une icône.</td></tr>
           </tbody>
         </table>
       </div>
@@ -774,8 +823,8 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <h1 class="h2" tabindex="-1">Rédaction</h1>
       <p class="text-muted">Les mots font partie de l'interface. Le but : qu'on comprenne du premier coup quoi faire, sans relire. Phrases courtes, voix active, mots de tous les jours, et le même mot pour la même chose partout.</p>
       <h2 class="h4 doc-sub">Le ton</h2>
-      <div class="doc-usage"><div class="doc-usage-col is-do"><h3><i class="icon ph-check-circle" aria-hidden="true"></i>À faire</h3><ul><li>Vouvoyer, et parler directement à la personne : « Vos projets », « Vous pouvez… ».</li><li>Une idée par phrase, le plus important en premier.</li><li>Les mots de l'utilisateur, pas ceux de la base de données : « adresse e-mail », pas « identifiant SMTP ».</li><li>Rester calme et précis dans les erreurs, sobre dans les réussites.</li></ul></div>
-        <div class="doc-usage-col is-dont"><h3><i class="icon ph-x-circle" aria-hidden="true"></i>À éviter</h3><ul><li>Le jargon technique, les sigles non expliqués, les codes d'erreur seuls.</li><li>L'humour ou les points d'exclamation dans un message d'erreur.</li><li>Rejeter la faute sur l'utilisateur : « Vous avez saisi une date invalide ».</li><li>Le point médian (« inscrit·e·s ») : il gêne les lecteurs d'écran. Préférer une tournure neutre : « les personnes inscrites ».</li></ul></div></div>
+      <div class="doc-usage"><div class="card card-stripe tone-success doc-usage-col is-do"><h3><i class="icon ti-circle-check" aria-hidden="true"></i>À faire</h3><ul><li>Vouvoyer, et parler directement à la personne : « Vos projets », « Vous pouvez… ».</li><li>Une idée par phrase, le plus important en premier.</li><li>Les mots de l'utilisateur, pas ceux de la base de données : « adresse e-mail », pas « identifiant SMTP ».</li><li>Rester calme et précis dans les erreurs, sobre dans les réussites.</li></ul></div>
+        <div class="card card-stripe tone-danger doc-usage-col is-dont"><h3><i class="icon ti-circle-x" aria-hidden="true"></i>À éviter</h3><ul><li>Le jargon technique, les sigles non expliqués, les codes d'erreur seuls.</li><li>L'humour ou les points d'exclamation dans un message d'erreur.</li><li>Rejeter la faute sur l'utilisateur : « Vous avez saisi une date invalide ».</li><li>Le point médian (« inscrit·e·s ») : il gêne les lecteurs d'écran. Préférer une tournure neutre : « les personnes inscrites ».</li></ul></div></div>
       <h2 class="h4 doc-sub">Majuscules et ponctuation</h2>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Règle</th><th>À écrire</th><th>À éviter</th></tr></thead>
@@ -787,9 +836,6 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <tr><td>Points de suspension en un seul caractère, pour un bouton qui demande une suite</td><td>Exporter…</td><td>Exporter...</td></tr>
         </tbody>
       </table></div>
-      <h2 class="h4 doc-sub">Boutons et liens</h2>
-      <div class="doc-usage"><div class="doc-usage-col is-do"><h3><i class="icon ph-check-circle" aria-hidden="true"></i>À faire</h3><ul><li>Un verbe à l'infinitif et son objet : « Enregistrer le brouillon », « Inviter un membre ».</li><li>Le bouton d'une modale reprend l'action de son titre : « Supprimer le projet ? » → « Supprimer ».</li><li>Un lien qui dit où il mène, compris hors de sa phrase : « Lire les conditions d'utilisation ».</li><li>Signaler un lien qui ouvre un nouvel onglet ou télécharge un fichier (avec son format et son poids).</li></ul></div>
-        <div class="doc-usage-col is-dont"><h3><i class="icon ph-x-circle" aria-hidden="true"></i>À éviter</h3><ul><li>« OK », « Oui », « Valider » quand l'action a un nom.</li><li>« Cliquez ici », « En savoir plus » ou « Voir » répétés : ils ne veulent rien dire dans une liste de liens.</li><li>Deux boutons qui disent la même chose avec des mots différents.</li></ul></div></div>
       <h2 class="h4 doc-sub">Messages</h2>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Situation</th><th>À écrire</th><th>À éviter</th></tr></thead>
@@ -819,7 +865,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <h1 class="h2" tabindex="-1">Utilitaires</h1>
       <p class="text-muted">Toutes les classes de construction de Socle, lues directement dans la feuille de style : chaque ligne donne la classe et ce qu'elle applique. Les explications et les exemples sont sur la page de chaque fondation (Mise en page, Espacement, Typographie…).</p>
       <div class="tk-table-bar">
-        <label class="input-group size-sm util-search"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" id="util-search" type="search" placeholder="Filtrer : mt-, col-md, text-, gap…" aria-label="Filtrer les utilitaires"></label>
+        <label class="input-group size-sm util-search"><i class="icon ti-search" aria-hidden="true"></i><input class="input" id="util-search" type="search" placeholder="Filtrer : mt-, col-md, text-, gap…" aria-label="Filtrer les utilitaires"></label>
         <span class="caption text-subtle" id="util-count" aria-live="polite"></span>
       </div>
       <div class="table-wrap size-sm">
@@ -834,24 +880,24 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
     <section id="button" class="doc-section">
       <h1 class="h3" tabindex="-1">Button</h1>
-      <p class="text-muted">Quatre variantes (solid, soft, outline, ghost), six tons, cinq tailles. Une icône se place avant ou après le libellé ; <code>.btn-icon</code> fait un bouton icône seule, avec un <code>aria-label</code>. Ci-dessous, chaque bouton croise une variante, un ton et une place d'icône ; puis les états désactivé et en attente (<code>aria-busy="true"</code>), et les tailles.</p>
+      <p class="text-muted">Quatre variantes (plein, doux, contour, discret), six tons, cinq tailles. Une icône se place avant ou après le libellé ; <code>.btn-icon</code> fait un bouton icône seule, avec un <code>aria-label</code>. Ci-dessous, chaque bouton croise une variante, un ton et une place d'icône ; puis les états désactivé et en attente (<code>aria-busy="true"</code>), et les tailles.</p>
       <div class="doc-demo">
         <div class="row">
-          <button class="btn"><i class="icon ph-floppy-disk" aria-hidden="true"></i>Enregistrer</button>
-          <button class="btn btn-soft tone-neutral">Trier<i class="icon ph-caret-down" aria-hidden="true"></i></button>
-          <button class="btn btn-outline tone-danger"><i class="icon ph-trash" aria-hidden="true"></i>Supprimer</button>
+          <button class="btn"><i class="icon ti-device-floppy" aria-hidden="true"></i>Enregistrer</button>
+          <button class="btn btn-soft tone-neutral">Trier<i class="icon ti-chevron-down" aria-hidden="true"></i></button>
+          <button class="btn btn-outline tone-danger"><i class="icon ti-trash" aria-hidden="true"></i>Supprimer</button>
           <button class="btn tone-success">Valider</button>
-          <button class="btn btn-soft btn-icon tone-warning" aria-label="Alertes"><i class="icon ph-bell" aria-hidden="true"></i></button>
-          <button class="btn btn-ghost btn-icon tone-info" aria-label="Aide"><i class="icon ph-question" aria-hidden="true"></i></button>
-          <button class="btn btn-outline tone-neutral" disabled><i class="icon ph-lock" aria-hidden="true"></i>Désactivé</button>
+          <button class="btn btn-soft btn-icon tone-warning" aria-label="Alertes"><i class="icon ti-bell" aria-hidden="true"></i></button>
+          <button class="btn btn-ghost btn-icon tone-info" aria-label="Aide"><i class="icon ti-help-circle" aria-hidden="true"></i></button>
+          <button class="btn btn-outline tone-neutral" disabled><i class="icon ti-lock" aria-hidden="true"></i>Désactivé</button>
           <button class="btn" aria-busy="true">Envoyer</button>
         </div>
         <div class="row">
-          <button class="btn btn-soft size-xs"><i class="icon ph-plus" aria-hidden="true"></i>xs</button>
-          <button class="btn btn-soft size-sm"><i class="icon ph-plus" aria-hidden="true"></i>sm</button>
-          <button class="btn btn-soft size-md"><i class="icon ph-plus" aria-hidden="true"></i>md</button>
-          <button class="btn btn-soft size-lg"><i class="icon ph-plus" aria-hidden="true"></i>lg</button>
-          <button class="btn btn-soft size-xl"><i class="icon ph-plus" aria-hidden="true"></i>xl</button>
+          <button class="btn btn-soft size-xs"><i class="icon ti-plus" aria-hidden="true"></i>xs</button>
+          <button class="btn btn-soft size-sm"><i class="icon ti-plus" aria-hidden="true"></i>sm</button>
+          <button class="btn btn-soft size-md"><i class="icon ti-plus" aria-hidden="true"></i>md</button>
+          <button class="btn btn-soft size-lg"><i class="icon ti-plus" aria-hidden="true"></i>lg</button>
+          <button class="btn btn-soft size-xl"><i class="icon ti-plus" aria-hidden="true"></i>xl</button>
         </div>
       </div>
     </section>
@@ -862,23 +908,23 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="doc-demo">
         <div class="row">
           <div class="btn-group" role="group" aria-label="Fiche">
-            <button class="btn btn-outline tone-neutral"><i class="icon ph-pencil-simple" aria-hidden="true"></i>Modifier</button>
-            <button class="btn btn-outline tone-neutral"><i class="icon ph-copy" aria-hidden="true"></i>Dupliquer</button>
-            <button class="btn btn-outline tone-neutral"><i class="icon ph-archive" aria-hidden="true"></i>Archiver</button>
+            <button class="btn btn-outline tone-neutral"><i class="icon ti-pencil" aria-hidden="true"></i>Modifier</button>
+            <button class="btn btn-outline tone-neutral"><i class="icon ti-copy" aria-hidden="true"></i>Dupliquer</button>
+            <button class="btn btn-outline tone-neutral"><i class="icon ti-archive" aria-hidden="true"></i>Archiver</button>
           </div>
           <div class="btn-group" role="group" aria-label="Mise en forme">
-            <button class="btn btn-outline btn-icon tone-neutral" aria-pressed="true" aria-label="Gras"><i class="icon ph-text-b" aria-hidden="true"></i></button>
-            <button class="btn btn-outline btn-icon tone-neutral" aria-pressed="false" aria-label="Italique"><i class="icon ph-text-italic" aria-hidden="true"></i></button>
-            <button class="btn btn-outline btn-icon tone-neutral" aria-pressed="false" aria-label="Souligné"><i class="icon ph-text-underline" aria-hidden="true"></i></button>
+            <button class="btn btn-outline btn-icon tone-neutral" aria-pressed="true" aria-label="Gras"><i class="icon ti-bold" aria-hidden="true"></i></button>
+            <button class="btn btn-outline btn-icon tone-neutral" aria-pressed="false" aria-label="Italique"><i class="icon ti-italic" aria-hidden="true"></i></button>
+            <button class="btn btn-outline btn-icon tone-neutral" aria-pressed="false" aria-label="Souligné"><i class="icon ti-underline" aria-hidden="true"></i></button>
           </div>
         </div>
       </div>
       <div class="doc-demo doc-demo-tall">
         <div class="row">
           <div class="btn-group" role="group" aria-label="Enregistrer">
-            <button class="btn"><i class="icon ph-floppy-disk" aria-hidden="true"></i>Enregistrer</button>
+            <button class="btn"><i class="icon ti-device-floppy" aria-hidden="true"></i>Enregistrer</button>
             <details class="dropdown align-end">
-              <summary class="btn btn-icon" aria-label="Autres façons d'enregistrer"><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+              <summary class="btn btn-icon" aria-label="Autres façons d'enregistrer"><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
               <div class="menu" role="menu">
                 <button class="menu-item" role="menuitem">Enregistrer comme brouillon</button>
                 <button class="menu-item" role="menuitem">Programmer la publication…</button>
@@ -886,13 +932,13 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
             </details>
           </div>
           <div class="btn-group" role="group" aria-label="Pages">
-            <button class="btn btn-soft tone-neutral"><i class="icon ph-arrow-left" aria-hidden="true"></i>Précédent</button>
-            <button class="btn btn-soft tone-neutral">Suivant<i class="icon ph-arrow-right" aria-hidden="true"></i></button>
+            <button class="btn btn-soft tone-neutral"><i class="icon ti-arrow-left" aria-hidden="true"></i>Précédent</button>
+            <button class="btn btn-soft tone-neutral">Suivant<i class="icon ti-arrow-right" aria-hidden="true"></i></button>
           </div>
           <div class="btn-group btn-group-vertical" role="group" aria-label="Vue">
-            <button class="btn btn-outline tone-neutral"><i class="icon ph-list-bullets" aria-hidden="true"></i>Liste</button>
-            <button class="btn btn-outline tone-neutral"><i class="icon ph-pencil-simple" aria-hidden="true"></i>Édition</button>
-            <button class="btn btn-outline tone-neutral"><i class="icon ph-archive" aria-hidden="true"></i>Archives</button>
+            <button class="btn btn-outline tone-neutral"><i class="icon ti-list" aria-hidden="true"></i>Liste</button>
+            <button class="btn btn-outline tone-neutral"><i class="icon ti-pencil" aria-hidden="true"></i>Édition</button>
+            <button class="btn btn-outline tone-neutral"><i class="icon ti-archive" aria-hidden="true"></i>Archives</button>
           </div>
         </div>
       </div>
@@ -912,9 +958,9 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <p class="text-muted">Lien de navigation avec icône et compteur facultatifs ; la page active porte <code>aria-current="page"</code>. C'est la brique des patterns <a class="link" href="#navbar">Barre de navigation</a> et <a class="link" href="#sidebar">Barre latérale</a>, et d'un menu en Drawer.</p>
       <div class="doc-demo">
         <nav class="stack" style="--gap: var(--space-01); max-width: 260px" aria-label="Exemple">
-          <a class="nav-link" href="#" aria-current="page"><i class="icon ph-house" aria-hidden="true"></i>Accueil</a>
-          <a class="nav-link" href="#"><i class="icon ph-tray" aria-hidden="true"></i>Boîte de réception<span class="badge tone-neutral size-sm">8</span></a>
-          <a class="nav-link size-sm" href="#"><i class="icon ph-gear" aria-hidden="true"></i>Petit (size-sm)</a>
+          <a class="nav-link" href="#" aria-current="page"><i class="icon ti-home" aria-hidden="true"></i>Accueil</a>
+          <a class="nav-link" href="#"><i class="icon ti-inbox" aria-hidden="true"></i>Boîte de réception<span class="badge tone-neutral size-sm">8</span></a>
+          <a class="nav-link size-sm" href="#"><i class="icon ti-settings" aria-hidden="true"></i>Petit (size-sm)</a>
         </nav>
       </div>
     </section>
@@ -928,16 +974,8 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <div class="doc-skip-bar"><strong>Comptoir</strong><a class="link" href="#doc-skip-a">Produits</a><a class="link" href="#doc-skip-a">Tarifs</a><a class="link" href="#doc-skip-a">Aide</a></div>
           <div class="doc-skip-main" id="doc-skip-a-main" tabindex="-1">Contenu de la page</div>
         </div>
-        <div class="doc-skip-frame" id="doc-skip-b">
-          <nav class="skip-links" aria-label="Accès rapide">
-            <a class="skip-link tone-brand" href="#doc-skip-b-main"><i class="icon ph-arrow-down" aria-hidden="true"></i>Aller au contenu</a>
-            <a class="skip-link tone-brand" href="#doc-skip-b-search"><i class="icon ph-magnifying-glass" aria-hidden="true"></i>Aller à la recherche</a>
-          </nav>
-          <div class="doc-skip-bar"><strong>Comptoir</strong><input class="input size-sm" id="doc-skip-b-search" type="search" placeholder="Rechercher" aria-label="Rechercher" style="width: 160px"></div>
-          <div class="doc-skip-main" id="doc-skip-b-main" tabindex="-1">Contenu de la page</div>
-        </div>
       </div>
-      <p class="caption text-subtle">Cliquez dans un cadre, puis Tab : le lien apparaît. Entrée envoie le focus au contenu.</p>
+      <p class="caption text-subtle">Cliquez dans le cadre, puis Tab : le lien apparaît. Entrée envoie le focus au contenu.</p>
     </section>
 
     <section id="input" class="doc-section">
@@ -967,22 +1005,22 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <p class="text-muted">Un champ et ce qui l'accompagne dans le même cadre : icône, préfixe ou unité (<code>.input-addon</code>), raccourci clavier, bouton. Le cadre <code>.input-group</code> porte la bordure, la taille et le focus ; le <code>.input</code> dedans n'a plus de bordure. Un bouton <code>.input-clear</code> vide le champ et n'apparaît que s'il y a du texte (le champ doit avoir un <code>placeholder</code>).</p>
       <div class="doc-demo doc-grid-2">
         <label class="field"><span class="label">Recherche</span>
-          <div class="input-group"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" type="search" placeholder="Rechercher…" value="Atlas"><button class="btn btn-ghost btn-icon tone-neutral size-xs input-clear" aria-label="Effacer"><i class="icon ph-x" aria-hidden="true"></i></button></div></label>
+          <div class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" type="search" placeholder="Rechercher…" value="Atlas"><button class="btn btn-ghost btn-icon tone-neutral size-xs input-clear" aria-label="Effacer"><i class="icon ti-x" aria-hidden="true"></i></button></div></label>
         <label class="field"><span class="label">Raccourci</span>
-          <div class="input-group"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" type="search" placeholder="Unité, véhicule…"><kbd class="kbd">⌘K</kbd></div></label>
+          <div class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" type="search" placeholder="Unité, véhicule…"><kbd class="kbd">⌘K</kbd></div></label>
         <label class="field"><span class="label">Site web</span>
-          <div class="input-group"><span class="input-addon">https://</span><input class="input" value="socle.design"><button class="btn btn-soft size-xs"><i class="icon ph-copy" aria-hidden="true"></i>Copier</button></div></label>
+          <div class="input-group"><span class="input-addon">https://</span><input class="input" value="socle.design"><button class="btn btn-soft size-xs"><i class="icon ti-copy" aria-hidden="true"></i>Copier</button></div></label>
         <label class="field"><span class="label">Budget</span>
           <div class="input-group"><input class="input" inputmode="decimal" value="1 200"><span class="input-addon">€ HT</span></div></label>
         <label class="field"><span class="label">E-mail</span>
-          <div class="input-group"><i class="icon ph-envelope-simple" aria-hidden="true"></i><input class="input" value="ada@" aria-invalid="true"></div><span class="hint">Adresse incomplète.</span></label>
+          <div class="input-group"><i class="icon ti-mail" aria-hidden="true"></i><input class="input" value="ada@" aria-invalid="true"></div><span class="hint">Adresse incomplète.</span></label>
         <label class="field"><span class="label">Désactivé</span>
-          <div class="input-group"><i class="icon ph-lock-simple" aria-hidden="true"></i><input class="input" value="Lecture seule" disabled></div></label>
+          <div class="input-group"><i class="icon ti-lock" aria-hidden="true"></i><input class="input" value="Lecture seule" disabled></div></label>
       </div>
       <div class="doc-demo">
         <div class="row">
-          <div class="input-group size-sm" style="width: 220px"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" type="search" placeholder="size-sm"></div>
-          <div class="input-group size-lg" style="width: 260px"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" type="search" placeholder="size-lg"></div>
+          <div class="input-group size-sm" style="width: 220px"><i class="icon ti-search" aria-hidden="true"></i><input class="input" type="search" placeholder="size-sm"></div>
+          <div class="input-group size-lg" style="width: 260px"><i class="icon ti-search" aria-hidden="true"></i><input class="input" type="search" placeholder="size-lg"></div>
         </div>
       </div>
     </section>
@@ -992,10 +1030,10 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <p class="text-muted">Un nombre avec des boutons − et + de part et d'autre : un <code>.input-group.input-number</code> autour d'un <code>&lt;input type="number"&gt;</code>. <code>socle.js</code> fait avancer la valeur selon <code>step</code> et désactive le bouton à la borne <code>min</code> ou <code>max</code>. Au clavier, les flèches haut et bas du champ font la même chose ; les boutons restent hors de l'ordre de tabulation.</p>
       <div class="doc-demo">
         <div class="row" style="--gap: var(--space-06); align-items: flex-end">
-          <div class="field" style="width: 140px"><span class="label">Quantité</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ph-minus" aria-hidden="true"></i></button><input class="input" type="number" value="1" min="1" max="10" step="1" aria-label="Quantité"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ph-plus" aria-hidden="true"></i></button></div></div>
-          <div class="field" style="width: 170px"><span class="label">Poids</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ph-minus" aria-hidden="true"></i></button><input class="input" type="number" value="2.5" min="0" max="50" step="0.5" aria-label="Poids en kilos"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ph-plus" aria-hidden="true"></i></button><span class="input-addon">kg</span></div></div>
-          <div class="field" style="width: 120px"><span class="label">Petit</span><div class="input-group input-number size-sm"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ph-minus" aria-hidden="true"></i></button><input class="input" type="number" value="4" min="0" max="12" step="1" aria-label="Invités"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ph-plus" aria-hidden="true"></i></button></div></div>
-          <div class="field" style="width: 140px"><span class="label">Désactivé</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ph-minus" aria-hidden="true"></i></button><input class="input" type="number" value="3" min="0" max="10" step="1" aria-label="Places" disabled><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ph-plus" aria-hidden="true"></i></button></div></div>
+          <div class="field" style="width: 140px"><span class="label">Quantité</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ti-minus" aria-hidden="true"></i></button><input class="input" type="number" value="1" min="1" max="10" step="1" aria-label="Quantité"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ti-plus" aria-hidden="true"></i></button></div></div>
+          <div class="field" style="width: 170px"><span class="label">Poids</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ti-minus" aria-hidden="true"></i></button><input class="input" type="number" value="2.5" min="0" max="50" step="0.5" aria-label="Poids en kilos"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ti-plus" aria-hidden="true"></i></button><span class="input-addon">kg</span></div></div>
+          <div class="field" style="width: 120px"><span class="label">Petit</span><div class="input-group input-number size-sm"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ti-minus" aria-hidden="true"></i></button><input class="input" type="number" value="4" min="0" max="12" step="1" aria-label="Invités"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ti-plus" aria-hidden="true"></i></button></div></div>
+          <div class="field" style="width: 140px"><span class="label">Désactivé</span><div class="input-group input-number"><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="-1" tabindex="-1" aria-label="Diminuer"><i class="icon ti-minus" aria-hidden="true"></i></button><input class="input" type="number" value="3" min="0" max="10" step="1" aria-label="Places" disabled><button class="btn btn-ghost btn-icon tone-neutral size-xs" data-step="1" tabindex="-1" aria-label="Augmenter"><i class="icon ti-plus" aria-hidden="true"></i></button></div></div>
         </div>
       </div>
     </section>
@@ -1017,13 +1055,13 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="doc-demo doc-grid-2 doc-demo-tall" style="align-items: start">
         <div class="field"><label class="label" for="cb-pays">Pays</label>
           <div class="combobox">
-            <div class="input-group"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" role="combobox" id="cb-pays" placeholder="Tapez pour filtrer…"><button class="btn btn-ghost btn-icon tone-neutral size-xs combobox-toggle" tabindex="-1" aria-label="Afficher les options"><i class="icon ph-caret-down" aria-hidden="true"></i></button></div>
+            <div class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" role="combobox" id="cb-pays" placeholder="Tapez pour filtrer…"><button class="btn btn-ghost btn-icon tone-neutral size-xs combobox-toggle" tabindex="-1" aria-label="Afficher les options"><i class="icon ti-chevron-down" aria-hidden="true"></i></button></div>
             <ul class="menu combobox-list" role="listbox" aria-label="Pays"><li role="option">Allemagne</li><li role="option">Autriche</li><li role="option">Belgique</li><li role="option">Canada</li><li role="option">Danemark</li><li role="option">Espagne</li><li role="option">Estonie</li><li role="option">Finlande</li><li role="option">France</li><li role="option">Grèce</li><li role="option">Irlande</li><li role="option">Italie</li><li role="option">Luxembourg</li><li role="option">Norvège</li><li role="option">Pays-Bas</li><li role="option">Pologne</li><li role="option">Portugal</li><li role="option">Québec</li><li role="option">Suède</li><li role="option">Suisse</li></ul>
           </div>
         </div>
         <div class="field"><label class="label" for="cb-unite">Unité</label>
           <div class="combobox">
-            <div class="input-group"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" role="combobox" id="cb-unite" placeholder="Choisir une unité" value="Compagnie Bravo"><button class="btn btn-ghost btn-icon tone-neutral size-xs combobox-toggle" tabindex="-1" aria-label="Afficher les options"><i class="icon ph-caret-down" aria-hidden="true"></i></button></div>
+            <div class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" role="combobox" id="cb-unite" placeholder="Choisir une unité" value="Compagnie Bravo"><button class="btn btn-ghost btn-icon tone-neutral size-xs combobox-toggle" tabindex="-1" aria-label="Afficher les options"><i class="icon ti-chevron-down" aria-hidden="true"></i></button></div>
             <ul class="menu combobox-list" role="listbox" aria-label="Unités"><li role="option">Compagnie Alpha</li><li role="option" aria-selected="true">Compagnie Bravo</li><li role="option">Escadron Charlie</li><li role="option">Section Delta</li><li role="option">Groupement de soutien</li></ul>
           </div>
         </div>
@@ -1036,14 +1074,14 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="doc-demo doc-grid-2 doc-demo-tall" style="align-items: start">
         <div class="field"><label class="label" for="dp-depart">Date de départ</label>
           <div class="datepicker">
-            <div class="input-group"><input class="input" id="dp-depart" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une date"><i class="icon ph-calendar-blank" aria-hidden="true"></i></button></div>
+            <div class="input-group"><input class="input" id="dp-depart" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une date"><i class="icon ti-calendar" aria-hidden="true"></i></button></div>
             <input type="hidden" name="depart">
           </div>
         </div>
         <div class="field"><label class="label" for="dp-rdv">Rendez-vous (jours ouvrés, 3 prochains mois)</label>
           <span class="hint" id="dp-rdv-hint">Samedis, dimanches et dates passées désactivés.</span>
           <div class="datepicker" data-min="today" data-max="2027-03-31" data-disabled-days="0,6">
-            <div class="input-group"><input class="input" id="dp-rdv" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa" aria-describedby="dp-rdv-hint"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une date"><i class="icon ph-calendar-blank" aria-hidden="true"></i></button></div>
+            <div class="input-group"><input class="input" id="dp-rdv" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa" aria-describedby="dp-rdv-hint"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une date"><i class="icon ti-calendar" aria-hidden="true"></i></button></div>
           </div>
         </div>
       </div>
@@ -1057,7 +1095,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="doc-demo doc-demo-tall" style="align-items: start">
         <div class="field" style="max-width: 340px"><span class="label" id="dp-sejour-l">Dates du voyage</span>
           <div class="datepicker datepicker-range" data-min="today">
-            <div class="input-group"><input class="input" aria-label="Départ" aria-describedby="dp-sejour-l" placeholder="Départ"><span class="datepicker-range-sep" aria-hidden="true">→</span><input class="input" aria-label="Arrivée" aria-describedby="dp-sejour-l" placeholder="Arrivée"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir les dates"><i class="icon ph-calendar-blank" aria-hidden="true"></i></button></div>
+            <div class="input-group"><input class="input" aria-label="Départ" aria-describedby="dp-sejour-l" placeholder="Départ"><span class="datepicker-range-sep" aria-hidden="true">→</span><input class="input" aria-label="Arrivée" aria-describedby="dp-sejour-l" placeholder="Arrivée"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir les dates"><i class="icon ti-calendar" aria-hidden="true"></i></button></div>
             <input type="hidden" name="depart"><input type="hidden" name="arrivee">
           </div>
         </div>
@@ -1066,10 +1104,10 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <p class="text-muted text-sm"><code>data-mode="month"</code> : le calendrier s'ouvre sur les mois, la valeur est <code>AAAA-MM</code> et le champ <code>mm/aaaa</code> (une date d'expiration, un mois de facturation). <code>data-mode="year"</code> : douze années à la fois, valeur <code>AAAA</code>.</p>
       <div class="doc-demo doc-grid-2 doc-demo-tall" style="align-items: start">
         <div class="field"><label class="label" for="dp-mois">Mois de facturation</label>
-          <div class="datepicker" data-mode="month" data-max="today"><div class="input-group"><input class="input" id="dp-mois" placeholder="mm/aaaa"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir un mois"><i class="icon ph-calendar-blank" aria-hidden="true"></i></button></div></div>
+          <div class="datepicker" data-mode="month" data-max="today"><div class="input-group"><input class="input" id="dp-mois" placeholder="mm/aaaa"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir un mois"><i class="icon ti-calendar" aria-hidden="true"></i></button></div></div>
         </div>
         <div class="field"><label class="label" for="dp-annee">Année de mise en service</label>
-          <div class="datepicker" data-mode="year" data-min="1990-01-01" data-max="today"><div class="input-group"><input class="input" id="dp-annee" placeholder="aaaa"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une année"><i class="icon ph-calendar-blank" aria-hidden="true"></i></button></div></div>
+          <div class="datepicker" data-mode="year" data-min="1990-01-01" data-max="today"><div class="input-group"><input class="input" id="dp-annee" placeholder="aaaa"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une année"><i class="icon ti-calendar" aria-hidden="true"></i></button></div></div>
         </div>
       </div>
       <h2 class="h4 doc-sub">Au clavier</h2>
@@ -1105,15 +1143,15 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <div class="field"><label class="label" for="tp-rdv">Heure du rendez-vous</label>
           <span class="hint" id="tp-rdv-hint">Entre 08:00 et 18:00, par quart d'heure.</span>
           <div class="timepicker" data-step="15" data-min="08:00" data-max="18:00" style="max-width: 9rem">
-            <div class="input-group"><input class="input" id="tp-rdv" placeholder="hh:mm" aria-describedby="tp-rdv-hint"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ph-clock" aria-hidden="true"></i></button></div>
+            <div class="input-group"><input class="input" id="tp-rdv" placeholder="hh:mm" aria-describedby="tp-rdv-hint"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ti-clock" aria-hidden="true"></i></button></div>
             <input type="hidden" name="heure">
           </div>
         </div>
         <div class="field"><span class="label" id="tp-plage-l">Plage horaire</span>
           <div class="row" style="--gap: var(--space-03); flex-wrap: nowrap">
-            <div class="timepicker" style="max-width: 9rem"><div class="input-group"><input class="input" aria-label="Début" aria-describedby="tp-plage-l" placeholder="hh:mm" value="09:00"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ph-clock" aria-hidden="true"></i></button></div></div>
+            <div class="timepicker" style="max-width: 9rem"><div class="input-group"><input class="input" aria-label="Début" aria-describedby="tp-plage-l" placeholder="hh:mm" value="09:00"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ti-clock" aria-hidden="true"></i></button></div></div>
             <span class="text-subtle" aria-hidden="true">→</span>
-            <div class="timepicker" style="max-width: 9rem"><div class="input-group"><input class="input" aria-label="Fin" aria-describedby="tp-plage-l" placeholder="hh:mm" value="17:30"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ph-clock" aria-hidden="true"></i></button></div></div>
+            <div class="timepicker" style="max-width: 9rem"><div class="input-group"><input class="input" aria-label="Fin" aria-describedby="tp-plage-l" placeholder="hh:mm" value="17:30"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs timepicker-toggle" aria-label="Afficher les heures"><i class="icon ti-clock" aria-hidden="true"></i></button></div></div>
           </div>
         </div>
       </div>
@@ -1173,9 +1211,9 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="doc-demo">
         <fieldset class="choice-group tone-info">
           <legend class="label">Livraison</legend>
-          <label class="choice-card choice-card-bottom"><input type="radio" class="radio" name="cc-liv" checked><span class="choice-card-body"><i class="icon ph-truck" aria-hidden="true"></i><span class="choice-card-title">Standard</span><span class="choice-card-desc">3 à 5 jours</span></span></label>
-          <label class="choice-card choice-card-bottom"><input type="radio" class="radio" name="cc-liv"><span class="choice-card-body"><i class="icon ph-lightning" aria-hidden="true"></i><span class="choice-card-title">Express</span><span class="choice-card-desc">24 h</span></span></label>
-          <label class="choice-card choice-card-bottom"><input type="radio" class="radio" name="cc-liv"><span class="choice-card-body"><i class="icon ph-storefront" aria-hidden="true"></i><span class="choice-card-title">Retrait</span><span class="choice-card-desc">En magasin</span></span></label>
+          <label class="choice-card choice-card-bottom"><input type="radio" class="radio" name="cc-liv" checked><span class="choice-card-body"><i class="icon ti-truck" aria-hidden="true"></i><span class="choice-card-title">Standard</span><span class="choice-card-desc">3 à 5 jours</span></span></label>
+          <label class="choice-card choice-card-bottom"><input type="radio" class="radio" name="cc-liv"><span class="choice-card-body"><i class="icon ti-bolt" aria-hidden="true"></i><span class="choice-card-title">Express</span><span class="choice-card-desc">24 h</span></span></label>
+          <label class="choice-card choice-card-bottom"><input type="radio" class="radio" name="cc-liv"><span class="choice-card-body"><i class="icon ti-building-store" aria-hidden="true"></i><span class="choice-card-title">Retrait</span><span class="choice-card-desc">En magasin</span></span></label>
         </fieldset>
       </div>
     </section>
@@ -1210,9 +1248,9 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
       <div class="doc-demo">
         <div class="segmented segmented-vertical" role="radiogroup" aria-label="Notifications" style="width: 240px">
-          <label><input type="radio" name="notif" checked><i class="icon ph-bell" aria-hidden="true"></i>Toutes les activités</label>
-          <label><input type="radio" name="notif"><i class="icon ph-at" aria-hidden="true"></i>Mentions seulement</label>
-          <label><input type="radio" name="notif"><i class="icon ph-bell-slash" aria-hidden="true"></i>Aucune</label>
+          <label><input type="radio" name="notif" checked><i class="icon ti-bell" aria-hidden="true"></i>Toutes les activités</label>
+          <label><input type="radio" name="notif"><i class="icon ti-at" aria-hidden="true"></i>Mentions seulement</label>
+          <label><input type="radio" name="notif"><i class="icon ti-bell-off" aria-hidden="true"></i>Aucune</label>
         </div>
       </div>
     </section>
@@ -1234,14 +1272,14 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="doc-demo">
         <label class="dropzone">
           <input type="file" multiple id="demo-file">
-          <i class="icon ph-upload-simple" aria-hidden="true"></i>
+          <i class="icon ti-upload" aria-hidden="true"></i>
           <span><strong>Choisir des fichiers</strong> ou les glisser ici</span>
           <span class="hint">PNG, JPG ou PDF · 10 Mo maximum</span>
         </label>
         <ul class="file-list" id="demo-file-list">
-          <li class="file-item"><span class="file-icon">pdf</span><div class="file-body"><span class="file-name">cahier-des-charges.pdf</span><progress class="progress" value="45" max="100"></progress><span class="file-meta">1,2 Mo · 45 %</span></div><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Annuler l'envoi"><i class="icon ph-x" aria-hidden="true"></i></button></li>
-          <li class="file-item"><span class="file-icon tone-success">jpg</span><div class="file-body"><span class="file-name">maquette-accueil.jpg</span><span class="file-meta">640 Ko · Envoyé</span></div><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Retirer"><i class="icon ph-x" aria-hidden="true"></i></button></li>
-          <li class="file-item is-error"><span class="file-icon tone-danger">mov</span><div class="file-body"><span class="file-name">demo-video.mov</span><span class="file-meta">48 Mo · Trop lourd (10 Mo maximum)</span></div><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Retirer"><i class="icon ph-x" aria-hidden="true"></i></button></li>
+          <li class="file-item"><span class="file-icon">pdf</span><div class="file-body"><span class="file-name">cahier-des-charges.pdf</span><progress class="progress" value="45" max="100"></progress><span class="file-meta">1,2 Mo · 45 %</span></div><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Annuler l'envoi"><i class="icon ti-x" aria-hidden="true"></i></button></li>
+          <li class="file-item"><span class="file-icon tone-success">jpg</span><div class="file-body"><span class="file-name">maquette-accueil.jpg</span><span class="file-meta">640 Ko · Envoyé</span></div><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Retirer"><i class="icon ti-x" aria-hidden="true"></i></button></li>
+          <li class="file-item is-error"><span class="file-icon tone-danger">mov</span><div class="file-body"><span class="file-name">demo-video.mov</span><span class="file-meta">48 Mo · Trop lourd (10 Mo maximum)</span></div><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Retirer"><i class="icon ti-x" aria-hidden="true"></i></button></li>
         </ul>
       </div>
     </section>
@@ -1255,16 +1293,16 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <span class="badge tone-success"><span class="dot"></span>En ligne</span>
           <span class="badge tone-warning">En attente</span>
           <span class="badge tone-danger">Erreur</span>
-          <span class="badge badge-solid">Solid</span>
-          <span class="badge badge-outline tone-neutral">Outline</span>
+          <span class="badge badge-solid">Plein</span>
+          <span class="badge badge-outline tone-neutral">Contour</span>
           <span class="badge badge-pill tone-info">Pill</span>
         </div>
         <div class="row">
-          <span class="badge tone-success"><i class="icon ph-check" aria-hidden="true"></i>Livrée</span>
-          <span class="badge tone-warning"><i class="icon ph-clock" aria-hidden="true"></i>À traiter</span>
-          <span class="badge tone-danger badge-solid"><i class="icon ph-warning" aria-hidden="true"></i>Bloquée</span>
-          <span class="badge tone-info badge-outline"><i class="icon ph-info" aria-hidden="true"></i>Info</span>
-          <span class="badge tone-neutral badge-pill">Fichier<i class="icon ph-paperclip" aria-hidden="true"></i></span>
+          <span class="badge tone-success"><i class="icon ti-check" aria-hidden="true"></i>Livrée</span>
+          <span class="badge tone-warning"><i class="icon ti-clock" aria-hidden="true"></i>À traiter</span>
+          <span class="badge tone-danger badge-solid"><i class="icon ti-alert-triangle" aria-hidden="true"></i>Bloquée</span>
+          <span class="badge tone-info badge-outline"><i class="icon ti-info-circle" aria-hidden="true"></i>Info</span>
+          <span class="badge tone-neutral badge-pill">Fichier<i class="icon ti-paperclip" aria-hidden="true"></i></span>
         </div>
         <div class="row">
           <span class="badge size-xs">xs</span><span class="badge size-sm">sm</span><span class="badge">md</span><span class="badge size-lg">lg</span><span class="badge size-xl">xl</span>
@@ -1317,6 +1355,30 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <h3 class="card-title">Carte surélevée</h3>
           <p class="text-muted text-sm"><code>.card-elevated</code> remplace la bordure par une ombre.</p>
         </div>
+        <div class="card card-stripe tone-success">
+          <h3 class="card-title">Ligne colorée</h3>
+          <p class="text-muted text-sm"><code>.card-stripe</code> et un ton : une ligne en haut, pour classer d'un coup d'œil (à faire, à éviter, statut).</p>
+        </div>
+        <div class="card card-stripe card-stripe-left tone-warning">
+          <h3 class="card-title">Ligne à gauche</h3>
+          <p class="text-muted text-sm">Ajoutez <code>.card-stripe-left</code> pour la mettre sur le côté.</p>
+        </div>
+        <a class="card card-hover" href="#card">
+          <h3 class="card-title">Cliquable : bordure</h3>
+          <p class="text-muted text-sm"><code>.card-hover</code> : au survol, la bordure prend la couleur du ton (signature par défaut, ou <code>.tone-*</code>).</p>
+        </a>
+        <a class="card card-hover-shadow" href="#card">
+          <h3 class="card-title">Cliquable : ombre</h3>
+          <p class="text-muted text-sm"><code>.card-hover-shadow</code> : une ombre apparaît au survol. Sans bouton à l'intérieur, dans les deux cas.</p>
+        </a>
+        <a class="card card-hover-bg" href="#card">
+          <h3 class="card-title">Cliquable : fond</h3>
+          <p class="text-muted text-sm"><code>.card-hover-bg</code> : le fond prend la teinte douce du ton au survol.</p>
+        </a>
+        <a class="card card-hover card-hover-shadow card-hover-bg tone-success" href="#card">
+          <h3 class="card-title">Combinés</h3>
+          <p class="text-muted text-sm">Les trois classes se combinent, ici avec <code>.tone-success</code> : bordure, ombre et fond verts au survol.</p>
+        </a>
       </div>
     </section>
 
@@ -1335,22 +1397,21 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <p class="text-muted">Quatre styles, comme les boutons : doux (par défaut), plein <code>.alert-solid</code>, contour <code>.alert-outline</code> et barre à gauche <code>.alert-bar</code>, à combiner avec un ton. Pour qu'on puisse la fermer, ajouter en dernier un bouton <code>.alert-close</code> (croix à droite) : <code>socle.js</code> retire l'alerte au clic et émet <code>socle:dismiss</code>, annulable avec <code>preventDefault()</code> pour garder l'alerte ou mémoriser le choix.</p>
       <div class="doc-demo stack" style="--gap: var(--space-04)">
         <div class="alert tone-info" role="status">
-          <i class="icon ph-info alert-icon" aria-hidden="true"></i>
           <div><strong class="alert-title">Mise à jour disponible</strong>La version 0.2 ajoute un composant Tooltip.</div>
-          <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"><i class="icon ph-x" aria-hidden="true"></i></button>
+          <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"><i class="icon ti-x" aria-hidden="true"></i></button>
         </div>
         <div class="alert alert-solid tone-danger" role="alert">
-          <i class="icon ph-x-circle alert-icon" aria-hidden="true"></i>
+          <i class="icon ti-circle-x alert-icon" aria-hidden="true"></i>
           <div><strong class="alert-title">Service interrompu</strong>Les paiements sont indisponibles depuis 14 h 02. <a class="link" href="#">Suivre l'incident</a></div>
         </div>
         <div class="alert alert-outline tone-success" role="status">
-          <i class="icon ph-check-circle alert-icon" aria-hidden="true"></i>
-          <div><strong class="alert-title">Enregistré</strong>Vos modifications sont en ligne.</div>
+          <i class="icon ti-circle-check alert-icon" aria-hidden="true"></i>
+          <div><strong class="alert-title">Enregistré</strong></div>
         </div>
         <div class="alert alert-bar tone-warning" role="status">
-          <i class="icon ph-warning alert-icon" aria-hidden="true"></i>
+          <i class="icon ti-alert-triangle alert-icon" aria-hidden="true"></i>
           <div><strong class="alert-title">Brouillon non enregistré</strong>Vos dernières modifications ne sont que sur cet appareil.</div>
-          <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"><i class="icon ph-x" aria-hidden="true"></i></button>
+          <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"><i class="icon ti-x" aria-hidden="true"></i></button>
         </div>
       </div>
     </section>
@@ -1359,16 +1420,16 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <h1 class="h3" tabindex="-1">Banner</h1>
       <p class="text-muted">Bandeau d'annonce sur toute la largeur, tout en haut de la page (avant la navbar) : nouveauté, maintenance prévue, mode démo. Doux par défaut, plein avec <code>.banner-solid</code>, et un ton. Avec un bouton <code>.banner-close</code>, on peut le fermer ; <code>data-dismiss-key="…"</code> le garde fermé aux visites suivantes.</p>
       <div class="doc-demo doc-demo-flush stack" style="gap: var(--space-05); padding-block: var(--space-05)">
-        <div class="banner tone-brand" role="region" aria-label="Annonce">
-          <div class="banner-content"><i class="icon ph-sparkle" aria-hidden="true"></i><p><strong>Nouveau :</strong> les tableaux se trient par colonne.</p><a class="link" href="#">Voir les nouveautés</a></div>
-          <button class="btn btn-ghost btn-icon size-xs banner-close" aria-label="Fermer l'annonce"><i class="icon ph-x" aria-hidden="true"></i></button>
+        <div class="banner tone-signature" role="region" aria-label="Annonce">
+          <div class="banner-content"><i class="icon ti-sparkles" aria-hidden="true"></i><p><strong>Nouveau :</strong> les tableaux se trient par colonne.</p><a class="link" href="#">Voir les nouveautés</a></div>
+          <button class="btn btn-ghost btn-icon size-xs banner-close" aria-label="Fermer l'annonce"><i class="icon ti-x" aria-hidden="true"></i></button>
         </div>
         <div class="banner banner-solid tone-warning" role="region" aria-label="Annonce">
-          <div class="banner-content"><i class="icon ph-wrench" aria-hidden="true"></i><p>Maintenance prévue dimanche de 2 h à 4 h : l'export sera indisponible.</p></div>
+          <div class="banner-content"><i class="icon ti-tool" aria-hidden="true"></i><p>Maintenance prévue dimanche de 2 h à 4 h : l'export sera indisponible.</p></div>
         </div>
         <div class="banner banner-solid tone-neutral" role="region" aria-label="Annonce">
           <div class="banner-content"><p>Vous consultez une version de démonstration.</p><a class="link" href="#">Créer un compte</a></div>
-          <button class="btn btn-ghost btn-icon size-xs banner-close" aria-label="Fermer l'annonce"><i class="icon ph-x" aria-hidden="true"></i></button>
+          <button class="btn btn-ghost btn-icon size-xs banner-close" aria-label="Fermer l'annonce"><i class="icon ti-x" aria-hidden="true"></i></button>
         </div>
       </div>
     </section>
@@ -1413,8 +1474,8 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <p class="text-muted"><code>data-tooltip="texte"</code>, et <code>data-tooltip-pos="bottom|left|right"</code> pour la position (haut par défaut). Apparaît au survol et au focus clavier, Échap la masque. L'affichage est en CSS ; <code>socle.js</code> rend le texte lisible aux lecteurs d'écran (<code>aria-label</code> si l'élément n'a pas de nom, sinon <code>aria-describedby</code>). Ne marche pas directement sur un <code>&lt;input&gt;</code> (l'envelopper).</p>
       <div class="doc-demo doc-demo-tooltip">
         <div class="row" style="--gap: var(--space-06)">
-          <button class="btn btn-soft tone-neutral btn-icon" aria-label="Copier" data-tooltip="Copier le lien"><i class="icon ph-copy" aria-hidden="true"></i></button>
-          <button class="btn btn-soft tone-neutral btn-icon" aria-label="Supprimer" data-tooltip="Supprimer" data-tooltip-pos="bottom"><i class="icon ph-trash" aria-hidden="true"></i></button>
+          <button class="btn btn-soft tone-neutral btn-icon" aria-label="Copier" data-tooltip="Copier le lien"><i class="icon ti-copy" aria-hidden="true"></i></button>
+          <button class="btn btn-soft tone-neutral btn-icon" aria-label="Supprimer" data-tooltip="Supprimer" data-tooltip-pos="bottom"><i class="icon ti-trash" aria-hidden="true"></i></button>
           <button class="btn btn-outline tone-neutral" data-tooltip="À droite" data-tooltip-pos="right">Droite</button>
           <button class="btn btn-outline tone-neutral" data-tooltip="À gauche, sur deux lignes si le texte est long" data-tooltip-pos="left">Gauche</button>
           <span class="badge tone-info" tabindex="0" data-tooltip="Bêta : peut encore changer">Bêta</span>
@@ -1466,7 +1527,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="doc-demo">
         <div class="tabs tabs-vertical">
           <div class="tab-list tab-list-vertical" role="tablist" aria-orientation="vertical" aria-label="Réglages">
-            <button class="tab" role="tab" aria-selected="true" aria-controls="tpv-1" id="tbv-1"><i class="icon ph-gear"></i>Général</button>
+            <button class="tab" role="tab" aria-selected="true" aria-controls="tpv-1" id="tbv-1"><i class="icon ti-settings"></i>Général</button>
             <div class="tab-group" role="group" aria-labelledby="tgv-1">
               <span class="tab-group-label" id="tgv-1">Compte</span>
               <button class="tab" role="tab" aria-selected="false" aria-controls="tpv-2" id="tbv-2" tabindex="-1">Profil</button>
@@ -1490,19 +1551,19 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
         <nav class="tab-list tab-list-vertical" aria-label="Documentation" style="max-width: 16rem">
           <a class="tab" href="#tabs">Introduction</a>
           <details class="tab-group" open>
-            <summary class="tab-group-label">Composants<i class="icon ph-caret-down"></i></summary>
+            <summary class="tab-group-label">Composants<i class="icon ti-chevron-down"></i></summary>
             <details class="tab-group" open>
-              <summary class="tab-group-label">Actions<i class="icon ph-caret-down"></i></summary>
+              <summary class="tab-group-label">Actions<i class="icon ti-chevron-down"></i></summary>
               <a class="tab" href="#tabs">Button</a>
               <a class="tab" href="#tabs">Button group</a>
             </details>
             <details class="tab-group" open>
-              <summary class="tab-group-label">Navigation<i class="icon ph-caret-down"></i></summary>
+              <summary class="tab-group-label">Navigation<i class="icon ti-chevron-down"></i></summary>
               <a class="tab" href="#tabs">Breadcrumb</a>
               <a class="tab" href="#tabs" aria-current="page">Tabs</a>
             </details>
             <details class="tab-group">
-              <summary class="tab-group-label">Formulaires<i class="icon ph-caret-down"></i></summary>
+              <summary class="tab-group-label">Formulaires<i class="icon ti-chevron-down"></i></summary>
               <a class="tab" href="#tabs">Input</a>
               <a class="tab" href="#tabs">Select</a>
             </details>
@@ -1526,8 +1587,8 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
             <div class="accordion-content">Oui : une feuille CSS et un petit script optionnel. Ça marche avec du HTML simple, React, Vue ou n'importe quoi d'autre.</div>
           </details>
           <details class="accordion-item" name="faq">
-            <summary>Comment changer la couleur de marque ?</summary>
-            <div class="accordion-content">Ajoutez <code>data-accent="teal"</code> (ou une autre échelle Radix) sur <code>&lt;html&gt;</code>.</div>
+            <summary>Comment changer la couleur signature ?</summary>
+            <div class="accordion-content">Ajoutez <code>data-accent="terre"</code> (ou <code>marine</code>, <code>air</code>, <code>transversal</code>, ou une échelle Radix) sur <code>&lt;html&gt;</code>.</div>
           </details>
           <details class="accordion-item" name="faq">
             <summary>Le mode sombre est-il automatique ?</summary>
@@ -1549,13 +1610,13 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <h2 class="modal-title" id="dm-title">Inviter un membre</h2>
           <label class="field"><span class="label">E-mail</span><input class="input" type="email" placeholder="nom@exemple.fr"></label>
           <div class="modal-actions"><button class="btn btn-ghost tone-neutral" data-close>Annuler</button><button class="btn" data-close>Envoyer l'invitation</button></div>
-          <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close><i class="icon ti-x" aria-hidden="true"></i></button>
         </dialog>
         <dialog class="modal modal-sm" id="demo-modal-danger" aria-labelledby="dm2-title">
           <h2 class="modal-title" id="dm2-title">Supprimer « Socle » ?</h2>
           <p class="text-muted">Cette action est définitive.</p>
           <div class="modal-actions"><button class="btn btn-ghost tone-neutral" data-close>Annuler</button><button class="btn tone-danger" data-close>Supprimer</button></div>
-          <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close><i class="icon ti-x" aria-hidden="true"></i></button>
         </dialog>
       </div>
     </section>
@@ -1570,7 +1631,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <button class="btn btn-outline tone-neutral" data-modal="demo-drawer-bottom">En bas</button>
         </div>
         <dialog class="drawer" id="demo-drawer" aria-labelledby="dd-title">
-          <div class="drawer-header"><h2 class="drawer-title" id="dd-title">Filtres</h2><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button></div>
+          <div class="drawer-header"><h2 class="drawer-title" id="dd-title">Filtres</h2><button class="btn btn-ghost btn-icon tone-neutral size-lg" aria-label="Fermer" data-close><i class="icon ti-x" aria-hidden="true"></i></button></div>
           <div class="drawer-body">
             <label class="field"><span class="label">Recherche</span><input class="input" placeholder="Nom du projet"></label>
             <fieldset class="radio-group"><legend class="label">Statut</legend>
@@ -1583,13 +1644,13 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <div class="drawer-footer"><button class="btn btn-ghost tone-neutral" data-close>Réinitialiser</button><button class="btn" data-close>Appliquer</button></div>
         </dialog>
         <dialog class="drawer drawer-left" id="demo-drawer-left" aria-labelledby="ddl-title">
-          <div class="drawer-header"><h2 class="drawer-title" id="ddl-title">Menu</h2><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button></div>
+          <div class="drawer-header"><h2 class="drawer-title" id="ddl-title">Menu</h2><button class="btn btn-ghost btn-icon tone-neutral size-lg" aria-label="Fermer" data-close><i class="icon ti-x" aria-hidden="true"></i></button></div>
           <div class="drawer-body" style="gap: var(--space-01)">
             <a class="menu-item" href="#">Tableau de bord</a><a class="menu-item" href="#">Projets</a><a class="menu-item" href="#">Équipe</a><a class="menu-item" href="#">Réglages</a>
           </div>
         </dialog>
         <dialog class="drawer drawer-bottom" id="demo-drawer-bottom" aria-labelledby="ddb-title">
-          <div class="drawer-header"><h2 class="drawer-title" id="ddb-title">Partager</h2><button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button></div>
+          <div class="drawer-header"><h2 class="drawer-title" id="ddb-title">Partager</h2><button class="btn btn-ghost btn-icon tone-neutral size-lg" aria-label="Fermer" data-close><i class="icon ti-x" aria-hidden="true"></i></button></div>
           <div class="drawer-body"><div class="row"><button class="btn btn-soft">Copier le lien</button><button class="btn btn-soft tone-neutral">E-mail</button><button class="btn btn-soft tone-neutral">Message</button></div></div>
         </dialog>
       </div>
@@ -1629,7 +1690,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <button class="btn btn-soft tone-success" data-toast="success">Succès</button>
           <button class="btn btn-soft tone-danger" data-toast="danger">Erreur</button>
         </div>
-        <div class="toast tone-success" style="animation: none; max-width: 360px"><div><strong class="toast-title">Fichier exporté</strong><span class="toast-text">tokens.json est prêt.</span></div><button class="toast-close" aria-label="Fermer"><i class="icon ph-x" aria-hidden="true"></i></button></div>
+        <div class="toast tone-success" style="animation: none; max-width: 360px"><div><strong class="toast-title">Fichier exporté</strong><span class="toast-text">tokens.json est prêt.</span></div><button class="toast-close" aria-label="Fermer"><i class="icon ti-x" aria-hidden="true"></i></button></div>
       </div>
     </section>
 
@@ -1638,7 +1699,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <p class="text-muted">Basé sur <code>&lt;details&gt;</code> : s'ouvre sans JS ; <code>socle.js</code> ajoute la fermeture au clic extérieur et à Échap, et le clavier : flèche bas sur le bouton ouvre le menu, flèches haut/bas, Début et Fin passent d'un item à l'autre, Tab referme.</p>
       <div class="doc-demo doc-demo-tall">
         <details class="dropdown">
-          <summary class="btn btn-outline tone-neutral">Actions <i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+          <summary class="btn btn-outline tone-neutral">Actions <i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
           <div class="menu" role="menu">
             <span class="menu-label">Projet</span>
             <button class="menu-item" role="menuitem">Renommer <kbd>R</kbd></button>
@@ -1676,20 +1737,20 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <a class="page" href="#">‹</a><a class="page" href="#">1</a><a class="page" href="#" aria-current="page">2</a><a class="page" href="#">3</a><a class="page" href="#">›</a>
         </nav>
         <nav class="pagination pagination-outline" aria-label="Pagination avec première et dernière page">
-          <a class="page" href="#" aria-label="Première page"><i class="icon ph-caret-double-left" aria-hidden="true"></i></a>
-          <a class="page" href="#" aria-label="Page précédente"><i class="icon ph-caret-left" aria-hidden="true"></i></a>
+          <a class="page" href="#" aria-label="Première page"><i class="icon ti-chevrons-left" aria-hidden="true"></i></a>
+          <a class="page" href="#" aria-label="Page précédente"><i class="icon ti-chevron-left" aria-hidden="true"></i></a>
           <a class="page" href="#">1</a>
           <span class="page-ellipsis">…</span>
           <a class="page" href="#">5</a><a class="page" href="#" aria-current="page">6</a><a class="page" href="#">7</a>
           <span class="page-ellipsis">…</span>
           <a class="page" href="#">12</a>
-          <a class="page" href="#" aria-label="Page suivante"><i class="icon ph-caret-right" aria-hidden="true"></i></a>
-          <a class="page" href="#" aria-label="Dernière page"><i class="icon ph-caret-double-right" aria-hidden="true"></i></a>
+          <a class="page" href="#" aria-label="Page suivante"><i class="icon ti-chevron-right" aria-hidden="true"></i></a>
+          <a class="page" href="#" aria-label="Dernière page"><i class="icon ti-chevrons-right" aria-hidden="true"></i></a>
         </nav>
         <nav class="pagination tone-neutral" aria-label="Pagination avec texte">
-          <a class="page" href="#"><i class="icon ph-caret-left" aria-hidden="true"></i><span>Précédent</span></a>
+          <a class="page" href="#"><i class="icon ti-chevron-left" aria-hidden="true"></i><span>Précédent</span></a>
           <span class="page-status" aria-current="page">Page 3 sur 12</span>
-          <a class="page" href="#"><span>Suivant</span><i class="icon ph-caret-right" aria-hidden="true"></i></a>
+          <a class="page" href="#"><span>Suivant</span><i class="icon ti-chevron-right" aria-hidden="true"></i></a>
         </nav>
         <nav class="pagination" aria-label="Pagination sans flèches">
           <a class="page" href="#">1</a><a class="page" href="#" aria-current="page">2</a><a class="page" href="#">3</a><a class="page" href="#">4</a>
@@ -1764,10 +1825,10 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <li class="list-item">
             <span class="list-item-media"><span class="avatar">YB</span></span>
             <span class="list-item-body"><span class="list-item-title">Yanis Benali</span><span class="list-item-desc">yanis@exemple.fr</span></span>
-            <span class="list-item-end">Invité il y a 2 j<button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Retirer Yanis Benali"><i class="icon ph-x" aria-hidden="true"></i></button></span>
+            <span class="list-item-end">Invité il y a 2 j<button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Retirer Yanis Benali"><i class="icon ti-x" aria-hidden="true"></i></button></span>
           </li>
           <li class="list-item">
-            <span class="list-item-media"><i class="icon ph-file-pdf" aria-hidden="true"></i></span>
+            <span class="list-item-media"><i class="icon ti-file-type-pdf" aria-hidden="true"></i></span>
             <span class="list-item-body"><span class="list-item-title">Rapport annuel.pdf</span><span class="list-item-desc">2,4 Mo · modifié le 12 déc.</span></span>
             <span class="list-item-end"><a class="link" href="#">Télécharger</a></span>
           </li>
@@ -1780,9 +1841,9 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <p class="text-muted">Fil d'activité ou historique, du plus récent au plus ancien. Chaque <code>.timeline-item</code> a un marqueur (icône, point si vide, ou <code>.avatar</code>) relié au suivant, et un <code>.timeline-body</code> avec son <code>&lt;time&gt;</code>. Un ton sur l'élément colore son marqueur.</p>
       <div class="doc-demo doc-grid-2">
         <ol class="timeline">
-          <li class="timeline-item tone-success"><span class="timeline-marker"><i class="icon ph-check" aria-hidden="true"></i></span><div class="timeline-body"><strong>Noé</strong> a résolu l'incident<time>il y a 5 min</time></div></li>
-          <li class="timeline-item"><span class="timeline-marker"><i class="icon ph-chat-text" aria-hidden="true"></i></span><div class="timeline-body"><strong>Camille</strong> a ajouté une note : « trafic basculé vers le fournisseur de secours »<time>il y a 20 min</time></div></li>
-          <li class="timeline-item tone-warning"><span class="timeline-marker"><i class="icon ph-warning" aria-hidden="true"></i></span><div class="timeline-body"><strong>Inès</strong> a déclaré l'incident<time>il y a 47 min</time></div></li>
+          <li class="timeline-item tone-success"><span class="timeline-marker"><i class="icon ti-check" aria-hidden="true"></i></span><div class="timeline-body"><strong>Noé</strong> a résolu l'incident<time>il y a 5 min</time></div></li>
+          <li class="timeline-item"><span class="timeline-marker"><i class="icon ti-message" aria-hidden="true"></i></span><div class="timeline-body"><strong>Camille</strong> a ajouté une note : « trafic basculé vers le fournisseur de secours »<time>il y a 20 min</time></div></li>
+          <li class="timeline-item tone-warning"><span class="timeline-marker"><i class="icon ti-alert-triangle" aria-hidden="true"></i></span><div class="timeline-body"><strong>Inès</strong> a déclaré l'incident<time>il y a 47 min</time></div></li>
         </ol>
         <ol class="timeline">
           <li class="timeline-item tone-success"><span class="avatar size-sm">NO</span><div class="timeline-body"><strong>Adj Noé</strong> a validé 12 livraisons<time>il y a 8 min</time></div></li>
@@ -1810,27 +1871,6 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
     </section>
 
-    <section id="desc-list" class="doc-section">
-      <h1 class="h3" tabindex="-1">Description list</h1>
-      <p class="text-muted">Paires libellé / valeur pour la fiche d'un objet, sur un <code>&lt;dl&gt;</code>. En lignes par défaut (libellé à gauche) ; <code>.desc-list-stacked</code> les pose en colonnes, libellé au-dessus (chaque paire dans un <code>&lt;div&gt;</code>).</p>
-      <div class="doc-demo">
-        <dl class="desc-list">
-          <div><dt>Service</dt><dd>Paiements</dd></div>
-          <div><dt>Responsable</dt><dd>Camille L.</dd></div>
-          <div><dt>Gravité</dt><dd><span class="badge tone-danger size-sm">SEV1</span></dd></div>
-          <div><dt>Canal</dt><dd><a class="link" href="#">#inc-2041</a></dd></div>
-        </dl>
-      </div>
-      <div class="doc-demo">
-        <dl class="desc-list desc-list-stacked">
-          <div><dt>Ouvert</dt><dd>12 déc., 14 h 02</dd></div>
-          <div><dt>Durée</dt><dd>47 min</dd></div>
-          <div><dt>Clients touchés</dt><dd>≈ 18 %</dd></div>
-          <div><dt>Statut</dt><dd><span class="badge tone-warning size-sm">Investigation</span></dd></div>
-        </dl>
-      </div>
-    </section>
-
     <section id="field" class="doc-section">
       <h1 class="h3" tabindex="-1">Champ de formulaire</h1>
       <p class="text-muted"><code>.field</code> empile un <code>.label</code>, un contrôle (Input, Select, Slider…) et un <code>.hint</code> facultatif. En <code>&lt;label class="field"&gt;</code>, le libellé est relié au contrôle sans <code>id</code>. L'erreur se signale avec <code>aria-invalid="true"</code> sur le contrôle : l'aide passe alors en rouge.</p>
@@ -1848,13 +1888,13 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <p class="text-muted">Quand une liste ou une recherche ne renvoie rien : une icône, une phrase qui explique, une action pour s'en sortir.</p>
       <div class="doc-demo doc-grid-2">
         <div class="empty empty-bordered">
-          <div class="empty-icon"><i class="icon ph-tray" aria-hidden="true"></i></div>
+          <div class="empty-icon"><i class="icon ti-inbox" aria-hidden="true"></i></div>
           <h3 class="empty-title">Aucun projet</h3>
           <p class="empty-text">Créez votre premier projet pour inviter l'équipe et suivre l'avancement.</p>
           <div class="empty-actions"><button class="btn">Nouveau projet</button><button class="btn btn-ghost tone-neutral">Importer</button></div>
         </div>
         <div class="empty empty-bordered tone-neutral">
-          <div class="empty-icon"><i class="icon ph-magnifying-glass-minus" aria-hidden="true"></i></div>
+          <div class="empty-icon"><i class="icon ti-zoom-out" aria-hidden="true"></i></div>
           <h3 class="empty-title">Aucun résultat pour « zéphyr »</h3>
           <p class="empty-text">Vérifiez l'orthographe ou retirez des filtres.</p>
           <div class="empty-actions"><button class="btn btn-outline tone-neutral size-sm">Effacer les filtres</button></div>
@@ -1862,70 +1902,62 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
     </section>
 
-    <section id="page-header" class="doc-section">
-      <h1 class="h3" tabindex="-1">En-tête de page</h1>
-      <p class="text-muted">En-tête d'une page d'application : <code>.page-header-text</code> (fil d'Ariane facultatif, titre <code>.page-header-title</code>, description <code>.page-header-desc</code>) et <code>.page-header-actions</code> à droite. Les actions passent sous le titre quand la place manque.</p>
-      <div class="doc-demo">
-        <header class="page-header">
-          <div class="page-header-text">
-            <nav class="breadcrumb size-sm" aria-label="Fil d'Ariane"><ol><li><a href="#">Espace</a></li><li aria-current="page">Projets</li></ol></nav>
-            <h1 class="h2 page-header-title">Projets</h1>
-            <p class="page-header-desc">Tous les projets de l'équipe, actifs et archivés.</p>
-          </div>
-          <div class="page-header-actions">
-            <button class="btn btn-outline tone-neutral"><i class="icon ph-download-simple" aria-hidden="true"></i>Exporter</button>
-            <button class="btn"><i class="icon ph-plus" aria-hidden="true"></i>Nouveau projet</button>
-          </div>
-        </header>
-      </div>
-    </section>
-
-    <section id="stat" class="doc-section">
-      <h1 class="h3" tabindex="-1">Chiffre clé</h1>
-      <p class="text-muted">Tuile de chiffre clé, sur une <code>.card</code> : libellé, grande valeur, évolution et mini-courbe facultative. La couleur de <code>.delta</code> dit si l'évolution est bonne (<code>.is-good</code>) ou mauvaise (<code>.is-bad</code>), indépendamment de son sens : une baisse du délai est une bonne nouvelle. <code>.stat-spark</code> accueille un SVG ou le graphique de votre bibliothèque.</p>
-      <div class="doc-demo">
-        <div class="doc-grid-2">
-          <article class="card stat"><span class="stat-label"><i class="icon ph-gauge" aria-hidden="true"></i>Disponibilité du parc</span><span class="stat-value">82,0 %</span>
-            <div class="stat-foot"><span><span class="delta is-good"><i class="icon ph-arrow-up-right" aria-hidden="true"></i>+3,1 %</span> vs période précédente</span><svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,24 10,20 20,26 30,18 40,22 50,14 60,17 70,10 80,13 90,6 100,8" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></article>
-          <article class="card stat"><span class="stat-label"><i class="icon ph-timer" aria-hidden="true"></i>Délai de ravitaillement</span><span class="stat-value">18,5 h</span>
-            <div class="stat-foot"><span><span class="delta is-good"><i class="icon ph-arrow-down-right" aria-hidden="true"></i>−11,9 %</span> vs période précédente</span><svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,8 10,6 20,12 30,10 40,16 50,13 60,20 70,18 80,24 90,22 100,27" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></article>
-          <article class="card stat"><span class="stat-label"><i class="icon ph-gas-pump" aria-hidden="true"></i>Carburant consommé</span><span class="stat-value">328 m³</span>
-            <div class="stat-foot"><span><span class="delta is-bad"><i class="icon ph-arrow-up-right" aria-hidden="true"></i>+14,2 %</span> vs période précédente</span><svg class="stat-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,24 10,20 20,26 30,18 40,22 50,14 60,17 70,10 80,13 90,6 100,8" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></div></article>
-          <article class="card stat"><span class="stat-label"><i class="icon ph-users-three" aria-hidden="true"></i>Effectif présent</span><span class="stat-value">412</span>
-            <div class="stat-foot"><span><span class="delta is-flat"><i class="icon ph-minus" aria-hidden="true"></i>0 %</span> stable</span></div></article>
-        </div>
-      </div>
-    </section>
-
     <section id="navbar" class="doc-section">
       <h1 class="h3" tabindex="-1">Barre de navigation</h1>
-      <p class="text-muted">Barre du haut : <code>.navbar-brand</code>, <code>.navbar-links</code> (des <code>.nav-link</code>, la page active avec <code>aria-current="page"</code>) et <code>.navbar-end</code>. Un onglet peut ouvrir un menu : un Dropdown dont le <code>summary</code> porte <code>.nav-link</code>. <code>.navbar-sticky</code> la colle en haut. Trois tailles : <code>.navbar-sm</code> pour les interfaces compactes, md par défaut, <code>.navbar-lg</code> pour un site vitrine. Responsive : quand les liens ne tiennent plus à côté de la marque et des actions, <code>socle.js</code> passe la barre en mode mobile (<code>.is-collapsed</code>) : les liens se rangent derrière un bouton menu <code>.navbar-toggle</code> (ajouté automatiquement, ou le vôtre s'il existe) et s'ouvrent en panneau sous la barre ; les sous-menus s'y déplient en place. Échap, un clic dehors ou sur un lien referment le panneau. Sans JS, sous 640 px, les liens passent sur une seconde ligne qui défile.</p>
+      <p class="text-muted">La barre du haut d'une application ou d'un site : la marque à gauche, les liens au centre, les actions à droite. Tirez la poignée à droite de l'exemple pour voir le mode mobile.</p>
       <div class="doc-demo doc-demo-flush">
         <header class="navbar">
           <a class="navbar-brand" href="#"><span class="doc-logo-mark"></span>Socle</a>
           <nav class="navbar-links" aria-label="Principale">
             <a class="nav-link" href="#" aria-current="page">Tableau de bord</a>
             <details class="dropdown">
-              <summary class="nav-link">Projets<i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+              <summary class="nav-link">Projets<i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
               <div class="menu" role="menu">
-                <a class="menu-item" role="menuitem" href="#"><i class="icon ph-folder" aria-hidden="true"></i>Tous les projets</a>
-                <a class="menu-item" role="menuitem" href="#"><i class="icon ph-star" aria-hidden="true"></i>Favoris</a>
-                <a class="menu-item" role="menuitem" href="#"><i class="icon ph-archive" aria-hidden="true"></i>Archivés</a>
+                <a class="menu-item" role="menuitem" href="#"><i class="icon ti-folder" aria-hidden="true"></i>Tous les projets</a>
+                <a class="menu-item" role="menuitem" href="#"><i class="icon ti-star" aria-hidden="true"></i>Favoris</a>
+                <a class="menu-item" role="menuitem" href="#"><i class="icon ti-archive" aria-hidden="true"></i>Archivés</a>
                 <hr class="menu-sep">
-                <a class="menu-item" role="menuitem" href="#"><i class="icon ph-plus" aria-hidden="true"></i>Nouveau projet</a>
+                <a class="menu-item" role="menuitem" href="#"><i class="icon ti-plus" aria-hidden="true"></i>Nouveau projet</a>
               </div>
             </details>
             <a class="nav-link" href="#">Équipe</a>
             <a class="nav-link" href="#">Rapports</a>
           </nav>
           <div class="navbar-end">
-            <button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Rechercher" data-tooltip="Rechercher" data-tooltip-pos="bottom"><i class="icon ph-magnifying-glass" aria-hidden="true"></i></button>
-            <button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Notifications" data-tooltip="Notifications" data-tooltip-pos="bottom"><i class="icon ph-bell" aria-hidden="true"></i></button>
+            <button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Rechercher" data-tooltip="Rechercher" data-tooltip-pos="bottom"><i class="icon ti-search" aria-hidden="true"></i></button>
+            <button class="btn btn-ghost btn-icon tone-neutral size-sm" aria-label="Notifications" data-tooltip="Notifications" data-tooltip-pos="bottom"><i class="icon ti-bell" aria-hidden="true"></i></button>
             <span class="avatar size-sm">CL</span>
           </div>
         </header>
         <div class="doc-navbar-page" aria-hidden="true"><div class="skeleton skeleton-text" style="width:30%"></div><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-text"></div></div>
       </div>
+      <h2 class="h4 doc-sub">Structure</h2>
+      <div class="table-wrap size-sm"><table class="table">
+        <thead><tr><th>Classe</th><th>Rôle</th></tr></thead>
+        <tbody>
+          <tr><td><code>.navbar-brand</code></td><td>Logo et nom, lien vers l'accueil.</td></tr>
+          <tr><td><code>.navbar-links</code> &gt; <code>.nav-link</code></td><td>Les liens principaux. La page active porte <code>aria-current="page"</code>.</td></tr>
+          <tr><td><code>summary.nav-link</code></td><td>Un lien qui ouvre un menu : le <code>summary</code> d'un <a class="link" href="#dropdown">Menu déroulant</a>.</td></tr>
+          <tr><td><code>.navbar-end</code></td><td>Les actions : recherche, notifications, compte.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 class="h4 doc-sub">Tailles</h2>
+      <div class="doc-demo stack" style="--gap: var(--space-05)">
+        <div class="doc-navbar-size"><span class="caption text-subtle">.navbar-sm · interface compacte</span>
+          <header class="navbar navbar-sm"><a class="navbar-brand" href="#navbar"><span class="doc-logo-mark"></span>Socle</a><nav class="navbar-links" aria-label="Exemple .navbar-sm · interface compacte"><a class="nav-link" href="#navbar" aria-current="page">Accueil</a><a class="nav-link" href="#navbar">Équipe</a></nav><div class="navbar-end"><span class="avatar size-sm">CL</span></div></header>
+        </div>
+        <div class="doc-navbar-size"><span class="caption text-subtle">md · par défaut</span>
+          <header class="navbar"><a class="navbar-brand" href="#navbar"><span class="doc-logo-mark"></span>Socle</a><nav class="navbar-links" aria-label="Exemple md · par défaut"><a class="nav-link" href="#navbar" aria-current="page">Accueil</a><a class="nav-link" href="#navbar">Équipe</a></nav><div class="navbar-end"><span class="avatar size-sm">CL</span></div></header>
+        </div>
+        <div class="doc-navbar-size"><span class="caption text-subtle">.navbar-lg · site vitrine</span>
+          <header class="navbar navbar-lg"><a class="navbar-brand" href="#navbar"><span class="doc-logo-mark"></span>Socle</a><nav class="navbar-links" aria-label="Exemple .navbar-lg · site vitrine"><a class="nav-link" href="#navbar" aria-current="page">Accueil</a><a class="nav-link" href="#navbar">Équipe</a></nav><div class="navbar-end"><span class="avatar size-sm">CL</span></div></header>
+        </div>
+      </div>
+      <p class="text-muted"><code>.navbar-sticky</code> la garde collée en haut pendant le défilement.</p>
+
+      <h2 class="h4 doc-sub">Sur petit écran</h2>
+      <p class="text-muted">Quand les liens ne tiennent plus, <code>socle.js</code> les range derrière un bouton menu, qui les ouvre en panneau sous la barre. Échap ou un clic dehors le referme. Sans JS, les liens passent sur une seconde ligne qui défile.</p>
     </section>
 
     <section id="sidebar" class="doc-section">
@@ -1936,12 +1968,12 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <aside class="sidebar">
             <div class="sidebar-header"><span class="doc-logo-mark"></span><strong>Socle</strong></div>
             <nav class="sidebar-nav" aria-label="Application">
-              <a class="nav-link" href="#" aria-current="page"><i class="icon ph-house" aria-hidden="true"></i>Tableau de bord</a>
-              <a class="nav-link" href="#"><i class="icon ph-folder" aria-hidden="true"></i>Projets<span class="badge tone-neutral size-sm">12</span></a>
-              <a class="nav-link" href="#"><i class="icon ph-users" aria-hidden="true"></i>Équipe</a>
-              <a class="nav-link" href="#"><i class="icon ph-chart-bar" aria-hidden="true"></i>Rapports<span class="badge size-sm">Nouveau</span></a>
+              <a class="nav-link" href="#" aria-current="page"><i class="icon ti-home" aria-hidden="true"></i>Tableau de bord</a>
+              <a class="nav-link" href="#"><i class="icon ti-folder" aria-hidden="true"></i>Projets<span class="badge tone-neutral size-sm">12</span></a>
+              <a class="nav-link" href="#"><i class="icon ti-users" aria-hidden="true"></i>Équipe</a>
+              <a class="nav-link" href="#"><i class="icon ti-chart-bar" aria-hidden="true"></i>Rapports<span class="badge size-sm">Nouveau</span></a>
               <span class="sidebar-label">Espace</span>
-              <a class="nav-link" href="#"><i class="icon ph-gear" aria-hidden="true"></i>Réglages</a>
+              <a class="nav-link" href="#"><i class="icon ti-settings" aria-hidden="true"></i>Réglages</a>
             </nav>
             <div class="sidebar-footer"><span class="avatar size-sm">CL</span><div class="text-sm"><strong>Camille L.</strong><br><span class="text-muted">Admin</span></div></div>
           </aside>
@@ -1965,16 +1997,29 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="doc-demo doc-demo-flush doc-demo-auth" data-render="auth"></div>
     </section>
 
-    <section id="settings" class="doc-section">
-      <h1 class="h3" tabindex="-1">Réglages</h1>
-      <p class="text-muted">Page de réglages : une navigation à gauche (<code>.settings-nav</code>, des <code>.nav-link</code>), puis des <code>.settings-section</code> avec titre et explication à gauche, champs à droite. <code>.settings-row</code> aligne un réglage et son interrupteur ; <code>.settings-actions</code> porte Annuler / Enregistrer. Tout passe sur une colonne sous 900 px.</p>
-      <div class="doc-demo" data-render="settings"></div>
-    </section>
-
     <section id="footer" class="doc-section">
       <h1 class="h3" tabindex="-1">Pied de page</h1>
-      <p class="text-muted">Pied de site : <code>.footer-brand</code> (marque, phrase et réseaux sociaux <code>.footer-social</code>), des colonnes <code>.footer-col</code> de liens avec <code>.footer-title</code>, dont une pour les sites externes (liens <code>.link-external</code>), puis <code>.footer-bottom</code>. Celui-ci porte toujours les liens légaux <code>.footer-legal</code> (plan du site, accessibilité et son niveau de conformité, mentions légales, données personnelles, gestion des cookies, paramètres d'affichage), puis le copyright à gauche et la version du site <code>.footer-version</code> à droite. Trois tailles : <code>.footer-sm</code> pour une application, md par défaut, <code>.footer-lg</code> pour un site vitrine ; <code>--footer-max</code> règle la largeur du contenu.</p>
+      <p class="text-muted">Le bas de chaque page : la marque, des colonnes de liens, puis une ligne avec les liens légaux, le copyright et la version.</p>
       <div class="doc-demo doc-demo-flush" data-render="footer"></div>
+      <h2 class="h4 doc-sub">Structure</h2>
+      <div class="table-wrap size-sm"><table class="table">
+        <thead><tr><th>Classe</th><th>Rôle</th></tr></thead>
+        <tbody>
+          <tr><td><code>.footer-brand</code></td><td>La marque, une phrase et les réseaux sociaux (<code>.footer-social</code>).</td></tr>
+          <tr><td><code>.footer-col</code> + <code>.footer-title</code></td><td>Une colonne de liens et son titre. Les sites externes prennent <code>.link-external</code>.</td></tr>
+          <tr><td><code>.footer-legal</code></td><td>Les liens obligatoires, toujours présents : voir les <a class="link" href="#legal-a11y">pages légales</a>.</td></tr>
+          <tr><td><code>.footer-version</code></td><td>La version du site, à droite du copyright.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 class="h4 doc-sub">Tailles</h2>
+      <p class="text-muted"><code>.footer-sm</code> pour une application : la ligne du bas suffit.</p>
+      <div class="doc-demo doc-demo-flush">
+        <footer class="footer footer-sm"><div class="footer-inner"><div class="footer-bottom">
+          <span>© 2026 Comptoir</span><span class="footer-version">Version 1.0.0</span>
+        </div></div></footer>
+      </div>
+      <p class="text-muted">md par défaut, comme l'exemple du haut. <code>.footer-lg</code> pour un site vitrine : voir l'exemple <a class="link" href="examples/vitrine.html">Vitrine</a>. <code>--footer-max</code> règle la largeur du contenu.</p>
     </section>
 
 
@@ -1985,7 +2030,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <p class="text-muted text-sm">Un bouton <code>.password-toggle</code> (<code>aria-pressed</code>) montre le texte : plus fiable qu'une confirmation à retaper. À la création, <code>autocomplete="new-password"</code>, les règles en <code>.password-rules</code> (<code>data-rule="length:12"</code>, <code>lower</code>, <code>upper</code>, <code>digit</code>, <code>symbol</code>) se cochent pendant la frappe et la jauge <code>.strength</code> suit. À la connexion, <code>current-password</code> et rien d'autre.</p>
       <div class="doc-demo doc-grid-2" style="align-items: start">
         <div class="field"><label class="label" for="sf-pw-new">Nouveau mot de passe</label>
-          <div class="input-group"><input class="input" type="password" id="sf-pw-new" autocomplete="new-password" aria-describedby="sf-pw-rules"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs password-toggle" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="icon ph-eye" aria-hidden="true"></i></button></div>
+          <div class="input-group"><input class="input" type="password" id="sf-pw-new" autocomplete="new-password" aria-describedby="sf-pw-rules"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs password-toggle" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="icon ti-eye" aria-hidden="true"></i></button></div>
           <div class="strength" aria-hidden="true"><span class="strength-bar"><span></span><span></span><span></span><span></span></span><span class="strength-label"></span></div>
           <ul class="list list-check password-rules" id="sf-pw-rules">
             <li class="is-off" data-rule="length:12">12 caractères au moins</li>
@@ -1996,7 +2041,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           </ul>
         </div>
         <div class="field"><div class="auth-row"><label class="label" for="sf-pw">Mot de passe</label><a class="link text-sm" href="#">Mot de passe oublié ?</a></div>
-          <div class="input-group"><input class="input" type="password" id="sf-pw" autocomplete="current-password" value="correct-cheval"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs password-toggle" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="icon ph-eye" aria-hidden="true"></i></button></div>
+          <div class="input-group"><input class="input" type="password" id="sf-pw" autocomplete="current-password" value="correct-cheval"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs password-toggle" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="icon ti-eye" aria-hidden="true"></i></button></div>
         </div>
       </div>
       <h2 class="h4 doc-sub">Code de vérification</h2>
@@ -2068,25 +2113,23 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       <div class="doc-demo">
         <form class="stack" id="es-form" novalidate style="--gap: var(--space-05); max-width: 480px">
           <div class="alert tone-danger error-summary" id="es-summary" tabindex="-1" role="group" aria-labelledby="es-title" hidden>
-            <i class="icon ph-warning-circle alert-icon" aria-hidden="true"></i>
+            <i class="icon ti-alert-circle alert-icon" aria-hidden="true"></i>
             <div><strong class="alert-title" id="es-title"></strong><ul class="error-summary-list"></ul></div>
           </div>
           <div class="field"><label class="label" for="es-nom">Nom complet</label>
-            <p class="field-error" id="es-nom-err" hidden><i class="icon ph-warning-circle" aria-hidden="true"></i><span></span></p>
+            <p class="field-error" id="es-nom-err" hidden><i class="icon ti-alert-circle" aria-hidden="true"></i><span></span></p>
             <input class="input" id="es-nom" autocomplete="name">
           </div>
           <div class="field"><label class="label" for="es-mail">E-mail</label>
-            <span class="hint" id="es-mail-hint">Pour vous envoyer la confirmation.</span>
-            <p class="field-error" id="es-mail-err" hidden><i class="icon ph-warning-circle" aria-hidden="true"></i><span></span></p>
-            <input class="input" type="email" id="es-mail" autocomplete="email" spellcheck="false" value="camille@" aria-describedby="es-mail-hint">
+            <p class="field-error" id="es-mail-err" hidden><i class="icon ti-alert-circle" aria-hidden="true"></i><span></span></p>
+            <input class="input" type="email" id="es-mail" autocomplete="email" spellcheck="false" value="camille@">
           </div>
           <div class="field"><label class="label" for="es-date">Date d'arrivée</label>
-            <span class="hint" id="es-date-hint">Format : jj/mm/aaaa</span>
-            <p class="field-error" id="es-date-err" hidden><i class="icon ph-warning-circle" aria-hidden="true"></i><span></span></p>
-            <div class="datepicker" data-min="today"><div class="input-group"><input class="input" id="es-date" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa" aria-describedby="es-date-hint"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une date"><i class="icon ph-calendar-blank" aria-hidden="true"></i></button></div></div>
+            <p class="field-error" id="es-date-err" hidden><i class="icon ti-alert-circle" aria-hidden="true"></i><span></span></p>
+            <div class="datepicker" data-min="today"><div class="input-group"><input class="input" id="es-date" inputmode="numeric" autocomplete="off" placeholder="jj/mm/aaaa"><button type="button" class="btn btn-ghost btn-icon tone-neutral size-xs datepicker-toggle" aria-label="Choisir une date"><i class="icon ti-calendar" aria-hidden="true"></i></button></div></div>
           </div>
           <label class="check"><input type="checkbox" class="checkbox" id="es-cgu"> J'accepte les conditions d'utilisation</label>
-          <p class="field-error" id="es-cgu-err" hidden><i class="icon ph-warning-circle" aria-hidden="true"></i><span></span></p>
+          <p class="field-error" id="es-cgu-err" hidden><i class="icon ti-alert-circle" aria-hidden="true"></i><span></span></p>
           <div class="row"><button class="btn">Envoyer</button><button type="reset" class="btn btn-ghost tone-neutral">Réinitialiser</button></div>
         </form>
       </div>
@@ -2114,7 +2157,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
             <li><div><strong id="ck-3">Vidéos et contenus externes</strong><p>Lecteurs vidéo et cartes intégrés.</p></div><input type="checkbox" class="switch" role="switch" aria-labelledby="ck-3" data-ck-cat></li>
           </ul>
           <div class="modal-actions"><button type="button" class="btn btn-outline tone-neutral" data-ck="none" data-close>Tout refuser</button><button type="button" class="btn" data-ck="save" data-close>Enregistrer mes choix</button></div>
-          <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close><i class="icon ph-x" aria-hidden="true"></i></button>
+          <button type="button" class="btn btn-ghost btn-icon tone-neutral size-sm modal-close" aria-label="Fermer" data-close><i class="icon ti-x" aria-hidden="true"></i></button>
         </dialog>
       </div>
     </section>
@@ -2129,7 +2172,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
             <span class="error-page-code" aria-hidden="true">404</span>
             <h2 class="h2 error-page-title">Page introuvable</h2>
             <p class="error-page-text">L'adresse est peut-être mal écrite, ou la page a été déplacée. Cherchez ce dont vous avez besoin, ou repartez de l'accueil.</p>
-            <form class="error-page-search" role="search"><label class="input-group"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" type="search" aria-label="Rechercher sur le site" placeholder="Rechercher sur le site"></label></form>
+            <form class="error-page-search" role="search"><label class="input-group"><i class="icon ti-search" aria-hidden="true"></i><input class="input" type="search" aria-label="Rechercher sur le site" placeholder="Rechercher sur le site"></label></form>
             <div class="error-page-actions"><a class="btn" href="#">Retour à l'accueil</a><a class="btn btn-ghost tone-neutral" href="#">Plan du site</a></div>
           </div>
         </div>
@@ -2148,6 +2191,101 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
     </section>
 
+    <section id="legal-a11y" class="doc-section">
+      <h1 class="h3" tabindex="-1">Déclaration d'accessibilité</h1>
+      <p class="text-muted">La déclaration d'accessibilité, obligatoire pour les services publics et les grandes entreprises. Le lien du pied de page affiche le niveau de conformité. Les passages à adapter sont entre crochets, <span class="pg-ph">[comme ceci]</span>.</p>
+      <div class="doc-demo pg-page">
+        <div class="pg-head">
+          <h2 class="h2">Déclaration d'accessibilité</h2>
+          <p class="text-sm text-subtle">Dernière mise à jour : 18 décembre 2026</p>
+        </div>
+      <p><span class="pg-ph">[Nom de l'organisme]</span> s'engage à rendre ses sites internet accessibles, conformément à l'article 47 de la loi n° 2005-102 du 11 février 2005. Cette déclaration s'applique au site <span class="pg-ph">[adresse du site]</span>.</p>
+
+      <h3 class="h4">État de conformité</h3>
+      <p>Ce site est <span class="badge tone-warning">partiellement conforme</span> avec le référentiel général d'amélioration de l'accessibilité (RGAA), version 4.1.2.</p>
+
+      <h3 class="h4">Résultats des tests</h3>
+      <p>L'audit réalisé par <span class="pg-ph">[prestataire]</span> montre que <strong><span class="pg-ph">[82]</span> %</strong> des critères du RGAA sont respectés.</p>
+      <progress class="progress" value="82" max="100" aria-label="Taux de conformité">82 %</progress>
+
+      <h3 class="h4">Contenus non accessibles</h3>
+      <ul class="list">
+        <li>Certains graphiques n'ont pas d'équivalent textuel (<span class="pg-ph">[critère 1.3]</span>).</li>
+        <li>Quelques documents PDF ne sont pas balisés (<span class="pg-ph">[critère 13.3]</span>).</li>
+      </ul>
+
+      <h3 class="h4">Établissement de cette déclaration</h3>
+      <p>Déclaration établie le <span class="pg-ph">[date]</span>. Technologies utilisées : HTML, CSS, JavaScript. Tests faits avec NVDA et Firefox, VoiceOver et Safari.</p>
+
+      <h3 class="h4">Retour d'information et contact</h3>
+      <p>Si vous n'arrivez pas à accéder à un contenu ou à un service, écrivez-nous à <span class="pg-ph">[adresse e-mail]</span> : nous vous proposerons une autre façon d'y accéder.</p>
+
+      <h3 class="h4">Voies de recours</h3>
+      <p>Si vous n'avez pas obtenu de réponse satisfaisante, vous pouvez saisir le <a class="link link-external" href="https://formulaire.defenseurdesdroits.fr" target="_blank" rel="noopener">Défenseur des droits</a>.</p>
+      </div>
+    </section>
+
+    <section id="legal-notice" class="doc-section">
+      <h1 class="h3" tabindex="-1">Mentions légales</h1>
+      <p class="text-muted">Qui édite et héberge le site, obligatoire pour tout site professionnel. Les passages à adapter sont entre crochets, <span class="pg-ph">[comme ceci]</span>.</p>
+      <div class="doc-demo pg-page">
+        <div class="pg-head">
+          <h2 class="h2">Mentions légales</h2>
+          <p class="text-sm text-subtle">Dernière mise à jour : 18 décembre 2026</p>
+        </div>
+      <h3 class="h4">Éditeur du site</h3>
+      <p><span class="pg-ph">[Raison sociale]</span>, <span class="pg-ph">[forme juridique]</span> au capital de <span class="pg-ph">[montant]</span> €<br><span class="pg-ph">[Adresse du siège]</span><br>SIRET : <span class="pg-ph">[numéro]</span> · Téléphone : <span class="pg-ph">[numéro]</span></p>
+
+      <h3 class="h4">Directeur de la publication</h3>
+      <p><span class="pg-ph">[Prénom Nom]</span>, <span class="pg-ph">[fonction]</span>.</p>
+
+      <h3 class="h4">Hébergement</h3>
+      <p><span class="pg-ph">[Nom de l'hébergeur]</span>, <span class="pg-ph">[adresse]</span>, <span class="pg-ph">[téléphone]</span>.</p>
+
+      <h3 class="h4">Propriété intellectuelle</h3>
+      <p>Les textes, images et logos de ce site appartiennent à <span class="pg-ph">[Raison sociale]</span>, sauf mention contraire. Toute reproduction sans autorisation est interdite.</p>
+
+      <h3 class="h4">Crédits</h3>
+      <p>Site construit avec Socle. Police Atkinson Hyperlegible Next, icônes Tabler.</p>
+      </div>
+    </section>
+
+    <section id="legal-data" class="doc-section">
+      <h1 class="h3" tabindex="-1">Données personnelles</h1>
+      <p class="text-muted">Ce qui est collecté, pourquoi, combien de temps, et comment exercer ses droits (RGPD). Les passages à adapter sont entre crochets, <span class="pg-ph">[comme ceci]</span>.</p>
+      <div class="doc-demo pg-page">
+        <div class="pg-head">
+          <h2 class="h2">Données personnelles</h2>
+          <p class="text-sm text-subtle">Dernière mise à jour : 18 décembre 2026</p>
+        </div>
+      <p>Cette page explique quelles données nous collectons, pourquoi, et comment exercer vos droits.</p>
+
+      <h3 class="h4">Responsable du traitement</h3>
+      <p><span class="pg-ph">[Raison sociale]</span>, <span class="pg-ph">[adresse]</span>. Délégué à la protection des données : <span class="pg-ph">[adresse e-mail]</span>.</p>
+
+      <h3 class="h4">Données collectées</h3>
+      <div class="table-wrap size-sm"><table class="table">
+        <thead><tr><th>Pourquoi</th><th>Quelles données</th><th>Base légale</th><th>Durée</th></tr></thead>
+        <tbody>
+          <tr><td>Gérer votre compte</td><td>Nom, e-mail</td><td>Contrat</td><td>Durée du compte</td></tr>
+          <tr><td>Répondre à vos messages</td><td>Nom, e-mail, message</td><td>Intérêt légitime</td><td>1 an</td></tr>
+          <tr><td>Mesurer l'audience</td><td>Pages vues, navigateur</td><td>Consentement</td><td>13 mois</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 class="h4">Vos droits</h3>
+      <ul class="list list-check">
+        <li>Accéder à vos données et en obtenir une copie</li>
+        <li>Les faire corriger ou effacer</li>
+        <li>Vous opposer à leur utilisation ou la limiter</li>
+        <li>Retirer votre consentement à tout moment</li>
+      </ul>
+      <p>Pour exercer ces droits, écrivez à <span class="pg-ph">[adresse e-mail]</span>. Nous répondons sous un mois.</p>
+
+      <h3 class="h4">Réclamation</h3>
+      <p>Vous pouvez adresser une réclamation à la <a class="link link-external" href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener">CNIL</a>.</p>
+      </div>
+    </section>
 
     <!-- Tokens -->
     <section id="tokens" class="doc-section">
@@ -2163,7 +2301,7 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
 
       <h3 class="h4 doc-sub" id="tk-table-title">Toutes les chaînes</h3>
       <div class="tk-table-bar">
-        <label class="input-group size-sm tk-search"><i class="icon ph-magnifying-glass" aria-hidden="true"></i><input class="input" id="tk-search" type="search" placeholder="Filtrer : canvas, accent, radius…" aria-label="Filtrer les tokens"></label>
+        <label class="input-group size-sm tk-search"><i class="icon ti-search" aria-hidden="true"></i><input class="input" id="tk-search" type="search" placeholder="Filtrer : canvas, accent, radius…" aria-label="Filtrer les tokens"></label>
         <span class="caption text-subtle" id="tk-count" aria-live="polite"></span>
       </div>
       <div class="table-wrap size-sm">
@@ -2191,20 +2329,17 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
       </div>
     </section>
 
-    <footer class="doc-footer caption text-subtle">Socle · v0.1</footer>
+    <footer class="footer footer-sm doc-footer"><div class="footer-inner"><div class="footer-bottom"><span>Socle</span><span class="footer-version">Version 0.1</span></div></div></footer>
   </main>
 
   <!-- Panneau de thème : construit par docs/theme-panel.js -->
-  <aside class="doc-theme" id="theme-panel" aria-label="Réglages du thème"></aside>
-  <button type="button" class="btn btn-icon doc-nav-fab" aria-label="Afficher le menu" aria-controls="doc-nav" data-nav-toggle><i class="icon ph-sidebar-simple" aria-hidden="true"></i></button>
-  <button class="btn doc-theme-fab" data-theme-toggle aria-controls="theme-panel">Thème</button>
+  <dialog class="drawer doc-theme" id="theme-panel" aria-labelledby="t-title"></dialog>
 </div>
 
-<script src="dist/socle.js?v=20261216za" defer></script>
-<script src="docs/theme-panel.js?v=20261216za" defer></script>
-<script src="docs/builder.js?v=20261216za" defer></script>
-<script src="docs/i18n.js?v=20261216za" defer></script>
-<script src="docs/docs.js?v=20261216za" defer></script>
-<script src="docs/tokens.js?v=20261216za" defer></script>
+<script src="dist/socle.js?v=20261220m" defer></script>
+<script src="docs/theme-panel.js?v=20261220m" defer></script>
+<script src="docs/builder.js?v=20261220m" defer></script>
+<script src="docs/docs.js?v=20261220m" defer></script>
+<script src="docs/tokens.js?v=20261220m" defer></script>
 </body>
 </html>

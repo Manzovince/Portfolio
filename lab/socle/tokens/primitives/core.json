@@ -6,12 +6,11 @@
       "sans": { "$value": ["Atkinson Hyperlegible Next", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"] },
       "mono": { "$value": ["Atkinson Hyperlegible Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"] },
       "icon": {
-        "$description": "Police d'icônes Phosphor, une famille par graisse (mêmes points de code).",
-        "thin": { "$value": ["Phosphor-Thin"] },
-        "light": { "$value": ["Phosphor-Light"] },
-        "regular": { "$value": ["Phosphor"] },
-        "bold": { "$value": ["Phosphor-Bold"] },
-        "fill": { "$value": ["Phosphor-Fill"] }
+        "$description": "Police d'icônes Tabler, une famille par épaisseur de trait (mêmes points de code) ; fill = version pleine, sinon le contour en trait 2 px.",
+        "light": { "$value": ["Tabler-Light"] },
+        "regular": { "$value": ["Tabler"] },
+        "bold": { "$value": ["Tabler-Bold"] },
+        "fill": { "$value": ["Tabler-Filled", "Tabler-Bold"] }
       }
     },
     "weight": {
@@ -27,7 +26,6 @@
     "size": {
       "$type": "dimension",
       "$description": "Échelle de tailles de texte (base 16 px = 1rem).",
-      "2xs": { "$value": "0.6875rem", "$description": "11 px" },
       "xs": { "$value": "0.75rem", "$description": "12 px" },
       "sm": { "$value": "0.875rem", "$description": "14 px" },
       "md": { "$value": "1rem", "$description": "16 px" },
@@ -94,8 +92,10 @@
     "12": { "$value": "12px" },
     "14": { "$value": "14px" },
     "16": { "$value": "16px" },
+    "18": { "$value": "18px" },
     "20": { "$value": "20px" },
     "24": { "$value": "24px" },
+    "28": { "$value": "28px" },
     "32": { "$value": "32px" },
     "40": { "$value": "40px" },
     "48": { "$value": "48px" },

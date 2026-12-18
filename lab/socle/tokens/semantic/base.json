@@ -2,11 +2,6 @@
   "$description": "Tokens sémantiques hors couleur : styles de texte, rayons, tailles de composants (xs → xl). Les tokens marqués com.socle.scale sont multipliés dans le CSS par un réglage de thème (--theme-radius ou --theme-density).",
   "typography": {
     "$type": "typography",
-    "display": {
-      "1": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.8xl}", "fontWeight": "{font.weight.extrabold}", "lineHeight": "{font.lineHeight.none}", "letterSpacing": "{font.letterSpacing.tighter}" } },
-      "2": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.7xl}", "fontWeight": "{font.weight.extrabold}", "lineHeight": "{font.lineHeight.tight}", "letterSpacing": "{font.letterSpacing.tighter}" } },
-      "3": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.6xl}", "fontWeight": "{font.weight.bold}", "lineHeight": "{font.lineHeight.tight}", "letterSpacing": "{font.letterSpacing.tight}" } }
-    },
     "heading": {
       "1": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.5xl}", "fontWeight": "{font.weight.bold}", "lineHeight": "{font.lineHeight.tight}", "letterSpacing": "{font.letterSpacing.tight}" } },
       "2": { "$value": { "fontFamily": "{font.family.sans}", "fontSize": "{font.size.4xl}", "fontWeight": "{font.weight.bold}", "lineHeight": "{font.lineHeight.snug}", "letterSpacing": "{font.letterSpacing.tight}" } },
@@ -64,7 +59,7 @@
       "paddingX": { "$type": "dimension", "$value": "{space.03}", "$extensions": { "com.socle": { "scale": "density" } } },
       "gap": { "$type": "dimension", "$value": "{space.02}", "$extensions": { "com.socle": { "scale": "density" } } },
       "fontSize": { "$type": "dimension", "$value": "{font.size.xs}" },
-      "iconSize": { "$type": "dimension", "$value": "{size.12}" },
+      "iconSize": { "$type": "dimension", "$value": "{size.14}" },
       "radius": { "$type": "dimension", "$value": "{radius.sm}" }
     },
     "sm": {
@@ -72,7 +67,7 @@
       "paddingX": { "$type": "dimension", "$value": "{space.04}", "$extensions": { "com.socle": { "scale": "density" } } },
       "gap": { "$type": "dimension", "$value": "{space.03}", "$extensions": { "com.socle": { "scale": "density" } } },
       "fontSize": { "$type": "dimension", "$value": "{font.size.sm}" },
-      "iconSize": { "$type": "dimension", "$value": "{size.14}" },
+      "iconSize": { "$type": "dimension", "$value": "{size.16}" },
       "radius": { "$type": "dimension", "$value": "{radius.md}" }
     },
     "md": {
@@ -80,7 +75,7 @@
       "paddingX": { "$type": "dimension", "$value": "{space.05}", "$extensions": { "com.socle": { "scale": "density" } } },
       "gap": { "$type": "dimension", "$value": "{space.03}", "$extensions": { "com.socle": { "scale": "density" } } },
       "fontSize": { "$type": "dimension", "$value": "{font.size.md}" },
-      "iconSize": { "$type": "dimension", "$value": "{size.16}" },
+      "iconSize": { "$type": "dimension", "$value": "{size.18}" },
       "radius": { "$type": "dimension", "$value": "{radius.md}" }
     },
     "lg": {
@@ -88,7 +83,7 @@
       "paddingX": { "$type": "dimension", "$value": "{space.06}", "$extensions": { "com.socle": { "scale": "density" } } },
       "gap": { "$type": "dimension", "$value": "{space.04}", "$extensions": { "com.socle": { "scale": "density" } } },
       "fontSize": { "$type": "dimension", "$value": "{font.size.lg}" },
-      "iconSize": { "$type": "dimension", "$value": "{size.20}" },
+      "iconSize": { "$type": "dimension", "$value": "{size.24}" },
       "radius": { "$type": "dimension", "$value": "{radius.lg}" }
     },
     "xl": {
@@ -96,7 +91,7 @@
       "paddingX": { "$type": "dimension", "$value": "{space.07}", "$extensions": { "com.socle": { "scale": "density" } } },
       "gap": { "$type": "dimension", "$value": "{space.04}", "$extensions": { "com.socle": { "scale": "density" } } },
       "fontSize": { "$type": "dimension", "$value": "{font.size.xl}" },
-      "iconSize": { "$type": "dimension", "$value": "{size.24}" },
+      "iconSize": { "$type": "dimension", "$value": "{size.28}" },
       "radius": { "$type": "dimension", "$value": "{radius.lg}" }
     }
   },

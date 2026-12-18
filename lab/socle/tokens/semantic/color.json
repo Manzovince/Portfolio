@@ -3,19 +3,19 @@
   "color": {
     "$type": "color",
     "accent": {
-      "$description": "Couleur de marque. Échelle Radix choisie (indigo par défaut).",
-      "1": { "$value": "{color.indigo.1}" },
-      "2": { "$value": "{color.indigo.2}" },
-      "3": { "$value": "{color.indigo.3}" },
-      "4": { "$value": "{color.indigo.4}" },
-      "5": { "$value": "{color.indigo.5}" },
-      "6": { "$value": "{color.indigo.6}" },
-      "7": { "$value": "{color.indigo.7}" },
-      "8": { "$value": "{color.indigo.8}" },
-      "9": { "$value": "{color.indigo.9}" },
-      "10": { "$value": "{color.indigo.10}" },
-      "11": { "$value": "{color.indigo.11}" },
-      "12": { "$value": "{color.indigo.12}" },
+      "$description": "Couleur signature. Échelle choisie (marine par défaut).",
+      "1": { "$value": "{color.marine.1}" },
+      "2": { "$value": "{color.marine.2}" },
+      "3": { "$value": "{color.marine.3}" },
+      "4": { "$value": "{color.marine.4}" },
+      "5": { "$value": "{color.marine.5}" },
+      "6": { "$value": "{color.marine.6}" },
+      "7": { "$value": "{color.marine.7}" },
+      "8": { "$value": "{color.marine.8}" },
+      "9": { "$value": "{color.marine.9}" },
+      "10": { "$value": "{color.marine.10}" },
+      "11": { "$value": "{color.marine.11}" },
+      "12": { "$value": "{color.marine.12}" },
       "contrast": { "$value": "{color.accent.onSolid}", "$description": "Texte posé sur un aplat d'accent (alias de onSolid)." },
       "solid": { "$value": "{color.indigo.solid}", "$description": "Aplat : accent.9, foncé ou éclairci au plus juste pour 4,5:1 avec onSolid (calculé par tools/build.mjs)." },
       "solidHover": { "$value": "{color.indigo.solidHover}" },
@@ -56,17 +56,17 @@
       "strong": { "$value": "{color.neutral.8}", "$description": "Bord décoratif au survol." },
       "control": { "$value": "{color.neutral.9}", "$description": "Bord d'un contrôle (champ, case, radio, switch) : 3:1 minimum sur le fond (WCAG 1.4.11)." },
       "controlHover": { "$value": "{color.neutral.10}", "$description": "Bord d'un contrôle au survol." },
-      "focus": { "$value": "{color.accent.11}", "$description": "Anneau de focus : 3:1 minimum sur le fond, quelle que soit la marque." }
+      "focus": { "$value": "{color.accent.11}", "$description": "Anneau de focus : 3:1 minimum sur le fond, quelle que soit la signature." }
     },
     "text": {
       "default": { "$value": "{color.neutral.12}" },
       "muted": { "$value": "{color.neutral.11}" },
       "subtle": { "$value": "color-mix(in oklab, {color.neutral.10}, {color.neutral.11} 75%)", "$description": "Placeholder, aide, légendes. Entre neutral.10 et .11 : 4,5:1 minimum sur les fonds 1, 2, 3 (muted) et surface. Sur bg-hover, passer à text-muted." },
       "disabled": { "$value": "{color.neutral.8}" },
-      "accent": { "$value": "{color.accent.link}", "$description": "Liens, texte de marque (accent.11 ajusté pour 4,5:1)." }
+      "accent": { "$value": "{color.accent.link}", "$description": "Liens, texte signature (accent.11 ajusté pour 4,5:1)." }
     },
 
-    "brand": {
+    "signature": {
       "$description": "Rôles de l'accent, utilisés par les composants via le système de 'tone'.",
       "bg": { "$value": "{color.accent.3}" },
       "bgHover": { "$value": "{color.accent.4}" },

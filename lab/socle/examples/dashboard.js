@@ -30,9 +30,9 @@
     ['DR-0824', 'Compagnie Bravo', 'todo', 'Hier', 5.6],
   ];
   const STATUS = {
-    todo: ['À traiter', 'tone-warning', 'ph-clock'],
-    done: ['Livrée', 'tone-success', 'ph-check'],
-    blocked: ['Bloquée', 'tone-danger', 'ph-warning'],
+    todo: ['À traiter', 'tone-warning', 'ti-clock'],
+    done: ['Livrée', 'tone-success', 'ti-check'],
+    blocked: ['Bloquée', 'tone-danger', 'ti-alert-triangle'],
   };
 
   function render() {
@@ -51,10 +51,10 @@
     const fuel = total * 0.62, fuelPrev = totalPrev * 0.6;
     const delay = 18.5 - (n === 7 ? 1.2 : 0), delayPrev = 21;
     const tiles = [
-      ['Disponibilité du parc', 'ph-truck', num(avail, 1) + ' %', pct(avail, availPrev), true, cur.map((v, i) => 78 + ((v * 13 + i) % 7))],
-      ['Effectif présent', 'ph-users-three', int(staff), pct(staff, staffPrev), true, cur.map((v, i) => 395 + ((v * 7 + i * 3) % 20))],
-      ['Carburant consommé', 'ph-gas-pump', num(fuel, 0) + ' m³', pct(fuel, fuelPrev), false, cur.map((v) => v * 0.62)],
-      ['Délai de ravitaillement', 'ph-timer', num(delay, 1) + ' h', pct(delay, delayPrev), false, cur.map((v, i) => 17 + ((v * 11 + i) % 6))],
+      ['Disponibilité du parc', 'ti-truck', num(avail, 1) + ' %', pct(avail, availPrev), true, cur.map((v, i) => 78 + ((v * 13 + i) % 7))],
+      ['Effectif présent', 'ti-users-group', int(staff), pct(staff, staffPrev), true, cur.map((v, i) => 395 + ((v * 7 + i * 3) % 20))],
+      ['Carburant consommé', 'ti-gas-station', num(fuel, 0) + ' m³', pct(fuel, fuelPrev), false, cur.map((v) => v * 0.62)],
+      ['Délai de ravitaillement', 'ti-clock-hour-4', num(delay, 1) + ' h', pct(delay, delayPrev), false, cur.map((v, i) => 17 + ((v * 11 + i) % 6))],
     ];
     $('#stats').replaceChildren(...tiles.map(([label, icon, value, d, upIsGood, spark]) => {
       const card = document.createElement('article');
@@ -62,7 +62,7 @@
       const good = (d >= 0) === upIsGood;
       card.innerHTML = `<span class="stat-label"><i class="icon ${icon}" aria-hidden="true"></i></span>
         <span class="stat-value"></span>
-        <div class="stat-foot"><span><span class="delta ${good ? 'is-good' : 'is-bad'}"><i class="icon ${d >= 0 ? 'ph-arrow-up-right' : 'ph-arrow-down-right'}" aria-hidden="true"></i>${fmtPct(d)}</span> vs période précédente</span><div class="stat-spark"></div></div>`;
+        <div class="stat-foot"><span><span class="delta ${good ? 'is-good' : 'is-bad'}"><i class="icon ${d >= 0 ? 'ti-arrow-up-right' : 'ti-arrow-down-right'}" aria-hidden="true"></i>${fmtPct(d)}</span> vs période précédente</span><div class="stat-spark"></div></div>`;
       card.querySelector('.stat-label').append(label);
       card.querySelector('.stat-value').textContent = value;
       Charts.sparkline(card.querySelector('.stat-spark'), spark.slice(-12));
@@ -74,7 +74,7 @@
     $('#rav-total').textContent = tons(total);
     const d = pct(total, totalPrev);
     $('#rav-delta').className = 'delta ' + (d >= 0 ? 'is-good' : 'is-bad');
-    $('#rav-delta').innerHTML = `<i class="icon ${d >= 0 ? 'ph-arrow-up-right' : 'ph-arrow-down-right'}" aria-hidden="true"></i>${fmtPct(d)}`;
+    $('#rav-delta').innerHTML = `<i class="icon ${d >= 0 ? 'ti-arrow-up-right' : 'ti-arrow-down-right'}" aria-hidden="true"></i>${fmtPct(d)}`;
     $('#rav-sub').textContent = `${n} derniers jours, en tonnes par jour · ${$('#unit').selectedOptions[0].text.toLowerCase()}`;
     const series = [
       { name: 'Cette période', values: cur, cls: 'ch-current' },
@@ -111,8 +111,8 @@
       const tr = document.createElement('tr');
       tr.innerHTML = `<td><a class="link link-plain fw-semibold" href="#"></a></td><td><span class="dash-unit"><span class="avatar avatar-square size-xs tone-neutral"></span><span></span></span></td>
         <td><span class="badge ${tone} size-sm"><i class="icon ${icon}" aria-hidden="true"></i>${label}</span></td><td class="text-muted"></td><td class="num"></td>
-        <td class="num"><details class="dropdown align-end"><summary class="btn btn-ghost btn-icon tone-neutral size-xs" aria-label="Actions"><i class="icon ph-dots-three" aria-hidden="true"></i></summary>
-        <div class="menu" role="menu"><a class="menu-item" role="menuitem" href="#"><i class="icon ph-eye" aria-hidden="true"></i>Voir</a><a class="menu-item" role="menuitem" href="#"><i class="icon ph-printer" aria-hidden="true"></i>Bordereau d'expédition</a><hr class="menu-sep"><a class="menu-item tone-danger" role="menuitem" href="#"><i class="icon ph-x-circle" aria-hidden="true"></i>Annuler</a></div></details></td>`;
+        <td class="num"><details class="dropdown align-end"><summary class="btn btn-ghost btn-icon tone-neutral size-xs" aria-label="Actions"><i class="icon ti-dots" aria-hidden="true"></i></summary>
+        <div class="menu" role="menu"><a class="menu-item" role="menuitem" href="#"><i class="icon ti-eye" aria-hidden="true"></i>Voir</a><a class="menu-item" role="menuitem" href="#"><i class="icon ti-printer" aria-hidden="true"></i>Bordereau d'expédition</a><hr class="menu-sep"><a class="menu-item tone-danger" role="menuitem" href="#"><i class="icon ti-circle-x" aria-hidden="true"></i>Annuler</a></div></details></td>`;
       tr.querySelector('a').textContent = id;
       tr.querySelector('.avatar').textContent = unit.split(' ')[1][0];
       tr.querySelector('.dash-unit > span:last-child').textContent = unit;

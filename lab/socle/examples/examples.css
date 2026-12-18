@@ -39,7 +39,7 @@
 .ch-spark { fill: none; stroke: var(--color-neutral-8); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .ch-dot { stroke: var(--color-bg-surface); stroke-width: 2; }
 .ch-cross { stroke: var(--color-border-strong); stroke-width: 1; }
-/* séries : courante = marque, précédente = gris en retrait, catégorielles = Radix bleu, orange, teal (validées clair/sombre) */
+/* séries : courante = signature, précédente = gris en retrait, catégorielles = Radix bleu, orange, teal (validées clair/sombre) */
 .ch-current { stroke: var(--color-accent-9); fill: var(--color-accent-9); }
 .ch-line.ch-current { fill: none; }
 .ch-area.ch-current { fill: var(--color-accent-9); }
@@ -107,4 +107,23 @@
   .ch-dot { stroke: Canvas; }
 }
 
-.ex-switcher .ex-lang { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); letter-spacing: 0.04em; }
+
+/* En-tête de page des exemples : titre, description, actions */
+.page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-05) var(--space-07); }
+.page-header-text { display: flex; flex-direction: column; gap: var(--space-02); flex: 1 1 16rem; min-width: 0; }
+.page-header-text > .breadcrumb { margin-bottom: var(--space-02); }
+.page-header-title { margin: 0; }
+.page-header-desc { margin: 0; max-width: 70ch; color: var(--color-text-muted); }
+.page-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-03); }
+
+/* Tuiles de chiffre clé des exemples (.stat, .delta) */
+.stat { display: flex; flex-direction: column; gap: var(--space-03); }
+.stat-label { display: flex; align-items: center; gap: var(--space-02); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--color-text-muted); }
+.stat-value { font-size: var(--font-size-4xl); font-weight: var(--font-weight-semibold); line-height: 1.1; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--color-text-default); }
+.stat-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-04); font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.stat-spark { display: block; flex: 1; min-width: 60px; max-width: 140px; color: var(--color-neutral-8); overflow: visible; }
+svg.stat-spark { height: 32px; }
+/* évolution : .is-good (vert), .is-bad (rouge), .is-flat (neutre) ; la flèche suit le sens, la couleur suit le jugement */
+.delta { display: inline-flex; align-items: center; gap: 2px; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.delta.is-good { color: var(--color-success-text); }
+.delta.is-bad { color: var(--color-danger-text); }

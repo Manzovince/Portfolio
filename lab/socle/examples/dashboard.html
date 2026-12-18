@@ -7,8 +7,8 @@
   <link rel="icon" href="../icon.svg">
   <link rel="apple-touch-icon" href="../icon-180.png">
   <title>Bastion — Situation logistique</title>
-  <link rel="stylesheet" href="../dist/socle.css?v=20261216za">
-  <link rel="stylesheet" href="../dist/icons.css?v=20261216za">
+  <link rel="stylesheet" href="../dist/socle.css?v=20261220m">
+  <link rel="stylesheet" href="../dist/icons.css?v=20261220m">
   <link rel="stylesheet" href="examples.css">
   <script src="theme.js"></script>
 </head>
@@ -16,44 +16,44 @@
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 
 <header class="navbar navbar-sticky">
-  <a class="navbar-brand" href="#"><span class="avatar avatar-square size-sm"><i class="icon ph-shield-chevron" aria-hidden="true"></i></span>Bastion</a>
+  <a class="navbar-brand" href="#"><span class="avatar avatar-square size-sm"><i class="icon ti-shield-chevron" aria-hidden="true"></i></span>Bastion</a>
   <nav class="navbar-links" aria-label="Principale">
-    <a class="nav-link" href="#" aria-current="page"><i class="icon ph-gauge" aria-hidden="true"></i>Situation</a>
-    <a class="nav-link" href="#"><i class="icon ph-clipboard-text" aria-hidden="true"></i>Demandes<span class="badge size-sm">18</span></a>
-    <a class="nav-link" href="#"><i class="icon ph-truck" aria-hidden="true"></i>Parc</a>
-    <a class="nav-link" href="#"><i class="icon ph-users-three" aria-hidden="true"></i>Personnel</a>
+    <a class="nav-link" href="#" aria-current="page"><i class="icon ti-gauge" aria-hidden="true"></i>Situation</a>
+    <a class="nav-link" href="#"><i class="icon ti-clipboard-text" aria-hidden="true"></i>Demandes<span class="badge size-sm">18</span></a>
+    <a class="nav-link" href="#"><i class="icon ti-truck" aria-hidden="true"></i>Parc</a>
+    <a class="nav-link" href="#"><i class="icon ti-users-group" aria-hidden="true"></i>Personnel</a>
     <details class="dropdown">
-      <summary class="nav-link">Rapports<i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <summary class="nav-link">Rapports<i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
       <div class="menu" role="menu">
-        <a class="menu-item" role="menuitem" href="#"><i class="icon ph-file-text" aria-hidden="true"></i>Compte rendu quotidien</a>
-        <a class="menu-item" role="menuitem" href="#"><i class="icon ph-calendar-check" aria-hidden="true"></i>Bilan mensuel</a>
-        <a class="menu-item" role="menuitem" href="#"><i class="icon ph-map-trifold" aria-hidden="true"></i>Carte des convois</a>
+        <a class="menu-item" role="menuitem" href="#"><i class="icon ti-file-text" aria-hidden="true"></i>Compte rendu quotidien</a>
+        <a class="menu-item" role="menuitem" href="#"><i class="icon ti-calendar-check" aria-hidden="true"></i>Bilan mensuel</a>
+        <a class="menu-item" role="menuitem" href="#"><i class="icon ti-map" aria-hidden="true"></i>Carte des convois</a>
       </div>
     </details>
   </nav>
   <div class="navbar-end">
     <div class="input-group size-sm dash-search">
-      <i class="icon ph-magnifying-glass" aria-hidden="true"></i>
+      <i class="icon ti-search" aria-hidden="true"></i>
       <input class="input" type="search" placeholder="Unité, véhicule, demande…" aria-label="Rechercher">
       <kbd class="kbd">⌘K</kbd>
     </div>
-    <button class="btn btn-ghost btn-icon tone-neutral size-sm" popovertarget="notifs" aria-label="Notifications" data-tooltip="Notifications" data-tooltip-pos="bottom"><i class="icon ph-bell" aria-hidden="true"></i></button>
+    <button class="btn btn-ghost btn-icon tone-neutral size-sm" popovertarget="notifs" aria-label="Notifications" data-tooltip="Notifications" data-tooltip-pos="bottom"><i class="icon ti-bell" aria-hidden="true"></i></button>
     <div class="popover" popover id="notifs" data-placement="bottom-end">
       <strong class="popover-title">Notifications</strong>
       <ol class="timeline">
-        <li class="timeline-item"><span class="timeline-marker"><i class="icon ph-wrench" aria-hidden="true"></i></span><div class="timeline-body">Échéance d'entretien dépassée : <strong>VAB 6214</strong><time>il y a 12 min</time></div></li>
-        <li class="timeline-item"><span class="timeline-marker"><i class="icon ph-truck" aria-hidden="true"></i></span><div class="timeline-body">Convoi Bravo arrivé à destination<time>il y a 1 h</time></div></li>
-        <li class="timeline-item"><span class="timeline-marker"><i class="icon ph-warning" aria-hidden="true"></i></span><div class="timeline-body">Demande DR-0828 bloquée au dépôt<time>hier</time></div></li>
+        <li class="timeline-item"><span class="timeline-marker"><i class="icon ti-tool" aria-hidden="true"></i></span><div class="timeline-body">Échéance d'entretien dépassée : <strong>VAB 6214</strong><time>il y a 12 min</time></div></li>
+        <li class="timeline-item"><span class="timeline-marker"><i class="icon ti-truck" aria-hidden="true"></i></span><div class="timeline-body">Convoi Bravo arrivé à destination<time>il y a 1 h</time></div></li>
+        <li class="timeline-item"><span class="timeline-marker"><i class="icon ti-alert-triangle" aria-hidden="true"></i></span><div class="timeline-body">Demande DR-0828 bloquée au dépôt<time>hier</time></div></li>
       </ol>
     </div>
     <details class="dropdown align-end">
-      <summary class="btn btn-ghost tone-neutral size-sm" aria-label="Compte"><span class="avatar size-xs">CL</span><i class="icon ph-caret-down" aria-hidden="true"></i></summary>
+      <summary class="btn btn-ghost tone-neutral size-sm" aria-label="Compte"><span class="avatar size-xs">CL</span><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
       <div class="menu" role="menu">
         <span class="menu-label">Cne Camille L. · officier logistique</span>
-        <a class="menu-item" role="menuitem" href="#"><i class="icon ph-user" aria-hidden="true"></i>Profil</a>
-        <a class="menu-item" role="menuitem" href="#"><i class="icon ph-gear" aria-hidden="true"></i>Réglages</a>
+        <a class="menu-item" role="menuitem" href="#"><i class="icon ti-user" aria-hidden="true"></i>Profil</a>
+        <a class="menu-item" role="menuitem" href="#"><i class="icon ti-settings" aria-hidden="true"></i>Réglages</a>
         <hr class="menu-sep">
-        <a class="menu-item tone-danger" role="menuitem" href="#"><i class="icon ph-sign-out" aria-hidden="true"></i>Déconnexion</a>
+        <a class="menu-item tone-danger" role="menuitem" href="#"><i class="icon ti-logout" aria-hidden="true"></i>Déconnexion</a>
       </div>
     </details>
   </div>
@@ -75,14 +75,14 @@
       <select class="select size-sm" id="unit" aria-label="Unité" style="width: auto">
         <option value="all">Toutes les unités</option><option value="a">Compagnie Alpha</option><option value="b">Compagnie Bravo</option><option value="c">Escadron Charlie</option>
       </select>
-      <button class="btn btn-outline tone-neutral size-sm" id="export"><i class="icon ph-download-simple" aria-hidden="true"></i>Exporter</button>
+      <button class="btn btn-outline tone-neutral size-sm" id="export"><i class="icon ti-download" aria-hidden="true"></i>Exporter</button>
     </div>
   </div>
 
   <div class="alert tone-warning" role="status">
-    <i class="icon ph-wrench alert-icon" aria-hidden="true"></i>
+    <i class="icon ti-tool alert-icon" aria-hidden="true"></i>
     <div><strong class="alert-title">3 véhicules ont dépassé leur échéance d'entretien</strong>VAB 6214, VBL 3307 et camion GBC 1182. <a class="link" href="#">Planifier la maintenance</a></div>
-    <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"><i class="icon ph-x" aria-hidden="true"></i></button>
+    <button class="btn btn-ghost btn-icon size-xs alert-close" aria-label="Fermer l'alerte"><i class="icon ti-x" aria-hidden="true"></i></button>
   </div>
 
   <section class="ex-grid ex-grid-4" id="stats" aria-label="Indicateurs"></section>
@@ -137,9 +137,9 @@
       <div class="dash-table-foot">
         <span class="text-sm text-muted" id="req-count"></span>
         <nav class="pagination size-sm tone-neutral" aria-label="Pagination des demandes">
-          <a class="page" href="#" aria-disabled="true" aria-label="Page précédente"><i class="icon ph-caret-left" aria-hidden="true"></i></a>
+          <a class="page" href="#" aria-disabled="true" aria-label="Page précédente"><i class="icon ti-chevron-left" aria-hidden="true"></i></a>
           <a class="page" href="#" aria-current="page">1</a><a class="page" href="#">2</a><a class="page" href="#">3</a>
-          <a class="page" href="#" aria-label="Page suivante"><i class="icon ph-caret-right" aria-hidden="true"></i></a>
+          <a class="page" href="#" aria-label="Page suivante"><i class="icon ti-chevron-right" aria-hidden="true"></i></a>
         </nav>
       </div>
     </section>
@@ -149,8 +149,8 @@
         <h2 class="card-title" id="goals-title">Objectifs de décembre</h2>
         <div class="stack" style="--gap: var(--space-05)">
           <div class="field"><span class="label dash-goal">Disponibilité du parc <span class="text-muted fw-regular">82 % / 90 %</span></span><progress class="progress" value="91" max="100">91 % de l'objectif</progress></div>
-          <div class="field"><span class="label dash-goal">Conducteurs qualifiés <span class="text-muted fw-regular">64 / 60</span></span><progress class="progress tone-success" value="100" max="100">100 %</progress><span class="hint"><i class="icon ph-check-circle" aria-hidden="true"></i> Objectif atteint</span></div>
-          <div class="field"><span class="label dash-goal">Casse matériel <span class="text-muted fw-regular">4,8 % (max 4 %)</span></span><progress class="progress tone-danger" value="100" max="100">Dépassé</progress><span class="hint" style="color: var(--color-danger-text)"><i class="icon ph-warning-circle" aria-hidden="true"></i> Au-dessus du seuil</span></div>
+          <div class="field"><span class="label dash-goal">Conducteurs qualifiés <span class="text-muted fw-regular">64 / 60</span></span><progress class="progress tone-success" value="100" max="100">100 %</progress><span class="hint"><i class="icon ti-circle-check" aria-hidden="true"></i> Objectif atteint</span></div>
+          <div class="field"><span class="label dash-goal">Casse matériel <span class="text-muted fw-regular">4,8 % (max 4 %)</span></span><progress class="progress tone-danger" value="100" max="100">Dépassé</progress><span class="hint" style="color: var(--color-danger-text)"><i class="icon ti-alert-circle" aria-hidden="true"></i> Au-dessus du seuil</span></div>
         </div>
       </section>
       <section class="card" aria-labelledby="act-title">
@@ -176,7 +176,7 @@
           <li><a href="#">Mentions légales</a></li>
           <li><a href="#">Données personnelles</a></li>
           <li><a href="#">Gestion des cookies</a></li>
-          <li><button type="button"><i class="icon ph-gear-six" aria-hidden="true"></i>Paramètres d'affichage</button></li>
+          <li><button type="button"><i class="icon ti-settings-2" aria-hidden="true"></i>Paramètres d'affichage</button></li>
         </ul>
       </nav>
       <span>© 2026 Bastion (exemple fictif construit avec Socle)</span>
@@ -199,7 +199,7 @@
   @media (max-width: 1100px) { .dash-search { display: none; } }
   @media (max-width: 640px) { .dash-hero #rav-total { font-size: var(--font-size-5xl); } }
 </style>
-<script src="../dist/socle.js?v=20261216za" defer></script>
+<script src="../dist/socle.js?v=20261220m" defer></script>
 <script src="charts.js" defer></script>
 <script src="dashboard.js" defer></script>
 </body>
