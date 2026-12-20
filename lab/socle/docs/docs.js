@@ -479,7 +479,7 @@
   document.fonts?.ready.then(renderValues);
 })();
 
-/* ---------- pages Défense : GDH en direct et symboles militaires ---------- */
+/* ---------- GDH en direct (Rédaction) et symboles militaires (Modèles) ---------- */
 (() => {
   const $ = (s) => document.querySelector(s);
   // Groupe date-heure (Zulu) : 181430Z DEC 26

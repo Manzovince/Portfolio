@@ -8,10 +8,10 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Socle - Présentation</title>
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="dist/socle.css?v=20261222n">
-  <link rel="stylesheet" href="dist/icons.css?v=20261222n">
-  <link rel="stylesheet" href="docs/theme-panel.css?v=20261222n">
-  <link rel="stylesheet" href="docs/docs.css?v=20261222n">
+  <link rel="stylesheet" href="dist/socle.css?v=20261222o">
+  <link rel="stylesheet" href="dist/icons.css?v=20261222o">
+  <link rel="stylesheet" href="docs/theme-panel.css?v=20261222o">
+  <link rel="stylesheet" href="docs/docs.css?v=20261222o">
   <script>
     // Applique le thème sauvegardé avant le rendu (pas de flash)
     try { const s = JSON.parse(localStorage.getItem('socle-theme') || '{}'); const r = document.documentElement;
@@ -28,7 +28,6 @@
     <a class="nav-link" href="#couleurs" data-top="foundations">Fondations</a>
     <a class="nav-link" href="#button" data-top="components">Composants</a>
     <a class="nav-link" href="#navbar" data-top="patterns">Modèles</a>
-    <a class="nav-link" href="#classification" data-top="defense">Défense</a>
     <a class="nav-link" href="#tokens" data-top="resources">Ressources</a>
   </nav>
   <div class="navbar-end">
@@ -100,6 +99,7 @@
         <span class="tab-group-label" id="nav-c-feedback"><span data-cat="feedback">Feedback</span></span>
         <a class="tab" href="#alert">Alert</a>
         <a class="tab" href="#banner">Banner</a>
+        <a class="tab" href="#classification">Bandeau de classification</a>
         <a class="tab" href="#toast">Toast</a>
         <a class="tab" href="#progress">Spinner &amp; Progress</a>
         <a class="tab" href="#skeleton">Skeleton</a>
@@ -146,6 +146,7 @@
         <span class="tab-group-label" id="nav-p-data"><span data-cat="data">Données</span></span>
         <a class="tab" href="#data-table">Tableau de données</a>
         <a class="tab" href="#empty">État vide</a>
+        <a class="tab" href="#symboles">Symboles militaires</a>
       </div>
       <div class="tab-group" role="group" aria-labelledby="nav-p-templates">
         <span class="tab-group-label" id="nav-p-templates"><span data-cat="templates">Modèles de page</span></span>
@@ -159,12 +160,6 @@
         <a class="tab" href="#legal-notice">Mentions légales</a>
         <a class="tab" href="#legal-data">Données personnelles</a>
       </div>
-    </details>
-    <details class="doc-nav-section" data-key="defense">
-      <summary class="doc-nav-head overline text-subtle"><span>Défense</span><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
-      <a class="tab" href="#classification">Bandeau de classification</a>
-      <a class="tab" href="#formats-militaires">Formats militaires</a>
-      <a class="tab" href="#symboles">Symboles militaires</a>
     </details>
     <details class="doc-nav-section" data-key="resources">
       <summary class="doc-nav-head overline text-subtle"><span>Ressources</span><i class="icon ti-chevron-down" aria-hidden="true"></i></summary>
@@ -924,6 +919,66 @@ npm run build     # tokens/*.json → dist/socle.css, dist/tokens.css, dist/toke
           <tr><td>Durées relatives</td><td>il y a 5 min · hier à 9 h</td><td>Date exacte dans un <code>&lt;time datetime&gt;</code> et au survol</td></tr>
         </tbody>
       </table></div>
+      <h2 class="h4 doc-sub">Formats militaires</h2>
+      <p class="text-muted">Dates, heures, positions et unités ont des formats propres aux armées, que les utilisateurs lisent sans effort. Les écrire autrement, c'est risquer une erreur d'heure ou de position. Les exemples sont à confronter aux règles de votre armée et de vos partenaires.</p>
+      <h3 class="h5">Date et heure</h3>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Quoi</th><th>Écrire</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>Groupe date-heure (GDH)</td><td><code class="nowrap">181430Z DEC 26</code></td><td>Jour, heure et minutes sur 6 chiffres, lettre du fuseau, mois sur 3 lettres, année sur 2 chiffres. Ici : 18 décembre 2026 à 14 h 30 UTC. Mois en anglais dans les messages OTAN (JAN … DEC).</td></tr>
+          <tr><td>Heure</td><td><code>1430Z</code> · <code>14:30 Z</code></td><td>Toujours sur 24 h et sur 4 chiffres, toujours suivie du fuseau. Minuit : <code>0000</code> (début de journée).</td></tr>
+          <tr><td>Fuseau</td><td><code>Z</code> · <code>A</code> · <code>B</code> · <code>J</code></td><td>Z (Zulu) = UTC, référence par défaut. A = UTC+1 (heure d'hiver en métropole), B = UTC+2 (heure d'été). J (Juliett) = heure locale de l'observateur.</td></tr>
+          <tr><td>Heure Zulu et locale</td><td>14:30 Z · 15:30 locale</td><td>Les deux côte à côte quand l'utilisateur doit agir en heure locale ; la Zulu en premier.</td></tr>
+          <tr><td>Jour J, heure H</td><td>J−1 · J+3 · H−2 · H+30 min</td><td>Signe moins typographique (−). Date réelle au survol ou dans un <code>&lt;time datetime&gt;</code> quand elle est connue.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="doc-demo"><p style="margin:0">GDH en ce moment : <code id="doc-gdh" class="fs-lg">—</code></p></div>
+      <h3 class="h5">Positions</h3>
+      <p class="text-muted">Exemple : un point du port de Toulon, en WGS 84. Les coordonnées s'écrivent en police à chasse fixe (<code>--font-family-mono</code>) pour que les chiffres s'alignent.</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Système</th><th>Écrire</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>MGRS (carroyage OTAN)</td><td><code class="nowrap">31T GH 38182 78769</code></td><td>Zone et bande, carré de 100 km, puis est et nord. 10 chiffres = 1 m, 8 = 10 m, 6 = 100 m : même nombre de chiffres à l'est et au nord.</td></tr>
+          <tr><td>UTM</td><td><code class="nowrap">31T 738182 E 4778769 N</code></td><td>Zone, puis est et nord en mètres.</td></tr>
+          <tr><td>Degrés, minutes, secondes</td><td><code class="nowrap">43°07′27″ N 005°55′41″ E</code></td><td>Longitude sur 3 chiffres. Signes prime (′) et seconde (″), pas d'apostrophe.</td></tr>
+          <tr><td>Degrés et minutes décimales (marine, aéronautique)</td><td><code class="nowrap">43°07,45′ N 005°55,68′ E</code></td><td>Usage de la navigation.</td></tr>
+          <tr><td>Degrés décimaux</td><td><code class="nowrap">43,1242° N 5,9280° E</code></td><td>Virgule à l'écran, point dans les fichiers et les échanges (<code>43.1242, 5.9280</code>, latitude d'abord).</td></tr>
+          <tr><td>Système géodésique</td><td>WGS 84</td><td>Le préciser dès qu'il diffère, et dans tout export.</td></tr>
+        </tbody>
+      </table></div>
+      <h3 class="h5">Unités</h3>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Grandeur</th><th>Écrire</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>Distance</td><td>12 km · 35 NM</td><td>Kilomètres à terre ; milles nautiques (1 NM = 1 852 m) en mer et dans les airs.</td></tr>
+          <tr><td>Vitesse</td><td>60 km/h · 18 kt</td><td>Nœuds (kt) en mer et dans les airs.</td></tr>
+          <tr><td>Altitude, niveau de vol</td><td>3 500 ft · FL 350</td><td>Pieds en aéronautique. FL 350 = 35 000 ft en pression standard, sans espace dans les messages (FL350).</td></tr>
+          <tr><td>Profondeur, immersion</td><td>120 m</td><td>Mètres.</td></tr>
+          <tr><td>Cap, gisement, azimut</td><td>045° · 270°</td><td>Toujours sur 3 chiffres. Préciser vrai ou magnétique quand c'est ambigu.</td></tr>
+          <tr><td>Angle de tir</td><td>1 600 ‰</td><td>Millièmes OTAN : 6 400 pour un tour complet.</td></tr>
+        </tbody>
+      </table></div>
+      <h3 class="h5">Urgence des messages</h3>
+      <p class="text-muted">Quatre niveaux de précédence OTAN, du plus au moins urgent. À l'écran, toujours le mot, et une couleur constante d'une application à l'autre.</p>
+      <div class="doc-demo"><div class="row">
+        <span class="badge badge-solid tone-danger"><i class="icon ti-bolt" aria-hidden="true"></i>Flash (Z)</span>
+        <span class="badge badge-solid tone-warning"><i class="icon ti-alert-triangle" aria-hidden="true"></i>Immédiat (O)</span>
+        <span class="badge tone-info"><i class="icon ti-arrow-up" aria-hidden="true"></i>Priorité (P)</span>
+        <span class="badge tone-neutral">Routine (R)</span>
+      </div></div>
+      <h3 class="h5">Alphabet phonétique OTAN</h3>
+      <p class="text-muted">Pour épeler un indicatif ou un code dans une interface vocale, une aide ou un message d'erreur.</p>
+      <div class="table-wrap"><table class="table">
+        <tbody>
+          <tr><td>A Alfa</td><td>B Bravo</td><td>C Charlie</td><td>D Delta</td><td>E Echo</td><td>F Foxtrot</td><td>G Golf</td></tr>
+          <tr><td>H Hotel</td><td>I India</td><td>J Juliett</td><td>K Kilo</td><td>L Lima</td><td>M Mike</td><td>N November</td></tr>
+          <tr><td>O Oscar</td><td>P Papa</td><td>Q Quebec</td><td>R Romeo</td><td>S Sierra</td><td>T Tango</td><td>U Uniform</td></tr>
+          <tr><td>V Victor</td><td>W Whiskey</td><td>X X-ray</td><td>Y Yankee</td><td>Z Zulu</td><td></td><td></td></tr>
+        </tbody>
+      </table></div>
+      <h3 class="h5">Utilisation</h3>
+      <div class="doc-usage"><div class="card card-stripe tone-success doc-usage-col is-do"><h3><i class="icon ti-circle-check" aria-hidden="true"></i>À faire</h3><ul><li>Toujours le fuseau avec une heure, toujours le système avec une position.</li><li>Accepter la saisie sans espaces (<code>31TGH3818278769</code>) et l'afficher découpée.</li><li>Un format par type de champ dans toute l'application, rappelé dans l'aide du champ (<code>.hint</code>).</li><li>Une valeur machine dans <code>&lt;time datetime="2026-12-18T14:30Z"&gt;</code>.</li></ul></div>
+        <div class="card card-stripe tone-danger doc-usage-col is-dont"><h3><i class="icon ti-circle-x" aria-hidden="true"></i>À éviter</h3><ul><li>L'heure sur 12 h, ou sans fuseau.</li><li>Des coordonnées tronquées sans le dire (précision inconnue).</li><li>Mélanger km et NM, ou ft et m, dans un même écran sans les nommer.</li></ul></div></div>
     </section>
 
     <section id="utilitaires" class="doc-section">
@@ -2507,68 +2562,6 @@ npm run build</code></pre></div>
       </div>
 </section>
 
-    <section id="formats-militaires" class="doc-section">
-      <h1 class="h2" tabindex="-1">Formats militaires</h1>
-      <p class="text-muted">Dates, heures, positions et unités ont des formats propres aux armées, que les utilisateurs lisent sans effort. Les écrire autrement, c'est risquer une erreur d'heure ou de position. Les exemples sont à confronter aux règles de votre armée et de vos partenaires.</p>
-      <h2 class="h4 doc-sub">Date et heure</h2>
-      <div class="table-wrap"><table class="table">
-        <thead><tr><th>Quoi</th><th>Écrire</th><th>Note</th></tr></thead>
-        <tbody>
-          <tr><td>Groupe date-heure (GDH)</td><td><code class="nowrap">181430Z DEC 26</code></td><td>Jour, heure et minutes sur 6 chiffres, lettre du fuseau, mois sur 3 lettres, année sur 2 chiffres. Ici : 18 décembre 2026 à 14 h 30 UTC. Mois en anglais dans les messages OTAN (JAN … DEC).</td></tr>
-          <tr><td>Heure</td><td><code>1430Z</code> · <code>14:30 Z</code></td><td>Toujours sur 24 h et sur 4 chiffres, toujours suivie du fuseau. Minuit : <code>0000</code> (début de journée).</td></tr>
-          <tr><td>Fuseau</td><td><code>Z</code> · <code>A</code> · <code>B</code> · <code>J</code></td><td>Z (Zulu) = UTC, référence par défaut. A = UTC+1 (heure d'hiver en métropole), B = UTC+2 (heure d'été). J (Juliett) = heure locale de l'observateur.</td></tr>
-          <tr><td>Heure Zulu et locale</td><td>14:30 Z · 15:30 locale</td><td>Les deux côte à côte quand l'utilisateur doit agir en heure locale ; la Zulu en premier.</td></tr>
-          <tr><td>Jour J, heure H</td><td>J−1 · J+3 · H−2 · H+30 min</td><td>Signe moins typographique (−). Date réelle au survol ou dans un <code>&lt;time datetime&gt;</code> quand elle est connue.</td></tr>
-        </tbody>
-      </table></div>
-      <div class="doc-demo"><p style="margin:0">GDH en ce moment : <code id="doc-gdh" class="fs-lg">—</code></p></div>
-      <h2 class="h4 doc-sub">Positions</h2>
-      <p class="text-muted">Exemple : un point du port de Toulon, en WGS 84. Les coordonnées s'écrivent en police à chasse fixe (<code>--font-family-mono</code>) pour que les chiffres s'alignent.</p>
-      <div class="table-wrap"><table class="table">
-        <thead><tr><th>Système</th><th>Écrire</th><th>Note</th></tr></thead>
-        <tbody>
-          <tr><td>MGRS (carroyage OTAN)</td><td><code class="nowrap">31T GH 38182 78769</code></td><td>Zone et bande, carré de 100 km, puis est et nord. 10 chiffres = 1 m, 8 = 10 m, 6 = 100 m : même nombre de chiffres à l'est et au nord.</td></tr>
-          <tr><td>UTM</td><td><code class="nowrap">31T 738182 E 4778769 N</code></td><td>Zone, puis est et nord en mètres.</td></tr>
-          <tr><td>Degrés, minutes, secondes</td><td><code class="nowrap">43°07′27″ N 005°55′41″ E</code></td><td>Longitude sur 3 chiffres. Signes prime (′) et seconde (″), pas d'apostrophe.</td></tr>
-          <tr><td>Degrés et minutes décimales (marine, aéronautique)</td><td><code class="nowrap">43°07,45′ N 005°55,68′ E</code></td><td>Usage de la navigation.</td></tr>
-          <tr><td>Degrés décimaux</td><td><code class="nowrap">43,1242° N 5,9280° E</code></td><td>Virgule à l'écran, point dans les fichiers et les échanges (<code>43.1242, 5.9280</code>, latitude d'abord).</td></tr>
-          <tr><td>Système géodésique</td><td>WGS 84</td><td>Le préciser dès qu'il diffère, et dans tout export.</td></tr>
-        </tbody>
-      </table></div>
-      <h2 class="h4 doc-sub">Unités</h2>
-      <div class="table-wrap"><table class="table">
-        <thead><tr><th>Grandeur</th><th>Écrire</th><th>Note</th></tr></thead>
-        <tbody>
-          <tr><td>Distance</td><td>12 km · 35 NM</td><td>Kilomètres à terre ; milles nautiques (1 NM = 1 852 m) en mer et dans les airs.</td></tr>
-          <tr><td>Vitesse</td><td>60 km/h · 18 kt</td><td>Nœuds (kt) en mer et dans les airs.</td></tr>
-          <tr><td>Altitude, niveau de vol</td><td>3 500 ft · FL 350</td><td>Pieds en aéronautique. FL 350 = 35 000 ft en pression standard, sans espace dans les messages (FL350).</td></tr>
-          <tr><td>Profondeur, immersion</td><td>120 m</td><td>Mètres.</td></tr>
-          <tr><td>Cap, gisement, azimut</td><td>045° · 270°</td><td>Toujours sur 3 chiffres. Préciser vrai ou magnétique quand c'est ambigu.</td></tr>
-          <tr><td>Angle de tir</td><td>1 600 ‰</td><td>Millièmes OTAN : 6 400 pour un tour complet.</td></tr>
-        </tbody>
-      </table></div>
-      <h2 class="h4 doc-sub">Urgence des messages</h2>
-      <p class="text-muted">Quatre niveaux de précédence OTAN, du plus au moins urgent. À l'écran, toujours le mot, et une couleur constante d'une application à l'autre.</p>
-      <div class="doc-demo"><div class="row">
-        <span class="badge badge-solid tone-danger"><i class="icon ti-bolt" aria-hidden="true"></i>Flash (Z)</span>
-        <span class="badge badge-solid tone-warning"><i class="icon ti-alert-triangle" aria-hidden="true"></i>Immédiat (O)</span>
-        <span class="badge tone-info"><i class="icon ti-arrow-up" aria-hidden="true"></i>Priorité (P)</span>
-        <span class="badge tone-neutral">Routine (R)</span>
-      </div></div>
-      <h2 class="h4 doc-sub">Alphabet phonétique OTAN</h2>
-      <p class="text-muted">Pour épeler un indicatif ou un code dans une interface vocale, une aide ou un message d'erreur.</p>
-      <div class="table-wrap"><table class="table">
-        <tbody>
-          <tr><td>A Alfa</td><td>B Bravo</td><td>C Charlie</td><td>D Delta</td><td>E Echo</td><td>F Foxtrot</td><td>G Golf</td></tr>
-          <tr><td>H Hotel</td><td>I India</td><td>J Juliett</td><td>K Kilo</td><td>L Lima</td><td>M Mike</td><td>N November</td></tr>
-          <tr><td>O Oscar</td><td>P Papa</td><td>Q Quebec</td><td>R Romeo</td><td>S Sierra</td><td>T Tango</td><td>U Uniform</td></tr>
-          <tr><td>V Victor</td><td>W Whiskey</td><td>X X-ray</td><td>Y Yankee</td><td>Z Zulu</td><td></td><td></td></tr>
-        </tbody>
-      </table></div>
-      <h2 class="h4 doc-sub">Utilisation</h2>
-      <div class="doc-usage"><div class="card card-stripe tone-success doc-usage-col is-do"><h3><i class="icon ti-circle-check" aria-hidden="true"></i>À faire</h3><ul><li>Toujours le fuseau avec une heure, toujours le système avec une position.</li><li>Accepter la saisie sans espaces (<code>31TGH3818278769</code>) et l'afficher découpée.</li><li>Un format par type de champ dans toute l'application, rappelé dans l'aide du champ (<code>.hint</code>).</li><li>Une valeur machine dans <code>&lt;time datetime="2026-12-18T14:30Z"&gt;</code>.</li></ul></div>
-        <div class="card card-stripe tone-danger doc-usage-col is-dont"><h3><i class="icon ti-circle-x" aria-hidden="true"></i>À éviter</h3><ul><li>L'heure sur 12 h, ou sans fuseau.</li><li>Des coordonnées tronquées sans le dire (précision inconnue).</li><li>Mélanger km et NM, ou ft et m, dans un même écran sans les nommer.</li></ul></div></div>
-    </section>
 
     <section id="symboles" class="doc-section">
       <h1 class="h2" tabindex="-1">Symboles militaires</h1>
@@ -2677,13 +2670,13 @@ Socle.milsym({ affiliation: 'hostile', dimension: 'land', icon: 'armour', echelo
   <dialog class="drawer drawer-no-backdrop doc-theme" id="theme-panel" aria-labelledby="t-title"></dialog>
 </div>
 
-<script src="dist/socle.js?v=20261222n" defer></script>
-<script src="dist/milsym.js?v=20261222n" defer></script>
-<script src="docs/theme-panel.js?v=20261222n" defer></script>
-<script src="docs/builder.js?v=20261222n" defer></script>
-<script src="docs/docs.js?v=20261222n" defer></script>
-<script src="docs/tokens.js?v=20261222n" defer></script>
-<script src="docs/figma.js?v=20261222n" defer></script>
-<script src="docs/search.js?v=20261222n" defer></script>
+<script src="dist/socle.js?v=20261222o" defer></script>
+<script src="dist/milsym.js?v=20261222o" defer></script>
+<script src="docs/theme-panel.js?v=20261222o" defer></script>
+<script src="docs/builder.js?v=20261222o" defer></script>
+<script src="docs/docs.js?v=20261222o" defer></script>
+<script src="docs/tokens.js?v=20261222o" defer></script>
+<script src="docs/figma.js?v=20261222o" defer></script>
+<script src="docs/search.js?v=20261222o" defer></script>
 </body>
 </html>
