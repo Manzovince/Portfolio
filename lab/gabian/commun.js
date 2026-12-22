@@ -1,5 +1,5 @@
 // Morceaux de shader partagés : bruit, houle, matières, lecture des cibles, contours, hachures.
-import { GROTTES, ILES, LANTERNES } from './scene.js?v=1';
+import { GROTTES, ILES, LANTERNES } from './scene.js?v=2';
 const FEUX = [...GROTTES.flatMap(g => [...(g.lampe[1] > 0 ? [g.lampe] : []), ...g.feux]), ...LANTERNES].map(l => l.map(v => v.toFixed(2)).join(','));   // lumières des grottes habitées, allumées jour et nuit
 export const VOL = `vec2(${ILES[5].x.toFixed(1)}, ${ILES[5].z.toFixed(1)})`;   // le volcan : cendre, scories, lac turquoise
 const JUN = `vec2(${ILES[9].x.toFixed(1)}, ${(ILES[9].z + 8).toFixed(1)})`;   // le lagon de la jungle, vert sombre

@@ -1,6 +1,6 @@
 // Les sept styles. Chacun est un bout de shader qui redessine la scène à partir des couleurs, formes, ombres et contours.
 // pal : couleurs par lumière [jour, couchant, nuit]. touches : réglages des coups de pinceau (styles peints).
-import { VOL } from './commun.js?v=1';
+import { VOL } from './commun.js?v=2';
 export const STYLES = [
 { id: 'aquarelle', nom: 'Aquarelle', sous: 'encre et lavis', fidele: 1, diffuse: 1,
   pal: [['#fbf7ec', '#4a3a33'], ['#fcf3e4', '#4d3432'], ['#f4f0e6', '#1a2036']],

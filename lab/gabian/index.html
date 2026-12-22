@@ -14,7 +14,7 @@
   button:hover { background:rgba(22,50,74,.08); } button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; } button[aria-pressed=true],button[aria-expanded=true] { background:var(--encre); color:var(--papier); }
   h1,h2,h3 { font-family:Italiana,serif; font-weight:400; margin:0; }
   #haut { position:fixed; right:max(14px,env(safe-area-inset-right)); top:max(14px,env(safe-area-inset-top)); display:flex; gap:2px; background:var(--papier); border-radius:12px; padding:4px; box-shadow:0 4px 18px rgba(20,40,60,.2); z-index:3; }
-  #titre { position:fixed; left:clamp(24px,6vw,84px); bottom:clamp(90px,16vh,170px); background:var(--papier); padding:22px 30px 20px; border-radius:6px; max-width:min(430px,calc(100vw - 48px)); transition:opacity .6s,transform .6s; } #titre h1 { font-size:clamp(46px,8vw,76px); line-height:.95; } #titre p { margin:10px 0 0; }
+  #titre { position:fixed; left:max(14px,env(safe-area-inset-left)); bottom:var(--b); background:var(--papier); padding:22px 30px 20px; border-radius:6px; max-width:min(430px,calc(100vw - 28px)); transition:opacity .6s,transform .6s; } #titre h1 { font-size:clamp(46px,8vw,76px); line-height:.95; } #titre p { margin:10px 0 0; }
   body.joue #titre { opacity:0; transform:translateY(12px); pointer-events:none; visibility:hidden; transition:opacity .6s,transform .6s,visibility 0s .6s; }
   #ile { position:fixed; left:50%; top:13vh; transform:translateX(-50%); text-align:center; background:var(--papier); padding:14px 30px 13px; border-radius:6px; opacity:0; transition:opacity .7s; pointer-events:none; width:max-content; max-width:calc(100vw - 32px); } #ile.vu { opacity:1; } #ile h2 { font-size:clamp(28px,5vw,42px); line-height:1.05; }
   #mot { position:fixed; left:50%; bottom:calc(var(--b) + 8px); transform:translateX(-50%); background:var(--papier); padding:10px 18px; border-radius:6px; width:max-content; max-width:min(520px,calc(100vw - 32px)); text-align:center; opacity:0; transition:opacity .4s; pointer-events:none; } #mot.vu { opacity:1; } #mot b { display:block; font:400 22px/1.15 Italiana,serif; }
@@ -48,9 +48,9 @@
 <script type="module">
 import * as THREE from 'three';
 await new Promise(r => setTimeout(r, 30));
-const { camera, dessine, setLumiere, LUMIERES, W } = await import('./rendu.js?v=1');
-const { STYLES } = await import('./styles.js?v=1'), { height, ILES, TROUVAILLES, PERCHOIRS, THERMIQUES, BANCS, CARTE, CARTE_Z, coastMap } = await import('./scene.js?v=1'), { SECRETS, CHATS, TOITS, COUR, PIANO, ILOTS, PONTS, CHUTES, CLOCHE } = await import('./lieux.js?v=1');
-const { creeVol, releve, ouvre, plafond, solide, clamp, vers, ecart, PATTES } = await import('./vol.js?v=1'), { creeVie } = await import('./vie.js?v=1'), son = await import('./son.js?v=1');
+const { camera, dessine, setLumiere, LUMIERES, W } = await import('./rendu.js?v=2');
+const { STYLES } = await import('./styles.js?v=2'), { height, ILES, TROUVAILLES, PERCHOIRS, THERMIQUES, BANCS, CARTE, CARTE_Z, coastMap } = await import('./scene.js?v=2'), { SECRETS, CHATS, TOITS, COUR, PIANO, ILOTS, PONTS, CHUTES, CLOCHE } = await import('./lieux.js?v=2');
+const { creeVol, releve, ouvre, plafond, solide, clamp, vers, ecart, PATTES } = await import('./vol.js?v=2'), { creeVie } = await import('./vie.js?v=2'), son = await import('./son.js?v=2');
 const $ = s => document.querySelector(s), V3 = (...a) => new THREE.Vector3(...a), toile = $('#c'), doigt = matchMedia('(pointer:coarse)').matches, calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ── mémoire ──

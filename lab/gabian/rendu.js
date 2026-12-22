@@ -1,8 +1,8 @@
 // Rendu : scène → (couleur, forme, lumière) → fusion avec l'eau et le ciel → style → écran.
 import * as THREE from 'three';
-import * as K from './commun.js?v=1';
-import { STYLES } from './styles.js?v=1';
-import { ILES, buildScene, coastMap, noiseTex } from './scene.js?v=1';
+import * as K from './commun.js?v=2';
+import { STYLES } from './styles.js?v=2';
+import { ILES, buildScene, coastMap, noiseTex } from './scene.js?v=2';
 THREE.ColorManagement.enabled = false;
 const V3 = (...a) => new THREE.Vector3(...a), col = h => { const c = new THREE.Color(h); return V3(c.r, c.g, c.b); };
 

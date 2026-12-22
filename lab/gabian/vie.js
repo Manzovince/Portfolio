@@ -1,7 +1,7 @@
 // La vie du gabian quand on ne touche à rien : il plane, suit les ascendances, pêche, se pose, marche, picore, se lisse les plumes.
-import { solide, plafond, degage, clamp, ecart } from './vol.js?v=1';
-import { ILES, THERMIQUES, BANCS, GROTTES } from './scene.js?v=1';
-import { COUR, LIEUX, TEMPLE, TETE, MARIN, ABRIS as AUTRES } from './lieux.js?v=1';
+import { solide, plafond, degage, clamp, ecart } from './vol.js?v=2';
+import { ILES, THERMIQUES, BANCS, GROTTES } from './scene.js?v=2';
+import { COUR, LIEUX, TEMPLE, TETE, MARIN, ABRIS as AUTRES } from './lieux.js?v=2';
 const R = (a, b) => a + Math.random() * (b - a), un = l => l[Math.floor(Math.random() * l.length)];
 export function creeVie(S, crie) {
   let fait = null, reste = 0, attente = 0, but = null, essais = 0, tourne = 0; const V = { ordre: null };

@@ -1,7 +1,7 @@
 // Le corps du gabian : vol plané, atterrissage, marche, nage. Il ne décide de rien : on lui passe des commandes (joueur ou vie.js).
 import * as THREE from 'three';
-import { height } from './scene.js?v=1';
-import { waveJS } from './commun.js?v=1';
+import { height } from './scene.js?v=2';
+import { waveJS } from './commun.js?v=2';
 const HAIE = -.5;   // marque des haies : du feuillage, mais plein
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), vers = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), ecart = a => Math.atan2(Math.sin(a), Math.cos(a));
 

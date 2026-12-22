@@ -1,7 +1,7 @@
 // Les lieux des onze îles : habitants, bêtes, ruines, grottes meublées, et tout ce qui se cache.
 // Coordonnées locales à chaque île (dx, dz), comme les trouvailles.
 import * as THREE from 'three';
-import { M, ILES, GROTTES, Build, T, mul, box, cyl, sph, cone, tore, tris, between, loft, prism, BLOB, BLOBL, ROCK, R, pick, rnd, height, pleine, pente, FORGE, TROUVAILLES, PERCHOIRS, seme, rochers, windowAt, house, pine, cypress, bush, pointu, perche, newId, semis, VOUTE, fjordX, fjordL, berge, DRAKKAR, brasX, CARGO, dansCargo } from './scene.js?v=1';
+import { M, ILES, GROTTES, Build, T, mul, box, cyl, sph, cone, tore, tris, between, loft, prism, BLOB, BLOBL, ROCK, R, pick, rnd, height, pleine, pente, FORGE, TROUVAILLES, PERCHOIRS, seme, rochers, windowAt, house, pine, cypress, bush, pointu, perche, newId, semis, VOUTE, fjordX, fjordL, berge, DRAKKAR, brasX, CARGO, dansCargo } from './scene.js?v=2';
 
 // zones où la végétation semée au hasard ne pousse pas : [île, dx, dz, rayon]
 export const RESERVES = [[0, 9, 18, 6], [0, -80, 101, 7], [0, -34, 66, 9], [1, -32, -62, 14], [1, 8, 80, 13], [1, -79, 20, 5], [1, -68, 2, 5], [1, 62, 68, 8], [1, 66, 48, 9], [2, -28, 38, 9], [2, -52, -48, 14], [2, -48, 46, 9], [2, -48, 6, 12], [2, -70, 30, 6], [2, 79, 18, 8],
