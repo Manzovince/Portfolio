@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gabian</title>
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&display=swap">
+<style>
+  :root { --encre:#16324a; --papier:#faf7f0; --accent:#1f6f9e; --trait:rgba(22,50,74,.14); --b:max(14px,env(safe-area-inset-bottom)); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#e9e2d2; color:var(--encre); font:14px/1.35 ui-rounded,"SF Pro Rounded",system-ui,sans-serif; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  canvas#c { position:fixed; inset:0; width:100vw; height:100vh; display:block; touch-action:none; cursor:grab; } canvas#c.tient { cursor:grabbing; }
+  button { font:inherit; color:inherit; background:none; border:0; border-radius:8px; padding:9px 12px; min-height:40px; cursor:pointer; white-space:nowrap; }
+  button:hover { background:rgba(22,50,74,.08); } button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; } button[aria-pressed=true],button[aria-expanded=true] { background:var(--encre); color:var(--papier); }
+  h1,h2,h3 { font-family:Italiana,serif; font-weight:400; margin:0; }
+  #haut { position:fixed; right:max(14px,env(safe-area-inset-right)); top:max(14px,env(safe-area-inset-top)); display:flex; gap:2px; background:var(--papier); border-radius:12px; padding:4px; box-shadow:0 4px 18px rgba(20,40,60,.2); z-index:3; }
+  #titre { position:fixed; left:clamp(24px,6vw,84px); bottom:clamp(90px,16vh,170px); background:var(--papier); padding:22px 30px 20px; border-radius:6px; max-width:min(430px,calc(100vw - 48px)); transition:opacity .6s,transform .6s; } #titre h1 { font-size:clamp(46px,8vw,76px); line-height:.95; } #titre p { margin:10px 0 0; }
+  body.joue #titre { opacity:0; transform:translateY(12px); pointer-events:none; visibility:hidden; transition:opacity .6s,transform .6s,visibility 0s .6s; }
+  #ile { position:fixed; left:50%; top:13vh; transform:translateX(-50%); text-align:center; background:var(--papier); padding:14px 30px 13px; border-radius:6px; opacity:0; transition:opacity .7s; pointer-events:none; width:max-content; max-width:calc(100vw - 32px); } #ile.vu { opacity:1; } #ile h2 { font-size:clamp(28px,5vw,42px); line-height:1.05; }
+  #mot { position:fixed; left:50%; bottom:calc(var(--b) + 8px); transform:translateX(-50%); background:var(--papier); padding:10px 18px; border-radius:6px; width:max-content; max-width:min(520px,calc(100vw - 32px)); text-align:center; opacity:0; transition:opacity .4s; pointer-events:none; } #mot.vu { opacity:1; } #mot b { display:block; font:400 22px/1.15 Italiana,serif; }
+  .volet { position:fixed; right:max(14px,env(safe-area-inset-right)); top:calc(max(14px,env(safe-area-inset-top)) + 58px); width:min(390px,calc(100vw - 28px)); max-height:calc(100vh - 100px); max-height:calc(100dvh - 100px); overflow:auto; background:var(--papier); border-radius:12px; padding:18px 20px; box-shadow:0 8px 30px rgba(20,40,60,.26); z-index:3; } .volet[hidden] { display:none; }
+  .volet h2 { font-size:28px; } .volet h3 { font-size:20px; margin:16px 0 4px; display:flex; justify-content:space-between; align-items:baseline; gap:10px; } .volet h3 small { font:13px ui-rounded,system-ui,sans-serif; }
+  #carte { width:100%; display:block; border-radius:6px; margin-top:10px; } .volet ul { list-style:none; margin:0; padding:0; } .volet li { padding:4px 0; border-top:1px solid var(--trait); } .volet li.non { color:#5d6f7c; }
+  #haut button { width:44px; height:44px; padding:0; display:grid; place-items:center; } #nb { font:400 14px/1 system-ui,sans-serif; margin-left:6px; }
+  .choix { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; } .choix button { border:1px solid rgba(22,50,74,.5); padding:8px 11px; } .choix button[aria-pressed=true] { border-color:var(--encre); } dl { display:grid; grid-template-columns:max-content 1fr; gap:5px 14px; margin:8px 0 0; } dt { font-weight:600; } dd { margin:0; }
+  #manche,#gestes { position:fixed; bottom:calc(var(--b) + 14px); display:none; z-index:2; touch-action:none; } #manche { left:22px; width:128px; height:128px; border-radius:50%; background:rgba(250,247,240,.72); border:2px solid var(--papier); } #manche i { position:absolute; left:36px; top:36px; width:52px; height:52px; border-radius:50%; background:var(--encre); } #gestes { right:20px; } #gestes #crier { width:64px; height:64px; margin:0 0 12px 32px; display:block; padding:0; } #gestes button { width:96px; height:96px; border-radius:50%; background:var(--papier); white-space:normal; line-height:1.15; box-shadow:0 4px 18px rgba(20,40,60,.22); -webkit-touch-callout:none; } #gestes button:active { background:var(--encre); color:var(--papier); }
+  @media (pointer:coarse) { body.joue #manche, body.joue #gestes { display:block; } #mot { bottom:calc(var(--b) + 160px); } .clavier { display:none; } } @media (pointer:fine) { .doigt { display:none; } }
+  body.nu #haut, body.nu .volet, body.nu #mot, body.nu #ile, body.nu #manche, body.nu #gestes { display:none; }
+  #attente { position:fixed; inset:0; display:grid; place-content:center; background:#e9e2d2; z-index:9; transition:opacity .6s; } #attente.fini { opacity:0; pointer-events:none; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="titre"><h1>Gabian</h1><p>Onze îles, du vent, et rien d’urgent. Laisse-le vivre sa vie, ou prends sa place.</p><p class="clavier"><b>Une flèche ou un clic</b> pour commencer.</p><p class="doigt"><b>Touche le décor</b> pour commencer.</p></div>
+<div id="ile" role="status"><h2></h2><span></span></div>
+<div id="mot" role="status"></div>
+<div id="haut"><button id="bCarnet" aria-expanded="false" aria-label="Carnet" title="Carnet (C)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.5v13.5c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500c-3.500 0-6.500.5-8.500 2zM12 6.500V20"/></svg></button><button id="bReg" aria-expanded="false" aria-label="Réglages" title="Réglages (R)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 7h9M18.500 7h2M3.500 17h2M11.500 17h9"/><circle cx="15.500" cy="7" r="2.800"/><circle cx="8.500" cy="17" r="2.800"/></svg></button></div>
+<section class="volet" id="carnet" hidden><h2>Carnet <small id="nb"></small></h2><canvas id="carte" width="700" height="700"></canvas><div id="listes"></div></section>
+<section class="volet" id="reglages" hidden><h2>Réglages</h2>
+  <h3>Style</h3><div class="choix" id="styles"></div><h3>Lumière</h3><div class="choix" id="lums"></div><h3>Aller sur une île</h3><div class="choix" id="allers"></div><h3>Son</h3><div class="choix"><button id="bSon" aria-pressed="true">Vent, mer et cris</button></div>
+  <h3>Commandes</h3>
+  <dl class="clavier"><dt>← →</dt><dd>virer</dd><dt>↑ ↓</dt><dd>monter, piquer</dd><dt>Espace</dt><dd>battre des ailes, s’envoler</dd><dt>Au sol</dt><dd>les flèches font marcher</dd><dt>Se poser</dt><dd>garder ↓ tout près du sol ou de l’eau</dd><dt>Clic</dt><dd>il va se poser là</dd><dt>Glisser</dt><dd>tourner la caméra, molette pour zoomer</dd><dt>E</dt><dd>crier, on ne sait jamais qui répondra</dd><dt>C, R, H</dt><dd>carnet, réglages, tout masquer</dd></dl>
+  <dl class="doigt"><dt>Manche</dt><dd>virer, monter, piquer ; au sol, marcher</dd><dt>Bouton</dt><dd>battre des ailes, s’envoler</dd><dt>Crier</dt><dd>on ne sait jamais qui répondra</dd><dt>Toucher</dt><dd>il va se poser là</dd><dt>Glisser</dt><dd>tourner la caméra, pincer pour zoomer</dd></dl>
+  <p>Ne touche à rien : il reprend sa vie de gabian.</p></section>
+<div id="manche" aria-hidden="true"><i></i></div><div id="gestes"><button id="crier">Crier</button><button id="battre">Battre des ailes</button></div>
+<div id="attente">Le vent se lève…</div>
+<script type="module">
+import * as THREE from 'three';
+await new Promise(r => setTimeout(r, 30));
+const { camera, dessine, setLumiere, LUMIERES, W } = await import('./rendu.js?v=1');
+const { STYLES } = await import('./styles.js?v=1'), { height, ILES, TROUVAILLES, PERCHOIRS, THERMIQUES, BANCS, CARTE, CARTE_Z, coastMap } = await import('./scene.js?v=1'), { SECRETS, CHATS, TOITS, COUR, PIANO, ILOTS, PONTS, CHUTES, CLOCHE } = await import('./lieux.js?v=1');
+const { creeVol, releve, ouvre, plafond, solide, clamp, vers, ecart, PATTES } = await import('./vol.js?v=1'), { creeVie } = await import('./vie.js?v=1'), son = await import('./son.js?v=1');
+const $ = s => document.querySelector(s), V3 = (...a) => new THREE.Vector3(...a), toile = $('#c'), doigt = matchMedia('(pointer:coarse)').matches, calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// ── mémoire ──
+const M = Object.assign({ iles: [], pris: [], secrets: [], chats: [], perchoirs: [], poissons: 0, style: 2, lum: 0, son: true }, (() => { try { return JSON.parse(localStorage.getItem('gabian') || localStorage.getItem('goeland')) || {}; } catch { return {}; } })());
+if (!M.v) { M.v = 2; if (M.style === 7) M.style = 6; else if (M.style === 6) M.style = 5; }   // la linogravure est partie : on décale les styles enregistrés
+// « goeland » : l'ancien nom du jeu, on reprend la partie commencée sous ce nom
+const garde = () => { try { localStorage.setItem('gabian', JSON.stringify(M)); } catch {} };
+const h = new URLSearchParams(location.hash.slice(1)); if (h.has('style')) M.style = clamp(+h.get('style') || 0, 0, STYLES.length - 1); if (h.has('lum')) M.lum = clamp(+h.get('lum') || 0, 0, 2);
+
+// ── monde ──
+releve(W.iles);
+const seuil = [ILES[COUR.ile].x + COUR.x, ILES[COUR.ile].z + COUR.z + COUR.cote / 2], entre = oui => { ouvre(seuil[0] - 1.1, seuil[1] - .4, seuil[0] + 1.1, seuil[1] + .4, oui); W.porte.userData.vers = oui ? 1 : 0; }, CLE = TROUVAILLES.findIndex(t => t[0] === 'Clé bleue'); entre(!!M.porte);
+W.statue.userData.k = W.statue.userData.vers = M.secrets.includes(SECRETS.findIndex(s => s[0] === 'La bouche de pierre')) ? 1 : 0; const EMERAUDE = TROUVAILLES.findIndex(t => t[0] === 'Émeraude');
+W.objets.forEach((g, i) => { const I = ILES[g.userData.ile], p = g.position; for (let k = 0; k < 200 && !TROUVAILLES[i][6] && (g.userData.ile > 6 ? solide : height)(p.x, p.z) < .5; k++) { p.x += (I.x - p.x) * .02; p.z += (I.z - p.z) * .02; } p.y = TROUVAILLES[i][6] ?? solide(p.x, p.z, height(p.x, p.z) + .3); g.visible = !M.pris.includes(i) && (i !== EMERAUDE || !!W.statue.userData.vers); });
+const S = creeVol(W.gabian, THERMIQUES, (m, avant) => { if (m === 'eau') son.plouf(); else if (m === 'sol') son.pasSon(); else if (m === 'vol' && avant !== 'atterrit') son.aile(); if (m === 'sol') { perche(); toit(); } if (joue && !auto && (m === 'sol' || m === 'eau') && !M.sait) { M.sait = 1; garde(); dis('', doigt ? 'Posé. Le manche le fait marcher, le bouton le fait repartir.' : 'Posé. Les flèches le font marcher, Espace le fait repartir.', 6); } });
+const vie = creeVie(S, () => son.cri(.7)); S.place(-34, 17, 66, 2.55);
+
+// ── messages, carnet ──
+let minMot = 0, minIle = 0; const dis = (titre, txt, s = 4) => { const m = $('#mot'); m.replaceChildren(); if (titre) { const b = document.createElement('b'); b.textContent = titre; m.append(b); } m.append(txt); m.className = 'vu'; clearTimeout(minMot); minMot = setTimeout(() => m.className = '', s * 1000); };
+const affiche = I => { $('#ile h2').textContent = I.nom; $('#ile span').textContent = I.sous; $('#ile').className = 'vu'; clearTimeout(minIle); minIle = setTimeout(() => $('#ile').className = '', 4200); };
+const compte = () => { const n = `${M.pris.length + M.secrets.length + M.chats.length} sur ${TROUVAILLES.length + SECRETS.length + CHATS.length}`; $('#nb').textContent = n; $('#bCarnet').setAttribute('aria-label', `Carnet, ${n}`); $('#bCarnet').title = `Carnet, ${n} (C)`; if (!$('#carnet').hidden) listes(); };
+function listes() { const L = $('#listes'); L.replaceChildren(); const el = (t, txt, c) => { const e = document.createElement(t); e.textContent = txt; if (c) e.className = c; return e; };
+  ILES.forEach((I, k) => { const vu = M.iles.includes(k), l = TROUVAILLES.map((t, i) => [t, i]).filter(([t]) => t[1] === k), t = el('h3', vu ? I.nom : 'Une île inconnue'); t.append(el('small', `${l.filter(([, i]) => M.pris.includes(i)).length} sur ${l.length}`)); const u = document.createElement('ul'); for (const [o, i] of l) if (M.pris.includes(i)) u.append(el('li', `${o[0]}. ${o[4]}`)); const n = l.filter(([, i]) => !M.pris.includes(i)).length; if (n) u.append(el('li', n > 1 ? `${n} trouvailles brillent encore quelque part` : 'Une trouvaille brille encore quelque part', 'non')); const p = PERCHOIRS.findIndex(q => q[1] === k); SECRETS.forEach(([nom, q, , , , , indice, mot], i) => { if (q === k && vu) { const s = M.secrets.includes(i); u.append(el('li', s ? `${nom}. ${mot}` : indice, s ? '' : 'non')); } }); u.append(el('li', M.perchoirs.includes(p) ? `Perchoir : ${PERCHOIRS[p][0]}` : 'Il doit y avoir un beau perchoir tout en haut', M.perchoirs.includes(p) ? '' : 'non')); L.append(t, u); });
+  { const t = el('h3', 'Les chats'), u = document.createElement('ul'); t.append(el('small', `${M.chats.length} sur ${CHATS.length}`)); u.append(el('li', M.chats.length === CHATS.length ? 'Tous salués. Aucun n’a répondu.' : 'Ils dorment un peu partout. Approche-toi doucement.', M.chats.length === CHATS.length ? '' : 'non')); L.append(t, u); }
+  const f = el('h3', 'Pêche'), u = document.createElement('ul'); u.append(el('li', M.poissons ? `${M.poissons} poisson${M.poissons > 1 ? 's' : ''} attrapé${M.poissons > 1 ? 's' : ''}` : 'Rase l’eau au-dessus d’un banc de poissons', M.poissons ? '' : 'non')); L.append(f, u); }
+const fond = document.createElement('canvas'); { const N = coastMap.N, H = coastMap.H; fond.width = fond.height = N; const x = fond.getContext('2d'), im = x.createImageData(N, N); for (let k = 0; k < N * N; k++) { const y = H[k], c = y < -9 ? [126, 178, 196] : y < -2.5 ? [146, 196, 206] : y < 0 ? [176, 216, 214] : y < 1.6 ? [240, 224, 184] : y < 14 ? [186, 196, 128] : y < 30 ? [206, 200, 158] : [236, 228, 212]; im.data.set([...c, 255], k * 4); } x.putImageData(im, 0, 0); }
+function carte() { const c = $('#carte'), x = c.getContext('2d'), k = c.width / CARTE, X = a => (a + CARTE / 2) * k, Z = a => (a - CARTE_Z + CARTE / 2) * k; x.drawImage(fond, 0, 0, c.width, c.height); { const V = ILES[8]; x.fillStyle = '#d98f6a'; for (const [a, b, w, d] of ILOTS) x.fillRect(X(V.x + a - w / 2), Z(V.z + b - d / 2), w * k, d * k); } x.textAlign = 'center'; x.font = '400 30px Italiana,serif';
+  ILES.forEach((I, i) => { const vu = M.iles.includes(i); if (!vu) { x.fillStyle = 'rgba(250,247,240,.82)'; x.beginPath(); x.arc(X(I.x), Z(I.z), I.r * 1.3 * k, 0, 7); x.fill(); } x.fillStyle = '#16324a'; const nom = I.nom.replace(/^(L[ae]s? |L['’])/, '').replace(/^Île aux | de bateaux/, ''), w = x.measureText(nom).width / 2 + 8; x.fillText(vu ? nom : '?', clamp(X(I.x), w, x.canvas.width - w), vu ? i === 8 ? Z(I.z - I.r) - 14 : Z(I.z + I.r * (i ? 1.15 : 1.05)) + 26 : Z(I.z) + 10); });
+  x.save(); x.translate(X(S.p.x), Z(S.p.z)); x.rotate(-S.cap); x.fillStyle = '#d2402c'; x.strokeStyle = '#faf7f0'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 17); x.lineTo(12, -11); x.lineTo(0, -5); x.lineTo(-12, -11); x.closePath(); x.stroke(); x.fill(); x.restore(); }
+function perche() { PERCHOIRS.forEach(([nom, k, dx, dz], i) => { const I = ILES[k]; if (!M.perchoirs.includes(i) && Math.hypot(S.p.x - I.x - dx, S.p.z - I.z - dz) < 3.4 && S.p.y > solide(I.x + dx, I.z + dz) - 3) { M.perchoirs.push(i); garde(); compte(); if (joue) { dis(nom, 'La meilleure vue de l’île. Il en prend possession.', 5); son.arrive(); } } }); }
+// ── secrets ──
+const TOTAL = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
+const revele = i => { if (M.secrets.includes(i)) return; M.secrets.push(i); garde(); compte(); son.arrive(); dis(SECRETS[i][0], M.secrets.length === SECRETS.length ? `${SECRETS[i][7]} C’était le dernier secret de l’archipel.` : SECRETS[i][7], 6.5); };
+const pres = i => { const [, k, dx, dz, r] = SECRETS[i], I = ILES[k]; return Math.hypot(S.p.x - I.x - dx, S.p.z - I.z - dz) < r; }, num = n => SECRETS.findIndex(s => s[0] === n), S_NID = num('Le grand nid'), S_TOITS = num('Le village des toits'), S_ROSE = num('L’envol rose'), S_TH = num('Le théâtre'), S_CLOCHE = num('Le grand carillon'), S_REVEIL = num('Le réveil'), S_CENTRE = num('Le cœur du labyrinthe'), S_PIANO = num('Le piano'), S_STATUES = num('Le regard des statues'), S_HORLOGE = num('L’horloge arrêtée'), S_PONTS = num('Sous les ponts'), S_BALEINES = num('Le chant des baleines'), S_BOUCHE = num('La bouche de pierre'), S_BRUME = num('La cloche de brume'), S_VAISSEAU = num('Le vaisseau de la nuit'); W.jets = M.secrets.includes(S_STATUES);
+let touche = -1, envol = V3(0, -99, 0), boude = 0, cloche = 0, toque = 0, faim = 0, fermee = 0; let clair = 0, mesure = 0, tempo = 0, chant = 0; const vusT = new Set(), vusP = new Set();
+function toit() { if (joue && !auto) TOITS.forEach(([x, y, z], i) => { if (Math.hypot(S.p.x - x, S.p.z - z) < 3.6 && Math.abs(S.p.y - y) < 1.2) { vusT.add(i); if (vusT.size >= 5) revele(S_TOITS); else if (!M.secrets.includes(S_TOITS)) dis('', `Une terrasse de plus : ${TOTAL[vusT.size]} sur cinq.`, 2.5); } }); }
+function crie() { son.cri(); S.geste = { nom: 'crie', k: 0, T: 1.6 }; commence(); dernier = now(); if (auto) { auto = false; vie.oublie(); } if (pres(S_ROSE) && S.p.y < 30) { W.envole(t); revele(S_ROSE); } if (pres(S_TH) && S.mode === 'sol') { setTimeout(() => son.cri(.4), 1700); setTimeout(() => son.cri(.16), 3300); revele(S_TH); } if (pres(S_REVEIL) && S.p.y < 40) { setTimeout(() => { W.gronde(t); son.gronde(); revele(S_REVEIL); }, 900); } if (pres(S_BOUCHE) && S.p.y < 18 && !W.statue.userData.vers) setTimeout(() => { W.statue.userData.vers = 1; son.pierre(); revele(S_BOUCHE); W.objets[EMERAUDE].visible = !M.pris.includes(EMERAUDE); }, 700); }
+function secrets(dt) {
+  if (S.mode !== 'sol') envol.copy(S.p); { const n = S.mode === 'sol' && Math.abs(S.p.x - PIANO.x) < .75 && Math.abs(S.p.z - PIANO.z) < 1.6 && Math.abs(S.p.y - PIANO.y) < .5 ? Math.floor((S.p.z - PIANO.z + 1.5) / 3 * 22) - 7 : null; if (n !== null && n !== touche) { son.piano(n); if (joue) revele(S_PIANO); } touche = n; }
+  if (!joue) return; boude -= dt; const p = S.p, sol = height(p.x, p.z); cloche -= dt; faim -= dt; fermee -= dt; M.bec = M.bec || 0; if (W.prise.visible !== !!M.bec) W.prise.visible = !!M.bec;
+  SECRETS.forEach(([, , , , , quoi], i) => { if (!pres(i)) return;
+    if (quoi === 'dedans' ? p.y < sol + 8 && p.y < 9 + (i === num('La porte bleue') ? 99 : 0) && plafond(p.x, p.z) > p.y && (plafond(p.x, p.z) < 900 || i === num('L’aven')) : quoi === 'la' ? p.y < Math.max(sol, 0) + 9 : quoi === 'haut' ? p.y > sol + 17 : quoi === 'ciel' ? p.y > 108 : quoi === 'cale' ? p.y < 8.4 : quoi === 'cabine' ? p.y > 9 && p.y < 12.4 : quoi === 'nuit' ? M.lum === 2 : quoi === 'pose' ? S.mode === 'sol' && p.y < sol + 1.6 : quoi === 'statues' ? S.mode === 'sol' && p.y < sol + 1.2 : quoi === 'apied' ? S.mode === 'sol' && p.y < sol + 1.2 && Math.hypot(envol.x - p.x, envol.z - p.z) > 9 : quoi === 'couchant' ? M.lum === 1 && S.mode === 'sol' : false) revele(i);
+    if (quoi === 'statues' && M.secrets.includes(i) && !W.jets) { W.jets = true; son.declic(); }
+    if (quoi === 'apied' && S.mode === 'sol' && !M.secrets.includes(i) && boude < 0) { boude = 20; dis('', 'Tombé du ciel ? Ça ne compte pas. Il faut venir à pied, par l’entrée.', 5); }
+    if (quoi === 'frole' && cloche < 0 && S.mode === 'vol' && Math.abs(p.y - sol - 14.5) < 6.5) { cloche = 14; son.cloche(); revele(i); }
+    if (quoi === 'nid' && S.mode === 'sol' && (faim < 0 || M.bec)) { faim = 8; son.piaille(); if (M.bec) { M.bec = 0; garde(); if (M.secrets.includes(i)) dis('', 'Une sardine pour trois. Avalée.', 3); else revele(i); } else dis('', 'Trois becs grands ouverts. Il faudrait un poisson.', 4); } });
+  { const o = W.horloge; if (!o.marche && M.secrets.includes(S_HORLOGE)) o.marche = 1; if (Math.hypot(p.x - o.x, p.y - o.y, p.z - o.z) < 5.5) { o.marche = 1; if (cloche < 0) { cloche = 14; son.cloche(); revele(S_HORLOGE); } } }
+  if (!M.secrets.includes(S_PONTS) && S.mode !== 'sol') PONTS.forEach(([x, z], i) => { if (!vusP.has(i) && Math.hypot(p.x - x, p.z - z) < 2.6 && p.y < plafond(p.x, p.z) && plafond(p.x, p.z) < 900) { vusP.add(i); if (vusP.size >= 5) revele(S_PONTS); else dis('', `Un pont de plus par en dessous : ${TOTAL[vusP.size]} sur cinq.`, 2.5); } });
+  clair -= dt; W.brume = vers(W.brume, clair > 0 ? 0 : 1, clair > 0 ? .5 : .12, dt); if (Math.hypot(p.x - CLOCHE.x, p.y - CLOCHE.y, p.z - CLOCHE.z) < 4.2 && cloche < 0) { cloche = 12; clair = 100; W.cloche.userData.elan = 1; son.cloche(); revele(S_BRUME); }
+  if (M.lum === 2 && p.distanceTo(W.vaisseau.position) < 26) revele(S_VAISSEAU);
+  chant -= dt; for (const b of W.baleines) if (b.y > -.6 && p.distanceTo(b) < 11 && chant < 0) { chant = 16; son.baleine(); revele(S_BALEINES); }
+  { const I = ILES[8]; tempo -= dt; if (M.lum === 2 && Math.hypot(p.x - I.x, p.z - I.z) < 42 && p.y < 40) { if (tempo < 0) { tempo = .34; son.valse(mesure++); } } }
+  CHATS.forEach(([x, y, z], i) => { if (!M.chats.includes(i) && Math.hypot(p.x - x, p.y - y, p.z - z) < 3.2) { M.chats.push(i); garde(); compte(); son.trouve(); dis('Un chat', M.chats.length === CHATS.length ? 'Le dernier. Il t’attendait, évidemment.' : ['Il ouvre un œil. Il le referme.', 'Il te regarde comme on regarde un repas.', 'Vous convenez de ne pas vous être vus.', 'Il ne bougera pas. Toi non plus.', 'Sa queue bat une fois. C’est un avertissement.', 'Il rêvait de sardines.'][M.chats.length % 6], 4.5); } });
+  if (!M.porte && Math.hypot(p.x - seuil[0], p.z - seuil[1] - .8) < 5 && p.y < sol + 4) { if (M.pris.includes(CLE)) { M.porte = 1; garde(); entre(true); son.trouve(); dis('', 'La clé bleue tourne. La porte s’ouvre.', 4); } else if (fermee < 0) { fermee = 20; dis('', 'Fermée. La serrure est bleue, elle aussi.', 4); } }
+  { const b = W.ballon.position, ex = p.x - b.x, ey = p.y - b.y - 7, ez = p.z - b.z, l = Math.hypot(ex, ey * .85, ez); if (l < 9 && S.mode === 'vol') { const k = (9 - l) / (l || 1) * 4 * dt; p.x += ex * k; p.z += ez * k; if (!M.ballon) { M.ballon = 1; garde(); dis('', 'Dans la nacelle, on te salue du chapeau.', 4); } } }
+}
+let dansIle = -1, banc = 0;
+function rencontres(dt) {
+  const p = S.p; let k = ILES.findIndex(I => Math.hypot(p.x - I.x, p.z - I.z) < I.r * (I.foyers ? 1.12 : 1.3)); if (k !== dansIle && (k >= 0 || dansIle >= 0 && Math.hypot(p.x - ILES[dansIle].x, p.z - ILES[dansIle].z) > ILES[dansIle].r * 1.6)) { dansIle = k; if (k >= 0) { const neuf = !M.iles.includes(k); if (neuf) { M.iles.push(k); garde(); compte(); } if (joue) { affiche(ILES[k]); if (neuf) son.arrive(); } } }
+  W.objets.forEach((g, i) => { if (!g.visible || !joue) return; if (Math.hypot(p.x - g.position.x, p.z - g.position.z) < 1.7 && Math.abs(p.y - g.position.y - .6) < 2) { g.visible = false; M.pris.push(i); garde(); compte(); son.trouve(); if (M.pris.length === TROUVAILLES.length) dis(g.userData.nom, 'Et voilà la dernière. Plus rien ne brille dans l’archipel, sauf la mer.', 9); else dis(g.userData.nom, g.userData.mot, 5); } });
+  banc -= dt; if (banc < 0 && p.y < 1.3 && S.mode === 'vol') for (const [x, z] of BANCS) if (Math.hypot(p.x - x, p.z - z) < 5) { banc = 9; M.poissons++; if (joue && !M.secrets.includes(S_NID)) M.bec = 1; garde(); compte(); son.plouf(.35); if (joue) dis('', M.bec ? 'Un poisson, bien tenu dans le bec. Quelqu’un en voudrait sûrement.' : ['Une sardine !', 'Un mulet !', 'Une bogue !', 'Un sar !'][M.poissons % 4], 2.5); }
+}
+
+// ── réglages ──
+const bouton = (p, txt, f, aide) => { const b = document.createElement('button'); b.textContent = txt; if (aide) b.title = aide; b.onclick = () => { f(); b.blur(); }; $(p).append(b); return b; }, marque = (l, i) => l.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+const bS = STYLES.map((s, i) => bouton('#styles', s.nom, () => style(i), s.sous)), bL = LUMIERES.map((l, i) => bouton('#lums', l.nom, () => lumiere(i)));
+const style = i => { M.style = i; marque(bS, i); garde(); }, lumiere = i => { M.lum = i; W.nuit = i === 2; setLumiere(i); marque(bL, i); garde(); };
+$('#bSon').onclick = () => { M.son = !M.son; $('#bSon').setAttribute('aria-pressed', M.son); son.sourdine(!M.son); garde(); }; $('#bSon').setAttribute('aria-pressed', M.son); son.sourdine(!M.son);
+const volet = (n, oui) => { for (const [b, v] of [['#bCarnet', '#carnet'], ['#bReg', '#reglages']]) { const o = v === n && (oui ?? $(v).hidden); $(v).hidden = !o; $(b).setAttribute('aria-expanded', o); } if (!$('#carnet').hidden) { listes(); carte(); } }; $('#bCarnet').onclick = e => { volet('#carnet'); e.currentTarget.blur(); }; $('#bReg').onclick = e => { volet('#reglages'); e.currentTarget.blur(); };
+
+// ── commandes : la main du joueur a toujours la priorité ; après un moment sans rien, le gabian reprend sa vie
+let joue = false, auto = true, dernier = -1e9, bat = false; const touches = new Set(), manche = { id: null, x: 0, y: 0 }, now = () => performance.now() / 1000;
+const commence = () => { if (joue) return; joue = true; document.body.classList.add('joue'); dansIle = -1; if (!M.sait) dis('', doigt ? 'Le manche le dirige, glisser tourne la caméra. Touche un endroit pour qu’il s’y pose.' : 'Flèches pour voler, Espace pour battre des ailes. Glisser tourne la caméra, un clic l’envoie se poser.', 9); };
+const main = () => { dernier = now(); if (auto || vie.ordre) { auto = false; vie.oublie(); } commence(); };
+const DIR = { ArrowLeft: 'g', KeyA: 'g', ArrowRight: 'd', KeyD: 'd', ArrowUp: 'h', KeyW: 'h', ArrowDown: 'b', KeyS: 'b', Space: 'e' };
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; son.allume(); if (DIR[e.code]) { if (e.target.tagName === 'BUTTON' && e.code === 'Space') return; touches.add(DIR[e.code]); main(); e.preventDefault(); return; } const k = e.key.toLowerCase(); if (k >= '1' && k <= String(STYLES.length)) style(+k - 1); else if (k === 'l') lumiere((M.lum + 1) % 3); else if (k === 'c') volet('#carnet'); else if (k === 'r') volet('#reglages'); else if (k === 'h') document.body.classList.toggle('nu'); else if (k === 'e') crie(); else if (k === 'escape') { volet(null); document.body.classList.remove('nu'); } });
+const lache = () => { touches.clear(); manche.id = null; manche.x = manche.y = 0; $('#manche i').style.transform = ''; bat = false; }; addEventListener('keyup', e => touches.delete(DIR[e.code])); addEventListener('blur', lache);
+const mE = $('#manche'), bouge = e => { const r = mE.getBoundingClientRect(); let x = (e.clientX - r.left - 64) / 46, y = (e.clientY - r.top - 64) / 46; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } manche.x = Math.abs(x) < .12 ? 0 : x; manche.y = Math.abs(y) < .12 ? 0 : -y; $('#manche i').style.transform = `translate(${x * 36}px,${y * 36}px)`; main(); };
+mE.addEventListener('pointerdown', e => { son.allume(); manche.id = e.pointerId; mE.setPointerCapture(e.pointerId); bouge(e); }); mE.addEventListener('pointermove', e => { if (e.pointerId === manche.id) bouge(e); }); for (const n of ['pointerup', 'pointercancel']) mE.addEventListener(n, () => { manche.id = null; manche.x = manche.y = 0; $('#manche i').style.transform = ''; });
+$('#crier').addEventListener('pointerdown', () => { son.allume(); crie(); }); $('#battre').addEventListener('pointerdown', () => { son.allume(); bat = true; main(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) $('#battre').addEventListener(n, () => bat = false); $('#gestes').addEventListener('contextmenu', e => e.preventDefault());
+
+// ── aller d'un coup sur une île : on arrive du large, au sud, face à elle
+const va = k => { const I = ILES[k], z = I.z + I.r * 1.15 + 12; volet(null); lache(); main(); if (k) S.place(I.x, Math.max(24, solide(I.x, z) + 12), z, Math.PI); else S.place(-34, 17, 66, 2.55); S.geste = null; envol.copy(S.p); dansIle = -1; cam.neuf = true; cam.i = .22; cam.touche = -1e9; };
+ILES.forEach((I, k) => bouton('#allers', I.nom, () => va(k), I.sous));
+
+// ── caméra : on tourne autour de lui en glissant ; en vol, elle revient doucement derrière quand on dirige
+const cam = { a: S.cap, i: .22, d: 6.2, r: 6.2, touche: -1e9, neuf: true }, doigts = new Map(); let ecartD = 0, bougé = 0, tDown = 0;
+toile.addEventListener('pointerdown', e => { son.allume(); toile.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); toile.classList.add('tient'); if (doigts.size === 1) { bougé = 0; tDown = now(); } else { bougé = 99; const [a, b] = [...doigts.values()]; ecartD = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+toile.addEventListener('pointermove', e => { const q = doigts.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; bougé += Math.abs(dx) + Math.abs(dy); doigts.set(e.pointerId, [e.clientX, e.clientY]); if (doigts.size === 2) { const [a, b] = [...doigts.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecartD) cam.d = clamp(cam.d * ecartD / l, 2.2, 22); ecartD = l; } else if (bougé > 6) { cam.a += dx * -.0055; cam.i = clamp(cam.i + dy * .0045, -.45, 1.35); } cam.touche = now(); });
+const leve = e => { if (!doigts.has(e.pointerId)) return; doigts.delete(e.pointerId); if (!doigts.size) toile.classList.remove('tient'); if (e.type === 'pointerup' && !doigts.size && bougé <= 6 && now() - tDown < .45) clic(e.clientX, e.clientY); }; toile.addEventListener('pointerup', leve); toile.addEventListener('pointercancel', leve);
+toile.addEventListener('wheel', e => { e.preventDefault(); cam.d = clamp(cam.d * Math.exp(e.deltaY * .0012), 2.2, 22); }, { passive: false });
+function clic(x, y) { if (!$('#carnet').hidden || !$('#reglages').hidden) return volet(null); if (!joue) { auto = false; dernier = now(); vie.oublie(); return commence(); } const d = V3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(camera).sub(camera.position).normalize(), q = camera.position.clone(); for (let l = 0; l < 420; ) { const pas = .3 + l * .006; q.addScaledVector(d, pas); l += pas; if (l > 1 && q.y <= Math.max(solide(q.x, q.z, q.y), 0)) { vie.oublie(); vie.vaVers(q.x, q.z, q.y + .6); auto = false; dernier = now(); return; } } }
+const oeil = V3(), vise = V3(), haut = V3(), ax = V3();
+function filme(dt, dirige) {
+  const p = S.p, au = S.mode === 'sol' || S.mode === 'eau', libre = now() - cam.touche, k = cam.neuf ? 1 : 0;
+  if (k) cam.a = S.cap; else if (!au && libre > (dirige ? 1.2 : auto ? 8 : 3)) cam.a += ecart(S.cap - cam.a) * (1 - Math.exp(-(auto ? .8 : 3) * dt)); if (!au && dirige && libre > 1.2) cam.i = vers(cam.i, .22, 1.2, dt);
+  cam.pente = vers(cam.pente || 0, !au && !auto && libre > 1.2 ? S.tangage * .7 : 0, 2.6, dt); const i = clamp(cam.i - cam.pente, -.5, 1.4), D = cam.d * (au ? .62 : .9 + S.v * .012), dir = ax.set(-Math.sin(cam.a) * Math.cos(i), Math.sin(i), -Math.cos(cam.a) * Math.cos(i)); let m = D;
+  for (let q = .5; q <= D; q += .4) { const y = p.y + .25 + dir.y * q; if (Math.max(solide(p.x + dir.x * q, p.z + dir.z * q, y), .3) > y - .15) { m = Math.max(1.3, q - .4); break; } }
+  cam.r = k ? m : vers(cam.r, m, m < cam.r ? 10 : 1.8, dt); oeil.copy(p).addScaledVector(dir, cam.r); oeil.y = Math.max(oeil.y + .25, .9, height(oeil.x, oeil.z) + .4); if (W.tremble && !calme) { oeil.x += Math.sin(t * 61) * .05 * W.tremble; oeil.y += Math.sin(t * 73 + 1) * .06 * W.tremble; } camera.position.copy(oeil);
+  const av = clamp(cam.d * .5, 1, 4) * (au ? .3 : 1); cam.av = vers(cam.av ?? av, av, 2, dt); vise.set(p.x + Math.sin(cam.a) * cam.av, p.y + .1 - Math.sin(cam.pente) * -2 - Math.sin(i) * cam.av * .5, p.z + Math.cos(cam.a) * cam.av);
+  haut.set(0, 1, 0); if (!calme) haut.applyAxisAngle(ax.set(Math.sin(cam.a), 0, Math.cos(cam.a)), S.roulis * (auto ? .12 : .28)); camera.up.copy(haut); camera.lookAt(vise); camera.fov = vers(camera.fov, 48 + (au ? 0 : clamp(S.v - 12, 0, 14) * .8), k ? 99 : 2, dt || .016); cam.neuf = false;
+}
+
+// ── boucle ──
+lumiere(M.lum); style(M.style); compte(); W.update(0, () => 0, null);
+let t0 = now(), t = 0, ambi = 0, pasVu = 0, ailes = 0;
+function image() {
+  requestAnimationFrame(image); const n = now(), dt = Math.min(n - t0, .1), vrai = n - t0; t0 = n; t += dt;
+  const k = c => touches.has(c) ? 1 : 0, x = clamp(k('d') - k('g') + manche.x, -1, 1), y = clamp(k('h') - k('b') + manche.y, -1, 1), b = bat || !!k('e'), dirige = !!(x || y || b), au = S.mode === 'sol' || S.mode === 'eau';
+  if (dirige) dernier = n; if (!auto && !vie.ordre && n - dernier > (au ? 10 : 14)) { auto = true; vie.oublie(); }
+  let c; if (auto || vie.ordre) { c = vie.commande(t, dt); if (vie.ordre) dernier = n; } else if (au) { const l = Math.min(1, Math.hypot(x, y)); c = { marche: l, cap: l ? cam.a - Math.atan2(x, y) : undefined, bat: b }; } else c = { x, y, bat: b };
+  S.avance(t, dt, c); { const v = W.boat.position, ex = S.p.x - v.x, ez = S.p.z - v.z, l = Math.hypot(ex, ez) || 1; if (l < 5.5 && S.p.y < 8.5 && S.mode !== 'sol') { S.p.x += ex / l * (5.5 - l) * 3 * dt; S.p.z += ez / l * (5.5 - l) * 3 * dt; } }   // le voilier passe, on s'écarte
+  rencontres(dt); secrets(dt); filme(dt, dirige); if (S.mode === 'sol' && Math.floor(S.pasPhase / Math.PI) !== pasVu) { pasVu = Math.floor(S.pasPhase / Math.PI); son.pasSon(); }
+  ambi -= dt; if (ambi < 0) { ambi = .2; son.ambiance(S.v, S.p.y, !au, t, Math.max(0, ...CHUTES.map(([x, z, , , w]) => Math.exp(-Math.hypot(S.p.x - x, S.p.z - z) / 22) * Math.min(1, .3 + w * .08)))); if (dansIle === 10 && W.brume > .5 && Math.random() < .006) son.corne(); if (dansIle === 9 && Math.random() < .07) son.oiseau(); $('#battre').textContent = au ? 'S’envoler' : 'Battre des ailes'; if (!$('#carnet').hidden) carte(); }
+  dessine(t, vrai, M.style, S.p); $('#attente').className = 'fini';
+}
+image(); window.jeu = { S, vie, cam, M, W, crie, plafond, solide, height, style, lumiere, touches, camera, main, commence, get auto() { return auto; }, set auto(v) { auto = v; } };
+</script>
+</body>
+</html>
