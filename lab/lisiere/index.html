@@ -3,140 +3,162 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1c2616">
+<meta name="theme-color" content="#e9dec3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lisière</title>
 <style>
-  :root { --ink:#f3efe2; --bg:rgba(18,24,16,.72); --line:rgba(255,255,255,.14); --acc:#d9e27a; }
+  /* Carnet de randonneur : papier crème, encre brune, tampon rouge */
+  :root { --papier:#f3ead3; --papier2:#e9dec3; --encre:#3a2c20; --doux:#6f5b45; --rouge:#b5402b; --trait:rgba(58,44,32,.24); --fond:rgba(58,44,32,.07); --ink:var(--encre); --acc:var(--rouge); --line:var(--trait);
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; --ombre:0 3px 14px rgba(20,14,6,.32);
+    --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
   * { box-sizing:border-box; }
-  html,body { margin:0; height:100%; overflow:hidden; background:#1c2616; font:13px/1.35 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color:var(--ink); }
-  canvas { display:block; width:100vw; height:100vh; touch-action:none; }
-  #ui { position:fixed; left:12px; top:12px; width:300px; max-height:calc(100vh - 24px); overflow:hidden auto; scrollbar-width:thin; background:var(--bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-        border:1px solid var(--line); border-radius:14px; padding:8px 10px 4px; user-select:none; }
-  #ui.closed { padding-bottom:8px; }
-  #ui.closed .body { display:none; }
-  #fold { display:none; }
-  #title { cursor:pointer; } #title::before { content:'▾'; display:inline-block; width:1em; font-size:.6em; vertical-align:middle; opacity:.8; } #ui.closed #title::before { content:'▸'; }
-  .head { display:flex; align-items:center; justify-content:space-between; gap:6px; }
-  h1 { margin:0; font-size:14px; letter-spacing:.04em; cursor:pointer; white-space:nowrap; }
-  .quick { display:flex; gap:4px; }
-  .ico { width:28px; height:28px; padding:0; border-radius:9px; display:grid; place-items:center; font-size:14px; line-height:1; }
-  .body { margin-top:6px; }
-  details { border-top:1px solid var(--line); }
-  summary { list-style:none; cursor:pointer; padding:7px 2px; font-size:10.5px; letter-spacing:.13em; text-transform:uppercase; font-weight:650; display:flex; align-items:center; gap:7px; color:rgba(243,239,226,.82); }
-  summary::-webkit-details-marker { display:none; }
-  summary::before { content:'›'; display:inline-block; width:8px; font-size:15px; line-height:1; transition:transform .15s; opacity:.7; }
-  details[open] > summary::before { transform:rotate(90deg); }
-  summary:hover { color:var(--ink); }
-  summary em { margin-left:auto; font-style:normal; text-transform:none; letter-spacing:0; font-weight:400; opacity:.6; font-size:11px; }
-  details > :not(summary) { margin-bottom:8px; }
-  .chips { display:flex; flex-wrap:wrap; gap:4px; }
-  .chips button { padding:3px 9px; font-size:12px; }
-  button { font:inherit; color:var(--ink); background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:999px; padding:4px 10px; cursor:pointer; }
-  button:hover { background:rgba(255,255,255,.14); }
-  button.on { background:var(--acc); color:#1b2210; border-color:var(--acc); }
-  .row { display:grid; grid-template-columns:72px 1fr 42px; align-items:center; gap:6px; margin:1px 0; font-size:11.5px; }
-  .row span:last-child { text-align:right; white-space:nowrap; opacity:.7; font-variant-numeric:tabular-nums; }
-  .field { display:grid; grid-template-columns:68px 1fr; align-items:center; gap:6px; margin:4px 0; font-size:11.5px; }
-  .field select { width:100%; }
-  select { font:inherit; color:var(--ink); background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:999px; padding:3px 8px; }
-  select option { color:#000; }
-  input[type=range] { width:100%; accent-color:var(--acc); height:16px; margin:0; }
-  .tools { display:flex; gap:5px; margin-top:6px; flex-wrap:wrap; align-items:center; }
-  .muted { font-size:10.5px; opacity:.55; flex:1; }
-  .link { color:var(--acc); font-size:12px; margin-left:auto; }
-  .hint { font-size:11px; opacity:.6; line-height:1.5; }
-  #labels { position:fixed; inset:0; display:none; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(2,1fr); pointer-events:none; }
-  #labels.on { display:grid; }
-  #labels div { border:1px solid rgba(0,0,0,.35); pointer-events:auto; cursor:pointer; position:relative; }
-  #labels div:hover { outline:2px solid var(--acc); outline-offset:-2px; }
-  #labels b { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); background:var(--bg); padding:4px 12px; border-radius:999px; font-weight:600; white-space:nowrap; }
-  #labels.on ~ #ui .sliders { opacity:.35; pointer-events:none; }
-  #minimap { cursor:crosshair; position:fixed; right:12px; top:12px; width:124px; height:124px; border-radius:12px; border:1px solid var(--line); box-shadow:0 4px 18px rgba(0,0,0,.35); image-rendering:pixelated; }
-  #bigmap { position:fixed; inset:0; display:none; place-items:center; background:rgba(10,14,8,.55); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); z-index:20; }
-  #bigmap.on { display:grid; }
-  #bigmap .bigwrap { text-align:center; }
-  #bigcv { width:min(86vmin, 760px); height:min(86vmin, 760px); border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.5); cursor:crosshair; image-rendering:auto; }
-  #bigmap p { margin:10px 0 0; font-size:12px; opacity:.8; }
-  #minimap { cursor:zoom-in !important; }
-  #biome { position:fixed; right:12px; top:142px; width:124px; font-size:12px; text-align:center; font-weight:600; letter-spacing:.04em; text-shadow:0 1px 4px rgba(0,0,0,.6); }
-  #biome.flash { animation:flash 2.4s ease; }
-  #wxLabel { position:fixed; right:12px; top:160px; width:124px; font-size:10.5px; text-align:center; opacity:.85; text-shadow:0 1px 4px rgba(0,0,0,.6); pointer-events:none; }
-  @keyframes flash { 0% { transform:scale(1.35); color:var(--acc); } 100% { transform:scale(1); } }
-  @media (max-width:700px) { #minimap { width:80px; height:80px; right:8px; top:8px; border-radius:9px; } #biome { top:92px; right:8px; width:80px; font-size:10.5px; } #wxLabel { top:122px; right:8px; width:80px; font-size:9.5px; } }
-  #fps { position:fixed; right:10px; bottom:8px; font-size:11px; opacity:.5; font-variant-numeric:tabular-nums; }
-  #loading { position:fixed; inset:0; display:grid; place-items:center; background:#1c2616; font-size:14px; letter-spacing:.1em; }
-  #sleepUI { display:none; position:fixed; inset:0; z-index:30; place-items:center; background:rgba(10,14,10,.35); }
-  #sleepUI .card { width:min(340px, calc(100vw - 32px)); padding:16px 16px 12px; border-radius:14px; background:var(--bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,.14); color:#f3efe2; }
-  #sleepUI h2 { margin:0 0 10px; font-size:15px; letter-spacing:.04em; }
-  #sleepUI .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
-  #sleepUI .tools { display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
-  #sleepFade { display:none; position:fixed; inset:0; z-index:25; place-items:center; background:#070a10; opacity:0; pointer-events:none; color:#e8e4d6; font-size:28px; }
-  #sleepFade div { display:flex; flex-direction:column; align-items:center; gap:8px; }
-  #zenExit { display:none; position:fixed; right:14px; top:14px; z-index:40; width:34px; height:34px; border-radius:50%; padding:0; font-size:14px; background:rgba(18,24,16,.55); transition:opacity .6s; }
-  body.zen #ui, body.zen #minimap, body.zen #biome, body.zen #wxLabel, body.zen #fps, body.zen #follow, body.zen #boatBtn, body.zen #homeBtn, body.zen #jumpBtn, body.zen #labels, body.zen #hvBtn, body.zen #bagBtn, body.zen #hvNote { display:none !important; }
-  body.zen #zenExit { display:block; }
-  body.zen.zen-idle #zenExit { opacity:0; pointer-events:none; }
-  body.zen.zen-idle, body.zen.zen-idle canvas { cursor:none !important; }
-  #sleepFade b { font-size:22px; font-weight:500; letter-spacing:.08em; font-variant-numeric:tabular-nums; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#e9dec3; font:14px/1.4 var(--serif); color:var(--encre); }
+  #c { display:block; width:100vw; height:100vh; height:100dvh; touch-action:none; }
+  button, select, input { font:inherit; color:inherit; }
+  button { background:var(--fond); border:1px solid var(--trait); border-radius:6px; padding:5px 11px; cursor:pointer; }
+  button:hover { background:rgba(58,44,32,.14); }
+  button.on { background:var(--encre); color:var(--papier); border-color:var(--encre); }
+  :focus-visible { outline:2px solid var(--rouge); outline-offset:2px; }
+  kbd { font:600 11px/1 ui-monospace,Menlo,monospace; padding:3px 5px; border-radius:4px; border:1px solid var(--trait); background:rgba(255,255,255,.4); }
+  .ico { display:inline-grid; place-items:center; line-height:1; vertical-align:middle; flex:none; }
+  .ico svg { width:100%; height:100%; display:block; }
+  .papier, .act, #ui, #sleepUI .card, #bagUI .card, #hvNote, .cahier, .feuille { background:var(--grain) var(--papier); color:var(--encre); box-shadow:var(--ombre); }
+  h1,h2,h3 { font-family:var(--serif); font-weight:700; }
 
-  /* ── récolte et sac à dos (18f-recolte-sac.js) */
-  #hvBtn { display:none; position:fixed; left:50%; bottom:68px; transform:translateX(-50%); z-index:20; font-size:14px; padding:8px 16px; background:rgba(18,24,16,.8); white-space:nowrap; box-shadow:0 4px 18px rgba(0,0,0,.3); }
-  #hvBtn i { font-style:normal; opacity:.7; font-size:12.5px; }
-  #hvBtn kbd, #bagUI kbd { font:600 11px ui-monospace, monospace; padding:1px 5px; border-radius:5px; border:1px solid var(--line); background:rgba(255,255,255,.1); }
-  #hvBtn.off { opacity:.75; }
-  #hvBtn.busy { pointer-events:none; background:linear-gradient(90deg, rgba(217,226,122,.5) calc(var(--p, 0) * 100%), rgba(18,24,16,.8) 0); }
-  #bagBtn { display:none; position:fixed; left:14px; bottom:16px; z-index:20; width:50px; height:50px; padding:7px; border-radius:50%; font-size:24px; background:rgba(18,24,16,.75); box-shadow:0 4px 18px rgba(0,0,0,.3); }
-  #bagBtn.pop { animation:bagPop .45s ease; }
-  @keyframes bagPop { 40% { transform:scale(1.25) rotate(-8deg); } }
-  #hvNote { position:fixed; left:50%; top:70px; transform:translateX(-50%); z-index:40; padding:8px 16px; border-radius:18px; background:rgba(20,16,12,.75); color:#ffeccc; font:600 14px system-ui, sans-serif; pointer-events:none; opacity:0; transition:opacity .4s; backdrop-filter:blur(6px); max-width:calc(100vw - 32px); text-align:center; }
-  #hvNote.on { opacity:1; }
-  body.bag-open #hvNote { top:auto; bottom:20px; }
-  #hvNote i { font-style:normal; opacity:.75; font-weight:500; }
-  .ico { display:inline-grid; place-items:center; line-height:1; vertical-align:middle; }
-  .ico svg, #bagBtn svg { width:100%; height:100%; display:block; }
-  #hvBtn .ico, #hvNote .ico { margin:-4px 0; }
-  #bagUI { display:none; position:fixed; inset:0; z-index:35; place-items:center; background:rgba(10,14,10,.4); }
-  #bagUI.on { display:grid; }
-  #bagUI .card { width:min(860px, calc(100vw - 24px)); max-height:calc(100vh - 24px); overflow:auto; padding:12px 16px 14px; border-radius:16px; background:rgba(22,28,19,.9); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:1px solid var(--line); box-shadow:0 12px 48px rgba(0,0,0,.5); user-select:none; -webkit-user-select:none; }
-  #bagUI .head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
-  #bagUI h2 { margin:0; font-size:16px; letter-spacing:.03em; }
-  #bagUI h2 small { font-weight:500; opacity:.55; font-size:12px; margin-left:6px; }
-  #bagUI h3 { margin:14px 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.1em; opacity:.7; }
-  #bagUI .cols { display:flex; gap:18px; align-items:flex-start; }
-  #bagUI .right { flex:1; min-width:0; }
-  #bagUI .hint { margin:8px 0 0; font-size:11.5px; opacity:.6; }
-  #bagGrid { position:relative; touch-action:none; border-radius:10px; border:1px solid rgba(255,255,255,.18);
-    background-color:rgba(0,0,0,.25); background-image:linear-gradient(rgba(255,255,255,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.09) 1px, transparent 1px); background-size:var(--c) var(--c); }
-  #bagGrid .bi { position:absolute; box-sizing:border-box; display:grid; place-items:center; border-radius:8px; border:1.5px solid rgba(255,255,255,.22); cursor:grab; padding:2px; transition:box-shadow .15s; overflow:hidden; }
-  #bagGrid .bi .rot { display:grid; place-items:center; pointer-events:none; }
-  #bagGrid .bi.tool { background:rgba(120,150,170,.32); }
-  #bagGrid .bi.wood { background:rgba(150,105,60,.34); }
-  #bagGrid .bi.stone { background:rgba(150,145,135,.3); }
-  #bagGrid .bi.plant { background:rgba(105,150,70,.32); }
-  #bagGrid .bi.made { background:rgba(217,226,122,.22); border-color:rgba(217,226,122,.5); }
-  #bagGrid .bi.sel { box-shadow:0 0 0 2px var(--acc), 0 0 14px rgba(217,226,122,.4); }
-  #bagGrid .bi.drag { z-index:5; cursor:grabbing; opacity:.85; box-shadow:0 8px 22px rgba(0,0,0,.45); transition:none; }
-  #bagGrid .bi .n { position:absolute; right:3px; bottom:1px; font-size:11px; font-weight:700; text-shadow:0 1px 3px #000; pointer-events:none; }
-  #bagGhost { display:none; position:absolute; box-sizing:border-box; border-radius:8px; border:2px dashed var(--acc); background:rgba(217,226,122,.12); pointer-events:none; }
-  #bagGhost.bad { border-color:#e2735a; background:rgba(226,115,90,.15); }
-  #bagInfo { min-height:92px; }
-  #bagInfo .muted { opacity:.7; margin:4px 0; line-height:1.5; }
-  #bagInfo .sel { display:flex; gap:12px; align-items:flex-start; }
-  #bagInfo .sel p { margin:3px 0; opacity:.85; }
-  #bagInfo .sel small { opacity:.55; }
-  #bagInfo .acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-  #bagCraft { display:flex; flex-direction:column; gap:6px; }
-  #bagCraft .rc { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:10px; background:rgba(255,255,255,.04); border:1px solid transparent; }
-  #bagCraft .rc.can { border-color:rgba(217,226,122,.35); background:rgba(217,226,122,.07); }
-  #bagCraft .rt { flex:1; min-width:0; }
-  #bagCraft .need { display:flex; flex-wrap:wrap; gap:3px 9px; font-size:11.5px; opacity:.75; margin-top:2px; }
-  #bagCraft .need span { opacity:.6; } #bagCraft .need span.ok { opacity:1; color:var(--acc); }
-  #bagCraft button[disabled] { opacity:.35; cursor:default; }
-  @media (max-width:760px) { #bagUI .cols { flex-direction:column; gap:8px; } #bagUI .left { align-self:center; } #hvBtn { bottom:100px; font-size:13px; } }
+  /* ── en haut : boussole, lieu visé, objectif suivi */
+  #haut { position:fixed; left:50%; top:calc(12px + env(safe-area-inset-top)); transform:translateX(-50%); width:min(440px, calc(100vw - 380px)); min-width:300px; display:flex; flex-direction:column; align-items:center; gap:6px; pointer-events:none; z-index:10; }
+  #haut .papier { width:100%; height:50px; border-radius:5px; padding:0 6px; border-block:3px double var(--trait); }
+  #compas { width:100%; height:100%; display:block; }
+  #visee { font-style:italic; font-size:14px; padding:1px 10px; border-radius:4px; background:rgba(243,234,211,.9); opacity:0; transition:opacity .2s; white-space:nowrap; position:absolute; top:54px; }
+  #visee.on { opacity:1; }
+  #suivi { position:fixed; left:calc(14px + env(safe-area-inset-left)); top:calc(12px + env(safe-area-inset-top)); max-width:min(290px, 26vw); min-width:200px; display:flex; gap:9px; align-items:flex-start; text-align:left; border:0; border-left:3px solid var(--rouge); border-radius:3px; padding:8px 12px; z-index:10; line-height:1.3; }
+  #suivi .ico { color:var(--rouge); margin-top:1px; } #suivi b { display:block; font-size:14px; } #suivi span { font-size:13px; color:var(--doux); }
+  /* ── à droite : carte, lieu, heure, temps */
+  #coin { position:fixed; right:calc(14px + env(safe-area-inset-right)); top:calc(12px + env(safe-area-inset-top)); width:148px; border-radius:5px; padding:6px 6px 8px; text-align:center; z-index:10; }
+  #minimap { display:block; width:136px; height:136px; border-radius:3px; border:1px solid var(--trait); cursor:zoom-in; }
+  #biome { font-weight:700; font-size:15px; line-height:1.2; margin:7px 2px 3px; text-wrap:balance; }
+  #biome.flash { animation:flash 1.6s ease; } @keyframes flash { 0% { color:var(--rouge); } }
+  #heure { display:flex; align-items:center; justify-content:center; gap:8px; font-variant-numeric:tabular-nums; } #heure b { font-weight:600; font-size:14px; }
+  #wxLabel { display:flex; flex-wrap:wrap; justify-content:center; gap:0 9px; font-size:12.5px; color:var(--doux); margin-top:2px; } #wxLabel span { display:inline-flex; align-items:center; gap:3px; }
+  /* ── bannière d'arrivée et de découverte */
+  #banniere { position:fixed; left:50%; top:21vh; transform:translate(-50%, 10px); text-align:center; pointer-events:none; opacity:0; transition:opacity .5s, transform .5s; z-index:14; color:#fdf6e4; text-shadow:0 1px 3px rgba(20,12,4,.85), 0 2px 18px rgba(20,12,4,.6); width:min(90vw, 640px); }
+  #banniere.on { opacity:1; transform:translate(-50%, 0); }
+  #banniere b { display:block; font-size:clamp(26px, 4.4vw, 42px); line-height:1.1; font-weight:600; text-wrap:balance; } #banniere small { display:block; font-size:15px; font-style:italic; margin-bottom:3px; }
+  #banniere.neuf { color:var(--encre); text-shadow:none; width:auto; max-width:90vw; background:var(--grain) var(--papier); box-shadow:var(--ombre); padding:12px 30px 15px; border-block:3px double var(--trait); border-radius:4px; }
+  #banniere.neuf b { font-size:clamp(22px, 3.4vw, 32px); white-space:normal; } #banniere.neuf small { color:var(--rouge); }
+  /* ── en bas : actions possibles ici, accès */
+  #acts { position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:8px; z-index:12; }
+  .act { display:inline-flex; align-items:center; gap:9px; min-height:44px; padding:7px 15px; border:1px solid rgba(58,44,32,.35); border-radius:6px; font-size:15px; font-weight:600; white-space:nowrap; }
+  .act:hover { background:var(--grain) #fbf4e2; }
+  .act i { font-weight:400; color:var(--doux); } .act.off { opacity:.88; }
+  .act .ico { margin:-4px 0; }
+  #hvBtn.busy { pointer-events:none; background:linear-gradient(90deg, rgba(181,64,43,.35) calc(var(--p, 0) * 100%), var(--papier) 0); }
+  #barre { position:fixed; left:calc(14px + env(safe-area-inset-left)); bottom:calc(16px + env(safe-area-inset-bottom)); display:flex; gap:8px; z-index:12; }
+  #barre button { position:relative; width:50px; height:50px; padding:0; display:grid; place-items:center; border-radius:8px; border:1px solid rgba(58,44,32,.3); background:var(--grain) var(--papier); box-shadow:var(--ombre); }
+  #barre button:hover { background:var(--grain) #fbf4e2; } #barre button.on { background:var(--encre); }
+  #bagBtn svg { width:34px; height:34px; display:block; } #bagBtn.pop { animation:bagPop .45s ease; } @keyframes bagPop { 40% { transform:scale(1.2) rotate(-6deg); } }
+  #btnCarnet[data-n]:not([data-n=""])::after { content:attr(data-n); position:absolute; right:-6px; top:-7px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:var(--rouge); color:#fff6e6; font:700 12px/20px var(--serif); }
+  #jumpBtn { display:none; position:fixed; right:18px; bottom:calc(24px + env(safe-area-inset-bottom)); width:64px; height:64px; border-radius:50%; background:var(--grain) var(--papier); box-shadow:var(--ombre); z-index:12; }
+  #hvNote { position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:40; padding:8px 16px; border-radius:5px; font-weight:600; pointer-events:none; opacity:0; transition:opacity .3s; max-width:calc(100vw - 32px); text-align:center; }
+  #hvNote.on { opacity:1; } #hvNote i { font-weight:400; color:var(--doux); } #hvNote .ico { margin:-4px 0; }
+  #fps { position:fixed; right:12px; bottom:8px; font-size:11px; color:#fdf6e4; text-shadow:0 1px 3px #000; opacity:.6; display:none; }
+  body.regl #fps { display:block; }
+
+  /* ── réglages */
+  #ui { position:fixed; left:calc(14px + env(safe-area-inset-left)); top:calc(12px + env(safe-area-inset-top)); width:min(336px, calc(100vw - 28px)); max-height:calc(100dvh - 100px); overflow:hidden auto; scrollbar-width:thin; border-radius:6px; padding:12px 14px 8px; user-select:none; -webkit-user-select:none; z-index:22; }
+  #ui.closed { display:none; }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .head h1, .head h2 { margin:0; font-size:20px; }
+  .x { width:36px; height:36px; padding:0; display:grid; place-items:center; border:0; background:none; flex:none; }
+  .quick { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:10px 0 12px; }
+  .quick button { display:flex; align-items:center; gap:7px; padding:6px 9px; font-size:13px; text-align:left; }
+  details { border-top:1px solid var(--trait); }
+  summary { list-style:none; cursor:pointer; padding:9px 2px; font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  summary::-webkit-details-marker { display:none; } summary::before { content:'›'; width:9px; font-size:18px; line-height:1; transition:transform .15s; } details[open] > summary::before { transform:rotate(90deg); }
+  summary em { margin-left:auto; font-weight:400; font-size:13px; color:var(--doux); } summary em + em { margin-left:0; }
+  details > :not(summary) { margin-bottom:9px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; } .chips button { font-size:13px; padding:4px 9px; }
+  .row { display:grid; grid-template-columns:86px 1fr 46px; align-items:center; gap:7px; margin:2px 0; font-size:13px; } .row span:last-child { text-align:right; white-space:nowrap; color:var(--doux); font-variant-numeric:tabular-nums; }
+  .field { display:grid; grid-template-columns:86px 1fr; align-items:center; gap:7px; margin:5px 0; font-size:13px; }
+  select, input[type=text] { width:100%; background:rgba(255,255,255,.35); border:1px solid var(--trait); border-radius:5px; padding:5px 8px; }
+  input[type=range] { width:100%; accent-color:var(--rouge); height:18px; margin:0; }
+  .tools { display:flex; gap:6px; margin-top:7px; flex-wrap:wrap; align-items:center; } .tools button { font-size:13px; display:inline-flex; align-items:center; gap:6px; }
+  .link { color:var(--rouge); font-size:13px; }
+  .touches { display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:13px; align-items:baseline; margin:0; } .touches dt { white-space:nowrap; } .touches dd { margin:0; color:var(--doux); }
+  #labels { position:fixed; inset:0; display:none; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(2,1fr); pointer-events:none; } #labels.on { display:grid; }
+  #labels div { border:1px solid rgba(0,0,0,.35); pointer-events:auto; cursor:pointer; position:relative; } #labels div:hover { outline:2px solid var(--papier); outline-offset:-2px; }
+  #labels b { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); background:var(--papier); padding:4px 12px; border-radius:4px; font-weight:600; white-space:nowrap; }
+  #labels.on ~ #ui .sliders { opacity:.35; pointer-events:none; }
+
+  /* ── carnet et carte */
+  .voile { position:fixed; inset:0; display:none; place-items:center; background:rgba(30,20,10,.45); z-index:30; } .voile.on { display:grid; }
+  .cahier { position:relative; width:min(1040px, calc(100vw - 24px)); height:min(740px, calc(100dvh - 24px)); border-radius:4px 10px 10px 4px; display:flex; flex-direction:column; padding:16px 22px 0 46px; }
+  .cahier::before { content:''; position:absolute; left:15px; top:20px; bottom:20px; width:12px; background:radial-gradient(circle at 6px 6px, #2a1d12 0 4.500px, transparent 5px) 0 0/12px 28px repeat-y; opacity:.75; }
+  .cahier .head p { margin:0; font-style:italic; color:var(--doux); }
+  .cahier .head h2 { font-size:26px; line-height:1.15; }
+  #cvOnglets { display:flex; gap:4px; margin:12px 0 0; border-bottom:2px solid var(--encre); overflow-x:auto; scrollbar-width:none; flex:none; }
+  #cvOnglets button { border:1px solid var(--trait); border-bottom:0; border-radius:6px 6px 0 0; background:var(--papier2); padding:8px 13px; font-weight:600; white-space:nowrap; min-height:42px; } #cvOnglets button.on { background:var(--encre); }
+  #cvOnglets small { font-weight:400; margin-left:7px; font-size:12.5px; opacity:.8; font-variant-numeric:tabular-nums; }
+  #cvCorps { flex:1; overflow:hidden auto; padding:18px 4px 26px; scrollbar-width:thin; }
+  .fiches { display:grid; grid-template-columns:repeat(auto-fill, minmax(168px, 1fr)); gap:20px 18px; }
+  figure { margin:0; position:relative; }
+  figure .im { aspect-ratio:3/2; display:grid; place-items:center; overflow:hidden; border-radius:2px; } figure .im > * { width:100%; height:100%; object-fit:contain; display:block; }
+  figure.vu .im { background:rgba(255,255,255,.38); }
+  figure.vu .im.photo { padding:6px; background:#fffaf0; box-shadow:0 2px 7px rgba(40,26,10,.3); transform:rotate(var(--r)); } figure .im.photo > * { object-fit:cover; }
+  figure.vu .im.encre { mix-blend-mode:multiply; background:none; }
+  figure.manque .im { border:1.5px dashed var(--trait); } figure.manque .im > * { opacity:.2; } figure.manque { color:var(--doux); }
+  figcaption { padding:8px 2px 0; line-height:1.3; } figcaption b { display:block; font-size:15.5px; } figcaption span { font-size:13px; font-style:italic; color:var(--doux); }
+  .tampon { position:absolute; right:-3px; top:-8px; color:var(--rouge); border:2px solid currentColor; border-radius:50%; width:50px; height:50px; display:grid; place-items:center; text-align:center; font:700 11.5px/1.05 var(--serif); transform:rotate(-14deg); background:rgba(243,234,211,.86); }
+  .objs { display:flex; flex-direction:column; } .obj { display:flex; align-items:center; gap:12px; padding:14px 4px; border-bottom:1px solid var(--trait); } .obj > div { flex:1; min-width:0; } .obj b { display:block; font-size:18px; line-height:1.25; } .obj span { color:var(--doux); font-style:italic; }
+  .obj .case { width:22px; height:22px; border:2px solid var(--encre); border-radius:3px; flex:none; transform:rotate(-2deg); } .obj.suivi .case { border-color:var(--rouge); }
+  #cvCorps dl { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:16px; margin:26px 0 0; } #cvCorps dl div { display:flex; flex-direction:column-reverse; } #cvCorps dt { color:var(--doux); font-style:italic; } #cvCorps dd { margin:0; font-size:26px; font-weight:600; }
+  .feuille { border-radius:6px; padding:16px; display:grid; grid-template-columns:auto 250px; gap:20px; max-height:calc(100dvh - 24px); }
+  .cadre { position:relative; line-height:0; } #bigcv { width:min(calc(100dvh - 60px), calc(100vw - 340px), 760px); aspect-ratio:1; border:1px solid var(--encre); outline:1px solid var(--trait); outline-offset:3px; cursor:grab; touch-action:none; } #bigcv:active { cursor:grabbing; }
+  .zooms { position:absolute; right:10px; bottom:10px; display:flex; flex-direction:column; gap:5px; line-height:1; } .zooms button { width:40px; height:40px; padding:0; display:grid; place-items:center; background:var(--papier); }
+  .cote { display:flex; flex-direction:column; gap:12px; min-height:0; } .cote h3 { margin:0; font-size:17px; } .note { margin:2px 0; color:var(--doux); font-style:italic; }
+  #carteSel { display:flex; flex-direction:column; gap:10px; border-block:1px solid var(--trait); padding:12px 0; } .reps { display:flex; gap:5px; } .rp { width:44px; height:44px; padding:0; display:grid; place-items:center; } .rp.on { background:rgba(181,64,43,.18); border-color:var(--rouge); } .gl { width:26px; height:26px; }
+  .acts2 { display:flex; gap:6px; } #carteReps { overflow:auto; display:flex; flex-direction:column; gap:3px; scrollbar-width:thin; } .ligne { display:flex; align-items:center; gap:8px; border:0; background:none; padding:5px 4px; text-align:left; } .ligne span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #bigmap.sous #carteSel, #bigmap.sous .zooms { display:none; }
+
+  /* ── dormir, zen, chargement */
+  #sleepUI { display:none; position:fixed; inset:0; z-index:30; place-items:center; background:rgba(30,20,10,.4); } #sleepUI .card { width:min(370px, calc(100vw - 32px)); padding:18px; border-radius:6px; } #sleepUI h2 { margin:0 0 12px; font-size:22px; } #sleepUI .chips { margin-bottom:12px; } #sleepUI .tools { justify-content:flex-end; margin-top:14px; } #sleepUI .tools button { font-size:15px; }
+  #sleepFade { display:none; position:fixed; inset:0; z-index:25; place-items:center; background:#0d0a08; opacity:0; pointer-events:none; color:var(--papier); } #sleepFade b { font-size:34px; font-weight:500; font-variant-numeric:tabular-nums; }
+  #zenExit { display:none; position:fixed; right:14px; top:14px; z-index:40; width:40px; height:40px; border-radius:50%; background:var(--papier); transition:opacity .6s; }
+  body.zen #haut, body.zen #coin, body.zen #suivi, body.zen #barre, body.zen #acts, body.zen #ui, body.zen #banniere, body.zen #fps, body.zen #jumpBtn, body.zen #labels, body.zen #hvNote { display:none !important; }
+  body.zen #zenExit { display:grid; } body.zen.zen-idle #zenExit { opacity:0; pointer-events:none; } body.zen.zen-idle, body.zen.zen-idle canvas { cursor:none !important; }
+  #loading { position:fixed; inset:0; z-index:60; display:grid; place-items:center; align-content:center; gap:4px; background:var(--grain) var(--papier); } #loading b { font-size:clamp(44px, 9vw, 84px); font-weight:600; line-height:1; } #loading span { font-style:italic; font-size:17px; color:var(--doux); }
+
+  /* ── sac à dos */
+  #bagUI { display:none; position:fixed; inset:0; z-index:35; place-items:center; background:rgba(30,20,10,.45); } #bagUI.on { display:grid; }
+  #bagUI .card { width:min(880px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; padding:16px 20px 18px; border-radius:6px; user-select:none; -webkit-user-select:none; }
+  #bagUI .head { margin-bottom:12px; } #bagUI h2 { font-size:22px; } #bagUI h2 small { font-weight:400; color:var(--doux); font-size:14px; margin-left:6px; } #bagUI h3 { margin:16px 0 8px; font-size:17px; }
+  #bagUI .cols { display:flex; gap:22px; align-items:flex-start; } #bagUI .right { flex:1; min-width:0; } #bagUI .hint { margin:9px 0 0; font-size:13px; color:var(--doux); } #bagClose { width:36px; height:36px; padding:0; border:0; background:none; }
+  #bagGrid { position:relative; touch-action:none; border-radius:4px; border:1px solid var(--encre); background-color:rgba(255,255,255,.28); background-image:linear-gradient(var(--trait) 1px, transparent 1px), linear-gradient(90deg, var(--trait) 1px, transparent 1px); background-size:var(--c) var(--c); }
+  #bagGrid .bi { position:absolute; display:grid; place-items:center; border-radius:5px; border:1.5px solid rgba(58,44,32,.4); cursor:grab; padding:2px; overflow:hidden; } #bagGrid .bi .rot { display:grid; place-items:center; pointer-events:none; }
+  #bagGrid .bi.tool { background:#c9d3d4; } #bagGrid .bi.wood { background:#dcc09a; } #bagGrid .bi.stone { background:#d6cfc0; } #bagGrid .bi.plant { background:#cdd9ab; } #bagGrid .bi.made { background:#efd793; }
+  #bagGrid .bi.sel { box-shadow:0 0 0 2.5px var(--rouge); } #bagGrid .bi.drag { z-index:5; cursor:grabbing; opacity:.88; box-shadow:0 8px 20px rgba(40,26,10,.4); }
+  #bagGrid .bi .n { position:absolute; right:4px; bottom:1px; font-size:13px; pointer-events:none; text-shadow:0 0 3px var(--papier), 0 0 3px var(--papier); }
+  #bagGhost { display:none; position:absolute; border-radius:5px; border:2px dashed #55742c; background:rgba(110,150,60,.18); pointer-events:none; } #bagGhost.bad { border-color:var(--rouge); background:rgba(181,64,43,.15); }
+  #bagInfo { min-height:92px; } #bagInfo .muted { color:var(--doux); margin:4px 0; } #bagInfo .sel { display:flex; gap:12px; align-items:flex-start; } #bagInfo .sel p { margin:3px 0; } #bagInfo .sel small { color:var(--doux); } #bagInfo .acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  #bagCraft { display:flex; flex-direction:column; } #bagCraft .rc { display:flex; align-items:center; gap:10px; padding:8px 2px; border-top:1px solid var(--trait); } #bagCraft .rt { flex:1; min-width:0; }
+  #bagCraft .need { display:flex; flex-wrap:wrap; gap:3px 10px; font-size:13px; margin-top:2px; } #bagCraft .need span { color:var(--doux); } #bagCraft .need span.ok { color:#476422; font-weight:600; } #bagCraft button[disabled] { opacity:.4; cursor:default; }
+
+  @media (pointer:coarse) { kbd { display:none; } #acts { bottom:calc(82px + env(safe-area-inset-bottom)); } #hvNote { bottom:calc(140px + env(safe-area-inset-bottom)); } }
+  @media (max-width:860px) {
+    #haut { left:calc(10px + env(safe-area-inset-left)); top:calc(10px + env(safe-area-inset-top)); transform:none; width:calc(100vw - 128px); min-width:0; } #haut .papier { height:46px; }
+    #coin { width:98px; right:10px; top:calc(10px + env(safe-area-inset-top)); padding:4px 4px 6px; } #minimap { width:90px; height:90px; } #biome { font-size:13px; } #wxLabel { font-size:12px; flex-direction:column; align-items:center; } #heure { gap:4px; } #heure svg { width:38px; height:20px; }
+    #suivi { left:10px; top:calc(84px + env(safe-area-inset-top)); max-width:calc(100vw - 128px); min-width:0; padding:6px 10px; } #visee { top:49px; font-size:13px; }
+    #acts { bottom:calc(82px + env(safe-area-inset-bottom)); } #barre { left:10px; bottom:calc(12px + env(safe-area-inset-bottom)); } #hvNote { bottom:calc(140px + env(safe-area-inset-bottom)); }
+    .act { max-width:calc(100vw - 20px); white-space:normal; font-size:14px; }
+    .feuille { grid-template-columns:1fr; gap:12px; padding:12px; overflow:auto; width:min(560px, calc(100vw - 16px)); } #bigcv { width:100%; } #carteReps { overflow:visible; }
+    .cahier { padding:12px 12px 0 32px; width:calc(100vw - 12px); height:calc(100dvh - 12px); } .cahier::before { left:9px; } .cahier .head h2 { font-size:22px; } .fiches { grid-template-columns:repeat(2, 1fr); gap:16px 12px; } .obj { flex-wrap:wrap; } .obj > div { flex-basis:70%; }
+    #bagUI .cols { flex-direction:column; gap:10px; } #bagUI .left { align-self:center; }
+  }
+  @media (max-height:520px) { #banniere { top:30vh; } .cahier .head p { display:none; } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 </style>
 <script type="importmap">
 { "imports": {
@@ -148,19 +170,16 @@
 <body>
 <canvas id="c"></canvas>
 <div id="labels"></div>
-<div id="ui">
-  <header class="head">
-    <h1 id="title">Lisière</h1>
-    <div class="quick">
-      <button id="stroll" class="ico" title="Balade sur le sentier (B)">🚶</button>
-      <button id="pov" class="ico" title="Vue subjective (V)">👁</button>
-      <button id="mute" class="ico" title="Son (M)">🔊</button>
-      <button id="dayOn" class="ico" title="Cycle jour / nuit">☀</button>
-      <button id="zenBtn" class="ico" title="Mode zen : sans interface (H)">🍃</button>
-      <button id="planche" class="ico" title="Planche des styles">▦</button>
-      <button id="fold" class="ico" title="Replier / déplier le panneau">▾</button>
-    </div>
-  </header>
+<div id="ui" class="closed">
+  <header class="head"><h1 id="title">Réglages</h1><button id="fold" class="x" aria-label="Fermer les réglages" title="Fermer (Échap)"></button></header>
+  <div class="quick">
+    <button id="stroll" title="Marcher tout seul sur le sentier (B)"></button>
+    <button id="pov" title="Vue subjective (V)"></button>
+    <button id="mute" data-t="Son" title="Son (M)"></button>
+    <button id="dayOn" title="Cycle jour / nuit"></button>
+    <button id="zenBtn" title="Seulement le paysage (H)"></button>
+    <button id="planche" title="Planche des styles"></button>
+  </div>
   <div class="body">
     <details data-k="style"><summary>Style <em id="sumStyle"></em></summary>
       <div class="chips" id="presets"></div>
@@ -169,9 +188,9 @@
     <details data-k="temps"><summary>Temps <em id="sumTime"></em> <em id="sumWx"></em></summary>
       <label class="row"><span>Heure</span><input id="dayH" type="range" min="0" max="23.99" step="0.05" value="9"><span id="dayHv">09:00</span></label>
       <label class="row"><span>Un jour =</span><input id="dayM" type="range" min="1" max="40" step="1" value="20"><span id="dayMv">20 min</span></label>
-      <div class="tools"><button id="dayRun">⏸</button><button id="dayReal" title="Suivre l’heure de l’appareil">🕰 Heure réelle</button></div>
-      <label class="field"><span>Saison</span><select id="seasSel"><option value="auto">Selon la date</option><option value="defile">Au fil des jours</option><option value="0">🌸 Printemps</option><option value="1">🌿 Été</option><option value="2">🍂 Automne</option><option value="3">❄️ Hiver</option></select></label>
-      <label class="field"><span>Météo</span><select id="wxSel"><option value="auto">Changeante</option><option value="clair">☀️ Clair</option><option value="voile">🌤 Voilé</option><option value="nuageux">☁️ Nuageux</option><option value="pluie">🌧 Pluie</option><option value="orage">⛈ Orage</option><option value="neige">🌨 Neige</option><option value="brouillard">🌫 Brouillard</option></select></label>
+      <div class="tools"><button id="dayRun">Arrêter le temps</button><button id="dayReal" title="Suivre l’heure de l’appareil">Heure réelle</button></div>
+      <label class="field"><span>Saison</span><select id="seasSel"><option value="auto">Selon la date</option><option value="defile">Au fil des jours</option><option value="0">Printemps</option><option value="1">Été</option><option value="2">Automne</option><option value="3">Hiver</option></select></label>
+      <label class="field"><span>Météo</span><select id="wxSel"><option value="auto">Changeante</option><option value="clair">Clair</option><option value="voile">Voilé</option><option value="nuageux">Nuageux</option><option value="pluie">Pluie</option><option value="orage">Orage</option><option value="neige">Neige</option><option value="brouillard">Brouillard</option></select></label>
     </details>
     <details data-k="son"><summary>Son</summary>
       <label class="row"><span>Ambiance</span><input id="volAmb" type="range" min="0" max="1" step="0.05" value="0.15"><span id="volAmbv">15 %</span></label>
@@ -185,31 +204,42 @@
     <details data-k="monde"><summary>Monde</summary>
       <label class="field"><span>Personnage</span><select id="charSel"></select></label>
       <label class="field"><span>Aller à</span><select id="goBiome"><option value="">un biome…</option></select></label>
-      <div class="tools"><button id="world">Nouveau monde</button><button id="share" title="L’adresse garde l’endroit, l’heure, le style, la saison et la météo">🔗 Copier le lien</button><a class="link" href="assets.html">Assets →</a></div>
+      <div class="tools"><button id="world">Nouveau monde</button><button id="share" title="L’adresse garde l’endroit, l’heure, le style, la saison et la météo"></button><a class="link" href="assets.html">Tous les éléments du monde</a></div>
     </details>
     <details data-k="aide"><summary>Commandes</summary>
-      <div class="hint">Flèches : marcher · Maj : courir · Espace : sauter · clic : aller · glisser : tourner / incliner la caméra · Q/D : tourner la caméra · Z/S : l’incliner · H : mode zen · A/E, molette ou pincer : zoom · V : vue subjective (glisser pour regarder, molette : champ de vision) · Entrée devant un chalet : entrer (lit : dormir) · B : balade · M : son · Entrée : monter dans un voilier / débarquer (ou fonce vers le rivage) · clic sur la carte : s’y rendre</div>
+      <dl class="touches"><dt><b>Flèches</b></dt><dd>Marcher</dd><dt><b>Maj</b></dt><dd>Courir</dd><dt><b>Espace</b></dt><dd>Sauter</dd><dt><b>Clic</b></dt><dd>Aller à cet endroit</dd><dt><b>Glisser</b></dt><dd>Tourner et incliner la caméra</dd><dt><b>Q D · Z S</b></dt><dd>Tourner, incliner</dd><dt><b>A E · molette</b></dt><dd>Zoom</dd><dt><b>Entrée</b></dt><dd>Entrer, monter à bord, débarquer</dd><dt><b>C</b></dt><dd>Récolter</dd><dt><b>J</b></dt><dd>Carnet</dd><dt><b>K</b></dt><dd>Carte</dd><dt><b>I</b></dt><dd>Sac à dos</dd><dt><b>B</b></dt><dd>Balade auto</dd><dt><b>V</b></dt><dd>Vue subjective</dd><dt><b>H</b></dt><dd>Sans interface</dd><dt><b>M</b></dt><dd>Son</dd><dt><b>O</b></dt><dd>Réglages</dd></dl>
     </details>
   </div>
 </div>
-<button id="follow" style="display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%)">◎ Revenir au personnage (Espace)</button>
-<canvas id="minimap" width="170" height="170" title="Ouvrir la carte"></canvas>
-<div id="bigmap"><div class="bigwrap"><canvas id="bigcv" width="640" height="640"></canvas><p>Double-clic sur un endroit pour s’y rendre · Échap pour fermer</p></div></div>
-<div id="biome"></div>
-<div id="wxLabel"></div>
-<button id="boatBtn" style="display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font-size:14px;padding:8px 16px;background:rgba(18,24,16,.8)">⛵ Monter à bord (Entrée)</button>
-<button id="homeBtn" style="display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font-size:14px;padding:8px 16px;background:rgba(18,24,16,.8)">🚪 Entrer</button>
+<div id="haut"><div class="papier"><canvas id="compas" aria-hidden="true"></canvas></div><div id="visee"></div></div>
+<button id="suivi" class="papier" title="Voir les objectifs" style="display:none"></button>
+<div id="coin" class="papier"><canvas id="minimap" width="170" height="170" title="Ouvrir la carte (K)"></canvas><div id="biome"></div><div id="heure"></div><div id="wxLabel"></div></div>
+<div id="banniere" role="status"></div>
+<div id="acts">
+  <button id="follow" class="act" style="display:none"></button>
+  <button id="boatBtn" class="act" style="display:none"></button>
+  <button id="homeBtn" class="act" style="display:none"></button>
+</div>
+<nav id="barre" aria-label="Affaires"><button id="btnCarnet"></button><button id="btnCarte"></button><button id="btnRegl"></button></nav>
+<div id="bigmap" class="voile"><div class="feuille" role="dialog" aria-label="Carte">
+  <div class="cadre"><canvas id="bigcv" width="640" height="640"></canvas><div class="zooms"><button id="zPlus" aria-label="Agrandir"></button><button id="zMoins" aria-label="Réduire"></button><button id="zCentre" aria-label="Revenir à ma position"></button></div></div>
+  <div class="cote"><div class="head"><h2>Carte</h2><button id="bigClose" class="x" aria-label="Fermer la carte"></button></div><p class="note" id="carteHa"></p><div id="carteSel"></div><div id="carteReps"></div></div>
+</div></div>
+<div id="carnet" class="voile"><div class="cahier" role="dialog" aria-label="Carnet">
+  <div class="head"><div><h2>Carnet de route</h2><p id="cvRang"></p></div><button id="cvClose" class="x" aria-label="Fermer le carnet"></button></div>
+  <div id="cvOnglets" role="tablist"></div><div id="cvCorps"></div>
+</div></div>
 <div id="sleepUI"><div class="card">
   <h2>Dormir jusqu’à…</h2>
   <div class="chips"><button data-h="6">Aube · 6 h</button><button data-h="8">Matin · 8 h</button><button data-h="12">Midi</button><button data-h="15">Après-midi · 15 h</button><button data-h="19">Soir · 19 h</button><button data-h="23">Nuit · 23 h</button></div>
   <label class="row"><span>Réveil</span><input id="wakeH" type="range" min="0" max="23.75" step="0.25" value="7.5"><span id="wakeHv">07:30</span></label>
-  <div class="tools"><button id="sleepNo">Annuler</button><button id="sleepGo" class="on">💤 Dormir</button></div>
+  <div class="tools"><button id="sleepNo">Annuler</button><button id="sleepGo" class="on">Dormir</button></div>
 </div></div>
-<div id="sleepFade"><div>💤<b>--:--</b></div></div>
-<button id="jumpBtn" style="display:none;position:fixed;right:16px;bottom:28px;width:62px;height:62px;border-radius:50%;font-size:13px;background:rgba(18,24,16,.75)">Saut</button>
+<div id="sleepFade"><div><b>--:--</b></div></div>
+<button id="jumpBtn">Saut</button>
 <div id="fps"></div>
-<button id="zenExit" title="Quitter le mode zen (Échap)">✕</button>
-<div id="loading">GÉNÉRATION…</div>
-<script type="module" src="main.js?v=58"></script>
+<button id="zenExit" title="Quitter le mode zen (Échap)"></button>
+<div id="loading"><b>Lisière</b><span>On déplie la carte…</span></div>
+<script type="module" src="main.js?v=59"></script>
 </body>
 </html>
