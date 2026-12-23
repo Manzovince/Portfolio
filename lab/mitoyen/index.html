@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mitoyen, design system sans espace</title>
+<meta name="description" content="Un design system où les éléments se touchent : aucun espace, un seul trait partagé.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="mitoyen.css?v=1">
+<link rel="stylesheet" href="doc.css?v=1">
+<script src="mitoyen.js?v=1"></script>
+<script src="doc.js?v=1"></script>
+</head>
+<body>
+<div class="page pile">
+  <header class="entete entete-doc rang">
+    <a class="bouton marque" href="#haut">Mitoyen</a>
+    <span class="etire"></span>
+    <div class="reglages-doc rang aere">
+      <fieldset class="segment rang" data-reglage="densite"><legend class="sr">Densité</legend><label><input type="radio" name="r-densite" value="colle">Collé</label><label><input type="radio" name="r-densite" value="compact">Compact</label><label><input type="radio" name="r-densite" value="confortable">Confortable</label></fieldset>
+      <div data-reglage="palette"><select class="saisie fort-texte" aria-label="Palette"><option value="neutre">Neutre</option><option value="papier">Papier</option><option value="encre">Encre bleue</option><option value="sepia">Sépia</option><option value="journal">Journal</option></select></div>
+      <fieldset class="segment rang" data-reglage="theme"><legend class="sr">Thème</legend><label><input type="radio" name="r-theme" value="auto">Auto</label><label><input type="radio" name="r-theme" value="clair">Clair</label><label><input type="radio" name="r-theme" value="sombre">Sombre</label></fieldset>
+    </div>
+  </header>
+  <h1 class="enseigne rang" id="haut" aria-label="Mitoyen">
+    <span aria-hidden="true">M</span><span aria-hidden="true">i</span><span aria-hidden="true">t</span><span aria-hidden="true" class="accent">o</span><span aria-hidden="true">y</span><span aria-hidden="true">e</span><span aria-hidden="true">n</span>
+  </h1>
+  <div class="intro grille">
+    <p class="cellule"><b>mitoyen, enne</b><br>Qui est entre deux choses et appartient aux deux. Un mur mitoyen.</p>
+    <p class="cellule titre">Un design system sans aucun espace entre les éléments. Juste des traits.</p>
+    <div class="pile">
+      <a class="bouton debut etire" href="exemples/tableau-de-bord.html">Voir le tableau de bord <i class="ico ico-droite" aria-hidden="true"></i></a>
+      <a class="bouton debut etire" href="exemples/agenda.html">Voir l’agenda mobile <i class="ico ico-droite" aria-hidden="true"></i></a>
+    </div>
+  </div>
+  <div class="corps grille">
+    <div><nav class="sommaire pile" aria-label="Sommaire">
+      <a class="bouton" href="#principe">Principe</a>
+      <a class="bouton" href="#jetons">Jetons</a>
+      <a class="bouton" href="#palettes">Palettes</a>
+      <a class="bouton" href="#densite">Densité</a>
+      <a class="bouton" href="#textures">Textures</a>
+      <a class="bouton" href="#structure">Structure</a>
+      <a class="bouton" href="#actions">Actions</a>
+      <a class="bouton" href="#formulaires">Formulaires</a>
+      <a class="bouton" href="#navigation">Navigation</a>
+      <a class="bouton" href="#donnees">Données</a>
+      <a class="bouton" href="#retours">Retours</a>
+      <a class="bouton" href="#usage">Usage</a>
+      <a class="bouton" href="#exemples">Exemples</a>
+    </nav></div>
+    <main class="pile aere grand">
+    <section id="principe" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Principe</h2><p class="cellule bas"><span class="mesure">Rien ne flotte. Un élément touche ses voisins ou touche le bord, et la limite entre deux éléments est un seul trait qui appartient aux deux.</span></p></header>
+      <div class="grille trois">
+        <div class="cellule"><h3 class="sous-titre">1. L’écart, c’est le trait</h3><p>Une seule épaisseur pour toute la page. Aucun trait n’est plus fort qu’un autre.</p></div>
+        <div class="cellule"><h3 class="sous-titre">2. Le composant est la cellule</h3><p>Un bouton n’est pas posé dans une case, il est la case. Toute sa surface se clique, jusqu’au trait.</p></div>
+        <div class="cellule"><h3 class="sous-titre">3. L’air est dedans</h3><p>Le remplissage et les zones vides varient avec la densité, de presque rien à confortable, sans changer la structure.</p></div>
+      </div>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Comment un trait se partage</h3><p>Chaque enfant projette un contour de l’épaisseur du <code>gap</code>. Les contours de deux voisins tombent au même endroit. Le conteneur coupe ceux du bord, donc on peut imbriquer sans jamais doubler un trait.</p></div>
+        <div class="specimen pile">
+          <div class="rang egal schema">
+            <div class="cellule centre">Voisin</div>
+            <div class="pile">
+              <div class="etire cellule centre">Pile imbriquée</div>
+              <div class="rang egal etire">
+                <div class="cellule centre">Rang</div>
+                <div class="cellule centre accent">Rang</div>
+              </div>
+            </div>
+            <div class="cellule centre">Voisin</div>
+          </div>
+        </div>
+      </article>
+      <div class="grille deux">
+        <div class="cellule"><h3 class="sous-titre">À faire</h3><ul><li>Regrouper en alignant et en partageant des traits.</li><li>Séparer les grandes parties par une zone vide.</li><li>Laisser une cellule vide si le contenu ne remplit pas.</li><li>Hiérarchiser par la taille du texte et la surface.</li></ul></div>
+        <div class="cellule"><h3 class="sous-titre">À éviter</h3><ul><li><code>margin</code> entre deux éléments.</li><li>Un trait plus épais que les autres.</li><li>Un bouton entouré de vide dans une cellule.</li><li>Coins arrondis, ombres portées, traits doublés.</li></ul></div>
+      </div>
+    </section>
+    <section id="jetons" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Jetons</h2><p class="cellule bas"><span class="mesure">Deux tons, un accent, un trait. L’accent ne sert que de fond, jamais de couleur de texte. Il s’éclaircit en thème sombre, et son texte s’inverse avec lui.</span></p></header>
+      <div class="grille" style="--cols:3">
+        <div class="echantillon cellule bas"><b>Papier</b><code>--papier</code></div>
+        <div class="echantillon cellule bas inverse"><b>Encre</b><code>--encre</code></div>
+        <div class="echantillon cellule bas accent"><b>Accent</b><code>--accent</code></div>
+      </div>
+      <div class="tableau"><table><thead><tr><th>Jeton</th><th>Valeur</th><th>Usage</th></tr></thead><tbody>
+        <tr><td><code>--trait</code></td><td><code>1px</code></td><td>Toute séparation, et le gap de tous les conteneurs</td></tr>
+        <tr><td><code>--zone</code></td><td><code>10, 20 ou 40 px</code></td><td>Zone vide entre les grandes parties, selon la densité</td></tr>
+        <tr><td><code>--ligne</code></td><td><code>encre, adoucie en sombre</code></td><td>Couleur des traits, inversée dans <code>.inverse</code></td></tr>
+        <tr><td><code>--py, --px</code></td><td><code>selon la densité</code></td><td>Remplissage interne des cellules</td></tr>
+        <tr><td><code>--cible</code></td><td><code>24, 36 ou 52 px</code></td><td>Hauteur minimale d’un contrôle, 44 px au doigt</td></tr>
+        <tr><td><code>--accent</code></td><td>selon la palette</td><td>Fond de l’action principale et de ce qui est choisi</td></tr>
+        <tr><td><code>--sur-accent</code></td><td>selon la palette</td><td>Texte et traits posés sur l’accent</td></tr>
+      </tbody></table></div>
+      <div class="pile">
+        <p class="cellule geant">Géant</p>
+        <p class="cellule titre">Titre de partie</p>
+        <p class="cellule sous-titre">Sous-titre de cellule</p>
+        <p class="cellule">Texte courant en 16 px, interligne 1,4. La police est celle du système : Helvetica Neue, puis Helvetica ou Arial.</p>
+        <p class="cellule petit">Petit texte en 13 px, pour les libellés et les aides.</p>
+      </div>
+    </section>
+    <section id="palettes" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Palettes</h2><p class="cellule bas"><span class="mesure">Une palette, c’est un papier, une encre et un accent, en clair et en sombre. Toutes sauf Neutre portent un léger grain. Choisis-en une : la page change aussitôt.</span></p></header>
+      <div class="grille palettes" role="radiogroup" aria-label="Palette" data-reglage="palette">
+        <div class="pile" data-palette="neutre">
+          <label class="choix rang"><input type="radio" name="palette" value="neutre"><span class="cellule etire"><b>Neutre</b><span class="petit">Noir et blanc francs</span></span></label>
+          <div class="rang egal">
+            <div class="pile" style="color-scheme:light"><p class="cellule geant">Aa</p><p class="cellule accent petit">Clair</p></div>
+            <div class="pile" style="color-scheme:dark"><p class="cellule geant">Aa</p><p class="cellule accent petit">Sombre</p></div>
+          </div>
+        </div>
+        <div class="pile" data-palette="papier">
+          <label class="choix rang"><input type="radio" name="palette" value="papier"><span class="cellule etire"><b>Papier</b><span class="petit">Papier crème, encre brune</span></span></label>
+          <div class="rang egal">
+            <div class="pile" style="color-scheme:light"><p class="cellule geant">Aa</p><p class="cellule accent petit">Clair</p></div>
+            <div class="pile" style="color-scheme:dark"><p class="cellule geant">Aa</p><p class="cellule accent petit">Sombre</p></div>
+          </div>
+        </div>
+        <div class="pile" data-palette="encre">
+          <label class="choix rang"><input type="radio" name="palette" value="encre"><span class="cellule etire"><b>Encre bleue</b><span class="petit">Papier vergé, encre de stylo</span></span></label>
+          <div class="rang egal">
+            <div class="pile" style="color-scheme:light"><p class="cellule geant">Aa</p><p class="cellule accent petit">Clair</p></div>
+            <div class="pile" style="color-scheme:dark"><p class="cellule geant">Aa</p><p class="cellule accent petit">Sombre</p></div>
+          </div>
+        </div>
+        <div class="pile" data-palette="sepia">
+          <label class="choix rang"><input type="radio" name="palette" value="sepia"><span class="cellule etire"><b>Sépia</b><span class="petit">Vieux papier, encre passée</span></span></label>
+          <div class="rang egal">
+            <div class="pile" style="color-scheme:light"><p class="cellule geant">Aa</p><p class="cellule accent petit">Clair</p></div>
+            <div class="pile" style="color-scheme:dark"><p class="cellule geant">Aa</p><p class="cellule accent petit">Sombre</p></div>
+          </div>
+        </div>
+        <div class="pile" data-palette="journal">
+          <label class="choix rang"><input type="radio" name="palette" value="journal"><span class="cellule etire"><b>Journal</b><span class="petit">Papier gris, encre rouge</span></span></label>
+          <div class="rang egal">
+            <div class="pile" style="color-scheme:light"><p class="cellule geant">Aa</p><p class="cellule accent petit">Clair</p></div>
+            <div class="pile" style="color-scheme:dark"><p class="cellule geant">Aa</p><p class="cellule accent petit">Sombre</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="densite" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Densité</h2><p class="cellule bas"><span class="mesure">Le même formulaire, trois fois. L’attribut <code>data-densite</code> se pose sur la page entière ou sur une seule zone.</span></p></header>
+      <div class="grille trois">
+        <div class="pile" data-densite="colle">
+          <div class="cellule"><h3 class="sous-titre">Collé</h3><p>Le texte touche presque le trait. Pour les écrans très denses.</p></div>
+          <div class="champ pile"><label for="d-colle">Destination</label><input id="d-colle" class="saisie" value="Porquerolles"></div>
+          <label class="choix rang"><input type="checkbox" checked><span class="cellule etire">Aller-retour</span></label>
+          <div class="compteur rang"><button type="button" class="bouton icone" data-pas="-1" aria-label="Retirer un passager">−</button><input class="saisie" type="number" min="1" max="9" value="2" aria-label="Passagers"><button type="button" class="bouton icone" data-pas="1" aria-label="Ajouter un passager">+</button></div>
+          <div class="rang egal"><button type="button" class="bouton">Annuler</button><button type="button" class="bouton accent">Réserver</button></div>
+        </div>
+        <div class="pile" data-densite="compact">
+          <div class="cellule"><h3 class="sous-titre">Compact</h3><p>Pour les outils de travail à la souris.</p></div>
+          <div class="champ pile"><label for="d-compact">Destination</label><input id="d-compact" class="saisie" value="Porquerolles"></div>
+          <label class="choix rang"><input type="checkbox" checked><span class="cellule etire">Aller-retour</span></label>
+          <div class="compteur rang"><button type="button" class="bouton icone" data-pas="-1" aria-label="Retirer un passager">−</button><input class="saisie" type="number" min="1" max="9" value="2" aria-label="Passagers"><button type="button" class="bouton icone" data-pas="1" aria-label="Ajouter un passager">+</button></div>
+          <div class="rang egal"><button type="button" class="bouton">Annuler</button><button type="button" class="bouton accent">Réserver</button></div>
+        </div>
+        <div class="pile" data-densite="confortable">
+          <div class="cellule"><h3 class="sous-titre">Confortable</h3><p>La valeur par défaut, au doigt comme à la souris.</p></div>
+          <div class="champ pile"><label for="d-confortable">Destination</label><input id="d-confortable" class="saisie" value="Porquerolles"></div>
+          <label class="choix rang"><input type="checkbox" checked><span class="cellule etire">Aller-retour</span></label>
+          <div class="compteur rang"><button type="button" class="bouton icone" data-pas="-1" aria-label="Retirer un passager">−</button><input class="saisie" type="number" min="1" max="9" value="2" aria-label="Passagers"><button type="button" class="bouton icone" data-pas="1" aria-label="Ajouter un passager">+</button></div>
+          <div class="rang egal"><button type="button" class="bouton">Annuler</button><button type="button" class="bouton accent">Réserver</button></div>
+        </div>
+      </div>
+    </section>
+    <section id="textures" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Textures</h2><p class="cellule bas"><span class="mesure">Avec un seul accent, un état ne peut pas être une couleur. Il est une trame, lisible aussi en noir et blanc, à l’impression ou par une personne daltonienne.</span></p></header>
+      <div class="grille" style="--cols:4">
+        <div class="echantillon"></div><div class="echantillon hachure"></div><div class="echantillon points"></div><div class="echantillon plein"></div>
+        <div class="cellule"><b>Vide</b><p class="petit">Libre, à faire</p></div><div class="cellule"><b>Hachure</b><p class="petit">Réservé, prévu, absent</p></div><div class="cellule"><b>Points</b><p class="petit">Suspendu, hors service</p></div><div class="cellule"><b>Plein</b><p class="petit">Occupé, terminé</p></div>
+      </div>
+    </section>
+    <section id="structure" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Structure</h2><p class="cellule bas"><span class="mesure">Trois conteneurs suffisent à tout composer : <code>.rang</code>, <code>.pile</code> et <code>.grille</code>. Leurs enfants directs deviennent des cellules.</span></p></header>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Rang</h3><p>Des voisins côte à côte. <code>.etire</code> prend la place restante, <code>.egal</code> partage à parts égales, <code>.passe</code> autorise le retour à la ligne.</p></div>
+        <div class="specimen pile">
+          <div class="rang">
+            <div class="cellule">Fixe</div>
+            <div class="cellule etire">Étiré</div>
+            <div class="cellule">Fixe</div>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Pile</h3><p>Des voisins l’un sur l’autre.</p></div>
+        <div class="specimen pile">
+          <div class="pile">
+            <div class="cellule">Dessus</div>
+            <div class="cellule">Dessous</div>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Grille</h3><p><code>--cols</code> fixe le nombre de colonnes. <code>.auto</code> le calcule depuis <code>--min</code>. Une dernière ligne incomplète reste fermée.</p></div>
+        <div class="specimen pile">
+          <div class="grille auto" style="--min: 9rem">
+            <div class="cellule">Un</div>
+            <div class="cellule">Deux</div>
+            <div class="cellule">Trois</div>
+            <div class="cellule">Quatre</div>
+            <div class="cellule">Cinq</div>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Zone vide</h3><p>Pour séparer plus, on n’épaissit pas le trait : on laisse une cellule vide. <code>.aere</code> en met une entre tous les enfants, <code>.zone</code> se pose à un endroit précis.</p></div>
+        <div class="specimen pile">
+          <div class="rang egal aere">
+            <div class="cellule">Partie A</div>
+            <div class="rang egal">
+              <div class="cellule">B1</div>
+              <div class="cellule">B2</div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+    <section id="actions" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Actions</h2><p class="cellule bas"><span class="mesure">Les actions d’un même groupe se touchent. L’action principale prend l’accent, une seule par groupe.</span></p></header>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Bouton</h3><p>Au survol le bouton s’inverse. Le bouton qui détruit porte une corbeille et un verbe explicite.</p></div>
+        <div class="specimen pile">
+          <div class="rang passe">
+            <button type="button" class="bouton accent">Enregistrer</button>
+            <button type="button" class="bouton">Annuler</button>
+            <button type="button" class="bouton inverse">Publier</button>
+            <button type="button" class="bouton danger">Supprimer</button>
+            <button type="button" class="bouton" disabled>Indisponible</button>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Bouton icône</h3><p>Carré de la taille d’une cible. Il a toujours un nom, et une infobulle avec <code>data-bulle</code>.</p></div>
+        <div class="specimen pile">
+          <div class="rang">
+            <button type="button" class="bouton icone" aria-label="Ajouter" data-bulle="Ajouter"><i class="ico ico-plus" aria-hidden="true"></i></button>
+            <button type="button" class="bouton icone" aria-label="Copier" data-bulle="Copier"><i class="ico ico-copier" aria-hidden="true"></i></button>
+            <button type="button" class="bouton icone" aria-label="Supprimer" data-bulle="Supprimer"><i class="ico ico-poubelle" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Menu</h3><p>S’ouvre contre son bouton et partage son trait. Fondé sur l’API Popover : Échap et clic dehors le ferment.</p></div>
+        <div class="specimen pile">
+          <div class="rang">
+            <button type="button" class="bouton" popovertarget="menu-demo">Exporter <i class="ico ico-bas" aria-hidden="true"></i></button>
+          </div>
+          <div id="menu-demo" class="menu pile" popover>
+            <button type="button" class="bouton" data-annonce="Export PDF demandé.">PDF</button>
+            <button type="button" class="bouton" data-annonce="Export CSV demandé.">CSV</button>
+            <button type="button" class="bouton" data-annonce="Impression demandée.">Imprimer</button>
+          </div>
+        </div>
+      </article>
+    </section>
+    <section id="formulaires" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Formulaires</h2><p class="cellule bas"><span class="mesure">Un formulaire est une pile de champs. Libellé, saisie et aide sont trois cellules, et le contrôle remplit la sienne.</span></p></header>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Champ</h3><p>Libellé toujours visible. En erreur, l’aide s’inverse et dit comment corriger.</p></div>
+        <div class="specimen pile">
+          <div class="champ pile">
+            <label for="f-nom">Nom du bateau</label>
+            <input id="f-nom" class="saisie" placeholder="Par exemple : Belle Brise" aria-describedby="f-nom-aide">
+            <p id="f-nom-aide" class="aide">Tel qu’inscrit sur l’acte de francisation.</p>
+          </div>
+          <div class="champ pile">
+            <label for="f-long">Longueur en mètres</label>
+            <input id="f-long" class="saisie" value="douze" inputmode="decimal" aria-invalid="true" aria-describedby="f-long-aide">
+            <p id="f-long-aide" class="aide">Écris un nombre, par exemple 12,5.</p>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Champ en ligne</h3><p>Libellé et saisie côte à côte, pour les formulaires denses.</p></div>
+        <div class="specimen pile">
+          <div class="champ rang en-ligne">
+            <label for="f-port">Port d’attache</label>
+            <select id="f-port" class="saisie etire">
+              <option>Toulon</option>
+              <option>Hyères</option>
+              <option>Bandol</option>
+            </select>
+          </div>
+          <div class="champ rang en-ligne">
+            <label for="f-note">Note</label>
+            <textarea id="f-note" class="saisie etire" rows="2"></textarea>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Case et radio</h3><p>La croix remplit la case. Le radio est un carré plein. Le libellé entier se clique.</p></div>
+        <div class="specimen pile">
+          <div class="grille" style="--cols: 2">
+            <label class="choix rang"><input type="checkbox" checked><span class="cellule etire">Eau</span></label>
+            <label class="choix rang"><input type="checkbox"><span class="cellule etire">Électricité</span></label>
+            <label class="choix rang"><input type="radio" name="f-duree" checked><span class="cellule etire">Une nuit</span></label>
+            <label class="choix rang"><input type="radio" name="f-duree"><span class="cellule etire">Une semaine</span></label>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Bascule</h3><p>Pour un réglage qui s’applique aussitôt. Hachures à gauche : arrêt. Accent à droite : marche.</p></div>
+        <div class="specimen pile">
+          <label class="choix rang">
+            <span class="cellule etire">Alerte vent fort</span>
+            <input type="checkbox" role="switch" checked>
+          </label>
+          <label class="choix rang">
+            <span class="cellule etire">Rappel de départ</span>
+            <input type="checkbox" role="switch">
+          </label>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Segment</h3><p>Deux à cinq options exclusives, toutes visibles.</p></div>
+        <div class="specimen pile">
+          <fieldset class="segment rang">
+            <legend class="sr">Période</legend>
+            <label><input type="radio" name="f-periode" checked>Jour</label>
+            <label><input type="radio" name="f-periode">Semaine</label>
+            <label><input type="radio" name="f-periode">Mois</label>
+          </fieldset>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Compteur</h3><p>Pour un petit nombre entier. Les boutons encadrent la valeur.</p></div>
+        <div class="specimen pile">
+          <div class="compteur rang">
+            <button type="button" class="bouton icone" data-pas="-1" aria-label="Diminuer"><i class="ico ico-moins" aria-hidden="true"></i></button>
+            <input class="saisie" type="number" value="3" min="0" max="20" aria-label="Nuits">
+            <button type="button" class="bouton icone" data-pas="1" aria-label="Augmenter"><i class="ico ico-plus" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Curseur</h3><p>La cellule est la piste. L’accent la remplit jusqu’à la valeur.</p></div>
+        <div class="specimen pile">
+          <div class="rang">
+            <label class="cellule" for="f-curseur">Volume</label>
+            <div class="etire"><input id="f-curseur" class="curseur" type="range" min="0" max="100" value="60"></div>
+            <output class="cellule nombre fort-texte" for="f-curseur">60</output>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Recherche</h3><p>Loupe, saisie et action dans un seul rang.</p></div>
+        <div class="specimen pile">
+          <form class="rang" role="search" onsubmit="return false">
+            <span class="carre"><i class="ico ico-loupe" aria-hidden="true"></i></span>
+            <input class="saisie etire" type="search" placeholder="Nom, place, pavillon" aria-label="Rechercher un bateau">
+            <button class="bouton accent">Chercher</button>
+          </form>
+        </div>
+      </article>
+    </section>
+    <section id="navigation" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Navigation</h2><p class="cellule bas"><span class="mesure">L’accent remplit entièrement la cellule de l’endroit où l’on est. Le trait remplace les chevrons, puces et barres obliques.</span></p></header>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Onglets</h3><p>Flèches gauche et droite au clavier. L’onglet choisi touche son panneau.</p></div>
+        <div class="specimen pile">
+          <div class="onglets rang" role="tablist" aria-label="Bateau">
+            <button type="button" class="bouton" role="tab" aria-selected="true" aria-controls="p-1" id="o-1">Bateau</button>
+            <button type="button" class="bouton" role="tab" aria-selected="false" aria-controls="p-2" id="o-2" tabindex="-1">Séjour</button>
+            <button type="button" class="bouton" role="tab" aria-selected="false" aria-controls="p-3" id="o-3" tabindex="-1">Factures</button>
+          </div>
+          <div class="cellule" role="tabpanel" id="p-1" aria-labelledby="o-1">Voilier de 11,3 m, tirant d’eau 1,9 m.</div>
+          <div class="cellule" role="tabpanel" id="p-2" aria-labelledby="o-2" hidden>Trois nuits, ponton C, place 12.</div>
+          <div class="cellule" role="tabpanel" id="p-3" aria-labelledby="o-3" hidden>Aucune facture en attente.</div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Fil d’Ariane</h3><p>Une suite de cellules. Le trait suffit à séparer les niveaux.</p></div>
+        <div class="specimen pile">
+          <nav aria-label="Fil d’Ariane">
+            <ol class="fil rang passe">
+              <li><a href="#navigation">Accueil</a></li>
+              <li><a href="#navigation">Ponton C</a></li>
+              <li aria-current="page" class="fort-texte">Place 12</li>
+            </ol>
+          </nav>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Pagination</h3><p>Des cellules carrées, une par page. Les flèches ferment le rang de chaque côté.</p></div>
+        <div class="specimen pile">
+          <nav class="rang" aria-label="Pagination">
+            <a class="bouton icone" href="#navigation" aria-label="Page précédente"><i class="ico ico-gauche" aria-hidden="true"></i></a>
+            <a class="bouton icone" href="#navigation">1</a>
+            <a class="bouton icone" href="#navigation" aria-current="page">2</a>
+            <a class="bouton icone" href="#navigation">3</a>
+            <a class="bouton icone" href="#navigation" aria-label="Page suivante"><i class="ico ico-droite" aria-hidden="true"></i></a>
+          </nav>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Étapes</h3><p>Fait en plein, en cours en accent, à venir sur papier.</p></div>
+        <div class="specimen pile">
+          <ol class="etapes rang">
+            <li class="plein">Bateau<span class="sr"> (fait)</span></li>
+            <li class="choisi" aria-current="step">Séjour</li>
+            <li>Paiement</li>
+          </ol>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Barre basse</h3><p>Pour le mobile. Trois à cinq destinations, icône et mot.</p></div>
+        <div class="specimen pile">
+          <nav class="barre-bas rang" aria-label="Sections">
+            <a class="bouton" href="#navigation" aria-current="page"><i class="ico ico-grille" aria-hidden="true"></i>Mois</a>
+            <a class="bouton" href="#navigation"><i class="ico ico-liste" aria-hidden="true"></i>Jour</a>
+            <a class="bouton" href="#navigation"><i class="ico ico-reglages" aria-hidden="true"></i>Réglages</a>
+          </nav>
+        </div>
+      </article>
+    </section>
+    <section id="donnees" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Données</h2><p class="cellule bas"><span class="mesure">Le tableau est la forme naturelle du système. Les chiffres sont tabulaires et alignés à droite.</span></p></header>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Chiffre clé</h3><p>La valeur occupe la cellule, le libellé la précède.</p></div>
+        <div class="specimen pile">
+          <div class="rang egal">
+            <div class="cellule"><p class="petit">Places occupées</p><p class="chiffre">71<small> sur 84</small></p></div>
+            <div class="cellule accent"><p class="petit">Arrivées attendues</p><p class="chiffre">6</p></div>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Tableau</h3><p>Un en-tête avec bouton trie la colonne. Le tableau défile dans sa cellule quand la place manque.</p></div>
+        <div class="specimen pile">
+          <div class="tableau">
+            <table>
+              <thead><tr>
+                <th aria-sort="ascending"><button type="button">Place</button></th>
+                <th aria-sort="none"><button type="button">Bateau</button></th>
+                <th aria-sort="none" class="nombre"><button type="button">Longueur</button></th>
+                <th>État</th>
+              </tr></thead>
+              <tbody>
+                <tr><td>A 04</td><td>Mistralou</td><td class="nombre">9,2 m</td><td><span class="etat est-plein">À quai</span></td></tr>
+                <tr><td>B 11</td><td>Petite Ourse</td><td class="nombre">12,8 m</td><td><span class="etat est-hachure">Attendu</span></td></tr>
+                <tr><td>C 02</td><td>Garlaban</td><td class="nombre">7,5 m</td><td><span class="etat">Parti</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Liste</h3><p>Chaque ligne est un lien entier. Elle s’inverse d’un bloc au survol.</p></div>
+        <div class="specimen pile">
+          <div class="pile">
+            <a class="rang" href="#donnees"><span class="initiales">MO</span><span class="cellule etire">Mistralou</span><span class="cellule nombre">A 04</span></a>
+            <a class="rang" href="#donnees"><span class="initiales">PO</span><span class="cellule etire">Petite Ourse</span><span class="cellule nombre">B 11</span></a>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Clé et valeur</h3><p>Une liste de définitions sur deux colonnes.</p></div>
+        <div class="specimen pile">
+          <dl class="fiche-donnees">
+            <dt>Pavillon</dt><dd>France</dd>
+            <dt>Tirant d’eau</dt><dd>1,9 m</dd>
+          </dl>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Jauge</h3><p>Libellé, barre et valeur, chacun dans sa cellule.</p></div>
+        <div class="specimen pile">
+          <div class="rang">
+            <span class="cellule">Ponton C</span>
+            <div class="jauge" role="meter" aria-label="Occupation du ponton C" aria-valuenow="68" aria-valuemin="0" aria-valuemax="100" style="--v: 68"></div>
+            <span class="cellule nombre fort-texte">68 %</span>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Barres</h3><p>Constaté en accent, prévu en hachures. Survole ou tabule pour lire une valeur. Prévois toujours un tableau équivalent.</p></div>
+        <div class="specimen pile">
+          <div class="rang">
+            <span class="cellule etat est-accent">Constaté</span>
+            <span class="cellule etat est-hachure">Prévu</span>
+          </div>
+          <div class="barres rang" role="group" aria-label="Nuitées sur quatorze jours">
+            <div class="fait" style="--v: 38" tabindex="0" role="img" aria-label="Jour 1 : 38 nuitées" data-bulle="Jour 1 : 38 nuitées"></div>
+            <div class="fait" style="--v: 52" tabindex="0" role="img" aria-label="Jour 2 : 52 nuitées" data-bulle="Jour 2 : 52 nuitées"></div>
+            <div class="fait" style="--v: 47" tabindex="0" role="img" aria-label="Jour 3 : 47 nuitées" data-bulle="Jour 3 : 47 nuitées"></div>
+            <div class="fait" style="--v: 61" tabindex="0" role="img" aria-label="Jour 4 : 61 nuitées" data-bulle="Jour 4 : 61 nuitées"></div>
+            <div class="fait" style="--v: 70" tabindex="0" role="img" aria-label="Jour 5 : 70 nuitées" data-bulle="Jour 5 : 70 nuitées"></div>
+            <div class="fait" style="--v: 92" tabindex="0" role="img" aria-label="Jour 6 : 92 nuitées" data-bulle="Jour 6 : 92 nuitées"></div>
+            <div class="fait" style="--v: 85" tabindex="0" role="img" aria-label="Jour 7 : 85 nuitées" data-bulle="Jour 7 : 85 nuitées"></div>
+            <div class="fait" style="--v: 44" tabindex="0" role="img" aria-label="Jour 8 : 44 nuitées" data-bulle="Jour 8 : 44 nuitées"></div>
+            <div class="fait" style="--v: 40" tabindex="0" role="img" aria-label="Jour 9 : 40 nuitées" data-bulle="Jour 9 : 40 nuitées"></div>
+            <div class="fait" style="--v: 58" tabindex="0" role="img" aria-label="Jour 10 : 58 nuitées" data-bulle="Jour 10 : 58 nuitées"></div>
+            <div class="prevu" style="--v: 63" tabindex="0" role="img" aria-label="Jour 11 : 63 nuitées prévues" data-bulle="Jour 11 : 63 nuitées prévues"></div>
+            <div class="prevu" style="--v: 74" tabindex="0" role="img" aria-label="Jour 12 : 74 nuitées prévues" data-bulle="Jour 12 : 74 nuitées prévues"></div>
+            <div class="prevu" style="--v: 96" tabindex="0" role="img" aria-label="Jour 13 : 96 nuitées prévues" data-bulle="Jour 13 : 96 nuitées prévues"></div>
+            <div class="prevu" style="--v: 88" tabindex="0" role="img" aria-label="Jour 14 : 88 nuitées prévues" data-bulle="Jour 14 : 88 nuitées prévues"></div>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Calendrier</h3><p>Sept colonnes. Les jours hors du mois sont hachurés.</p></div>
+        <div class="specimen pile">
+          <div class="calendrier grille">
+            <span class="jour">L</span>
+            <span class="jour">M</span>
+            <span class="jour">M</span>
+            <span class="jour">J</span>
+            <span class="jour">V</span>
+            <span class="jour">S</span>
+            <span class="jour">D</span>
+            <span class="hors" aria-hidden="true"></span>
+            <button type="button">1</button>
+            <button type="button">2</button>
+            <button type="button">3</button>
+            <button type="button">4</button>
+            <button type="button">5</button>
+            <button type="button">6</button>
+            <button type="button">7</button>
+            <button type="button">8</button>
+            <button type="button">9</button>
+            <button type="button">10</button>
+            <button type="button">11</button>
+            <button type="button">12</button>
+            <button type="button">13</button>
+            <button type="button">14</button>
+            <button type="button">15</button>
+            <button type="button">16</button>
+            <button type="button">17</button>
+            <button type="button">18</button>
+            <button type="button">19</button>
+            <button type="button">20</button>
+            <button type="button">21</button>
+            <button type="button">22</button>
+            <button type="button" aria-current="date">23</button>
+            <button type="button">24</button>
+            <button type="button">25</button>
+            <button type="button">26</button>
+            <button type="button">27</button>
+            <button type="button">28</button>
+            <button type="button">29</button>
+            <button type="button">30</button>
+            <button type="button">31</button>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Étiquette et état</h3><p>L’étiquette est une petite cellule. L’état associe une trame et un mot.</p></div>
+        <div class="specimen pile">
+          <div class="rang">
+            <span class="etiquette">Voile</span>
+            <span class="etiquette accent">Nouveau</span>
+            <span class="etiquette inverse">Complet</span>
+          </div>
+          <div class="rang passe">
+            <span class="cellule etat est-plein">Occupé</span>
+            <span class="cellule etat est-hachure">Réservé</span>
+            <span class="cellule etat est-points">Hors service</span>
+            <span class="cellule etat">Libre</span>
+          </div>
+        </div>
+      </article>
+    </section>
+    <section id="retours" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Retours</h2><p class="cellule bas"><span class="mesure">Une couche s’accroche à un bord ou à son déclencheur. Derrière une boîte, la page se couvre de hachures.</span></p></header>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Alerte</h3><p>L’icône et le mot disent la gravité. L’inverse est réservé à ce qui bloque.</p></div>
+        <div class="specimen pile">
+          <div class="alerte rang">
+            <span class="carre"><i class="ico ico-info" aria-hidden="true"></i></span>
+            <p class="cellule etire">La capitainerie ferme à 18 h ce soir.</p>
+          </div>
+          <div class="alerte rang">
+            <span class="carre accent"><i class="ico ico-attention" aria-hidden="true"></i></span>
+            <p class="cellule etire">Vent d’est 35 nœuds annoncé cette nuit.</p>
+            <button type="button" class="bouton">Voir</button>
+          </div>
+          <div class="alerte rang" role="alert">
+            <span class="carre inverse"><i class="ico ico-croix" aria-hidden="true"></i></span>
+            <p class="cellule etire inverse">Paiement refusé. Vérifie la date d’expiration de la carte.</p>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Boîte de dialogue</h3><p>Élément <code>dialog</code> natif : focus retenu, Échap pour fermer. Elle se colle en bas sur mobile.</p></div>
+        <div class="specimen pile">
+          <div class="rang"><button type="button" class="bouton" data-ouvre="boite-demo">Libérer la place</button></div>
+          <dialog id="boite-demo" class="boite" aria-labelledby="boite-titre">
+            <div class="pile">
+              <h4 id="boite-titre" class="cellule titre">Libérer C 12 ?</h4>
+              <p class="cellule">Belle Brise n’aura plus de place attribuée à partir de ce soir.</p>
+              <div class="rang egal">
+                <button type="button" class="bouton" data-ferme>Garder</button>
+                <button type="button" class="bouton accent" data-ferme data-annonce="Place C 12 libérée.">Libérer</button>
+              </div>
+            </div>
+          </dialog>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Annonce</h3><p>S’accroche au coin de l’écran, puis s’en va. Depuis un script : <code>Mitoyen.annoncer(texte)</code>.</p></div>
+        <div class="specimen pile">
+          <div class="rang"><button type="button" class="bouton" data-annonce="Séjour enregistré.">Afficher une annonce</button></div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Accordéon</h3><p>Éléments <code>details</code> natifs.</p></div>
+        <div class="specimen pile">
+          <div class="accordeon pile">
+            <details open>
+              <summary>Où se trouvent les douches ?</summary>
+              <p class="cellule">Au bout du ponton A, ouvertes de 6 h à 22 h.</p>
+            </details>
+            <details>
+              <summary>Comment payer le séjour ?</summary>
+              <p class="cellule">À la capitainerie ou depuis l’application.</p>
+            </details>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Vide et attente</h3><p>Les hachures disent qu’il n’y a rien. En mouvement, elles disent que ça arrive.</p></div>
+        <div class="specimen pile">
+          <div class="vide">
+            <p><b class="sur-papier">Aucun départ aujourd’hui.</b></p>
+          </div>
+          <div class="attente" role="status"><span class="sr">Chargement</span></div>
+        </div>
+      </article>
+    </section>
+    <section id="usage" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Usage</h2><p class="cellule bas"><span class="mesure">Une feuille de style, un petit script, aucune dépendance.</span></p></header>
+      <div class="grille deux">
+        <div class="cellule"><h3 class="sous-titre">Installer</h3><p>Le script va dans le <code>head</code>, sans <code>defer</code> : il applique le thème avant l’affichage.</p></div>
+        <pre class="cellule" style="overflow-x:auto" tabindex="0"><code>&lt;link rel="stylesheet" href="mitoyen.css"&gt;
+&lt;script src="mitoyen.js"&gt;&lt;/script&gt;</code></pre>
+        <div class="cellule"><h3 class="sous-titre">Régler</h3><p>Tout passe par des attributs sur <code>html</code>. Un groupe radio marqué <code>data-reglage</code> les pilote et mémorise le choix.</p></div>
+        <pre class="cellule" style="overflow-x:auto" tabindex="0"><code>&lt;html data-theme="sombre" data-palette="papier" data-densite="compact"&gt;
+
+Mitoyen.regler('densite', 'colle')</code></pre>
+        <div class="cellule"><h3 class="sous-titre">Créer une palette</h3><p>Choisis un fond qui donne au moins 4,5:1 avec <code>--sur-accent</code>, en clair comme en sombre.</p></div>
+        <pre class="cellule" style="overflow-x:auto" tabindex="0"><code>[data-palette="foret"] {
+  --c-encre: light-dark(#1f2a22, #dfe8dd);
+  --c-papier: light-dark(#f2f1e6, #161c18);
+  --c-ligne: light-dark(#4d5c50, #7f8f83);
+  --accent: light-dark(#087a50, #4fd39b);
+  --sur-accent: light-dark(#ffffff, #06281a);
+  --grain: .2;
+}</code></pre>
+      </div>
+      <div class="cellule"><h3 class="sous-titre">Accessibilité</h3><ul class="mesure"><li>Le focus se dessine à l’intérieur, en 3 px, à la couleur du texte.</li><li>Aucun état ne repose sur la teinte seule : une trame, un mot ou un fort écart de clarté l’accompagne.</li><li>En densité collée, une cible fait 24 px à la souris et 44 px au doigt.</li><li>Les traits restent visibles en contraste forcé, et le mouvement s’arrête si le système le demande.</li></ul></div>
+    </section>
+    <section id="exemples" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Exemples</h2><p class="cellule bas"><span class="mesure">Deux cas opposés : un écran de travail large et dense, une application tenue d’une main.</span></p></header>
+      <div class="grille deux">
+        <a class="cellule survol" href="exemples/tableau-de-bord.html"><h3 class="titre">Capitainerie</h3><p>Tableau de bord d’un port : plan des pontons, mouvements, nuitées.</p></a>
+        <a class="cellule survol" href="exemples/agenda.html"><h3 class="titre">Agenda</h3><p>Application mobile : mois, journée, ajout et réglages.</p></a>
+      </div>
+    </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

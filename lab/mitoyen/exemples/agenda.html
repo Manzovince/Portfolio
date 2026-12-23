@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agenda, exemple Mitoyen</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="../mitoyen.css?v=1">
+<script src="../mitoyen.js?v=1"></script>
+<style>
+/* Seulement la disposition de cette page */
+body { background-image: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 7px); }
+.app { block-size: 100dvh; max-inline-size: 27rem; margin-inline: auto; border-inline: var(--trait) solid var(--ligne); background: var(--papier); }
+.vue { flex: 1 1 0; min-block-size: 0; overflow-y: auto; overflow-x: clip; }
+.mois-nom { font-size: 3.25rem; line-height: .9; font-weight: 700; letter-spacing: -.05em; }
+#jours > button { position: relative; min-block-size: max(var(--cible), 2.75rem); padding: .3rem .4rem; }
+#jours .marques { position: absolute; inset: auto 0 0 0; display: flex; block-size: 10px; }
+#jours .marques i { flex: 1; border-block-start: 1px solid currentColor; border-inline-end: 1px solid currentColor; }
+#jours .marques i:last-child { border-inline-end: 0; }
+#jours > .choisi .marques { display: none; } /* ses rendez-vous sont listés dessous */
+.auj { font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.trame { inline-size: 1.5rem; flex: none; }
+.journee { display: grid; grid-template-columns: 3.25rem repeat(var(--voies, 1), minmax(0, 1fr)); grid-auto-rows: minmax(max(1.6rem, calc(var(--cible) * .62)), auto); gap: var(--trait); overflow: clip; }
+.journee > .heure { padding: .15rem .4rem; font-size: var(--t-petit); }
+.journee > .creneau { grid-column: 2 / -1; }
+.journee > .creneau:hover { background-color: color-mix(in srgb, var(--accent) 35%, var(--papier)); }
+.journee > .rdv { z-index: 1; display: flex; overflow: clip; text-align: left; }
+.journee > .rdv > .txt { padding: .15rem .5rem; flex: 1; min-inline-size: 0; line-height: 1.25; border-inline-start: var(--trait) solid var(--ligne); }
+.journee > .rdv:hover > .txt { background: var(--encre); color: var(--papier); }
+.quand { inline-size: 6.25rem; flex: none; }
+.vue > .aere { min-block-size: 100%; }
+.barre-bas { flex: none; padding-block-end: env(safe-area-inset-bottom); }
+.boite { inline-size: min(27rem, 100vw); }
+</style>
+</head>
+<body>
+<div class="app pile">
+  <header class="rang" id="tete"></header>
+  <main class="vue" id="vue" tabindex="-1"></main>
+  <nav class="barre-bas rang" aria-label="Vues">
+    <button type="button" class="bouton" data-vue="mois"><i class="ico ico-grille" aria-hidden="true"></i>Mois</button>
+    <button type="button" class="bouton" data-vue="jour"><i class="ico ico-liste" aria-hidden="true"></i>Jour</button>
+    <button type="button" class="bouton" id="ajouter"><i class="ico ico-plus" aria-hidden="true"></i>Ajouter</button>
+    <button type="button" class="bouton" data-vue="reglages"><i class="ico ico-reglages" aria-hidden="true"></i>Réglages</button>
+  </nav>
+</div>
+
+<template id="t-reglages">
+  <div class="pile aere">
+    <div class="champ pile"><p class="label">Densité, palette et thème</p>
+      <fieldset class="segment rang" data-reglage="densite"><legend class="sr">Densité</legend><label><input type="radio" name="r-densite" value="colle">Collé</label><label><input type="radio" name="r-densite" value="compact">Compact</label><label><input type="radio" name="r-densite" value="confortable">Confortable</label></fieldset>
+      <fieldset class="segment rang" data-reglage="palette"><legend class="sr">Palette</legend><label><input type="radio" name="r-palette" value="neutre">Neutre</label><label><input type="radio" name="r-palette" value="papier">Papier</label><label><input type="radio" name="r-palette" value="encre">Encre bleue</label><label><input type="radio" name="r-palette" value="sepia">Sépia</label><label><input type="radio" name="r-palette" value="journal">Journal</label></fieldset>
+      <fieldset class="segment rang" data-reglage="theme"><legend class="sr">Thème</legend><label><input type="radio" name="r-theme" value="auto">Auto</label><label><input type="radio" name="r-theme" value="clair">Clair</label><label><input type="radio" name="r-theme" value="sombre">Sombre</label></fieldset>
+    </div>
+    <div class="pile">
+    <label class="choix rang"><span class="cellule etire">Masquer les week-ends passés<br><span class="petit discret">Dans la vue Mois</span></span><input type="checkbox" role="switch" id="o-passes"></label>
+    <label class="choix rang"><span class="cellule etire">Journée de 6 h à minuit<br><span class="petit discret">Sinon de 8 h à 21 h</span></span><input type="checkbox" role="switch" id="o-large"></label>
+    </div>
+    <div class="pile">
+    <button type="button" class="bouton debut" id="o-raz">Remettre les rendez-vous d’exemple</button>
+    <a class="bouton debut" href="../index.html"><i class="ico ico-gauche" aria-hidden="true"></i>Retour à la documentation</a>
+    </div>
+  </div>
+</template>
+
+<dialog class="boite" id="edition" aria-labelledby="e-titre">
+  <form class="pile" novalidate>
+    <h2 class="cellule titre" id="e-titre"></h2>
+    <div class="champ pile"><label for="e-nom">Titre</label><input class="saisie" id="e-nom" autocomplete="off" aria-describedby="e-aide"><p class="aide" id="e-aide" hidden></p></div>
+    <div class="grille" style="--cols:2">
+      <div class="champ pile"><label for="e-date">Date</label><input class="saisie" id="e-date" type="date" required></div>
+      <div class="champ pile"><label for="e-debut">Début</label><select class="saisie" id="e-debut"></select></div>
+    </div>
+    <div class="champ pile"><label for="e-duree">Durée en minutes</label><div class="compteur rang"><button type="button" class="bouton icone" data-pas="-1" aria-label="30 minutes de moins">−</button><input class="saisie" id="e-duree" type="number" min="30" max="480" step="30" value="60"><button type="button" class="bouton icone" data-pas="1" aria-label="30 minutes de plus">+</button></div></div>
+    <fieldset class="segment rang" id="e-genre"><legend class="sr">Genre</legend>
+      <label><input type="radio" name="g" value="plein" checked><span class="etat est-plein">Travail</span></label>
+      <label><input type="radio" name="g" value="hachure"><span class="etat est-hachure">Sport</span></label>
+      <label><input type="radio" name="g" value="points"><span class="etat est-points">Perso</span></label></fieldset>
+    <div class="rang egal"><button type="button" class="bouton danger" id="e-suppr">Supprimer</button><button type="button" class="bouton" data-ferme>Fermer</button><button class="bouton accent">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s), CLE = 'mitoyen-agenda';
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (tag === 'button') e.type = 'button'; return e; };
+const iso = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+const date = s => { const [a, b, c] = s.split('-').map(Number); return new Date(a, b - 1, c); };
+const plus = (s, n) => { const d = date(s); d.setDate(d.getDate() + n); return iso(d); };
+const maj = s => s[0].toUpperCase() + s.slice(1);
+const h = min => `${Math.floor(min / 60)} h${min % 60 ? ' ' + String(min % 60).padStart(2, '0') : ''}`;
+const AUJ = iso(new Date());
+
+const exemples = () => [[0, 540, 60, 'Point d’équipe', 'plein'], [0, 750, 90, 'Déjeuner au port', 'points'], [0, 780, 60, 'Appel fournisseur', 'plein'], [0, 1080, 90, 'Course au Cap Sicié', 'hachure'], [1, 600, 120, 'Revue des maquettes', 'plein'], [2, 1110, 90, 'Apnée', 'hachure'], [4, 570, 180, 'Marché et cuisine', 'points'], [-2, 660, 60, 'Dentiste', 'points'], [-4, 1080, 60, 'Natation', 'hachure'], [7, 840, 120, 'Atelier impression', 'plein']]
+  .map(([j, debut, duree, nom, genre], i) => ({ id: 'x' + i, date: plus(AUJ, j), debut, duree, nom, genre }));
+let etat = { rdv: exemples(), passes: false, large: false };
+try { etat = { ...etat, ...JSON.parse(localStorage.getItem(CLE)) }; } catch {}
+const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch {} };
+let vue = 'mois', jour = AUJ, mois = date(AUJ);
+const duJour = d => etat.rdv.filter(r => r.date === d).sort((a, b) => a.debut - b.debut);
+
+function tete(titre, sur, prec, suiv, nom) {
+  const t = el('div', 'cellule etire'); t.append(el('p', 'petit', sur), el('h1', 'mois-nom', titre));
+  const f = (ico, lab, fn) => { const b = el('button', 'bouton icone'); b.setAttribute('aria-label', lab); b.append(el('i', 'ico ico-' + ico)); b.onclick = () => { fn(); rendre(); $(`#tete [aria-label="${lab}"]`)?.focus(); }; return b; };
+  $('#tete').replaceChildren(t); if (prec) $('#tete').append(f('gauche', nom + ' précédent', prec), f('droite', nom + ' suivant', suiv));
+}
+
+function ligne(r) {
+  const b = el('button', 'rang'); b.style.cssText = 'inline-size:100%;text-align:left;flex:none';
+  b.append(el('span', 'trame ' + r.genre), el('span', 'cellule nombre quand', h(r.debut)), el('span', 'cellule etire fort-texte', r.nom)); b.onclick = () => editer(r); return b;
+}
+
+function vueMois() {
+  const a = mois.getFullYear(), m = mois.getMonth();
+  const dep = n => () => { mois = new Date(a, m + n, 1); };
+  tete(maj(mois.toLocaleDateString('fr-FR', { month: 'long' })), a, dep(-1), dep(1), 'Mois');
+  const g = el('div', 'calendrier grille'); g.id = 'jours';
+  ['Lu','Ma','Me','Je','Ve','Sa','Di'].forEach(j => g.append(el('span', 'jour', j)));
+  const vide = () => { const s = el('span', 'hors'); s.setAttribute('aria-hidden', 'true'); g.append(s); };
+  const avant = (new Date(a, m, 1).getDay() + 6) % 7, nb = new Date(a, m + 1, 0).getDate();
+  for (let i = 0; i < avant; i++) vide();
+  for (let n = 1; n <= nb; n++) {
+    const d = iso(new Date(a, m, n)), we = [0, 6].includes(new Date(a, m, n).getDay());
+    if (etat.passes && we && d < AUJ) { vide(); continue; }
+    const b = el('button', d === jour ? 'choisi' : ''), l = duJour(d); b.append(el('span', d === AUJ ? 'auj' : '', n)); b.dataset.d = d;
+    b.setAttribute('aria-pressed', d === jour);
+    b.setAttribute('aria-label', date(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (d === AUJ ? ', aujourd’hui' : '') + (l.length ? `, ${l.length} rendez-vous` : ''));
+    if (l.length) { const k = el('span', 'marques'); l.slice(0, 4).forEach(r => k.append(el('i', r.genre))); b.append(k); }
+    b.onclick = () => { jour = d; rendre(); $(`[data-d="${d}"]`)?.focus({ preventScroll: true }); }; g.append(b);
+  }
+  for (let i = (avant + nb) % 7; i && i < 7; i++) vide();
+  const p = el('div', 'pile'), t = el('div', 'rang'), l = duJour(jour); t.style.flex = 'none';
+  t.append(el('h2', 'cellule etire sous-titre', maj(date(jour).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))));
+  p.style.minBlockSize = '100%'; g.style.flex = 'none'; p.append(g, el('div', 'zone'), t, ...l.map(ligne));
+  if (!l.length) { const v = el('div', 'vide etire'), q = el('p'); q.append(el('b', 'sur-papier', 'Rien de prévu.')); v.append(q); p.append(v); } else p.append(el('div', 'etire'));
+  $('#vue').replaceChildren(p);
+}
+
+function vueJour() {
+  const d = date(jour), dep = n => () => { jour = plus(jour, n); };
+  tete(maj(d.toLocaleDateString('fr-FR', { weekday: 'long' })), d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + (jour === AUJ ? ', aujourd’hui' : ''), dep(-1), dep(1), 'Jour');
+  const l = duJour(jour), G = el('div', 'journee grille');
+  const deb = Math.min(etat.large ? 6 : 8, ...l.map(r => Math.floor(r.debut / 60))), fin = Math.max(etat.large ? 24 : 21, ...l.map(r => Math.ceil((r.debut + r.duree) / 60)));
+  /* voies : deux rendez-vous simultanés deviennent voisins */
+  const voies = []; const pos = l.map(r => { let v = voies.findIndex(f => f <= r.debut); if (v < 0) v = voies.length; voies[v] = r.debut + r.duree; return v; });
+  const nb = Math.max(1, voies.length); G.style.setProperty('--voies', nb);
+  for (let k = deb; k < fin; k++) {
+    const a = el('span', 'heure nombre', k + ' h'), b = el('button', 'creneau'), lig = (k - deb) * 2 + 1;
+    a.style.gridRow = b.style.gridRow = `${lig} / span 2`; b.setAttribute('aria-label', `Ajouter à ${k} h`); b.onclick = () => editer(null, k * 60); G.append(a, b);
+  }
+  l.forEach((r, i) => {
+    const b = el('button', 'rdv'), t = el('span', 'txt'), seul = !l.some(o => o !== r && o.debut < r.debut + r.duree && r.debut < o.debut + o.duree);
+    b.style.gridRow = `${(r.debut - deb * 60) / 30 + 1} / span ${r.duree / 30}`; b.style.gridColumn = seul ? '2 / -1' : pos[i] + 2;
+    t.append(el('b', 'coupe', r.nom)); t.firstChild.style.display = 'block'; if (r.duree > 30) t.append(el('span', 'petit nombre', `${h(r.debut)} à ${h(r.debut + r.duree)}`));
+    b.append(el('span', 'trame ' + r.genre), t); b.onclick = () => editer(r); G.append(b);
+  });
+  $('#vue').replaceChildren(G);
+}
+
+function vueReglages() {
+  tete('Réglages', 'Agenda'); $('#vue').replaceChildren($('#t-reglages').content.cloneNode(true));
+  const r = Mitoyen.reglages(); for (const k in r) Mitoyen.regler(k, r[k]);
+  $('#o-passes').checked = etat.passes; $('#o-large').checked = etat.large;
+  $('#o-passes').onchange = e => { etat.passes = e.target.checked; garder(); }; $('#o-large').onchange = e => { etat.large = e.target.checked; garder(); };
+  $('#o-raz').onclick = () => { const avant = etat.rdv; etat.rdv = exemples(); garder(); Mitoyen.annoncer('Rendez-vous d’exemple remis.', { label: 'Annuler', faire() { etat.rdv = avant; garder(); rendre(); } }); };
+}
+function rendre() {
+  const y = $('#vue').scrollTop; ({ mois: vueMois, jour: vueJour, reglages: vueReglages })[vue](); $('#vue').scrollTop = y;
+  document.querySelectorAll('[data-vue]').forEach(b => b.dataset.vue === vue ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+}
+document.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => { vue = b.dataset.vue; if (vue === 'mois') mois = date(jour); rendre(); $('#vue').scrollTop = 0; });
+
+new ResizeObserver(([e]) => document.documentElement.style.setProperty('--annonce-bas', e.target.offsetHeight + 'px')).observe($('.barre-bas'));
+
+let enCours;
+for (let k = 0; k < 48; k++) $('#e-debut').append(new Option(h(k * 30), k * 30));
+function editer(r, debut = 540) {
+  enCours = r; $('#e-titre').textContent = r ? 'Modifier' : 'Nouveau rendez-vous'; $('#e-suppr').hidden = !r;
+  $('#e-nom').value = r?.nom ?? ''; $('#e-date').value = r?.date ?? jour; $('#e-debut').value = r?.debut ?? debut; $('#e-duree').value = r?.duree ?? 60;
+  $(`#e-genre [value="${r?.genre ?? 'plein'}"]`).checked = true; $('#e-nom').removeAttribute('aria-invalid'); $('#e-aide').hidden = true;
+  $('#edition').showModal();
+}
+$('#ajouter').onclick = () => editer();
+$('#e-suppr').onclick = () => {
+  const r = enCours; etat.rdv = etat.rdv.filter(x => x !== r); garder(); $('#edition').close(); rendre();
+  Mitoyen.annoncer(`« ${r.nom} » supprimé.`, { label: 'Annuler', faire() { etat.rdv.push(r); garder(); rendre(); } });
+};
+$('#edition form').onsubmit = e => {
+  e.preventDefault(); const nom = $('#e-nom').value.trim();
+  if (!nom) { $('#e-nom').setAttribute('aria-invalid', 'true'); $('#e-aide').textContent = 'Donne un titre au rendez-vous.'; $('#e-aide').hidden = false; return $('#e-nom').focus(); }
+  const debut = +$('#e-debut').value, duree = Math.min(1440 - debut, 480, Math.max(30, Math.round((+$('#e-duree').value || 60) / 30) * 30));
+  const v = { nom, date: $('#e-date').value || jour, debut, duree, genre: $('#e-genre :checked').value };
+  if (enCours) Object.assign(enCours, v); else etat.rdv.push({ id: 'r' + Date.now(), ...v });
+  jour = v.date; mois = date(jour); garder(); $('#edition').close(); if (vue === 'reglages') vue = 'jour'; rendre(); Mitoyen.annoncer(enCours ? 'Rendez-vous modifié.' : 'Rendez-vous ajouté.');
+};
+rendre();
+</script>
+</body>
+</html>

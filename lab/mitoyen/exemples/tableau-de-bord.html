@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Capitainerie, exemple Mitoyen</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="stylesheet" href="../mitoyen.css?v=1">
+<script src="../mitoyen.js?v=1"></script>
+<style>
+/* Seulement la disposition de cette page : tout le reste vient de mitoyen.css */
+.kpi { --cols: 5; }
+.travail { grid-template-columns: minmax(0, 1fr) 22rem; }
+#plan { grid-template-columns: var(--cible) repeat(14, minmax(0, 1fr)); flex: 1; }
+#plan > .nom { block-size: auto; inline-size: auto; }
+.place { min-block-size: var(--cible); font-size: var(--t-petit); font-variant-numeric: tabular-nums; }
+.place[data-etat="occupe"] { background-color: var(--encre); color: var(--papier); --ligne: var(--c-papier); }
+.place > span { padding: 0 .2em; }
+.place:is([data-etat="reserve"], [data-etat="hors"]) > span { background: var(--papier); }
+.place.estompe { opacity: .18; }
+.place:hover { background: var(--accent); color: var(--sur-accent); }
+.place:hover > span { background: none !important; }
+.bas-page { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.barres { flex: 1 1 auto; min-block-size: 14rem; --hauteur: 14rem; }
+#occupation > .rang { flex: 1 1 auto; }
+#occupation .nb { inline-size: 5rem; text-align: right; }
+.axe > * { flex: 1 1 0; text-align: center; padding-block: .2em; font-size: var(--t-petit); }
+.outils > .choix { flex: none; }
+@media (max-width: 72rem) { .kpi { --cols: 3; } .travail, .bas-page { grid-template-columns: minmax(0, 1fr); } .entete { position: static; } }
+@media (max-width: 48rem) {
+  .kpi { --cols: 2; }
+  #plan { grid-template-columns: var(--cible) repeat(7, minmax(0, 1fr)); }
+  #plan > .nom { grid-row: span 2; }
+  .reglages { display: none; }
+  .outils { flex-wrap: wrap; } .outils > .segment { flex: 1 1 100%; }
+}
+</style>
+</head>
+<body>
+<div class="page pile">
+  <header class="entete rang">
+    <a class="bouton" href="../index.html"><i class="ico ico-gauche" aria-hidden="true"></i>Mitoyen</a>
+    <h1 class="cellule etire coupe">Capitainerie</h1>
+    <button type="button" class="bouton reglages" popovertarget="affichage">Affichage <i class="ico ico-reglages" aria-hidden="true"></i></button>
+    <button type="button" class="bouton accent" id="nouvelle"><i class="ico ico-plus" aria-hidden="true"></i>Arrivée</button>
+  </header>
+
+  <main class="pile aere">
+    <section class="kpi grille" aria-label="Chiffres du jour">
+      <div class="cellule"><p class="petit" id="date"></p><p class="chiffre" id="heure"></p></div>
+      <div class="cellule"><p class="petit">Places occupées</p><p class="chiffre"><span id="k-occ"></span><small> sur 84</small></p></div>
+      <div class="cellule"><p class="petit">Libres ce soir</p><p class="chiffre" id="k-lib"></p></div>
+      <div class="cellule"><p class="petit">Arrivées attendues</p><p class="chiffre" id="k-arr"></p></div>
+      <div class="cellule"><p class="petit">Vent d’est</p><p class="chiffre">18<small> nœuds</small></p></div>
+    </section>
+
+    <section class="travail grille" aria-label="Plan des pontons">
+      <div class="pile plan">
+        <div class="rang outils">
+          <h2 class="cellule sous-titre">Pontons</h2>
+          <fieldset class="segment rang etire" id="filtre"><legend class="sr">Mettre en avant</legend>
+            <label><input type="radio" name="f" value="" checked>Tout</label>
+            <label><input type="radio" name="f" value="occupe"><span class="etat est-plein">Occupé</span></label>
+            <label><input type="radio" name="f" value="reserve"><span class="etat est-hachure">Réservé</span></label>
+            <label><input type="radio" name="f" value="libre"><span class="etat">Libre</span></label>
+            <label><input type="radio" name="f" value="hors"><span class="etat est-points">Hors service</span></label>
+          </fieldset>
+        </div>
+        <div class="grille" id="plan"></div>
+      </div>
+      <aside class="pile" id="detail" aria-live="polite" aria-label="Place choisie"></aside>
+    </section>
+
+    <section class="bas-page grille">
+      <div class="pile">
+        <div class="rang">
+          <h2 class="cellule sous-titre">Mouvements</h2>
+          <span class="carre" style="block-size:auto"><i class="ico ico-loupe" aria-hidden="true"></i></span>
+          <input class="saisie etire" id="cherche" type="search" placeholder="Bateau ou place" aria-label="Filtrer les mouvements">
+        </div>
+        <div class="tableau"><table>
+          <thead><tr>
+            <th aria-sort="ascending"><button type="button">Heure</button></th>
+            <th aria-sort="none"><button type="button">Bateau</button></th>
+            <th aria-sort="none"><button type="button">Place</button></th>
+            <th aria-sort="none" class="nombre"><button type="button">Longueur</button></th>
+            <th aria-sort="none"><button type="button">Sens</button></th>
+          </tr></thead><tbody id="mouvements"></tbody></table></div>
+        <div class="vide" id="aucun" hidden><p><b class="sur-papier">Aucun mouvement pour cette recherche.</b></p></div>
+      </div>
+      <div class="pile">
+        <div class="rang outils">
+          <h2 class="cellule sous-titre etire">Nuitées</h2>
+          <fieldset class="segment rang" id="vue" style="inline-size:auto"><legend class="sr">Affichage des nuitées</legend>
+            <label><input type="radio" name="v" value="barres" checked>Barres</label><label><input type="radio" name="v" value="table">Tableau</label></fieldset>
+        </div>
+        <div class="pile etire" id="v-barres" style="flex-basis:auto">
+          <div class="rang"><span class="cellule etat est-accent">Constaté</span><span class="cellule etat est-hachure">Prévu</span><output class="cellule etire droite nombre fort-texte" id="lecture"></output></div>
+          <div class="barres rang" role="group" aria-label="Nuitées par jour"></div>
+          <div class="axe rang" aria-hidden="true"></div>
+        </div>
+        <div class="tableau" id="v-table" hidden><table><thead><tr><th>Jour</th><th class="nombre">Nuitées</th><th>Type</th></tr></thead><tbody></tbody></table></div>
+        <div class="zone"></div>
+        <h2 class="cellule sous-titre">Occupation par ponton</h2>
+        <div class="pile" id="occupation"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="affichage" class="menu pile" popover>
+  <fieldset class="segment rang" data-reglage="densite"><legend class="sr">Densité</legend><label><input type="radio" name="r-densite" value="colle">Collé</label><label><input type="radio" name="r-densite" value="compact">Compact</label><label><input type="radio" name="r-densite" value="confortable">Confortable</label></fieldset>
+  <div data-reglage="palette"><select class="saisie fort-texte" aria-label="Palette"><option value="neutre">Neutre</option><option value="papier">Papier</option><option value="encre">Encre bleue</option><option value="sepia">Sépia</option><option value="journal">Journal</option></select></div>
+  <fieldset class="segment rang" data-reglage="theme"><legend class="sr">Thème</legend><label><input type="radio" name="r-theme" value="auto">Auto</label><label><input type="radio" name="r-theme" value="clair">Clair</label><label><input type="radio" name="r-theme" value="sombre">Sombre</label></fieldset>
+</div>
+
+<dialog id="arrivee" class="boite" aria-labelledby="arr-titre">
+  <form class="pile" id="form-arrivee" novalidate>
+    <h2 class="cellule titre" id="arr-titre">Nouvelle arrivée</h2>
+    <div class="champ pile"><label for="a-nom">Nom du bateau</label><input class="saisie" id="a-nom" autocomplete="off" aria-describedby="a-nom-aide"><p class="aide" id="a-nom-aide">Obligatoire.</p></div>
+    <div class="grille" style="--cols:2">
+      <div class="champ pile"><label for="a-place">Place</label><select class="saisie" id="a-place"></select></div>
+      <div class="champ pile"><label for="a-nuits">Nuits</label><div class="compteur rang"><button type="button" class="bouton icone" data-pas="-1" aria-label="Une nuit de moins">−</button><input class="saisie" id="a-nuits" type="number" min="1" max="60" value="2"><button type="button" class="bouton icone" data-pas="1" aria-label="Une nuit de plus">+</button></div></div>
+    </div>
+    <div class="rang egal"><button type="button" class="bouton" data-ferme>Annuler</button><button class="bouton accent">Attribuer la place</button></div>
+  </form>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const NOMS = ['Mistralou','Petite Ourse','Garlaban','Belle Brise','Tramontane','L’Oursin','Sirocco','Cap Sicié','Marie-Lou','Pointu bleu','Calypso II','Fario','Grand Large','Aïoli','Nausicaa','Le Gabian','Embellie','Rascasse','Vagabond','Astrée'];
+const ETATS = { occupe: 'Occupé', reserve: 'Réservé', libre: 'Libre', hors: 'Hors service' };
+
+/* données fictives, toujours les mêmes d’un chargement à l’autre */
+let g = 7; const alea = () => (g = (g * 16807) % 2147483647) / 2147483647;
+const places = [];
+for (const p of 'ABCDEF') for (let n = 1; n <= 14; n++) {
+  const h = alea(), etat = h < .72 ? 'occupe' : h < .81 ? 'reserve' : h < .95 ? 'libre' : 'hors';
+  places.push({ id: p + ' ' + String(n).padStart(2, '0'), p, n, etat, max: 8 + 'ABCDEF'.indexOf(p) * 2,
+    nom: NOMS[places.length * 7 % NOMS.length], long: +(6 + alea() * (2 + 'ABCDEF'.indexOf(p) * 2)).toFixed(1), nuits: 1 + Math.floor(alea() * 9) });
+}
+let choisie = places.find(p => p.etat === 'occupe');
+const m = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 1 }) + ' m';
+
+function plan() {
+  const foyer = document.activeElement?.dataset?.id, f = $('#filtre :checked').value;
+  $('#plan').replaceChildren(...[...'ABCDEF'].flatMap(l => {
+    const r = [el('b', 'carre nom', l)];
+    places.filter(p => p.p === l).forEach(p => {
+      const b = el('button', 'place carre' + (p.etat === 'reserve' ? ' hachure' : p.etat === 'hors' ? ' points' : '') + (p === choisie ? ' choisi' : '') + (f && f !== p.etat ? ' estompe' : ''));
+      b.style.inlineSize = 'auto'; b.type = 'button'; b.dataset.id = p.id; b.dataset.etat = p.etat;
+      b.setAttribute('aria-pressed', p === choisie); b.setAttribute('aria-label', `Place ${p.id}, ${ETATS[p.etat].toLowerCase()}`);
+      b.append(el('span', '', p.n)); b.onclick = () => { choisie = p; plan(); detail(); }; r.push(b);
+    });
+    return r;
+  }));
+  if (foyer) $(`[data-id="${foyer}"]`)?.focus({ preventScroll: true });
+  $('#occupation').replaceChildren(...[...'ABCDEF'].map(l => {
+    const v = Math.round(places.filter(p => p.p === l && p.etat === 'occupe').length / 14 * 100), r = el('div', 'rang'), j = el('div', 'jauge');
+    j.style.setProperty('--v', v); j.setAttribute('role', 'meter'); j.setAttribute('aria-label', 'Ponton ' + l); j.setAttribute('aria-valuenow', v); j.setAttribute('aria-valuemin', 0); j.setAttribute('aria-valuemax', 100);
+    r.append(el('b', 'carre', l), j, el('span', 'cellule nombre nb', v + ' %')); return r;
+  }));
+  const c = e => places.filter(p => p.etat === e).length;
+  $('#k-occ').textContent = c('occupe'); $('#k-lib').textContent = c('libre'); $('#k-arr').textContent = c('reserve');
+}
+
+function changer(p, etat, texte) {
+  const avant = { ...p }; p.etat = etat; plan(); detail();
+  Mitoyen.annoncer(texte, { label: 'Annuler', faire() { Object.assign(p, avant); plan(); detail(); } });
+}
+function detail() {
+  const p = choisie, d = $('#detail'), t = el('div', 'rang');
+  t.append(el('h2', 'cellule titre etire', p.id)); d.replaceChildren(t);
+  t.append(el('span', 'cellule etat' + ({ occupe: ' est-plein', reserve: ' est-hachure', hors: ' est-points' }[p.etat] || ''), ETATS[p.etat]));
+  const dl = el('dl', 'fiche-donnees'), ligne = (a, b) => dl.append(el('dt', '', a), el('dd', '', b));
+  const pris = p.etat === 'occupe' || p.etat === 'reserve';
+  if (pris) { ligne('Bateau', p.nom); ligne('Longueur', m(p.long)); ligne('Séjour', p.nuits + (p.nuits > 1 ? ' nuits' : ' nuit')); ligne('Montant', (p.nuits * Math.round(p.long * 2.6)) + ' €'); }
+  ligne('Taille max.', p.max + ' m'); d.append(dl);
+  if (!pris) { const v = el('div', 'vide etire'), q = el('p'); q.append(el('b', 'sur-papier', p.etat === 'libre' ? 'Aucun bateau ce soir.' : 'Borne électrique en panne.')); v.append(q); d.append(v); }
+  else d.append(el('div', 'etire'));
+  const a = el('div', 'rang egal'), bouton = (txt, cls, fn) => { const b = el('button', 'bouton ' + cls, txt); b.type = 'button'; b.onclick = fn; a.append(b); };
+  if (p.etat === 'occupe') bouton('Libérer la place', '', () => changer(p, 'libre', `Place ${p.id} libérée.`));
+  if (p.etat === 'reserve') { bouton('Annuler', '', () => changer(p, 'libre', `Réservation ${p.id} annulée.`)); bouton('Arrivé', 'accent', () => changer(p, 'occupe', `${p.nom} est à quai en ${p.id}.`)); }
+  if (p.etat === 'libre') bouton('Attribuer', 'accent', () => ouvrir(p));
+  if (p.etat === 'hors') bouton('Remettre en service', '', () => changer(p, 'libre', `Place ${p.id} remise en service.`));
+  d.append(a);
+}
+
+function ouvrir(p) {
+  $('#a-place').replaceChildren(...places.filter(x => x.etat === 'libre').map(x => new Option(x.id, x.id, false, x === p)));
+  $('#a-nom').value = ''; $('#a-nom').removeAttribute('aria-invalid'); $('#a-nom-aide').textContent = 'Obligatoire.';
+  if (!$('#a-place').options.length) return Mitoyen.annoncer('Aucune place libre. Libère une place d’abord.');
+  $('#arrivee').showModal();
+}
+$('#nouvelle').onclick = () => ouvrir();
+$('#form-arrivee').onsubmit = e => {
+  e.preventDefault(); const nom = $('#a-nom').value.trim();
+  if (!nom) { $('#a-nom').setAttribute('aria-invalid', 'true'); $('#a-nom-aide').textContent = 'Écris le nom du bateau.'; return $('#a-nom').focus(); }
+  const p = places.find(x => x.id === $('#a-place').value);
+  $('#arrivee').close(); choisie = p;
+  const avant = { ...p }; Object.assign(p, { nom, nuits: Math.min(60, Math.max(1, +$('#a-nuits').value || 1)), etat: 'occupe' }); plan(); detail();
+  Mitoyen.annoncer(`${nom} est à quai en ${p.id}.`, { label: 'Annuler', faire() { Object.assign(p, avant); plan(); detail(); } });
+};
+$('#filtre').onchange = plan;
+
+const mvts = places.filter(p => p.etat === 'reserve' || (p.etat === 'occupe' && p.nuits < 2)).sort((a, b) => a.n * 5 % 14 - b.n * 5 % 14).map((p, i) => [String(7 + Math.floor(i * .7)).padStart(2, '0') + ':' + ['10','25','40','55'][i * 3 % 4], p.nom, p.id, p.long, p.etat === 'reserve' ? 'Arrivée' : 'Départ']);
+mvts.sort((a, b) => a[0].localeCompare(b[0]));
+$('#mouvements').append(...mvts.map(v => {
+  const tr = el('tr'); v.forEach((x, i) => { const td = el('td', i === 3 ? 'nombre' : i === 0 || i === 2 ? 'chiffres' : '', i === 4 ? null : i === 3 ? m(x) : x); if (i === 3) td.dataset.valeur = x; if (i === 4) td.append(el('span', 'etat' + (x === 'Arrivée' ? ' est-hachure' : ''), x)); tr.append(td); }); return tr;
+}));
+$('#cherche').oninput = e => {
+  const q = e.target.value.toLowerCase().trim(); let n = 0;
+  for (const tr of $('#mouvements').rows) { tr.hidden = !(tr.cells[1].textContent + ' ' + tr.cells[2].textContent).toLowerCase().includes(q); n += !tr.hidden; }
+  $('#aucun').hidden = n > 0;
+};
+
+const NUITS = [48,55,51,63,71,66,58,60,69,74,72,78,81,64], jour0 = new Date(); jour0.setDate(jour0.getDate() - 9);
+const lire = i => { $('#lecture').textContent = NUITS[i] + (i > 9 ? ' prévues, ' : ' nuitées, ') + jours[i].toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); };
+const jours = NUITS.map((_, i) => { const d = new Date(jour0); d.setDate(d.getDate() + i); return d; });
+NUITS.forEach((v, i) => {
+  const b = el('div', i > 9 ? 'prevu' : 'fait'), txt = jours[i].toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  b.style.setProperty('--v', v / 84 * 100); b.tabIndex = 0; b.setAttribute('role', 'img'); b.setAttribute('aria-label', `${txt} : ${v} nuitées${i > 9 ? ' prévues' : ''}`);
+  b.onpointerenter = b.onfocus = () => lire(i); b.onpointerleave = b.onblur = () => lire(9);
+  $('.barres').append(b); const a = el('span', i === 9 ? 'choisi' : '', jours[i].getDate()); $('.axe').append(a);
+  const tr = el('tr'); tr.append(el('td', '', txt), el('td', 'nombre', v), el('td', '', i > 9 ? 'Prévu' : 'Constaté')); $('#v-table tbody').append(tr);
+});
+lire(9);
+$('#vue').onchange = e => { $('#v-barres').hidden = e.target.value !== 'barres'; $('#v-table').hidden = e.target.value !== 'table'; };
+
+const horloge = () => { const d = new Date(); $('#heure').textContent = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); const t = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); $('#date').textContent = t[0].toUpperCase() + t.slice(1); };
+horloge(); setInterval(horloge, 5000); plan(); detail();
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+/* Mise en page de la documentation seulement. */
+html { scroll-behavior: smooth; scroll-padding-top: var(--haut, 3.25rem); }
+.marque { font-weight: 700; letter-spacing: -.02em; }
+.reglages-doc { flex: none; --zone: 1rem; }
+.reglages-doc > * { flex: 1 0 auto; inline-size: auto; }
+
+.enseigne { block-size: clamp(11rem, 44vh, 30rem); }
+.enseigne > span { flex: 1 1 0; display: flex; align-items: flex-end; justify-content: center; overflow: clip;
+  font-size: 13.5vw; line-height: .72; font-weight: 700; padding-block-end: .23em;
+  transition: flex-grow .35s cubic-bezier(.2,.8,.2,1), background-color var(--duree); }
+@media (hover: hover) { .enseigne:hover > span { flex-grow: 1; background-color: var(--papier); color: var(--encre); } .enseigne > span:hover { flex-grow: 2.2 !important; background-color: var(--accent) !important; color: var(--sur-accent) !important; } }
+.enseigne > .accent { flex-grow: 1.5; }
+
+.intro { grid-template-columns: 1fr 2fr 1fr; }
+.corps { grid-template-columns: 13rem minmax(0, 1fr); }
+.sommaire { position: sticky; inset-block-start: calc(var(--haut, 3.25rem) + var(--trait)); max-block-size: calc(100dvh - var(--haut, 3.25rem)); overflow-y: auto; justify-content: flex-start; }
+.sommaire > .bouton { justify-content: flex-start; flex: none; font-weight: 400; min-block-size: min(var(--cible), 2.4rem); padding-block: .25rem; }
+.sommaire > .bouton[aria-current="true"] { font-weight: 700; }
+.fiche { grid-template-columns: 17rem minmax(0, 1fr); }
+.fiche > .specimen { min-block-size: 100%; }
+.fiche .code { flex: 1; }
+.code > summary { display: flex; align-items: center; gap: .5em; min-block-size: 2.25rem; padding: .25rem var(--px); font-size: var(--t-petit); }
+.code > summary:hover { background: var(--encre); color: var(--papier); }
+.code pre { border-block-start: var(--trait) solid var(--ligne); padding: .75rem var(--px); overflow-x: auto; line-height: 1.5; tab-size: 2; }
+.code .bouton { inline-size: 100%; border-block-start: var(--trait) solid var(--ligne); min-block-size: 2.25rem; padding-block: .25rem; }
+.schema { min-block-size: 12rem; }
+
+.palettes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.palettes .choix { min-block-size: 5.5rem; }
+.palettes .rang.egal { flex: 1; }
+.palettes .geant { font-size: 2.75rem; }
+.echantillon { block-size: 7rem; }
+.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 34.01rem) { section > header.deux { grid-template-columns: minmax(50%, max-content) minmax(0, 1fr); } }
+
+@media (max-width: 62rem) {
+  .fiche, .intro, .trois { grid-template-columns: minmax(0, 1fr); }
+  .entete-doc { position: static; flex-wrap: wrap; }
+  .entete-doc > .reglages-doc { flex: 1 1 100%; flex-wrap: wrap; }
+  .entete-doc > .etire { flex: 1 1 auto; }
+  /* en flex : dans une grille, le sommaire ne pourrait pas coller hors de sa propre ligne */
+  .palettes { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  .corps { display: flex; flex-direction: column; }
+  .corps > :has(> .sommaire) { position: sticky; inset-block-start: 0; z-index: 9; }
+  .sommaire { position: static; max-block-size: none; flex-direction: row; overflow-x: auto; overflow-y: clip; scrollbar-width: none; }
+  html { scroll-padding-top: var(--haut-sommaire, 2.4rem); }
+}
+@media (max-width: 34rem) { .deux { grid-template-columns: minmax(0, 1fr); } .reglages-doc > * { flex: 1 1 100%; } }
