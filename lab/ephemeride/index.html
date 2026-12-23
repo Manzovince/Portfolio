@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Éphéméride</title>
+<meta name="description" content="Où sont la Lune, les planètes et le Soleil en ce moment, de la Terre à la Voie lactée.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>try{const t=localStorage.getItem('ephemeride-theme');if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<style>
+:root{--bg:#edf0f2;--ink:#18232e;--mut:#5b6874;--sun:#cf4a14;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e151c;--ink:#dfe6ea;--mut:#8b98a3;--sun:#ff8a4c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e151c;--ink:#dfe6ea;--mut:#8b98a3;--sun:#ff8a4c;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);overscroll-behavior:none}
+body{font:15px/1.4 "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",serif;font-variant-numeric:lining-nums tabular-nums;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--sun);outline-offset:3px;border-radius:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#sky{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+nav{position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);width:min(460px,100% - 120px)}
+#rail{-webkit-appearance:none;appearance:none;display:block;width:calc(100% + 18px);margin:0 -9px;height:24px;background:linear-gradient(var(--mut),var(--mut)) center/calc(100% - 18px) 1px no-repeat;cursor:grab}
+#rail::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--sun);border:4px solid var(--bg)}
+#rail::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--sun);border:4px solid var(--bg)}
+#stops{position:relative;height:32px}
+#stops button{position:absolute;top:0;height:32px;padding:0 6px;white-space:nowrap;color:var(--mut);transform:translateX(-50%)}
+#stops button:hover,#stops button[aria-current=true]{color:var(--ink)}
+#theme{position:fixed;top:calc(env(safe-area-inset-top) + 6px);right:calc(env(safe-area-inset-right) + 8px);width:36px;height:36px;display:grid;place-items:center;color:var(--mut)}
+#theme:hover{color:var(--ink)}
+#theme svg{width:16px;height:16px}
+footer{position:fixed;inset:auto 0 0;padding-bottom:env(safe-area-inset-bottom);pointer-events:none}
+footer>*{pointer-events:auto}
+.row{display:flex;justify-content:space-between;align-items:flex-end;padding:0 20px;height:40px;pointer-events:none}
+#scale{color:var(--mut);font-size:14px;line-height:1.3}
+#bar{height:5px;border:1px solid var(--mut);border-top:0;margin-top:3px}
+#mode{display:flex;gap:4px;pointer-events:auto;transition:opacity .3s}
+#mode button{height:36px;padding:0 6px;color:var(--mut);margin-bottom:-9px}
+#mode button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+#when{display:flex;flex-direction:column;align-items:center;height:56px;justify-content:flex-end;pointer-events:none}
+#date{font-size:18px}
+#now{pointer-events:auto;color:var(--sun);height:28px;order:-1;padding:0 10px}
+#rule{display:block;width:100%;height:52px;touch-action:none;cursor:ew-resize}
+#rule:focus-visible{outline:1px solid var(--mut);outline-offset:-2px}
+#tip{position:fixed;left:0;top:0;width:max-content;max-width:min(300px,100vw - 20px);padding:10px 13px 11px;background:var(--bg);border:1px solid var(--mut);border-radius:3px;pointer-events:none;font-size:14px;line-height:1.45}
+#tip b{display:block;font-size:18px;font-weight:400;font-style:italic;line-height:1.25;margin-bottom:3px}
+#tip svg{float:right;width:34px;height:34px;margin:1px 0 4px 14px}
+[hidden]{display:none!important}
+@media (max-width:520px){#date{font-size:16px}.row{padding:0 14px}}
+</style>
+</head>
+<body>
+<h1 class="sr">Éphéméride : la Lune, les planètes et le Soleil en ce moment</h1>
+<canvas id="sky" role="img" aria-label="Carte du ciel"></canvas>
+<nav aria-label="Échelle">
+  <input id="rail" type="range" min="0" max="1000" step="1" aria-label="Zoom">
+  <div id="stops">
+    <button style="left:0">Terre et Lune</button>
+    <button style="left:50%">Système solaire</button>
+    <button style="left:100%">Voie lactée</button>
+  </div>
+</nav>
+<button id="theme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+<div id="tip" role="status" hidden></div>
+<footer>
+  <div class="row">
+    <div id="scale"><span id="stxt"></span><div id="bar"></div></div>
+    <div id="mode" role="group" aria-label="Proportions"><button aria-pressed="true">Lisible</button><button aria-pressed="false">Réel</button></div>
+  </div>
+  <div id="when"><time id="date"></time><button id="now" hidden>Revenir à maintenant</button></div>
+  <canvas id="rule" role="slider" tabindex="0" aria-label="Temps"></canvas>
+</footer>
+<script src="coast.js?v=1"></script>
+<script src="astro.js?v=1"></script>
+<script src="main.js?v=1"></script>
+</body>
+</html>
