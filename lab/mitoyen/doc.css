@@ -47,3 +47,8 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--haut, 3.25rem); }
   html { scroll-padding-top: var(--haut-sommaire, 2.4rem); }
 }
 @media (max-width: 34rem) { .deux { grid-template-columns: minmax(0, 1fr); } .reglages-doc > * { flex: 1 1 100%; } }
+
+.apercu { block-size: 16rem; }
+.reglage > label { inline-size: 6rem; flex: none; display: flex; align-items: center; }
+.reglage > output { inline-size: 4.5rem; text-align: right; display: grid; align-content: center; }
+.specimen > .grille > .pile > p { flex: 1; }

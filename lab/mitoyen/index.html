@@ -8,10 +8,10 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="mitoyen.css?v=1">
-<link rel="stylesheet" href="doc.css?v=1">
-<script src="mitoyen.js?v=1"></script>
-<script src="doc.js?v=1"></script>
+<link rel="stylesheet" href="mitoyen.css?v=2">
+<link rel="stylesheet" href="doc.css?v=2">
+<script src="mitoyen.js?v=2"></script>
+<script src="doc.js?v=2"></script>
 </head>
 <body>
 <div class="page pile">
@@ -176,6 +176,88 @@
         <div class="echantillon"></div><div class="echantillon hachure"></div><div class="echantillon points"></div><div class="echantillon plein"></div>
         <div class="cellule"><b>Vide</b><p class="petit">Libre, à faire</p></div><div class="cellule"><b>Hachure</b><p class="petit">Réservé, prévu, absent</p></div><div class="cellule"><b>Points</b><p class="petit">Suspendu, hors service</p></div><div class="cellule"><b>Plein</b><p class="petit">Occupé, terminé</p></div>
       </div>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Densité des hachures</h3><p>Le trait reste à 1 px, seul l’écart change. Plus c’est serré, plus la surface paraît foncée.</p></div>
+        <div class="specimen pile">
+          <div class="grille auto" style="--min: 8rem">
+            <div class="pile"><div class="echantillon hachure tres-serre"></div><p class="cellule petit"><b>Très serrée</b><br><code>.tres-serre</code></p></div>
+            <div class="pile"><div class="echantillon hachure serre"></div><p class="cellule petit"><b>Serrée</b><br><code>.serre</code></p></div>
+            <div class="pile"><div class="echantillon hachure"></div><p class="cellule petit"><b>Normale</b><br><code>.hachure</code></p></div>
+            <div class="pile"><div class="echantillon hachure large"></div><p class="cellule petit"><b>Large</b><br><code>.large</code></p></div>
+            <div class="pile"><div class="echantillon hachure tres-large"></div><p class="cellule petit"><b>Très large</b><br><code>.tres-large</code></p></div>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Angle</h3><p>Quatre angles prêts, ou n’importe lequel avec <code>--angle</code>. Zéro est à plat, 90 debout.</p></div>
+        <div class="specimen pile">
+          <div class="grille auto" style="--min: 8rem">
+            <div class="pile"><div class="echantillon hachure"></div><p class="cellule petit"><b>Montant</b><br><code>par défaut</code></p></div>
+            <div class="pile"><div class="echantillon hachure descendant"></div><p class="cellule petit"><b>Descendant</b><br><code>.descendant</code></p></div>
+            <div class="pile"><div class="echantillon hachure plat"></div><p class="cellule petit"><b>À plat</b><br><code>.plat</code></p></div>
+            <div class="pile"><div class="echantillon hachure debout"></div><p class="cellule petit"><b>Debout</b><br><code>.debout</code></p></div>
+            <div class="pile"><div class="echantillon hachure" style="--angle: 20deg"></div><p class="cellule petit"><b>Libre</b><br><code>--angle: 20deg</code></p></div>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Hachures croisées</h3><p>Deux, trois ou quatre directions superposées. Elles tournent ensemble avec l’angle.</p></div>
+        <div class="specimen pile">
+          <div class="grille auto" style="--min: 8rem">
+            <div class="pile"><div class="echantillon hachure double"></div><p class="cellule petit"><b>Double</b><br><code>.double</code></p></div>
+            <div class="pile"><div class="echantillon hachure double plat"></div><p class="cellule petit"><b>Quadrillage</b><br><code>.double.plat</code></p></div>
+            <div class="pile"><div class="echantillon hachure triple"></div><p class="cellule petit"><b>Triple</b><br><code>.triple</code></p></div>
+            <div class="pile"><div class="echantillon hachure quadruple"></div><p class="cellule petit"><b>Quadruple</b><br><code>.quadruple</code></p></div>
+            <div class="pile"><div class="echantillon hachure quadruple large"></div><p class="cellule petit"><b>Quadruple large</b><br><code>+ .large</code></p></div>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Densité des points</h3><p>Les mêmes densités que les hachures. En quinconce, un point s’ajoute au centre de chaque carré.</p></div>
+        <div class="specimen pile">
+          <div class="grille auto" style="--min: 9rem">
+            <div class="pile"><div class="echantillon points tres-serre"></div><p class="cellule petit"><b>Très serrés</b><br><code>.tres-serre</code></p></div>
+            <div class="pile"><div class="echantillon points serre"></div><p class="cellule petit"><b>Serrés</b><br><code>.serre</code></p></div>
+            <div class="pile"><div class="echantillon points"></div><p class="cellule petit"><b>Normaux</b><br><code>.points</code></p></div>
+            <div class="pile"><div class="echantillon points large"></div><p class="cellule petit"><b>Larges</b><br><code>.large</code></p></div>
+            <div class="pile"><div class="echantillon points tres-large"></div><p class="cellule petit"><b>Très larges</b><br><code>.tres-large</code></p></div>
+            <div class="pile"><div class="echantillon points quinconce"></div><p class="cellule petit"><b>Quinconce</b><br><code>.quinconce</code></p></div>
+            <div class="pile"><div class="echantillon points quinconce large"></div><p class="cellule petit"><b>Quinconce large</b><br><code>+ .large</code></p></div>
+            <div class="pile"><div class="echantillon points gros"></div><p class="cellule petit"><b>Gros</b><br><code>.gros</code></p></div>
+            <div class="pile"><div class="echantillon points gros large"></div><p class="cellule petit"><b>Gros larges</b><br><code>.gros.large</code></p></div>
+            <div class="pile"><div class="echantillon points gros quinconce large"></div><p class="cellule petit"><b>Gros quinconce</b><br><code>+ .quinconce</code></p></div>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Hachures et points</h3><p>Les deux familles se superposent aussi.</p></div>
+        <div class="specimen pile">
+          <div class="grille auto" style="--min: 8rem">
+            <div class="pile"><div class="echantillon hachure points large"></div><p class="cellule petit"><b>Points et montant</b><br><code>.hachure.points</code></p></div>
+            <div class="pile"><div class="echantillon hachure double points large"></div><p class="cellule petit"><b>Points et double</b><br><code>.double.points</code></p></div>
+            <div class="pile"><div class="echantillon hachure debout points gros large"></div><p class="cellule petit"><b>Gros et debout</b><br><code>.debout.gros</code></p></div>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Compositeur</h3><p>Règle une trame et copie son code. Pour des états, garde des trames nettement différentes : au-delà de quatre ou cinq, on ne les distingue plus en petit.</p></div>
+        <div class="pile" id="compositeur">
+          <div class="apercu" id="c-apercu" role="img" aria-label="Aperçu de la trame"></div>
+          <fieldset class="segment rang"><legend class="sr">Hachures</legend>
+            <label><input type="radio" name="c-h" value="0">Aucune</label><label><input type="radio" name="c-h" value="1">Simple</label><label><input type="radio" name="c-h" value="2" checked>Double</label><label><input type="radio" name="c-h" value="3">Triple</label><label><input type="radio" name="c-h" value="4">Quadruple</label>
+          </fieldset>
+          <div class="rang reglage"><label class="cellule" for="c-angle">Angle</label><div class="etire"><input id="c-angle" aria-label="Angle des traits en degrés" class="curseur" type="range" min="0" max="175" step="5" value="30"></div><output class="cellule nombre fort-texte" for="c-angle">30</output></div>
+          <div class="rang reglage"><label class="cellule" for="c-pas">Écart</label><div class="etire"><input id="c-pas" aria-label="Écart des traits en pixels" class="curseur" type="range" min="2" max="30" value="9"></div><output class="cellule nombre fort-texte" for="c-pas">9</output></div>
+          <div class="zone"></div>
+          <fieldset class="segment rang"><legend class="sr">Points</legend>
+            <label><input type="radio" name="c-p" value="0" checked>Aucun</label><label><input type="radio" name="c-p" value="1">Alignés</label><label><input type="radio" name="c-p" value="2">Quinconce</label>
+          </fieldset>
+          <div class="rang reglage"><label class="cellule" for="c-pp">Écart</label><div class="etire"><input id="c-pp" aria-label="Écart des points en pixels" class="curseur" type="range" min="3" max="30" value="10"></div><output class="cellule nombre fort-texte" for="c-pp">10</output></div>
+          <div class="rang reglage"><label class="cellule" for="c-pt">Rayon</label><div class="etire"><input id="c-pt" aria-label="Rayon des points en pixels" class="curseur" type="range" min="0.5" max="6" step="0.5" value="1.5"></div><output class="cellule nombre fort-texte" for="c-pt">1.5</output></div>
+          <div class="zone"></div>
+          <div class="rang"><code class="cellule etire" id="c-code"></code><button type="button" class="bouton accent" id="c-copier"><i class="ico ico-copier" aria-hidden="true"></i>Copier</button></div>
+        </div>
+      </article>
     </section>
     <section id="structure" class="pile">
       <header class="grille deux"><h2 class="cellule geant">Structure</h2><p class="cellule bas"><span class="mesure">Trois conteneurs suffisent à tout composer : <code>.rang</code>, <code>.pile</code> et <code>.grille</code>. Leurs enfants directs deviennent des cellules.</span></p></header>
@@ -296,7 +378,7 @@
         </div>
       </article>
       <article class="fiche grille">
-        <div class="cellule"><h3 class="sous-titre">Case et radio</h3><p>La croix remplit la case. Le radio est un carré plein. Le libellé entier se clique.</p></div>
+        <div class="cellule"><h3 class="sous-titre">Case et radio</h3><p>Cochée, la case se remplit et montre une coche. Le radio est un carré plein. Le libellé entier se clique.</p></div>
         <div class="specimen pile">
           <div class="grille" style="--cols: 2">
             <label class="choix rang"><input type="checkbox" checked><span class="cellule etire">Eau</span></label>

@@ -40,4 +40,18 @@ document.addEventListener('DOMContentLoaded', () => {
   nav.addEventListener('click', e => { const a = e.target.closest('a'); if (a) { vise = liens.indexOf(a); actif = -2; requestAnimationFrame(suivre); } });
   for (const t of ['wheel', 'touchmove', 'keydown']) addEventListener(t, () => { vise = -1; }, { passive: true });
   addEventListener('scroll', suivre, { passive: true }); addEventListener('resize', suivre); suivre();
+
+  /* compositeur de trames */
+  const c = document.querySelector('#compositeur'), $ = s => c.querySelector(s);
+  const composer = () => {
+    const h = +$('[name="c-h"]:checked').value, p = +$('[name="c-p"]:checked').value;
+    const classes = [h && 'hachure', ['', '', 'double', 'triple', 'quadruple'][h], p && 'points', p === 2 && 'quinconce'].filter(Boolean).join(' ');
+    const style = [h && `--angle: ${$('#c-angle').value}deg; --pas: ${$('#c-pas').value}px`, p && `--pas-points: ${$('#c-pp').value}px; --point: ${$('#c-pt').value}px`].filter(Boolean).join('; ');
+    $('#c-apercu').className = 'apercu ' + classes; $('#c-apercu').style.cssText = style;
+    $('#c-angle').disabled = $('#c-pas').disabled = !h; $('#c-pp').disabled = $('#c-pt').disabled = !p;
+    $('#c-code').textContent = classes ? `<div class="${classes}" style="${style}"></div>` : '<div></div>';
+  };
+  c.addEventListener('input', composer); composer();
+  $('#c-copier').onclick = () => navigator.clipboard.writeText($('#c-code').textContent)
+    .then(() => Mitoyen.annoncer('Code copié.'), () => Mitoyen.annoncer('Copie refusée par le navigateur : sélectionne le code à la main.'));
 });

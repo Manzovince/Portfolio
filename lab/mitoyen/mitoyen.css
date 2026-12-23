@@ -147,9 +147,32 @@ code, pre, kbd { font-family: var(--mono); font-size: .875em; }
 .accent { --encre: var(--sur-accent); --papier: var(--accent); background-color: var(--papier); color: var(--encre); }
 .accent > * { --ligne: var(--sur-accent); }
 
-.hachure { background-image: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 7px); }
-.serre   { background-image: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px); }
-.points  { background-image: radial-gradient(currentColor 1px, transparent 1.3px); background-size: 6px 6px; }
+/* trames : tout se combine, par exemple class="hachure double serre".
+   --angle est l'angle du trait (0 à plat, 45 montant, 90 debout), --pas l'écart entre deux traits,
+   --pas-points l'écart entre deux points et --point leur rayon. Les traits font toujours 1 px. */
+.hachure, .points {
+  --h1: none; --h2: none; --h3: none; --h4: none; --p1: none; --p2: none;
+  background-image: var(--h1), var(--h2), var(--h3), var(--h4), var(--p1), var(--p2);
+  background-size: auto, auto, auto, auto, var(--pas-points) var(--pas-points), var(--pas-points) var(--pas-points);
+  background-position: 0 0, 0 0, 0 0, 0 0, 0 0, calc(var(--pas-points) / 2) calc(var(--pas-points) / 2);
+}
+:where(.hachure, .points) { --angle: 45deg; --pas: 7px; --pas-points: 6px; --point: 1px; }
+.hachure   { --h1: repeating-linear-gradient(calc(180deg - var(--angle)), currentColor 0 1px, transparent 1px var(--pas)); }
+.double    { --h2: repeating-linear-gradient(calc(180deg - var(--angle) - 90deg), currentColor 0 1px, transparent 1px var(--pas)); }
+.triple    { --h2: repeating-linear-gradient(calc(180deg - var(--angle) - 60deg), currentColor 0 1px, transparent 1px var(--pas)); --h3: repeating-linear-gradient(calc(180deg - var(--angle) - 120deg), currentColor 0 1px, transparent 1px var(--pas)); }
+.quadruple { --h2: repeating-linear-gradient(calc(180deg - var(--angle) - 45deg), currentColor 0 1px, transparent 1px var(--pas)); --h3: repeating-linear-gradient(calc(180deg - var(--angle) - 90deg), currentColor 0 1px, transparent 1px var(--pas)); --h4: repeating-linear-gradient(calc(180deg - var(--angle) - 135deg), currentColor 0 1px, transparent 1px var(--pas)); }
+.points    { --p1: radial-gradient(currentColor var(--point), transparent calc(var(--point) + .3px)); }
+.quinconce { --p2: var(--p1); }
+/* densité de la trame */
+.tres-serre { --pas: 3px;  --pas-points: 3px;  --point: .7px; }
+.serre      { --pas: 5px;  --pas-points: 4px;  --point: .8px; }
+.large      { --pas: 12px; --pas-points: 10px; }
+.tres-large { --pas: 20px; --pas-points: 16px; }
+.gros       { --point: 2px; }
+/* angle du trait */
+.plat       { --angle: 0deg; }
+.debout     { --angle: 90deg; }
+.descendant { --angle: 135deg; }
 .plein   { background-color: var(--encre); color: var(--papier); }
 .sur-papier { background: var(--papier); color: var(--encre); padding: .1em .35em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
@@ -241,9 +264,10 @@ select.saisie option { color: var(--c-encre); background: var(--c-papier); }
 .choix > input { appearance: none; flex: none; inline-size: var(--cible); min-block-size: var(--cible); cursor: pointer; background-repeat: no-repeat; background-position: center; }
 .choix > input:hover { background-color: color-mix(in srgb, var(--accent) 35%, var(--papier)); }
 .choix > input:checked { background-color: var(--accent); color: var(--sur-accent); }
-.choix > input[type="checkbox"]:checked {
-  background-image: linear-gradient(45deg, transparent 47%, currentColor 47% 53%, transparent 53%), linear-gradient(-45deg, transparent 47%, currentColor 47% 53%, transparent 53%);
-  background-size: 100% var(--cible); }
+.choix > input[type="checkbox"]:not([role="switch"]):checked { display: grid; place-content: center; }
+.choix > input[type="checkbox"]:not([role="switch"]):checked::before {
+  content: ""; inline-size: calc(var(--cible) * .6); block-size: calc(var(--cible) * .6); background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M4 12l6 6L20 6'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M4 12l6 6L20 6'/%3E%3C/svg%3E") center/contain no-repeat; }
 .choix > input[type="radio"]:checked { background-image: linear-gradient(currentColor, currentColor); background-size: 40% calc(var(--cible) * .4); }
 .choix > input[role="switch"] {
   inline-size: calc(var(--cible) * 1.75);
@@ -265,6 +289,7 @@ select.saisie option { color: var(--c-encre); background: var(--c-papier); }
 
 .curseur { appearance: none; inline-size: 100%; block-size: var(--cible); cursor: ew-resize; display: block;
   background: linear-gradient(to right, var(--accent) var(--v, 50%), transparent var(--v, 50%)); }
+.curseur:disabled { cursor: not-allowed; opacity: .35; }
 .curseur::-webkit-slider-thumb { appearance: none; inline-size: calc(var(--cible) * .5); block-size: var(--cible); background: var(--encre); }
 .curseur::-moz-range-thumb { border: 0; border-radius: 0; inline-size: calc(var(--cible) * .5); block-size: var(--cible); background: var(--encre); }
 
