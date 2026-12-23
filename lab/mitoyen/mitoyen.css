@@ -256,7 +256,26 @@ select.saisie { padding-inline-end: calc(var(--px) + 1.75em); text-overflow: ell
 select.saisie option { color: var(--c-encre); background: var(--c-papier); }
 .champ:has([aria-invalid="true"]) > .aide { background-color: var(--encre); color: var(--papier); font-weight: 700; }
 .en-ligne.champ { flex-direction: row; }
+.champ .deroulant > * { font-weight: 400; }
 .en-ligne.champ > label { inline-size: 9rem; flex: none; display: flex; align-items: center; }
+
+/* liste déroulante : un select dans .deroulant, habillé par mitoyen.js.
+   Le select reste en place, invisible : il porte la valeur et donne la largeur. */
+.deroulant { display: grid; }
+.deroulant > * { grid-area: 1 / 1; }
+.deroulant > select { font-weight: 700; }
+.deroulant.pret > select { visibility: hidden; }
+.deroulant > button { justify-content: space-between; inline-size: 100%; }
+.deroulant > button > .ico { transition: rotate var(--duree); }
+.deroulant > button[aria-expanded="true"] > .ico { rotate: 180deg; }
+.liste { position: fixed; inset: auto; border: var(--trait) solid var(--ligne); background: var(--papier); color: var(--encre); box-shadow: none; max-inline-size: calc(100vw + 2 * var(--trait)); max-block-size: 50dvh; overflow: hidden auto; }
+.liste:popover-open { display: flex; }
+.liste:not(:popover-open) { display: none; }
+.liste > [role="option"] { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 1em; min-block-size: var(--cible); padding: var(--py) var(--px); font-weight: 700; line-height: 1.2; cursor: pointer; }
+.liste > [aria-selected="true"] { background: var(--accent); color: var(--sur-accent); }
+.liste > [aria-selected="true"]::after { content: ""; inline-size: 1.25em; block-size: 1.25em; flex: none; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M4 12l6 6L20 6'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M4 12l6 6L20 6'/%3E%3C/svg%3E") center/contain no-repeat; }
+.liste > .actif { background: var(--encre); color: var(--papier); }
+.liste > [aria-disabled="true"] { cursor: not-allowed; font-weight: 400; text-decoration: line-through; }
 
 /* case, bouton radio, bascule : le contrôle occupe toute sa cellule */
 .choix { cursor: pointer; }

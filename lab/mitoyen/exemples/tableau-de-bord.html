@@ -7,8 +7,8 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../icon-180.png">
-<link rel="stylesheet" href="../mitoyen.css?v=2">
-<script src="../mitoyen.js?v=2"></script>
+<link rel="stylesheet" href="../mitoyen.css?v=3">
+<script src="../mitoyen.js?v=3"></script>
 <style>
 /* Seulement la disposition de cette page : tout le reste vient de mitoyen.css */
 .kpi { --cols: 5; }
@@ -112,7 +112,7 @@
 
 <div id="affichage" class="menu pile" popover>
   <fieldset class="segment rang" data-reglage="densite"><legend class="sr">Densité</legend><label><input type="radio" name="r-densite" value="colle">Collé</label><label><input type="radio" name="r-densite" value="compact">Compact</label><label><input type="radio" name="r-densite" value="confortable">Confortable</label></fieldset>
-  <div data-reglage="palette"><select class="saisie fort-texte" aria-label="Palette"><option value="neutre">Neutre</option><option value="papier">Papier</option><option value="encre">Encre bleue</option><option value="sepia">Sépia</option><option value="journal">Journal</option></select></div>
+  <div class="deroulant" data-reglage="palette"><select class="saisie fort-texte" aria-label="Palette"><option value="neutre">Neutre</option><option value="papier">Papier</option><option value="encre">Encre bleue</option><option value="sepia">Sépia</option><option value="journal">Journal</option></select></div>
   <fieldset class="segment rang" data-reglage="theme"><legend class="sr">Thème</legend><label><input type="radio" name="r-theme" value="auto">Auto</label><label><input type="radio" name="r-theme" value="clair">Clair</label><label><input type="radio" name="r-theme" value="sombre">Sombre</label></fieldset>
 </div>
 
@@ -121,7 +121,7 @@
     <h2 class="cellule titre" id="arr-titre">Nouvelle arrivée</h2>
     <div class="champ pile"><label for="a-nom">Nom du bateau</label><input class="saisie" id="a-nom" autocomplete="off" aria-describedby="a-nom-aide"><p class="aide" id="a-nom-aide">Obligatoire.</p></div>
     <div class="grille" style="--cols:2">
-      <div class="champ pile"><label for="a-place">Place</label><select class="saisie" id="a-place"></select></div>
+      <div class="champ pile"><label for="a-place">Place</label><div class="deroulant"><select class="saisie" id="a-place"></select></div></div>
       <div class="champ pile"><label for="a-nuits">Nuits</label><div class="compteur rang"><button type="button" class="bouton icone" data-pas="-1" aria-label="Une nuit de moins">−</button><input class="saisie" id="a-nuits" type="number" min="1" max="60" value="2"><button type="button" class="bouton icone" data-pas="1" aria-label="Une nuit de plus">+</button></div></div>
     </div>
     <div class="rang egal"><button type="button" class="bouton" data-ferme>Annuler</button><button class="bouton accent">Attribuer la place</button></div>

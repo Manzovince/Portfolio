@@ -7,8 +7,8 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../icon-180.png">
-<link rel="stylesheet" href="../mitoyen.css?v=2">
-<script src="../mitoyen.js?v=2"></script>
+<link rel="stylesheet" href="../mitoyen.css?v=3">
+<script src="../mitoyen.js?v=3"></script>
 <style>
 /* Seulement la disposition de cette page */
 body { background-image: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 7px); }
@@ -71,7 +71,7 @@ body { background-image: repeating-linear-gradient(135deg, currentColor 0 1px, t
     <div class="champ pile"><label for="e-nom">Titre</label><input class="saisie" id="e-nom" autocomplete="off" aria-describedby="e-aide"><p class="aide" id="e-aide" hidden></p></div>
     <div class="grille" style="--cols:2">
       <div class="champ pile"><label for="e-date">Date</label><input class="saisie" id="e-date" type="date" required></div>
-      <div class="champ pile"><label for="e-debut">Début</label><select class="saisie" id="e-debut"></select></div>
+      <div class="champ pile"><label for="e-debut">Début</label><div class="deroulant"><select class="saisie" id="e-debut"></select></div></div>
     </div>
     <div class="champ pile"><label for="e-duree">Durée en minutes</label><div class="compteur rang"><button type="button" class="bouton icone" data-pas="-1" aria-label="30 minutes de moins">−</button><input class="saisie" id="e-duree" type="number" min="30" max="480" step="30" value="60"><button type="button" class="bouton icone" data-pas="1" aria-label="30 minutes de plus">+</button></div></div>
     <fieldset class="segment rang" id="e-genre"><legend class="sr">Genre</legend>
@@ -177,7 +177,7 @@ let enCours;
 for (let k = 0; k < 48; k++) $('#e-debut').append(new Option(h(k * 30), k * 30));
 function editer(r, debut = 540) {
   enCours = r; $('#e-titre').textContent = r ? 'Modifier' : 'Nouveau rendez-vous'; $('#e-suppr').hidden = !r;
-  $('#e-nom').value = r?.nom ?? ''; $('#e-date').value = r?.date ?? jour; $('#e-debut').value = r?.debut ?? debut; $('#e-duree').value = r?.duree ?? 60;
+  $('#e-nom').value = r?.nom ?? ''; $('#e-date').value = r?.date ?? jour; $('#e-debut').value = r?.debut ?? debut; Mitoyen.habiller($('#e-debut').parentNode); $('#e-duree').value = r?.duree ?? 60;
   $(`#e-genre [value="${r?.genre ?? 'plein'}"]`).checked = true; $('#e-nom').removeAttribute('aria-invalid'); $('#e-aide').hidden = true;
   $('#edition').showModal();
 }

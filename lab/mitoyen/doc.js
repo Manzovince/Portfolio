@@ -6,7 +6,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return l.map(x => x.slice(m)).join('\n');
   };
   document.querySelectorAll('.specimen').forEach(s => {
-    const texte = propre(s.innerHTML), d = document.createElement('details');
+    const copie = s.cloneNode(true);
+    copie.querySelectorAll('.deroulant').forEach(x => { x.classList.remove('pret'); x.querySelectorAll('button, .liste').forEach(y => y.remove()); });
+    const texte = propre(copie.innerHTML), d = document.createElement('details');
     d.className = 'code';
     d.innerHTML = '<summary><i class="ico ico-plus" aria-hidden="true"></i>Voir le code</summary><pre tabindex="0"><code></code></pre><button type="button" class="bouton petit"><i class="ico ico-copier" aria-hidden="true"></i>Copier</button>';
     d.querySelector('code').textContent = texte;

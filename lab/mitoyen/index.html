@@ -8,10 +8,10 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="mitoyen.css?v=2">
-<link rel="stylesheet" href="doc.css?v=2">
-<script src="mitoyen.js?v=2"></script>
-<script src="doc.js?v=2"></script>
+<link rel="stylesheet" href="mitoyen.css?v=3">
+<link rel="stylesheet" href="doc.css?v=3">
+<script src="mitoyen.js?v=3"></script>
+<script src="doc.js?v=3"></script>
 </head>
 <body>
 <div class="page pile">
@@ -20,7 +20,7 @@
     <span class="etire"></span>
     <div class="reglages-doc rang aere">
       <fieldset class="segment rang" data-reglage="densite"><legend class="sr">Densité</legend><label><input type="radio" name="r-densite" value="colle">Collé</label><label><input type="radio" name="r-densite" value="compact">Compact</label><label><input type="radio" name="r-densite" value="confortable">Confortable</label></fieldset>
-      <div data-reglage="palette"><select class="saisie fort-texte" aria-label="Palette"><option value="neutre">Neutre</option><option value="papier">Papier</option><option value="encre">Encre bleue</option><option value="sepia">Sépia</option><option value="journal">Journal</option></select></div>
+      <div class="deroulant" data-reglage="palette"><select class="saisie fort-texte" aria-label="Palette"><option value="neutre">Neutre</option><option value="papier">Papier</option><option value="encre">Encre bleue</option><option value="sepia">Sépia</option><option value="journal">Journal</option></select></div>
       <fieldset class="segment rang" data-reglage="theme"><legend class="sr">Thème</legend><label><input type="radio" name="r-theme" value="auto">Auto</label><label><input type="radio" name="r-theme" value="clair">Clair</label><label><input type="radio" name="r-theme" value="sombre">Sombre</label></fieldset>
     </div>
   </header>
@@ -365,15 +365,33 @@
         <div class="specimen pile">
           <div class="champ rang en-ligne">
             <label for="f-port">Port d’attache</label>
-            <select id="f-port" class="saisie etire">
-              <option>Toulon</option>
-              <option>Hyères</option>
-              <option>Bandol</option>
-            </select>
+            <div class="deroulant etire">
+              <select id="f-port" class="saisie">
+                <option>Toulon</option>
+                <option>Hyères</option>
+                <option>Bandol</option>
+              </select>
+            </div>
           </div>
           <div class="champ rang en-ligne">
             <label for="f-note">Note</label>
             <textarea id="f-note" class="saisie etire" rows="2"></textarea>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Liste déroulante</h3><p>La liste s’ouvre contre le bouton et partage son trait. On écrit un <code>select</code> normal dans <code>.deroulant</code>, le script l’habille. Flèches, première lettre, Entrée et Échap marchent.</p></div>
+        <div class="specimen pile">
+          <div class="champ pile">
+            <label for="f-ponton">Ponton</label>
+            <div class="deroulant">
+              <select id="f-ponton" class="saisie">
+                <option>Ponton A</option>
+                <option selected>Ponton B</option>
+                <option>Ponton C</option>
+                <option disabled>Ponton D, en travaux</option>
+              </select>
+            </div>
           </div>
         </div>
       </article>
