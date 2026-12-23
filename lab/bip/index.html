@@ -20,18 +20,25 @@ html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{color:var(--ink);font:17px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;text-align:inherit}
-:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 main{max-width:520px;min-height:100dvh;margin:auto;padding:calc(env(safe-area-inset-top) + 20px) 22px calc(env(safe-area-inset-bottom) + 28px)}
 .mut{color:var(--mut)}
-.main{display:block;width:100%;min-height:56px;border-radius:14px;background:var(--acc);color:var(--on);font-weight:600;text-align:center}
+.main{display:block;width:100%;min-height:56px;border-radius:4px;background:var(--acc);color:var(--on);font-weight:600;text-align:center}
 .txt{min-height:44px;color:var(--acc);font-weight:600}
 .top{display:flex;justify-content:space-between;align-items:center;min-height:44px}
 
+.ic{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:square;flex:none}
+symbol .f{fill:currentColor;stroke:none}
+.ib{display:grid;place-items:center;width:44px;height:44px;flex:none}
+.ib.r{margin-right:-10px}.ib.l{margin-left:-10px}
+.main .ic{margin:auto;width:28px;height:28px}
+.add{display:flex;align-items:center;gap:8px}.add .ic{width:20px;height:20px}
+
 /* Barre d'un cycle */
 .bar{position:relative;display:flex;gap:3px;height:6px}
-.bar i{display:block;background:var(--line);border-radius:3px;min-width:2px;overflow:hidden}
+.bar i{display:block;background:var(--line);border-radius:1px;min-width:2px;overflow:hidden}
 .bar i b{display:block;height:100%;width:0;background:var(--acc)}
 .bar u{position:absolute;top:-3px;width:2px;height:12px;margin-left:-1px;background:var(--mut);border-radius:1px}
 
@@ -42,44 +49,47 @@ h1{font-size:34px;letter-spacing:-.03em;font-weight:700}
 #rows .go{flex:1;min-width:0;padding:18px 0 20px}
 #rows strong{display:block;font-size:22px;letter-spacing:-.015em;font-weight:600;overflow-wrap:anywhere}
 #rows .mut{margin:2px 0 14px}
-#rows .ed{padding:0 0 0 20px;color:var(--mut)}
+#rows .go{display:flex;align-items:center;gap:16px}
+#rows .go>div{flex:1;min-width:0}
+#rows .go>.ic{color:var(--acc);width:30px;height:30px;margin-left:-6px}
+#rows .ed{width:52px;height:auto;margin-right:-14px;color:var(--mut)}
 
 /* Édition */
 #name{display:block;width:100%;margin:14px 0 2px;padding:4px 0;border:0;background:none;font-size:30px;font-weight:700;letter-spacing:-.025em;border-radius:0}
 #name:focus{outline:0;box-shadow:0 2px 0 var(--acc)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
 .set{border-top:1px solid var(--line)}
-.step{margin:0 -10px 10px;padding:6px 14px 4px;background:var(--soft);border-radius:14px}
+.step{margin:0 -10px 10px;padding:6px 14px 4px;background:var(--soft);border-radius:4px}
 #steps{margin:22px 0 4px}
 #edit .bar{margin:16px 0 22px}
 .step .lab{flex:1;min-width:0;border:0;background:none;padding:8px 0;font-weight:600;border-radius:4px}
 .step .lab::placeholder,#name::placeholder{color:var(--mut);opacity:1}
 .time{display:inline-flex;align-items:center}
-.time input{width:44px;height:44px;padding:0;border:0;border-radius:9px;background:var(--bg);text-align:center;font-weight:600}
+.time input{width:44px;height:44px;padding:0;border:0;border-radius:3px;background:var(--bg);text-align:center;font-weight:600}
 .set .time input{background:var(--soft)}
 .time span{width:12px;text-align:center}
 .snd{display:inline-flex;align-items:center;gap:9px;min-height:44px;color:var(--acc);font-weight:600}
 .lv{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
 .lv i{width:3px;height:calc(3px + var(--n)*2.2px);background:currentColor;border-radius:1px;opacity:.25}
 .lv i.on{opacity:1}
-.x{width:44px;height:44px;margin-right:-12px;text-align:center;color:var(--mut);font-size:20px;flex:none}
+.x{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center;color:var(--mut);flex:none}.x .ic{width:20px;height:20px}.x+.x{margin-left:0}
 .warn{color:var(--warn);font-size:15px;padding-bottom:8px}
 .num{display:flex;align-items:center;gap:2px}
-.num button{width:44px;height:44px;border-radius:10px;background:var(--soft);text-align:center;font-size:22px}
+.num button{display:grid;place-items:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;width:44px;height:44px;border-radius:3px;background:var(--soft);text-align:center;font-size:22px}
 .num output{min-width:62px;text-align:center;font-weight:600}
-#edit .main{margin-top:24px}
-#del{display:block;margin:12px auto 0;color:var(--mut)}
-#del.sure{color:var(--warn)}
+#edit .foot{position:sticky;bottom:0;margin:16px -22px calc(env(safe-area-inset-bottom)*-1 - 28px);padding:12px 22px calc(env(safe-area-inset-bottom) + 16px);background:var(--bg)}
+#del{color:var(--mut)}
+#del.sure{display:flex;align-items:center;gap:8px;width:auto;padding:0 10px;color:var(--warn);font-weight:600}
 
 /* Choix du son */
-dialog{width:min(520px,100%);max-width:none;margin:auto auto 0;padding:18px 22px calc(env(safe-area-inset-bottom) + 18px);border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink)}
+dialog{width:min(520px,100%);max-width:none;margin:auto auto 0;padding:18px 22px calc(env(safe-area-inset-bottom) + 18px);border:0;border-radius:0;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgb(0 0 0/.45)}
 dialog h2{font-size:20px;letter-spacing:-.01em;margin-bottom:8px}
 #sounds button{display:flex;width:100%;align-items:center;gap:14px;min-height:54px;border-top:1px solid var(--line)}
 #sounds .mut{flex:1}
 #sounds [aria-pressed=true] strong{color:var(--acc)}
 dialog .main{margin-top:10px}
-@media (min-width:560px){dialog{margin:auto;border-radius:20px}}
+@media (min-width:560px){dialog{margin:auto;border-radius:4px}}
 
 /* Marche */
 #run{display:flex;flex-direction:column;height:100dvh;-webkit-user-select:none;user-select:none}
@@ -94,30 +104,31 @@ dialog .main{margin-top:10px}
 .paused #big{color:var(--mut)}
 #note{min-height:24px;margin-bottom:12px;text-align:center;font-size:15px}
 .acts{display:flex;gap:10px}
-.acts .sec{flex:0 0 38%;min-height:56px;border-radius:14px;background:var(--soft);font-weight:600;text-align:center}
+.acts button{min-height:64px}
+.acts .sec{display:grid;place-items:center;flex:0 0 72px;border-radius:4px;background:var(--soft)}
 @media (max-width:350px){.time input{width:38px}.snd{gap:6px}}
 @media (max-height:420px){#run{padding-top:8px;padding-bottom:12px}#note{min-height:0;margin-bottom:8px}#big{margin-bottom:14px}}
 @media (prefers-reduced-motion:reduce){#big.hit{animation:none}}
 </style>
 </head>
 <body>
+<svg hidden><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.500 19z M14 6.500l3.500 3.500"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol><symbol id="i-again" viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L20 9.400M20 4v5.400h-5.400"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path class="f" d="M7 4.500v15l12.500-7.500z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path class="f" d="M6.500 5h3.500v14H6.500zM14 5h3.500v14H14z"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><path class="f" d="M6 6h12v12H6z"/></symbol><symbol id="i-skip" viewBox="0 0 24 24"><path class="f" d="M5 5v14l10-7zM16 5h3v14h-3z"/></symbol></svg>
 <main id="list">
-  <div class="top"><h1>Bip</h1><button class="txt" id="new">Nouveau</button></div>
+  <div class="top"><h1>Bip</h1><button class="ib r" id="new" aria-label="Nouveau timer"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></div>
   <ul id="rows"></ul>
 </main>
 
 <main id="edit" hidden>
-  <div class="top"><button class="txt" id="back">Mes timers</button></div>
+  <div class="top"><button class="ib l" id="back" aria-label="Retour à mes timers"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button><button class="ib r" id="del"></button></div>
   <input id="name" aria-label="Nom du timer" placeholder="Sans nom" maxlength="40" autocomplete="off" enterkeyhint="done">
   <p class="mut" id="sum"></p>
   <div id="prev"></div>
-  <div class="row set"><span>Cycles</span><div class="num"><button data-n="cycles" data-d="-1" aria-label="Moins de cycles">−</button><output id="o-cycles"></output><button data-n="cycles" data-d="1" aria-label="Plus de cycles">+</button></div></div>
+  <div class="row set"><span>Cycles</span><div class="num"><button data-n="cycles" data-d="-1" aria-label="Moins de cycles"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><output id="o-cycles"></output><button data-n="cycles" data-d="1" aria-label="Plus de cycles"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></div></div>
   <div id="steps"></div>
-  <button class="txt" id="addstep">Ajouter une étape</button>
-  <div class="row set"><span>Compte à rebours</span><div class="num"><button data-n="prep" data-d="-5" aria-label="Compte à rebours plus court">−</button><output id="o-prep"></output><button data-n="prep" data-d="5" aria-label="Compte à rebours plus long">+</button></div></div>
+  <button class="txt add" id="addstep"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Étape</button>
+  <div class="row set"><span>Compte à rebours</span><div class="num"><button data-n="prep" data-d="-5" aria-label="Compte à rebours plus court"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><output id="o-prep"></output><button data-n="prep" data-d="5" aria-label="Compte à rebours plus long"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></div></div>
   <div class="row set"><span>Son de fin</span><span id="endsnd"></span></div>
-  <button class="main" id="start">Lancer</button>
-  <button class="txt" id="del">Supprimer ce timer</button>
+  <div class="foot"><button class="main" id="start" aria-label="Lancer"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button></div>
 </main>
 
 <main id="run" hidden>
@@ -129,19 +140,20 @@ dialog .main{margin-top:10px}
     <div id="next" class="mut"><span id="then"></span><span id="left"></span></div>
   </div>
   <p id="note" class="mut" role="status"></p>
-  <div class="acts"><button class="sec" id="stop">Arrêter</button><button class="main" id="pause">Pause</button></div>
+  <div class="acts"><button class="sec" id="stop" aria-label="Arrêter"><svg class="ic" aria-hidden="true"><use href="#i-stop"/></svg></button><button class="main" id="pause" aria-label="Pause"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg></button><button class="sec" id="skip" aria-label="Étape suivante"><svg class="ic" aria-hidden="true"><use href="#i-skip"/></svg></button></div>
 </main>
 
 <dialog id="dlg" aria-labelledby="dt">
   <h2 id="dt">Choisir un son</h2>
   <div id="sounds"></div>
-  <button class="main" id="dok">OK</button>
+  <button class="main" id="dok" aria-label="Valider"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button>
 </dialog>
 
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const fmt = s => { s = Math.max(0, Math.round(s)); const h = s/3600|0, m = (s%3600)/60|0, x = String(s%60).padStart(2,'0');
   return h ? `${h}:${String(m).padStart(2,'0')}:${x}` : `${m}:${x}`; };
 
@@ -220,31 +232,31 @@ const show = v => { ['list','edit','run'].forEach(k => $(k).hidden = k !== v); s
 
 /* ---------- Liste ---------- */
 function renderList() {
-  $('rows').innerHTML = timers.map(t => `<li><button class="go" data-id="${t.id}"><span class="sr">Lancer </span><strong>${esc(t.name || 'Sans nom')}</strong><div class="mut">${summary(t)}</div>${bar(t)}</button><button class="ed" data-id="${t.id}" aria-label="Modifier ${esc(t.name || 'Sans nom')}">Modifier</button></li>`).join('')
-    || '<li><p class="mut" style="padding:18px 0">Aucun timer. Touche « Nouveau » pour en créer un.</p></li>';
+  $('rows').innerHTML = timers.map(t => `<li><button class="go" data-id="${t.id}">${ic('play')}<div><span class="sr">Lancer </span><strong>${esc(t.name || 'Sans nom')}</strong><div class="mut">${summary(t)}</div>${bar(t)}</div></button><button class="ib ed" data-id="${t.id}" aria-label="Modifier ${esc(t.name || 'Sans nom')}">${ic('edit')}</button></li>`).join('')
+    || '<li><p class="mut" style="padding:18px 0">Aucun timer. Touche + pour en créer un.</p></li>';
   show('list');
 }
 $('rows').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-  const t = timers.find(x => x.id === b.dataset.id); b.className === 'ed' ? openEdit(t) : start(t, 'list'); };
+  const t = timers.find(x => x.id === b.dataset.id); b.classList.contains('ed') ? openEdit(t) : start(t, 'list'); };
 $('new').onclick = () => { const t = {id:uid(), name:'', prep:5, cycles:1, end:'cloche', steps:[step('',60,'bol')]}; timers.push(t); save(); openEdit(t); };
 
 /* ---------- Édition (enregistrée au fur et à mesure) ---------- */
 let cur;
 const lv = n => `<span class="lv" aria-hidden="true">${[1,2,3,4,5,6].map(i => `<i style="--n:${i}" class="${i<=n?'on':''}"></i>`).join('')}</span>`;
-const sndBtn = (path, s, what) => `<button class="snd" data-snd="${path}" aria-label="${what} : ${SOUNDS[s][0]}">${SOUNDS[s][1] ? lv(SOUNDS[s][1]) : ''}${SOUNDS[s][0]}</button>`;
+const sndBtn = (path, s, what) => `<button class="snd" data-snd="${path}" aria-label="${what} : ${SOUNDS[s][0]}">${SOUNDS[s][1] ? lv(SOUNDS[s][1]) : ic('mute')}${SOUNDS[s][0]}</button>`;
 const timeIn = (path, v, what) => `<span class="time" data-time="${path}"><input inputmode="numeric" maxlength="3" value="${v/60|0}" aria-label="${what}, minutes"><span>:</span><input inputmode="numeric" maxlength="3" value="${String(v%60).padStart(2,'0')}" aria-label="${what}, secondes"></span>`;
 
 function openEdit(t) { cur = t; $('name').value = t.name; renderEdit(); show('edit'); }
 function renderEdit() {
   $('steps').innerHTML = cur.steps.map((s, i) => `<section class="step" aria-label="Étape ${i+1}">
     <div class="row"><input class="lab" data-lab="${i}" value="${esc(s.label)}" placeholder="Étape ${i+1}" aria-label="Nom de l'étape ${i+1}" maxlength="24" autocomplete="off" enterkeyhint="done">
-      ${i ? `<button class="x" data-up="${i}" aria-label="Monter l'étape ${i+1}">↑</button>` : ''}${cur.steps.length > 1 ? `<button class="x" data-rm="${i}" aria-label="Supprimer l'étape ${i+1}">×</button>` : ''}</div>
+      ${i ? `<button class="x" data-up="${i}" aria-label="Monter l'étape ${i+1}">${ic('up')}</button>` : ''}${cur.steps.length > 1 ? `<button class="x" data-rm="${i}" aria-label="Supprimer l'étape ${i+1}">${ic('x')}</button>` : ''}</div>
     <div class="row"><span>Durée</span>${timeIn(`${i}`, s.dur, 'Durée')}</div>
     <div class="row"><span>Son au début</span>${sndBtn(`${i}`, s.sound, 'Son au début')}</div>
-    ${s.marks.map((m, j) => `<div class="row"><span>À</span>${timeIn(`${i}.${j}`, m.at, 'Repère à')}<span style="flex:1"></span>${sndBtn(`${i}.${j}`, m.sound, 'Son du repère')}<button class="x" data-rm="${i}.${j}" aria-label="Supprimer ce repère">×</button></div><p class="warn" data-w="${i}.${j}" hidden></p>`).join('')}
-    <button class="txt" data-addmark="${i}">Ajouter un repère</button></section>`).join('');
+    ${s.marks.map((m, j) => `<div class="row"><span>À</span>${timeIn(`${i}.${j}`, m.at, 'Repère à')}<span style="flex:1"></span>${sndBtn(`${i}.${j}`, m.sound, 'Son du repère')}<button class="x" data-rm="${i}.${j}" aria-label="Supprimer ce repère">${ic('x')}</button></div><p class="warn" data-w="${i}.${j}" hidden></p>`).join('')}
+    <button class="txt add" data-addmark="${i}">${ic('plus')}Repère sonore</button></section>`).join('');
   $('endsnd').innerHTML = sndBtn('end', cur.end, 'Son de fin');
-  $('del').className = 'txt'; $('del').textContent = 'Supprimer ce timer';
+  calm();
   refresh();
 }
 function refresh() {
@@ -270,17 +282,25 @@ $('steps').addEventListener('change', e => {
 $('edit').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.snd) return pick(d.snd);
-  if (d.n) { cur[d.n] = Math.min(d.n === 'prep' ? 60 : 99, Math.max(d.n === 'prep' ? 0 : 1, cur[d.n] + +d.d)); return refresh(); }
+  if (d.n) { if (held) return held = false; bump(d); return; }
   if (d.addmark) { const s = cur.steps[d.addmark], last = Math.max(0, ...s.marks.map(m => m.at));
     s.marks.push({at: Math.floor((last < s.dur ? last + s.dur : s.dur)/2), sound:'goutte'}); return renderEdit(); }
   if (d.up) { const i = +d.up; [cur.steps[i-1], cur.steps[i]] = [cur.steps[i], cur.steps[i-1]]; return renderEdit(); }
   if (d.rm) { const [i, j] = d.rm.split('.'); j === undefined ? cur.steps.splice(i, 1) : cur.steps[i].marks.splice(j, 1); return renderEdit(); }
 };
+function bump(d) { const p = d.n === 'prep'; cur[d.n] = Math.min(p ? 60 : 99, Math.max(p ? 0 : 1, cur[d.n] + +d.d)); refresh(); }
+// Maintenir − ou + fait défiler
+let rep = 0, held = false;
+$('edit').addEventListener('pointerdown', e => { const b = e.target.closest('[data-n]'); held = false; if (!b) return;
+  clearTimeout(rep); const go = () => { held = true; bump(b.dataset); rep = setTimeout(go, 90); }; rep = setTimeout(go, 450); });
+['pointerup', 'pointercancel', 'blur'].forEach(k => addEventListener(k, () => clearTimeout(rep)));
 $('addstep').onclick = () => { cur.steps.push(step('', 30, 'goutte')); renderEdit(); };
 $('back').onclick = renderList;
 $('start').onclick = () => start(cur, 'edit');
+function calm() { $('del').className = 'ib r'; $('del').innerHTML = ic('trash'); $('del').setAttribute('aria-label', 'Supprimer ce timer'); }
+$('del').onblur = calm;
 $('del').onclick = () => { if ($('del').classList.contains('sure')) { timers = timers.filter(t => t !== cur); save(); renderList(); }
-  else { $('del').classList.add('sure'); $('del').textContent = 'Toucher encore pour supprimer'; } };
+  else { $('del').classList.add('sure'); $('del').innerHTML = ic('trash') + 'Supprimer ?'; $('del').setAttribute('aria-label', 'Confirmer la suppression'); $('del').focus(); } };
 
 /* Feuille de choix du son : toucher = écouter et choisir */
 let slot, sample;
@@ -289,7 +309,7 @@ function pick(path) {
   slot = path === 'end' ? [cur, 'end'] : j === undefined ? [cur.steps[i], 'sound'] : [cur.steps[i].marks[j], 'sound'];
   renderSounds(); $('dlg').showModal();
 }
-function renderSounds() { $('sounds').innerHTML = Object.entries(SOUNDS).map(([k, [n, l, d]]) => `<button data-k="${k}" aria-pressed="${slot[0][slot[1]] === k}"><strong>${n}</strong><span class="mut">${d}</span>${l ? lv(l) : ''}</button>`).join(''); }
+function renderSounds() { $('sounds').innerHTML = Object.entries(SOUNDS).map(([k, [n, l, d]]) => `<button data-k="${k}" aria-pressed="${slot[0][slot[1]] === k}"><strong>${n}</strong><span class="mut">${d}</span>${l ? lv(l) : ic('mute')}</button>`).join(''); }
 $('sounds').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   slot[0][slot[1]] = b.dataset.k; if (sample) hush([sample]); sample = play(b.dataset.k);
   document.querySelectorAll('#sounds button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
@@ -347,7 +367,7 @@ function tick() {
   if (!run || run.done) return;
   const e = elapsed(); if (run.t0 !== null) schedule(e);
   while (run.shown < run.evs.length && run.evs[run.shown].at <= e) { if (run.evs[run.shown++].hit) flash(); }
-  if (e >= run.total) return finish();
+  if (e >= run.total) { if (run.t0 !== null) schedule(e); return finish(); }
   const s = run.segs.findLast(x => x.at <= Math.max(0, e)), t = run.t;
   if (s !== run.seg) { run.seg = s;
     const n = run.segs[run.segs.indexOf(s) + 1], lab = x => t.steps[x.i].label || (t.steps.length > 1 ? `Étape ${x.i+1}` : '');
@@ -366,17 +386,25 @@ function finish() {
   $('cyc').textContent = `${run.t.cycles} cycle${run.t.cycles > 1 ? 's' : ''}`; $('what').textContent = 'Terminé';
   $('big').textContent = fmt(run.total - run.t.prep); $('big').classList.toggle('long', $('big').textContent.length > 4);
   $('then').textContent = $('left').textContent = ''; $('rbar').querySelectorAll('b').forEach(b => b.style.width = '100%');
-  $('pause').textContent = 'Relancer'; $('stop').textContent = 'Retour';
+  face('pause', 'again', 'Relancer'); face('stop', 'back', 'Retour'); $('skip').hidden = true;
 }
+function face(id, icon, label) { $(id).innerHTML = ic(icon); $(id).setAttribute('aria-label', label); }
 function setPaused(p) {
-  $('run').classList.toggle('paused', p); $('pause').textContent = p ? 'Reprendre' : 'Pause';
+  $('run').classList.toggle('paused', p); p ? face('pause', 'play', 'Reprendre') : face('pause', 'pause', 'Pause');
 }
 $('pause').onclick = () => {
   if (run.done) { const {t, from} = run; reset(); return start(t, from); }
   if (run.t0 !== null) { tick(); if (run.done) return; run.held = elapsed(); run.t0 = null; unplan(); hush(live); live = []; unlock(); setPaused(true); }
   else { audio(); run.t0 = Date.now() - run.held*1000; setPaused(false); lock(); resync(); }
 };
-function reset() { hush(live); live = []; clearInterval(loop); unlock(); run = null; setPaused(false); $('stop').textContent = 'Arrêter'; $('big').textContent = ''; }
+$('skip').onclick = () => {
+  const n = run.segs[run.segs.indexOf(run.seg) + 1], to = n ? n.at : run.total;
+  hush(live); live = [];
+  run.next = run.shown = run.evs.findIndex(v => v.at >= to);
+  if (run.t0 === null) { if (!n) return finish(); run.held = to; } else { audio(); run.t0 = Date.now() - to*1000; }
+  tick();
+};
+function reset() { hush(live); live = []; clearInterval(loop); unlock(); run = null; setPaused(false); face('stop', 'stop', 'Arrêter'); $('skip').hidden = false; $('big').textContent = ''; }
 $('stop').onclick = () => { const f = run.from; reset(); f === 'edit' ? openEdit(cur) : renderList(); };
 document.addEventListener('visibilitychange', () => {
   if (!run || run.done || run.t0 === null) return;
