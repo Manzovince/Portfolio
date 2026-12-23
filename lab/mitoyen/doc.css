@@ -52,3 +52,6 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--haut, 3.25rem); }
 .reglage > label { inline-size: 6rem; flex: none; display: flex; align-items: center; }
 .reglage > output { inline-size: 4.5rem; text-align: right; display: grid; align-content: center; }
 .specimen > .grille > .pile > p { flex: 1; }
+.icones { --min: 6.5rem; grid-template-columns: repeat(auto-fill, minmax(var(--min), 1fr)); align-content: start; }
+.icones > .bouton { flex-direction: column; justify-content: center; gap: .75rem; min-block-size: 6.5rem; padding-inline: .25rem; font-size: var(--t-petit); font-weight: 400; }
+.icones .ico { font-size: 1.5rem; }

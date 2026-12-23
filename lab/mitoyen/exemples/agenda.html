@@ -7,11 +7,11 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../icon-180.png">
-<link rel="stylesheet" href="../mitoyen.css?v=3">
-<script src="../mitoyen.js?v=3"></script>
+<link rel="stylesheet" href="../mitoyen.css?v=4">
+<script src="../mitoyen.js?v=4"></script>
 <style>
 /* Seulement la disposition de cette page */
-body { background-image: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 7px); }
+body { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, currentColor var(--hachure, 40%), transparent) 0 1px, transparent 1px 7px); }
 .app { block-size: 100dvh; max-inline-size: 27rem; margin-inline: auto; border-inline: var(--trait) solid var(--ligne); background: var(--papier); }
 .vue { flex: 1 1 0; min-block-size: 0; overflow-y: auto; overflow-x: clip; }
 .mois-nom { font-size: 3.25rem; line-height: .9; font-weight: 700; letter-spacing: -.05em; }
@@ -50,7 +50,7 @@ body { background-image: repeating-linear-gradient(135deg, currentColor 0 1px, t
 <template id="t-reglages">
   <div class="pile aere">
     <div class="champ pile"><p class="label">Densité, palette et thème</p>
-      <fieldset class="segment rang" data-reglage="densite"><legend class="sr">Densité</legend><label><input type="radio" name="r-densite" value="colle">Collé</label><label><input type="radio" name="r-densite" value="compact">Compact</label><label><input type="radio" name="r-densite" value="confortable">Confortable</label></fieldset>
+      <fieldset class="segment rang" data-reglage="densite"><legend class="sr">Densité</legend><label><input type="radio" name="r-densite" value="compact">Compact</label><label><input type="radio" name="r-densite" value="confortable">Confortable</label></fieldset>
       <fieldset class="segment rang" data-reglage="palette"><legend class="sr">Palette</legend><label><input type="radio" name="r-palette" value="neutre">Neutre</label><label><input type="radio" name="r-palette" value="papier">Papier</label><label><input type="radio" name="r-palette" value="encre">Encre bleue</label><label><input type="radio" name="r-palette" value="sepia">Sépia</label><label><input type="radio" name="r-palette" value="journal">Journal</label></fieldset>
       <fieldset class="segment rang" data-reglage="theme"><legend class="sr">Thème</legend><label><input type="radio" name="r-theme" value="auto">Auto</label><label><input type="radio" name="r-theme" value="clair">Clair</label><label><input type="radio" name="r-theme" value="sombre">Sombre</label></fieldset>
     </div>

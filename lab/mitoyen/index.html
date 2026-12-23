@@ -8,10 +8,10 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="mitoyen.css?v=3">
-<link rel="stylesheet" href="doc.css?v=3">
-<script src="mitoyen.js?v=3"></script>
-<script src="doc.js?v=3"></script>
+<link rel="stylesheet" href="mitoyen.css?v=4">
+<link rel="stylesheet" href="doc.css?v=4">
+<script src="mitoyen.js?v=4"></script>
+<script src="doc.js?v=4"></script>
 </head>
 <body>
 <div class="page pile">
@@ -19,7 +19,7 @@
     <a class="bouton marque" href="#haut">Mitoyen</a>
     <span class="etire"></span>
     <div class="reglages-doc rang aere">
-      <fieldset class="segment rang" data-reglage="densite"><legend class="sr">Densité</legend><label><input type="radio" name="r-densite" value="colle">Collé</label><label><input type="radio" name="r-densite" value="compact">Compact</label><label><input type="radio" name="r-densite" value="confortable">Confortable</label></fieldset>
+      <fieldset class="segment rang" data-reglage="densite"><legend class="sr">Densité</legend><label><input type="radio" name="r-densite" value="compact">Compact</label><label><input type="radio" name="r-densite" value="confortable">Confortable</label></fieldset>
       <div class="deroulant" data-reglage="palette"><select class="saisie fort-texte" aria-label="Palette"><option value="neutre">Neutre</option><option value="papier">Papier</option><option value="encre">Encre bleue</option><option value="sepia">Sépia</option><option value="journal">Journal</option></select></div>
       <fieldset class="segment rang" data-reglage="theme"><legend class="sr">Thème</legend><label><input type="radio" name="r-theme" value="auto">Auto</label><label><input type="radio" name="r-theme" value="clair">Clair</label><label><input type="radio" name="r-theme" value="sombre">Sombre</label></fieldset>
     </div>
@@ -42,6 +42,7 @@
       <a class="bouton" href="#palettes">Palettes</a>
       <a class="bouton" href="#densite">Densité</a>
       <a class="bouton" href="#textures">Textures</a>
+      <a class="bouton" href="#icones">Icônes</a>
       <a class="bouton" href="#structure">Structure</a>
       <a class="bouton" href="#actions">Actions</a>
       <a class="bouton" href="#formulaires">Formulaires</a>
@@ -57,7 +58,7 @@
       <div class="grille trois">
         <div class="cellule"><h3 class="sous-titre">1. L’écart, c’est le trait</h3><p>Une seule épaisseur pour toute la page. Aucun trait n’est plus fort qu’un autre.</p></div>
         <div class="cellule"><h3 class="sous-titre">2. Le composant est la cellule</h3><p>Un bouton n’est pas posé dans une case, il est la case. Toute sa surface se clique, jusqu’au trait.</p></div>
-        <div class="cellule"><h3 class="sous-titre">3. L’air est dedans</h3><p>Le remplissage et les zones vides varient avec la densité, de presque rien à confortable, sans changer la structure.</p></div>
+        <div class="cellule"><h3 class="sous-titre">3. L’air est dedans</h3><p>Le remplissage et les zones vides varient avec la densité, de compact à confortable, sans changer la structure.</p></div>
       </div>
       <article class="fiche grille">
         <div class="cellule"><h3 class="sous-titre">Comment un trait se partage</h3><p>Chaque enfant projette un contour de l’épaisseur du <code>gap</code>. Les contours de deux voisins tombent au même endroit. Le conteneur coupe ceux du bord, donc on peut imbriquer sans jamais doubler un trait.</p></div>
@@ -89,7 +90,8 @@
       </div>
       <div class="tableau"><table><thead><tr><th>Jeton</th><th>Valeur</th><th>Usage</th></tr></thead><tbody>
         <tr><td><code>--trait</code></td><td><code>1px</code></td><td>Toute séparation, et le gap de tous les conteneurs</td></tr>
-        <tr><td><code>--zone</code></td><td><code>10, 20 ou 40 px</code></td><td>Zone vide entre les grandes parties, selon la densité</td></tr>
+        <tr><td><code>--hachure</code></td><td><code>40%</code></td><td>Opacité de toutes les hachures, sur la page ou sur une seule zone</td></tr>
+        <tr><td><code>--zone</code></td><td><code>20 ou 40 px</code></td><td>Zone vide entre les grandes parties, selon la densité</td></tr>
         <tr><td><code>--ligne</code></td><td><code>encre, adoucie en sombre</code></td><td>Couleur des traits, inversée dans <code>.inverse</code></td></tr>
         <tr><td><code>--py, --px</code></td><td><code>selon la densité</code></td><td>Remplissage interne des cellules</td></tr>
         <tr><td><code>--cible</code></td><td><code>24, 36 ou 52 px</code></td><td>Hauteur minimale d’un contrôle, 44 px au doigt</td></tr>
@@ -145,15 +147,8 @@
       </div>
     </section>
     <section id="densite" class="pile">
-      <header class="grille deux"><h2 class="cellule geant">Densité</h2><p class="cellule bas"><span class="mesure">Le même formulaire, trois fois. L’attribut <code>data-densite</code> se pose sur la page entière ou sur une seule zone.</span></p></header>
-      <div class="grille trois">
-        <div class="pile" data-densite="colle">
-          <div class="cellule"><h3 class="sous-titre">Collé</h3><p>Le texte touche presque le trait. Pour les écrans très denses.</p></div>
-          <div class="champ pile"><label for="d-colle">Destination</label><input id="d-colle" class="saisie" value="Porquerolles"></div>
-          <label class="choix rang"><input type="checkbox" checked><span class="cellule etire">Aller-retour</span></label>
-          <div class="compteur rang"><button type="button" class="bouton icone" data-pas="-1" aria-label="Retirer un passager">−</button><input class="saisie" type="number" min="1" max="9" value="2" aria-label="Passagers"><button type="button" class="bouton icone" data-pas="1" aria-label="Ajouter un passager">+</button></div>
-          <div class="rang egal"><button type="button" class="bouton">Annuler</button><button type="button" class="bouton accent">Réserver</button></div>
-        </div>
+      <header class="grille deux"><h2 class="cellule geant">Densité</h2><p class="cellule bas"><span class="mesure">Le même formulaire, deux fois. L’attribut <code>data-densite</code> se pose sur la page entière ou sur une seule zone.</span></p></header>
+      <div class="grille deux">
         <div class="pile" data-densite="compact">
           <div class="cellule"><h3 class="sous-titre">Compact</h3><p>Pour les outils de travail à la souris.</p></div>
           <div class="champ pile"><label for="d-compact">Destination</label><input id="d-compact" class="saisie" value="Porquerolles"></div>
@@ -256,6 +251,90 @@
           <div class="rang reglage"><label class="cellule" for="c-pt">Rayon</label><div class="etire"><input id="c-pt" aria-label="Rayon des points en pixels" class="curseur" type="range" min="0.5" max="6" step="0.5" value="1.5"></div><output class="cellule nombre fort-texte" for="c-pt">1.5</output></div>
           <div class="zone"></div>
           <div class="rang"><code class="cellule etire" id="c-code"></code><button type="button" class="bouton accent" id="c-copier"><i class="ico ico-copier" aria-hidden="true"></i>Copier</button></div>
+        </div>
+      </article>
+    </section>
+    <section id="icones" class="pile">
+      <header class="grille deux"><h2 class="cellule geant">Icônes</h2><p class="cellule bas"><span class="mesure">Que des traits droits, comme le reste : pas de courbe, pas de bout arrondi, pas d’aplat. L’horloge est carrée, la loupe aussi.</span></p></header>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Actions</h3><p>Ce que fait un bouton. Un clic sur une icône copie son code.</p></div>
+        <div class="icones grille">
+          <button type="button" class="bouton" data-ico="plus" aria-label="Copier l’icône plus"><i class="ico ico-plus" aria-hidden="true"></i><span>plus</span></button>
+          <button type="button" class="bouton" data-ico="moins" aria-label="Copier l’icône moins"><i class="ico ico-moins" aria-hidden="true"></i><span>moins</span></button>
+          <button type="button" class="bouton" data-ico="croix" aria-label="Copier l’icône croix"><i class="ico ico-croix" aria-hidden="true"></i><span>croix</span></button>
+          <button type="button" class="bouton" data-ico="coche" aria-label="Copier l’icône coche"><i class="ico ico-coche" aria-hidden="true"></i><span>coche</span></button>
+          <button type="button" class="bouton" data-ico="loupe" aria-label="Copier l’icône loupe"><i class="ico ico-loupe" aria-hidden="true"></i><span>loupe</span></button>
+          <button type="button" class="bouton" data-ico="crayon" aria-label="Copier l’icône crayon"><i class="ico ico-crayon" aria-hidden="true"></i><span>crayon</span></button>
+          <button type="button" class="bouton" data-ico="poubelle" aria-label="Copier l’icône poubelle"><i class="ico ico-poubelle" aria-hidden="true"></i><span>poubelle</span></button>
+          <button type="button" class="bouton" data-ico="copier" aria-label="Copier l’icône copier"><i class="ico ico-copier" aria-hidden="true"></i><span>copier</span></button>
+          <button type="button" class="bouton" data-ico="telecharger" aria-label="Copier l’icône telecharger"><i class="ico ico-telecharger" aria-hidden="true"></i><span>telecharger</span></button>
+          <button type="button" class="bouton" data-ico="envoyer" aria-label="Copier l’icône envoyer"><i class="ico ico-envoyer" aria-hidden="true"></i><span>envoyer</span></button>
+          <button type="button" class="bouton" data-ico="filtre" aria-label="Copier l’icône filtre"><i class="ico ico-filtre" aria-hidden="true"></i><span>filtre</span></button>
+          <button type="button" class="bouton" data-ico="reglages" aria-label="Copier l’icône reglages"><i class="ico ico-reglages" aria-hidden="true"></i><span>reglages</span></button>
+          <button type="button" class="bouton" data-ico="actualiser" aria-label="Copier l’icône actualiser"><i class="ico ico-actualiser" aria-hidden="true"></i><span>actualiser</span></button>
+          <button type="button" class="bouton" data-ico="lecture" aria-label="Copier l’icône lecture"><i class="ico ico-lecture" aria-hidden="true"></i><span>lecture</span></button>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Navigation</h3><p>Se déplacer, ouvrir, changer de vue.</p></div>
+        <div class="icones grille">
+          <button type="button" class="bouton" data-ico="droite" aria-label="Copier l’icône droite"><i class="ico ico-droite" aria-hidden="true"></i><span>droite</span></button>
+          <button type="button" class="bouton" data-ico="gauche" aria-label="Copier l’icône gauche"><i class="ico ico-gauche" aria-hidden="true"></i><span>gauche</span></button>
+          <button type="button" class="bouton" data-ico="haut" aria-label="Copier l’icône haut"><i class="ico ico-haut" aria-hidden="true"></i><span>haut</span></button>
+          <button type="button" class="bouton" data-ico="bas" aria-label="Copier l’icône bas"><i class="ico ico-bas" aria-hidden="true"></i><span>bas</span></button>
+          <button type="button" class="bouton" data-ico="maison" aria-label="Copier l’icône maison"><i class="ico ico-maison" aria-hidden="true"></i><span>maison</span></button>
+          <button type="button" class="bouton" data-ico="externe" aria-label="Copier l’icône externe"><i class="ico ico-externe" aria-hidden="true"></i><span>externe</span></button>
+          <button type="button" class="bouton" data-ico="menu" aria-label="Copier l’icône menu"><i class="ico ico-menu" aria-hidden="true"></i><span>menu</span></button>
+          <button type="button" class="bouton" data-ico="points" aria-label="Copier l’icône points"><i class="ico ico-points" aria-hidden="true"></i><span>points</span></button>
+          <button type="button" class="bouton" data-ico="grille" aria-label="Copier l’icône grille"><i class="ico ico-grille" aria-hidden="true"></i><span>grille</span></button>
+          <button type="button" class="bouton" data-ico="liste" aria-label="Copier l’icône liste"><i class="ico ico-liste" aria-hidden="true"></i><span>liste</span></button>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Objets</h3><p>Ce que contient une cellule.</p></div>
+        <div class="icones grille">
+          <button type="button" class="bouton" data-ico="calendrier" aria-label="Copier l’icône calendrier"><i class="ico ico-calendrier" aria-hidden="true"></i><span>calendrier</span></button>
+          <button type="button" class="bouton" data-ico="horloge" aria-label="Copier l’icône horloge"><i class="ico ico-horloge" aria-hidden="true"></i><span>horloge</span></button>
+          <button type="button" class="bouton" data-ico="utilisateur" aria-label="Copier l’icône utilisateur"><i class="ico ico-utilisateur" aria-hidden="true"></i><span>utilisateur</span></button>
+          <button type="button" class="bouton" data-ico="enveloppe" aria-label="Copier l’icône enveloppe"><i class="ico ico-enveloppe" aria-hidden="true"></i><span>enveloppe</span></button>
+          <button type="button" class="bouton" data-ico="cloche" aria-label="Copier l’icône cloche"><i class="ico ico-cloche" aria-hidden="true"></i><span>cloche</span></button>
+          <button type="button" class="bouton" data-ico="cadenas" aria-label="Copier l’icône cadenas"><i class="ico ico-cadenas" aria-hidden="true"></i><span>cadenas</span></button>
+          <button type="button" class="bouton" data-ico="oeil" aria-label="Copier l’icône oeil"><i class="ico ico-oeil" aria-hidden="true"></i><span>oeil</span></button>
+          <button type="button" class="bouton" data-ico="image" aria-label="Copier l’icône image"><i class="ico ico-image" aria-hidden="true"></i><span>image</span></button>
+          <button type="button" class="bouton" data-ico="dossier" aria-label="Copier l’icône dossier"><i class="ico ico-dossier" aria-hidden="true"></i><span>dossier</span></button>
+          <button type="button" class="bouton" data-ico="fichier" aria-label="Copier l’icône fichier"><i class="ico ico-fichier" aria-hidden="true"></i><span>fichier</span></button>
+          <button type="button" class="bouton" data-ico="repere" aria-label="Copier l’icône repere"><i class="ico ico-repere" aria-hidden="true"></i><span>repere</span></button>
+          <button type="button" class="bouton" data-ico="etoile" aria-label="Copier l’icône etoile"><i class="ico ico-etoile" aria-hidden="true"></i><span>etoile</span></button>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Signaux</h3><p>Messages et thème.</p></div>
+        <div class="icones grille">
+          <button type="button" class="bouton" data-ico="info" aria-label="Copier l’icône info"><i class="ico ico-info" aria-hidden="true"></i><span>info</span></button>
+          <button type="button" class="bouton" data-ico="attention" aria-label="Copier l’icône attention"><i class="ico ico-attention" aria-hidden="true"></i><span>attention</span></button>
+          <button type="button" class="bouton" data-ico="soleil" aria-label="Copier l’icône soleil"><i class="ico ico-soleil" aria-hidden="true"></i><span>soleil</span></button>
+          <button type="button" class="bouton" data-ico="lune" aria-label="Copier l’icône lune"><i class="ico ico-lune" aria-hidden="true"></i><span>lune</span></button>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Taille et couleur</h3><p>L’icône suit le texte : 1,25 fois sa taille, et sa couleur. Seule dans un bouton, elle demande un <code>aria-label</code>.</p></div>
+        <div class="specimen pile">
+          <div class="rang">
+            <p class="cellule petit"><i class="ico ico-calendrier" aria-hidden="true"></i> Petit</p>
+            <p class="cellule"><i class="ico ico-calendrier" aria-hidden="true"></i> Courant</p>
+            <p class="cellule sous-titre"><i class="ico ico-calendrier" aria-hidden="true"></i> Sous-titre</p>
+          </div>
+          <div class="rang passe">
+            <button type="button" class="bouton accent"><i class="ico ico-telecharger" aria-hidden="true"></i>Télécharger</button>
+            <button type="button" class="bouton"><i class="ico ico-filtre" aria-hidden="true"></i>Filtrer</button>
+            <button type="button" class="bouton icone" aria-label="Modifier" data-bulle="Modifier"><i class="ico ico-crayon" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">En dessiner une</h3><p>Une grille de 24, un trait de 2, des angles droits ou des obliques franches. Le tracé va dans <code>--i</code>.</p></div>
+        <div class="specimen pile">
+          <p class="cellule"><i class="ico" style="--i: url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M12 3v18M5 7h12l3 3-3 3H5z'/%3E%3C/svg%3E&quot;)" aria-hidden="true"></i> Panneau</p>
         </div>
       </article>
     </section>
@@ -407,16 +486,32 @@
         </div>
       </article>
       <article class="fiche grille">
-        <div class="cellule"><h3 class="sous-titre">Bascule</h3><p>Pour un réglage qui s’applique aussitôt. Hachures à gauche : arrêt. Accent à droite : marche.</p></div>
+        <div class="cellule"><h3 class="sous-titre">Désactivé</h3><p>Une hachure légère couvre la cellule, la même pour tous les contrôles. L’attribut <code>disabled</code> suffit.</p></div>
         <div class="specimen pile">
-          <label class="choix rang">
-            <span class="cellule etire">Alerte vent fort</span>
-            <input type="checkbox" role="switch" checked>
-          </label>
-          <label class="choix rang">
-            <span class="cellule etire">Rappel de départ</span>
-            <input type="checkbox" role="switch">
-          </label>
+          <div class="grille" style="--cols: 2">
+            <button type="button" class="bouton" disabled>Réserver</button>
+            <input class="saisie" value="Belle Brise" aria-label="Nom du bateau" disabled>
+            <label class="choix rang"><input type="checkbox" checked disabled><span class="cellule etire">Eau</span></label>
+            <label class="choix rang"><input type="checkbox" disabled><span class="cellule etire">Électricité</span></label>
+          </div>
+          <label class="choix rang"><span class="cellule etire">Alerte vent fort</span><input type="checkbox" role="switch" checked disabled></label>
+          <input class="curseur" type="range" value="40" aria-label="Volume" disabled>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Bascule</h3><p>Pour un réglage qui s’applique aussitôt. Un bloc glisse avec une croix ou une coche. Avec <code>.mots</code>, il glisse sous « Non » et « Oui », ou sous tes propres mots.</p></div>
+        <div class="specimen pile">
+          <label class="choix rang"><span class="cellule etire">Alerte vent fort</span><input type="checkbox" role="switch" checked></label>
+          <label class="choix rang"><span class="cellule etire">Rappel de départ</span><input type="checkbox" role="switch"></label>
+          <label class="choix rang"><span class="cellule etire">Partager ma position</span><input type="checkbox" role="switch" class="mots" checked></label>
+          <label class="choix rang"><span class="cellule etire">Mon profil</span><input type="checkbox" role="switch" class="mots" style="--non: 'Privé'; --oui: 'Public'"></label>
+        </div>
+      </article>
+      <article class="fiche grille">
+        <div class="cellule"><h3 class="sous-titre">Bascule en rangée</h3><p>L’accent traverse toute la ligne, et la coche pousse la croix. À garder pour un ou deux réglages importants : plusieurs lignes pleines à la suite deviennent lourdes.</p></div>
+        <div class="specimen pile">
+          <label class="choix rang rangee"><span class="cellule etire">Mode régate</span><input type="checkbox" role="switch" checked></label>
+          <label class="choix rang rangee"><span class="cellule etire">Ne pas déranger</span><input type="checkbox" role="switch"></label>
         </div>
       </article>
       <article class="fiche grille">
@@ -462,7 +557,7 @@
       </article>
     </section>
     <section id="navigation" class="pile">
-      <header class="grille deux"><h2 class="cellule geant">Navigation</h2><p class="cellule bas"><span class="mesure">L’accent remplit entièrement la cellule de l’endroit où l’on est. Le trait remplace les chevrons, puces et barres obliques.</span></p></header>
+      <header class="grille deux"><h2 class="cellule geant">Navigation</h2><p class="cellule bas"><span class="mesure">L’accent remplit entièrement la cellule de l’endroit où l’on est. Le trait remplace les chevrons et les puces.</span></p></header>
       <article class="fiche grille">
         <div class="cellule"><h3 class="sous-titre">Onglets</h3><p>Flèches gauche et droite au clavier. L’onglet choisi touche son panneau.</p></div>
         <div class="specimen pile">
@@ -477,7 +572,7 @@
         </div>
       </article>
       <article class="fiche grille">
-        <div class="cellule"><h3 class="sous-titre">Fil d’Ariane</h3><p>Une suite de cellules. Le trait suffit à séparer les niveaux.</p></div>
+        <div class="cellule"><h3 class="sous-titre">Fil d’Ariane</h3><p>Une suite de cellules séparées par un trait penché, comme dans un chemin. C’est la seule séparation oblique du système.</p></div>
         <div class="specimen pile">
           <nav aria-label="Fil d’Ariane">
             <ol class="fil rang passe">
@@ -744,7 +839,7 @@
         <div class="cellule"><h3 class="sous-titre">Régler</h3><p>Tout passe par des attributs sur <code>html</code>. Un groupe radio marqué <code>data-reglage</code> les pilote et mémorise le choix.</p></div>
         <pre class="cellule" style="overflow-x:auto" tabindex="0"><code>&lt;html data-theme="sombre" data-palette="papier" data-densite="compact"&gt;
 
-Mitoyen.regler('densite', 'colle')</code></pre>
+Mitoyen.regler('densite', 'compact')</code></pre>
         <div class="cellule"><h3 class="sous-titre">Créer une palette</h3><p>Choisis un fond qui donne au moins 4,5:1 avec <code>--sur-accent</code>, en clair comme en sombre.</p></div>
         <pre class="cellule" style="overflow-x:auto" tabindex="0"><code>[data-palette="foret"] {
   --c-encre: light-dark(#1f2a22, #dfe8dd);
@@ -755,7 +850,7 @@ Mitoyen.regler('densite', 'colle')</code></pre>
   --grain: .2;
 }</code></pre>
       </div>
-      <div class="cellule"><h3 class="sous-titre">Accessibilité</h3><ul class="mesure"><li>Le focus se dessine à l’intérieur, en 3 px, à la couleur du texte.</li><li>Aucun état ne repose sur la teinte seule : une trame, un mot ou un fort écart de clarté l’accompagne.</li><li>En densité collée, une cible fait 24 px à la souris et 44 px au doigt.</li><li>Les traits restent visibles en contraste forcé, et le mouvement s’arrête si le système le demande.</li></ul></div>
+      <div class="cellule"><h3 class="sous-titre">Accessibilité</h3><ul class="mesure"><li>Le focus se dessine à l’intérieur, en 3 px, à la couleur du texte.</li><li>Aucun état ne repose sur la teinte seule : une trame, un mot ou un fort écart de clarté l’accompagne.</li><li>En densité compacte, une cible fait 36 px à la souris et 44 px au doigt.</li><li>Les traits restent visibles en contraste forcé, et le mouvement s’arrête si le système le demande.</li></ul></div>
     </section>
     <section id="exemples" class="pile">
       <header class="grille deux"><h2 class="cellule geant">Exemples</h2><p class="cellule bas"><span class="mesure">Deux cas opposés : un écran de travail large et dense, une application tenue d’une main.</span></p></header>

@@ -56,4 +56,10 @@ document.addEventListener('DOMContentLoaded', () => {
   c.addEventListener('input', composer); composer();
   $('#c-copier').onclick = () => navigator.clipboard.writeText($('#c-code').textContent)
     .then(() => Mitoyen.annoncer('Code copié.'), () => Mitoyen.annoncer('Copie refusée par le navigateur : sélectionne le code à la main.'));
+
+  /* icônes : un clic copie la balise */
+  document.querySelectorAll('[data-ico]').forEach(b => {
+    const code = `<i class="ico ico-${b.dataset.ico}" aria-hidden="true"></i>`;
+    b.onclick = () => navigator.clipboard.writeText(code).then(() => Mitoyen.annoncer(`Icône ${b.dataset.ico} copiée.`), () => Mitoyen.annoncer(code));
+  });
 });

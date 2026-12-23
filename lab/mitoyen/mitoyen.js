@@ -5,6 +5,7 @@
   const DEFAUTS = { theme: 'auto', palette: 'neutre', densite: 'confortable' };
   let r = { ...DEFAUTS };
   try { r = { ...r, ...JSON.parse(localStorage.getItem(CLE)) }; } catch {}
+  if (r.densite === 'colle') r.densite = 'compact'; // ancien mode retiré
 
   const appliquer = () => { for (const k in DEFAUTS) racine.dataset[k] = r[k]; };
   appliquer();
