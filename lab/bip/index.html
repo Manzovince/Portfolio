@@ -213,9 +213,20 @@ const DEFAULTS = () => [
   {id:uid(), name:'5 fois 2 minutes', prep:5, cycles:5, end:'cloche', steps:[step('',120,'bol',[{at:60,sound:'goutte'}])]},
   {id:uid(), name:'Fractionné 40/20', prep:10, cycles:8, end:'alarme', steps:[step('Effort',40,'bip'), step('Repos',20,'goutte')]},
 ];
+const MORE = () => [
+  {id:uid(), name:'Tabata', prep:10, cycles:8, end:'alarme', steps:[step('Effort',20,'cloche'), step('Repos',10,'bip')]},
+  {id:uid(), name:'Étirements', prep:5, cycles:5, end:'bol', steps:[step('Côté gauche',30,'bip'), step('Côté droit',30,'bip'), step('Changer de position',10,'goutte')]},
+  {id:uid(), name:'Pomodoro', prep:0, cycles:4, end:'cloche', steps:[step('Travail',25*60,'bol',[{at:20*60,sound:'tic'}]), step('Pause',5*60,'cloche')]},
+  {id:uid(), name:'Méditation', prep:10, cycles:1, end:'bol', steps:[step('',10*60,'bol',[{at:5*60,sound:'goutte'}])]},
+  {id:uid(), name:'Cohérence cardiaque', prep:5, cycles:30, end:'bol', steps:[step('Inspire',5,'goutte'), step('Expire',5,'tic')]},
+  {id:uid(), name:'Respiration carrée', prep:5, cycles:12, end:'bol', steps:[step('Inspire',4,'goutte'), step('Poumons pleins',4,'tic'), step('Expire',4,'goutte'), step('Poumons vides',4,'tic')]},
+  {id:uid(), name:'Apnée à sec', prep:10, cycles:6, end:'cloche', steps:[step('Respire',120,'bol',[{at:110,sound:'tic'}]), step('Apnée',90,'bip',[{at:60,sound:'goutte'}])]},
+];
 let timers;
 try { timers = JSON.parse(localStorage.getItem(KEY)); } catch {}
 if (!Array.isArray(timers)) timers = DEFAULTS();
+// Ajoutés une seule fois : un exemple supprimé ne revient pas
+try { if (!localStorage.getItem('bip-exemples')) { timers.push(...MORE()); localStorage.setItem(KEY, JSON.stringify(timers)); localStorage.setItem('bip-exemples', '1'); } } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(timers)); } catch {} };
 const cycleLen = t => t.steps.reduce((s, x) => s + x.dur, 0);
 const inside = (s, m) => m.at > 0 && m.at < s.dur;
