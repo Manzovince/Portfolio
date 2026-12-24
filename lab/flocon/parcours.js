@@ -1,5 +1,5 @@
 // Parcours : six écrans qui pilotent le même simulateur.
-import {S, grow, control, stepBy, info, sync, pickRandom} from './main.js?v=1';
+import {S, grow, control, stepBy, info, sync, pickRandom} from './main.js?v=2';
 const $ = id => document.getElementById(id);
 const simple = () => { S.mode = 'gel'; S.rule = [0, 1, 0, 0, 0, 0, 0]; };
 const air = () => { S.mode = 'vapeur'; Object.assign(S, {h: .36, a: .06, d: .38, w: 0, edited: true}); };

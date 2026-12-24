@@ -1,7 +1,7 @@
 // Carte : beaucoup de petits flocons côte à côte, dessinés avec le même rendu que le grand.
-import {Run} from './run.js?v=1';
-import {Renderer} from './render.js?v=1';
-import {humOf, appOf, difOf} from './engine.js?v=1';
+import {Run} from './run.js?v=2';
+import {Renderer} from './render.js?v=2';
+import {humOf, appOf, difOf} from './engine.js?v=2';
 const $ = id => document.getElementById(id), PX = 200;
 let R, canvas, job = 0;
 const cache = new Map();

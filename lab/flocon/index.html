@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Flocon">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <script>
   const t = localStorage.getItem('flocon-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'nuit' : 'jour');
   document.documentElement.dataset.theme = t;
@@ -23,7 +23,7 @@
     <canvas id="gl" role="img" aria-label="Le flocon en train de pousser"></canvas>
     <canvas id="over" aria-hidden="true"></canvas>
     <p id="tell" role="status" hidden></p>
-    <button id="zoom" class="quiet">Voir les cases</button>
+    <div id="look"><button id="troisd" class="quiet" aria-pressed="false" aria-label="Vue en 3D">3D</button><button id="zoom" class="quiet">Voir les cases</button></div>
   </div>
   <div id="time">
     <button id="play" class="ib" aria-label="Lecture"><svg viewBox="0 0 24 24"><path id="playicon" d="M7 4v16l13-8z"/></svg></button>
@@ -67,7 +67,7 @@
       <label><span><i class="k app"></i>Apport</span><output></output><input type="range" id="a" min="0" max="100"><small>Eau ajoutée à chaque pas contre la glace</small></label>
       <label><span>Diffusion</span><output></output><input type="range" id="d" min="0" max="100"><small>Vitesse à laquelle la vapeur se partage</small></label>
       <label><span>Météo changeante</span><output></output><input type="range" id="w" min="0" max="100"><small>Variations de l’air pendant la chute</small></label>
-      <label class="check"><input type="checkbox" id="vap"><span>Montrer la vapeur</span></label>
+      <label class="check" id="vaprow"><input type="checkbox" id="vap"><span>Montrer la vapeur</span></label>
     </section>
 
     <nav>
@@ -92,6 +92,6 @@
   <div id="mg"></div>
 </dialog>
 <p id="toast" role="status"></p>
-<script type="module" src="main.js?v=1"></script>
+<script type="module" src="main.js?v=2"></script>
 </body>
 </html>

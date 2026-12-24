@@ -66,20 +66,24 @@ export class Renderer {
     const gl = this.gl = canvas.getContext('webgl2', {antialias: false, preserveDrawingBuffer: true, alpha: false});
     if (!gl) throw new Error('webgl2');
     this.canvas = canvas;
-    const pr = gl.createProgram();
-    for (const [t, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+    const pr = this.pr = this.program(VS, FS); gl.useProgram(pr);
+    this.loc = {}; for (const n of ['N', 'res', 'cam', 'px', 'dpr', 'now', 'R', 'vap', 'night', 'hum']) this.loc[n] = gl.getUniformLocation(pr, n);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  }
+  program(vs, fs) {
+    const gl = this.gl, pr = gl.createProgram();
+    for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
       const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
       gl.attachShader(pr, s);
     }
-    gl.linkProgram(pr); gl.useProgram(pr);
-    this.loc = {}; for (const n of ['N', 'res', 'cam', 'px', 'dpr', 'now', 'R', 'vap', 'night', 'hum']) this.loc[n] = gl.getUniformLocation(pr, n);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const p = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
-    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr);
+    return pr;
   }
   // rho(t) : rayon du flocon à l'étape t
   upload(sim, rho) {
@@ -96,7 +100,7 @@ export class Renderer {
   }
   draw({x = 0, y = 0, scale, dpr = 1, now, vap = 0, night = 0}) {
     const {gl, loc, canvas} = this;
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(this.pr); gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform1i(loc.N, this.N); gl.uniform2f(loc.res, canvas.width, canvas.height); gl.uniform2f(loc.cam, x, y);
     gl.uniform1f(loc.px, scale * dpr); gl.uniform1f(loc.dpr, dpr); gl.uniform1f(loc.now, now); gl.uniform1f(loc.R, this.R);
     gl.uniform1f(loc.vap, vap); gl.uniform1f(loc.night, night); gl.uniform1f(loc.hum, this.hum);

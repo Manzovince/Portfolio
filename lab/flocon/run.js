@@ -1,5 +1,5 @@
 // Une croissance complète : calculée à l'avance par petites tranches, puis rejouée à volonté.
-import {Gel, Vapeur, vapeurParams} from './engine.js?v=1';
+import {Gel, Vapeur, vapeurParams} from './engine.js?v=2';
 export const RAYON = {gel: 88, vapeur: 160};
 const LIMITE = 30000, REPERE = 4;
 

@@ -1,8 +1,9 @@
-import {randomVapeur, vapeurParams, humOf, appOf, difOf, fold} from './engine.js?v=1';
-import {Run, RAYON} from './run.js?v=1';
-import {Renderer} from './render.js?v=1';
-import {openMap} from './carte.js?v=1';
-import {startTour} from './parcours.js?v=1';
+import {randomVapeur, vapeurParams, humOf, appOf, difOf, fold} from './engine.js?v=2';
+import {Run, RAYON} from './run.js?v=2';
+import {Renderer} from './render.js?v=2';
+import {Verre} from './verre.js?v=2';
+import {openMap} from './carte.js?v=2';
+import {startTour} from './parcours.js?v=2';
 
 const $ = id => document.getElementById(id), root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -16,6 +17,24 @@ let R;
 try { R = new Renderer($('gl')); } catch (e) { console.error(e); tellMissing(); throw e; }
 function tellMissing() { $('tell').hidden = false; $('tell').textContent = 'Ce navigateur ne permet pas l’affichage (WebGL 2 manquant).'; }
 const over = $('over').getContext('2d'), curve = $('curve').getContext('2d');
+
+// ---- Vue 3D ------------------------------------------------------------------
+let glass = null, solid = false, tilt = {yaw: 0, pitch: 0, zoom: 1, aimYaw: 0, aimPitch: 0, t: 0, still: 0};
+const REPOS = {yaw: -.42, pitch: -.62};
+export function set3D(on) {
+  if (on && !glass) try { glass = new Verre(R); } catch (e) { console.error(e); $('troisd').hidden = true; toast('La vue 3D n’est pas possible sur cet appareil'); return; }
+  if (on && !solid) tilt = {yaw: calm ? REPOS.yaw : 0, pitch: calm ? REPOS.pitch : 0, zoom: 1, aimYaw: REPOS.yaw, aimPitch: REPOS.pitch, t: 0, still: 0};
+  solid = on; sel = null; if (!on) { auto = true; snap(); }
+  $('troisd').setAttribute('aria-pressed', on); $('view').classList.toggle('solid', on); $('vaprow').hidden = on;
+  touch(true); if (run) sync();
+}
+$('troisd').onclick = () => set3D(!solid);
+function turn(dt) {
+  tilt.still += dt; if (!P.size) tilt.t += dt * Math.min(1, tilt.still / 2);
+  const sway = calm ? 0 : Math.sin(tilt.t * .5) * .30, nod = calm ? 0 : Math.sin(tilt.t * .37) * .07, k = calm ? 1 : 1 - Math.exp(-dt * (P.size ? 22 : 4));
+  const y = tilt.aimYaw + sway, p = tilt.aimPitch + nod;
+  if (Math.abs(y - tilt.yaw) + Math.abs(p - tilt.pitch) > 1e-4) { tilt.yaw += (y - tilt.yaw) * k; tilt.pitch += (p - tilt.pitch) * k; dirty = true; }
+}
 
 // ---- Lancer une croissance --------------------------------------------------
 export function grow({play = !calm, from = 0} = {}) {
@@ -48,7 +67,8 @@ export const info = () => ({pos, playing, run});
 
 // ---- Caméra : cadre le flocon et recule quand il grandit -----------------------
 let W = 1, H = 1, dpr = 1;
-function fit() { const r = Math.min((run?.R ?? 160) * 1.07 + 2, 5.5 + 1.13 * pos); return Math.min(H / 2 / r, W / 2 / (r * .9)); }
+const viewR = () => Math.min((run?.R ?? 160) * 1.07 + 2, 5.5 + 1.13 * pos);
+function fit() { const r = viewR(); return Math.min(H / 2 / r, W / 2 / (r * .9)); }
 function snap() { cam = {x: 0, y: 0, s: fit()}; }
 function resize() {
   const b = $('view').getBoundingClientRect(); W = b.width; H = b.height; dpr = Math.min(devicePixelRatio || 1, 2.5);
@@ -79,16 +99,19 @@ function frame(ts) {
     if (pos >= run.max) { pos = run.max; if (run.ready) { playing = false; sync(); } }
     dirty = true;
   }
+  if (solid) turn(dt);
   if (auto) { const s = fit(), k = 1 - Math.exp(-dt * 7); if (Math.abs(cam.s - s) > s * .001 || Math.abs(cam.x) + Math.abs(cam.y) > .01) { cam.s += (s - cam.s) * k; cam.x -= cam.x * k; cam.y -= cam.y * k; dirty = true; } }
   if (!dirty) return;
   dirty = false;
-  if (run.goto(run.stepAt(pos)) || fresh) { R.upload(run.view, t => run.radiusAt(t)); fresh = false; }
-  R.draw({x: cam.x, y: cam.y, scale: cam.s, dpr, now: pos, vap: vap && S.mode === 'vapeur' ? 1 : 0, night: root.dataset.theme === 'nuit' ? 1 : 0});
+  const moved3D = run.goto(run.stepAt(pos)) || fresh;
+  if (moved3D) { R.upload(run.view, t => run.radiusAt(t)); fresh = false; }
+  if (solid) { if (moved3D || glass.now !== pos) { glass.shape(pos); glass.now = pos; } glass.draw({...tilt, view: viewR(), night: root.dataset.theme === 'nuit' ? 1 : 0}); }
+  else R.draw({x: cam.x, y: cam.y, scale: cam.s, dpr, now: pos, vap: vap && S.mode === 'vapeur' ? 1 : 0, night: root.dataset.theme === 'nuit' ? 1 : 0});
   drawOver(); drawCurve();
   $('step').textContent = run.view.step; $('pos').value = Math.round(pos / run.R * 1000);
   $('pos').setAttribute('aria-valuetext', `pas ${run.view.step}`);
   $('zoom').textContent = cam.s > 24 ? 'Voir le flocon' : 'Voir les cases';
-  $('zoom').hidden = auto && cam.s > 24;
+  $('zoom').hidden = solid || auto && cam.s > 24;
 }
 
 // ---- Cases : chiffres et explication --------------------------------------------
@@ -104,7 +127,8 @@ const idx = (q, r) => { const [d, m] = fold(q, r), g = run.view.g; return d > g.
 function hexPath(c, x, y, s) { c.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; c.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); } c.closePath(); }
 function drawOver() {
   const c = over, v = run.view, css = getComputedStyle(root);
-  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); $('tell').hidden = !sel;
+  if (solid) return;
   if (cam.s >= 26) {
     const [cq, cr] = toCell(W / 2, H / 2), n = Math.ceil(Math.max(W, H) / cam.s * .62) + 1;
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `500 ${Math.min(20, cam.s * .34)}px -apple-system,system-ui,sans-serif`;
@@ -189,11 +213,13 @@ export function sync() {
 }
 let timer; function save() { if (!$('tour').hidden) return; clearTimeout(timer); timer = setTimeout(() => history.replaceState(null, '', hash()), 250); }
 function hash() {
-  if (S.mode === 'gel') return '#gel=' + [1, 2, 3, 4, 5, 6].filter(k => S.rule[k]).join('');
-  return `#flocon=${S.seed}` + (S.edited ? ['h', 'a', 'd', 'w'].map(k => `&${k}=${Math.round(S[k] * 100)}`).join('') : '');
+  const vue = solid ? '&vue=3d' : '';
+  if (S.mode === 'gel') return '#gel=' + [1, 2, 3, 4, 5, 6].filter(k => S.rule[k]).join('') + vue;
+  return `#flocon=${S.seed}` + (S.edited ? ['h', 'a', 'd', 'w'].map(k => `&${k}=${Math.round(S[k] * 100)}`).join('') : '') + vue;
 }
+let wants3D = false;
 function read() {
-  const q = new URLSearchParams(location.hash.slice(1));
+  const q = new URLSearchParams(location.hash.slice(1)); if (q.has('vue')) wants3D = true;
   if (q.has('gel')) { S.mode = 'gel'; for (let k = 1; k < 7; k++) S.rule[k] = q.get('gel').includes(k) ? 1 : 0; return true; }
   const n = parseInt(q.get('flocon')); if (!(n > 0 && n < 1e9)) return false;
   S.mode = 'vapeur'; Object.assign(S, randomVapeur(n), {edited: false});
@@ -215,7 +241,7 @@ $('link').onclick = async () => { history.replaceState(null, '', hash()); try { 
 let tt; function toast(s) { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 1800); }
 $('zoom').onclick = () => { if (cam.s > 24) { auto = true; sel = null; } else { auto = false; cam = {x: 0, y: Math.max(0, pos - 2), s: 46}; } touch(); };
 $('openmap').onclick = () => openMap(S, p => { Object.assign(S, p); if (S.mode === 'vapeur') S.edited = true; grow(); });
-$('opentour').onclick = () => startTour();
+$('opentour').onclick = () => { set3D(false); startTour(); };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || $('map').open || /INPUT|BUTTON/.test(e.target.tagName) && !(e.key === 'ArrowLeft' || e.key === 'ArrowRight') || e.target.type === 'range' || e.target.closest?.('#modes')) return;
   if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowRight') stepBy(1); else if (e.key === 'ArrowLeft') stepBy(-1); else if (e.key === 'r' && $('tour').hidden) pickRandom();
@@ -224,22 +250,23 @@ addEventListener('keydown', e => {
 // ---- Souris et doigts -----------------------------------------------------------
 const P = new Map(); let moved = 0, pinch = null; const el = $('view');
 const lim = s => Math.max(Math.min(W, H) / 420, Math.min(90, s));
-function zoomAt(x, y, s) { s = lim(s); const wx = (x - W / 2) / cam.s + cam.x, wy = (H / 2 - y) / cam.s + cam.y; cam = {s, x: wx - (x - W / 2) / s, y: wy - (H / 2 - y) / s}; auto = false; touch(); }
+function zoomAt(x, y, s) { if (solid) { tilt.zoom = Math.max(.6, Math.min(5, tilt.zoom * s / cam.s)); touch(); return; } s = lim(s); const wx = (x - W / 2) / cam.s + cam.x, wy = (H / 2 - y) / cam.s + cam.y; cam = {s, x: wx - (x - W / 2) / s, y: wy - (H / 2 - y) / s}; auto = false; touch(); }
 const local = e => { const b = el.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
 el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; el.setPointerCapture(e.pointerId); P.set(e.pointerId, local(e)); if (P.size === 1) moved = 0; pinch = null; });
 el.addEventListener('pointermove', e => {
   if (!P.has(e.pointerId)) return; const a = P.get(e.pointerId), b = local(e); P.set(e.pointerId, b);
   moved += Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (solid && P.size === 1) { tilt.aimYaw += (b[0] - a[0]) * .008; tilt.aimPitch = Math.max(-1.15, Math.min(1.15, tilt.aimPitch + (b[1] - a[1]) * .008)); tilt.still = 0; touch(); return; }
   if (P.size === 1 && moved > 6) { cam.x -= (b[0] - a[0]) / cam.s; cam.y += (b[1] - a[1]) / cam.s; auto = false; touch(); }
   if (P.size === 2) { const [p, q] = [...P.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pinch) zoomAt((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, cam.s * d / pinch); pinch = d; moved = 99; }
 });
 for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, e => {
   if (!P.delete(e.pointerId)) return; pinch = null;
-  if (n === 'pointerup' && moved <= 6 && !P.size) { const c = toCell(...local(e)); sel = sel && sel[0] === c[0] && sel[1] === c[1] ? null : c; touch(); }
+  if (!solid && n === 'pointerup' && moved <= 6 && !P.size) { const c = toCell(...local(e)); sel = sel && sel[0] === c[0] && sel[1] === c[1] ? null : c; touch(); }
 });
 el.addEventListener('wheel', e => { e.preventDefault(); zoomAt(...local(e), cam.s * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0022))); }, {passive: false});
 
 // ---- Départ ------------------------------------------------------------------
 resize();
 Object.assign(S, randomVapeur(1 + Math.floor(Math.random() * 99999))); read();
-grow(); requestAnimationFrame(frame);
+grow(); if (wants3D) set3D(true); requestAnimationFrame(frame);
