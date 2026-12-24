@@ -1,10 +1,10 @@
 // La fenêtre : vraie mer, vrai ciel. Essais par l'adresse, ex. ?t=2026-12-24T16:40&vent=25&vdir=300&houle=2&nuages=60&pluie=1&vis=4&passe=voilier
-import { VERT, FRAG, NW } from './scene.js?v=47';
-import { ATLAS, NG, ND, dessiner } from './passants.js?v=47';
-import premierPlan from './pin.js?v=47';
-import * as C from './ciel.js?v=47';
-import peindre, { STYLES } from './styles.js?v=47';
-import options from './options.js?v=47';
+import { VERT, FRAG, NW } from './scene.js?v=49';
+import { ATLAS, NG, ND, dessiner } from './passants.js?v=49';
+import premierPlan from './pin.js?v=49';
+import * as C from './ciel.js?v=49';
+import peindre, { STYLES } from './styles.js?v=49';
+import options from './options.js?v=49';
 const { sin, cos, exp, sqrt, max, min, PI, abs, random, log } = Math, R = PI / 180;
 const clamp = (x, a, b) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const Q = new URLSearchParams(location.search), num = (k) => Q.has(k) ? +Q.get(k) : null;
@@ -191,10 +191,10 @@ function image(ts) {
   const pl = ss(.05, 4, E.pluie); mouille = essai ? ss(.02, 1.5, E.pluie) : max(ss(.02, 1.5, E.pluie), mouille * exp(-dt / 700)); gl.uniform1f(u('uRain'), pl); gl.uniform1f(u('uWet'), mouille);
   if (E.orage && random() < dt / 25) eclair = 1; eclair *= exp(-dt * 7); gl.uniform1f(u('uFlash'), eclair * (random() * .5 + .5) * (E.orage ? 1 : 0));
   passants(dt, ciel.jour, yaw, demi); rendre(); compte++;
-  if (opt.actif() && compte % FPS === 8) { // texte clair ou foncé selon ce qu'il y a derrière
+  if (opt.actif() && (compte < 12 || ts - tTexte > 900)) { tTexte = ts; // texte clair ou foncé selon ce qu'il y a derrière
     const z = opt.zone(), k = larg / innerWidth, p = new Uint8Array(4); let l = 0; for (let i = 0; i < 9; i++) { gl.readPixels(clamp((z.left + z.width * (i % 3 + .5) / 3) * k, 0, larg - 1) | 0, clamp(haut - (z.top + z.height * ((i / 3 | 0) + .5) / 3) * k, 0, haut - 1) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); l += (p[0] * .299 + p[1] * .587 + p[2] * .114) / 2295; } opt.fonce(l); }
 }
-let ressac = 0, souffle = 0, compte = 0, cadre = [0, 1];
+let tTexte = 0, ressac = 0, souffle = 0, compte = 0, cadre = [0, 1];
 window.fenetre = () => ({ ...E, ciel, voitS, voitL, larg, haut, ech, compte, passants: place, mesure(n = 30) { const p = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); const a = performance.now(); for (let i = 0; i < n; i++) { rendre(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); } return (performance.now() - a) / n; }, meteo: !!W });
 addEventListener('resize', taille);
 // ---------- Mode debug : ?debug ou touche D ----------
@@ -206,7 +206,7 @@ const api = { Q, C, lieu: () => A, heure, etat: () => ({ ...E }), ciel: () => ci
   fermer() { if (![...Q.keys()].some((k) => k !== 'debug') && vitesse === 1 && abs(heure() - Date.now()) < 2000) essai = false; },
   passe(nom) { const i = nom === 'goeland' ? 1 : 0; Q.delete('passe'); lancer(nom, i); place[i].az = cadre[0] - cadre[1] * .4; } };
 const opt = options({ heure, mesures: (t) => ({ ...temps(t), air: lire(W?.w, 'temperature_2m', t, null), eau: lire(W?.m, 'sea_surface_temperature', t, null) }), hauteur: (t) => Math.asin(C.soleil(C.jours(t), TERRE[0], TERRE[1])[2]) / R }, STYLES);
-const debug = async () => { if (!panneau) { panneau = (await import('./debug.js?v=47')).default(api); } else panneau.basculer(); };
+const debug = async () => { if (!panneau) { panneau = (await import('./debug.js?v=49')).default(api); } else panneau.basculer(); };
 addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'o' && !e.metaKey && !e.ctrlKey && !e.altKey && !/date|text/.test(e.target.type || '')) opt.basculer(); if (e.key === 'Escape' && opt.ouvert()) opt.basculer(); if (e.key.toLowerCase() === 'd' && !e.metaKey && !e.ctrlKey && !e.altKey && !/date|text/.test(e.target.type || '')) debug(); });
 // plein écran au premier toucher, écran toujours allumé, rechargement chaque nuit si le réseau est là
 const veille = () => navigator.wakeLock?.request('screen').catch(() => {}); veille(); document.addEventListener('visibilitychange', () => document.hidden || veille());
