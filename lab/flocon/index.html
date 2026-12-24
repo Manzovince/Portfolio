@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flocon</title>
+<meta name="description" content="Faire pousser des flocons de neige, et voir comment ils naissent de règles simples.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f7f8">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Flocon">
+<link rel="stylesheet" href="style.css?v=1">
+<script>
+  const t = localStorage.getItem('flocon-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'nuit' : 'jour');
+  document.documentElement.dataset.theme = t;
+</script>
+</head>
+<body>
+<section id="stage" aria-label="Flocon">
+  <div id="view">
+    <canvas id="gl" role="img" aria-label="Le flocon en train de pousser"></canvas>
+    <canvas id="over" aria-hidden="true"></canvas>
+    <p id="tell" role="status" hidden></p>
+    <button id="zoom" class="quiet">Voir les cases</button>
+  </div>
+  <div id="time">
+    <button id="play" class="ib" aria-label="Lecture"><svg viewBox="0 0 24 24"><path id="playicon" d="M7 4v16l13-8z"/></svg></button>
+    <div id="strip">
+      <canvas id="curve" aria-hidden="true"></canvas>
+      <input id="pos" type="range" min="0" max="1000" step="1" value="0" aria-label="Avancement de la croissance">
+    </div>
+    <button id="back" class="ib" aria-label="Reculer d’un pas"><svg viewBox="0 0 24 24"><path class="l" d="M14 6l-6 6 6 6"/></svg></button>
+    <output id="step">0</output>
+    <button id="fwd" class="ib" aria-label="Avancer d’un pas"><svg viewBox="0 0 24 24"><path class="l" d="M10 6l6 6-6 6"/></svg></button>
+    <button id="speed" class="quiet" aria-label="Vitesse">×1</button>
+  </div>
+</section>
+
+<main>
+  <header>
+    <h1>Flocon</h1>
+    <button id="link" class="ib" aria-label="Copier le lien de ce flocon"><svg viewBox="0 0 24 24"><path class="l" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+    <button id="theme" class="ib" aria-label="Passer du jour à la nuit"><svg viewBox="0 0 24 24"><circle class="l" cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z"/></svg></button>
+  </header>
+
+  <div id="free">
+    <button id="random" class="main">Un flocon au hasard</button>
+    <p id="name" class="mut"></p>
+
+    <div id="modes" role="radiogroup" aria-label="Règle de croissance">
+      <button role="radio" data-mode="gel">Gel</button>
+      <button role="radio" data-mode="vapeur">Vapeur</button>
+    </div>
+
+    <section id="gel">
+      <p class="rule">Une case vide gèle si elle touche exactement</p>
+      <div id="counts" role="group" aria-label="Nombre de cases gelées touchées"></div>
+      <p class="rule">case<span id="plural">s</span> gelée<span id="plural2">s</span>.</p>
+      <p id="note" class="mut" role="status"></p>
+    </section>
+
+    <section id="vapeur">
+      <p class="rule">Contre la glace, une case garde toute l’eau qu’elle reçoit. À 100, elle gèle. Ailleurs, la vapeur se partage entre voisines.</p>
+      <label><span><i class="k hum"></i>Humidité</span><output></output><input type="range" id="h" min="0" max="100"><small>Eau dans l’air au départ</small></label>
+      <label><span><i class="k app"></i>Apport</span><output></output><input type="range" id="a" min="0" max="100"><small>Eau ajoutée à chaque pas contre la glace</small></label>
+      <label><span>Diffusion</span><output></output><input type="range" id="d" min="0" max="100"><small>Vitesse à laquelle la vapeur se partage</small></label>
+      <label><span>Météo changeante</span><output></output><input type="range" id="w" min="0" max="100"><small>Variations de l’air pendant la chute</small></label>
+      <label class="check"><input type="checkbox" id="vap"><span>Montrer la vapeur</span></label>
+    </section>
+
+    <nav>
+      <button id="openmap" class="row"><span id="maplabel">Carte des formes</span><svg viewBox="0 0 24 24"><path class="l" d="M10 6l6 6-6 6"/></svg></button>
+      <button id="opentour" class="row"><span>Comprendre en 6 étapes</span><svg viewBox="0 0 24 24"><path class="l" d="M10 6l6 6-6 6"/></svg></button>
+    </nav>
+  </div>
+
+  <article id="tour" hidden aria-live="polite">
+    <p class="mut" id="tn"></p>
+    <h2 id="tt" tabindex="-1"></h2>
+    <div id="tx"></div>
+    <button id="ta" class="second"></button>
+    <div class="pair"><button id="tp" class="second">Précédent</button><button id="ts" class="main">Suivant</button></div>
+    <button id="tq" class="quiet">Quitter le parcours</button>
+  </article>
+</main>
+
+<dialog id="map" aria-labelledby="mt">
+  <header><h2 id="mt"></h2><button id="mapx" class="ib" aria-label="Fermer"><svg viewBox="0 0 24 24"><path class="l" d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <p id="mi" class="mut"></p>
+  <div id="mg"></div>
+</dialog>
+<p id="toast" role="status"></p>
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>
