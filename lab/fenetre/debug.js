@@ -14,7 +14,7 @@ const METEO = {
   'Mistral': { vent: 35, vdir: 310, houle: 1.5, hdir: 270, hper: 6, bas: 0, moyen: 5, haut: 10, pluie: 0, vis: 60 },
   'Coup de sud-ouest': { vent: 38, vdir: 230, houle: 3, hdir: 230, hper: 9, bas: 55, moyen: 40, haut: 30, pluie: 0, vis: 25 },
   'Brume': { vent: 2, vdir: 180, houle: .2, hper: 5, bas: 30, moyen: 20, haut: 0, pluie: 0, vis: .8 } };
-const CSS = `#dbg{position:fixed;top:12px;left:12px;width:300px;max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:14px;border-radius:12px;background:#10171eee;color:#e8eef2;font:13px/1.4 system-ui,sans-serif;touch-action:pan-y;scrollbar-width:thin}
+const CSS = `#dbg{position:fixed;z-index:6;top:12px;left:12px;width:300px;max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:14px;border-radius:12px;background:#10171eee;color:#e8eef2;font:13px/1.4 system-ui,sans-serif;touch-action:pan-y;scrollbar-width:thin}
 #dbg[hidden]{display:none}#dbg h2{font-size:13px;margin:14px 0 6px;color:#9fb3c1;font-weight:600}#dbg h2:first-child{margin-top:0}
 #dbg button,#dbg input[type=date]{font:inherit;color:inherit;background:#26333e;border:0;border-radius:7px;padding:7px 9px;cursor:pointer;color-scheme:dark}#dbg button:hover{background:#344655}#dbg button[aria-pressed=true]{background:#d8e6ee;color:#10171e}
 #dbg :focus-visible{outline:2px solid #8fd0f5;outline-offset:1px}#dbg .l{display:flex;flex-wrap:wrap;gap:5px}#dbg label{display:grid;grid-template-columns:1fr auto;gap:0 8px;margin:5px 0}#dbg label input{grid-column:1/3;width:100%;margin:2px 0;accent-color:#8fd0f5}

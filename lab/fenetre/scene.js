@@ -317,13 +317,15 @@ void main(){
   vec4 pt=texture2D(uPano,pu); if(pu.x<0.||pu.x>1.||pu.y<0.||pu.y>1.) pt=vec4(0.);
   vec4 fr=freres(az,el,2.*uTan.y/uRes.y); if(fr.a>0.) pt=fr;
   float dip=sqrt(2.*uAlt/RT); float tl=-d.z/length(d.xy);
-  vec3 c; 
-  if(pt.a<.99){ if(tl>dip){ c=sea(d);
+  vec3 c; float obj=1.; // objet vu, pour les styles dessinés
+  if(pt.a<.99){ if(tl>dip){ c=sea(d); obj=.7; float dr0=uAlt/tl; if(dr0<230.&&rive(normalize(d.xy)*dr0)<-uShore.y*.5) obj=.5;
       // zone des vagues : un second point par pixel, juste en dessous, sinon les crêtes lointaines se hachent. Sur l'eau seulement
       float loin=uAlt/tl; if(loin>45.&&loin<200.){ float bo=rive(normalize(d.xy)*loin); if(bo>2.&&bo<30.) c=.5*(min(c,vec3(8.))+min(sea(normalize(d-vec3(0.,0.,uTan.y/uRes.y))),vec3(8.))); } }
     else c=sky(d,0.,true); }
   if(pt.a>.01) c=mix(c,land(d,pt,az,el),pt.a);
+  if(pt.a>.5) obj=.85; vec3 cs=c;
   c=sprite(c,uS0,uQ0,uD.x,uLamp.x,uLamp.y,az,el,d,pt); c=sprite(c,uS1,uQ1,uD.y,0.,0.,az,el,d,pt);
+  if(length(c-cs)>.02*length(cs)+.002) obj=.35;
   // premier plan : pin que le vent balance, rochers immobiles
   vec2 f=u*.5+.5, tp=vec2(t.x,t.y+uShift); float sens=uVent.z<0.?-1.:1.;
   // le vent : des rafales traversent l'arbre ; les branches ploient, chaque touffe s'agite à son rythme, les aiguilles frémissent
@@ -335,6 +337,7 @@ void main(){
   vec2 k2=.5/uTan, f1=clamp(f-ploie*k2,.0015,.9985); vec4 pp=texture2D(uPin,vec2(f1.x,1.-f1.y));
   f1=clamp(f-(ploie+ag)*k2,.0015,.9985); vec2 va=texture2D(uFeu,vec2(f1.x,1.-f1.y)).rg; f1=clamp(f-(ploie+ag2)*k2,.0015,.9985); vec2 ar=texture2D(uFeu,vec2(f1.x,1.-f1.y)).ba;
   float ecl=1.+.38*(raf-.45)*uVent.x+.10*sin(uVent.y*3.1+ph.r*15.)*force;
+  if(ar.y>.5) obj=0.;
   if(ar.y>.004) c=mix(c,aiguille(ar.x/ar.y*.8,tp,d),ar.y);
   if(pp.a>.004){ vec3 m=pp.rgb/pp.a; float roc=smoothstep(.62,.74,m.g), bois=smoothstep(.2,.4,m.g)*(1.-roc), vert=(1.-roc)*(1.-bois)*(1.-m.b);
     // matière : grain qui suit l'image, relief tiré du bruit
@@ -351,11 +354,12 @@ void main(){
     vec3 lp=uAmb*(.42+.5*m.r+.1*roc)+uSunCol*uSunSee/PI*(tache*(dos*.9+haut*(.18+.62*m.r))+contre*.65*(.3+m.r))+uMoonCol*uMoonSee*.003;
     lp=mix(lp,uAmb*(.86+.28*N2.r)+uSunCol*uSunSee/PI*om+uMoonCol*uMoonSee*.004,m.b);
     vec3 lr=uAmb*(.22+1.15*(m.r+face)*.5)+uSunCol*uSunSee/PI*face*(.30+.75*dos+.55*haut)*mix(1.,tache,.35)+uMoonCol*uMoonSee*.004*face; lp=mix(lp,lr,roc);
-    c=mix(c,alb*lp,pp.a); }
+    c=mix(c,alb*lp,pp.a); if(pp.a>.5) obj=m.b>.5?.5:roc>.5?.2:bois>.5?.12:0.; }
+  if(va.y>.5) obj=0.;
   if(va.y>.004) c=mix(c,aiguille(va.x/va.y*ecl,tp,d),va.y);
   c*=1.-.10*dr.z; c+=dr.z*uAmb*.05;
   c*=1.15; float Y=dot(c,vec3(.2126,.7152,.0722))+1e-5; c=mix(1.-exp(-c),min(c*(1.-exp(-Y))/Y,1.),.4);
   c=pow(c,vec3(1./2.2)); c=mix(c,c*c*(3.-2.*c),.3);
   c+=(hash(gl_FragCoord.xy+fract(uTime)*61.)-.5)/200.;
-  gl_FragColor=vec4(c,1.);
+  gl_FragColor=vec4(c,obj);
 }`;

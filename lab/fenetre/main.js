@@ -1,8 +1,10 @@
 // La fenêtre : vraie mer, vrai ciel. Essais par l'adresse, ex. ?t=2026-12-24T16:40&vent=25&vdir=300&houle=2&nuages=60&pluie=1&vis=4&passe=voilier
-import { VERT, FRAG, NW } from './scene.js?v=40';
-import { ATLAS, NG, ND, dessiner } from './passants.js?v=40';
-import premierPlan from './pin.js?v=40';
-import * as C from './ciel.js?v=40';
+import { VERT, FRAG, NW } from './scene.js?v=47';
+import { ATLAS, NG, ND, dessiner } from './passants.js?v=47';
+import premierPlan from './pin.js?v=47';
+import * as C from './ciel.js?v=47';
+import peindre, { STYLES } from './styles.js?v=47';
+import options from './options.js?v=47';
 const { sin, cos, exp, sqrt, max, min, PI, abs, random, log } = Math, R = PI / 180;
 const clamp = (x, a, b) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const Q = new URLSearchParams(location.search), num = (k) => Q.has(k) ? +Q.get(k) : null;
@@ -18,8 +20,8 @@ async function charger() {
   const get = async (u) => { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); const j = await r.json(); if (!j.hourly) throw Error(j.reason || r.status); return j.hourly; };
   try {
     const [m, w, v] = await Promise.all([
-      get(`https://marine-api.open-meteo.com/v1/marine?${q(MER)}&cell_selection=sea&hourly=wind_wave_height,wind_wave_direction,wind_wave_period,swell_wave_height,swell_wave_direction,swell_wave_period`),
-      get(`https://api.open-meteo.com/v1/forecast?${q(TERRE)}&hourly=wind_speed_10m,wind_direction_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,relative_humidity_2m,weather_code&wind_speed_unit=kn`),
+      get(`https://marine-api.open-meteo.com/v1/marine?${q(MER)}&cell_selection=sea&hourly=wind_wave_height,wind_wave_direction,wind_wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,sea_surface_temperature`),
+      get(`https://api.open-meteo.com/v1/forecast?${q(TERRE)}&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,relative_humidity_2m,weather_code&wind_speed_unit=kn`),
       get(`https://api.open-meteo.com/v1/forecast?${q(TERRE)}&hourly=visibility&models=gfs_seamless,ukmo_seamless`).catch(() => W?.v ?? null)]);
     W = { m, w, v }; try { localStorage.setItem(CLE, JSON.stringify(W)); } catch {}
     return true;
@@ -66,7 +68,7 @@ const dire = (s) => { const p = document.createElement('p'); p.textContent = s; 
 if (!gl) { dire('Cet appareil ne sait pas dessiner la fenêtre (WebGL absent).'); throw Error('WebGL absent'); }
 cv.addEventListener('webglcontextlost', () => setTimeout(() => location.reload(), 4000));
 gl.getExtension('EXT_shader_texture_lod');
-function prog() { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(h)); dire('Erreur de dessin.'); throw Error('shader'); } gl.attachShader(p, h); } gl.linkProgram(p); gl.useProgram(p); return p; }
+function prog() { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(h)); dire('Erreur de dessin.'); throw Error('shader'); } gl.attachShader(p, h); } gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); gl.useProgram(p); return p; }
 const P = prog(), loc = {}, u = (n) => loc[n] ??= gl.getUniformLocation(P, n);
 gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 { const a = gl.getAttribLocation(P, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); }
@@ -165,6 +167,7 @@ function pin() { const k = cadrage(), f = 2048 / max(larg, haut), W = Math.round
   const { sol, feu } = premierPlan(W, H, photo, S);
   gl.activeTexture(gl.TEXTURE5); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sol); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   gl.activeTexture(gl.TEXTURE6); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, feu); }
+const style = peindre(gl, VERT, 2), rendre = () => { const k = cadrage(); style(P, opt.style(), larg, haut, tps, (.5 - k.sh / k.ty * .5) * haut); };
 let avant = 0, tps = 0, suite = [];
 function image(ts) {
   requestAnimationFrame(image); const ecart = ts - avant; if (ecart < 1000 / FPS - 3) return; avant = ts; const dt = min(ecart / 1000, .25); tps = (tps + dt) % 3600;
@@ -187,10 +190,12 @@ function image(ts) {
   const v = E.vent * .5144; gl.uniform1f(u('uFoam'), clamp(3.84e-6 * v ** 3.41 * 2.2, 0, .2)); gl.uniform1f(u('uMicro'), .0012 + .0011 * v);
   const pl = ss(.05, 4, E.pluie); mouille = essai ? ss(.02, 1.5, E.pluie) : max(ss(.02, 1.5, E.pluie), mouille * exp(-dt / 700)); gl.uniform1f(u('uRain'), pl); gl.uniform1f(u('uWet'), mouille);
   if (E.orage && random() < dt / 25) eclair = 1; eclair *= exp(-dt * 7); gl.uniform1f(u('uFlash'), eclair * (random() * .5 + .5) * (E.orage ? 1 : 0));
-  passants(dt, ciel.jour, yaw, demi); gl.drawArrays(gl.TRIANGLES, 0, 3); compte++;
+  passants(dt, ciel.jour, yaw, demi); rendre(); compte++;
+  if (opt.actif() && compte % FPS === 8) { // texte clair ou foncé selon ce qu'il y a derrière
+    const z = opt.zone(), k = larg / innerWidth, p = new Uint8Array(4); let l = 0; for (let i = 0; i < 9; i++) { gl.readPixels(clamp((z.left + z.width * (i % 3 + .5) / 3) * k, 0, larg - 1) | 0, clamp(haut - (z.top + z.height * ((i / 3 | 0) + .5) / 3) * k, 0, haut - 1) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); l += (p[0] * .299 + p[1] * .587 + p[2] * .114) / 2295; } opt.fonce(l); }
 }
 let ressac = 0, souffle = 0, compte = 0, cadre = [0, 1];
-window.fenetre = () => ({ ...E, ciel, voitS, voitL, larg, haut, ech, compte, passants: place, mesure(n = 30) { const p = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); const a = performance.now(); for (let i = 0; i < n; i++) { gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); } return (performance.now() - a) / n; }, meteo: !!W });
+window.fenetre = () => ({ ...E, ciel, voitS, voitL, larg, haut, ech, compte, passants: place, mesure(n = 30) { const p = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); const a = performance.now(); for (let i = 0; i < n; i++) { rendre(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); } return (performance.now() - a) / n; }, meteo: !!W });
 addEventListener('resize', taille);
 // ---------- Mode debug : ?debug ou touche D ----------
 let panneau = null;
@@ -200,11 +205,14 @@ const api = { Q, C, lieu: () => A, heure, etat: () => ({ ...E }), ciel: () => ci
   reel() { for (const k of [...Q.keys()]) if (k !== 'debug') Q.delete(k); vitesse = 1; baseSim = baseVrai = Date.now(); tCiel = -1e9; voitS = null; E = null; place[0] = place[1] = null; },
   fermer() { if (![...Q.keys()].some((k) => k !== 'debug') && vitesse === 1 && abs(heure() - Date.now()) < 2000) essai = false; },
   passe(nom) { const i = nom === 'goeland' ? 1 : 0; Q.delete('passe'); lancer(nom, i); place[i].az = cadre[0] - cadre[1] * .4; } };
-const debug = async () => { if (!panneau) { panneau = (await import('./debug.js?v=40')).default(api); } else panneau.basculer(); };
-addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'd' && !e.metaKey && !e.ctrlKey && !e.altKey && !/date|text/.test(e.target.type || '')) debug(); });
+const opt = options({ heure, mesures: (t) => ({ ...temps(t), air: lire(W?.w, 'temperature_2m', t, null), eau: lire(W?.m, 'sea_surface_temperature', t, null) }), hauteur: (t) => Math.asin(C.soleil(C.jours(t), TERRE[0], TERRE[1])[2]) / R }, STYLES);
+const debug = async () => { if (!panneau) { panneau = (await import('./debug.js?v=47')).default(api); } else panneau.basculer(); };
+addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'o' && !e.metaKey && !e.ctrlKey && !e.altKey && !/date|text/.test(e.target.type || '')) opt.basculer(); if (e.key === 'Escape' && opt.ouvert()) opt.basculer(); if (e.key.toLowerCase() === 'd' && !e.metaKey && !e.ctrlKey && !e.altKey && !/date|text/.test(e.target.type || '')) debug(); });
 // plein écran au premier toucher, écran toujours allumé, rechargement chaque nuit si le réseau est là
 const veille = () => navigator.wakeLock?.request('screen').catch(() => {}); veille(); document.addEventListener('visibilitychange', () => document.hidden || veille());
-addEventListener('pointerdown', () => { veille(); if (panneau?.ouvert()) return; if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch?.(() => {}); });
+// appui long (tablette au mur) : options
+let appui = 0; for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => clearTimeout(appui)); addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('pointerdown', (e) => { veille(); if (panneau?.ouvert() || opt.ouvert()) return; clearTimeout(appui); if (e.target === cv) appui = setTimeout(opt.basculer, 700); if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch?.(() => {}); });
 setInterval(() => { const d = new Date(); if (Date.now() - depart > 72e5 && d.getHours() === 4) fetch('data/panorama.json', { cache: 'no-store' }).then((r) => r.ok && location.reload()).catch(() => {}); }, 6e5);
 try {
   A = await (await fetch('data/panorama.json?v=20')).json(); expo = A.expo; const b = new Uint8Array(await (await fetch('data/panorama.bin?v=20')).arrayBuffer());
