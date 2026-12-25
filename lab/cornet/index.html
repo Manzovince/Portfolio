@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cornet">
+<meta name="theme-color" content="#0f5c3a">
+<title>Cornet, des dés à secouer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="table" aria-label="Table de dés"></canvas>
+<button id="indice" hidden></button>
+<nav id="barre">
+  <button data-p="des"><svg viewBox="0 0 24 24"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.600V7.400zM4 7.400l8 4.600 8-4.600M12 12v9.200"/></svg>Dés</button>
+  <button data-p="table"><svg viewBox="0 0 24 24"><path d="M5.500 2.800h13v18.400h-13zM5.500 9h13M12 2.800V9M9 9v12.200M15.500 9v12.200"/></svg>Table</button>
+  <button id="total" data-p="histo" aria-live="polite"></button>
+  <button id="lancer" hidden><svg viewBox="0 0 24 24"><path d="M8 5l10-1.500 1.500 10L9.500 15zM5 20c2-.500 3.500-1.500 4.500-3M3 15.500c1.300-.300 2.300-1 3-2"/></svg>Lancer</button>
+  <button data-p="jeux"><svg viewBox="0 0 24 24"><path d="M4 9.500h11v11H4zM8 9.500V6.500h9v10h-2M12 6.500v-3h8.500v10H17"/></svg>Jeux</button>
+  <button data-p="reglages"><svg viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.600"/><circle cx="9" cy="17" r="2.600"/></svg>Réglages</button>
+</nav>
+<section id="feuille" aria-hidden="true"><header><h2></h2><button class="fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header><div id="corps"></div></section>
+<section id="atelier" hidden></section>
+<div id="menu" hidden></div>
+<div id="toast" role="status"></div>
+<div id="attente">Cornet</div>
+<script type="module" src="js/main.js?v=1"></script>
+<script>if ('serviceWorker' in navigator && !/^(localhost|127\.)/.test(location.hostname)) navigator.serviceWorker.register('sw.js?v=1');</script>
+</body>
+</html>
