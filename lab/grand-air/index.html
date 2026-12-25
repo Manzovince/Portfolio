@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16252b">
+<title>Grand Air</title>
+<meta name="description" content="Cinq paysages où se promener, naviguer, rouler, skier et voler.">
+<link rel="stylesheet" href="style.css?v=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+<h1>Grand Air</h1>
+<main>
+  <a href="../lisiere/" style="--c:58,42,30"><img src="img/lisiere.webp" srcset="img/lisiere-800.webp 800w, img/lisiere.webp 1300w" sizes="(max-aspect-ratio:1/1) 100vw, 110vh" alt=""><div class="t"><h2>Lisière</h2><div class="p"><p>Marcher sans but, de forêts en rivages, au fil des saisons.</p></div></div></a>
+  <a href="../escale/" style="--c:11,85,96"><img src="img/escale.webp" srcset="img/escale-800.webp 800w, img/escale.webp 1200w" sizes="(max-aspect-ratio:1/1) 100vw, 110vh" alt=""><div class="t"><h2>Escale</h2><div class="p"><p>Naviguer, plonger, et retrouver ce que la mer garde.</p></div></div></a>
+  <a href="../devers/" style="--c:29,58,44"><img src="img/devers.webp" srcset="img/devers-800.webp 800w, img/devers.webp 1300w" sizes="(max-aspect-ratio:1/1) 100vw, 110vh" alt=""><div class="t"><h2>Dévers</h2><div class="p"><p>Dévaler à VTT les sentiers du Grand Adret, en plein été.</p></div></div></a>
+  <a href="../schuss/" style="--c:22,50,74"><img src="img/schuss.webp" srcset="img/schuss-800.webp 800w, img/schuss.webp 1300w" sizes="(max-aspect-ratio:1/1) 100vw, 110vh" alt=""><div class="t"><h2>Schuss</h2><div class="p"><p>Tout un domaine à skis, tranquille ou contre le chrono.</p></div></div></a>
+  <a href="../ascendance/" style="--c:23,58,74"><img src="img/ascendance.webp" srcset="img/ascendance-800.webp 800w, img/ascendance.webp 1300w" sizes="(max-aspect-ratio:1/1) 100vw, 110vh" alt=""><div class="t"><h2>Ascendance</h2><div class="p"><p>Monter dans l’air chaud et traverser la vallée en parapente.</p></div></div></a>
+</main>
+<script>
+// La bande choisie s'ouvre en grand, puis le jeu se lance. Au retour (bouton Précédent), tout reprend sa place.
+const L = [...document.querySelectorAll('main a')], calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
+L.forEach((a, i) => {
+  a.addEventListener('click', e => { if (calme || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); document.body.classList.add('part'); a.classList.add('choisi'); setTimeout(() => { location.href = a.href; }, 420); });
+  a.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); L[(i + d + L.length) % L.length].focus(); } });
+});
+addEventListener('pageshow', () => { document.body.classList.remove('part'); L.forEach(a => a.classList.remove('choisi')); });
+</script>
+</body>
+</html>

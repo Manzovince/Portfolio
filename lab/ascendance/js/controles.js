@@ -1,0 +1,35 @@
+// Commandes. En vol : chaque pouce tire son frein en glissant vers le bas, vers le haut c'est l'accélérateur. Au sol : glisser un doigt pour marcher. Clavier, manette, souris pour la vue.
+const $ = id => document.getElementById(id), lim = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+export const I = { g: 0, d: 0, acc: 0, mx: 0, my: 0 }, glisse = { dx: 0, dy: 0, pince: 0, tenu: 0, vite: false }; const vues = new Set(); let ecart0 = 0;
+const T = new Map(), K = new Set(), doigts = new Set(), COURSE = 115, zones = [$('zg'), $('zd')], c = $('c');
+export const actions = { carte() {}, pause() {}, refaire() {}, vue() {}, valider() {}, libre: () => true, vol: () => false, lift: () => false };
+let vol0 = false;
+function debut(e) {
+  if (e.pointerType === 'mouse' && e.button) return; document.body.classList.toggle('clavier', e.pointerType === 'mouse'); c.setPointerCapture?.(e.pointerId); const x = e.clientX, y = e.clientY, o = { x0: x, y0: y, x, y, im: 0 }; T.set(e.pointerId, o);
+  // la vue : souris, remontée, bandeau du haut, ou troisième doigt
+  if (!actions.libre() || e.pointerType === 'mouse' || y < innerHeight * 0.2 || doigts.size > 1) { o.r = 'vue'; vues.add(o); glisse.tenu = vues.size; ecart0 = 0; return; }
+  o.c = x < innerWidth / 2 ? 0 : 1; if ([...doigts].some(f => f.c === o.c)) o.c = 1 - o.c; doigts.add(o);
+}
+function fin(e) { const o = T.get(e.pointerId); if (!o) return; T.delete(e.pointerId); if (vues.delete(o)) { glisse.tenu = vues.size; ecart0 = 0; } doigts.delete(o); }
+c.addEventListener('pointerdown', e => { e.preventDefault(); debut(e); });
+c.addEventListener('pointermove', e => { const o = T.get(e.pointerId); if (!o) return; const n = vues.size; if (o.r === 'vue') { if (Math.hypot(e.clientX - o.x, e.clientY - o.y) > 1.5) o.im = 0; glisse.dx += (e.clientX - o.x) / n; glisse.dy += (e.clientY - o.y) / n; } o.x = e.clientX; o.y = e.clientY; if (o.r === 'vue' && n === 2) { const [a, b] = [...vues], d = Math.hypot(a.x - b.x, a.y - b.y) || 1; if (ecart0) glisse.pince += ecart0 / d - 1; ecart0 = d; } }); for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, fin);
+c.addEventListener('contextmenu', e => e.preventDefault()); c.addEventListener('wheel', e => { glisse.pince += e.deltaY * 0.001; }, { passive: true }); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (e.target === c || e.target.id === 'carte') e.preventDefault(); }, { passive: false });
+export function relacher() { T.clear(); K.clear(); vues.clear(); doigts.clear(); glisse.tenu = 0; glisse.vite = false; Object.assign(I, { g: 0, d: 0, acc: 0, mx: 0, my: 0 }); }
+const h = (...k) => k.some(x => K.has(x));
+addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey) { if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); return; } document.body.classList.add('clavier'); const k = e.code, l = e.key.toLowerCase(), bt = e.target instanceof HTMLButtonElement; if (k.startsWith('Arrow') || k === 'Space' && !bt) e.preventDefault(); K.add(k); K.add('=' + l); if (k === 'Enter' && actions.lift()) { e.preventDefault(); return; } if (l === 'm') actions.carte(); if (k === 'Escape') actions.pause(); if (l === 'r') actions.refaire(); if (l === 'c') actions.vue(); if ((k === 'Enter' || k === 'Space') && !bt) actions.valider(); });
+addEventListener('keyup', e => { K.delete(e.code); K.delete('=' + e.key.toLowerCase()); }); addEventListener('blur', relacher);
+let pad = false, pv = false;
+export function majCommandes(dt) {
+  const vol = actions.vol(); if (vol !== vol0) { vol0 = vol; for (const f of doigts) { f.x0 = f.x; f.y0 = f.y; } I.g = I.d = I.acc = I.mx = I.my = 0; }   // en décollant ou en se posant, les pouces repartent bras hauts
+  if (!actions.lift()) glisse.vite = false; else { for (const o of vues) if (!o.vite && (o.im += dt) > 0.28) o.vite = true; glisse.vite = h('Enter', 'NumpadEnter', 'Space') || [...vues].some(o => o.vite); }
+  zones.forEach((z, i) => z.classList.toggle('on', vol && [...doigts].some(f => f.c === i)));
+  if (doigts.size) { I.mx = I.my = 0;
+    if (vol) { const F = [0, 0]; let a = 0, n = 0; for (const f of doigts) { f.y0 = lim(f.y0, f.y - COURSE * 1.12, f.y + 95); F[f.c] = lim((f.y - f.y0 - 6) / COURSE); a += lim((f.y0 - f.y - 26) / 60); n++; } I.g = F[0]; I.d = F[1]; I.acc = a / n; }
+    else { const f = [...doigts][0], dx = f.x - f.x0, dy = f.y - f.y0, l = Math.hypot(dx, dy); if (l > 78) { f.x0 = f.x - dx / l * 78; f.y0 = f.y - dy / l * 78; } const m = lim((l - 9) / 52); I.g = I.d = I.acc = 0; if (m) { I.mx = dx / l * m; I.my = -dy / l * m; } } return; }
+  const g = [...(navigator.getGamepads?.() || [])].find(Boolean), ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < 0.14 ? 0 : v; }; if (g && (pad || g.buttons.some(b => b.pressed) || Math.hypot(g.axes[0], g.axes[1]) > 0.25)) { pad = true; document.body.classList.add('clavier'); const x = ax(0), y = ax(1), b = i => g.buttons[i]?.value || 0; if (vol) { I.g = lim(Math.max(b(6), -x, y)); I.d = lim(Math.max(b(7), x, y)); I.acc = lim(-y); } else { I.mx = x; I.my = -y; } glisse.dx += ax(2) * 420 * dt; glisse.dy += ax(3) * 300 * dt; const v = g.buttons[0]?.pressed; if (v && !pv) actions.valider(); pv = v; if (actions.lift()) glisse.vite = v; if (!g.buttons.some(z => z.pressed) && Math.hypot(...g.axes) < 0.1) pad = false; return; }
+  const G = h('ArrowLeft', '=q', '=a'), D = h('ArrowRight', '=d'), B = h('ArrowDown', '=s'), H = h('ArrowUp', '=z', '=w');
+  if (vol) { // une flèche : son côté ; bas : les deux ; côté + bas : l'intérieur au fond, l'extérieur aux deux tiers (SAT) ; majuscule : à moitié
+    const m = h('ShiftLeft', 'ShiftRight') ? 0.45 : 1, cg = (B ? G ? 1 : D ? 0.62 : 1 : G ? 1 : 0) * m, cd = (B ? D ? 1 : G ? 0.62 : 1 : D ? 1 : 0) * m, va = (v, t) => t > v ? Math.min(t, v + dt * (v < 0.35 ? 2.6 : 1.7)) : Math.max(t, v - dt * 3.4); I.g = va(I.g, cg); I.d = va(I.d, cd); I.acc = va(I.acc, H && !B ? 1 : 0); I.mx = I.my = 0; }
+  else { const x = (D ? 1 : 0) - (G ? 1 : 0), y = (H ? 1 : 0) - (B ? 1 : 0), l = Math.hypot(x, y) || 1; I.g = I.d = I.acc = 0; I.mx = x / l; I.my = y / l; }
+}
+export const tactile = () => !document.body.classList.contains('clavier');

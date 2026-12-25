@@ -3,422 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#2a6f97">
+<meta name="theme-color" content="#0b5560">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Escale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&display=swap">
+<link rel="stylesheet" href="style.css?v=my3jqhzs">
 <link rel="icon" href="icon-192.png?v=2" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<style>
-  :root { --ink:#16324a; --bg:rgba(250,247,240,.8); --line:rgba(22,50,74,.14); --acc:#2a7fb0; }
-  * { box-sizing:border-box; }
-  html,body { margin:0; height:100%; overflow:hidden; background:#9fc6dc; font:13px/1.4 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color:var(--ink); -webkit-user-select:none; user-select:none; }
-  canvas#c { display:block; width:100vw; height:100vh; touch-action:none; image-rendering:pixelated; }
-  /* colonne de gauche : ordinateur d'apnée / compas, aide, puis le panneau (seulement avec ?admin) */
-  #left { position:fixed; left:12px; top:12px; width:252px; min-width:max-content; max-height:calc(100vh - 24px); display:flex; flex-direction:column; gap:10px; z-index:4; pointer-events:none; }
-  #left > * { pointer-events:auto; flex:none; }
-  #ui { min-height:0; flex:0 1 auto !important; background:var(--bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-        border:1px solid var(--line); border-radius:16px; padding:10px 12px; box-shadow:0 6px 24px rgba(20,60,90,.18); }
-  #ui.closed .body { display:none; }
-  h1 { margin:0; font-size:15px; letter-spacing:.18em; text-transform:uppercase; font-weight:650; cursor:pointer; display:flex; justify-content:space-between; align-items:baseline; }
-  h1 small { font-size:11px; letter-spacing:.04em; font-weight:500; opacity:.65; }
-  h1::after { content:'−'; font-size:20px; font-weight:400; line-height:1; letter-spacing:0; align-self:center; margin-right:2px; opacity:.8; }
-  #ui.closed h1::after { content:'+'; }
-  .body { margin-top:0; }
-  .row { display:grid; grid-template-columns:62px 1fr 70px; align-items:center; gap:6px; font-size:11.5px; margin:2px 0; }
-  .row span:last-child { text-align:right; opacity:.7; font-variant-numeric:tabular-nums; }
-  input[type=range] { width:100%; accent-color:var(--acc); height:16px; margin:0; }
-  .seed input { width:100%; font:inherit; color:var(--ink); background:rgba(255,255,255,.7); border:1px solid var(--line); border-radius:8px; padding:2px 6px; }
-  .seed button { font:inherit; font-size:11px; color:var(--ink); background:rgba(255,255,255,.7); border:1px solid var(--line); border-radius:999px; padding:2px 8px; cursor:pointer; }
-  .row select { width:100%; font:inherit; font-size:11.5px; color:var(--ink); background:rgba(255,255,255,.7); border:1px solid var(--line); border-radius:8px; padding:1px 4px; }
-  .chk { font-size:11.5px; display:flex; gap:6px; align-items:center; margin:2px 0 0 68px; }
-  #ui { overflow-y:auto; scrollbar-width:thin; width:var(--wxw, 252px); box-sizing:border-box; }
-  body:not(.admin) #ui { display:none; }
-  details.sec { border-top:1px solid var(--line); margin:0 -2px; padding:0 2px; }
-  details.sec:first-child { border-top:0; }
-  details.sec summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; padding:7px 0; font-size:10px; letter-spacing:.14em; text-transform:uppercase; font-weight:650; opacity:.6; }
-  details.sec summary::-webkit-details-marker { display:none; }
-  details.sec summary::after { content:''; width:6px; height:6px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(-45deg); transition:transform .2s; margin-right:3px; }
-  details.sec[open] summary { opacity:.85; }
-  details.sec[open] summary::after { transform:rotate(45deg); }
-  details.sec summary:hover { opacity:1; }
-  details.sec > :last-child { margin-bottom:9px; }
-  .sub { font-size:10.5px; opacity:.6; margin:6px 0 3px; }
-  .btns { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
-  .btns button { font:inherit; font-size:11px; color:var(--ink); background:rgba(255,255,255,.7); border:1px solid var(--line); border-radius:999px; padding:2px 9px; cursor:pointer; }
-  .btns button:hover, .seed button:hover { background:#fff; border-color:rgba(22,50,74,.3); }
-  .btns .lnk { font-size:11px; color:var(--acc); text-decoration:none; padding:3px 4px; font-weight:600; }
-  .btns button:disabled { opacity:.4; cursor:default; }
-  .btns button.on { background:var(--acc); border-color:var(--acc); color:#fff; }
-  .chk kbd { font-size:10px; padding:0 4px; margin-left:auto; }
-  #stats { display:none; position:fixed; right:12px; top:156px; padding:7px 10px; border-radius:10px; background:rgba(12,32,46,.72); color:#e6f6f8; font:11px/1.5 ui-monospace, Menlo, monospace; white-space:pre; pointer-events:none; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
-  #stats.on { display:block; }
-  /* récapitulatif : date, heure, météo (à pied ; remplacé par l'ordinateur d'apnée ou le compas) */
-  #wx { padding:7px 8px 7px 7px; border-radius:14px; background:rgba(250,247,240,.3); border:1px solid var(--line); box-shadow:0 6px 22px rgba(20,60,90,.1);
-        backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); font-variant-numeric:tabular-nums; width:max-content; max-width:calc(100vw - 24px); box-sizing:border-box; }
-  #wx .top { display:flex; align-items:center; gap:11px; }
-  #wx #rose { width:52px; height:52px; flex:none; }
-  #roseN, #roseHull, #roseMe { position:absolute; inset:0; transition:transform .25s; }
-  #roseHull { display:none; } body[data-mode=boat] #roseHull, body[data-mode=moto] #roseHull { display:block; } body[data-mode=boat] #roseMe, body[data-mode=moto] #roseMe { display:none; }
-  #windArrow { display:none; } body[data-mode=boat] #windArrow { display:block; }
-  #wx .when { display:flex; flex-direction:column; gap:3px; }
-  #wx .when .d { font-size:11px; font-weight:550; opacity:.55; letter-spacing:.02em; }
-  #wx .when .t { font-size:25px; font-weight:650; line-height:1; letter-spacing:.01em; }
-  #wx .chips { display:flex; flex-direction:column; gap:2px; }
-  #wx .chip { display:flex; align-items:center; gap:5px; padding:0; font-size:12px; line-height:17px; white-space:nowrap; }
-  #wx .chip svg { width:15px; height:15px; flex:none; color:#2a7fb0; }
-  #wxArrow { transition:transform .25s; }
-  #wx .chip b { font-weight:650; font-size:13.5px; }
-  #wx .chip .u { opacity:.6; margin-left:-2px; }
-  body.night #wx .chip svg { color:#8fc6ee; }
-  body.night #rose { background:radial-gradient(circle, rgba(60,82,104,.9), rgba(28,44,62,.9)); }
-  body.night #roseN g[stroke] { stroke:#e2ecf4; } body.night #roseN g[fill] { fill:#e2ecf4; }
-  body[data-mode=swim] #wx, body[data-mode=dive] #wx, body[data-mode=black] #wx { display:none; }
-  #wx .boat { display:none; margin-top:9px; padding-top:8px; border-top:1px solid var(--line); } body[data-mode=boat] #wx .boat { display:block; }
-  #wx .moto { display:none; margin-top:9px; padding-top:8px; border-top:1px solid var(--line); } body[data-mode=moto] #wx .moto { display:block; }
-  #wx .moto .big { font-size:24px; font-weight:650; line-height:1; display:flex; align-items:baseline; gap:3px; } #wx .moto .big small { font-size:11px; font-weight:500; opacity:.7; }
-  #wx .moto .pt { font-size:12px; font-weight:500; opacity:.75; margin-left:8px; } #wx .moto .sub { font-size:11px; opacity:.7; margin-top:4px; }
-  #wx .moto .gauges { display:grid; grid-template-columns:auto 1fr; gap:4px 8px; align-items:center; margin-top:6px; font-size:11px; }
-  #wx .moto .gauges .sheet { margin-top:0; width:100%; min-width:110px; } #mFuel { height:100%; border-radius:6px; background:#3aa06a; transition:background .4s; } #mThr { height:100%; border-radius:6px; background:var(--acc); }
-  #wx .boat .big { font-size:24px; font-weight:650; line-height:1; display:flex; align-items:baseline; gap:3px; } #wx .boat .big small { font-size:11px; font-weight:500; opacity:.7; }
-  #wx .boat .pt { font-size:12px; font-weight:500; opacity:.75; margin-left:8px; } #wx .boat .sub { font-size:11px; opacity:.7; margin-top:4px; } #wx .sheet { width:100%; }
-  #wx, #helm, #toast, #act button, #setp { transition:background-color .8s, color .8s, border-color .8s; }
-  body.night #helm, body.night #toast, body.night #act button, body.night #setp { background:rgba(14,26,40,.8); color:#e2ecf4; border-color:rgba(255,255,255,.12); box-shadow:0 6px 22px rgba(0,0,0,.4); }
-  body.night #wx { background:rgba(14,26,40,.5); color:#e2ecf4; border-color:rgba(255,255,255,.12); box-shadow:0 6px 22px rgba(0,0,0,.3); }
-  body.night kbd { background:rgba(255,255,255,.12); color:#e2ecf4; border-color:rgba(255,255,255,.18); }
-  body.night #minimap { box-shadow:0 6px 22px rgba(0,0,0,.4); }
-  body.night .sheet { background:rgba(255,255,255,.15); }
-  /* dormir */
-  #sleep { position:fixed; inset:0; z-index:38; display:none; place-items:center; background:rgba(10,20,34,.45); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
-  #sleep.on { display:grid; }
-  #defis { position:fixed; inset:0; z-index:38; display:none; place-items:center; background:rgba(10,20,34,.45); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
-  #defis.on { display:grid; }
-  #defis .box { background:#fbf8f2; border-radius:18px; padding:18px 20px 14px; box-shadow:0 20px 60px rgba(0,20,40,.35); text-align:center; width:min(460px, calc(100vw - 32px)); }
-  #defis b { font-size:16px; letter-spacing:.06em; } #defis p { margin:4px 0 8px; font-size:12.5px; opacity:.7; } #defis #dfSub { opacity:.9; font-weight:600; margin-bottom:12px; }
-  #defis .opts { display:grid; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:8px; }
-  #defis .opts button { font:inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px 4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; font-weight:600; }
-  #defis .opts button:hover:not(:disabled) { border-color:var(--acc); background:rgba(42,127,176,.06); }
-  #defis .opts button.cur { border-color:var(--acc); box-shadow:inset 0 0 0 1px var(--acc); }
-  #defis .opts button.ok small { color:#2e8a5a; opacity:1; }
-  #defis .opts button:disabled { opacity:.45; cursor:default; }
-  #defis .opts span { font-size:18px; line-height:1.1; } #defis .opts small { font-weight:400; font-size:10.5px; opacity:.6; }
-  #defis .cancel { margin-top:10px; font:inherit; font-size:12px; color:rgba(22,50,74,.7); background:none; border:0; cursor:pointer; }
-  #sleep .box { background:#fbf8f2; border-radius:18px; padding:18px 20px 14px; box-shadow:0 20px 60px rgba(0,20,40,.35); text-align:center; width:min(420px, calc(100vw - 32px)); }
-  #sleep b { font-size:16px; letter-spacing:.06em; } #sleep p { margin:4px 0 12px; font-size:12.5px; opacity:.7; }
-  #sleep .opts { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
-  #sleep .opts button { font:inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 6px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; font-weight:600; }
-  #sleep .opts button:hover { border-color:var(--acc); background:rgba(42,127,176,.06); }
-  #sleep .opts span { font-size:20px; line-height:1.1; } #sleep .opts small { font-weight:400; font-size:10.5px; opacity:.6; }
-  #sleep .cancel { margin-top:10px; font:inherit; font-size:12px; color:rgba(22,50,74,.7); background:none; border:0; cursor:pointer; }
-  #fade { position:fixed; inset:0; z-index:45; background:#05080d; opacity:0; pointer-events:none; transition:opacity 1s; }
-  #fade.on { opacity:1; }
-  /* roue crantée (coin haut droit de la carte infos) + panneau de réglages */
-  /* barre d'outils de la carte infos (ou de l'ordinateur d'apnée) : réglages, carnet, debug */
-  #tools { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:2px; padding-left:6px; margin-left:1px; border-left:1px solid var(--line); align-self:stretch; }
-  #comp #tools { margin-left:4px; border-left-color:rgba(255,255,255,.18); }
-  .tb { width:26px; height:26px; padding:0; border:0; border-radius:6px; background:transparent; color:inherit; opacity:.55; cursor:pointer; display:grid; place-items:center; transition:opacity .2s, transform .35s, background-color .2s; }
-  .tb svg { width:18px; height:18px; }
-  .tb:hover, .tb.on { opacity:.95; background:rgba(22,50,74,.08); }
-  #gear.on { transform:rotate(60deg); }
-  body.night .tb:hover, body.night .tb.on, #comp .tb:hover, #comp .tb.on { background:rgba(255,255,255,.12); }
-  body:not(.admin) #tDbg { display:none; }
-  body:not(.admin) #tGo { display:none; }   /* exploration libre : seulement avec ?admin */
-  body:not(.tpmap) .tpOnly { display:none; }
-  body.admin:not(.dbg) #ui { display:none; }
-  #setp { position:fixed; left:12px; top:0; width:236px; box-sizing:border-box; z-index:30; display:none; padding:12px 13px; border-radius:16px; background:rgba(250,247,240,.94); border:1px solid var(--line);
-          box-shadow:0 10px 30px rgba(20,60,90,.22); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
-  #setp.on { display:block; }
-  #setp h3 { margin:0 0 6px; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:650; opacity:.6; }
-  #setp section + section { margin-top:12px; padding-top:11px; border-top:1px solid var(--line); }
-  #setp .snd { display:flex; align-items:center; gap:8px; }
-  #setp .snd input { flex:1; } #setp .snd output { width:34px; text-align:right; font-size:11.5px; font-variant-numeric:tabular-nums; opacity:.75; }
-  #setp .ib { width:30px; height:30px; flex:none; display:grid; place-items:center; padding:0; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.7); color:var(--ink); cursor:pointer; }
-  #setp .ib svg { width:16px; height:16px; } #setp .ib .off { display:none; } #setp.muted .ib .on { display:none; } #setp.muted .ib .off { display:block; }
-  #setp.muted .snd input { opacity:.4; }
-  #setp .sd { display:flex; gap:6px; } #setp .sd input { flex:1; min-width:0; font:inherit; color:var(--ink); background:rgba(255,255,255,.8); border:1px solid var(--line); border-radius:8px; padding:4px 8px; font-variant-numeric:tabular-nums; }
-  #setp .pill { font:inherit; font-size:12px; color:var(--ink); background:rgba(255,255,255,.8); border:1px solid var(--line); border-radius:999px; padding:4px 10px; cursor:pointer; white-space:nowrap; }
-  #setp .pill.pri { background:var(--acc); color:#fff; border-color:transparent; }
-  #setp .seg { display:flex; padding:2px; gap:2px; border:1px solid var(--line); border-radius:999px; background:rgba(255,255,255,.6); }
-  #setp .seg button { flex:1; font:inherit; font-size:11.5px; color:var(--ink); background:none; border:0; border-radius:999px; padding:4px 0; cursor:pointer; }
-  #setp .seg button.on { background:var(--acc); color:#fff; }
-  body.night #setp .seg { background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.14); } body.night #setp .seg button:not(.on) { color:#e2ecf4; }
-  #setp .note { font-size:11px; opacity:.6; margin-top:5px; }
-  #setp .wide { width:100%; display:flex; align-items:center; justify-content:center; gap:7px; padding:7px 10px; }
-  body.night #setp .ib, body.night #setp .pill:not(.pri), body.night #setp .sd input { background:rgba(255,255,255,.08); color:#e2ecf4; border-color:rgba(255,255,255,.14); }
-  /* écran d'intro */
-  #intro { position:fixed; inset:0; z-index:60; display:none; place-items:center; padding:16px; background:rgba(20,44,62,.42); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
-  #intro.on { display:grid; }
-  #intro .box { position:relative; }
-  #intro #introX { position:absolute; top:12px; right:12px; width:34px; height:34px; display:grid; place-items:center; border:0; border-radius:50%; background:rgba(22,50,74,.07); color:var(--ink); cursor:pointer; padding:0; }
-  #intro #introX:hover { background:rgba(22,50,74,.14); }
-  #introX svg { width:16px; height:16px; }
-  #intro .box { width:min(620px, 100%); max-height:calc(100vh - 32px); overflow:auto; background:#fbf8f2; border-radius:20px; box-shadow:0 24px 70px rgba(0,20,40,.35); padding:22px 24px 18px; }
-  #intro h2 { margin:0; font-size:22px; letter-spacing:.42em; font-weight:650; }
-  #intro .pitch { margin:6px 0 14px; font-size:13.5px; line-height:1.5; color:rgba(22,50,74,.8); }
-  #intro .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:10px 18px; }
-  #intro section b { display:block; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; opacity:.6; margin-bottom:4px; }
-  #intro section p { margin:0; font-size:12.5px; line-height:1.65; }
-  #intro kbd { margin:0 1px; }
-  #intro .tip { margin-top:12px; font-size:12px; padding:8px 11px; border-radius:10px; background:rgba(42,127,176,.09); color:rgba(22,50,74,.85); }
-  #intro .go { display:flex; justify-content:space-between; align-items:center; margin-top:16px; gap:10px; }
-  #intro .go span { font-size:11.5px; opacity:.6; }
-  #intro button { font:inherit; font-size:14px; font-weight:600; color:#fff; background:var(--acc); border:0; border-radius:999px; padding:9px 20px; cursor:pointer; }
-  body.touch #intro .keys, body:not(.touch) #intro .touchonly, body.touch #setp .keys { display:none; }
-  #minimap { position:fixed; right:12px; top:12px; width:132px; height:132px; border-radius:50%; cursor:zoom-in; box-shadow:0 6px 22px rgba(20,60,90,.3); }
-  #bigmap { position:fixed; inset:0; display:none; place-items:center; background:rgba(230,240,245,.45); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); z-index:20; }
-  #bigmap.on { display:grid; }
-  #bigmap .wrap { text-align:center; }
-  #bigcv { width:min(84vmin, 760px); height:min(84vmin, 760px); border-radius:50%; box-shadow:0 0 0 10px rgba(250,247,240,.9), 0 14px 50px rgba(20,60,90,.35); cursor:crosshair; }
-  #bigmap p { margin:20px 0 0; font-size:12px; opacity:.8; }
-  #fmBtns { display:none; }
-  body.fullmap #bigmap .wrap { width:100%; height:100%; }
-  body.fullmap #bigcv { display:block; width:100vw; height:100vh; border-radius:0; box-shadow:none; cursor:grab; touch-action:none; }
-  body.fullmap #bigcv.drag { cursor:grabbing; }
-  body.fullmap #bigmap p { position:fixed; left:0; right:0; bottom:10px; margin:0; pointer-events:none; text-shadow:0 0 4px #fff, 0 0 8px #fff; }
-  body.fullmap #fmBtns { display:flex; flex-direction:column; gap:6px; position:fixed; right:14px; top:14px; }
-  #fmBtns button { width:38px; height:38px; border:0; border-radius:50%; background:rgba(250,247,240,.92); color:#16324a; font:600 18px/1 system-ui, sans-serif; box-shadow:0 3px 12px rgba(20,60,90,.25); cursor:pointer; }
-  /* carnet de plongée : voir plus bas (« carnet v2 ») */
-  #readp { position:fixed; inset:0; display:none; place-items:center; background:rgba(20,40,56,.35); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); z-index:30; padding:16px; }
-  #readp.on { display:grid; }
-  #readp article { position:relative; width:min(480px, 100%); max-height:calc(100vh - 40px); overflow-y:auto; padding:28px 30px 22px; border-radius:6px; color:#3a2e20;
-    background:linear-gradient(180deg, #f6ecd2, #efe1bf); box-shadow:0 24px 60px rgba(0,20,40,.4), inset 0 0 60px rgba(150,110,50,.18); transform:rotate(-.6deg); }
-  #readp h3 { margin:0 0 12px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.6; }
-  #readX p { margin:0 0 10px; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:20px; line-height:1.35; }
-  #readW { margin-top:14px; text-align:right; font-size:12px; opacity:.65; }
-  #readp.pl article { width:min(940px, 100%); transform:none; padding:18px 18px 14px; }
-  #readX > canvas { display:block; width:100%; height:auto; border-radius:3px; box-shadow:0 6px 18px rgba(60,40,10,.25); margin:4px 0 6px; }
-  #readX > canvas.fig { width:150px; margin:2px auto 10px; box-shadow:none; }
-  .plrow { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
-  .plrow button { font:inherit; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:16px; color:#3a2e20; background:rgba(255,255,255,.35); border:1px solid rgba(120,90,40,.3); border-radius:6px; padding:5px 10px; cursor:pointer; }
-  .plrow button:hover { background:rgba(255,255,255,.6); }
-  #talk { position:fixed; left:50%; bottom:92px; transform:translate(-50%, 10px); width:min(560px, calc(100vw - 24px)); padding:14px 20px 10px; border-radius:8px; color:#3a2e20; z-index:25;
-    background:linear-gradient(180deg, rgba(246,236,210,.97), rgba(239,225,191,.97)); box-shadow:0 14px 40px rgba(0,20,40,.3); opacity:0; pointer-events:none; transition:.25s; cursor:pointer; }
-  #talk.on { opacity:1; pointer-events:auto; transform:translate(-50%, 0); }
-  #talkN { font-size:11px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; opacity:.6; }
-  #talkX { margin:4px 0 6px; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:21px; line-height:1.3; }
-  #talkH { text-align:right; font-size:11px; opacity:.5; }
-  #npcb { position:fixed; transform:translate(-50%, -100%); padding:5px 11px 6px; border-radius:12px; background:rgba(252,248,238,.94); color:#3a2e20; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:16px;
-    box-shadow:0 4px 14px rgba(20,40,60,.2); pointer-events:none; opacity:0; transition:opacity .25s; white-space:nowrap; z-index:6; }
-  #npcb.on { opacity:1; }
-  #npcb::after { content:''; position:absolute; left:50%; bottom:-6px; margin-left:-6px; border:6px solid transparent; border-bottom:0; border-top-color:rgba(252,248,238,.94); }
-  #npcb b { display:block; font:700 9px ui-rounded, system-ui; letter-spacing:.14em; text-transform:uppercase; opacity:.55; font-style:normal; }
-  #readC { position:absolute; z-index:3; top:10px; right:10px; width:30px; height:30px; display:grid; place-items:center; font:inherit; font-size:13px; line-height:1; color:#3a2e20; background:rgba(255,255,255,.4); border:1px solid rgba(120,90,40,.25); border-radius:50%; padding:0; cursor:pointer; }
-  .empty { text-align:center; opacity:.6; padding:30px 0; }
-  #toast { position:fixed; left:50%; bottom:78px; transform:translate(-50%, 12px); max-width:min(92vw, 560px); padding:9px 16px; border-radius:999px; background:var(--bg);
-           backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border:1px solid var(--line); box-shadow:0 6px 22px rgba(20,60,90,.18); opacity:0; transition:.35s; pointer-events:none; text-align:center; }
-  #toast.on { opacity:1; transform:translate(-50%, 0); }
-  #act { display:none; position:fixed; left:50%; bottom:28px; transform:translateX(-50%); gap:8px; white-space:nowrap; }
-  #act button { font:inherit; font-size:13px; padding:8px 16px; border-radius:999px; border:1px solid var(--line);
-         background:var(--bg); color:var(--ink); cursor:pointer; box-shadow:0 6px 22px rgba(20,60,90,.2); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
-  kbd { font:inherit; font-size:11px; padding:1px 6px; border-radius:5px; border:1px solid var(--line); background:rgba(255,255,255,.7); margin-right:4px; }
-  /* ordinateur d'apnée */
-  #comp { display:none; align-items:center; gap:12px; padding:10px 16px 10px 10px; border-radius:22px;
-          background:rgba(12,32,46,.72); color:#e6f6f8; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 8px 26px rgba(0,20,40,.35); font-variant-numeric:tabular-nums; }
-  body[data-mode=swim] #comp, body[data-mode=dive] #comp, body[data-mode=black] #comp { display:flex; }
-  #comp .ring { position:relative; width:64px; height:64px; }
-  #comp .ring span { position:absolute; inset:0; display:grid; place-items:center; font-size:10px; letter-spacing:.12em; opacity:.8; }
-  #comp .big { font-size:30px; font-weight:650; line-height:1; }
-  #comp .big small { font-size:13px; font-weight:500; opacity:.75; margin-left:2px; }
-  #comp .sub { font-size:11.5px; opacity:.8; margin-top:3px; display:flex; gap:10px; }
-  /* ordinateur de plongée bouteille : pression du bloc dans l'anneau, NDL / paliers, vitesse de remontée, stab */
-  #comp .sub2 { display:none; font-size:11px; margin-top:4px; gap:10px; align-items:center; letter-spacing:.02em; }
-  body.scuba #comp .sub2 { display:flex; }
-  /* pression : chiffre et unité serrés au centre de l'anneau (pas en grille, qui les écartait) */
-  body.scuba #ringL { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; letter-spacing:0; }
-  #ringL b { display:block; font-size:15px; font-weight:650; letter-spacing:0; line-height:1; white-space:nowrap; }
-  #ringL i { display:block; font-style:normal; font-size:8.5px; letter-spacing:.12em; line-height:1; opacity:.75; padding-left:.12em; }
-  body.scuba #comp .ring span { opacity:1; }
-  #sNdl { padding:1px 7px; border-radius:999px; background:rgba(255,255,255,.1); font-weight:600; }
-  #sNdl.warn { background:#ffc65a; color:#1d2026; } #sNdl.bad { background:#ff6a4f; color:#fff; animation:blinkA .6s steps(2) infinite; }
-  #sAsc { font-size:9px; letter-spacing:-1px; color:#7fe3e8; } #sAsc span { opacity:.2; color:#e6f6f8; }
-  #sAsc.warn { color:#ffc65a; } #sAsc.bad { color:#ff6a4f; }
-  #sBcd { position:relative; width:42px; height:7px; border-radius:4px; background:rgba(255,255,255,.15); overflow:hidden; }
-  #sBcd i { position:absolute; left:0; top:0; bottom:0; background:#cfe6ef; border-radius:4px; transition:width .15s; }
-  #sBcd.inf i { background:#7fe3e8; }
-  #sBcdL { opacity:.6; font-size:9.5px; letter-spacing:.12em; margin-right:-6px; }
-  @keyframes blinkA { 50% { opacity:.55; } }
-  #tbtns #bInf, #tbtns #bDef { display:none; font-size:15px; }
-  body.scuba[data-mode=dive] #tbtns #bInf, body.scuba[data-mode=dive] #tbtns #bDef, body.scuba[data-mode=swim] #tbtns #bDef { display:block; }
-  /* ── carnet v2 : un carnet papier, onglets à compteur, chiffres clés, frise des actes, quêtes suivies */
-  #log { position:fixed; inset:0; display:none; place-items:center; background:rgba(16,34,50,.42); backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px); z-index:25; padding:16px; }
-  #log.on { display:grid; animation:logIn .22s ease-out; }
-  @keyframes logIn { from { opacity:0; transform:translateY(8px) scale(.985); } }
-  .logbox { --paper:#f8f3e7; --card:#fffdf8; --rule:rgba(120,96,60,.16); --muted:rgba(22,50,74,.58); --sea:#2a7fb0; --ok:#3a8a5a; --gold:#c08a2a;
-    width:min(680px, 100%); height:min(780px, calc(100vh - 32px)); display:flex; flex-direction:column; background:var(--paper); border-radius:20px;
-    box-shadow:0 24px 70px rgba(0,20,40,.38), inset 0 0 0 1px rgba(255,255,255,.6); overflow:hidden; position:relative; }
-  .logbox::before { content:''; position:absolute; left:0; top:0; bottom:0; width:6px; background:linear-gradient(#2a7fb0, #16324a); opacity:.85; }
-  .lh { display:flex; justify-content:space-between; align-items:flex-start; padding:16px 18px 6px 24px; }
-  .lh b { display:block; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:27px; line-height:1; letter-spacing:.01em; }
-  #logSum { display:block; margin-top:4px; font-size:11.5px; color:var(--muted); }
-  #logClose { width:30px; height:30px; border-radius:50%; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; font-size:13px; line-height:1; }
-  #logClose:hover { background:#fff; }
-  #logTabs { display:flex; gap:2px; padding:8px 18px 0 24px; border-bottom:1px solid var(--rule); overflow-x:auto; scrollbar-width:none; }
-  #logTabs button { position:relative; display:flex; align-items:center; gap:6px; font:inherit; font-size:12.5px; font-weight:600; padding:7px 12px 9px; border:0; background:none; color:var(--muted); cursor:pointer; white-space:nowrap; }
-  #logTabs button svg { width:15px; height:15px; flex:none; }
-  #logTabs button b { font-size:10.5px; font-weight:650; min-width:18px; padding:0 5px; border-radius:999px; background:rgba(22,50,74,.08); font-variant-numeric:tabular-nums; }
-  #logTabs button b:empty { display:none; }
-  #logTabs button:hover { color:var(--ink); }
-  #logTabs button.on { color:var(--ink); }
-  #logTabs button.on::after { content:''; position:absolute; left:10px; right:10px; bottom:-1px; height:2.5px; border-radius:2px; background:var(--sea); }
-  #logTabs button.on b { background:var(--sea); color:#fff; }
-  #logTabs .hist { display:none; } body.histoire #logTabs .hist { display:flex; }
-  #logList { flex:1; min-height:0; overflow-y:auto; padding:14px 18px 18px 24px; display:flex; flex-direction:column; gap:12px; scrollbar-width:thin; }
-  #logList > * { flex:none; }
-  .lf { display:flex; justify-content:space-between; align-items:center; padding:9px 18px 9px 24px; border-top:1px solid var(--rule); font-size:11px; color:var(--muted); }
-  .lf button, .dv button { font:inherit; font-size:11.5px; color:var(--ink); background:var(--card); border:1px solid var(--rule); border-radius:999px; padding:3px 11px; cursor:pointer; }
-  .lf button:hover { border-color:#c0453a; color:#c0453a; }
-  .sect { margin:4px 0 -4px; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--muted); display:flex; gap:8px; align-items:baseline; }
-  .sect span { margin-left:auto; letter-spacing:0; font-variant-numeric:tabular-nums; }
-  /* chiffres clés + profondeurs des dernières plongées */
-  .lstats { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
-  .lstats div { background:var(--card); border:1px solid var(--rule); border-radius:12px; padding:8px 10px; }
-  .lstats i { display:block; font-style:normal; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:var(--muted); }
-  .lstats b { display:block; margin-top:2px; font-size:19px; font-weight:650; font-variant-numeric:tabular-nums; }
-  .lstats b small { font-size:11px; font-weight:500; opacity:.65; margin-left:1px; }
-  .spark { display:block; width:100%; height:46px; background:var(--card); border:1px solid var(--rule); border-radius:12px; }
-  .spark rect { fill:rgba(42,127,176,.55); } .spark rect.best { fill:#16324a; } .spark rect.black { fill:#c0453a; }
-  /* une plongée */
-  .dv { display:grid; grid-template-columns:92px 1fr; gap:4px 14px; background:var(--card); border:1px solid var(--rule); border-radius:14px; padding:11px 13px; }
-  .dv .dmax { grid-row:span 3; display:flex; flex-direction:column; justify-content:center; align-items:center; border-radius:10px; background:linear-gradient(180deg, #dff0f8, #a9d3e8); color:#0f3550; padding:6px 0; }
-  .dv.deep .dmax { background:linear-gradient(180deg, #a9d3e8, #2a6f9c); color:#fff; }
-  .dv.sc .dmax { background:linear-gradient(180deg, #d9e8ef, #5d8fa8); color:#fff; }
-  .dv .dmax b { font-size:22px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
-  .dv .dmax small { font-size:10px; letter-spacing:.12em; text-transform:uppercase; opacity:.75; margin-top:3px; }
-  .dv header { display:flex; gap:8px; align-items:baseline; font-size:12px; min-width:0; }
-  .dv header b { font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .dv header span { color:var(--muted); white-space:nowrap; margin-left:auto; font-size:11px; }
-  .dv header em { font-style:normal; font-size:10px; font-weight:650; color:#fff; background:#c0453a; border-radius:999px; padding:1px 7px; }
-  .dv .nums { display:flex; gap:14px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; flex-wrap:wrap; }
-  .dv .nums b { color:var(--ink); font-weight:650; }
-  .prof { display:block; width:100%; height:auto; border-radius:8px; }
-  .prof .bg { fill:#eaf4f9; } .prof .g { stroke:rgba(22,50,74,.12); stroke-width:1; vector-effect:non-scaling-stroke; }
-  .prof .gt { font:9px ui-rounded, system-ui; fill:rgba(22,50,74,.5); text-anchor:end; }
-  .prof .area { fill:rgba(42,127,176,.2); } .prof .ln { fill:none; stroke:var(--sea); stroke-width:2; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
-  .prof .ln.black { stroke:#c0453a; }
-  .dv footer { grid-column:1 / -1; display:flex; align-items:center; gap:8px; font-size:10.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
-  .dv footer button { margin-left:auto; }
-  .dv .notes { display:flex; flex-wrap:wrap; gap:6px; }
-  .dv .notes span { font-size:10.5px; border-radius:999px; padding:1px 8px; background:#e4f1f8; color:#16324a; }
-  .dv .notes .warn { background:#fbe7b8; color:#5b4310; } .dv .notes .bad { background:#c0453a; color:#fff; } .dv .notes .ok { background:#d6efdf; color:#1d5a35; }
-  /* découvertes */
-  .dc h4 { margin:2px 0 7px; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--muted); display:flex; gap:8px; align-items:center; }
-  .dc h4 span { margin-left:auto; letter-spacing:0; font-variant-numeric:tabular-nums; }
-  .dc h4 em { flex:0 0 70px; height:4px; border-radius:2px; background:rgba(22,50,74,.1); overflow:hidden; } .dc h4 em i { display:block; height:100%; background:var(--ok); }
-  .dc ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:6px; }
-  .dc li { background:transparent; border:1px dashed rgba(22,50,74,.2); border-radius:10px; padding:6px 9px; opacity:.6; }
-  .dc li.on { background:var(--card); border:1px solid var(--rule); opacity:1; }
-  .dc li b { display:block; font-size:12.5px; font-weight:600; }
-  .dc li.on b::before { content:'✓ '; color:var(--ok); }
-  .dc li i { display:block; font-size:10.5px; color:var(--muted); }
-  .dc li.on i { font-style:italic; }
-  /* histoire : frise des actes, quêtes */
-  .st-acts { display:grid; grid-template-columns:repeat(4, 1fr); gap:0; position:relative; }
-  .st-acts::before { content:''; position:absolute; left:12.5%; right:12.5%; top:14px; height:2px; background:var(--rule); }
-  .sa { position:relative; text-align:center; font-size:11px; color:var(--muted); }
-  .sa i { display:grid; place-items:center; width:28px; height:28px; margin:0 auto 4px; border-radius:50%; font-style:normal; font-weight:700; font-size:11px; background:var(--paper); border:2px solid var(--rule); color:var(--muted); position:relative; }
-  .sa.done i { background:var(--ok); border-color:var(--ok); color:#fff; }
-  .sa.cur i { background:var(--sea); border-color:var(--sea); color:#fff; box-shadow:0 0 0 4px rgba(42,127,176,.18); }
-  .sa.cur { color:var(--ink); font-weight:600; }
-  .sa em { display:block; font-style:normal; font-size:10px; color:var(--gold); margin-top:1px; }
-  .st-act { background:var(--card); border:1px solid var(--rule); border-radius:14px; padding:11px 14px; }
-  .st-act b { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
-  .st-act p { margin:3px 0 0; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:18px; line-height:1.3; }
-  .st-act .next { margin-top:8px; padding-top:7px; border-top:1px dashed var(--rule); font:12px/1.4 ui-rounded, system-ui, sans-serif; font-style:normal; color:var(--muted); }
-  .st-act .next b { font-size:12px; letter-spacing:0; text-transform:none; color:var(--gold); }
-  .st-q { background:var(--card); border:1px solid var(--rule); border-radius:14px; padding:11px 14px 10px; }
-  .st-q.pinned { border-color:rgba(42,127,176,.55); box-shadow:0 0 0 3px rgba(42,127,176,.12); }
-  .st-q header { display:flex; align-items:center; gap:10px; }
-  .st-q h4 { margin:0; font-size:14px; } .st-q header span { display:block; font-size:11px; color:var(--muted); }
-  .st-q .pin { margin-left:auto; flex:none; font:inherit; font-size:11px; font-weight:600; padding:3px 10px; border-radius:999px; border:1px solid var(--rule); background:none; color:var(--muted); cursor:pointer; }
-  .st-q .pin.on { background:var(--sea); border-color:var(--sea); color:#fff; }
-  .st-q .bar { display:flex; align-items:center; gap:8px; margin:8px 0 2px; font-size:10.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
-  .st-q .bar em { flex:1; height:5px; border-radius:3px; background:rgba(22,50,74,.09); overflow:hidden; } .st-q .bar em i { display:block; height:100%; border-radius:3px; background:var(--sea); transition:width .4s; }
-  .st-q.fini .bar em i { background:var(--ok); }
-  .st-q .cur { margin:7px 0 0; padding:8px 10px; border-radius:10px; background:#eef6fa; font-size:12.5px; font-weight:600; line-height:1.4; display:flex; gap:8px; }
-  .st-q .cur::before { content:'→'; color:var(--sea); }
-  .st-q .cur i { margin-left:auto; flex:none; font-style:normal; font-weight:650; font-size:11px; color:var(--sea); align-self:center; }
-  .st-q .fin { margin:7px 0 0; font-size:12px; color:var(--ok); font-weight:600; }
-  .st-q details { margin-top:6px; } .st-q summary { cursor:pointer; font-size:11px; color:var(--muted); list-style:none; } .st-q summary::-webkit-details-marker { display:none; }
-  .st-q summary::before { content:'▸ '; } .st-q details[open] summary::before { content:'▾ '; }
-  .st-q ul { margin:5px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:3px; font-size:12px; }
-  .st-q ul.todo { margin-top:7px; gap:4px; } .st-q ul.todo li { display:flex; gap:8px; padding:6px 10px 6px 24px; border-radius:9px; background:#eef6fa; color:inherit; font-size:12.5px; font-weight:600; line-height:1.4; }
-  .st-q ul.todo li::before { content:'○'; left:9px; top:6px; color:var(--sea); } .st-q ul.todo li i { margin-left:auto; flex:none; font-style:normal; font-size:11px; color:var(--sea); align-self:center; }
-  .st-q ul.todo li.star::after { content:none; } .st-q ul.todo li.star span::after { content:' ★'; color:var(--gold); }
-  .st-q li { padding-left:16px; position:relative; color:var(--muted); } .st-q li::before { content:'✓'; position:absolute; left:0; color:var(--ok); }
-  .st-q li.star::after, .st-q .cur.star span::after { content:' ★'; color:var(--gold); }
-  .st-docs { display:flex; flex-wrap:wrap; gap:8px; }
-  .st-docs button { font:inherit; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-size:16px; color:#3a2e20; background:linear-gradient(180deg, #f6ecd2, #efe1bf); border:1px solid rgba(120,90,40,.25); border-radius:6px; padding:6px 12px; cursor:pointer; box-shadow:0 2px 6px rgba(80,60,20,.12); transform:rotate(-.6deg); }
-  .st-docs button:nth-child(2n) { transform:rotate(.7deg); }
-  .st-docs button.new { box-shadow:0 0 0 2px rgba(42,127,176,.55), 0 2px 6px rgba(80,60,20,.12); }
-  .st-docs button.new::after { content:' · nouveau'; font:600 10px ui-rounded, system-ui; color:var(--sea); }
-  .empty { text-align:center; color:var(--muted); padding:40px 20px; line-height:1.5; }
-  @media (max-width:560px) { .lstats { grid-template-columns:repeat(2, 1fr); } .dv { grid-template-columns:70px 1fr; } .dv .dmax b { font-size:18px; } #logTabs button span { display:none; } }
-  /* suivi de quête, sous la carte infos */
-  #quest { display:none; width:var(--wxw, 252px); box-sizing:border-box; padding:8px 11px 9px; border-radius:14px; background:rgba(250,247,240,.78); border:1px solid var(--line);
-           backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 6px 22px rgba(20,60,90,.12); cursor:pointer; }
-  #quest.on { display:block; } body.titre #quest { display:none; }
-  #quest .qh { display:flex; align-items:center; gap:6px; font-size:10px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:#2a7fb0; }
-  #quest .qh span { margin-left:auto; letter-spacing:0; text-transform:none; font-weight:600; opacity:.7; font-variant-numeric:tabular-nums; }
-  #quest p { margin:3px 0 0; font-size:12px; line-height:1.35; font-weight:550; }
-  #quest p i { font-style:normal; font-weight:700; color:#2a7fb0; margin-left:3px; }
-  #quest.flash { animation:qFlash 1.2s ease-out; } @keyframes qFlash { 0% { box-shadow:0 0 0 0 rgba(58,138,90,.7); } 100% { box-shadow:0 0 0 14px rgba(58,138,90,0); } }
-  body.night #quest { background:rgba(14,26,40,.6); color:#e2ecf4; border-color:rgba(255,255,255,.12); }
-  body[data-mode=dive] #quest, body[data-mode=black] #quest { opacity:.55; }
-  /* compas du voilier */
-  #helm { display:none; align-items:center; gap:14px; padding:10px 16px 10px 10px; border-radius:22px;
-          background:var(--bg); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:0 8px 26px rgba(20,60,90,.25); font-variant-numeric:tabular-nums; }
-  body[data-mode=boat] #helm { display:flex; }
-  #rose { position:relative; width:74px; height:74px; border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,.9), rgba(215,232,240,.9)); box-shadow:inset 0 0 0 1px var(--line); }
-  #rose svg { position:absolute; inset:0; }
-  #windArrow { position:absolute; inset:0; transition:transform .25s; }
-  #helm .big { font-size:28px; font-weight:650; line-height:1; }
-  #helm .big small { font-size:12px; font-weight:500; opacity:.7; margin-left:2px; }
-  #helm .sub { font-size:11.5px; opacity:.75; margin-top:3px; }
-  .sheet { width:120px; height:6px; border-radius:6px; background:rgba(22,50,74,.12); margin-top:6px; overflow:hidden; }
-  #bSheet { height:100%; background:var(--acc); border-radius:6px; }
-  #bLuff { color:#c0453a; font-weight:600; transition:opacity .3s; }
-  /* tactile */
-  #joy { display:none; position:fixed; left:22px; bottom:26px; width:120px; height:120px; border-radius:50%; background:rgba(250,247,240,.25); border:1.5px solid rgba(250,247,240,.7); touch-action:none; z-index:5; }
-  #knob { position:absolute; left:50%; top:50%; width:48px; height:48px; margin:-24px 0 0 -24px; border-radius:50%; background:rgba(250,247,240,.88); box-shadow:0 2px 10px rgba(20,60,90,.25); }
-  #tbtns { display:none; position:fixed; right:22px; bottom:30px; flex-direction:column; gap:12px; z-index:5; }
-  #tbtns button { width:58px; height:58px; border-radius:50%; border:1.5px solid rgba(250,247,240,.8); background:rgba(250,247,240,.3); color:#fff; font-size:20px; touch-action:none; }
-  body.touch #joy, body.touch #tbtns { display:block; }
-  body.touch #tbtns { display:flex; }
-  /* écran titre : le monde tourne lentement derrière, l'interface est cachée jusqu'au débarquement */
-  #titre { position:fixed; inset:0; z-index:45; display:none; flex-direction:column; align-items:center; justify-content:space-between; padding:max(9vh, 48px) 16px max(7vh, 32px); color:#fff; text-align:center;
-    background:radial-gradient(120% 70% at 50% 0%, rgba(10,40,62,.34), rgba(10,40,62,0) 60%), linear-gradient(rgba(10,40,62,0) 62%, rgba(10,40,62,.42)); transition:opacity 1.2s ease; }
-  body.titre #titre { display:flex; }
-  #titre.out { opacity:0; }
-  /* titre au centre de l'écran (la rangée de boutons reste en bas) ; Italiana : capitales fines, à l'antique, comme gravées sur un fronton */
-  #titre .mid { position:absolute; left:0; right:0; top:50%; transform:translateY(-58%); pointer-events:none; padding:6vh 0; background:radial-gradient(50% 50% at 50% 50%, rgba(8,32,52,.32), rgba(8,32,52,0) 100%); }
-  #titre h1 { display:block; margin:0; font-family:'Italiana', 'Didot', 'Bodoni 72', Georgia, serif; font-size:clamp(56px, 12vw, 150px); font-weight:400; line-height:1; letter-spacing:.3em; margin-right:-.3em; text-shadow:0 1px 3px rgba(6,30,50,.45), 0 4px 40px rgba(6,30,50,.6); animation:tIn 2.4s ease both; }
-  #titre h1::after { content:none; }
-  #titre .sub { margin-top:18px; font-family:'Cormorant Garamond', Georgia, serif; font-style:italic; font-weight:500; font-size:clamp(19px, 2.6vw, 28px); letter-spacing:.06em; text-shadow:0 1px 3px rgba(6,30,50,.5), 0 2px 16px rgba(6,30,50,.6); animation:tIn 2.4s .5s ease both; }
-  #titre .sub::before, #titre .sub::after { content:''; display:inline-block; width:2.2em; height:1px; background:currentColor; opacity:.6; vertical-align:middle; margin:0 .8em; }
-  #titre .bot { margin-top:auto; }
-  #titre .bot { display:flex; flex-direction:column; align-items:center; gap:14px; pointer-events:auto; animation:tIn 1.6s 1.1s ease both; }
-  #titre .btns { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
-  #titre button { font:inherit; font-size:15px; font-weight:600; letter-spacing:.04em; border-radius:999px; padding:12px 30px; cursor:pointer; border:1px solid rgba(255,255,255,.6); color:#fff; background:rgba(255,255,255,.12); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); transition:background .2s, transform .2s; }
-  #titre button:hover { background:rgba(255,255,255,.24); transform:translateY(-1px); }
-  #titre button.pri { background:#fbf8f2; color:var(--ink); border-color:#fbf8f2; box-shadow:0 10px 30px rgba(6,30,50,.3); }
-  #titre button.pri:hover { background:#fff; }
-  #titre .hint { font-size:11.5px; letter-spacing:.1em; opacity:.75; text-shadow:0 1px 8px rgba(6,30,50,.6); }
-  body.touch #titre .hint { display:none; }
-  @keyframes tIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
-  body.titre #left, body.titre #ui, body.titre #minimap, body.titre #act, body.titre #joy, body.titre #tbtns, body.titre #toast, body.titre #stats { opacity:0 !important; pointer-events:none !important; }
-  #left, #ui, #minimap { transition:opacity 1s ease; }
-  @media (prefers-reduced-motion: reduce) { #titre h1, #titre .sub, #titre .bot { animation:none; } }
-  #loading { position:fixed; inset:0; display:grid; place-items:center; background:linear-gradient(#cfe6f2, #2f7fae); color:#fff; z-index:50; transition:opacity .8s; text-align:center; }
-  #loading.gone { opacity:0; pointer-events:none; }
-  #loading b { display:block; font-size:22px; letter-spacing:.5em; font-weight:600; text-shadow:0 2px 14px rgba(10,50,80,.4); }
-  #loading span { display:block; margin-top:10px; font-size:12px; letter-spacing:.12em; opacity:.85; }
-  @media (max-width:700px) { #left { width:220px; } #stats { top:116px; right:10px; } #minimap { width:96px; height:96px; right:10px; top:10px; }
-    #wx #rose { width:46px; height:46px; } #wx .top { gap:8px; } #wx .when .t { font-size:21px; }
-     }
-</style>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -428,30 +22,27 @@
 </head>
 <body data-mode="walk" class="titre">
 <canvas id="c"></canvas>
-<div id="left">
-<div id="comp">
-  <div class="ring"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="6"/>
-    <circle id="o2ring" cx="32" cy="32" r="26" fill="none" stroke="#7fe3e8" stroke-width="6" stroke-linecap="round" transform="rotate(-90 32 32)"/></svg><span id="ringL">O₂</span></div>
-  <div><div class="big"><span id="dDepth">0,0</span><small>m</small></div><div class="sub"><span id="dTime">0:00</span><span id="dMax">max 0 m</span><span id="dBuoy"></span></div>
-    <div class="sub2"><span id="sNdl">NDL</span><span id="sAsc"></span><span id="sBcdL">STAB</span><span id="sBcd"><i></i></span></div></div>
-</div>
-<div id="wx" title="Date, heure, météo et voilier">
-  <div class="top">
-    <div id="rose"><svg id="roseN" viewBox="0 0 74 74"><g stroke="#16324a" stroke-opacity=".28" stroke-width="1.4" stroke-linecap="round"><line x1="37" y1="5" x2="37" y2="9" transform="rotate(30 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(60 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(120 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(150 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(210 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(240 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(300 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(330 37 37)"/></g>
-        <path d="M37 19 L40.5 37 L33.5 37Z" fill="#c7372f"/><path d="M37 55 L40.5 37 L33.5 37Z" fill="#16324a" fill-opacity=".22"/>
-        <text x="37" y="15" text-anchor="middle" font-size="9.5" font-weight="750" fill="#c7372f">N</text>
-        <g font-size="8" font-weight="650" fill="#16324a" fill-opacity=".45" text-anchor="middle"><text x="62.5" y="40" transform="rotate(90 62.5 37)">E</text><text x="37" y="65.5" transform="rotate(180 37 62.5)">S</text><text x="11.5" y="40" transform="rotate(-90 11.5 37)">O</text></g></svg>
-      <svg id="roseHull" viewBox="0 0 74 74"><path d="M37 14 C41 23 42 40 40 57 L34 57 C32 40 33 23 37 14Z" fill="#f4f1ea" stroke="#16324a" stroke-opacity=".35"/></svg>
-      <svg id="roseMe" viewBox="0 0 74 74"><circle cx="37" cy="37" r="2.6" fill="#f4f1ea" stroke="#16324a" stroke-opacity=".5"/></svg>
-      <svg id="windArrow" viewBox="0 0 74 74"><path d="M37 3 L37 20" stroke="#2a7fb0" stroke-width="3" stroke-linecap="round"/><path d="M31 15 L37 23 L43 15" fill="none" stroke="#2a7fb0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
-    <div class="when"><div class="t" id="wxH">10:30</div><div class="d" id="wxD">02/12/2026</div></div>
-    <div class="chips">
+<div id="hud">
+<div id="gauche">
+<div id="vit"><b id="wxH"></b><div id="wxD"></div><div class="chips">
       <span class="chip" id="cAir" title="Météo"><svg id="wxIco" viewBox="0 0 40 40"></svg><b id="wxAir">20°</b></span>
       <span class="chip" id="cWind" title="Vent"><svg id="wxArrow" viewBox="0 0 16 16"><path d="M8 1.5 L12 9.5 L8.9 8.4 L8.9 14.5 L7.1 14.5 L7.1 8.4 L4 9.5Z" fill="currentColor"/></svg><b id="wxKn">13</b><span class="u">nds</span></span>
       <span class="chip" id="cSea" title="Mer"><svg id="wxSeaIco" viewBox="0 0 16 16"></svg><b id="wxT">15°</b></span>
-    </div>
-    <div id="tools"><button id="gear" class="tb" title="Réglages" aria-label="Réglages" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="tLog" class="tb" title="Carnet de plongée (L)" aria-label="Carnet de plongée"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8.5c1.2-1 2.4-1 3.5 0s2.3 1 3.5 0M9 12c1.2-1 2.4-1 3.5 0s2.3 1 3.5 0"/></svg></button><button id="tDbg" class="tb" title="Panneau de debug" aria-label="Panneau de debug" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
-  </div>
+    </div></div>
+<div id="comp">
+  <div class="ring"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="6"/>
+    <circle id="o2ring" cx="32" cy="32" r="26" fill="none" stroke="#8fd6d4" stroke-width="6" stroke-linecap="round" transform="rotate(-90 32 32)"/></svg><span id="ringL">O₂</span></div>
+  <div><div class="big"><span id="dDepth">0,0</span><small>m</small></div><div class="sub"><span id="dTime">0:00</span><span id="dMax">max 0 m</span><span id="dBuoy"></span></div>
+    <div class="sub2"><span id="sNdl">NDL</span><span id="sAsc"></span><span id="sBcdL">STAB</span><span id="sBcd"><i></i></span></div></div>
+</div>
+<div id="barre">
+  <div id="rose"><svg id="roseN" viewBox="0 0 74 74"><g stroke="#f7f1e3" stroke-opacity=".5" stroke-width="1.4" stroke-linecap="round"><line x1="37" y1="5" x2="37" y2="9" transform="rotate(30 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(60 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(120 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(150 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(210 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(240 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(300 37 37)"/><line x1="37" y1="5" x2="37" y2="9" transform="rotate(330 37 37)"/></g>
+        <path d="M37 19 L40.5 37 L33.5 37Z" fill="#e8694a"/><path d="M37 55 L40.5 37 L33.5 37Z" fill="#f7f1e3" fill-opacity=".35"/>
+        <text x="37" y="15" text-anchor="middle" font-size="9.5" font-weight="750" fill="#e8694a">N</text>
+        <g font-size="8" font-weight="650" fill="#f7f1e3" fill-opacity=".8" text-anchor="middle"><text x="62.5" y="40" transform="rotate(90 62.5 37)">E</text><text x="37" y="65.5" transform="rotate(180 37 62.5)">S</text><text x="11.5" y="40" transform="rotate(-90 11.5 37)">O</text></g></svg>
+      <svg id="roseHull" viewBox="0 0 74 74"><path d="M37 14 C41 23 42 40 40 57 L34 57 C32 40 33 23 37 14Z" fill="#f4f1ea" stroke="#16324a" stroke-opacity=".35"/></svg>
+      <svg id="roseMe" viewBox="0 0 74 74"><circle cx="37" cy="37" r="2.6" fill="#f4f1ea" stroke="#16324a" stroke-opacity=".5"/></svg>
+      <svg id="windArrow" viewBox="0 0 74 74"><path d="M37 3 L37 20" stroke="#f2b632" stroke-width="3" stroke-linecap="round"/><path d="M31 15 L37 23 L43 15" fill="none" stroke="#f2b632" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
   <div class="boat">
     <div class="big"><span id="bSpeed">0</span><small>nds</small><span class="pt"><span id="bPoint"></span> <span id="bLuff">· faseye</span></span></div>
     <div class="sub">vent apparent <span id="bWind"></span> · écoute <span id="bAuto"></span></div><div class="sheet"><div id="bSheet"></div></div>
@@ -462,13 +53,58 @@
     <div class="sub" id="mRange"></div>
   </div>
 </div>
-<div id="ui">
-  <div class="body">
-    <details class="sec" data-k="temps" open><summary>Temps et météo</summary>
-      <label class="row"><span>Heure</span><input id="sHour" type="range" min="0" max="23.99" step="0.05"><span id="sHourv"></span></label>
-      <label class="chk"><input id="sRun" type="checkbox"> le temps passe</label>
-      <label class="row"><span>Vitesse</span><input id="sTSpeed" type="range" min="0" max="6" step="1"><span id="sTSpeedv"></span></label>
-      <div class="btns" id="wxBtns"></div>
+</div>
+<div id="haut"><div class="bande"><canvas id="compas" aria-hidden="true"></canvas></div></div>
+<div id="droite">
+  <div id="coins"><button id="btnCarnet" title="Carnet (L)" aria-label="Carnet"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.500A1.5 1.5 0 0 1 6.5 3H19v15H6.500A1.5 1.5 0 0 0 5 19.500zM5 19.500A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8.500c1.2-1 2.4-1 3.5 0s2.3 1 3.5 0"/></svg><b></b></button><button id="btnCarte" class="rond" title="Plan (M)" aria-label="Plan"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6.5 9 4l6 2.500L21 4v13.500L15 20l-6-2.500L3 20zM9 4v13.500M15 6.500V20"/></svg></button><button id="btnRegl" class="rond" title="Pause (Échap)" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8.5 5v14M15.5 5v14"/></svg></button></div>
+  <canvas id="minimap" width="264" height="264" title="Ouvrir le plan (M)"></canvas>
+</div>
+<div id="act"></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="tbtns"><button id="bUp" aria-label="Remonter">▲</button><button id="bDown" aria-label="Plonger">▼</button><button id="bInf" aria-label="Gonfler la stab">＋</button><button id="bDef" aria-label="Purger la stab">−</button></div>
+</div>
+<div id="stats"></div>
+<section id="titre">
+  <h1>Escale</h1>
+  <p>Ce que la mer garde</p>
+  <div class="btns"><button class="bt gros" id="tStory">Débarquer</button><button class="bt gros sec" id="tGo">Exploration libre</button></div>
+</section>
+<section id="panneau" hidden>
+  <nav><div id="onglets"><button data-o="plan">Plan</button><button data-o="histoire">Histoire</button><button data-o="plongees">Plongées</button><button data-o="carnet">Carnet</button><button data-o="reglages">Réglages</button><button data-o="commandes">Commandes</button><button data-o="admin" hidden>Admin</button></div><button id="reprendre" class="bt">Reprendre</button></nav>
+  <div id="plan" class="o"><div class="cadre"><canvas id="bigcv"></canvas><div class="zooms"><button id="fmIn" class="rond" title="Agrandir" aria-label="Agrandir"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button><button id="fmOut" class="rond" title="Réduire" aria-label="Réduire"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button><button id="fmMe" class="rond" title="Revenir à ma position" aria-label="Revenir à ma position"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg></button></div></div>
+    <aside id="fiche"><div id="ficheLieu"></div><h4>Fond de carte</h4><div id="segCarte"></div><ul id="legende"></ul><p id="seedLbl"></p></aside></div>
+  <div id="histoire" class="o"></div>
+  <div id="plongees" class="o"></div>
+  <div id="carnet" class="o"></div>
+  <div id="reglages" class="o">
+    <h2>Temps</h2>
+    <div class="rg"><span>Heure</span><div class="hr"><b id="sHourv"></b><input id="sHour" type="range" min="0" max="23.99" step="0.05" aria-label="Heure"></div></div>
+    <div class="rg"><span>Le temps</span><div id="segTemps"></div><input id="sRun" type="checkbox" hidden></div>
+    <div class="rg"><span>Vitesse</span><div class="hr"><input id="sTSpeed" type="range" min="0" max="6" step="1" aria-label="Vitesse du temps"><span id="sTSpeedv"></span></div></div>
+    <div class="rg"><span>Météo</span><div class="seg" id="wxBtns"></div></div>
+    <h2>Son</h2>
+    <div class="rg"><span>Son</span><div id="segSon"></div></div>
+    <div class="rg"><span>Volume</span><div class="hr"><input id="sVol" type="range" min="0" max="1" step="0.05" aria-label="Volume"><span id="sVolv"></span></div></div>
+    <h2>Image</h2>
+    <div class="rg"><span>Qualité<small id="pQualN"></small></span><div id="segQual"></div></div>
+    <div class="rg"><span>Mini-carte</span><div id="segMini"></div></div>
+    <h2>Monde</h2>
+    <div class="rg"><span>Graine<small>Change les îles autour de la crique. La page se recharge.</small></span><div class="sd"><input id="pSeed" type="number" min="0" max="99999" inputmode="numeric" aria-label="Graine"><button class="bt" id="pSeedGo">Aller</button><button class="bt sec" id="pSeedRnd">Hasard</button></div></div>
+    <div class="rg"><span>Sauvegarde<small id="pSaveN"></small></span><div class="sd"><button class="bt sec" id="pSaveEx">Exporter</button><button class="bt sec" id="pSaveIm">Importer</button><input id="pSaveF" type="file" accept=".json,application/json" hidden></div></div>
+    <div class="rg" id="autres" hidden><span>Autres jeux</span><a class="bt sec" href="../grand-air/">Grand Air</a></div>
+  </div>
+  <div id="commandes" class="o">
+  <div class="grid">
+    <section><b>À pied</b><p><span class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> marcher · <kbd>Maj</kbd> courir · <kbd>Espace</kbd> sauter<br>clic sur le sol : y aller</span><span class="touchonly">joystick : marcher · toucher le sol : y aller</span><br>on entre dans la maison et la chapelle par la porte</p></section>
+    <section><b>Dans l’eau</b><p><span class="keys">flèches : nager · <kbd>Espace</kbd> : plonger, descendre<br><kbd>Maj</kbd> : remonter</span><span class="touchonly">▼ plonger · ▲ remonter</span><br>on flotte jusqu’à ~12 m, on coule au-delà : surveille l’oxygène</p></section>
+    <section><b>En dériveur</b><p><span class="keys"><kbd>Entrée</kbd> près du bateau : monter à bord<br><kbd>←</kbd><kbd>→</kbd> barrer · <kbd>↑</kbd><kbd>↓</kbd> border, choquer · <kbd>C</kbd> écoute auto</span><span class="touchonly">bouton d’action : monter à bord · joystick : barrer et régler l’écoute</span><br><kbd>Entrée</kbd> mouiller, puis se mettre à l’eau · <kbd>R</kbd> lever l’ancre</p></section>
+    <section><b>Au pointu</b><p><span class="keys"><kbd>Entrée</kbd> au ponton : prendre le pointu<br><kbd>←</kbd><kbd>→</kbd> barrer · <kbd>↑</kbd><kbd>↓</kbd> gaz, point mort, arrière</span><span class="touchonly">joystick : barrer et doser les gaz</span><br>le réservoir s’épuise : le plein se fait au ponton ; à sec, on rentre à la rame</p></section>
+    <section><b>En bouteille</b><p>au mouillage, <span class="keys"><kbd>B</kbd></span><span class="touchonly">le bouton</span> « S’équiper », puis <span class="keys"><kbd>Entrée</kbd></span> : bascule arrière<br><span class="keys"><kbd>G</kbd> gonfler la stab · <kbd>V</kbd> purger</span><span class="touchonly">＋ gonfler la stab · − purger</span><br>surveille le bloc, le NDL et les paliers ; on se déséquipe à bord</p></section>
+    <section><b>Caméra et outils</b><p><span class="keys">glisser : tourner · molette : zoom · <kbd>Z</kbd><kbd>S</kbd> incliner<br><kbd>M</kbd> plan · <kbd>L</kbd> carnet · <kbd>O</kbd> réglages<br><kbd>Échap</kbd> pause · <kbd>H</kbd> ces commandes</span><span class="touchonly">glisser : tourner · pincer : zoom · toucher la petite carte : le plan</span></p></section>
+  </div>
+  <p class="tip">Le voilier attend au bout du ponton de la crique. Plus loin, d’autres îles.</p></div>
+  <div id="admin" class="o">
+    <details class="sec" data-k="temps" open><summary>Vent et houle</summary>
       <label class="row"><span>Houle</span><input id="sSea" type="range" min="0.1" max="2" step="0.05"><span id="sSeav"></span></label>
       <label class="row"><span>Vent</span><input id="sWind" type="range" min="1" max="12" step="0.5"><span id="sWindv"></span></label>
       <label class="row"><span>Venant</span><input id="sWDir" type="range" min="0" max="359" step="1"><span id="sWDirv"></span></label>
@@ -478,7 +114,6 @@
       <div class="row"><span>Entraînement</span><span id="apLv"></span></div><div class="row"><span>Défis (poids constant)</span><span id="dfRec"></span></div><div class="btns" id="apBtns"></div>
       <label class="row"><span>Neutre à</span><input id="sNeutral" type="range" min="2" max="30" step="1"><span id="sNeutralv"></span></label>
       <label class="chk"><input id="sO2" type="checkbox"> oxygène infini</label>
-      <div class="btns"><button id="bLog">Carnet de plongée <kbd>L</kbd></button></div>
       <div class="btns"><button id="bO2">Remplir l’O₂</button><button id="bDive">Plonger ici</button></div>
     </details>
     <details class="sec" data-k="monde"><summary>Monde</summary>
@@ -519,10 +154,8 @@
       <label class="row"><span>Sous l’eau</span><input id="sRaysU" type="range" min="0" max="1.5" step="0.05" title="Intensité des rayons de lumière sous l’eau"><span id="sRaysUv"></span></label>
       <label class="row"><span>Contours</span><input id="sOutline" type="range" min="0" max="1" step="0.05"><span id="sOutlinev"></span></label>
       <label class="row"><span>Couleurs</span><input id="sSat" type="range" min="0.5" max="1.6" step="0.02"><span id="sSatv"></span></label>
-      <label class="row"><span>Carte</span><select id="sChart"><option value="relief">relief</option><option value="marine">carte marine</option></select><span></span></label>
     </details>
-    <details class="sec" data-k="son"><summary>Son</summary>
-      <label class="row"><span>Volume</span><input id="sVol" type="range" min="0" max="1" step="0.05"><span id="sVolv"></span></label>
+    <details class="sec" data-k="son"><summary>Ambiances sonores</summary>
       <label class="row"><span>Mer</span><input id="sMix_mer" type="range" min="0" max="2" step="0.05"><span id="sMix_merv"></span></label>
       <label class="row"><span>Vent</span><input id="sMix_vent" type="range" min="0" max="2" step="0.05"><span id="sMix_ventv"></span></label>
       <label class="row"><span>Cigales</span><input id="sMix_cigales" type="range" min="0" max="2" step="0.05"><span id="sMix_cigalesv"></span></label>
@@ -535,69 +168,19 @@
     <details class="sec" data-k="debug"><summary>Debug</summary>
       <label class="chk"><input id="sStats" type="checkbox"> afficher les infos</label>
       <label class="chk"><input id="sTpMap" type="checkbox"> téléportation par la carte et le carnet</label>
-      <label class="chk"><input id="sFullMap" type="checkbox"> carte en plein écran (glisser pour explorer)</label>
       <div class="btns"><button id="bReset">Réglages par défaut</button><a class="lnk" href="assets.html" target="_blank">Page assets ↗</a></div>
     </details>
   </div>
-</div>
-</div>
-<div id="stats"></div>
-<canvas id="minimap" width="264" height="264" title="Carte (M)"></canvas>
-<div id="bigmap"><div class="wrap"><canvas id="bigcv" width="1000" height="1000"></canvas><p><span id="seedLbl"></span><span class="tpOnly"> · Double-clic pour s’y rendre</span> · Échap pour fermer</p><div id="fmBtns"><button id="fmX" title="Fermer">✕</button><button id="fmIn" title="Zoomer">+</button><button id="fmOut" title="Dézoomer">−</button><button id="fmMe" title="Revenir sur moi">◎</button></div></div></div>
-<div id="log"><div class="logbox">
-  <header class="lh"><div><b>Carnet de plongée</b><span id="logSum"></span></div><button id="logClose" aria-label="Fermer">✕</button></header>
-  <div id="logTabs"><button data-t="histoire" class="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg><span>Histoire</span><b id="tcH"></b></button><button data-t="apnee" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="M8 9l4 4 4-4"/><path d="M3 18c1.5 1.2 3 1.2 4.5 0s3-1.2 4.5 0 3 1.2 4.5 0 3-1.2 4.5 0"/></svg><span>Apnée</span><b id="tcA"></b></button><button data-t="scuba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="15" rx="4"/><path d="M10 6V3h4v3M14 3h3"/></svg><span>Bouteille</span><b id="tcS"></b></button><button data-t="decouv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-5 8-6 12-3l3-3v12l-3-3c-4 3-9 2-12-3z"/><circle cx="8" cy="11.5" r=".8" fill="currentColor"/></svg><span>Découvertes</span><b id="tcD"></b></button></div>
-  <div id="logList"></div>
-  <footer class="lf"><button id="logClear">Effacer le carnet</button><span><kbd>L</kbd> ou <kbd>Échap</kbd> pour fermer</span></footer>
-</div></div>
-<div id="setp" role="dialog" aria-label="Réglages">
-  <section><h3>Son</h3>
-    <div class="snd"><button class="ib" id="pMute" title="Couper le son" aria-label="Couper le son"><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" fill-opacity=".15"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" fill-opacity=".15"/><path d="m16 9 6 6M22 9l-6 6"/></svg></button>
-      <input id="pVol" type="range" min="0" max="1" step="0.05" aria-label="Volume"><output id="pVolv"></output></div>
-  </section>
-  <section><h3>Qualité graphique</h3>
-    <div class="seg" id="pQual" role="radiogroup" aria-label="Qualité graphique"><button data-q="auto">Auto</button><button data-q="haute">Haute</button><button data-q="moyenne">Moyenne</button><button data-q="basse">Basse</button></div>
-    <div class="note" id="pQualN"></div>
-  </section>
-  <section><h3>Monde</h3>
-    <div class="sd"><input id="pSeed" type="number" min="0" max="99999" inputmode="numeric" aria-label="Graine"><button class="pill pri" id="pSeedGo">Aller</button><button class="pill" id="pSeedRnd" title="Graine au hasard">Hasard</button></div>
-    <div class="note">Change les îles autour de la crique (la page se recharge).</div>
-  </section>
-  <section><h3>Sauvegarde</h3>
-    <div class="sd"><button class="pill" id="pSaveEx">Exporter</button><button class="pill" id="pSaveIm">Importer</button><input id="pSaveF" type="file" accept=".json,application/json" hidden></div>
-    <div class="note" id="pSaveN"></div>
-  </section>
-  <section><button class="pill wide" id="pHelp"><span>Revoir l’intro et les raccourcis</span><kbd class="keys">H</kbd></button></section>
-</div>
-<div id="intro" role="dialog" aria-label="Aide et commandes"><div class="box">
-  <button id="introX" aria-label="Fermer" title="Fermer (Échap)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-  <h2>ESCALE</h2>
-  <p class="pitch">Une île de Méditerranée et la mer tout autour, à perte de vue. Pas d’objectif : se promener, nager, descendre en apnée, prendre le large en dériveur, découvrir d’autres îles.</p>
-  <div class="grid">
-    <section><b>À pied</b><p><span class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> marcher · <kbd>Maj</kbd> courir · <kbd>Espace</kbd> sauter<br>clic sur le sol : y aller</span><span class="touchonly">joystick : marcher · toucher le sol : y aller</span><br>on entre dans la maison et la chapelle par la porte</p></section>
-    <section><b>Dans l’eau</b><p><span class="keys">flèches : nager · <kbd>Espace</kbd> : plonger, descendre<br><kbd>Maj</kbd> : remonter</span><span class="touchonly">▼ plonger · ▲ remonter</span><br>on flotte jusqu’à ~12 m, on coule au-delà : surveille l’oxygène</p></section>
-    <section><b>En dériveur</b><p><span class="keys"><kbd>Entrée</kbd> près du bateau : monter à bord<br><kbd>←</kbd><kbd>→</kbd> barrer · <kbd>↑</kbd><kbd>↓</kbd> border, choquer · <kbd>C</kbd> écoute auto</span><span class="touchonly">bouton d’action : monter à bord · joystick : barrer et régler l’écoute</span><br><kbd>Entrée</kbd> mouiller, puis se mettre à l’eau · <kbd>R</kbd> lever l’ancre</p></section>
-    <section><b>Au pointu</b><p><span class="keys"><kbd>Entrée</kbd> au ponton : prendre le pointu<br><kbd>←</kbd><kbd>→</kbd> barrer · <kbd>↑</kbd><kbd>↓</kbd> gaz, point mort, arrière</span><span class="touchonly">joystick : barrer et doser les gaz</span><br>le réservoir s’épuise : le plein se fait au ponton ; à sec, on rentre à la rame</p></section>
-    <section><b>En bouteille</b><p>au mouillage, <span class="keys"><kbd>B</kbd></span><span class="touchonly">le bouton</span> « S’équiper », puis <span class="keys"><kbd>Entrée</kbd></span> : bascule arrière<br><span class="keys"><kbd>G</kbd> gonfler la stab · <kbd>V</kbd> purger</span><span class="touchonly">＋ gonfler la stab · − purger</span><br>surveille le bloc, le NDL et les paliers ; on se déséquipe à bord</p></section>
-    <section><b>Caméra et outils</b><p><span class="keys">glisser : tourner · molette : zoom · <kbd>Z</kbd><kbd>S</kbd> incliner<br><kbd>M</kbd> carte · <kbd>L</kbd> carnet de plongée</span><span class="touchonly">glisser : tourner · pincer : zoom · toucher la carte : grande carte</span><br><kbd>H</kbd> ou la roue crantée : revoir cette aide</p></section>
-  </div>
-  <p class="tip">Le voilier attend au bout du ponton de la crique. Plus loin, des îles rares : un lagon tropical, des lacs de montagne, une jungle de mangrove.</p>
-  <div class="go"><span>Échap ou Entrée pour commencer</span><button id="introGo">Larguer les amarres</button></div>
-</div></div>
-<div id="defis"><div class="box"><b>Défis d’apnée · poids constant</b><p>Descendre le long de la ligne, prendre une étiquette sur le plateau, remonter. Sans bouteille.</p><p id="dfSub"></p><div class="opts" id="dfOpts"></div><button class="cancel">Fermer</button></div></div>
-<div id="sleep"><div class="box"><b>Dormir</b><p>Se réveiller…</p>
-  <div class="opts"><button id="slMorning"><span>☀︎</span>le matin<small>7h · touche 1</small></button><button id="slNoon"><span>◑</span>à midi<small>12h · touche 2</small></button><button id="slEvening"><span>☾</span>le soir<small>19h · touche 3</small></button></div>
-  <button id="slCancel" class="cancel">Pas maintenant</button></div></div>
+</section>
+<div id="defis" class="boite"><div class="box"><h2>Défis d’apnée, poids constant</h2><p>Descendre le long de la ligne, prendre une étiquette sur le plateau, remonter. Sans bouteille.</p><p id="dfSub"></p><div class="opts" id="dfOpts"></div><div class="fin"><button class="cancel bt sec">Fermer</button></div></div></div>
+<div id="sleep" class="boite"><div class="box"><h2>Dormir jusqu’à…</h2>
+  <div class="opts"><button id="slMorning"><span>Matin</span><small>7 h<kbd>1</kbd></small></button><button id="slNoon"><span>Midi</span><small>12 h<kbd>2</kbd></small></button><button id="slEvening"><span>Soir</span><small>19 h<kbd>3</kbd></small></button></div>
+  <div class="fin"><button id="slCancel" class="bt sec">Pas maintenant</button></div></div></div>
 <div id="talk" role="dialog" aria-label="Conversation"><div id="talkN"></div><div id="talkX"></div><div id="talkH"></div></div><div id="npcb"></div>
 <div id="readp" role="dialog" aria-label="Lecture"><article><button id="readC" aria-label="Fermer">✕</button><h3 id="readT"></h3><div id="readX"></div><footer id="readW"></footer></article></div>
 <div id="fade"></div>
-<div id="toast"></div>
-<div id="act"></div>
-<div id="joy"><div id="knob"></div></div>
-<div id="tbtns"><button id="bUp" aria-label="Remonter">▲</button><button id="bDown" aria-label="Plonger">▼</button><button id="bInf" aria-label="Gonfler la stab">＋</button><button id="bDef" aria-label="Purger la stab">−</button></div>
-<div id="titre"><div class="mid"><h1>ESCALE</h1><div class="sub">ce que la mer garde</div></div>
-  <div class="bot"><div class="btns"><button class="pri" id="tStory">Histoire</button><button id="tGo">Exploration libre</button><button id="tHelp">Commandes</button></div><div class="hint">Entrée pour commencer</div></div></div>
-<div id="loading"><div><b>ESCALE</b><span id="loadmsg">…</span></div></div>
-<script type="module" src="main.js?v=mxj3z6on"></script>
+<div id="toast" role="status"></div>
+<div id="loading"><b>Escale</b><span id="loadmsg">…</span></div>
+<script type="module" src="main.js?v=my3jqhzs"></script>
 </body>
 </html>

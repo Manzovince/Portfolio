@@ -3176,10 +3176,10 @@ window.canopee = { renderCell: i => renderCell(i, performance.now() / 1000), mar
   stats() { let n = 0, inst = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.isInstancedMesh) { inst += o.count; } } }); return { meshes: n, instances: inst, chunks: chunks.size }; } };
 // (grande carte : voir 18h-carte.js)
 function drawMinimap(now) {
-  if (!ASSETS) drawBigMap();
-  updateTopo();
+  updateTopo(); if (TIT.on) return;
   if (!TOPO.img || now - miniT < 80) return; miniT = now;
-  const S = mini.width, VIEW = 160, k = S / VIEW, D = TOPO.span * k;   // on ne montre que 160 m autour du joueur (zoom ×1,9)
+  const S = mini.width / (ASSETS ? 1 : 1.6), VIEW = 160, k = S / VIEW, D = TOPO.span * k;   // on ne montre que 160 m autour du joueur (zoom ×1,9)
+  if (!ASSETS) miniCtx.setTransform(1.6, 0, 0, 1.6, 0, 0);
   miniCtx.fillStyle = '#eee6d0'; miniCtx.fillRect(0, 0, S, S);
   if (CAVE.active) caveMinimap(miniCtx, S);   // sous terre : le plan des galeries déjà parcourues
   else {
@@ -3193,7 +3193,7 @@ function drawMinimap(now) {
   miniCtx.fillStyle = '#b8402c'; miniCtx.strokeStyle = '#fff8ec'; miniCtx.lineWidth = 2;
   miniCtx.beginPath(); miniCtx.arc(S / 2, S / 2, 4, 0, 7); miniCtx.fill(); miniCtx.stroke();
   // rose des vents
-  miniCtx.fillStyle = 'rgba(70,50,30,.8)'; miniCtx.font = 'bold 10px ui-rounded, system-ui'; miniCtx.fillText('N', S - 14, 14);
+  if (ASSETS) { miniCtx.fillStyle = 'rgba(70,50,30,.8)'; miniCtx.font = 'bold 10px ui-rounded, system-ui'; miniCtx.fillText('N', S - 14, 14); }
   const ppx = player.position.x, ppz = player.position.z, psd = seaDist(ppx, ppz), pik = isletK(ppx, ppz, psd);
   const place = pik > 0.72 && height(ppx, ppz) > WL - 0.3 ? 'Îlot' : height(ppx, ppz) < WL - 0.2 && reefK(ppx, ppz, psd, pik) > 0.3 ? 'Récif corallien' : CAVE.active ? null : edgeName();
   const nm = CAVE.active ? CAVE.m : nearMark(player.position.x, player.position.z), b = act ? 'a' + act.kind : nm ? 'm' + nm.id : place ? 'p' + place : nearRiver(player.position.x, player.position.z, 4) ? -2 : biomeArgmax(player.position.x, player.position.z);
@@ -7880,13 +7880,13 @@ function caveMapDraw(cx, S, ccx, ccz, VIEW, big) {
   for (const e of L.exits) if (seenAt(e.x, e.z)) { dot(e.x, e.z, 'rgba(255,226,150,.35)', 7 * sc); dot(e.x, e.z, '#ffe08a', 3.2 * sc); }   // sorties : la lumière du jour
   if (L.pool && seenAt(L.pool.x, L.pool.z)) dot(L.pool.x, L.pool.z, '#3f8fa8', L.poolR * k);
   for (const q of L.rare || []) if (q.seen) { const mx = S / 2 + (q.x - ccx) * k, mz = S / 2 + (q.z - ccz) * k; cx.fillStyle = '#f2c14e'; cx.font = `bold ${big ? 18 : 11}px system-ui`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('✦', mx, mz);
-    if (big) { cx.font = 'italic 12px Georgia, serif'; cx.fillStyle = 'rgba(255,236,204,.85)'; cx.fillText(q.name, mx, mz + 15); } }
+    if (big) { cx.font = '600 12px Futura,"Avenir Next",sans-serif'; cx.fillStyle = 'rgba(255,236,204,.85)'; cx.fillText(q.name, mx, mz + 15); } }
   if (big) {
     const mx = S / 2 + (px - ccx) * k, mz = S / 2 + (pz - ccz) * k;
     cx.save(); cx.translate(mx, mz); cx.rotate(-camYaw); cx.fillStyle = 'rgba(255,120,90,.25)'; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(-18, -36); cx.lineTo(18, -36); cx.closePath(); cx.fill(); cx.restore();
     cx.fillStyle = '#e0563a'; cx.strokeStyle = '#fff8ec'; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(mx, mz, 6, 0, 7); cx.fill(); cx.stroke();
-    cx.fillStyle = 'rgba(255,236,204,.9)'; cx.font = 'bold 16px ui-rounded, system-ui'; cx.textAlign = 'left'; cx.textBaseline = 'top'; cx.fillText(CAVE.m.name, 16, 14);
-    cx.font = '12px ui-rounded, system-ui'; cx.fillStyle = 'rgba(255,236,204,.6)'; const pc = Math.round(Mp.seen.reduce((a, v) => a + v, 0) / Math.max(1, Mp.mask.reduce((a, v) => a + (v ? 1 : 0), 0)) * 100); cx.fillText(pc + ' % exploré', 16, 34);
+    cx.fillStyle = 'rgba(255,236,204,.9)'; cx.font = '600 16px Futura,"Avenir Next",sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'top'; cx.fillText(CAVE.m.name, 16, 14);
+    cx.font = '600 12px Futura,"Avenir Next",sans-serif'; cx.fillStyle = 'rgba(255,236,204,.6)'; const pc = Math.round(Mp.seen.reduce((a, v) => a + v, 0) / Math.max(1, Mp.mask.reduce((a, v) => a + (v ? 1 : 0), 0)) * 100); cx.fillText(pc + ' % exploré', 16, 34);
   }
   cx.textAlign = 'start'; cx.textBaseline = 'alphabetic';
 }
@@ -8737,7 +8737,7 @@ function renderView(p, x, y, w, h, t) {
   const lw = Math.max(32, Math.round(w / p.pixel * qk)), lh = Math.max(32, Math.round(h / p.pixel * qk));
   const T = targets(lw, lh);
   const pk = povE();
-  camera.aspect = w / h; camera.fov = lerp(28, povFov, pk); camera.near = pk > 0 ? lerp(1, 0.08, Math.min(1, pk * 3)) : 1; camera.far = lerp(440, 300, pk);   // imposteurs : on voit plus loin camera.updateProjectionMatrix();
+  camera.aspect = w / h; camera.fov = lerp(28, povFov, pk); camera.near = pk > 0 ? lerp(1, 0.08, Math.min(1, pk * 3)) : 1; camera.far = lerp(440, 300, pk); camera.updateProjectionMatrix();   // imposteurs : on voit plus loin
   skyDome.visible = pk > 0 && !CAVE.active;
   if (pk > 0) {   // ciel dégradé, brume lointaine qui cache le bord du monde chargé
     scene.fog.density = lerp(scene.fog.density, Math.max(scene.fog.density, IMP.on && IMP.cells ? 0.0075 : 0.0145), pk);   // imposteurs : brume plus légère, on voit plus loin
@@ -9649,10 +9649,11 @@ const SLIDERS = [   // [clé, libellé, min, max, pas, section]
   ['pixel', 'Pixel', 1, 6, 1, 'render'], ['tilt', 'Tilt-shift', 0, 2, 0.05, 'render'], ['outline', 'Contours', 0, 1, 0.05, 'render'], ['dither', 'Dithering', 0, 1.5, 0.05, 'render'],
   ['levels', 'Niveaux', 0, 32, 1, 'render'], ['reveal', 'Transparence', 0, 1, 0.05, 'render'], ['bump', 'Relief sol', 0, 3, 0.05, 'render'],
 ];
+const VIG = [];   // vignettes des styles, prises sur le paysage du moment
 function buildUI() {
   $('presets').innerHTML = ''; $('labels').innerHTML = '';
   PRESETS.forEach((p, i) => {
-    const b = document.createElement('button'); b.textContent = p.name; b.className = p === cur && !planche ? 'on' : '';
+    const b = document.createElement('button'); if (ASSETS) b.textContent = p.name; else { if (VIG[i]) b.appendChild(VIG[i]); const n = document.createElement('span'); n.textContent = p.name; b.appendChild(n); } b.className = p === cur && !planche ? 'on' : '';
     b.onclick = () => { cur = p; setPlanche(false); syncSliders(); buildUI(); };
     $('presets').appendChild(b);
     const d = document.createElement('div'); d.innerHTML = `<b>${p.name}</b>`;
@@ -9665,26 +9666,28 @@ function buildUI() {
 function syncSliders() {
   $('sl-light').innerHTML = ''; $('sl-render').innerHTML = '';
   for (const [k, label, mn, mx, st, grp] of SLIDERS) {
-    const row = document.createElement('label'); row.className = 'row';
-    row.innerHTML = `<span>${label}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${cur[k]}"><span>${+(+cur[k]).toFixed(2)}</span>`;
-    const inp = row.querySelector('input'), out = row.lastChild;
+    const row = document.createElement('label'); row.className = ASSETS ? 'row' : 'rg';
+    const inn = `<input type="range" min="${mn}" max="${mx}" step="${st}" value="${cur[k]}"><span>${+(+cur[k]).toFixed(2)}</span>`; row.innerHTML = `<span>${label}</span>` + (ASSETS ? inn : `<div class="hr">${inn}</div>`);
+    const inp = row.querySelector('input'), out = inp.nextSibling;
     inp.oninput = () => { cur[k] = +inp.value; out.textContent = +(+inp.value).toFixed(2); };
     $('sl-' + grp).appendChild(row);
   }
 }
 function setPlanche(on) { planche = on; $('labels').classList.toggle('on', on); buildUI(); }
-$('planche').onclick = () => setPlanche(!planche);
-$('title').onclick = $('fold').onclick = () => { if (!ASSETS) return reglages(false); const c = $('ui').classList.toggle('closed'); try { localStorage.setItem('lisiere.ui.closed', c ? '1' : '0'); } catch (e) {} };
-// sections pliables : leur état est mémorisé ; tout est replié par défaut (et le panneau entier sur téléphone)
-try {
-  const st = JSON.parse(localStorage.getItem('lisiere.ui.open') || '{}'), cl = localStorage.getItem('lisiere.ui.closed');
-  document.querySelectorAll('#ui details').forEach(d => { d.open = !!st[d.dataset.k]; });
-  if (!ASSETS || cl === '1' || (cl === null && innerWidth < 700)) $('ui').classList.add('closed');
-} catch (e) { if (innerWidth < 700) $('ui').classList.add('closed'); }
-document.querySelectorAll('#ui details').forEach(d => d.addEventListener('toggle', () => {
-  const st = {}; document.querySelectorAll('#ui details').forEach(x => { st[x.dataset.k] = x.open; });
-  try { localStorage.setItem('lisiere.ui.open', JSON.stringify(st)); } catch (e) {}
-}));
+$('planche').onclick = () => { setPlanche(!planche); if (!ASSETS) panneau(null); };
+// page assets : panneau à sections pliables, dont l'état est mémorisé
+if (ASSETS) {
+  $('title').onclick = $('fold').onclick = () => { const c = $('ui').classList.toggle('closed'); try { localStorage.setItem('lisiere.ui.closed', c ? '1' : '0'); } catch (e) {} };
+  try {
+    const st = JSON.parse(localStorage.getItem('lisiere.ui.open') || '{}'), cl = localStorage.getItem('lisiere.ui.closed');
+    document.querySelectorAll('#ui details').forEach(d => { d.open = !!st[d.dataset.k]; });
+    if (cl === '1' || (cl === null && innerWidth < 700)) $('ui').classList.add('closed');
+  } catch (e) { if (innerWidth < 700) $('ui').classList.add('closed'); }
+  document.querySelectorAll('#ui details').forEach(d => d.addEventListener('toggle', () => {
+    const st = {}; document.querySelectorAll('#ui details').forEach(x => { st[x.dataset.k] = x.open; });
+    try { localStorage.setItem('lisiere.ui.open', JSON.stringify(st)); } catch (e) {}
+  }));
+}
 $('reset').onclick = () => { const i = PRESETS.indexOf(cur); Object.assign(cur, structuredClone(BASE[i]), { palette: cur.palette }); syncSliders(); };
 let seed = (Math.random() * 1e6) | 0;
 $('follow').onclick = () => follow();
@@ -9711,8 +9714,54 @@ function ferry() {
   return true;
 }
 
-// ── panneau de réglages (caché tant qu'on ne l'ouvre pas : bouton ou touche O)
-function reglages(on = $('ui').classList.contains('closed')) { if (ASSETS) return; $('ui').classList.toggle('closed', !on); $('btnRegl')?.classList.toggle('on', on); document.body.classList.toggle('regl', on); }
+// ── panneau plein écran à onglets : le jeu se met en pause derrière.
+//    L'onglet Admin (?admin dans l'adresse) n'occupe que la droite : le paysage reste visible et suit les curseurs.
+const PAN = { o: null, admin: /[?&]admin\b/.test(location.search), mini: true }, TIT = { on: false, t: 0 };
+const PAN_ON = { plan: () => ouvrePlan(), objectifs: () => objectifsRendu(), sac: () => { HA.act = null; BAGUI.sel = null; bagRender(); }, carnet: () => carnetRendu(), reglages: () => pageReglages(), commandes() {}, admin() {} };
+function panneau(o) {
+  if (ASSETS || o === PAN.o || (o && (!worldReady || TIT.on))) return;
+  if (zen.on && o) setZen(false);
+  PAN.o = o; CV.open = o === 'carnet' || o === 'objectifs'; BIG.open = o === 'plan'; BAGUI.open = o === 'sac';
+  if (!BIG.open) { BIG.job = null; BIG.drag = null; } if (!BAGUI.open) BAGUI.drag = null; PORT.file.length = 0;
+  document.activeElement?.blur?.(); keys.clear(); if (o !== 'admin') moveTo = null;
+  document.body.classList.toggle('menu', !!o); document.body.classList.toggle('cote', o === 'admin'); $('panneau').hidden = !o;
+  document.querySelectorAll('#onglets button').forEach(b => { b.classList.toggle('on', b.dataset.o === o); if (b.dataset.o === o) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+  document.querySelectorAll('.o').forEach(e => e.classList.toggle('on', e.id === o));
+  if (o) PAN_ON[o]();
+}
+function reglages(on = PAN.o !== 'reglages') { if (on) panneau('reglages'); else if (PAN.o === 'reglages') panneau(null); }
+// rangée de choix : L = [valeur, nom] ; se remet à jour toute seule après un clic
+const SEGS = [];
+function seg(id, L, get, set) {
+  const d = typeof id === 'string' ? $(id) : id; d.className = 'seg'; d.innerHTML = L.map(([, n], i) => `<button data-i="${i}">${n}</button>`).join('');
+  const maj = () => { const v = String(get()); [...d.children].forEach((b, i) => { const on = String(L[i][0]) === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+  d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(L[b.dataset.i][0]); SEGS.forEach(f => f()); } }); SEGS.push(maj); maj();
+}
+function segSelect(id) {   // un menu déroulant montré en rangée de choix
+  const s = $(id), d = document.createElement('div'); s.classList.add('masque'); s.after(d);
+  seg(d, [...s.options].map(o => [o.value, o.textContent]), () => s.value, v => { s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); });
+}
+function pageReglages() { vignettes(); buildUI(); syncDay(true); SEGS.forEach(f => f()); $('graine').textContent = 'Graine ' + seed; }
+function vignettes() {   // les six styles, rendus une fois sur le paysage derrière le panneau
+  if (!worldReady) return; const w = 300, h = 169, r = canvas.width / innerWidth, t = performance.now() / 1000;
+  try { PRESETS.forEach((p, i) => { renderView(withWeather(withDay(p)), 0, 0, w, h, t); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, 0, canvas.height - h * r, w * r, h * r, 0, 0, w, h); VIG[i] = c; }); } catch (e) { console.error('vignettes', e); }
+}
+function miniCarte(on) { PAN.mini = on; document.body.classList.toggle('sansmini', !on); try { localStorage.setItem('lisiere.mini', on ? '1' : '0'); } catch (e) {} }
+// ── écran titre : la caméra tourne lentement autour du marcheur
+function titreOuvre(reprise) {
+  TIT.on = true; TIT.reprise = reprise; TIT.yaw = camYawT; camYaw = camYawT; camDist = camDistT = 62; camPitch = camPitchT = 0.46;
+  $('jouer').onclick = titreFerme;
+}
+function titrePret() { const b = $('jouer'); if (!b.disabled) return; document.body.classList.remove('charge'); b.disabled = false; b.textContent = TIT.reprise ? 'Reprendre la marche' : 'Marcher'; }
+function titreFerme() {
+  if (!TIT.on || !worldReady) return; TIT.on = false; document.body.classList.remove('titre', 'charge'); $('jouer').blur(); keys.clear();
+  camYawT = TIT.yaw; camYaw = Math.atan2(Math.sin(camYaw - TIT.yaw), Math.cos(camYaw - TIT.yaw)) + TIT.yaw; camDistT = 34; camPitchT = 0.78;
+}
+if (!ASSETS) {
+  try { PAN.mini = localStorage.getItem('lisiere.mini') !== '0'; } catch (e) {} document.body.classList.toggle('sansmini', !PAN.mini); document.body.classList.toggle('admin', PAN.admin);
+  document.querySelector('[data-o=admin]').hidden = !PAN.admin; $('autres').hidden = !/\/lisiere\//.test(location.pathname);
+  document.querySelectorAll('#onglets button').forEach(b => { b.onclick = () => panneau(b.dataset.o); }); $('reprendre').onclick = () => panneau(null);
+}
 // ════════════════════════════════════════════════════════════════════
 //  Balade : de temps en temps le personnage s'arrête pour une activité (selon l'endroit et l'heure)
 // ════════════════════════════════════════════════════════════════════
@@ -11186,7 +11235,8 @@ const RING_GEO = new THREE.RingGeometry(0.9, 1, 28).rotateX(-Math.PI / 2);
 function waterRing(a, x, z, big = 1) {
   const par = a.m.g.parent; if (!par) return;
   const r = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: '#f4fbff', transparent: true, opacity: 0.7, depthWrite: false }));
-  r.position.set(x, WL + 0.025, z); r.scale.setScalar(0.06 * big); r.material.opacity = 0.5; r.renderOrder = 6;   // taille de départ : sinon une image à pleine taille (éclair blanc) r.userData.shared = true; par.add(r); (a.rings ||= []).push({ o: r, u: 0, big });
+  r.position.set(x, WL + 0.025, z); r.scale.setScalar(0.06 * big); r.material.opacity = 0.5; r.renderOrder = 6;   // taille de départ : sinon une image à pleine taille (éclair blanc)
+  r.userData.shared = true; par.add(r); (a.rings ||= []).push({ o: r, u: 0, big });
 }
 function updRipples(a, dt) {
   if (!a.rings) return;
@@ -11585,6 +11635,7 @@ if (!ASSETS) {   // son : démarre au premier geste (règle des navigateurs) ; b
 // on démarre à l'arrêt : la balade automatique se lance avec B ou dans les réglages
 addEventListener('keydown', e => { if (e.code === 'KeyB' && e.target.tagName !== 'INPUT') setStroll(!stroll); });
 BIOMES.forEach((b, i) => { const o = document.createElement('option'); o.value = i; o.textContent = b.name; $('goBiome').appendChild(o); });
+if (!ASSETS) $('dayMv').textContent = cycle.minutes + ' min';
 CHARS.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; $('charSel').appendChild(o); });
 $('charSel').value = charId;
 $('charSel').onchange = () => setCharacter($('charSel').value);
@@ -11614,7 +11665,7 @@ function syncDay(force) {
   $('dayOn').classList.toggle('on', cycle.on); $('dayRun').textContent = cycle.run ? 'Arrêter le temps' : 'Laisser filer le temps'; $('dayReal').classList.toggle('on', cycle.real);
   $('sumTime').textContent = cycle.on ? fmtH(cycle.hour) + (cycle.real ? ' (réelle)' : cycle.run ? ' ▸' : '') : 'style';
   $('dayH').value = cycle.hour; $('dayHv').textContent = fmtH(cycle.hour);
-  $('ui').classList.toggle('cycling', cycle.on);
+  if (ASSETS) $('ui').classList.toggle('cycling', cycle.on);
 }
 $('dayOn').onclick = () => { cycle.on = !cycle.on; if (!cycle.on) setReal(false); syncDay(true); };
 function setReal(on) {   // heure réelle : l'horloge suit celle de l'appareil (mémorisé)
@@ -11626,7 +11677,7 @@ $('dayReal').onclick = () => setReal(!cycle.real);
 $('dayRun').onclick = () => { cycle.run = !cycle.run; cycle.on = true; cycle.real = false; syncDay(true); };
 $('dayH').oninput = () => { cycle.hour = +$('dayH').value; cycle.on = true; if (cycle.real) setReal(false); syncDay(true); };
 $('dayM').oninput = () => { cycle.minutes = +$('dayM').value; $('dayMv').textContent = cycle.minutes + ' min'; };
-if (!ASSETS) $('world').onclick = () => { $('loading').style.display = 'grid'; reglages(false); setTimeout(() => { seed = (Math.random() * 1e6) | 0; initWorld(seed); }, 30); };
+if (!ASSETS) $('world').onclick = () => { $('loading').style.display = 'grid'; panneau(null); setTimeout(() => { seed = (Math.random() * 1e6) | 0; initWorld(seed); }, 30); };
 addEventListener('resize', () => { if (!ASSETS) renderer.setSize(innerWidth, innerHeight, false); });
 // ?style=doree&planche — sans paramètres, on reprend la dernière visite (adresse mémorisée, voir 18e)
 const qs = (() => {
@@ -11666,12 +11717,12 @@ function placeParams() {
   if (cur.id !== PRESETS[0].id) p.set('style', cur.id);
   if (season.mode !== 'auto') p.set('saison', SEAS_Q[season.mode]);
   if (wx.mode !== 'auto') p.set('meteo', wx.mode);
-  if (zen.on) p.set('zen', '');
+  if (zen.on) p.set('zen', ''); if (PAN.admin) p.set('admin', '');
   return p.toString().replace(/=(?=&|$)/g, '');
 }
 let saveT = 0, lastSave = '';
 function savePlace(force) {
-  if (ASSETS || !worldReady || planche) return;
+  if (ASSETS || !worldReady || planche || TIT.on) return;
   const now = performance.now(); if (!force && now - saveT < 2000) return; saveT = now;
   const s = placeParams(); if (s === lastSave) return; lastSave = s;
   try { history.replaceState(null, '', location.pathname + '?' + s + location.hash); } catch (e) {}
@@ -11683,7 +11734,8 @@ function restorePlace() {   // appelé juste après initWorld(seed)
     if (isFinite(x) && isFinite(z)) teleport(x, z);
   }
   if (qs.has('cap') && isFinite(+qs.get('cap'))) camYaw = camYawT = +qs.get('cap');
-  if (qs.has('zen')) setZen(true);
+  if (/[?&]zen\b/.test(location.search)) { document.body.classList.remove('titre', 'charge'); setZen(true); }
+  else { let r = null; try { r = localStorage.getItem('lisiere.save'); } catch (e) {} titreOuvre(!!r); }
 }
 addEventListener('pagehide', () => savePlace(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden) savePlace(true); });
@@ -11693,7 +11745,7 @@ if (!ASSETS) {
     savePlace(true);
     const url = location.href; let ok = false;
     try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: 'Lisière', url }); ok = true; } else { await navigator.clipboard.writeText(url); ok = true; } } catch (e) {}
-    const t = b.textContent; b.textContent = ok ? '✓ Lien copié' : '✗ Copie impossible'; setTimeout(() => { b.textContent = t; }, 1600);
+    b.textContent = ok ? 'Lien copié' : 'Copie impossible'; setTimeout(() => { b.textContent = 'Copier le lien'; }, 1600);
   };
   const n = $('world'); if (n) { const old = n.onclick; n.onclick = () => { lastSave = ''; old(); }; }
 }
@@ -11702,7 +11754,7 @@ if (!ASSETS) {
 const zen = { on: false, idleT: 0 };
 function setZen(on) {
   zen.on = on; document.body.classList.toggle('zen', on); $('zenBtn')?.classList.toggle('on', on);
-  if (on) { if (BIG.open) closeBigMap(); reglages(false); }
+  if (on) { panneau(null); }
   zenWake(); savePlace(true);
 }
 function zenWake() {   // le bouton de sortie et le curseur réapparaissent quand on bouge la souris
@@ -11743,7 +11795,7 @@ function setQualityMode(m) {
 let qLast = 0;
 function adaptQuality(now) {
   const dt = (now - qLast) / 1000; qLast = now;
-  if (Q.mode !== 'auto' || ASSETS || planche || !worldReady || document.hidden || dt > 0.25 || sleepS || BIG.open || CV.open) { Q.acc = Q.n = 0; Q.t0 = now; return; }
+  if (Q.mode !== 'auto' || ASSETS || planche || !worldReady || document.hidden || dt > 0.25 || sleepS || PAN.o) { Q.acc = Q.n = 0; Q.t0 = now; return; }
   Q.acc += dt; Q.n++;
   if (now - Q.t0 < 2500) return;
   const fps = Q.n / Q.acc; Q.acc = Q.n = 0; Q.t0 = now;
@@ -12315,7 +12367,7 @@ function hvScan() {
 
 // ── bouton d'action (et touche C)
 const hvBtn = document.createElement('button'); hvBtn.id = 'hvBtn'; hvBtn.className = 'act'; ($('acts') || document.body).prepend(hvBtn);
-const bagBtn = document.createElement('button'); bagBtn.id = 'bagBtn'; bagBtn.title = 'Sac à dos (I ou Tab)'; bagBtn.innerHTML = IC.sac; ($('barre') || document.body).appendChild(bagBtn);
+const bagBtn = document.createElement('button'); bagBtn.id = 'bagBtn'; bagBtn.title = 'Sac à dos (I ou Tab)'; bagBtn.innerHTML = IC.sac; if ($('coins')) { bagBtn.className = 'rond'; $('coins').insertBefore(bagBtn, $('btnRegl')); } else document.body.appendChild(bagBtn);
 const hvNote = document.createElement('div'); hvNote.id = 'hvNote'; document.body.appendChild(hvNote);
 let hvNoteT = 0;
 function hvToast(html) { hvNote.innerHTML = html; hvNote.classList.add('on'); clearTimeout(hvNoteT); hvNoteT = setTimeout(() => hvNote.classList.remove('on'), 2600); }
@@ -12336,7 +12388,7 @@ hvBtn.onclick = () => hvStart();
 bagBtn.onclick = () => bagToggle();
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.repeat) return;
-  if (e.code === 'KeyC' && !BAGUI.open) { if (stroll && !sail.boat) { setStroll(false); HA.scanT = 0; hvToast('Balade arrêtée — <kbd>C</kbd> pour récolter, <kbd>B</kbd> pour reprendre'); } else hvStart(); }
+  if (e.code === 'KeyC' && !BAGUI.open) { if (stroll && !sail.boat) { setStroll(false); HA.scanT = 0; hvToast('Balade arrêtée. <kbd>C</kbd> pour récolter, <kbd>B</kbd> pour reprendre'); } else hvStart(); }
   if ((e.code === 'KeyI' || e.code === 'Tab') && !BAGUI.open) { e.preventDefault(); bagToggle(true); }
 });
 
@@ -12349,7 +12401,7 @@ function hvStart() {
   if (it.h === 'tool') loot = [[it.tool, 1]];
   else if (it.h === 'placed') loot = [[it.p.id, 1]];
   else loot = hvLoot(it);
-  if (!anyFits(loot)) { hvToast('Le sac est plein — fais de la place (I)'); return; }
+  if (!anyFits(loot)) { hvToast('Le sac est plein : fais de la place (I)'); return; }
   const tool = NEEDS[it.h] || null, hits = it.h === 'tree' ? (SOFT.has(it.kind) ? 2 : 3 + (it.s > 1.05 ? 1 : 0) + (it.kind === 'baobab' ? 2 : 0)) : it.h === 'rock' ? 2 + Math.min(3, Math.round(it.s * 1.5)) : it.h === 'log' ? 3 : it.h === 'bush' ? 2 : 1;
   const per = tool ? (tool === 'faucille' ? 0.38 : 0.5) : 0.42;
   player.rotation.y = faceAngle(it.x - player.position.x, it.z - player.position.z);
@@ -12463,7 +12515,7 @@ function hvUpdate(dt, t) {
   }
   if ((HA.scanT -= dt) <= 0) { HA.scanT = 0.12; HA.tgt = hvCanAct() && !HA.act ? hvScan() : null; }
   hvPrompt();
-  bagBtn.style.display = worldReady && !zen.on ? 'grid' : 'none';
+  
 }
 
 // ── poser un objet fabriqué devant soi
@@ -12483,39 +12535,25 @@ function hvPlace(bagIt) {
 //  Interface du sac : grille, glisser-déposer, rotation, détails, artisanat
 // ════════════════════════════════════════════════════════════════════
 const BAGUI = { open: false, sel: null, drag: null, cell: 46 };
-const bagEl = document.createElement('div'); bagEl.id = 'bagUI';
-bagEl.innerHTML = `<div class="card">
-  <div class="head"><h2><span class="ico" style="width:26px;height:26px">${IC.sac}</span> Sac à dos <small id="bagSize"></small></h2><button id="bagClose" title="Fermer (Échap)">✕</button></div>
+const bagEl = $('sac') || document.createElement('div');
+bagEl.innerHTML = `<h2>Sac à dos<span id="bagSize"></span></h2>
   <div class="cols">
-    <div class="left"><div id="bagGrid"></div><p class="hint">Glisse pour ranger · <kbd>R</kbd> ou clic droit pour pivoter · <kbd>C</kbd> récolter dehors</p></div>
-    <div class="right"><div id="bagInfo"></div><h3>Artisanat</h3><div id="bagCraft"></div></div>
-  </div></div>`;
-document.body.appendChild(bagEl);
+    <div class="left"><div id="bagGrid"></div><p class="hint">Glisse pour ranger. <kbd>R</kbd> ou clic droit pour pivoter.</p></div>
+    <div class="right"><div id="bagInfo"></div><h2>Artisanat</h2><div id="bagCraft"></div></div>
+  </div>`;
+if (ASSETS) document.body.appendChild(bagEl);
 if (ASSETS) for (const el of [hvBtn, bagBtn, hvNote, bagEl]) el.hidden = true;   // page assets : pas de récolte
 const bagGrid = bagEl.querySelector('#bagGrid');
-bagEl.querySelector('#bagClose').onclick = () => bagToggle(false);
-bagEl.addEventListener('pointerdown', e => { if (e.target === bagEl) bagToggle(false); });
-function bagToggle(on = !BAGUI.open) {
-  BAGUI.open = on; bagEl.classList.toggle('on', on); document.body.classList.toggle('bag-open', on);
-  if (on) { keys.clear(); moveTo = null; HA.act = null; BAGUI.sel = null; bagRender(); }
-  else { BAGUI.drag = null; }
-}
-// tant que le sac est ouvert, le clavier ne fait plus bouger le personnage
-addEventListener('keydown', e => {
-  if (!BAGUI.open) return;
-  if (e.code === 'Escape' || e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); bagToggle(false); }
-  else if (e.code === 'KeyR') bagRotate();
-  else if ((e.code === 'Delete' || e.code === 'Backspace') && BAGUI.sel) bagDrop(BAGUI.sel);
-  e.stopImmediatePropagation();
-}, true);
+function bagToggle(on = !BAGUI.open) { if (on) panneau('sac'); else if (BAGUI.open) panneau(null); }
+function sacTouche(e) { if (e.code === 'KeyR') bagRotate(); else if ((e.code === 'Delete' || e.code === 'Backspace') && BAGUI.sel) bagDrop(BAGUI.sel); }
 function bagCellSize() {
-  const maxW = Math.min(innerWidth - 40, innerWidth > 760 ? 500 : 9999), maxH = innerHeight * (innerWidth > 760 ? 0.62 : 0.42);
-  return Math.max(28, Math.min(52, Math.floor(maxW / BAG.w), Math.floor(maxH / BAG.h)));
+  const maxW = Math.min(innerWidth - 40, innerWidth > 700 ? innerWidth * 0.46 : 9999), maxH = innerWidth > 700 ? innerHeight - 150 : innerHeight * 0.42;
+  return Math.max(28, Math.min(64, Math.floor(maxW / BAG.w), Math.floor(maxH / BAG.h)));
 }
 function bagRender() {
   const c = BAGUI.cell = bagCellSize();
   bagGrid.style.width = BAG.w * c + 'px'; bagGrid.style.height = BAG.h * c + 'px'; bagGrid.style.setProperty('--c', c + 'px');
-  bagEl.querySelector('#bagSize').textContent = `${BAG.w} × ${BAG.h}`;
+  bagEl.querySelector('#bagSize').textContent = `, ${BAG.w * BAG.h} cases`;
   let html = '';
   for (const it of BAG.items) {
     const d = HITEMS[it.id], [w, h] = itDims(it), pad = Math.max(4, c * 0.1);
@@ -12576,7 +12614,7 @@ function bagMake(r) {
   const items = bagClone(); for (const [id, n] of r.need) bagTake(id, n, items);
   if (bagAddTo(items, BAG.w, BAG.h, r.out, 1) > 0) { hvToast('Pas assez de place dans le sac pour le ranger.'); return; }
   BAG.items = items; BAGUI.sel = BAG.items.find(o => o.id === r.out) || null;
-  bagSave(); bagRender(); hvToast(`${icoHTML(r.out, 22)} <b>${HITEMS[r.out].n}</b> fabriqué${HITEMS[r.out].place ? ' — à poser depuis le sac' : ''}.`); sndPluck();
+  bagSave(); bagRender(); hvToast(`${icoHTML(r.out, 22)} <b>${HITEMS[r.out].n}</b> fabriqué${HITEMS[r.out].place ? ', à poser depuis le sac' : ''}.`); sndPluck();
 }
 // glisser-déposer (souris et doigt)
 bagGrid.addEventListener('contextmenu', e => { e.preventDefault(); bagRotate(); });
@@ -12633,6 +12671,7 @@ setTimeout(() => { if (window.canopee) Object.assign(window.canopee, { hv: { HA,
 //  Carte à dévoiler : brouillard levé par les pas, repères, déplacement et zoom
 //  Une carte par graine (localStorage « lisiere.carte.<graine> », les 6 dernières sont gardées)
 // ════════════════════════════════════════════════════════════════════
+const FUT = 'Futura,"Avenir Next","Trebuchet MS",sans-serif';   // police des dessins sur canevas
 const CEL = 16;   // côté d'une case de brouillard (m) ; rangées par tuiles de 32 × 32 cases, un bit par case
 const carte = { seed: null, T: new Map(), n: 0, lieux: new Map(), reps: [], obj: null, faits: 0, dirty: false, saveT: 0, lx: 1e9, lz: 1e9 };
 const u8b64 = u => btoa(String.fromCharCode(...u)), b64u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -12724,7 +12763,7 @@ function brouillard(g, S, cx, cz, span) {
   fogM.width = fogM.height = n; const mg = fogM.getContext('2d'), im = mg.createImageData(n, n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) im.data[(j * n + i) * 4 + 3] = celVue(i0 + i, j0 + j) ? 0 : 255;
   mg.putImageData(im, 0, 0);
-  const D = Math.round(S * (g === bigCtx ? 2 : 1)), r = D / S; if (fogC.width !== D) fogC.width = fogC.height = D;
+  const D = Math.round(S * (g === bigCtx ? BIG.r : 1.6)), r = D / S; if (fogC.width !== D) fogC.width = fogC.height = D;
   const c = fogC.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, D, D); c.scale(r, r); c.imageSmoothingQuality = 'high';
   c.drawImage(fogM, (i0 * CEL - (cx - span / 2)) * k, (j0 * CEL - (cz - span / 2)) * k, n * CEL * k, n * CEL * k);
   c.globalCompositeOperation = 'source-in'; c.fillStyle = c.createPattern(fogPat, 'repeat');
@@ -12746,75 +12785,78 @@ function drawRepere(g, t, x, y, s = 1) {
 }
 function drawInconnu(g, x, y, s = 1) {   // lieu signalé, pas encore vu
   g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#fff8ec'; g.strokeStyle = '#4a3220'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = '#4a3220'; g.font = 'bold 11px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 0, 0.5); g.restore();
+  g.fillStyle = '#4a3220'; g.font = '600 11px ' + FUT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 0, 0.5); g.restore();
 }
-function carteDessus(g, S, cx, cz, span, s) {   // brouillard, lieux, repères, objectif suivi
+function carteDessus(g, S, cx, cz, span, s, dx0 = S / 2, dz0 = S / 2) {   // brouillard, lieux, repères, objectif suivi
   brouillard(g, S, cx, cz, span);
-  const k = S / span, m = 6, put = (x, z, f) => { const px = S / 2 + (x - cx) * k, pz = S / 2 + (z - cz) * k; if (px > m && pz > m && px < S - m && pz < S - m) f(px, pz); };
+  const k = S / span, m = 6, rd = g === miniCtx ? S / 2 - 7 : 1e9, put = (x, z, f) => { const px = S / 2 + (x - cx) * k, pz = S / 2 + (z - cz) * k; if (px > m && pz > m && px < S - m && pz < S - m && Math.hypot(px - S / 2, pz - S / 2) < rd) f(px, pz); };
   for (const l of carte.lieux.values()) put(l.x, l.z, (px, pz) => drawMarkIcon(g, l.k, px, pz, s));
   for (const r of carte.reps) put(r.x, r.z, (px, pz) => drawRepere(g, r.t, px, pz, s));
   const o = objSuivi(); if (o && o.x !== undefined) {   // hors cadre : ramené au bord, dans sa direction
-    const dx = (o.x - cx) * k, dz = (o.z - cz) * k, q = Math.min(1, (S / 2 - 12 * s) / Math.max(Math.abs(dx), Math.abs(dz), 1)); drawRepere(g, 'but', S / 2 + dx * q, S / 2 + dz * q, s * (q < 1 ? 0.85 : 1.15));
+    const dx = (o.x - cx) * k, dz = (o.z - cz) * k, q = g === miniCtx ? Math.min(1, (S / 2 - 12 * s) / Math.max(1, Math.hypot(dx, dz))) : Math.min(1, (dx0 - 12 * s) / Math.max(1, Math.abs(dx)), (dz0 - 12 * s) / Math.max(1, Math.abs(dz))); drawRepere(g, 'but', S / 2 + dx * q, S / 2 + dz * q, s * (q < 1 ? 0.85 : 1.15));
   }
 }
 
-// ── grande carte
-const BIG = { S: 640, span: 720, G: 181, img: null, cx: 0, cz: 0, job: null, open: false, nu: true, vx: 0, vz: 0, vs: 480, sel: null, drag: null, wait: 0 };
-const BIG_SPANS = [300, 480, 720, 1080, 1600];
-const bigEl = document.getElementById('bigmap'), bigCv = document.getElementById('bigcv'), bigCtx = bigCv.getContext('2d');
-function openBigMap() {
-  if (ASSETS || !worldReady) return; carnetOuvre(false); reglages(false);
-  keys.clear(); moveTo = null;
-  BIG.open = true; bigEl.classList.add('on'); bigEl.classList.toggle('sous', !!CAVE.active); BIG.vx = player.position.x; BIG.vz = player.position.z; BIG.sel = null; BIG.img = null; bigRefait(0); cartePanneau();
-}
-function closeBigMap() { if (ASSETS) return; BIG.open = false; bigEl.classList.remove('on'); BIG.job = null; BIG.drag = null; if (document.activeElement && bigEl.contains(document.activeElement)) document.activeElement.blur(); }
+// ── plan : plein écran, on glisse, on pince ou on roule pour zoomer. vs = mètres montrés sur le grand côté
+const BIG = { S: 900, span: 720, G: 201, img: null, cx: 0, cz: 0, job: null, open: false, nu: true, vx: 0, vz: 0, vs: 620, sel: null, drag: null, wait: 0, W: 1, H: 1, r: 1 };
+const bigCv = document.getElementById('bigcv'), bigCtx = bigCv.getContext('2d');
+function openBigMap() { panneau('plan'); }
+function closeBigMap() { if (PAN.o === 'plan') panneau(null); }
+function bigTaille() { const b = bigCv.parentNode.getBoundingClientRect(); BIG.W = b.width; BIG.H = b.height; BIG.r = Math.min(2, devicePixelRatio || 1); bigCv.width = Math.round(BIG.W * BIG.r); bigCv.height = Math.round(BIG.H * BIG.r); }
+function ouvrePlan() { bigTaille(); $('plan').classList.toggle('sous', !!CAVE.active); BIG.vx = player.position.x; BIG.vz = player.position.z; BIG.sel = null; BIG.img = null; bigRefait(0); cartePanneau(); }
 function bigRefait(ms = 180) { BIG.wait = performance.now() + ms; BIG.job = null; BIG.veut = true; }
-function bigZoom(d) { const i = BIG_SPANS.indexOf(BIG.vs), n = Math.max(0, Math.min(BIG_SPANS.length - 1, i + d)); if (n !== i) { BIG.vs = BIG_SPANS[n]; bigRefait(); } }
-const bigMonde = e => { const b = bigCv.getBoundingClientRect(); return [BIG.vx + ((e.clientX - b.left) / b.width - 0.5) * BIG.vs, BIG.vz + ((e.clientY - b.top) / b.height - 0.5) * BIG.vs, BIG.vs / b.width]; };
+const bigEch = () => Math.max(BIG.W, BIG.H) / BIG.vs;   // pixels par mètre
+function bigZoom(f, sx = BIG.W / 2, sy = BIG.H / 2) {   // autour d'un point de l'écran
+  const x = BIG.vx + (sx - BIG.W / 2) / bigEch(), z = BIG.vz + (sy - BIG.H / 2) / bigEch();
+  BIG.vs = Math.max(240, Math.min(2400, BIG.vs * f)); BIG.vx = x - (sx - BIG.W / 2) / bigEch(); BIG.vz = z - (sy - BIG.H / 2) / bigEch(); bigRefait();
+}
 if (!ASSETS) {
-  bigCv.width = bigCv.height = 1280;   // dessinée en 640 × 640, au double de la définition
-  mini.addEventListener('click', openBigMap);
-  bigEl.addEventListener('pointerdown', e => { if (e.target === bigEl) closeBigMap(); });
-  bigCv.addEventListener('dblclick', e => {
-    if (!CAVE.active) return;   // sous terre : on se rend dans une partie déjà explorée de la grotte
-    const L = CAVE.L, Mp = L.map, b = bigCv.getBoundingClientRect(); if (!Mp) return;
-    const [x0, z0, x1, z1] = L.box, VIEW = Math.max(x1 - x0, z1 - z0) * 1.08;
-    const x = (x0 + x1) / 2 + ((e.clientX - b.left) / b.width - 0.5) * VIEW, z = (z0 + z1) / 2 + ((e.clientY - b.top) / b.height - 0.5) * VIEW;
-    const i = Math.floor(x - Mp.x0), j = Math.floor(z - Mp.z0);
-    if (i < 0 || j < 0 || i >= Mp.W || j >= Mp.H || !Mp.seen[j * Mp.W + i] || Mp.mask[j * Mp.W + i] !== 2) return;
-    player.position.set(x, L.floor(x, z), z); player.userData.gy = player.position.y; camTarget.copy(player.position); moveTo = null; closeBigMap();
-  });
-  bigCv.addEventListener('pointerdown', e => { if (CAVE.active) return; BIG.drag = { x: e.clientX, y: e.clientY, vx: BIG.vx, vz: BIG.vz, moved: false }; bigCv.setPointerCapture(e.pointerId); });
+  mini.addEventListener('click', openBigMap); addEventListener('resize', () => { if (BIG.open) { bigTaille(); bigRefait(); } });
+  const pt = new Map(), ici = e => { const b = bigCv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  bigCv.addEventListener('pointerdown', e => { if (CAVE.active) return; bigCv.setPointerCapture(e.pointerId); pt.set(e.pointerId, ici(e)); if (pt.size === 1) BIG.drag = { l: 0, moved: false }; else if (BIG.drag) BIG.drag.moved = true; });
   bigCv.addEventListener('pointermove', e => {
-    const D = BIG.drag; if (!D) return; const dx = e.clientX - D.x, dy = e.clientY - D.y;
-    if (!D.moved && Math.hypot(dx, dy) < 6) return; D.moved = true;
-    const k = BIG.vs / bigCv.getBoundingClientRect().width; BIG.vx = D.vx - dx * k; BIG.vz = D.vz - dy * k; bigRefait();
+    const o = pt.get(e.pointerId), D = BIG.drag; if (!o || !D) return; const n = ici(e), av = [...pt.values()].map(q => [...q]), dx = n[0] - o[0], dy = n[1] - o[1]; pt.set(e.pointerId, n);
+    if ((D.l += Math.abs(dx) + Math.abs(dy)) > 7) D.moved = true; if (!D.moved) return;
+    BIG.vx -= dx / pt.size / bigEch(); BIG.vz -= dy / pt.size / bigEch();
+    if (pt.size === 2) { const [a, b] = [...pt.values()], d0 = Math.hypot(av[0][0] - av[1][0], av[0][1] - av[1][1]), d1 = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0 > 4 && d1 > 4) bigZoom(d0 / d1, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+    bigRefait();
   });
-  bigCv.addEventListener('pointerup', e => {
-    const D = BIG.drag; BIG.drag = null; if (!D || D.moved) return;
-    const [x, z, m] = bigMonde(e); let best = null, bd = 16 * m;
+  const fin = e => {
+    if (!pt.delete(e.pointerId) || pt.size) return; const D = BIG.drag; BIG.drag = null; if (!D || D.moved || e.type !== 'pointerup') return;
+    const [sx, sy] = ici(e), x = BIG.vx + (sx - BIG.W / 2) / bigEch(), z = BIG.vz + (sy - BIG.H / 2) / bigEch(); let best = null, bd = 20 / bigEch();
     for (const r of carte.reps) { const d = Math.hypot(r.x - x, r.z - z); if (d < bd) { bd = d; best = { rep: r, x: r.x, z: r.z }; } }
     if (!best) for (const l of carte.lieux.values()) { const d = Math.hypot(l.x - x, l.z - z); if (d < bd) { bd = d; best = { lieu: l, x: l.x, z: l.z }; } }
     BIG.sel = best || { x, z }; cartePanneau();
+  };
+  bigCv.addEventListener('pointerup', fin); bigCv.addEventListener('pointercancel', fin);
+  bigCv.addEventListener('wheel', e => { e.preventDefault(); if (!CAVE.active) bigZoom(Math.exp(e.deltaY * 0.0016), ...ici(e)); }, { passive: false });
+  bigCv.addEventListener('dblclick', e => {
+    if (!CAVE.active) return;   // sous terre : on se rend dans une partie déjà explorée de la grotte
+    const L = CAVE.L, Mp = L.map; if (!Mp) return;
+    const [x0, z0, x1, z1] = L.box, VIEW = Math.max(x1 - x0, z1 - z0) * 1.08, k = Math.min(BIG.W, BIG.H) / VIEW, [sx, sy] = ici(e);
+    const x = (x0 + x1) / 2 + (sx - BIG.W / 2) / k, z = (z0 + z1) / 2 + (sy - BIG.H / 2) / k, i = Math.floor(x - Mp.x0), j = Math.floor(z - Mp.z0);
+    if (i < 0 || j < 0 || i >= Mp.W || j >= Mp.H || !Mp.seen[j * Mp.W + i] || Mp.mask[j * Mp.W + i] !== 2) return;
+    player.position.set(x, L.floor(x, z), z); player.userData.gy = player.position.y; camTarget.copy(player.position); moveTo = null; closeBigMap();
   });
-  bigCv.addEventListener('pointercancel', () => { BIG.drag = null; });
-  let zT = 0;
-  bigCv.addEventListener('wheel', e => { e.preventDefault(); if (CAVE.active) return; const n = performance.now(); if (n - zT < 160 || Math.abs(e.deltaY) < 2) return; zT = n; bigZoom(e.deltaY > 0 ? 1 : -1); }, { passive: false });
-  $('zPlus').onclick = () => bigZoom(-1); $('zMoins').onclick = () => bigZoom(1);
+  $('zPlus').onclick = () => bigZoom(0.7); $('zMoins').onclick = () => bigZoom(1 / 0.7);
   $('zCentre').onclick = () => { BIG.vx = player.position.x; BIG.vz = player.position.z; bigRefait(0); };
-  $('bigClose').onclick = closeBigMap;
 }
 // colonne de droite : l'endroit choisi, les repères, la surface dévoilée
 const htmlTxt = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const repIcone = t => { const c = document.createElement('canvas'); c.width = c.height = 48; c.className = 'gl'; const g = c.getContext('2d'); g.scale(3, 3); drawRepere(g, t, 8, 8, 0.85); return c; };
 function cartePanneau() {
   const el = $('carteSel'), s = BIG.sel; el.innerHTML = '';
-  $('carteHa').textContent = CAVE.active ? 'Le plan se dessine au fil des galeries. Double-clic sur une partie explorée pour y aller.' : `${fmtHa(carteHa())} dévoilés · ${carte.lieux.size} lieu${carte.lieux.size > 1 ? 'x' : ''} repéré${carte.lieux.size > 1 ? 's' : ''}`;
-  if (CAVE.active) { $('carteReps').innerHTML = ''; return; }
-  if (!s) el.innerHTML = '<p class="note">Touche la carte pour poser un repère ou aller à un endroit déjà parcouru. Glisse pour la déplacer.</p>';
-  else {
+  if (CAVE.active) { el.innerHTML = `<h3>${htmlTxt(CAVE.m.name)}</h3><p>Le plan se dessine au fil des galeries. Double-clic sur une partie explorée pour y aller.</p>`; $('carteReps').innerHTML = ''; return; }
+  if (!s) {
+    const n = carte.lieux.size, wt = document.getElementById("sumWx").textContent.replace(" · ", ", ");
+    el.innerHTML = `<h3>${htmlTxt($('biome').textContent || 'Lisière')}</h3><p>${cycle.on ? fmtH(cycle.hour).replace(':', ' h ') + (wt ? ', ' : '') : ''}${htmlTxt(wt.toLowerCase())}. ${fmtHa(carteHa())} dévoilés, ${n} lieu${n > 1 ? 'x' : ''} repéré${n > 1 ? 's' : ''}.</p>`;
+    const u = document.createElement('ul'), li = (f, n) => { const l = document.createElement('li'), c = document.createElement('canvas'); c.width = c.height = 40; const g = c.getContext('2d'); g.scale(2, 2); f(g); l.append(c, n); u.appendChild(l); };
+    li(g => { g.translate(10, 10); g.scale(0.7, 0.7); g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 9); g.lineTo(0, 4); g.lineTo(-9, 9); g.closePath(); g.fillStyle = '#b5402b'; g.fill(); }, 'Toi'); li(g => drawRepere(g, 'but', 10, 10, 1), 'Objectif suivi'); li(g => drawMarkIcon(g, 'refuge', 10, 10, 1), 'Lieu repéré');
+    li(g => { g.strokeStyle = '#b8402c'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(0, 10); g.lineTo(20, 10); g.stroke(); }, 'Sentier');
+    el.appendChild(u); el.insertAdjacentHTML('beforeend', '<p>Touche le plan pour poser un repère ou aller à un endroit déjà parcouru.</p>');
+  } else {
     const vu = carteVue(s.x, s.z), d = Math.hypot(s.x - player.position.x, s.z - player.position.z);
-    const h = document.createElement('div'); h.innerHTML = `<h3>${s.rep ? 'Repère' : s.lieu ? htmlTxt(s.lieu.n) : vu ? 'Cet endroit' : 'Terre inconnue'}</h3><p class="note">${fmtDist(d)} ${versOu(s.x, s.z)}</p>`; el.appendChild(h);
+    el.innerHTML = `<h3>${s.rep ? 'Repère' : s.lieu ? htmlTxt(s.lieu.n) : vu ? 'Cet endroit' : 'Terre inconnue'}</h3><p>À ${fmtDist(d)} ${versOu(s.x, s.z)}.</p>`;
     if (s.rep) {
       const i = document.createElement('input'); i.type = 'text'; i.maxLength = 32; i.placeholder = 'Nom du repère'; i.value = s.rep.n || ''; i.setAttribute('aria-label', 'Nom du repère');
       i.oninput = () => { s.rep.n = i.value; carte.dirty = true; carteReps(); }; i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; el.appendChild(i);
@@ -12828,37 +12870,35 @@ function cartePanneau() {
       }; c.appendChild(b);
     }
     el.appendChild(c);
-    const a = document.createElement('div'); a.className = 'acts2';
-    if (vu) { const b = document.createElement('button'); b.className = 'on'; b.textContent = 'S’y rendre'; b.onclick = () => { closeBigMap(); teleport(s.x, s.z); if (worldReady) hvToast('Pas de terre ferme par là.'); }; a.appendChild(b); }
-    if (s.rep) { const b = document.createElement('button'); b.textContent = 'Enlever'; b.onclick = () => { carte.reps = carte.reps.filter(r => r !== s.rep); carte.dirty = true; BIG.sel = null; cartePanneau(); }; a.appendChild(b); }
-    el.appendChild(a);
+    const bt = (txt, f, sec) => { const b = document.createElement('button'); b.className = 'bt' + (sec ? ' sec' : ''); b.textContent = txt; b.onclick = f; el.appendChild(b); };
+    if (vu || PAN.admin) bt(vu ? 'S’y rendre' : 'S’y téléporter', () => { closeBigMap(); teleport(s.x, s.z); if (worldReady) hvToast('Pas de terre ferme par là.'); });
+    if (s.rep) bt('Enlever le repère', () => { carte.reps = carte.reps.filter(r => r !== s.rep); carte.dirty = true; BIG.sel = null; cartePanneau(); }, true);
   }
   carteReps();
 }
 function carteReps() {
-  const el = $('carteReps'); el.innerHTML = carte.reps.length ? '<h3>Mes repères</h3>' : '';
+  const el = $('carteReps'); el.innerHTML = carte.reps.length ? '<h4>Mes repères</h4>' : '';
   for (const r of carte.reps) { const b = document.createElement('button'); b.className = 'ligne'; b.appendChild(repIcone(r.t)); const s = document.createElement('span'); s.textContent = r.n || REPS.find(q => q[0] === r.t)[1]; b.appendChild(s);
     b.onclick = () => { BIG.vx = r.x; BIG.vz = r.z; BIG.sel = { rep: r, x: r.x, z: r.z }; bigRefait(0); cartePanneau(); }; el.appendChild(b); }
 }
 function drawBigMap() {
   if (!BIG.open) return;
-  const now = performance.now(), S = 640, g = bigCtx;
-  g.setTransform(2, 0, 0, 2, 0, 0);
-  if (CAVE.active) { caveBigMap(g, S); return; }   // sous terre : le plan de la grotte ou de la mine
-  if (BIG.veut && now > BIG.wait && !BIG.drag?.moved) { BIG.veut = false; BIG.span = BIG.vs; BIG.job = buildTopo(Math.round(BIG.vx / 8) * 8, Math.round(BIG.vz / 8) * 8, BIG); }
+  const now = performance.now(), g = bigCtx, W = BIG.W, H = BIG.H, S = Math.max(W, H);
+  g.setTransform(BIG.r, 0, 0, BIG.r, 0, 0);
+  if (CAVE.active) { const q = Math.min(W, H); g.fillStyle = '#211d19'; g.fillRect(0, 0, W, H); g.translate((W - q) / 2, (H - q) / 2); caveBigMap(g, q); return; }   // sous terre : le plan de la grotte ou de la mine
+  if (BIG.veut && now > BIG.wait && !BIG.drag?.moved) { BIG.veut = false; BIG.span = BIG.vs * 1.15; BIG.job = buildTopo(Math.round(BIG.vx / 8) * 8, Math.round(BIG.vz / 8) * 8, BIG); }
   if (BIG.job) { const t0 = now; while (performance.now() - t0 < 24) if (BIG.job.next().done) { BIG.job = null; break; } }
-  g.fillStyle = '#e9dec3'; g.fillRect(0, 0, S, S);
-  const k = S / BIG.vs, X = x => S / 2 + (x - BIG.vx) * k, Z = z => S / 2 + (z - BIG.vz) * k;
+  g.fillStyle = '#e6dcc1'; g.fillRect(0, 0, W, H);
+  g.save(); g.translate((W - S) / 2, (H - S) / 2);   // tout se dessine dans un carré centré, qui déborde de l'écran
+  const k = S / BIG.vs, X = x => S / 2 + (x - BIG.vx) * k, Z = z => S / 2 + (z - BIG.vz) * k; g.imageSmoothingQuality = 'high';
   if (BIG.img) g.drawImage(BIG.img, X(BIG.cx - BIG.ispan / 2), Z(BIG.cz - BIG.ispan / 2), BIG.ispan * k, BIG.ispan * k);
-  carteDessus(g, S, BIG.vx, BIG.vz, BIG.vs, 1.35);
-  const px = X(player.position.x), pz = Z(player.position.z);
-  g.save(); g.translate(px, pz); g.rotate(-camYaw); g.fillStyle = 'rgba(181,64,43,.22)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-22, -44); g.lineTo(22, -44); g.closePath(); g.fill(); g.restore();
-  g.fillStyle = '#b5402b'; g.strokeStyle = '#fff8ec'; g.lineWidth = 2.500; g.beginPath(); g.arc(px, pz, 6, 0, 7); g.fill(); g.stroke();
-  const s = BIG.sel; if (s) { g.strokeStyle = '#3a2c20'; g.lineWidth = 1.6; g.setLineDash([4, 3]); g.beginPath(); g.arc(X(s.x), Z(s.z), 13, 0, 7); g.stroke(); g.setLineDash([]); }
-  // échelle et nord
-  const sm = BIG.vs > 900 ? 200 : BIG.vs > 400 ? 100 : 50; g.fillStyle = 'rgba(58,44,32,.85)'; g.fillRect(16, S - 18, sm * k, 2); g.font = 'italic 13px Georgia,serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(sm + ' m', 16, S - 24);
-  g.font = 'bold 15px Georgia,serif'; g.fillText('N', S - 27, 38); g.beginPath(); g.moveTo(S - 21, 10); g.lineTo(S - 26, 23); g.lineTo(S - 21, 20); g.lineTo(S - 16, 23); g.closePath(); g.fill();
-  if (BIG.job && !BIG.img) { g.textAlign = 'center'; g.font = 'italic 16px Georgia,serif'; g.fillText('Je déplie la carte…', S / 2, S - 24); g.textAlign = 'left'; }
+  carteDessus(g, S, BIG.vx, BIG.vz, BIG.vs, 1.35, W / 2, H / 2);
+  if (BIG.vs < 900) { g.font = '600 12px ' + FUT; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; for (const l of carte.lieux.values()) { g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,255,255,.85)'; g.strokeText(l.n, X(l.x), Z(l.z) + 25); g.fillStyle = '#3a2a1e'; g.fillText(l.n, X(l.x), Z(l.z) + 25); } }
+  g.save(); g.translate(X(player.position.x), Z(player.position.z)); g.rotate(-camYaw); g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 9); g.lineTo(0, 4); g.lineTo(-9, 9); g.closePath(); g.fillStyle = '#b5402b'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.lineJoin = 'round'; g.stroke(); g.fill(); g.restore();
+  const s = BIG.sel; if (s) { g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(X(s.x), Z(s.z), 15, 0, 7); g.stroke(); g.strokeStyle = '#b5402b'; g.lineWidth = 2.5; g.stroke(); }
+  g.restore();
+  const sm = [20, 50, 100, 200, 500].find(m => m * k > 60) || 500; g.fillStyle = '#3a2a1e'; g.fillRect(16, H - 20, sm * k, 3); g.font = '600 12px ' + FUT; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(sm + ' m', 16, H - 27);
+  if (BIG.job && !BIG.img) { g.textAlign = 'center'; g.font = '600 15px ' + FUT; g.fillText('On déplie la carte…', W / 2, H - 24); g.textAlign = 'left'; }
 }
 // ════════════════════════════════════════════════════════════════════
 //  Carnet de découvertes : paysages, animaux, lieux, sous-sol, objectifs (localStorage « lisiere.carnet »)
@@ -12892,7 +12932,7 @@ function decouvre(cat, id, titre, pos) {
   if (cat === 'pays' || cat === 'lieu' || cat === 'sous') CV.attente.push({ cat, id, pos, t: performance.now() + 1200, fin: performance.now() + 90000 });
   objVerifie(cat, id); return true;
 }
-function badge() { const b = $('btnCarnet'); if (b) b.dataset.n = CV.neuf || ''; }
+function badge() { const b = $('btnCarnet'); if (!b) return; b.dataset.n = CV.neuf || ''; const n = b.querySelector('b'); if (n) n.textContent = cvVus(); }
 function carnetTrouve(txt) { if (!decouvre('sous', txt, txt)) banniere(txt, 'Sous terre'); }
 const LIEU_X = { 'Îlot': 'ilot', 'Récif corallien': 'recif' };
 function carnetLieu(nm, place, b, label, now) {   // appelé par la mini-carte avec le lieu courant
@@ -13045,50 +13085,48 @@ const TEMPS_TXT = { day: 'de jour', night: 'la nuit', dusk: 'au crépuscule', an
 function ouVit(id) {
   const s = FAUNA[id], L = Object.entries(s.biomes).filter(([, v]) => v >= 0.3).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([b]) => BIOMES[BI[b]].name.toLowerCase());
   if (s.near === 'chalet') L.push('près des chalets'); if (!L.length && s.water === 'fresh') L.push('eaux douces');
-  const t = TEMPS_TXT[s.time]; return (L.join(', ') || 'un peu partout').replace(/^./, c => c.toUpperCase()) + (t ? ' · ' + t : '');
+  const t = TEMPS_TXT[s.time]; return (L.join(', ') || 'un peu partout').replace(/^./, c => c.toUpperCase()) + (t ? ', ' + t : '');
 }
 function paysIndice(id) {
   if (id === 'riviere') return 'Suis la pente'; if (id === 'ilot') return 'Au large'; if (id === 'recif') return 'Sous l’eau claire, au bord de la mer';
   const b = BIOMES[BI[id]]; return `Un pays ${b.t < 0.2 ? 'froid' : b.t < 0.45 ? 'frais' : b.t < 0.75 ? 'doux' : 'chaud'}, ${b.h < 0.2 ? 'très sec' : b.h < 0.4 ? 'plutôt sec' : b.h < 0.7 ? 'arrosé' : 'humide'}`;
 }
 const dateC = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-function ficheIcone(kind) { const c = document.createElement('canvas'); c.width = 180; c.height = 120; const g = c.getContext('2d'); g.translate(90, 62); g.scale(6.500, 6.500); if (kind === 'chalet') kind = 'refuge'; if (MI[kind] !== undefined) drawMarkIcon(g, kind, 0, 0, 1); else { g.fillStyle = '#4a3220'; g.font = 'bold 12px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 0, 0); } return c; }
-function carnetOuvre(on = !CV.open, page) {
-  if (ASSETS || on === CV.open && !page) return;
-  if (on) { if (!worldReady) return; closeBigMap(); reglages(false); keys.clear(); moveTo = null; if (page) CV.page = page; else if (CV.neuf && CV.dernier) CV.page = CV.dernier; CV.neuf = 0; badge(); }
-  CV.open = on; $('carnet').classList.toggle('on', on); PORT.file.length = 0; if (on) carnetRendu();
+function ficheIcone(kind) { const c = document.createElement('canvas'); c.width = 180; c.height = 120; const g = c.getContext('2d'); g.translate(90, 62); g.scale(6.500, 6.500); if (kind === 'chalet') kind = 'refuge'; if (MI[kind] !== undefined) drawMarkIcon(g, kind, 0, 0, 1); else { g.fillStyle = '#4a3220'; g.font = '600 12px ' + FUT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 0, 0); } return c; }
+function carnetOuvre(on = !CV.open, page) { if (on) panneau(page === 'objectifs' ? 'objectifs' : 'carnet'); else if (CV.open) panneau(null); }
+function objectifsRendu() {
+  const p = $('objectifs'); p.innerHTML = '<h2>En ce moment</h2>'; const L = document.createElement('div'); L.className = 'liste';
+  (carte.obj || [null, null, null]).forEach((o, i) => {
+    const d = document.createElement('div'), sv = o && OBJ.suivi === i; d.className = 'c' + (sv ? ' suivi' : '');
+    d.innerHTML = `<span class="med">${picto('etoile', 20)}</span><div><h4>${o ? htmlTxt(objTexte(o)) : 'Je cherche une nouvelle idée'}</h4><p>${o ? htmlTxt(objDetail(o)) : 'Un instant'}</p></div>`;
+    if (o) {
+      const f = document.createElement('div'); f.className = 'fin'; const bt = (n, sec, g) => { const b = document.createElement('button'); b.className = 'bt' + (sec ? ' sec' : ''); b.textContent = n; b.onclick = g; f.appendChild(b); return b; };
+      if (sv) bt('Suivi', false, () => {}).disabled = true; else bt('Suivre', false, () => { OBJ.suivi = i; objMontre(); objectifsRendu(); });
+      bt('Changer', true, () => { carte.obj[i] = null; if (o.but || o.t === 'sommet' || o.t === 'nuit') PASSER.t = o.t; carte.dirty = true; objMontre(); objectifsRendu(); }); d.appendChild(f);
+    }
+    L.appendChild(d);
+  });
+  p.appendChild(L); const s = CV.d.st;
+  p.insertAdjacentHTML('beforeend', `<h2>Depuis le début</h2><div class="rec">${[[s.obj, 'objectifs atteints'], [fmtDist(s.m), 'parcourus'], [fmtHa(carteHa()), 'de carte dévoilés'], [s.nuits, s.nuits > 1 ? 'nuits dormies' : 'nuit dormie']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`);
 }
 function carnetRendu() {
-  const P = PAGES[CV.page], corps = $('cvCorps'); PORT.file.length = 0;
-  $('cvOnglets').innerHTML = Object.entries(PAGES).map(([k, p]) => `<button role="tab" aria-selected="${k === CV.page}" data-p="${k}" class="${k === CV.page ? 'on' : ''}">${p.n}${p.L ? `<small>${cvVus(k)}/${p.L.length}</small>` : ''}</button>`).join('');
-  $('cvOnglets').querySelectorAll('button').forEach(b => b.onclick = () => { CV.page = b.dataset.p; carnetRendu(); corps.scrollTop = 0; });
-  $('cvRang').textContent = `${cvRang()} · ${cvVus()} découverte${cvVus() > 1 ? 's' : ''} sur ${cvTotal()}`;
-  corps.innerHTML = '';
-  if (CV.page === 'objectifs') {
-    const el = document.createElement('div'); el.className = 'objs';
-    (carte.obj || [null, null, null]).forEach((o, i) => {
-      const d = document.createElement('div'); d.className = 'obj' + (o && OBJ.suivi === i ? ' suivi' : '');
-      d.innerHTML = o ? `<i class="case"></i><div><b>${htmlTxt(objTexte(o))}</b><span>${htmlTxt(objDetail(o))}</span></div>` : '<i class="case"></i><div><b>…</b><span>Je cherche une nouvelle idée</span></div>';
-      if (o) { const b = document.createElement('button'); b.textContent = OBJ.suivi === i ? 'Suivi' : 'Suivre'; b.className = OBJ.suivi === i ? 'on' : ''; b.onclick = () => { OBJ.suivi = i; objMontre(); carnetRendu(); }; d.appendChild(b);
-        const c = document.createElement('button'); c.textContent = 'Changer'; c.onclick = () => { carte.obj[i] = null; if (o.but || o.t === 'sommet' || o.t === 'nuit') PASSER.t = o.t; carte.dirty = true; objMontre(); carnetRendu(); }; d.appendChild(c); }
-      el.appendChild(d);
-    });
-    const s = CV.d.st, st = document.createElement('dl'); st.innerHTML = [['Distance parcourue', fmtDist(s.m)], ['Carte dévoilée', fmtHa(carteHa())], ['Nuits dormies', s.nuits], ['Objectifs atteints', s.obj]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-    corps.append(el, st); return;
+  if (PAN.o === 'objectifs') return objectifsRendu(); if (PAN.o !== 'carnet') return;
+  const corps = $('carnet'); PORT.file.length = 0; const vers = CV.neuf && CV.dernier; CV.neuf = 0; badge();
+  corps.innerHTML = `<div class="rec"><div><b>${cvVus()}</b><span>découvertes sur ${cvTotal()}</span></div><div><b>${cvRang()}</b><span>ton rang</span></div></div>`;
+  for (const cat of ['pays', 'bete', 'lieu', 'sous']) {
+    const P = PAGES[cat], h = document.createElement('h2'), g = document.createElement('div'); h.textContent = `${P.n}, ${cvVus(cat)} sur ${P.L.length}`; h.id = 'cv-' + cat; g.className = 'fiches';
+    for (const e of [...P.L].sort((a, b) => !!CV.d[cat][b.id] - !!CV.d[cat][a.id])) {
+      const vu = CV.d[cat][e.id], f = document.createElement('figure'), im = document.createElement('div'), ph = CV.photos[cat + ':' + e.id]; f.className = vu ? 'vu' : 'manque'; im.className = 'im';
+      if (vu && ph) { im.classList.add('photo'); const q = new Image(); q.src = ph; q.alt = ''; im.appendChild(q); }
+      else if (vu && cat === 'bete') { im.classList.add('encre'); PORT.file.push([e.id, im]); }
+      else im.appendChild(cat === 'bete' || cat === 'pays' ? ficheIcone('') : ficheIcone(e.id));
+      const c = document.createElement('figcaption'), ind = cat === 'pays' ? paysIndice(e.id) : cat === 'bete' ? ouVit(e.id) : cat === 'sous' ? 'Quelque part dans le noir' : 'À trouver';
+      c.innerHTML = vu ? `<b>${htmlTxt(e.n)}</b><span>${cat === 'bete' ? htmlTxt(ouVit(e.id)) + '. Vu' : 'Vu'} le ${dateC(vu.t)}</span>` : `<b>${cat === 'lieu' ? htmlTxt(e.n) : 'Pas encore vu'}</b><span>${htmlTxt(ind)}</span>`;
+      f.append(im, c); g.appendChild(f);
+    }
+    corps.append(h, g);
   }
-  const g = document.createElement('div'); g.className = 'fiches'; const cat = CV.page;
-  P.L.forEach((e, i) => {
-    const vu = CV.d[cat][e.id], f = document.createElement('figure'); f.className = vu ? 'vu' : 'manque'; f.style.setProperty('--r', ((i * 37) % 7 - 3) * 0.35 + 'deg');
-    const im = document.createElement('div'); im.className = 'im'; const ph = CV.photos[cat + ':' + e.id];
-    if (vu && ph) { im.classList.add('photo'); const q = new Image(); q.src = ph; q.alt = ''; im.appendChild(q); }
-    else if (vu && cat === 'bete') { im.classList.add('encre'); PORT.file.push([e.id, im]); }
-    else im.appendChild(cat === 'bete' || cat === 'pays' ? ficheIcone('') : ficheIcone(e.id));
-    const c = document.createElement('figcaption'), ind = cat === 'pays' ? paysIndice(e.id) : cat === 'bete' ? ouVit(e.id) : cat === 'sous' ? 'Quelque part dans le noir' : 'À trouver';
-    c.innerHTML = vu ? `<b>${htmlTxt(e.n)}</b><span>${htmlTxt(cat === 'bete' ? ouVit(e.id) : '')}</span>` : `<b>${cat === 'lieu' ? htmlTxt(e.n) : '…'}</b><span>${htmlTxt(ind)}</span>`;
-    f.append(im, c); if (vu) { const t = document.createElement('i'); t.className = 'tampon'; t.textContent = dateC(vu.t); f.appendChild(t); }
-    g.appendChild(f);
-  });
-  corps.appendChild(g);
+  if (vers) $('cv-' + vers)?.scrollIntoView();
 }
 function portraitsSuite() { const q = PORT.file.shift(); if (!q) return; try { const im = new Image(); im.alt = ''; im.src = portrait(q[0]); q[1].appendChild(im); } catch (e) { console.error('portrait', q[0], e); } }
 // ════════════════════════════════════════════════════════════════════
@@ -13108,7 +13146,7 @@ function updateBanniere(now) {
 }
 function objMontre() {
   const b = $('suivi'); if (!b) return; const o = objSuivi(); b.style.display = o ? '' : 'none'; if (!o) return;
-  const l = `<b>${htmlTxt(objTexte(o))}</b><span>${htmlTxt(objDetail(o))}</span>`; if (b.dataset.l !== l) { b.dataset.l = l; b.innerHTML = picto('etoile', 16) + `<div>${l}</div>`; }
+  const l = `<b>${htmlTxt(objTexte(o))}</b><span>${htmlTxt(objDetail(o))}</span>`; if (b.dataset.l !== l) { b.dataset.l = l; b.innerHTML = l; }
 }
 const CARD = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' };
 function drawCompas() {
@@ -13117,17 +13155,17 @@ function drawCompas() {
   const g = compG, cap = -camYaw * 180 / Math.PI, FOV = w > 330 ? 170 : 130, k = w / FOV, p = player.position;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   const ecart = a => ((a - cap) % 360 + 540) % 360 - 180, X = a => w / 2 + ecart(a) * k, bord = x => clamp(Math.min(x, w - x) / 34);
-  g.strokeStyle = g.fillStyle = '#3a2c20'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.strokeStyle = g.fillStyle = '#f7f1e3'; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let a = 0; a < 360; a += 15) {
     const x = X(a); if (x < 4 || x > w - 4) continue; g.globalAlpha = bord(x) * (CARD[a] ? 1 : 0.45);
-    if (CARD[a]) { g.fillStyle = a === 0 ? '#b5402b' : '#3a2c20'; g.font = `${a % 90 ? '11px' : 'bold 15px'} Georgia,serif`; g.fillText(CARD[a], x, h - 11); }
+    if (CARD[a]) { g.fillStyle = a === 0 ? '#f2b632' : '#f7f1e3'; g.font = `600 ${a % 90 ? 11 : 15}px ${FUT}`; g.fillText(CARD[a], x, h - 11); }
     else { g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, h - 7); g.lineTo(x, h - 13); g.stroke(); }
   }
   // lieux proches : connus (pictogramme), inconnus (« ? »), repères, objectif
   let vise = null, vd = 9;
   const item = (x, z, f, nom, max, prio = 0) => {
     const d = Math.hypot(x - p.x, z - p.z); if (d > max || d < 3) return; const a = Math.atan2(x - p.x, -(z - p.z)) * 180 / Math.PI, e = Math.abs(ecart(a)), px = X(a);
-    if (px < 8 || px > w - 8) return; g.globalAlpha = bord(px); f(px, 15, (1.25 - 0.45 * Math.min(1, d / 260)) * 0.95); if (e - prio < vd) { vd = e - prio; vise = `${nom} · ${fmtDist(d)}`; }
+    if (px < 8 || px > w - 8) return; g.globalAlpha = bord(px); f(px, 15, (1.25 - 0.45 * Math.min(1, d / 260)) * 0.95); if (e - prio < vd) { vd = e - prio; vise = `${nom}, ${fmtDist(d)}`; }
   };
   if (!CAVE.active) {
     for (const s of alent.list) if (!(carte.lieux.get(s.id))) item(s.x, s.z, (x, y, q) => drawInconnu(g, x, y, q), 'Quelque chose, là-bas', 260);
@@ -13135,45 +13173,54 @@ function drawCompas() {
     for (const r of carte.reps) item(r.x, r.z, (x, y, q) => drawRepere(g, r.t, x, y, Math.max(0.85, q)), r.n || 'Repère', 1e5, 1);
     const o = objSuivi(); if (o && o.x !== undefined) item(o.x, o.z, (x, y) => drawRepere(g, 'but', x, y, 1.15), 'Objectif', 1e5, 2);
   }
-  g.globalAlpha = 1; g.fillStyle = '#b5402b'; g.beginPath(); g.moveTo(w / 2 - 5, h); g.lineTo(w / 2 + 5, h); g.lineTo(w / 2, h - 6); g.closePath(); g.fill();
+  g.globalAlpha = 1; g.fillStyle = '#f2b632'; g.beginPath(); g.moveTo(w / 2 - 5, h); g.lineTo(w / 2 + 5, h); g.lineTo(w / 2, h - 6); g.closePath(); g.fill();
   const v = vise || ''; if (v !== HUD.vise) { HUD.vise = v; $('visee').textContent = v; $('visee').classList.toggle('on', !!v); }
 }
-function drawCadran() {   // course du soleil (ou de la lune) et heure
-  const h = cycle.on ? cycle.hour : null, el = $('heure'); if (h === null) { el.style.display = 'none'; return; } el.style.display = '';
-  const jour = h >= 6 && h < 20, k = jour ? (h - 6) / 14 : ((h + 4) % 24) / 10, a = Math.PI * (1 - k), x = 24 + Math.cos(a) * 19, y = 21 - Math.sin(a) * 16, l = fmtH(h);
-  if (el.dataset.l === l) return; el.dataset.l = l;
-  el.innerHTML = `<svg viewBox="0 0 48 25" width="48" height="25" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 21a19 16 0 0 1 38 0M1 21h46" stroke-width="1.200" opacity=".5"/>${jour ? `<circle cx="${x}" cy="${y}" r="3.600" fill="#e0a030" stroke-width="1.200"/>` : `<path d="M${x + 2.500} ${y + 1.500}a4 4 0 1 1-3-5.500 3.300 3.300 0 0 0 3 5.500z" fill="#8a93a8" stroke-width="1.100"/>`}</svg><b>${l}</b>`;
+function drawCadran() {
+  const el = $('heure'), l = cycle.on ? fmtH(cycle.hour) : ''; if (el.dataset.l === l) return; el.dataset.l = l; el.innerHTML = l ? `<b>${l}</b>` : '';
 }
 let hudP = null;
 function carnetFrame(dt, now) {   // appelé à chaque image, juste après le rendu
-  if (!CV.open && !BIG.open) photographie();
+  photographie();
   updateCarte(); observe(dt); updateObjectifs(); updateBanniere(now);
   const p = player.position;
   if (hudP) { const d = Math.hypot(p.x - hudP.x, p.z - hudP.z); if (d < 3 && d > 0) { CV.d.st.m += d; CV.dirty = true; if (sail.boat) compteDefi('mer', d); else if (player.userData.swim) compteDefi('nage', d); } }
   hudP = { x: p.x, z: p.z };
   if (sleepS && !HUD.dort) { CV.d.st.nuits++; CV.dirty = true; } HUD.dort = !!sleepS;
-  if (CV.open) portraitsSuite();
   if (!zen.on) { drawCompas(); if (now - HUD.t > 300) { HUD.t = now; drawCadran(); objMontre(); } }
   cvSauve();
 }
 if (!ASSETS) {
-  const barre = [['btnCarnet', 'carnet', 'Carnet', 'J', () => carnetOuvre()], ['btnCarte', 'carte', 'Carte', 'K', () => BIG.open ? closeBigMap() : openBigMap()], ['btnRegl', 'reglages', 'Réglages', 'O', () => reglages()]];
-  for (const [id, ic, n, k, f] of barre) { const b = $(id); b.innerHTML = picto(ic, 26); b.title = `${n} (${k})`; b.ariaLabel = n; b.onclick = () => { f(); b.blur(); }; }
-  bagBtn.ariaLabel = 'Sac à dos'; $('barre').insertBefore(bagBtn, $('btnRegl'));
-  for (const [id, ic, n] of [['stroll', 'marche', 'Balade auto'], ['pov', 'oeil', 'Vue subjective'], ['zenBtn', 'feuille', 'Sans interface'], ['planche', 'planche', 'Planche'], ['dayOn', 'montre', 'Heure qui passe'], ['share', 'lien', 'Copier le lien']]) $(id).innerHTML = picto(ic) + n;
-  $('fold').innerHTML = $('bigClose').innerHTML = $('cvClose').innerHTML = $('zenExit').innerHTML = bagEl.querySelector('#bagClose').innerHTML = picto('croix', 18); $('zPlus').innerHTML = picto('plus', 20); $('zMoins').innerHTML = picto('moins', 20); $('zCentre').innerHTML = picto('centre', 20);
-  actLabel($('follow'), 'centre', 'Revenir au personnage', 'Espace');
-  $('suivi').onclick = () => carnetOuvre(true, 'objectifs');
-  $('cvClose').onclick = () => carnetOuvre(false); $('carnet').addEventListener('pointerdown', e => { if (e.target === $('carnet')) carnetOuvre(false); });
+  $('btnCarnet').innerHTML = picto('carnet', 22) + '<b></b>'; $('btnCarte').innerHTML = picto('carte', 24); $('btnRegl').innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8.500 5v14M15.500 5v14"/></svg>';
+  for (const [id, n, k, o] of [['btnCarnet', 'Carnet', 'J', 'carnet'], ['btnCarte', 'Plan', 'K', 'plan'], ['btnRegl', 'Pause', 'Échap', 'reglages']]) { const b = $(id); b.title = `${n} (${k})`; b.ariaLabel = n; b.onclick = () => panneau(o); }
+  bagBtn.ariaLabel = 'Sac à dos';
+  $('zenExit').innerHTML = picto('croix', 20); $('zPlus').innerHTML = picto('plus', 20); $('zMoins').innerHTML = picto('moins', 20); $('zCentre').innerHTML = picto('centre', 20);
+  actLabel($('follow'), 'centre', 'Revenir au personnage', 'Espace'); $('suivi').onclick = () => panneau('objectifs');
+  // réglages en rangées de choix
+  const oui = [[true, 'Activé'], [false, 'Coupé']];
+  seg('segTemps', [['defile', 'Défile'], ['arret', 'Arrêté'], ['reel', 'Heure réelle'], ['style', 'Selon le style']], () => cycle.real ? 'reel' : !cycle.on ? 'style' : cycle.run ? 'defile' : 'arret',
+    v => { if (v === 'reel') return setReal(true); setReal(false); cycle.on = v !== 'style'; cycle.run = v === 'defile'; syncDay(true); });
+  $('dayH').addEventListener('input', () => SEGS.forEach(f => f()));
+  segSelect('seasSel'); segSelect('wxSel'); segSelect('charSel'); segSelect('qualSel');
+  seg('segVue', [[false, 'De haut'], [true, 'À hauteur d’yeux']], () => pov, setPov);
+  seg('segBalade', [[true, 'Activée'], [false, 'Coupée']], () => stroll, setStroll);
+  seg('segMini', [[true, 'Affichée'], [false, 'Masquée']], () => PAN.mini, miniCarte);
+  seg('segSon', oui, () => SND.on, setSound);
+  // clavier : raccourcis du panneau, et rien d'autre tant qu'il est ouvert ou que l'écran titre est là
+  const TOUCHES = { KeyJ: 'carnet', KeyK: 'plan', KeyO: 'reglages', KeyI: 'sac', Tab: 'sac' };
   addEventListener('keydown', e => {
-    const champ = e.target.tagName === 'INPUT' && e.target.type === 'text';
-    if (CV.open || BIG.open) {   // carnet ou carte ouverts : le clavier ne fait plus bouger le personnage
-      if (e.code === 'Escape' || !champ && e.code === (CV.open ? 'KeyJ' : 'KeyK')) { CV.open ? carnetOuvre(false) : closeBigMap(); e.preventDefault(); }
-      else if (!champ && e.code === (CV.open ? 'KeyK' : 'KeyJ')) CV.open ? openBigMap() : carnetOuvre(true);
-      e.stopImmediatePropagation(); return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return; const champ = e.target.tagName === 'INPUT' && e.target.type === 'text', bouton = e.target.closest?.('button, a, input, select');
+    if (TIT.on) { if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); titreFerme(); } if (e.code !== 'Tab') e.stopImmediatePropagation(); return; }
+    if (PAN.o) {
+      const v = TOUCHES[e.code], sac = PAN.o === 'sac';
+      if (e.code === 'Escape') { panneau(null); e.preventDefault(); }
+      else if (!champ && !e.repeat && v && (e.code !== 'Tab' || sac)) { panneau(v === PAN.o ? null : v); e.preventDefault(); }
+      else if (sac && !champ) sacTouche(e);
+      if (PAN.o !== 'admin' || bouton) e.stopImmediatePropagation(); return;
     }
-    if (champ || e.repeat || e.metaKey || e.ctrlKey || e.altKey || BAGUI.open || zen.on || $('sleepUI').style.display === 'grid') return;
-    if (e.code === 'KeyJ') carnetOuvre(true); else if (e.code === 'KeyK') openBigMap(); else if (e.code === 'KeyO') reglages(); else if (e.code === 'Escape') reglages(false);
+    if (champ || e.repeat || zen.on || $('sleepUI').style.display === 'grid') return;
+    if (e.code === 'Escape') { if (planche) setPlanche(false); else panneau('reglages'); e.stopImmediatePropagation(); }
+    else if (TOUCHES[e.code] && e.code !== 'Tab') { panneau(TOUCHES[e.code]); e.stopImmediatePropagation(); }
   }, true);
   badge();
   setTimeout(() => Object.assign(window.canopee, { carte, carnet: CV, objectifs: OBJ, alent, decouvre, banniere, portrait }), 0);
@@ -13508,6 +13555,10 @@ function frameBody(now) {
     }
     if (!CAVE.active) { streamWorld(6); updateFarHole(); updateWater(); updateFarGround(); updateImpostors(); }   // sous terre : le dehors est en pause
   }
+  if (PAN.o && PAN.o !== 'admin') {   // panneau ouvert : le monde attend, seul le panneau vit
+    if (PAN.o === 'plan') drawBigMap(); if (CV.open) { portraitsSuite(); if (!CAVE.active) updateAlentours(); updateObjectifs(); }
+    updateSound(dt); cvSauve(); carteSauve(); qLast = now; return;
+  }
   updateWeather(dt, t);
   updateSmoke(t, winMat.emissiveIntensity > 0.6); updateBoats(t); updateMarks(t, dt); updateFish(t);
   if (ASSETS) { assetsFrame(dt, t); return; }
@@ -13519,14 +13570,15 @@ function frameBody(now) {
   updateSound(dt);
   if (!CAVE.active) updateFauna(dt, t);
   updateEdgeFx(dt, t);
+  if (TIT.on) { camYawT += dt * 0.035; titrePret(); }
   drawMinimap(now);
   const W = innerWidth, H = innerHeight;
   if (planche) {
     const cw = W / 3, ch = H / 2;
     PRESETS.forEach((p, i) => renderView(withWeather(withDay(p)), (i % 3) * cw, H - (Math.floor(i / 3) + 1) * ch, cw, ch, t));
-  } else if (!(BIG.open || CV.open) || frameNo % 40 === 0) renderView(withWeather(withDay(cur)), 0, 0, W, H, t);   // carte ou carnet ouverts : le paysage se fige derrière
+  } else renderView(withWeather(withDay(cur)), 0, 0, W, H, t);   // carte ou carnet ouverts : le paysage se fige derrière
   fpsAcc += dt; fpsN++;
-  if (!planche) carnetFrame(dt, now);
+  if (!planche && !TIT.on) carnetFrame(dt, now);
   adaptQuality(now); savePlace();
   if (fpsAcc > 0.5) { $('fps').textContent = `${Math.round(fpsN / fpsAcc)} fps · graine ${seed}${Q.mode === 'auto' && Q.level ? ' · qualité −' + Q.level : ''}`; fpsAcc = fpsN = 0; }
   }

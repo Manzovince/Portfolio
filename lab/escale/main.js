@@ -10685,7 +10685,7 @@ const RARE_TXT = {
   aigle: 'Un aigle de mer passe dans le bleu, d’un battement d’ailes lent.',
   hippocampe: 'Accroché à une feuille de posidonie par la queue : un hippocampe.',
 };
-const rareFound = id => { const k = 'r_' + id; if (DISC.sp.has(k)) return false; DISC.sp.add(k); saveDisc(); if ($('log').classList.contains('on') && logTab === 'decouv') renderLog(); return true; };
+const rareFound = id => { const k = 'r_' + id; if (DISC.sp.has(k)) return false; DISC.sp.add(k); saveDisc(); if (logOn() && logTab === 'decouv') renderLog(); return true; };
 
 // ── modèles : les raies (une nappe souple qu'on fait onduler), l'hippocampe
 function rayModel(kind) {
@@ -12438,20 +12438,14 @@ const typing = e => e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT
 addEventListener('keydown', e => {
   if (ASSETS || typing(e)) return;
   if (sleepOn()) { if (e.code === 'Escape') closeSleep(); else if (e.code === 'Digit1' || e.code === 'Numpad1') sleepTo(7); else if (e.code === 'Digit2' || e.code === 'Numpad2') sleepTo(12); else if (e.code === 'Digit3' || e.code === 'Numpad3') sleepTo(19); return; }
-  if (TITLE.on && !introOn()) { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); startFromTitle(); } else if (e.code === 'KeyH') openIntro(); return; }
-  if (introOn()) { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'KeyH' || e.code === 'Space') { e.preventDefault(); closeIntro(); } return; }
-  if (setOn() && e.code === 'Escape') { closeSettings(); return; }
-  if (e.code === 'KeyH' && !e.repeat) { closeSettings(); openIntro(); return; }
+  if (TITLE.on) { if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat && ready) { e.preventDefault(); startFromTitle(); } return; }
+  if (toucheMenu(e)) return;   // panneau : 13k
   keys.add(e.code); camKeys.add(e.key.toLowerCase());
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat) action();
   if (e.code === 'Space' && !e.repeat && P.mode === 'walk' && !DBG.free) P.jumpQ = true;   // saut à terre
   if (e.code === 'KeyR' && !e.repeat && (P.mode === 'boat' || P.mode === 'moto')) action2();
   if (e.code === 'KeyB' && !e.repeat && P.mode === 'boat') action3();
-  if (e.code === 'KeyM' && !e.repeat) toggleBigMap();
-  if (e.code === 'Escape') closeBigMap();
-  if (e.code === 'KeyL' && !e.repeat) toggleLog();
-  if (e.code === 'Escape') closeLog();
   if (e.code === 'KeyC' && !e.repeat) { WIND.auto = !WIND.auto; toast(WIND.auto ? 'Écoute automatique' : 'Écoute à la main (↑ border · ↓ choquer)'); }
 });
 addEventListener('keyup', e => { keys.delete(e.code); camKeys.delete(e.key.toLowerCase()); });
@@ -14038,8 +14032,8 @@ function renderFrame(W = innerWidth, H = innerHeight) {
 
 // ──── 13-interface.js
 // ════════════════════════════════════════════════════════════════════
-//  Interface : panneau de réglages, carte (petite et grande), ordinateur d'apnée, compas du voilier,
-//  invite d'action, messages, commandes tactiles.
+//  Interface : cartes (petite et plan), réglages, ordinateur d'apnée, rose du voilier,
+//  invite d'action, messages, commandes tactiles. Le panneau à onglets est dans 13k.
 // ════════════════════════════════════════════════════════════════════
 // ── cartes : peintes à partir du relief (île de départ + monde généré), par bandes de lignes à chaque image
 const MAPS = { mini: null, big: null };
@@ -14148,7 +14142,7 @@ function updateMaps() {
   const m = MAPS.mini;
   if (!MAPS.miniNext && (!m || Math.hypot(P.x - m.cx, P.z - m.cz) > 70)) startMapJob('mini', Math.round(P.x), Math.round(P.z), 320, 220);
   stepMapJob('mini', 2.5);
-  if ($('bigmap').classList.contains('on')) { if (FMAP.on) fmapJob(false); stepMapJob('big', FMAP.on ? 28 : 22); }
+  if (PAN.o === 'plan') { fmapJob(false); stepMapJob('big', 45); }   // le jeu est en pause : tout le temps de l'image pour la carte
 }
 function drawMap(cv, big) {
   const M = big ? (MAPS.big || MAPS.bigNext) : MAPS.mini; if (!M) return;
@@ -14194,11 +14188,6 @@ function drawMap(cv, big) {
     }
     g.font = `500 ${fs * 0.95}px Georgia, serif`; g.fillStyle = 'rgba(110,72,36,.9)';
     for (const o of M.peaks) { const [mx, mz] = w2m(o.x, o.z); g.beginPath(); g.arc(mx, mz, fs * 0.16, 0, TAU); g.fill(); g.fillText(String(Math.round(o.h)), mx, mz - fs * 0.75); }
-    if (big) {   // échelle
-      const m = 500, w = m * k, x0 = W / 2 - w / 2, y0 = full ? H - S * 0.07 : S * 0.9;
-      g.fillStyle = 'rgba(30,40,60,.85)'; g.fillRect(x0, y0, w, S * 0.004); g.fillRect(x0, y0 - S * 0.008, S * 0.003, S * 0.012); g.fillRect(x0 + w, y0 - S * 0.008, S * 0.003, S * 0.012);
-      g.font = `500 ${S * 0.014}px Georgia, serif`; g.fillText('500 m', W / 2, y0 - S * 0.014);
-    }
   }
   // (lieux non signalés sur la carte : ni noms ni icônes)
   { // voilier vu du dessus : coque effilée cerclée de sombre, sillage, mât et bôme orientée comme la voile
@@ -14216,10 +14205,16 @@ function drawMap(cv, big) {
     g.fillStyle = '#fbf8f0'; g.fill(); g.strokeStyle = '#2f86a6'; g.lineWidth = u * 0.35; g.stroke();
     g.fillStyle = '#c49a68'; g.fillRect(-u * 0.3, u * 0.3, u * 0.6, u * 0.6);   // capot du moteur
     g.restore(); }
+  if (full) {   // échelle : une longueur ronde, à toute échelle de vue
+    const u = FMAP.dpr, m = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].reduce((a, b) => Math.abs(b * k / u - 110) < Math.abs(a * k / u - 110) ? b : a), w = m * k, x0 = 14 * u, y0 = H - 16 * u;
+    g.lineWidth = 2 * u; g.lineCap = 'butt'; g.strokeStyle = '#0b5560'; g.beginPath(); g.moveTo(x0, y0 - 6 * u); g.lineTo(x0, y0); g.lineTo(x0 + w, y0); g.lineTo(x0 + w, y0 - 6 * u); g.stroke();
+    g.font = `600 ${13 * u}px Futura, 'Trebuchet MS', sans-serif`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#0b5560'; g.fillText(m >= 1000 ? m / 1000 + ' km' : m + ' m', x0 + 6 * u, y0 - 6 * u);
+  }
   if (big) storyMapMarks(g, S, w2m, k, M.chart);
   const [px, pz] = w2m(P.x, P.z);
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = S * 0.006; g.beginPath(); g.moveTo(px, pz); g.lineTo(px - Math.sin(camYaw) * S * 0.07, pz - Math.cos(camYaw) * S * 0.07); g.stroke();
   g.fillStyle = '#e8463a'; g.beginPath(); g.arc(px, pz, S * (big ? 0.012 : 0.03), 0, TAU); g.fill();
+  if (full && FMAP.sel) { const [sx, sz] = w2m(FMAP.sel.x, FMAP.sel.z), u = FMAP.dpr; for (const [c, w] of [['#f7f1e3', 6], ['#c24a2b', 3]]) { g.strokeStyle = c; g.lineWidth = w * u; g.beginPath(); g.arc(sx, sz, 10 * u, 0, TAU); g.stroke(); } }
   g.restore();
 }
 // noms des lieux, façon carte marine : symbole à l'emplacement, nom au-dessus avec un liseré ;
@@ -14255,30 +14250,26 @@ function drawPlaceNames(g, S, w2m, chart) {
     sym(k, mx, mz);   // icônes seules, sans nom
   }
 }
-function toggleBigMap() { $('bigmap').classList.toggle('on'); if ($('bigmap').classList.contains('on')) { MAPS.big = null; MAPS.bigNext = null; $('seedLbl').textContent = 'Graine ' + SEED;
-  if (FMAP.on) { fmapSize(); FMAP.x = P.x; FMAP.z = P.z; FMAP.k = Math.min(innerWidth, innerHeight) / (2 * BIGMAP_HALF) * FMAP.dpr; fmapJob(true); }
-  else startMapJob('big', Math.round(P.x), Math.round(P.z), BIGMAP_HALF, 480); } }
-// ── carte plein écran (option admin) : vue libre, glisser pour se déplacer, molette / boutons pour zoomer.
+const ouvrePlan = () => {   // appelé par l'onglet Plan
+  MAPS.big = MAPS.bigNext = null; FMAP.sel = null; fmapSize(); FMAP.x = P.x; FMAP.z = P.z; FMAP.k = Math.min($('bigcv').width, $('bigcv').height) / (2 * BIGMAP_HALF); fmapJob(true); ficheRendu(); fmapRedraw();
+};
+// ── plan : vue libre, glisser pour se déplacer, molette / boutons pour zoomer, un clic donne les infos du point.
 //   L'image est repeinte autour du centre de la vue quand on sort de la zone peinte ou que le zoom change trop.
-function fmapSize() { const cv = $('bigcv'); FMAP.dpr = Math.min(devicePixelRatio || 1, 1.5); const w = Math.round(innerWidth * FMAP.dpr), h = Math.round(innerHeight * FMAP.dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+function fmapSize() { const cv = $('bigcv'); FMAP.dpr = Math.min(devicePixelRatio || 1, 1.5); const w = Math.max(2, Math.round(cv.clientWidth * FMAP.dpr)), h = Math.max(2, Math.round(cv.clientHeight * FMAP.dpr)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
 function fmapJob(force) {
   const cv = $('bigcv'), ex = cv.width / 2 / FMAP.k, ez = cv.height / 2 / FMAP.k, need = Math.max(ex, ez);   // demi-étendue visible (m)
   const covers = I => I && Math.abs(FMAP.x - I.cx) + ex <= I.half && Math.abs(FMAP.z - I.cz) + ez <= I.half;
   const sharp = I => I && I.k && FMAP.k / I.k < 1.7 && FMAP.k / I.k > 0.45;   // zoom proche de celui de l'image (ni trop floue, ni trop grande)
-  const N0 = MAPS.bigNext; if (N0 && !force && covers(N0) && sharp(N0)) return;
+  const N0 = MAPS.bigNext; if (N0 && !force && covers(N0) && (N0.vite || sharp(N0))) return;
   if (!force && covers(MAPS.big) && sharp(MAPS.big)) return;
   if (N0 && !force && Math.abs(FMAP.x - N0.cx) < N0.half * 0.6 && Math.abs(FMAP.z - N0.cz) < N0.half * 0.6 && sharp(N0)) return;   // presque bon : on le laisse finir
-  const half = Math.round(need * 1.35), N = Math.round(clamp(2 * half * FMAP.k / 1.6, 320, 900));
-  startMapJob('big', Math.round(FMAP.x), Math.round(FMAP.z), half, N); MAPS.bigNext.k = FMAP.k;
+  // hors de l'image : d'abord une esquisse (une fraction de seconde), puis l'image nette par-dessus
+  const vite = force || !covers(MAPS.big), half = Math.round(need * 1.35), N = vite ? 170 : Math.round(clamp(2 * half * FMAP.k / 1.6, 320, 900));
+  startMapJob('big', Math.round(FMAP.x), Math.round(FMAP.z), half, N); Object.assign(MAPS.bigNext, { vite, k: vite ? FMAP.k / 4 : FMAP.k });
 }
-function fmapRedraw() { if ($('bigmap').classList.contains('on')) drawMap($('bigcv'), true); }
-function fmapSet(v) {
-  FMAP.on = v; lsSet('escale.fullmap', v); document.body.classList.toggle('fullmap', v);
-  if (!v) { const cv = $('bigcv'); cv.width = cv.height = 1000; }
-  if ($('bigmap').classList.contains('on')) { closeBigMap(); toggleBigMap(); }
-}
+function fmapRedraw() { if (PAN.o === 'plan') drawMap($('bigcv'), true); }
 function fmapZoom(f, sx, sy) {   // zoom autour d'un point de l'écran (px CSS)
-  const cv = $('bigcv'), px = (sx ?? innerWidth / 2) * FMAP.dpr, py = (sy ?? innerHeight / 2) * FMAP.dpr;
+  const cv = $('bigcv'), b = cv.getBoundingClientRect(), px = sx === undefined ? cv.width / 2 : (sx - b.left) * FMAP.dpr, py = sy === undefined ? cv.height / 2 : (sy - b.top) * FMAP.dpr;
   const wx = FMAP.x + (px - cv.width / 2) / FMAP.k, wz = FMAP.z + (py - cv.height / 2) / FMAP.k;
   FMAP.k = clamp(FMAP.k * f, 0.04, 12); FMAP.x = wx - (px - cv.width / 2) / FMAP.k; FMAP.z = wz - (py - cv.height / 2) / FMAP.k;
   fmapRedraw();
@@ -14286,10 +14277,8 @@ function fmapZoom(f, sx, sy) {   // zoom autour d'un point de l'écran (px CSS)
 // écran (px CSS sur la grande carte) → monde
 function bigMapWorld(e) {
   const r = $('bigcv').getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
-  if (FMAP.on) { const cv = $('bigcv'); return [FMAP.x + (u - 0.5) * cv.width / FMAP.k, FMAP.z + (v - 0.5) * cv.height / FMAP.k]; }
-  const M = MAPS.big; return M ? [M.cx + (u - 0.5) * 2 * M.half, M.cz + (v - 0.5) * 2 * M.half] : null;
+  const cv = $('bigcv'); return [FMAP.x + (u - 0.5) * cv.width / FMAP.k, FMAP.z + (v - 0.5) * cv.height / FMAP.k];
 }
-function closeBigMap() { $('bigmap').classList.remove('on'); }
 let toastT = null;
 function toast(msg, sec = 4) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), sec * 1000); }
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -14318,8 +14307,7 @@ function setupUI() {
   check('sFollow', () => !!DBG.follow, v => { DBG.follow = v; });
   check('sZoom', () => DBG.zoom, v => { DBG.zoom = v; CAMLIM.min = v ? 1.5 : 10; CAMLIM.max = v ? 600 : 90; camDistT = clamp(camDistT, CAMLIM.min, CAMLIM.max); });
   bind('sFov', () => camera.fov, v => { camera.fov = v; camera.updateProjectionMatrix(); }, v => `${v}°`);
-  check('sTpMap', () => TPMAP.on, v => { TPMAP.on = v; lsSet('escale.tpmap', v); document.body.classList.toggle('tpmap', v); renderLog(); });
-  document.body.classList.toggle('tpmap', TPMAP.on);
+  check('sTpMap', () => TPMAP.on, v => { TPMAP.on = v; lsSet('escale.tpmap', v);  });
   check('sStats', () => DBG.stats, v => { DBG.stats = v; renderer.info.autoReset = !v; $('stats').classList.toggle('on', v); });
   bind('sPixel', () => S.pixel, v => S.pixel = v, v => v + ' px');
   bind('sTilt', () => S.tilt, v => S.tilt = v, v => Math.round(v * 100) + ' %');
@@ -14327,8 +14315,6 @@ function setupUI() {
   { const el = $('sRaysU'), d = el.value = S.raysU; S.raysU = lsGet('escale.raysU', d); bind('sRaysU', () => S.raysU, v => { S.raysU = v; lsSet('escale.raysU', v); }, v => Math.round(v * 100) + ' %'); UIDEF[UIDEF.length - 1].v = String(d); }
   bind('sOutline', () => S.outline, v => S.outline = v, v => Math.round(v * 100) + ' %');
   bind('sSat', () => S.sat, v => S.sat = v, v => Math.round(v * 100) + ' %');
-  $('sChart').value = MAPCFG.chart ? 'marine' : 'relief';
-  $('sChart').addEventListener('change', e => { MAPCFG.chart = e.target.value === 'marine'; try { localStorage.setItem('escale.carte', e.target.value); } catch (er) {} MAPS.mini = null; MAPS.miniNext = null; if ($('bigmap').classList.contains('on')) { MAPS.big = null; startMapJob('big', Math.round(P.x), Math.round(P.z), BIGMAP_HALF, 480); } });
   bind('sVol', () => audio.vol, v => audio.setVol(v), v => Math.round(v * 100) + ' %');
   // ambiances : un curseur chacune (retenu) ; « Réglages par défaut » les remet à 100 %
   for (const k in audio.MIX0) { bind('sMix_' + k, () => audio.mix[k], v => audio.setMix(k, v), v => Math.round(v * 100) + ' %'); UIDEF[UIDEF.length - 1].v = String(audio.MIX0[k]); }
@@ -14337,37 +14323,33 @@ function setupUI() {
   const go = v => { const u = new URL(location.href); u.searchParams.set('graine', v); location.href = u.toString(); };
   $('sSeed').addEventListener('change', e => { const v = parseInt(e.target.value, 10); if (Number.isFinite(v)) go(v); });
   $('bNew').addEventListener('click', () => go(Math.floor(Math.random() * 99999)));
-  setupAdmin(); setupLog(); setupStory(); setupNpcs(); setupSettings();
-  $('introGo').addEventListener('click', closeIntro); $('introX').addEventListener('click', closeIntro);
+  setupAdmin(); setupLog(); setupStory(); setupNpcs(); setupSettings(); setupPanneau();
   for (const [id, h] of [['slMorning', 7], ['slNoon', 12], ['slEvening', 19]]) $(id).addEventListener('click', () => sleepTo(h));
   $('slCancel').addEventListener('click', closeSleep); $('sleep').addEventListener('click', e => { if (e.target.id === 'sleep') closeSleep(); });
-  $('intro').addEventListener('click', e => { if (e.target.id === 'intro') closeIntro(); });
   $('tGo').addEventListener('click', () => startFromTitle('libre'));
-  $('tHelp').addEventListener('click', () => openIntro());
   $('tStory').addEventListener('click', () => startFromTitle('histoire'));
   if (STORY.began) $('tStory').textContent = 'Continuer l’histoire';
-  if (ADMIN && STORY.mode === 'libre') { $('tGo').classList.add('pri'); $('tStory').classList.remove('pri'); }
-  $('minimap').addEventListener('click', toggleBigMap);
+  if (ADMIN && STORY.mode === 'libre') { $('tGo').classList.remove('sec'); $('tStory').classList.add('sec'); }
+  $('minimap').addEventListener('click', () => panneau('plan'));
   $('bigcv').addEventListener('dblclick', e => {
     const w = TPMAP.on && bigMapWorld(e); if (!w) return;
-    teleport(w[0], w[1]); closeBigMap(); placeCamera(0, true);
+    allerA(w[0], w[1]);
   });
-  // carte plein écran : glisser (souris ou doigt, pincer à deux doigts), molette
-  check('sFullMap', () => FMAP.on, fmapSet); document.body.classList.toggle('fullmap', FMAP.on);
-  { const cv = $('bigcv'), pts = new Map(); let pinch = 0;
-    cv.addEventListener('pointerdown', e => { if (!FMAP.on) return; cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); FMAP.drag = true; cv.classList.add('drag');
+  // plan : glisser (souris ou doigt, pincer à deux doigts), molette ; un clic sans glisser choisit un point
+  { const cv = $('bigcv'), pts = new Map(); let pinch = 0, clic = null;
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); clic = pts.size === 1 ? [e.clientX, e.clientY] : null;
       if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
     cv.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return;
+      if (clic && Math.hypot(e.clientX - clic[0], e.clientY - clic[1]) > 5) clic = null;
       if (pts.size === 1) { FMAP.x -= (e.clientX - p[0]) * FMAP.dpr / FMAP.k; FMAP.z -= (e.clientY - p[1]) * FMAP.dpr / FMAP.k; p[0] = e.clientX; p[1] = e.clientY; fmapRedraw(); return; }
       p[0] = e.clientX; p[1] = e.clientY; const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
       if (pinch > 0 && d > 0) fmapZoom(d / pinch, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinch = d; });
-    const up = e => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) { FMAP.drag = false; cv.classList.remove('drag'); } };
+    const up = e => { pts.delete(e.pointerId); pinch = 0; if (clic && e.type === 'pointerup') { const w = bigMapWorld(e); FMAP.sel = { x: w[0], z: w[1] }; ficheRendu(); fmapRedraw(); } clic = null; };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    cv.addEventListener('wheel', e => { if (!FMAP.on) return; e.preventDefault(); fmapZoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+    cv.addEventListener('wheel', e => { e.preventDefault(); fmapZoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
     $('fmIn').addEventListener('click', () => fmapZoom(1.5)); $('fmOut').addEventListener('click', () => fmapZoom(1 / 1.5));
-    $('fmMe').addEventListener('click', () => { FMAP.x = P.x; FMAP.z = P.z; fmapRedraw(); }); $('fmX').addEventListener('click', closeBigMap);
-    addEventListener('resize', () => { if (FMAP.on && $('bigmap').classList.contains('on')) { fmapSize(); fmapRedraw(); } }); }
-  $('bigmap').addEventListener('click', e => { if (e.target.id === 'bigmap') closeBigMap(); });
+    $('fmMe').addEventListener('click', () => { FMAP.x = P.x; FMAP.z = P.z; FMAP.sel = null; ficheRendu(); fmapRedraw(); });
+    addEventListener('resize', () => { if (PAN.o === 'plan') { fmapSize(); fmapRedraw(); } }); }
   $('act').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; audio.start(); b.dataset.k === '2' ? action2() : b.dataset.k === '3' ? action3() : action(); });
   // joystick + boutons tactiles
   const pad = $('joy'), knob = $('knob');
@@ -14452,7 +14434,6 @@ function updateWx() {
   const sl = Math.min(3, Math.floor(SEA.level / 0.55));
   if ($('wxSeaIco').dataset.k !== String(sl)) { $('wxSeaIco').dataset.k = sl; $('wxSeaIco').innerHTML = SEA_ICO[sl]; }
   $('wxT').textContent = seaT + '°'; $('cSea').title = `Mer ${SEA_TXT[sl]}, eau à ${seaT} °C`;
-  const w = $('wx').offsetWidth, h = $('wx').offsetHeight; if (w && (w !== WX.w || h !== WX.h)) { WX.w = w; WX.h = h; $('left').style.setProperty('--wxw', w + 'px'); $('left').style.setProperty('--wxh', h + 'px'); }
 }
 // ── dormir : choix de l'heure du réveil, fondu au noir, le temps avance (jour suivant si besoin)
 const sleepOn = () => $('sleep').classList.contains('on');
@@ -14466,64 +14447,32 @@ function sleepTo(h) {
     setTimeout(() => { f.classList.remove('on'); toast(h < 10 ? 'Bonjour ! Le jour se lève sur la crique.' : h < 15 ? 'Une bonne sieste… il est midi.' : 'Réveil en fin de journée. Belle lumière du soir.', 5); }, 700);
   }, 1100);
 }
-// ── réglages (roue crantée en haut à droite de la carte infos) : son, graine, revoir l'intro
+// ── réglages : graine, qualité (le son, l'heure et la météo passent par les curseurs liés dans setupUI)
+const QUAL_TXT = { auto: 'S’ajuste toute seule si l’image saccade', haute: 'Image nette, ombres fines. Pour un ordinateur récent', moyenne: 'Image un peu plus douce', basse: 'Pour les téléphones et les vieux portables' };
 function setupSettings() {
   addEventListener('keydown', () => { if (!TITLE.on) audio.start(); });   // ?skip : pas de « Débarquer », le son part à la première touche
-  // carnet et panneau de debug (ce dernier seulement avec ?admin ; ouvert ou non, retenu)
-  $('tLog').addEventListener('click', e => { e.stopPropagation(); toggleLog(); });
-  { const dbgOn = v => { document.body.classList.toggle('dbg', v); $('tDbg').classList.toggle('on', v); $('tDbg').setAttribute('aria-pressed', v); try { localStorage.setItem('escale.debug', v ? '1' : '0'); } catch (e) {} };
-    let v0 = true; try { v0 = localStorage.getItem('escale.debug') !== '0'; } catch (e) {}
-    dbgOn(v0); $('tDbg').addEventListener('click', e => { e.stopPropagation(); dbgOn(!document.body.classList.contains('dbg')); }); }
-  const p = $('setp'), g = $('gear'), vol = $('pVol'), seed = $('pSeed');
-  const showVol = () => { vol.value = audio.vol; $('pVolv').textContent = Math.round(audio.vol * 100) + ' %'; p.classList.toggle('muted', audio.muted); $('pMute').title = audio.muted ? 'Remettre le son' : 'Couper le son'; };
-  g.addEventListener('click', e => { e.stopPropagation(); setOn() ? closeSettings() : openSettings(); });
-  vol.addEventListener('input', () => { audio.setVol(+vol.value); if (audio.muted && +vol.value > 0) audio.setMuted(false); if ($('sVol')) { $('sVol').value = vol.value; $('sVolv').textContent = Math.round(vol.value * 100) + ' %'; } showVol(); });
-  $('pMute').addEventListener('click', () => { audio.start(); audio.setMuted(!audio.muted); showVol(); });
-  const go = v => { const u = new URL(location.href); u.searchParams.set('graine', v); location.href = u.toString(); };
-  const apply = () => { const v = parseInt(seed.value, 10); if (Number.isFinite(v) && v !== SEED) go(Math.max(0, v)); else closeSettings(); };
-  $('pSeedGo').addEventListener('click', apply);
-  seed.addEventListener('keydown', e => { if (e.key === 'Enter') apply(); else if (e.key === 'Escape') { seed.blur(); closeSettings(); } });
+  const seed = $('pSeed'), go = v => { const u = new URL(location.href); u.searchParams.set('graine', v); location.href = u.toString(); };
+  const apply = () => { const v = parseInt(seed.value, 10); if (Number.isFinite(v) && v !== SEED) go(Math.max(0, v)); };
+  $('pSeedGo').addEventListener('click', apply); seed.addEventListener('keydown', e => { if (e.key === 'Enter') apply(); });
   $('pSeedRnd').addEventListener('click', () => go(Math.floor(Math.random() * 99999)));
-  $('pHelp').addEventListener('click', () => { closeSettings(); openIntro(); });
-  const QN = { auto: 'S’ajuste toute seule si l’image saccade.', haute: 'Image nette, ombres fines. Pour un ordinateur récent.', moyenne: 'Image un peu plus douce, ombres moins souvent recalculées.', basse: 'Pour les téléphones et les vieux portables : pixels plus gros, ombres plus simples.' };
-  const showQual = () => { $('pQual').querySelectorAll('button').forEach(b => { const on = b.dataset.q === qualMode; b.classList.toggle('on', on); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', on); }); $('pQualN').textContent = QN[qualMode] + (qualMode === 'auto' ? ` (actuellement ${Math.round(S.quality * 100)} %)` : ''); };
-  $('pQual').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setQuality(b.dataset.q); showQual(); });
-  addEventListener('pointerdown', e => { if (setOn() && !p.contains(e.target) && !g.contains(e.target)) closeSettings(); }, true);
-  openSettings.sync = () => { showVol(); showQual(); seed.value = SEED; };
 }
-function openSettings() {
-  const p = $('setp'), g = $('gear'); openSettings.sync && openSettings.sync();
-  const card = [...$('left').children].find(el => el !== g && el.offsetParent !== null);
-  const r = (card || g).getBoundingClientRect();
-  p.style.top = (r.bottom + 8) + 'px'; p.style.left = r.left + 'px'; if (card) p.style.width = r.width + 'px';   // même largeur que la carte infos
-  p.classList.add('on'); g.classList.add('on'); g.setAttribute('aria-expanded', 'true');
-}
-function closeSettings() { $('setp').classList.remove('on'); $('gear').classList.remove('on'); $('gear').setAttribute('aria-expanded', 'false'); }
-const setOn = () => $('setp').classList.contains('on');
 // ── écran titre : « Débarquer » lance la descente de la caméra ; l'aide s'ouvre à la première visite
 function startFromTitle(mode) {
   if (!TITLE.on) return;
   storyStart(mode === 'libre' || mode === 'histoire' ? mode : STORY.mode);
-  closeIntro(true); leaveTitle(); audio.start();
+  leaveTitle(); audio.start(); $('tStory').blur(); $('tGo').blur();
   $('titre').classList.add('out');
   setTimeout(() => { document.body.classList.remove('titre'); $('titre').style.display = 'none'; }, 1300);
-  let first = false; try { first = !localStorage.getItem('escale.intro'); } catch (e) { first = true; }
-  setTimeout(() => { if (first) openIntro(); else if (!STORY.on) toast('Bienvenue dans la crique. Le voilier attend au bout du ponton.', 6); }, 3500);
+  let first = false; try { first = !localStorage.getItem('escale.intro'); localStorage.setItem('escale.intro', '1'); } catch (e) {}
+  setTimeout(() => { if (first && !PAN.o) panneau('commandes'); else if (!STORY.on) toast('Bienvenue dans la crique. Le voilier attend au bout du ponton.', 6); }, 3500);
 }
-// ── écran d'intro (première visite, puis H ou la roue crantée)
-function openIntro() { $('intro').classList.add('on'); }
-function closeIntro(silent) { if (!$('intro').classList.contains('on')) return; $('intro').classList.remove('on'); if (silent === true) return; if (TITLE.on) { try { localStorage.setItem('escale.intro', '1'); } catch (e) {} return; } if (!closeIntro.done) { closeIntro.done = true; setTimeout(() => toast('Bienvenue dans la crique. Le voilier attend au bout du ponton.', 6), 400); } try { localStorage.setItem('escale.intro', '1'); } catch (e) {} }
-const introOn = () => $('intro').classList.contains('on');
 function updateHUD(dt) {
   const m = P.mode;
-  if (m !== lastMode) { lastMode = m; document.body.dataset.mode = m;
-    const host = m === 'swim' || m === 'dive' || m === 'black' ? $('comp') : $('wx').querySelector('.top');   // la barre d'outils suit la carte visible
-    if ($('tools').parentElement !== host) host.appendChild($('tools')); }
-  { const nt = LIGHT.night > 0.5; if (nt !== document.body.classList.contains('night')) document.body.classList.toggle('night', nt); }
-  if (m !== 'swim' && m !== 'dive' && m !== 'black' && (wxT -= dt) <= 0) { wxT = 0.5; updateWx(); }
+  if (m !== lastMode) { lastMode = m; document.body.dataset.mode = m; }
+  if ((wxT -= dt) <= 0) { wxT = 0.5; carnetCompte(); if (m !== 'swim' && m !== 'dive' && m !== 'black') updateWx(); }
   // rose : en haut = devant la caméra (ou l'étrave à la barre) ; le nord tourne avec la vue, la flèche du vent aussi
   { const up = m === 'boat' || m === 'moto' ? Math.atan2(-Math.sin(m === 'moto' ? MOTO.yaw : BOAT.yaw), Math.cos(m === 'moto' ? MOTO.yaw : BOAT.yaw)) * 180 / Math.PI : Math.atan2(-Math.sin(camYaw), Math.cos(camYaw)) * 180 / Math.PI;
-    $('roseN').style.transform = `rotate(${-up}deg)`; $('wxArrow').style.transform = `rotate(${windFrom() + 180 - up}deg)`; }
+    $('roseN').style.transform = `rotate(${-up}deg)`; $('wxArrow').style.transform = `rotate(${windFrom() + 180 - up}deg)`; drawCompas(up); }
   const a = actionLabel(); const act = $('act');
   { const a2 = action2Label(), a3 = action3Label(), key = a + '|' + a2 + '|' + a3;   // au mouillage : lever l'ancre, s'équiper
     if (key !== act.dataset.key) { act.dataset.key = key; act.innerHTML = (a ? `<button data-k="1"><kbd>Entrée</kbd> ${a}</button>` : '') + (a3 ? `<button data-k="3"><kbd>B</kbd> ${a3}</button>` : '') + (a2 ? `<button data-k="2"><kbd>R</kbd> ${a2}</button>` : ''); }
@@ -14537,7 +14486,7 @@ function updateHUD(dt) {
     $('dTime').textContent = P.dive ? fmtT(P.dive.t) : P.last ? fmtT(P.last.t) : '0:00';
     $('dMax').textContent = defiHud() || 'max ' + (P.dive ? P.dive.max : P.last ? P.last.max : 0).toFixed(1).replace('.', ',') + ' m';
     const circ = 2 * Math.PI * 26; $('o2ring').style.strokeDasharray = `${circ * o2} ${circ}`;
-    $('o2ring').style.stroke = o2 < 0.25 ? '#ff6a4f' : o2 < 0.5 ? '#ffc65a' : '#7fe3e8';
+    $('o2ring').style.stroke = o2 < 0.25 ? '#ff7a5c' : o2 < 0.5 ? '#f2b632' : '#8fd6d4';
     // flottabilité indiquée
     const b = buoyancyN(depth); $('dBuoy').textContent = m !== 'dive' ? 'surface' : Math.abs(b) < 4 ? 'neutre' : b > 0 ? '↑ flotte' : '↓ coule';
   }
@@ -14558,7 +14507,7 @@ function updateHUD(dt) {
     const empty = MOTO.fuel <= 0;
     $('mState').textContent = MOTO.anchored ? 'au mouillage' : empty ? 'à la rame' : MOTO.thr < -0.03 ? 'marche arrière' : MOTO.thr < 0.03 ? 'point mort' : MOTO.thr > 0.9 ? 'plein gaz' : 'en avant';
     $('mThr').style.width = `${empty ? 0 : Math.abs(MOTO.thr) * 100}%`; $('mThr').style.opacity = MOTO.thr < 0 ? 0.5 : 1;
-    $('mFuel').style.width = `${MOTO.fuel * 100}%`; $('mFuel').style.background = MOTO.fuel < 0.15 ? '#c0453a' : MOTO.fuel < 0.35 ? '#d9a03a' : '#3aa06a';
+    $('mFuel').style.width = `${MOTO.fuel * 100}%`; $('mFuel').style.background = MOTO.fuel < 0.15 ? '#ff7a5c' : MOTO.fuel < 0.35 ? '#f2b632' : '#8fd6d4';
     $('mRange').textContent = empty ? 'réservoir vide · le plein se fait au ponton' : `réservoir ${Math.round(MOTO.fuel * 100)} % · encore ≈ ${motoRange().toFixed(1).replace('.', ',')} km`;
   }
 }
@@ -14581,7 +14530,7 @@ const neutralDepth = () => 10 * ((DIVE.VL + DIVE.VN) / DIVE.W - 1);
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const TPMAP = { on: ADMIN && lsGet('escale.tpmap', true) };   // double-clic sur la grande carte / « Y retourner » du carnet : option du panneau admin, coupée par défaut
-const FMAP = { on: ADMIN && lsGet('escale.fullmap', false), x: 0, z: 0, k: 1, dpr: 1 };   // grande carte en plein écran, vue libre (option admin)
+const FMAP = { on: true, x: 0, z: 0, k: 1, dpr: 1, sel: null };   // plan : centre (m), échelle (px de l'image par mètre), point choisi
 
 function setFreeCam(on) {
   DBG.free = on; $('sFree').checked = on;
@@ -14601,7 +14550,7 @@ function updateFreeCam(dt) {
 function updateAdmin(dt) {
   if (DBG.o2 && P.mode !== 'black') P.o2 = 1;
   // le curseur d'heure suit le temps qui passe (quand le panneau est ouvert)
-  if (TIME.run && (frameN & 7) === 0) { const el = $('sHour'); if (document.activeElement !== el) { el.value = TIME.h; $('sHourv').textContent = `${Math.floor(TIME.h)}h${String(Math.floor((TIME.h % 1) * 60)).padStart(2, '0')}`; } }
+  if (TIME.run && (frameN & 7) === 0) { const el = $('sHour'); if (document.activeElement !== el && PAN.o === 'reglages') { el.value = TIME.h; $('sHourv').textContent = `${Math.floor(TIME.h)}h${String(Math.floor((TIME.h % 1) * 60)).padStart(2, '0')}`; } }
   $('bDive').disabled = P.mode !== 'swim'; $('bBoard').disabled = P.mode === 'boat';
 }
 let statT = 0, statN = 0, statFps = 0;
@@ -14646,9 +14595,9 @@ function boatHere() {
 function setupAdmin() {
   // sections pliables : on retient lesquelles sont ouvertes
   const open = lsGet('escale.sections', null);
-  for (const d of document.querySelectorAll('#ui details.sec')) {
+  for (const d of document.querySelectorAll('#admin details.sec')) {
     if (open) d.open = open.includes(d.dataset.k) || (['lieux', 'faune'].includes(d.dataset.k) && open.includes('monde') && !open.some(q => ['lieux', 'faune', 'histoire'].includes(q)));
-    d.addEventListener('toggle', () => lsSet('escale.sections', [...document.querySelectorAll('#ui details.sec[open]')].map(e => e.dataset.k)));
+    d.addEventListener('toggle', () => lsSet('escale.sections', [...document.querySelectorAll('#admin details.sec[open]')].map(e => e.dataset.k)));
   }
   // téléportation vers les lieux de l'île
   const go = (x, z, look) => { if (DBG.free) setFreeCam(false); teleport(x, z); if (look) camYaw = camYawT = Math.atan2(P.x - look.x, P.z - look.z); placeCamera(0, true); };
@@ -14789,7 +14738,7 @@ function setupAdmin() {
 // ──── 13c-carnet.js
 // ════════════════════════════════════════════════════════════════════
 //  Carnet de plongée : chaque apnée est notée (date, lieu, durée, profondeur max, profil),
-//  gardée dans le navigateur (localStorage), et affichée dans une fenêtre (touche L ou bouton du panneau).
+//  gardée dans le navigateur (localStorage), et affichée dans l'onglet Plongées du panneau (13k).
 // ════════════════════════════════════════════════════════════════════
 const LOG_STEP = 0.5;                 // un point de profil toutes les 0,5 s
 const LOG_KEY = 'escale.carnet', LOG_MAX = 200;
@@ -14804,7 +14753,7 @@ function placeName(x, z) {
   for (const [n, s] of [['l’épave', SITE.wreck], ['l’arche', SITE.arch], ['les amphores', SITE.amphoras], ['la crique', SITE.beach], ['le phare', SITE.lighthouse], ['le ponton', SITE.jetty && SITE.jetty.b]]) {
     if (!s) continue; const d = Math.hypot(x - s.x, z - s.z); if (d < bd) { bd = d; best = n; }
   }
-  if (best) return 'Près de ' + best + ' (' + START_NAME + ')';
+  if (best) return 'Près ' + ('de ' + best).replace('de le ', 'du ').replace('de les ', 'des ') + ' (' + START_NAME + ')';
   return Math.hypot(x, z) < 260 ? 'Autour de ' + START_NAME : 'Au large';
 }
 function logDive(d) {
@@ -14815,7 +14764,7 @@ function logDive(d) {
   LOG.push(e);
   while (LOG.length > LOG_MAX) LOG.shift();
   saveLog();
-  if ($('log').classList.contains('on')) renderLog();
+  if (logOn()) renderLog();
 }
 // profil : temps vers la droite, profondeur vers le bas
 function profileSVG(e) {
@@ -14830,8 +14779,10 @@ function profileSVG(e) {
 }
 const fmtDate = ms => new Date(ms).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fmtM = v => v.toFixed(1).replace('.', ',');
-// deux carnets dans la même liste : apnée et bouteille (onglets)
-let logTab = 'apnee', logOpened = false;
+// deux carnets : apnée et bouteille. logTab : ce que montre l'onglet ouvert ('histoire', 'apnee', 'scuba' ou 'decouv')
+let logTab = 'apnee', logVu = 'apnee';
+const logOn = () => PAN.o === 'histoire' || PAN.o === 'plongees' || PAN.o === 'carnet';
+const basCarnet = (k, txt) => `<div class="bas"><button class="bt sec" data-oubli="${k}">${txt}</button></div>`;
 const NOTE_TXT = { accident: ['accident de décompression', 'bad'], deco: ['palier obligatoire fait', 'ok'], fast: ['remontée trop rapide', 'bad'], nostop: ['palier de sécurité écourté', 'warn'], stop: ['palier de sécurité ✓', 'ok'], empty: ['bloc vide', 'bad'] };
 // petit histogramme : profondeur max des dernières plongées (la plus profonde en foncé, syncopes en rouge)
 function sparkSVG(L) {
@@ -14839,50 +14790,35 @@ function sparkSVG(L) {
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">` + R.map((e, i) => { const h = Math.max(2, e.max / mx * (H - 8));
     return `<rect x="${(i * bw + 1).toFixed(1)}" y="4" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" class="${e.black ? 'black' : e.max === best ? 'best' : ''}"><title>N° ${e.n} · −${fmtM(e.max)} m</title></rect>`; }).join('') + '</svg>';
 }
-function tabCounts() {
-  const nA = LOG.filter(e => e.kind !== 'scuba').length, nS = LOG.length - nA;
-  $('tcA').textContent = nA || ''; $('tcS').textContent = nS || '';
-  $('tcD').textContent = typeof DISC_SP !== 'undefined' ? DISC_SP.filter(s => DISC.sp.has(s.id)).length || '' : '';
-  $('tcH').textContent = STORY.on ? ['', 'I', 'II', 'III', 'Ép.'][STORY.act] : '';
-}
 function renderLog() {
-  if (logTab === 'histoire' && !STORY.on) logTab = 'apnee';
-  const box = $('logList'), sc = logTab === 'scuba', L = LOG.filter(e => (e.kind === 'scuba') === sc);
-  for (const b of document.querySelectorAll('#logTabs button')) b.classList.toggle('on', b.dataset.t === logTab);
-  $('logClear').textContent = logTab === 'decouv' ? 'Oublier les découvertes' : logTab === 'histoire' ? 'Recommencer l’histoire' : 'Effacer le carnet';
-  tabCounts();
-  if (logTab === 'histoire') return renderStory(box);   // 13e
-  if (logTab === 'decouv') return renderDiscoveries(box);   // 13d
-  if (!L.length) { box.innerHTML = sc ? '<p class="empty">Pas encore de plongée bouteille.<br>Au mouillage, <kbd>B</kbd> pour s’équiper, puis <kbd>Entrée</kbd> pour la bascule arrière.</p>' : '<p class="empty">Pas encore de plongée.<br>Nage, puis <kbd>Espace</kbd> pour faire un canard.</p>'; $('logSum').textContent = ''; return; }
+  if (logTab === 'histoire') return renderStory($('histoire'));   // 13e
+  if (logTab === 'decouv') return renderDiscoveries($('carnet'));   // 13d
+  const box = $('plongees'), sc = logTab === 'scuba', L = LOG.filter(e => (e.kind === 'scuba') === sc), nS = LOG.filter(e => e.kind === 'scuba').length;
+  let h = `<div class="seg"><button data-t="apnee" class="${sc ? '' : 'on'}">Apnée${LOG.length - nS ? ' · ' + (LOG.length - nS) : ''}</button><button data-t="scuba" class="${sc ? 'on' : ''}">Bouteille${nS ? ' · ' + nS : ''}</button></div>`;
+  if (!L.length) { box.innerHTML = h + (sc ? '<p class="vide">Pas encore de plongée en bouteille. Au mouillage, <kbd>B</kbd> pour s’équiper, puis <kbd>Entrée</kbd> pour la bascule arrière.</p>' : '<p class="vide">Pas encore de plongée. Nage, puis <kbd>Espace</kbd> pour faire un canard.</p>'); return; }
   const best = L.reduce((a, e) => Math.max(a, e.max), 0), longest = L.reduce((a, e) => Math.max(a, e.t), 0), total = L.reduce((a, e) => a + e.t, 0);
-  $('logSum').textContent = `${L.length} plongée${L.length > 1 ? 's' : ''} ${sc ? 'en bouteille' : 'en apnée'} · la dernière : ${L[L.length - 1].where}`;
-  const deep = sc ? 18 : 10;
-  let h = `<div class="lstats"><div><i>Plongées</i><b>${L.length}</b></div><div><i>Record</i><b>−${fmtM(best)}<small>m</small></b></div>`
-    + `<div><i>Plus longue</i><b>${fmtT(longest)}</b></div><div><i>Sous l’eau</i><b>${total >= 3600 ? (total / 3600).toFixed(1).replace('.', ',') + '<small>h</small>' : Math.round(total / 60) + '<small>min</small>'}</b></div></div>`;
-  if (L.length > 1) h += `<div class="sect">Profondeur des dernières plongées<span>${Math.min(40, L.length)}</span></div>${sparkSVG(L)}`;
-  h += '<div class="sect">Journal</div>';
-  h += L.slice().reverse().map(e => `<article class="dv${sc ? ' sc' : ''}${e.max >= deep ? ' deep' : ''}">
+  h += `<div class="rec"><div><b>${L.length}</b><span>${L.length > 1 ? 'plongées' : 'plongée'}</span></div><div><b>−${fmtM(best)}<small>m</small></b><span>record</span></div>`
+    + `<div><b>${fmtT(longest)}</b><span>la plus longue</span></div><div><b>${total >= 3600 ? (total / 3600).toFixed(1).replace('.', ',') + '<small>h</small>' : Math.round(total / 60) + '<small>min</small>'}</b><span>sous l’eau</span></div></div>`;
+  if (L.length > 1) h += `<h2>Profondeur des dernières plongées</h2>${sparkSVG(L)}`;
+  h += '<h2>Journal</h2><div class="liste">';
+  h += L.slice().reverse().map(e => `<article class="dv">
       <div class="dmax"><b>−${fmtM(e.max)}</b><small>mètres</small></div>
-      <header><b>${e.where}</b>${e.black ? '<em>syncope</em>' : ''}<span>N° ${e.n} · ${fmtDate(e.at)}</span></header>
-      <div class="nums"><span>Durée <b>${fmtT(e.t)}</b></span>${sc ? `<span>Bloc <b>${e.b0} → ${e.b1} bar</b></span><span>Air <b>${e.air} L</b></span>` : ''}</div>
+      <header><b>${e.where}</b>${e.black ? '<em>syncope</em>' : ''}<span>n° ${e.n}, ${fmtDate(e.at)}</span></header>
+      <div class="nums"><span>Durée <b>${fmtT(e.t)}</b></span>${sc ? `<span>Bloc <b>${e.b0} → ${e.b1} bar</b></span><span>Air <b>${e.air} L</b></span>` : ''}${e.seed !== SEED ? `<span>Graine <b>${e.seed}</b></span>` : ''}</div>
       ${sc && e.notes && e.notes.length ? `<div class="notes">${e.notes.map(k => NOTE_TXT[k] ? `<span class="${NOTE_TXT[k][1]}">${NOTE_TXT[k][0]}</span>` : '').join('')}</div>` : ''}
-      ${profileSVG(e)}
-      <footer>x ${e.x} · z ${e.z}${e.seed !== SEED ? ` · graine ${e.seed}` : ''}${e.seed === SEED && TPMAP.on ? ` <button data-go="${e.x},${e.z}">Y retourner</button>` : ''}</footer>
-    </article>`).join('');
+      <div>${profileSVG(e)}${e.seed === SEED && TPMAP.on ? `<button class="bt sec" data-go="${e.x},${e.z}">Y retourner</button>` : ''}</div>
+    </article>`).join('') + '</div>' + basCarnet('plongees', 'Effacer le journal');
   box.innerHTML = h;
 }
-function toggleLog() { if ($('log').classList.contains('on')) closeLog(); else { logTab = SCUBA.on || (P.last && P.last.scuba) ? 'scuba' : !logOpened && STORY.on ? 'histoire' : logTab; logOpened = true; renderLog(); $('logList').scrollTop = 0; $('log').classList.add('on'); } }
-function closeLog() { $('log').classList.remove('on'); }
 function setupLog() {
-  $('bLog').addEventListener('click', toggleLog);
-  $('logClose').addEventListener('click', closeLog);
-  $('logTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { logTab = b.dataset.t; renderLog(); $('logList').scrollTop = 0; } });
-  $('log').addEventListener('click', e => {
-    if (e.target.id === 'log') closeLog();
-    const go = e.target.dataset && e.target.dataset.go;
-    if (go && TPMAP.on) { const [x, z] = go.split(',').map(Number); closeLog(); teleport(x, z); placeCamera(0, true); }
+  $('plongees').addEventListener('click', e => {
+    const b = e.target.closest('[data-t]'), go = e.target.dataset.go;
+    if (b) { logTab = logVu = b.dataset.t; renderLog(); $('plongees').scrollTop = 0; }
+    if (go && TPMAP.on) allerA(...go.split(',').map(Number));
   });
-  $('logClear').addEventListener('click', () => { if (logTab === 'decouv') return clearDiscoveries(); if (logTab === 'histoire') return storyReset(); if (!LOG.length || !confirm('Effacer tout le carnet de plongée ?')) return; LOG.length = 0; saveLog(); renderLog(); });
+  $('panneau').addEventListener('click', e => { const k = e.target.dataset.oubli; if (!k) return;
+    if (k === 'decouv') return clearDiscoveries(); if (k === 'histoire') return storyReset();
+    if (!LOG.length || !confirm('Effacer tout le journal de plongée ?')) return; LOG.length = 0; saveLog(); renderLog(); });
 }
 
 // ──── 13d-decouvertes.js
@@ -14943,13 +14879,13 @@ function placeFound(id) {
   if (id === 'grotteCascade') return lsGet('escale.grotteCascade', false);
   return false;
 }
-function discPlace(id) { if (DISC.pl.has(id)) return; DISC.pl.add(id); saveDisc(); if ($('log').classList.contains('on') && logTab === 'decouv') renderLog(); }
+function discPlace(id) { if (DISC.pl.has(id)) return; DISC.pl.add(id); saveDisc(); if (logOn() && logTab === 'decouv') renderLog(); }
 
 // ── repérage : quelques fois par seconde
 const _dcF = V(), _dcP = V();
 function discSpecies(id) {
   if (DISC.sp.has(id)) return; DISC.sp.add(id); saveDisc(); DISC.fresh.push(id);
-  if ($('log').classList.contains('on') && logTab === 'decouv') renderLog();
+  if (logOn() && logTab === 'decouv') renderLog();
 }
 function updateDiscoveries(dt) {
   if ((DISC.t -= dt) > 0) return; DISC.t = 0.4;
@@ -14994,17 +14930,15 @@ function updateDiscoveries(dt) {
 function renderDiscoveries(box) {
   if (!DISC.places) DISC.places = discPlaces();
   const nSp = DISC_SP.filter(s => DISC.sp.has(s.id)).length, nPl = DISC.places.filter(L => placeFound(L.id)).length;
-  $('logSum').textContent = `${nSp}/${DISC_SP.length} espèces · ${nPl}/${DISC.places.length} lieux cachés`;
-  let h = '';
+  let h = `<div class="rec"><div><b>${nSp}/${DISC_SP.length}</b><span>espèces</span></div><div><b>${nPl}/${DISC.places.length}</b><span>lieux cachés</span></div></div>`;
   for (const [g, title] of DISC_GROUPS) {
     const L = DISC_SP.filter(s => s.g === g), n = L.filter(s => DISC.sp.has(s.id)).length;
-    h += `<section class="dc"><h4>${title}<em><i style="width:${n / L.length * 100}%"></i></em><span>${n}/${L.length}</span></h4><ul>` + L.map(s => DISC.sp.has(s.id)
-      ? `<li class="on"><b>${s.n}</b><i>${s.l || '&nbsp;'}</i></li>` : `<li><b>${s.n}</b><i>pas encore vu</i></li>`).join('') + '</ul></section>';
+    h += `<h2>${title}<span>${n}/${L.length}</span></h2><ul class="dc">` + L.map(s => DISC.sp.has(s.id)
+      ? `<li class="on"><b>${s.n}</b><i>${s.l || '&nbsp;'}</i></li>` : `<li><b>${s.n}</b><i>Pas encore vu</i></li>`).join('') + '</ul>';
   }
-  const PL = DISC.places, nP = PL.filter(L => placeFound(L.id)).length;
-  h += `<section class="dc"><h4>Lieux cachés<em><i style="width:${nP / PL.length * 100}%"></i></em><span>${nP}/${PL.length}</span></h4><ul>` + PL.map(L => placeFound(L.id)
-    ? `<li class="on"><b>${L.n}</b><i>${L.w}</i></li>` : `<li><b>???</b><i>${L.w}</i></li>`).join('') + '</ul></section>';
-  box.innerHTML = h;
+  h += `<h2>Lieux cachés<span>${nPl}/${DISC.places.length}</span></h2><ul class="dc">` + DISC.places.map(L => placeFound(L.id)
+    ? `<li class="on"><b>${L.n}</b><i>${L.w}</i></li>` : `<li><b>???</b><i>${L.w}</i></li>`).join('') + '</ul>';
+  box.innerHTML = h + basCarnet('decouv', 'Oublier les découvertes');
 }
 function clearDiscoveries() {
   if (!confirm('Oublier toutes les espèces vues et les lieux trouvés ?')) return;
@@ -15050,7 +14984,7 @@ const croixN = () => [sCount(['doc:anse', 'doc:jarres', 'doc:porte', 'doc:freres
 const QUESTS = [
   { id: 'cartes', t: 'Les cartes du gardien', who: 'Augustin Rey', steps: [
     { k: 'bureau', h: 'Le bureau d’Augustin, au rez-de-chaussée du phare : ses cartes et son carnet.', d: 'Le carnet d’Augustin, ouvert sur son bureau.', ok: () => sF('doc:carnet1') },
-    { k: 'croix', h: 'Suivre les croix des quatre premières cartes : les cercles de crayon sur la carte (M).', d: 'Deux croix : deux pages du carnet.', n: croixN, need: 2, star: 1 },
+    { k: 'croix', h: 'Suivre les croix des quatre premières cartes : les cercles de crayon sur le plan (M).', d: 'Deux croix : deux pages du carnet.', n: croixN, need: 2, star: 1 },
     { k: 'croix4', h: 'Les autres croix des quatre premières cartes.', d: 'Les quatre premières croix.', n: croixN, need: 4, star: 1 },
     { k: 'suite', h: 'Les pages du carnet renvoient à d’autres cartes : le tunnel, le bleu, la fosse, la grotte.', d: 'Le tunnel, le bleu, la fosse et la grotte.', n: () => [sCount(['doc:tunnel', 'doc:bleu', 'doc:fosse', 'doc:grotte'].map(sF)), 4] },
     { k: 'cite', h: 'Augustin parle d’une cité. Ses croix finiront par y mener.', d: 'Kalankia, sous la baie.', ok: () => sPl('cite') || sF('doc:kalankia'), star: 1 },
@@ -15337,9 +15271,9 @@ function storyDoc(id) {
   if (!STORY.on) return;
   const first = !STORY.f.has('doc:' + id), D = DOCS[id];
   STORY.f.add('doc:' + id);
-  if (STORY.f.has('doc:anse') && STORY.f.has('doc:jarres') && !STORY.f.has('pl:kalankia')) { STORY.f.add('pl:kalankia'); STORY.q.push('La proue de l’épave et les jarres montrent le même endroit. Augustin en avait fait une carte : la 9, Kalankia. Son cercle est sur la carte (M).'); }
+  if (STORY.f.has('doc:anse') && STORY.f.has('doc:jarres') && !STORY.f.has('pl:kalankia')) { STORY.f.add('pl:kalankia'); STORY.q.push('La proue de l’épave et les jarres montrent le même endroit. Augustin en avait fait une carte : la 9, Kalankia. Son cercle est sur le plan (M).'); }
   if (D && D.pl) { const np = D.pl.filter(p => !STORY.f.has('pl:' + p)); for (const p of np) STORY.f.add('pl:' + p);
-    if (np.length) STORY.q.push(np.length > 1 ? `${np.length} cartes recopiées dans le carnet. Leurs cercles de crayon sont sur la carte (M).` : 'Une carte recopiée dans le carnet. Son cercle de crayon est sur la carte (M).'); }
+    if (np.length) STORY.q.push(np.length > 1 ? `${np.length} cartes recopiées dans le carnet. Leurs cercles de crayon sont sur le plan (M).` : 'Une carte recopiée dans le carnet. Son cercle de crayon est sur le plan (M).'); }
   saveStory(); storyCheck();
   return first;
 }
@@ -15372,12 +15306,12 @@ function openRead(id) {
   if (D.fig) X.appendChild(D.fig());
   if (D.pl) X.insertAdjacentHTML('beforeend', '<div class="plrow">' + D.pl.map(p => { const Pl = PLANCHES.find(q => q.id === p); return `<button data-pl="${p}">Carte ${Pl.n} · ${Pl.t}</button>`; }).join('') + '</div>');
   $('readp').classList.remove('pl'); $('readp').classList.add('on');
-  if ($('log').classList.contains('on') && logTab === 'histoire') renderLog();
+  if (logOn() && logTab === 'histoire') renderLog();
 }
 function openPlanche(id) {
   const Pl = PLANCHES.find(p => p.id === id); if (!Pl) return;
   $('readT').textContent = `Carte d’Augustin n° ${Pl.n}`; const X = $('readX'); X.innerHTML = ''; X.appendChild(plancheCanvas(Pl));
-  $('readW').textContent = sF('doc:' + plDoc(Pl)) ? 'Croix visitée : la page du carnet y était.' : 'Recopiée dans le carnet. Un cercle de crayon la situe sur la carte (M).';
+  $('readW').textContent = sF('doc:' + plDoc(Pl)) ? 'Croix visitée : la page du carnet y était.' : 'Recopiée dans le carnet. Un cercle de crayon la situe sur le plan (M).';
   $('readp').classList.add('pl', 'on');
 }
 function closeRead() { $('readp').classList.remove('on'); }
@@ -15397,7 +15331,7 @@ function storyCheck() {
   }
   if (act !== STORY.act) { STORY.act = act; const A = ACTS[act]; STORY.q.push(`${A.t} — ${A.n}. ${A.s}`); }
   saveStory(); questTrack();
-  if ($('log').classList.contains('on') && logTab === 'histoire') renderLog();
+  if (logOn() && logTab === 'histoire') renderLog();
 }
 function updateStory(dt) {
   if (!STORY.on) return;
@@ -15409,7 +15343,7 @@ function updateStory(dt) {
   // sous l'eau : on ramasse les boîtes étanches en passant
   if (P.mode === 'dive') { const sp = nearSpot('dive'); if (sp && !storyHas('doc:' + sp.doc)) { storyDoc(sp.doc); if (sp.g) sp.g.visible = false; STORY.wet = true;
     toast(sp.msg || `Une boîte étanche : « ${DOCS[sp.doc].t} ». À lire au sec.`, 5); audio.secret(); } }
-  if (STORY.wet && (P.mode === 'walk' || P.mode === 'boat' || P.mode === 'moto')) { STORY.wet = false; STORY.q.push('Une page attend dans le carnet (L, onglet Histoire).'); }
+  if (STORY.wet && (P.mode === 'walk' || P.mode === 'boat' || P.mode === 'moto')) { STORY.wet = false; STORY.q.push('Une page attend dans l’onglet Histoire.'); }
   // découvertes faites ailleurs (carnet, secrets) : vérifier de temps en temps
   if ((STORY.t2 = (STORY.t2 || 0) + 0.5) >= 2) { STORY.t2 = 0; storyCheck(); }
   if (STORY.q.length && !$('toast').classList.contains('on') && !readOn() && !talkOn()) { toast(STORY.q.shift(), 6); }
@@ -15420,7 +15354,7 @@ function storyStart(mode) {
   if (!ADMIN) mode = 'histoire';   // l'exploration libre n'existe qu'en mode admin
   STORY.mode = mode; try { localStorage.setItem(STORY_MODE_KEY, mode); } catch (e) {}
   STORY.on = mode === 'histoire';
-  document.body.classList.toggle('histoire', STORY.on);
+  document.querySelector('[data-o=histoire]').hidden = !STORY.on;
   for (const sp of STORY.spots) if (sp.g) sp.g.visible = STORY.on && !storyHas('doc:' + sp.doc);
   storyNpcVis(); questTrack();
   if (!STORY.on) return;
@@ -15433,7 +15367,7 @@ function storyStart(mode) {
 function storyReset() {
   if (!confirm('Recommencer l’histoire ? Les découvertes du carnet sont gardées.')) return;
   STORY.act = 1; STORY.f.clear(); STORY.read.clear(); STORY.seen.clear(); STORY.began = false; saveStory();
-  storyStart('histoire'); renderLog();
+  storyStart('histoire'); if (logOn()) renderLog();
 }
 // la bouteille : libre en exploration, donnée par la malle du phare en histoire
 const storyScubaOk = () => !STORY.on || sF('malle');
@@ -15449,34 +15383,33 @@ function storyNext() {
 const vSteps = Q => Q.steps.filter(s => !s.act || STORY.act >= s.act);
 function renderStory(box) {
   const A = ACTS[STORY.act];
-  $('logSum').textContent = `${A.t} · ${A.n} · ${QUESTS.reduce((a, Q) => a + vSteps(Q).filter(stepDone).length, 0)} étapes faites`;
-  let h = '<section class="st-acts">' + [1, 2, 3, 4].map(a => { const T = starTotal(a);
-    return `<div class="sa ${a < STORY.act ? 'done' : a === STORY.act ? 'cur' : ''}"><i>${a < STORY.act ? '✓' : ['', 'I', 'II', 'III', 'Ép'][a]}</i>${ACTS[a].n}${T && a <= STORY.act ? `<em>★ ${starsOf(a)}/${T}</em>` : ''}</div>`; }).join('') + '</section>';
-  h += `<section class="st-act"><b>${A.t} — ${A.n}</b><p>${A.s}</p><div class="next">${storyNext()}</div></section>`;
+  let h = '<div class="actes">' + [1, 2, 3, 4].map(a => { const T = starTotal(a);
+    return `<div class="${a < STORY.act ? 'done' : a === STORY.act ? 'cur' : ''}">${ACTS[a].n}${T && a <= STORY.act ? `<em>★ ${starsOf(a)}/${T}</em>` : ''}</div>`; }).join('') + '</div>';
+  h += `<div class="acte"><h2>${A.t} : ${A.n}</h2><p>${A.s}</p><div class="next">${storyNext()}</div></div>`;
   // quêtes : des pistes indépendantes, sans ordre ; chaque étape se fait quand on veut (demande)
   const order = QUESTS.slice().sort((a, b) => (!curStep(a)) - (!curStep(b)));   // les quêtes finies en bas
-  h += '<div class="sect">Quêtes</div>';
+  h += '<h2>Quêtes</h2><div class="liste">';
   for (const Q of order) {
     const vis = vSteps(Q), done = vis.filter(stepDone), todo0 = vis.filter(s => !stepDone(s)), fin = !todo0.length && !Q.steps.some(s => s.act > STORY.act);
     const todo = todo0.filter((s, i) => !(s.n && todo0.slice(i + 1).some(o => o.n === s.n)));   // 2/4 puis 4/4 du même compte : une seule ligne
-    h += `<section class="st-q${fin ? ' fini' : ''}"><header><div><h4>${Q.t}</h4><span>${Q.who}</span></div></header>`
-      + `<div class="bar"><em><i style="width:${done.length / vis.length * 100}%"></i></em>${done.length}/${vis.length}</div>`;
+    h += `<section class="st-q${fin ? ' fini' : ''}"><header><div><h4>${Q.t}</h4><span>${Q.who}</span></div><b>${done.length}/${vis.length}</b></header><span class="jauge"><i style="width:${done.length / vis.length * 100}%"></i></span>`;
     if (todo.length) h += '<ul class="todo">' + todo.map(s => { const n = s.n ? s.n() : null; return `<li${s.star ? ' class="star"' : ''}><span>${s.h}</span>${n ? `<i>${n[0]}/${s.need || n[1]}</i>` : ''}</li>`; }).join('') + '</ul>';
     else if (Q.steps.some(s => s.act > STORY.act)) h += `<p class="fin">La suite à l’acte ${['', 'I', 'II', 'III'][STORY.act + 1]}</p>`;
-    else h += '<p class="fin">✓ Quête terminée</p>';
+    else h += '<p class="fin">Quête terminée</p>';
     if (done.length) h += `<details${fin ? ' open' : ''}><summary>${done.length} étape${done.length > 1 ? 's' : ''} faite${done.length > 1 ? 's' : ''}</summary><ul>` + done.map(s => `<li${s.star ? ' class="star"' : ''}>${s.d}</li>`).join('') + '</ul></details>';
     h += '</section>';
   }
+  h += '</div>';
   const pls = PLANCHES.filter(Pl => storyHas('pl:' + Pl.id));
-  if (pls.length) h += `<div class="sect">Cartes du gardien<span>${pls.filter(Pl => storyHas('doc:' + plDoc(Pl))).length}/${pls.length} croix</span></div><section class="st-docs">` + pls.map(Pl => `<button data-pl="${Pl.id}">${Pl.n}. ${Pl.t}${storyHas('doc:' + plDoc(Pl)) ? ' ✓' : ''}</button>`).join('') + '</section>';
+  if (pls.length) h += `<h2>Cartes du gardien<span>${pls.filter(Pl => storyHas('doc:' + plDoc(Pl))).length}/${pls.length} croix</span></h2><div class="st-docs">` + pls.map(Pl => `<button data-pl="${Pl.id}">${Pl.n}. ${Pl.t}${storyHas('doc:' + plDoc(Pl)) ? ' ✓' : ''}</button>`).join('') + '</div>';
   const docs = Object.keys(DOCS).filter(id => storyHas('doc:' + id));
-  if (docs.length) h += `<div class="sect">Lettres et pages<span>${docs.length}</span></div><section class="st-docs">` + docs.map(id => `<button data-doc="${id}" class="${STORY.read.has(id) ? '' : 'new'}">${DOCS[id].t}</button>`).join('') + '</section>';
-  box.innerHTML = h;
+  if (docs.length) h += `<h2>Lettres et pages<span>${docs.length}</span></h2><div class="st-docs">` + docs.map(id => `<button data-doc="${id}" class="${STORY.read.has(id) ? '' : 'new'}">${DOCS[id].t}</button>`).join('') + '</div>';
+  box.innerHTML = h + basCarnet('histoire', 'Recommencer l’histoire');
 }
 // plus de suivi à l'écran (demande) : l'histoire se suit uniquement dans le carnet
 function questTrack() {}
 function setupStory() {
-  $('logList').addEventListener('click', e => { const b = e.target.closest('[data-doc]'); if (b) openRead(b.dataset.doc);
+  $('histoire').addEventListener('click', e => { const b = e.target.closest('[data-doc]'); if (b) openRead(b.dataset.doc);
     const pl = e.target.closest('[data-pl]'); if (pl) openPlanche(pl.dataset.pl);
   });
   $('readp').addEventListener('click', e => { const pl = e.target.closest('[data-pl]'); if (pl) { openPlanche(pl.dataset.pl); return; } if (e.target.id === 'readp' || e.target.id === 'readC') closeRead(); });
@@ -16349,6 +16282,100 @@ function setupSave() {
   saveNote();
 }
 
+// ──── 13k-panneau.js
+// ════════════════════════════════════════════════════════════════════
+//  Panneau plein écran à onglets (Plan, Histoire, Plongées, Carnet, Réglages, Commandes, Admin),
+//  boussole et compteur du haut de l'écran. Le jeu se met en pause derrière ;
+//  l'onglet Admin (?admin) n'occupe que la droite : la mer reste visible et suit les curseurs.
+// ════════════════════════════════════════════════════════════════════
+const PAN = { o: null, mini: true, dernier: 'plan' };
+const enPause = () => !!PAN.o && PAN.o !== 'admin';
+const PAN_ON = { plan: ouvrePlan, histoire: () => { logTab = 'histoire'; renderLog(); }, plongees: () => { logTab = SCUBA.on || (P.last && P.last.scuba) ? 'scuba' : logVu; renderLog(); }, carnet: () => { logTab = 'decouv'; renderLog(); },
+  reglages: () => { const v = TIME.h; $('sHour').value = v; $('sHourv').textContent = `${Math.floor(v)}h${pad2(Math.floor((v % 1) * 60))}`; $('pSeed').value = SEED; SEGS.forEach(f => f()); }, commandes() {}, admin() {} };
+function panneau(o) {
+  if (ASSETS || o === PAN.o || (o && (!ready || TITLE.on))) return;
+  if (o === 'histoire' && !STORY.on || o === 'admin' && !ADMIN) o = 'plan';
+  PAN.o = o; $('toast').classList.remove('on'); document.activeElement?.blur?.(); keys.clear(); camKeys.clear(); joy.id = null; joy.x = joy.y = 0; $('knob').style.transform = ''; for (const k in touchBtn) touchBtn[k] = false; if (o && o !== 'admin') { moveTo = null; P.jumpQ = false; }
+  document.body.classList.toggle('menu', !!o); document.body.classList.toggle('cote', o === 'admin'); $('panneau').hidden = !o;
+  document.querySelectorAll('#onglets button').forEach(b => { b.classList.toggle('on', b.dataset.o === o); if (b.dataset.o === o) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+  document.querySelectorAll('.o').forEach(e => e.classList.toggle('on', e.id === o));
+  if (o) { $(o).scrollTop = 0; PAN_ON[o](); } else carnetCompte();
+}
+// raccourcis ; rend vrai quand la touche ne doit plus aller au jeu
+const TOUCHES = { KeyM: 'plan', KeyK: 'plan', KeyL: 'carnet', KeyJ: 'carnet', KeyO: 'reglages', KeyH: 'commandes' };
+function toucheMenu(e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return true;
+  const o = e.code === 'Escape' ? 'reglages' : TOUCHES[e.code];
+  if (o && !e.repeat) { panneau(PAN.o && (e.code === 'Escape' || o === PAN.o) ? null : o); e.preventDefault(); return true; }
+  return enPause() || !!e.target.closest?.('button, a, summary') && (e.code === 'Enter' || e.code === 'Space');
+}
+function allerA(x, z) { panneau(null); if (DBG.free) setFreeCam(false); teleport(x, z); placeCamera(0, true); }   // admin
+// rangée de choix : L = [valeur, nom] ; tout se remet à jour après un clic
+const SEGS = [];
+function seg(id, L, get, set) {
+  const d = $(id); d.className = 'seg'; d.innerHTML = L.map(([, n], i) => `<button data-i="${i}">${n}</button>`).join('');
+  const maj = () => { const v = String(get()); [...d.children].forEach((b, i) => { const on = String(L[i][0]) === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
+  d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(L[b.dataset.i][0]); SEGS.forEach(f => f()); } }); SEGS.push(maj); maj();
+}
+function miniCarte(on) { PAN.mini = on; document.body.classList.toggle('sansmini', !on); try { localStorage.setItem('escale.mini', on ? '1' : '0'); } catch (e) {} }
+function fondCarte(marine) {
+  MAPCFG.chart = marine; try { localStorage.setItem('escale.carte', marine ? 'marine' : 'relief'); } catch (e) {}
+  MAPS.mini = MAPS.miniNext = MAPS.big = MAPS.bigNext = null; if (PAN.o === 'plan') fmapJob(true);
+}
+// ── fiche du plan : l'endroit choisi, ou là où l'on est
+const LEG = {
+  moi: ['Ici', '<circle cx="10" cy="10" r="6" fill="#e8463a"/>'],
+  voilier: ['Voilier', '<path d="M10 1.500C14 6 14 13 12.5 17.500h-5C6 13 6 6 10 1.500z" fill="#fbf8f0" stroke="#16324a" stroke-width="1.6"/><path d="M10 8l4 5" stroke="#c7372f" stroke-width="1.8"/>'],
+  pointu: ['Pointu', '<path d="M10 1.500c4.5 5 4.5 12 0 17c-4.5-5-4.5-12 0-17z" fill="#fbf8f0" stroke="#2f86a6" stroke-width="2"/>'],
+  croix: ['Cartes du gardien', '<circle cx="10" cy="10" r="7" fill="none" stroke="#3a2e20" stroke-width="1.6"/>'],
+};
+const dirTxt = (x, z) => { const d = Math.hypot(x - P.x, z - P.z); return d < 5 ? 'ici même' : `à ${d < 1000 ? Math.round(d / 5) * 5 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km'}, direction ${compass(Math.atan2(x - P.x, -(z - P.z)) * 180 / Math.PI)}`; };
+function ficheRendu() {
+  const s = FMAP.sel, x = s ? s.x : P.x, z = s ? s.z : P.z, h = worldH(x, z), nom = placeName(x, z), ici = P.mode === 'boat' || Math.hypot(BOAT.x - P.x, BOAT.z - P.z) < 12;
+  $('ficheLieu').innerHTML = `<h3>${nom[0].toUpperCase() + nom.slice(1)}</h3><p>${s ? 'Point choisi, ' + dirTxt(x, z) : 'Tu es ici'}<br>${h < 0 ? `Fond à ${Math.round(-h)} m` : `Altitude ${Math.round(h)} m`}</p>`
+    + (s ? `${TPMAP.on ? '<button class="bt" data-f="aller">S’y rendre</button>' : ''}<button class="bt sec" data-f="moi">Revenir à ma position</button>` : ici ? '' : `<p>Le voilier est ${dirTxt(BOAT.x, BOAT.z)}.</p><button class="bt sec" data-f="voilier">Voir le voilier</button>`);
+  $('legende').innerHTML = Object.keys(LEG).filter(k => k !== 'croix' || STORY.on && PLANCHES.some(p => sF('pl:' + p.id))).map(k => `<li><svg viewBox="0 0 20 20">${LEG[k][1]}</svg>${LEG[k][0]}</li>`).join('');
+  $('seedLbl').textContent = 'Monde ' + SEED;
+}
+// ── haut de l'écran : compteur du carnet et boussole
+function carnetCompte() {
+  if (!DISC.places) DISC.places = discPlaces();
+  const n = DISC_SP.filter(s => DISC.sp.has(s.id)).length + DISC.places.filter(L => placeFound(L.id)).length, b = $('btnCarnet').querySelector('b'); if (b.textContent !== String(n)) b.textContent = n;
+  const lu = STORY.on ? Object.keys(DOCS).filter(id => storyHas('doc:' + id) && !STORY.read.has(id)).length : 0, v = lu ? String(lu) : ''; if ($('btnCarnet').dataset.n !== v) { $('btnCarnet').dataset.n = v; $('btnCarnet').title = lu ? `${lu} page${lu > 1 ? 's' : ''} à lire` : 'Carnet (L)'; }
+}
+let compasV = '';
+function drawCompas(cap) {   // cap en degrés : le haut de la vue
+  const cv = $('compas'), w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!w) return;
+  const vent = windFrom(), bat = P.mode !== 'boat' && Math.hypot(BOAT.x - P.x, BOAT.z - P.z) > 12, ab = Math.atan2(BOAT.x - P.x, -(BOAT.z - P.z)) * 180 / Math.PI;
+  const v = [w, cap.toFixed(1), vent, bat ? ab.toFixed(1) : ''].join(); if (v === compasV) return; compasV = v;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d'), k = w / (w > 330 ? 170 : 130), ecart = a => ((a - cap) % 360 + 540) % 360 - 180, X = a => w / 2 + ecart(a) * k, bord = x => clamp(Math.min(x, w - x) / 34);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = g.lineCap = 'round';
+  for (let a = 0; a < 360; a += 15) {
+    const x = X(a); if (x < 4 || x > w - 4) continue; g.globalAlpha = bord(x) * (a % 45 ? 0.45 : 1);
+    if (a % 45 === 0) { g.fillStyle = a ? '#f7f1e3' : '#f2b632'; g.font = `600 ${a % 90 ? 11 : 15}px Futura, 'Trebuchet MS', sans-serif`; g.fillText(COMPASS[a / 45], x, h - 11); }
+    else { g.strokeStyle = '#f7f1e3'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, h - 7); g.lineTo(x, h - 13); g.stroke(); }
+  }
+  { const x = X(vent); if (x > 6 && x < w - 6) { g.globalAlpha = bord(x); g.strokeStyle = '#f2b632'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 6); g.lineTo(x, 19); g.moveTo(x - 4, 14.5); g.lineTo(x, 19); g.lineTo(x + 4, 14.5); g.stroke(); } }   // d'où vient le vent
+  if (bat) { const x = X(ab); if (x > 8 && x < w - 8) { g.globalAlpha = bord(x); g.fillStyle = '#f7f1e3'; g.beginPath(); g.moveTo(x + 1, 5); g.lineTo(x + 8, 16); g.lineTo(x + 1, 16); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x - 1, 8); g.lineTo(x - 6, 16); g.lineTo(x - 1, 16); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x - 8, 18); g.lineTo(x + 9, 18); g.lineTo(x + 6, 22); g.lineTo(x - 5, 22); g.closePath(); g.fill(); } }   // le voilier
+  g.globalAlpha = 1; g.fillStyle = '#c24a2b'; g.beginPath(); g.moveTo(w / 2 - 5, h); g.lineTo(w / 2 + 5, h); g.lineTo(w / 2, h - 6); g.closePath(); g.fill();
+}
+function setupPanneau() {
+  try { PAN.mini = localStorage.getItem('escale.mini') !== '0'; } catch (e) {} document.body.classList.toggle('sansmini', !PAN.mini);
+  document.querySelector('[data-o=admin]').hidden = !ADMIN; $('autres').hidden = !/\/escale\//.test(location.pathname);
+  document.querySelectorAll('#onglets button').forEach(b => b.addEventListener('click', () => panneau(b.dataset.o))); $('reprendre').addEventListener('click', () => panneau(null));
+  $('btnCarnet').addEventListener('click', () => panneau($('btnCarnet').dataset.n ? 'histoire' : 'carnet')); $('btnCarte').addEventListener('click', () => panneau('plan')); $('btnRegl').addEventListener('click', () => panneau('reglages'));
+  $('ficheLieu').addEventListener('click', e => { const f = e.target.dataset.f; if (!f) return; if (f === 'aller') return allerA(FMAP.sel.x, FMAP.sel.z);
+    FMAP.sel = null; const c = f === 'voilier' ? BOAT : P; FMAP.x = c.x; FMAP.z = c.z; ficheRendu(); fmapRedraw(); });
+  seg('segTemps', [[true, 'Défile'], [false, 'Arrêté']], () => TIME.run, v => { $('sRun').checked = v; $('sRun').dispatchEvent(new Event('change')); });
+  seg('segSon', [[false, 'Activé'], [true, 'Coupé']], () => audio.muted, v => { audio.start(); audio.setMuted(v); });
+  $('sVol').addEventListener('input', () => { if (audio.muted && +$('sVol').value > 0) { audio.start(); audio.setMuted(false); SEGS.forEach(f => f()); } });
+  seg('segQual', [['auto', 'Automatique'], ['haute', 'Haute'], ['moyenne', 'Moyenne'], ['basse', 'Basse']], () => qualMode, setQuality); SEGS.push(() => { $('pQualN').textContent = QUAL_TXT[qualMode]; });
+  seg('segMini', [[true, 'Affichée'], [false, 'Masquée']], () => PAN.mini, miniCarte);
+  seg('segCarte', [[true, 'Carte marine'], [false, 'Relief']], () => MAPCFG.chart, fondCarte);
+  carnetCompte();
+}
+
 // ──── 14-son.js
 // ════════════════════════════════════════════════════════════════════
 //  Son (Web Audio, tout synthétisé) : ressac, vent et voile qui faseye, cigales l'après-midi, gabians ;
@@ -16577,13 +16604,14 @@ function frame() {
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
     U.wfTime.value = t; waterU.uTime.value = t;
     if (ASSETS) { assetsFrame(dt, t); return; }
+    if (enPause()) { audio.update(dt); updateMaps(); if ((mapT -= dt) <= 0) { mapT = 0.1; if (PAN.o === 'plan') drawMap($('bigcv'), true); } return; }   // le menu couvre tout : le monde attend
     updateWind(dt, t); updateCamKeys(dt); updateAdmin(dt); updateShip(dt, t); FAUNE_T.update(dt, t); if (TITLE.on) {} else if (DBG.free) updateFreeCam(dt); else updatePlayer(dt);
     updateBuildings(); updateLighthouse();
     updateLight(dt); placeCamera(dt);
     updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateDiscoveries(dt); updateStory(dt); updateNpcs(dt); updateAct2(dt); updateAct3(dt); updateDame(dt); updateDefis(dt); updateRare(dt, t); updateFleet(dt, t); updateCampfire(t); updateBuoys(t); updateIsles(dt, t);
     updateHUD(dt); audio.update(dt);
     updateMaps();
-    if ((mapT -= dt) <= 0) { mapT = 0.2; drawMap($('minimap'), false); if ($('bigmap').classList.contains('on')) drawMap($('bigcv'), true); }
+    if ((mapT -= dt) <= 0) { mapT = 0.2; drawMap($('minimap'), false); }
     updateChunks(camTarget.x, camTarget.z, 4);
     if (winDirty) { tWorld.needsUpdate = true; winDirty = false; }
     if (DBG.stats) renderer.info.reset();
@@ -16596,7 +16624,7 @@ function frame() {
 }
 setTimeout(() => generate().catch(e => { $('loadmsg').textContent = 'Erreur : ' + e.message; console.error(e); }), 30);
 frame();
-window.escale = { FAUNE_T, shipBoardFromWater, shipDisembark, updateShip, groundAt, collides, actionLabel, shipFloorAt, shipHelmNear, shipTakeHelm, shipLeaveHelm, SHIP, SHD, GRECE, greceW, shLocal, shWorld, STORY, storyFlag, storyCheck, biomeCell, ISLES, cellIslands, isleLanding, CI, procSample, P, teleport, tW, T_CRATER, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, MOTO, moto: { boardMoto, leaveMoto, motoAnchor, motoRange, get g() { return motoG; } }, action, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, fauna: { POOL, roamPool, updateFauna, CET, updateCetaces }, disc: { DISC, updateDiscoveries, renderLog, toggleLog }, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
+window.escale = { panneau, PAN, FAUNE_T, shipBoardFromWater, shipDisembark, updateShip, groundAt, collides, actionLabel, shipFloorAt, shipHelmNear, shipTakeHelm, shipLeaveHelm, SHIP, SHD, GRECE, greceW, shLocal, shWorld, STORY, storyFlag, storyCheck, biomeCell, ISLES, cellIslands, isleLanding, CI, procSample, P, teleport, tW, T_CRATER, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, MOTO, moto: { boardMoto, leaveMoto, motoAnchor, motoRange, get g() { return motoG; } }, action, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, fauna: { POOL, roamPool, updateFauna, CET, updateCetaces }, disc: { DISC, updateDiscoveries, renderLog }, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
 if (ADMIN) window.escale.ev = s => eval(s);   // console (admin) : évaluer dans le module, pour tester l'histoire
 
 // ──── 16-assets.js
