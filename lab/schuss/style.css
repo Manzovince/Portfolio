@@ -28,12 +28,9 @@ svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stro
 #fig div { font:400 25px/1.1 var(--fc); text-shadow:0 2px 0 rgba(15,36,54,.55),0 0 14px rgba(15,36,54,.5); animation:fig 2.4s both; } #fig div small { font:600 15px/1 var(--f); color:var(--jaune); margin-left:8px; } #fig div.parfait { color:var(--jaune); } #fig div.limite { opacity:.8; font-size:20px; }
 @keyframes fig { 0% { opacity:0; transform:translateY(14px) scale(.85); } 8% { opacity:1; transform:none; } 80% { opacity:1; } 100% { opacity:0; transform:translateY(-10px); } }
 #combo { position:absolute; left:50%; bottom:calc(17% - 34px); transform:translateX(-50%); text-align:center; width:190px; } #combo b { font:400 19px/1 var(--fc); text-shadow:0 1px 0 rgba(15,36,54,.7),0 0 10px rgba(15,36,54,.5); } #combo i { display:block; height:4px; margin-top:5px; background:var(--jaune); border-radius:2px; transform-origin:left; }
-#stick { position:absolute; left:calc(var(--g) + 22px); bottom:calc(var(--b) + 16px); width:112px; height:112px; border-radius:50%; border:2px solid rgba(255,255,255,.55); background:rgba(15,36,54,.16); opacity:.6; transition:opacity .2s; }
-#stick.on { opacity:1; } #stick i { position:absolute; left:50%; top:50%; width:46px; height:46px; margin:-23px; border-radius:50%; background:rgba(255,255,255,.85); }
-#saut { position:absolute; right:calc(var(--d) + 18px); bottom:calc(var(--b) + 14px); width:104px; height:104px; border-radius:50%; background:rgba(216,64,47,.72); color:#fff; pointer-events:none; font-weight:600; overflow:hidden; } #saut span { position:relative; z-index:1; } #saut i { position:absolute; inset:0; background:var(--jaune); transform:translateY(calc(100% - var(--k,0)*100%)); opacity:.75; } #saut.air { background:rgba(15,36,54,.5); box-shadow:inset 0 0 0 2px rgba(255,255,255,.7); }
-#grab { position:absolute; right:calc(var(--d) + 128px); bottom:calc(var(--b) + 6px); width:70px; height:70px; border-radius:50%; background:rgba(47,111,168,.85); color:#fff; font-weight:600; font-size:14px; opacity:0; transform:scale(.7); transition:.15s; pointer-events:none; } #grab.on { opacity:1; transform:none; } #grab.tenu { background:var(--jaune); color:var(--nuit); }
+.zone { position:absolute; top:0; bottom:0; width:24%; opacity:0; transition:opacity .16s; pointer-events:none; } .zone.on { opacity:1; } #zg { left:0; background:linear-gradient(90deg,rgba(255,255,255,.34),transparent); } #zd { right:0; background:linear-gradient(270deg,rgba(255,255,255,.34),transparent); } .zone::after { content:""; position:absolute; bottom:0; width:6px; height:calc(var(--k,0)*100%); background:var(--jaune); } #zg::after { left:0; } #zd::after { right:0; }
 #refaire { position:absolute; right:calc(var(--d) + 108px); top:calc(var(--h) + 54px); right:var(--d); }
-.lift #stick, .lift #saut, .lift #grab, .clavier #stick, .clavier #saut, .clavier #grab { display:none; }
+.lift .zone, .clavier .zone { display:none; }
 #fleche { position:absolute; left:0; top:0; width:44px; margin:-22px; text-align:center; color:var(--jaune); filter:drop-shadow(0 1px 2px rgba(15,36,54,.8)); } #fleche svg { width:34px; fill:currentColor; stroke:none; display:block; margin:auto; } #fleche small { font-size:12px; font-weight:600; color:#fff; }
 #invite { position:absolute; left:50%; bottom:calc(var(--b) + 10px); transform:translateX(-50%); background:var(--creme); border-radius:6px; padding:11px 14px 11px 16px; display:flex; gap:16px; align-items:center; box-shadow:0 3px 0 var(--nuit); animation:monte .22s; max-width:min(520px,56vw); } #invite h3 { margin:0; font-size:16px; font-weight:600; line-height:1.15; } #invite p { margin:3px 0 0; font-size:13px; color:var(--gris); } #invite .bt { flex:none; }
 @keyframes monte { from { transform:translate(-50%,20px); opacity:0; } }
@@ -60,7 +57,6 @@ h2 { font-size:17px; font-weight:600; margin:18px 0 8px; } .o h2:first-child { m
 #defi { animation:descend .22s; }
 #tourner { display:none; position:absolute; inset:0; z-index:9; background:var(--nuit); color:var(--creme); place-content:center; justify-items:center; text-align:center; font-size:18px; } #tourner svg { width:76px; }
 @media (orientation:portrait) and (pointer:coarse) { #tourner { display:grid; } }
-@media (max-height:340px) { #saut { width:88px; height:88px; } #stick { width:96px; height:96px; } #grab { right:calc(var(--d) + 112px); } }
 @media (prefers-reduced-motion:reduce) { #invite, #fin, #defi { animation:none; } }
 #invite .med { flex:none; }
 #panneau nav [hidden] { display:none; }

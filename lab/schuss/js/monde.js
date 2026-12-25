@@ -1,7 +1,7 @@
 // Ce qui est posé sur le relief : forêts, rochers, tremplins, rails, portes. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth, spline } from './util.js?v=1';
-import * as R from './relief.js?v=1';
-import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=1';
+import { mulberry32, noise, fbm, lerp, clamp, smooth, spline } from './util.js?v=2';
+import * as R from './relief.js?v=2';
+import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=2';
 
 export const arbres = [], rochers = [], sauts = [], rails = [], poteaux = [], chalets = [], defis = [], remontees = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
@@ -58,6 +58,8 @@ export function construireMonde() {
     P.forEach(([s, y], i) => { const x = ax + dx * s, z = az + dz * s; if (i && i < P.length - 1) { pyl.push({ x, z, y0: R.sol(x, z), y }); for (const sd of [-1, 1]) poser({ x, z, r: 0.55, t: 'pylone' }); } });
     const o = { ...L, len, dx, dz, P, pyl, v: L.type === 'cabine' ? 9 : 7.5 };
     o.cable = (s, cote) => { let i = 0; while (i < P.length - 2 && P[i + 1][0] < s) i++; const t = clamp((s - P[i][0]) / (P[i + 1][0] - P[i][0])), y = lerp(P[i][1], P[i + 1][1], t) - Math.sin(t * Math.PI) * 1.1; return { x: ax + dx * s - dz * cote, y, z: az + dz * s + dx * cote }; };
+    o.gares = [[ax, az, 1], [bx, bz, -1]].map(([gx, gz, sg]) => { const c = [1, -1].map(k => { const x = gx + dx * sg * 5.6 + dz * k * 5.9, z = gz + dz * sg * 5.6 - dx * k * 5.9; let d = 1e9; for (const p of R.pistes) for (const q of p.pts) d = Math.min(d, Math.hypot(q.x - x, q.z - z) - p.l / 2); return { x, z, k, d, y: R.sol(x, z) }; }).sort((u, v) => v.d - u.d)[0]; return { x: gx, z: gz, sg, cab: c }; });
+    for (const g of o.gares) { if (g.cab.d > 2) poser({ x: g.cab.x, z: g.cab.z, r: 1.45, t: 'mur' }); poser({ x: g.x + dx * g.sg * 3.77, z: g.z + dz * g.sg * 3.77, r: 0.7, t: 'mur' }); }
     remontees.push(o);
   }
   const presRem = (x, z, m) => remontees.some(L => { const ex = x - L.bas[0], ez = z - L.bas[1], u = clamp(ex * L.dx + ez * L.dz, 0, L.len), d = Math.hypot(ex - L.dx * u, ez - L.dz * u); return d < m || Math.hypot(ex, ez) < 24 || Math.hypot(x - L.haut[0], z - L.haut[1]) < 24; });

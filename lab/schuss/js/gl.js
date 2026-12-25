@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière
 import * as THREE from 'three';
-import { clamp } from './util.js?v=1';
+import { clamp } from './util.js?v=2';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -50,7 +50,7 @@ export function patch(mat, o = {}) {
     if (o.neige) f = f.replace('#include <emissivemap_fragment>', `{ vec3 wn = normalize((vec4(normal, 0.) * viewMatrix).xyz); float nz = vn(vW.xz*2.1 + vW.y)*0.6 + vn(vW.xz*6.7)*0.4; float s = smoothstep(${o.neige[0].toFixed(2)}, ${o.neige[1].toFixed(2)}, wn.y + (nz - 0.5)*0.5 + (uNeige - 0.35)*0.4); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.85, 0.93)*(0.9 + 0.12*nz), s*0.95); }\n#include <emissivemap_fragment>`);
     if (o.lum) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*' + o.lum.toFixed(2) + '*(1. - uNuit*0.6);');
     if (o.rev) f = f.replace('void main() {', `void main() {
-      { float q = length(gl_FragCoord.xy - uJoueur.xy); if (q < uRev && vD < uJoueur.z - 1.5) { float b = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (b < smoothstep(1., 0.45, q/uRev)*0.72) discard; } }`);
+      { vec2 dq = gl_FragCoord.xy - uJoueur.xy; dq.y *= 0.82; float q = length(dq); if (q < uRev && vD < uJoueur.z - 0.35) { float b = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (b < smoothstep(1., 0.5, q/uRev)*1.01) discard; } }`);
     if (o.fnorm) f = f.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
     if (o.proc) f = f.replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 fn = cross(dFdx(vW), dFdy(vW)); vec2 nh = fn.xz; float ln = length(nh), al = vW.x + vW.z; if (ln > 0.25*length(fn)) al = dot(vW.xz, vec2(-nh.y, nh.x)/ln);

@@ -1,9 +1,9 @@
 // Physique du skieur : glisse, carres, sauts, figures, rails, chutes. Sans dépendance graphique (voir tools/sim.mjs).
-import { clamp, smooth, damp, wrap, lerp } from './util.js?v=1';
-import * as R from './relief.js?v=1';
-import { hauteur, hSaut, normaleSol, voisins, rails } from './monde.js?v=1';
+import { clamp, smooth, damp, wrap, lerp } from './util.js?v=2';
+import * as R from './relief.js?v=2';
+import { hauteur, hSaut, normaleSol, voisins, rails } from './monde.js?v=2';
 
-import { ADM } from './adm.js?v=1';
+import { ADM } from './adm.js?v=2';
 export const PI = Math.PI; let G = 9.81;   // G : allégée en l'air par l'option admin
 const n = { x: 0, y: 1, z: 0 }, DEG = 180 / PI;
 export const GRABS = { '': 'Safety', haut: 'Mute', bas: 'Tail', gauche: 'Japan', droite: 'Lead' };
@@ -43,7 +43,7 @@ export class Skieur {
     const sx = n.y * fz - n.z * fy, sy = n.z * fx - n.x * fz, sz = n.x * fy - n.y * fx;   // côté = n × f
     if (this.arret) {   // immobile : on pivote sur place, on repart en poussant vers l'avant
       this.vx = this.vy = this.vz = 0; this.y = hauteur(this.x, this.z);
-      if (iy > 0.2 || (Math.abs(ix) > 0.75 && iy > -0.3 && (this._tq = (this._tq || 0) + dt) > 0.9)) { this.arret = false; this._tq = 0; } else { if (Math.abs(ix) < 0.3) this._tq = 0; if (this.sautAv && !I.saut) this.sauter(I); return; }
+      if (iy > 0.2 || (Math.abs(ix) > 0.75 && iy > -0.3 && (this._tq = (this._tq || 0) + dt) > 0.9)) { this.arret = false; this._tq = 0; } else { if (Math.abs(ix) < 0.3) this._tq = 0; if (this.sautAv && !I.saut && !I.annule) this.sauter(I); return; }
     }
     let vf = this.vx * fx + this.vy * fy + this.vz * fz, vs = this.vx * sx + this.vy * sy + this.vz * sz;
     const gf = -G * fy, gs = -G * sy, mu = lerp(lerp(0.075, 0.045, da), 0.012, gl) + Math.abs(this.carre) * 0.012, kd = lerp(0.0066, 0.0049, da) * (1 - 0.3 * this.schuss);
@@ -56,13 +56,14 @@ export class Skieur {
       const mont = Math.max(0, -gf), lim = iy > 0.2 ? (mont > 1.4 ? 2 : 6) : mont > 0.9 ? 0 : 2.6; if (vf < lim) vf += (3 + mont * (iy > 0.2 ? 1.08 : 1)) * dt * clamp((lim - vf) * 1.4);
       this.pousse = vf < lim - 0.4 && vf > -0.5 && gf < 1.4;
     }
+    if (I.coup && (this.tcoup || 0) <= 0) { this.tcoup = 0.75; this.emit('coup'); } this.tcoup = Math.max(0, (this.tcoup || 0) - dt); if (this.tcoup > 0.4) { vf += 5.5 * dt * clamp((19 - vf) / 8); this.pousse = true; }   // coup de bâton : une poussée brève, sans effet à grande vitesse
     if (this.frein > 0.05) this.pousse = false;
     if (vf < -0.3) { const a = Math.atan2(-n.x * -1, n.z); this.cap = wrap(this.cap + clamp(wrap(a - this.cap), -1, 1) * 2.6 * dt); }
     if (this.frein > 0.5 && Math.hypot(vf, vs) < 0.5) { this.arret = true; this.emit('arret'); return; }
     this.vx = fx * vf + sx * vs; this.vy = fy * vf + sy * vs; this.vz = fz * vf + sz * vs; sp = Math.hypot(this.vx, this.vy, this.vz);
     this.derape = Math.abs(vs) + this.frein * sp * 0.6; this.roulis = damp(this.roulis, clamp(this.tourne * sp / 24, -0.75, 0.75), 9, dt);
     if (this.sw) { this.tsw += dt; if (this.frein > 0.4 || this.tsw > 6) { this.sw = false; } }
-    if (this.sautAv && !I.saut) { this.sauter(I); return; }
+    if (this.sautAv && !I.saut && !I.annule) { this.sauter(I); return; }
     const sautAvant = hSaut(this.x, this.z), x2 = this.x + this.vx * dt, z2 = this.z + this.vz * dt, yb = this.y + this.vy * dt - 0.5 * G * dt * dt, h2 = hauteur(x2, z2);
     let env = yb - h2 > 0.3;
     if (!env && sautAvant < 0.05) { const T = 0.24; env = this.y + this.vy * T - 0.5 * G * T * T - hauteur(this.x + this.vx * T, this.z + this.vz * T) > 0.34 + this.frein * 0.4; }

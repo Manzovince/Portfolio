@@ -1,7 +1,7 @@
 // Constructeurs de géométries (cartes de feuillage, sapins, rochers, animaux par sections) — repris et allégés de Lisière
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mulberry32, noise, clamp, lerp, smooth } from './util.js?v=1';
+import { mulberry32, noise, clamp, lerp, smooth } from './util.js?v=2';
 export let rnd = mulberry32(77); export const graine = s => { rnd = mulberry32(s); }; export const Rn = (a = 0, b = 1) => a + (b - a) * rnd();
 export const col = h => new THREE.Color(h), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export class GB { constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; }
@@ -32,14 +32,22 @@ export function melezeNu(g0) {   // mélèze d'hiver / arbre sec : branches fine
   for (let i = 0; i < 26; i++) { const f = i / 26, y = 1.6 + f * (H - 2), a = i * 2.4, L = (1.9 * (1 - f) + 0.25) * Rn(0.8, 1.15), b = V(Math.cos(a) * L, y + L * 0.12, Math.sin(a) * L); P.push(tube(V(0, y, 0), b, 0.05 * (1 - f) + 0.02, 0.01, '#7a6350', 3)); P.push(boite(0.05, 0.035, L * 0.8, '#e9eff7', Math.cos(a) * L * 0.5, y + L * 0.06 + 0.05, Math.sin(a) * L * 0.5, -a + Math.PI / 2)); }
   return fusion(P);
 }
-// rocher : icosaèdre bruité puis taillé par des plans, neige sur le dessus (en couleurs de sommets)
-export function rocher(g0, forme) {
-  graine(300 + g0 * 7); let g = new THREE.IcosahedronGeometry(1, 3); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g); const pos = g.attributes.position, o = Rn(0, 100), S = { bloc: [1.15, 0.85, 1], dalle: [1.5, 0.5, 1.15], aiguille: [0.8, 1.5, 0.75] }[forme], cuts = [];
-  const ru = () => { const z = Rn(-1, 1), a = Rn(0, 6.283), s = Math.sqrt(1 - z * z); return V(s * Math.cos(a), z, s * Math.sin(a)); };
-  for (let k = 0; k < 10; k++) { const n = ru(); if (n.y < -0.2) n.y *= -0.4; cuts.push([n.normalize(), Rn(0.56, 0.82)]); } const p = V();
-  for (let i = 0; i < pos.count; i++) { p.fromBufferAttribute(pos, i).normalize(); const d = p.clone(); p.multiplyScalar(1 + 0.22 * noise(d.x * 1.5 + o, d.y * 1.5 + d.z) + 0.12 * noise(d.y * 2.8 - d.x, d.z * 2.8 + o)); for (const [n, c] of cuts) { const e = p.dot(n) - c; if (e > 0) p.addScaledVector(n, -e); } pos.setXYZ(i, p.x * S[0], p.y * S[1], p.z * S[2]); }
-  g = facettes(g); const P = g.attributes.position, N = g.attributes.normal, C = new Float32Array(P.count * 3), base = col(['#8b8782', '#7e7b7b', '#938a80'][g0 % 3]), dk = col('#46434a');
-  for (let i = 0; i < P.count; i += 3) { const y = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, c = base.clone().lerp(dk, clamp(0.45 - y * 0.5)).multiplyScalar(0.86 + 0.3 * noise(P.getX(i) * 2 + o, y * 3)); for (let k = 0; k < 3; k++) { C[(i + k) * 3] = c.r; C[(i + k) * 3 + 1] = c.g; C[(i + k) * 3 + 2] = c.b; } }
+// rocher : réunion de lobes, fissurée puis taillée par des plans de fracture ; pied enterré, creux sombres, arêtes usées plus claires
+export function rocher(g0, forme, detail = 7) {
+  graine(300 + g0 * 7); let g = new THREE.IcosahedronGeometry(1, detail); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g); const pos = g.attributes.position, I = g.index.array, n = pos.count, o = Rn(0, 100), S = { bloc: [1.12, 0.84, 1], dalle: [1.5, 0.52, 1.15], aiguille: [0.82, 1.5, 0.76] }[forme];
+  const ru = () => { const z = Rn(-1, 1), a = Rn(0, 6.283), s = Math.sqrt(1 - z * z); return V(s * Math.cos(a), z, s * Math.sin(a)); }, lobes = [[V(), 1]]; for (let k = 0, m = 1 + (rnd() * 2 | 0); k < m; k++) { const d = ru(); d.y = Math.abs(d.y) * 0.4; lobes.push([d.normalize().multiplyScalar(Rn(0.3, 0.5)), Rn(0.55, 0.78)]); }
+  const cuts = [], ob = ru(); ob.y = Math.abs(ob.y) + 0.4; ob.normalize(); for (let k = 0; k < 11; k++) { const v = ru(); if (v.y < -0.2) v.y *= -0.4; if (k < 3) v.lerp(ob, 0.5); cuts.push([v.normalize(), Rn(0.58, 0.84)]); }   // quelques plans parallèles au litage
+  const plan = new Int8Array(n).fill(-1), fis = new Float32Array(n), p = V();
+  for (let i = 0; i < n; i++) { const d = V().fromBufferAttribute(pos, i).normalize(); let r = 0.3; for (const [c, R] of lobes) { const b = d.dot(c), q = b * b - c.lengthSq() + R * R; if (q > 0) r = Math.max(r, b + Math.sqrt(q)); }
+    const nz = 0.13 * noise(d.x * 1.5 + o, d.y * 1.5 + d.z) + 0.07 * noise(d.y * 2.7 - d.x, d.z * 2.7 + o) + 0.03 * noise(d.z * 6 + d.y, d.x * 6 - o); fis[i] = 1 - smooth(0, 0.07, Math.abs(noise(d.x * 3 + d.z * 1.7 + o, d.y * 3.3 - o))); p.copy(d).multiplyScalar(r * (1 + nz));
+    let be = 0.03; cuts.forEach(([v, c], k) => { const e = p.dot(v) - c; if (e > 0) { p.addScaledVector(v, -e); if (e > be) { be = e; plan[i] = k; } } }); const lit = p.dot(ob) * 7 + noise(d.x * 2, d.z * 2 + o) * 0.6; p.multiplyScalar(1 - fis[i] * 0.05 - 0.022 * smooth(0.75, 1, Math.sin(lit) * 0.5 + 0.5)); pos.setXYZ(i, p.x * S[0], p.y * S[1], p.z * S[2]); }
+  g.computeVertexNormals(); const N = g.attributes.normal, acc = new Float32Array(n * 3), nb = new Uint16Array(n), bord = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (plan[i] >= 0) { const v = cuts[plan[i]][0]; p.set(v.x / S[0], v.y / S[1], v.z / S[2]).normalize(); const q = V().fromBufferAttribute(N, i).lerp(p, 0.96).normalize(); N.setXYZ(i, q.x, q.y, q.z); }
+  for (let t = 0; t < I.length; t += 3) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== b) { const u = I[t + a], v = I[t + b]; if (plan[u] !== plan[v]) bord[u] = 1; acc[u * 3] += pos.getX(v); acc[u * 3 + 1] += pos.getY(v); acc[u * 3 + 2] += pos.getZ(v); nb[u]++; }
+  const C = new Float32Array(n * 3), base = col(['#8f8983', '#837f7e', '#978d82'][g0 % 3]), froid = base.clone().lerp(col('#6d7683'), 0.4), dk = col('#3b383d'), lich = [col('#b9b48c'), col('#a98f4c'), col('#97a08c')], c = new THREE.Color();
+  for (let i = 0; i < n; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ny = N.getY(i), cv = clamp(((acc[i * 3] / nb[i] - x) * N.getX(i) + (acc[i * 3 + 1] / nb[i] - y) * ny + (acc[i * 3 + 2] / nb[i] - z) * N.getZ(i)) * 7 * detail / 3);
+    c.copy(froid).lerp(base, clamp(ny * 0.8 + 0.4)).multiplyScalar(0.9 + 0.2 * noise(x * 1.3 + o, z * 1.3 + y)).lerp(dk, clamp(0.42 - (y / S[1]) * 0.75) * 0.7).multiplyScalar((1 - cv * 0.5 - fis[i] * 0.34) * (noise((x * ob.x + y * ob.y + z * ob.z) * 6 + o, x * 0.4) > 0.25 ? 0.88 : 1)); if (bord[i] && plan[i] >= 0 && cv < 0.2) c.multiplyScalar(1.16);
+    const li = noise(x * 4.3 - o, z * 4.3 + y * 2); if (li > 0.3 && cv < 0.4) c.lerp(lich[Math.floor(li * 9) % 3], smooth(0.3, 0.42, li) * 0.45); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; }
   g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g;
 }
 // volume par sections (animaux)

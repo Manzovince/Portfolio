@@ -1,5 +1,5 @@
 // Réseau d'abord, copie locale en secours : jouable hors ligne après une visite
-const C = 'schuss-1', F = ['./', 'style.css?v=1', 'manifest.webmanifest', 'icon-192.png', 'vendor/three.module.min.js', 'vendor/BufferGeometryUtils.js', ...['main', 'adm', 'robot', 'controles', 'decor', 'domaine', 'effets', 'etat', 'faune', 'geo', 'gl', 'meteo', 'monde', 'perso', 'pnj', 'relief', 'ski', 'son', 'ui', 'util'].map(f => `js/${f}.js?v=1`)];
+const C = 'schuss-2', F = ['./', 'style.css?v=2', 'manifest.webmanifest', 'icon-192.png', 'vendor/three.module.min.js', 'vendor/BufferGeometryUtils.js', ...['main', 'adm', 'robot', 'controles', 'decor', 'domaine', 'effets', 'etat', 'faune', 'geo', 'gl', 'meteo', 'monde', 'ouvrages', 'perso', 'pnj', 'relief', 'ski', 'son', 'ui', 'util'].map(f => `js/${f}.js?v=2`)];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(F))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('schuss-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
