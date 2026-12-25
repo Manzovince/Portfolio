@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière. Le sol d'été (herbe, terre, forêt, roche) est peint par le shader du terrain
 import * as THREE from 'three';
-import { clamp } from './util.js?v=2';
+import { clamp } from './util.js?v=3';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -35,14 +35,15 @@ const VENT = (a) => /* glsl */`
 export function patch(mat, o = {}) {
   mat.onBeforeCompile = sh => {
     for (const k in U) sh.uniforms[k] = U[k];
-    sh.vertexShader = 'uniform float uT, uVent; varying vec3 vW; varying float vD;\n' + sh.vertexShader
+    const arb = o.rev && o.vent;   // arbre ou buisson : s'efface d'un bloc, selon la distance de son pied
+    sh.vertexShader = 'uniform float uT, uVent; varying vec3 vW; varying float vD;\n' + (arb ? 'varying float vArb;\n' : '') + sh.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vent ? VENT(o.vent.toFixed(4)) : ''))
       .replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 w4 = vec4(transformed, 1.);
         #ifdef USE_INSTANCING
           w4 = instanceMatrix * w4;
         #endif
-        vW = (modelMatrix * w4).xyz; vD = -mvPosition.z; }`);
+        vW = (modelMatrix * w4).xyz; vD = -mvPosition.z; }` + (arb ? `\n#ifdef USE_INSTANCING\n vArb = -(viewMatrix * vec4(instanceMatrix[3].xyz + vec3(0., 2., 0.), 1.)).z;\n#else\n vArb = 1e4;\n#endif` : ''));
     if (o.tapis) sh.vertexShader = ('uniform vec3 uTapis; varying vec3 vRac;\n' + sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 ra = instanceMatrix[3].xyz; vRac = ra; transformed *= smoothstep(uTapis.z, uTapis.z*0.72, distance(ra.xz, uTapis.xy)); }').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal = normalize((viewMatrix*vec4(0., 1., 0., 0.)).xyz);');
     if (o.sol) sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);');
     let f = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -59,7 +60,11 @@ export function patch(mat, o = {}) {
     if (o.mousse) f = f.replace('#include <emissivemap_fragment>', `{ vec3 wn = normalize((vec4(normal, 0.) * viewMatrix).xyz); float nz = vn(vW.xz*2.1 + vW.y)*0.6 + vn(vW.xz*6.7)*0.4, fo = texture2D(tN, (vW.xz + .5)/uMonde).a; float s = smoothstep(0.72, 1.05, wn.y + (nz - 0.5)*0.7 + fo*0.35 - smoothstep(120., 210., vW.y)*0.5); diffuseColor.rgb = mix(diffuseColor.rgb, ${lin('#5f7a34')}*(0.75 + 0.5*nz), s*0.9); diffuseColor.rgb *= 1. - uMouille*0.3; }\n#include <emissivemap_fragment>`);
     if (o.lum) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*' + o.lum.toFixed(2) + '*(1. - uNuit*0.6);');
     if (o.rev) f = f.replace('void main() {', `void main() {
-      { vec2 dq = gl_FragCoord.xy - uJoueur.xy; dq.y *= 0.82; float q = length(dq); if (q < uRev && vD < uJoueur.z - 0.35) { float b = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (b < smoothstep(1., 0.5, q/uRev)*1.01) discard; } }`);
+      { vec2 dq = gl_FragCoord.xy - uJoueur.xy; dq.y *= 0.82; float q = length(dq), k = 0., pr = max(uJoueur.z*0.52, 0.02);
+        ${o.rev === 2 ? '' : 'if (q < uRev && vD < uJoueur.z - 0.35) k = smoothstep(1., 0.5, q/uRev);'}   // 2 : seulement tout près de la caméra
+        k = max(k, ${arb ? '1. - min(smoothstep(pr*0.3, pr*0.5, vD), smoothstep(pr*0.78, pr*1.08, vArb))' : '1. - smoothstep(pr*0.68, pr, vD)'});   // tout près de la caméra : s'efface, sinon une branche ou un pylône traversé remplit l'écran
+        ${o.fnorm ? 'k = max(k, smoothstep(585., 630., distance(vW.xz, uCam.xz)));' : ''}   // forêt au loin : apparaît en fondu
+        if (k > 0.) { float b = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (b < k*1.01) discard; } }`);
     if (o.brin) f = f.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = herbe(vRac.xz, vRac.y)*mix(0.9, 1.85, vMapUv.y)*diffuseColor.r;').replace('void main() {', HERBE + '\nvarying vec3 vRac;\nvoid main() {');
     if (o.fnorm) f = f.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
     if (o.proc) f = f.replace('#include <color_fragment>', `#include <color_fragment>
@@ -71,7 +76,7 @@ export function patch(mat, o = {}) {
         ${o.proc === 'terre' ? `float t = vn(vW.xz*1.4)*0.5 + vn(vW.xz*5.3 + vW.y*3.)*0.5; diffuseColor.rgb *= (0.8 + 0.4*t)*(1. - uMouille*0.42);` : ''}
         ${o.proc === 'roche' ? `float g = vn(vW.xz*4. + vW.y*2.3)*0.55 + vn(vW.zy*9. - vW.x*2.1)*0.45; diffuseColor.rgb *= 0.78 + g*0.44;` : ''} }`);
     if (o.sol) f = solGLSL(f);
-    sh.fragmentShader = (o.sol ? '#define SOL\n' : '') + `uniform float uT, uNuage, uNuit, uMouille, uMonde, uRev, uPhareI; uniform vec3 uSoleil, uSoleilC, uCiel, uJoueur, uCam, uPhare, uPhareD; uniform sampler2D tA, tN, tOmbre; varying vec3 vW; varying float vD;\n` + BRUIT + '\n' + f;
+    sh.fragmentShader = (o.sol ? '#define SOL\n' : '') + `uniform float uT, uNuage, uNuit, uMouille, uMonde, uRev, uPhareI; uniform vec3 uSoleil, uSoleilC, uCiel, uJoueur, uCam, uPhare, uPhareD; uniform sampler2D tA, tN, tOmbre; varying vec3 vW; varying float vD;\n` + (arb ? 'varying float vArb;\n' : '') + BRUIT + '\n' + f;
   };
   mat.customProgramCacheKey = () => 'p' + JSON.stringify(o); return mat;
 }

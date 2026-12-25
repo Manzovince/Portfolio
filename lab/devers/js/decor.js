@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, eau, forêts et rochers instanciés, tapis d'herbe et de fleurs, chalets, remontées, modules
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=2';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=3';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=2';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=2';
-import * as R from './relief.js?v=2';
-import * as M from './monde.js?v=2';
-import { ALT0 } from './relief.js?v=2';
-import * as O from './ouvrages.js?v=2'; import { COUL, LACS, VILLAGE } from './domaine.js?v=2';
+import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=3';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=3';
+import * as R from './relief.js?v=3';
+import * as M from './monde.js?v=3';
+import { ALT0 } from './relief.js?v=3';
+import * as O from './ouvrages.js?v=3'; import { COUL, LACS, VILLAGE } from './domaine.js?v=3';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -78,7 +78,7 @@ const mT = new THREE.Matrix4(), qT = new THREE.Quaternion(), vT = V(), sT = V(),
 function carre(i, j) { const k = i * 1000 + j; let c = carres.get(k); if (c) return c; if (carres.size > 500) carres.clear(); c = tap.map(() => []); const r = mulberry32(k * 31 + 7), p = 0.74, n = CT / p | 0;
   for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const x = (i + (a + r()) / n) * CT, z = (j + (b + r()) / n) * CT, u = r(), v = r(), w = r(); if (x < 3 || z < 3 || x > R.TAILLE - 3 || z > R.TAILLE - 3) continue; const se = R.sentier(x, z); if (se > 0.14 || R.eau(x, z) > -0.25) continue; const pe = R.pente(x, z); if (pe > 0.88) continue; const h = R.sol(x, z), bo = R.bois(x, z); if (M.hSaut(x, z) > 0) continue;
     let t = 0, s = 0.62 + u * 0.6; const dens = smooth(335, 235, h) * smooth(0.75, 0.25, bo); if (bo > 0.32 && h < 170 && noise(x * 0.09, z * 0.09) > 0.02) { if (v > 0.16) continue; t = 5; s = 0.7 + u * 0.6; } else { if (v > dens * (0.72 + 0.4 * noise(x * 0.13, z * 0.13))) continue; const fl = noise(x * 0.055 + 31, z * 0.055); if (w < 0.03 + Math.max(0, fl) * 0.42 && bo < 0.4) { const g = noise(x * 0.028 + 7, z * 0.028 - 5); t = h > 130 ? (g > 0.08 ? 3 : g > -0.12 ? 1 : 2) : g > 0.2 ? 4 : g > -0.02 ? 1 : g > -0.2 ? 2 : 3; s *= 0.95; } s *= lerp(1, 0.8, smooth(120, 240, h)); }
-    if ((!t || t === 5) && u * 53 % 1 < 0.3) continue;   // un brin sur trois en moins, les fleurs restent toutes
+    if (u * 53 % 1 < (t === 0 ? 0.6 : t === 5 ? 0.3 : 0)) continue;   // herbe et fougères éclaircies, les fleurs restent toutes
     R.normale(x, z, nT); qT.setFromUnitVectors(upT, vT.set(nT.x * 0.6, nT.y, nT.z * 0.6).normalize()).multiply(qT2.setFromAxisAngle(upT, w * 77)); mT.compose(wT.set(x, h - 0.03, z), qT, sT.set(s, s * (0.8 + 0.5 * v), s)); c[t].push(...mT.elements); }
   c = c.map(a => new Float32Array(a)); carres.set(k, c); return c; }
 function majTapis() { const cx = der.x + Math.sin(derY) * 10, cz = der.z + Math.cos(derY) * 10, rt = RT * (densite.lod > 0.8 ? 1 : 0.7); U.uTapis.value.set(cx, cz, rt); const n = tap.map(() => 0); if (camera.position.y - der.y > 75) { tap.forEach(m => { m.count = 0; }); return; }
@@ -135,7 +135,7 @@ function module(k) {
     for (let i = 0, n = Math.ceil(k.h / 0.2); i < n; i++) { const a = sc(k.L + 0.04, -w - 0.2), b = sc(k.L + 0.04, w + 0.2), y = i * 0.2 + 0.02; ajoute('planches', tube(V(a[0], R.sol(...a) + y, a[1]), V(b[0], R.sol(...b) + y, b[1]), 0.11, 0.11, ['#9c7650', '#8a6642'][i % 2], 7)); } nappe([k.L + k.G - 0.75, k.L + k.G - 0.35, k.L + k.G - 0.01, ...pas(k.L + k.G + 0.3, k.T, 11)]); }
   for (const [a, H] of [[k.L - 0.3, 1.5], [k.L + k.G + 0.2, 1.3]]) for (const s of [-1, 1]) { const [x, z] = sc(a, s * (w + 0.85)); O.fanion(H, -s).forEach(q => ajoute('uni', q, rot.clone().setPosition(x, R.sol(x, z) + k.h * 0.12, z))); }
 }
-const cabMat = lam({}, {}), QUART = 3.77;   // un quart de tour de poulie, mesuré le long du câble
+const cabMat = lam({}, { rev: 2 }), QUART = 3.77;   // un quart de tour de poulie, mesuré le long du câble
 const fini = g => { g.computeBoundingSphere(); return g; };
 export function creerBatiments() {
   M.chalets.forEach(chalet); const u = (g) => ajoute('uni', g);

@@ -1,7 +1,7 @@
 // Ce qui est posé sur le relief : modules en bois et en terre, ponts, forêts, rochers, remontées, défis, clarines cachées. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=2';
-import * as R from './relief.js?v=2';
-import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=2';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=3';
+import * as R from './relief.js?v=3';
+import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=3';
 
 export const arbres = [], buissons = [], rochers = [], cailloux = [], racines = [], sauts = [], rails = [], poteaux = [], chalets = [], defis = [], remontees = [], clarines = [], cairns = [], ponts = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;

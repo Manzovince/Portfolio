@@ -1,7 +1,7 @@
 // Pilotes, vélos et randonneurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=2';
-import { scene, lam, camera } from './gl.js?v=2'; import * as O from './ouvrages.js?v=2';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=2';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=3';
+import { scene, lam, camera } from './gl.js?v=3'; import * as O from './ouvrages.js?v=3';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=3';
 const ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 // membre le long de +y, hauteur 1 : N = [[y, rayon, couleur?]…]
 const membre = (N, c = '#ffffff', s = 9) => profil(N.map(([y, r, k]) => [y, 0, r, r, 0, k]), c, s), D = O.doux;
@@ -32,7 +32,7 @@ const GEO = {
 };
 const FIN = new Set(['pieces', 'pedalier', 'masque', 'bande', 'cou', 'chaussette', 'gant']);   // petits détails : sans ombre portée, et omis au-delà de 55 m
 let loin = false; const MAXS = 34, P = {}, nb = {}, PAR = { bras: 2, avbras: 2, chaussette: 2, gant: 2, cuisse: 2, tibia: 2, genou: 2, pied: 2, baton: 2, roue: 2 };
-export function creerPersos() { const mat = lam({}, {}); for (const k in GEO) { const n = MAXS * (PAR[k] || 1), m = new THREE.InstancedMesh(GEO[k](), mat, n); m.castShadow = !FIN.has(k); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); scene.add(m); P[k] = m; nb[k] = 0; } }
+export function creerPersos() { const mat = lam({}, { rev: 2 }); for (const k in GEO) { const n = MAXS * (PAR[k] || 1), m = new THREE.InstancedMesh(GEO[k](), mat, n); m.castShadow = !FIN.has(k); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); scene.add(m); P[k] = m; nb[k] = 0; } }
 export const debut = () => { for (const k in nb) nb[k] = 0; };
 export const finir = () => { for (const k in P) { P[k].count = nb[k]; P[k].visible = nb[k] > 0; P[k].instanceMatrix.needsUpdate = true; P[k].instanceColor.needsUpdate = true; } };
 let ROOT = new THREE.Matrix4(); const RP = new THREE.Matrix4(), RV = new THREE.Matrix4(), m4 = new THREE.Matrix4(), mm = new THREE.Matrix4(), m5 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), un = V(1, 1, 1), eu = new THREE.Euler(), YY = V(0, 1, 0), tv = V(), sv = V(1, 1, 1);
