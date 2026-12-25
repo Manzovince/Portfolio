@@ -1,7 +1,7 @@
 // Constructeurs de géométries (cartes de feuillage, sapins, rochers, animaux par sections) — repris et allégés de Lisière
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mulberry32, noise, clamp, lerp, smooth } from './util.js?v=1';
+import { mulberry32, noise, clamp, lerp, smooth } from './util.js?v=2';
 export let rnd = mulberry32(77); export const graine = s => { rnd = mulberry32(s); }; export const Rn = (a = 0, b = 1) => a + (b - a) * rnd();
 export const col = h => new THREE.Color(h), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export class GB { constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; }
@@ -77,5 +77,13 @@ export function loft(R, sides = 7, c = '#ffffff', cb = null) {
   for (let i = 0; i < n - 1; i++) for (let k = 0; k < sides; k++) { const j = (k + 1) % sides, A = pts[i][k], B = pts[i][j], D = pts[i + 1][k], E = pts[i + 1][j]; P(A, R[i]); P(B, R[i]); P(D, R[i + 1]); P(B, R[i]); P(E, R[i + 1]); P(D, R[i + 1]); }
   for (const [ri, av] of [[0, 1], [n - 1, 0]]) { const r = R[ri], m = [r.x || 0, r.y, r.z, 1.5708]; for (let k = 0; k < sides; k++) { const A = pts[ri][k], B = pts[ri][(k + 1) % sides]; P(m, r); if (av) { P(B, r); P(A, r); } else { P(A, r); P(B, r); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.computeVertexNormals(); return g;
+}
+// tube profilé dans le plan avant-arrière : N = [[y, z, demi-largeur, demi-épaisseur, x?, couleur?]…], arrondi et lisse
+export function profil(N, c = '#ffffff', s = 9, bout = true) {
+  const P = [], K = [], I = [], n = N.length, C0 = col(c);
+  N.forEach((r, i) => { const a = N[Math.max(0, i - 1)], b = N[Math.min(n - 1, i + 1)], dy = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dy, dz) || 1, my = dz / l, mz = -dy / l, k = r[5] ? col(r[5]) : C0; for (let j = 0; j < s; j++) { const t = j / s * 6.28318, u = Math.cos(t) * r[2], v = Math.sin(t) * r[3]; P.push((r[4] || 0) + u, r[0] + my * v, r[1] + mz * v); K.push(k.r, k.g, k.b); } });
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < s; j++) { const e = (j + 1) % s, A = i * s + j, B = i * s + e; I.push(A, B, A + s, B, B + s, A + s); }
+  if (bout) for (const [i, av] of [[0, 0], [n - 1, 1]]) { const r = N[i], k = r[5] ? col(r[5]) : C0, o = P.length / 3; P.push(r[4] || 0, r[0], r[1]); K.push(k.r, k.g, k.b); for (let j = 0; j < s; j++) { const A = i * s + j, B = i * s + (j + 1) % s; av ? I.push(o, A, B) : I.push(o, B, A); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 export { THREE, mergeGeometries, lerp };

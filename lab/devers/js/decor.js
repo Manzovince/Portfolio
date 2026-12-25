@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, eau, forêts et rochers instanciés, tapis d'herbe et de fleurs, chalets, remontées, modules
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=1';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=2';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=1';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=1';
-import * as R from './relief.js?v=1';
-import * as M from './monde.js?v=1';
-import { ALT0 } from './relief.js?v=1';
-import * as O from './ouvrages.js?v=1'; import { COUL, LACS, VILLAGE } from './domaine.js?v=1';
+import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=2';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=2';
+import * as R from './relief.js?v=2';
+import * as M from './monde.js?v=2';
+import { ALT0 } from './relief.js?v=2';
+import * as O from './ouvrages.js?v=2'; import { COUL, LACS, VILLAGE } from './domaine.js?v=2';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -61,7 +61,7 @@ export function creerForet() {
 }
 const rocMat = lam({}, { rev: 1, mousse: 1, proc: 'roche' }), rocs = [], buis = [], cail = []; let racM = null;
 const der = V(1e9, 0, 0), dv = V(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(V(), 8); let derY = 0;
-export function majForet(c, force) {   // seulement les arbres dans le champ (élargi) : la forêt entière compte plus de 11 000 arbres
+export function majForet(c, force) {   // seulement les arbres dans le champ (élargi) : la forêt entière compte plus de 8 000 arbres
   camera.getWorldDirection(dv); const yaw = Math.atan2(dv.x, dv.z); if (!force && Math.hypot(c.x - der.x, c.z - der.z) < 5 && Math.abs(yaw - derY) < 0.06 && Math.abs(c.y - der.y) < 8) return; der.copy(c); derY = yaw; majTapis();
   const cam = camera.position, n = essences.map(() => [0, 0, 0]), A = LOD[0] * densite.lod, B = LOD[1] * densite.lod, D = LOD[2]; const cx = cam.x, cz = cam.z, hy = Math.max(0, cam.y - c.y) * 0.5;
   for (const a of M.arbres) { const dx = a.x - cx, dz = a.z - cz, d0 = Math.sqrt(dx * dx + dz * dz); if (d0 > D) continue; const pr = Math.hypot(a.x - c.x, a.z - c.z); if (d0 > 30 && pr > 45 && (dx * dv.x + dz * dv.z) < d0 * 0.45 * Math.hypot(dv.x, dv.z) - 14) continue; const d = d0 + hy, q = d < A ? 0 : d < B ? 1 : 2; const E = essences[a.v].n[q], k = n[a.v][q]; if (k >= E[0].instanceMatrix.count) continue; for (const m of E) m.instanceMatrix.array.set(a.m, k * 16); n[a.v][q]++; }
@@ -78,6 +78,7 @@ const mT = new THREE.Matrix4(), qT = new THREE.Quaternion(), vT = V(), sT = V(),
 function carre(i, j) { const k = i * 1000 + j; let c = carres.get(k); if (c) return c; if (carres.size > 500) carres.clear(); c = tap.map(() => []); const r = mulberry32(k * 31 + 7), p = 0.74, n = CT / p | 0;
   for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const x = (i + (a + r()) / n) * CT, z = (j + (b + r()) / n) * CT, u = r(), v = r(), w = r(); if (x < 3 || z < 3 || x > R.TAILLE - 3 || z > R.TAILLE - 3) continue; const se = R.sentier(x, z); if (se > 0.14 || R.eau(x, z) > -0.25) continue; const pe = R.pente(x, z); if (pe > 0.88) continue; const h = R.sol(x, z), bo = R.bois(x, z); if (M.hSaut(x, z) > 0) continue;
     let t = 0, s = 0.62 + u * 0.6; const dens = smooth(335, 235, h) * smooth(0.75, 0.25, bo); if (bo > 0.32 && h < 170 && noise(x * 0.09, z * 0.09) > 0.02) { if (v > 0.16) continue; t = 5; s = 0.7 + u * 0.6; } else { if (v > dens * (0.72 + 0.4 * noise(x * 0.13, z * 0.13))) continue; const fl = noise(x * 0.055 + 31, z * 0.055); if (w < 0.03 + Math.max(0, fl) * 0.42 && bo < 0.4) { const g = noise(x * 0.028 + 7, z * 0.028 - 5); t = h > 130 ? (g > 0.08 ? 3 : g > -0.12 ? 1 : 2) : g > 0.2 ? 4 : g > -0.02 ? 1 : g > -0.2 ? 2 : 3; s *= 0.95; } s *= lerp(1, 0.8, smooth(120, 240, h)); }
+    if ((!t || t === 5) && u * 53 % 1 < 0.3) continue;   // un brin sur trois en moins, les fleurs restent toutes
     R.normale(x, z, nT); qT.setFromUnitVectors(upT, vT.set(nT.x * 0.6, nT.y, nT.z * 0.6).normalize()).multiply(qT2.setFromAxisAngle(upT, w * 77)); mT.compose(wT.set(x, h - 0.03, z), qT, sT.set(s, s * (0.8 + 0.5 * v), s)); c[t].push(...mT.elements); }
   c = c.map(a => new Float32Array(a)); carres.set(k, c); return c; }
 function majTapis() { const cx = der.x + Math.sin(derY) * 10, cz = der.z + Math.cos(derY) * 10, rt = RT * (densite.lod > 0.8 ? 1 : 0.7); U.uTapis.value.set(cx, cz, rt); const n = tap.map(() => 0); if (camera.position.y - der.y > 75) { tap.forEach(m => { m.count = 0; }); return; }

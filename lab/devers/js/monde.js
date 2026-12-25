@@ -1,7 +1,7 @@
 // Ce qui est posé sur le relief : modules en bois et en terre, ponts, forêts, rochers, remontées, défis, clarines cachées. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=1';
-import * as R from './relief.js?v=1';
-import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=1';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=2';
+import * as R from './relief.js?v=2';
+import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=2';
 
 export const arbres = [], buissons = [], rochers = [], cailloux = [], racines = [], sauts = [], rails = [], poteaux = [], chalets = [], defis = [], remontees = [], clarines = [], cairns = [], ponts = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
@@ -95,7 +95,8 @@ export function construireMonde() {
     if (q) { const g = q.p.g; if (q.d < q.p.l / 2 + marge[g] + (g === 'saut' ? 0.8 : 0)) continue; if (g === 'tech') d = Math.max(d, 0.5 * smooth(165, 110, h)); else if (g === 'saut') d = Math.max(d, 0.3 * smooth(150, 90, h)); else if (g === 'balade') d *= 0.6; }
     if (a > d || eauPres(x, z) || hSaut(x, z) > 0 || presRem(x, z, 6.5) || presCh(x, z, 3.5) || presArche(x, z, 7)) continue; const dv = Math.hypot(x - vx, z - vz); if (dv < vr + 8 && !(dv > vr - 14 && b < 0.12)) continue;
     const feu = smooth(66, 22, h + noise(x * 0.03, z * 0.03) * 30) * 0.75, mel = smooth(95, 150, h + noise(x * 0.025 + 7, z * 0.025) * 34); let v; if (c < feu) v = b < 0.42 ? 6 : 7; else if (c < feu + (1 - feu) * mel * 0.8) v = b < 0.5 ? 4 : 8; else v = b < 0.12 ? 5 : r() * 4 | 0;
-    const s = lerp(0.72, 1.25, r()) * lerp(1, 0.66, smooth(110, 178, h)), o = { x, z, y: h, s, a: r() * 6.283, v, r: (v === 7 ? 0.36 : v === 6 ? 0.24 : 0.36) * s, t: 'arbre' }; arbres.push(o); poser(o);
+    const s = lerp(0.72, 1.25, r()) * lerp(1, 0.66, smooth(110, 178, h)), o = { x, z, y: h, s, a: r() * 6.283, v, r: (v === 7 ? 0.36 : v === 6 ? 0.24 : 0.36) * s, t: 'arbre' };
+    if (Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5) % 1 < 0.28) continue; arbres.push(o); poser(o);   // forêt éclaircie de 28 % sans changer le reste du tirage
   }
   for (const a of arbres) for (let j = Math.max(0, a.z - 6 | 0); j < Math.min(R.N, a.z + 7); j++) for (let i = Math.max(0, a.x - 6 | 0); i < Math.min(R.N, a.x + 7); i++) { const d = Math.hypot(i - a.x, j - a.z) / 6; if (d < 1) { const k = j * R.N + i; R.BOIS[k] = Math.min(1, R.BOIS[k] + (1 - d) * 0.42); } }
   // buissons : rhododendrons en altitude, noisetiers en bas (décor seulement)

@@ -1,6 +1,6 @@
 // Commandes : tactile en deux moitiés d'écran (voir toucher), clavier, manette
 const $ = id => document.getElementById(id);
-export const I = { x: 0, y: 0, saut: false, rx: 0, ry: 0, grab: null, coup: false, annule: false }, glisse = { dx: 0, dy: 0, pince: 0, tenu: 0, vite: false }; const vues = new Set(); let ecart0 = 0;
+export const I = { x: 0, y: 0, saut: false, rx: 0, ry: 0, grab: null, coup: false, annule: false, bond: false, pompe: false }, glisse = { dx: 0, dy: 0, pince: 0, tenu: 0, vite: false }; const vues = new Set(); let ecart0 = 0;
 const T = new Map(), K = new Set(), doigts = new Set();
 export const actions = { carte() {}, pause() {}, refaire() {}, vue() {}, valider() {}, libre: () => true, enAir: () => false, vitesse: () => 0, lift: () => false };
 const c = $('c'), zones = [$('zg'), $('zd')];
@@ -10,49 +10,47 @@ function debut(e) {
   if (!actions.libre() || e.pointerType === 'mouse' || y < innerHeight * 0.24 && !actions.enAir() && !doigts.size) { o.r = 'vue'; vues.add(o); o.im = 0; glisse.tenu = vues.size; ecart0 = 0; return; }
   Object.assign(o, { r: 'cote', c: x < innerWidth / 2 ? -1 : 1, t: 0, vol: actions.enAir(), sol: !actions.enAir(), salto: 0, vr: 0 }); doigts.add(o);
 }
-// ── tactile. Au sol : un côté = tourner, les deux = coup de pédale, puis compression (pompage), relâcher = bunny hop, glisser vers le bas = freiner.
+// ── tactile. Au sol : un côté = tourner, les deux = accélérer tant qu'on tient, reposer un pouce = pomper, glisser vers le haut = sauter, vers le bas = freiner.
 //    En l'air : un côté = vrille (un tapotement suffit pour un 180), glisser haut ou bas = salto, en biais = les deux, les deux côtés = figure : gauche tailwhip, droite barspin, haut superman, bas no-foot
-const M = { seul: 0, saut: false, deux: false, arme: false, t2: 0, ec: 0, vr: 0, sr: 0, vf: 0, sf: 0, actif: false };
+const M = { deux: false, arme: false, t2: 0, ec: 0, vr: 0, sr: 0, vf: 0, sf: 0, actif: false };
 function geste(f) { // sens du salto et de la vrille d'un doigt en l'air ; le point de repère suit le doigt pour pouvoir inverser
   f.y0 = Math.max(f.y - 46, Math.min(f.y + 46, f.y0)); f.x0 = Math.max(f.x - 60, Math.min(f.x + 60, f.x0)); const dy = f.y0 - f.y, dx = f.x - f.x0;
   if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx) * 0.5) { f.salto = Math.sign(dy); f.vr = Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy) * 0.55 ? Math.sign(dx) : 0; }
   if (f.salto) { M.sf = f.salto; M.vf = 0.5; if (f.vr) { M.sr = f.vr; M.vr = 0.3; } }
 }
 function toucher(dt) {
-  const air = actions.enAir(), F = [...doigts]; I.annule = I.coup = false; let x = 0, y = 0;
-  for (const f of F) { f.t += dt; if (air && !f.vol) { f.vol = true; f.x0 = f.x; f.y0 = f.y; f.t = 0; } else if (!air && f.vol) { f.vol = f.sol = false; f.air = true; f.x0 = f.x; f.y0 = f.y; f.salto = f.vr = 0; } if (f.reste && f.t > 0.15) { f.reste = false; if (air) f.sol = false; } }
+  const air = actions.enAir(), F = [...doigts]; I.annule = I.coup = I.bond = I.pompe = I.saut = false; let x = 0, y = 0;
+  for (const f of F) { f.t += dt; if (air && !f.vol) { f.vol = true; f.x0 = f.x; f.y0 = f.y; f.t = 0; } else if (!air && f.vol) { f.vol = false; f.sol = true; f.x0 = f.x; f.y0 = f.yb = f.y; f.salto = f.vr = 0; } if (f.reste && f.t > 0.2) { f.reste = false; f.x0 = f.x; f.y0 = f.y; } }
   const g = F.some(f => f.c < 0), d = F.some(f => f.c > 0), deux = g && d;
   if (air) {
     M.vr -= dt; M.vf -= dt; let rx = 0, grab = null; const L = F.filter(f => !f.sol); const duo = L.some(f => f.c < 0) && L.some(f => f.c > 0); if (duo) M.duo = 0.18; else M.duo = (M.duo || 0) - dt; for (const f of F) if (!f.reste && !(M.duo > 0)) geste(f);
     if (L.length) { const f = L[0]; if (!f.salto && f.t > 0.09) { rx = f.c; M.sr = rx; M.vr = Math.max(M.vr, 0.24 - f.t); } } if (L.some(f => f.c < 0) && L.some(f => f.c > 0)) { const f = L[L.length - 1], dx = f.x - f.x0; dy = f.y - f.y0; if (!f.salto && f.t > 0.06) { const v = Math.abs(dy) > Math.abs(dx); M.g = v && dy < -24 ? 'haut' : v && dy > 24 ? 'bas' : !v && dx > 24 ? 'droite' : !v && dx < -24 ? 'gauche' : M.duoG && f.t > 0.12 ? M.duoG : ''; M.duoG = M.g; grab = M.g; } if (Math.abs(L[0].t - f.t) < 0.2 && !f.salto) { rx = 0; M.vr = 0; } }   // les deux ensemble : grab seul ; un côté déjà tenu garde sa vrille
-    I.rx = rx || (M.vr > 0 ? M.sr : 0); I.ry = M.vf > 0 ? M.sf : 0; I.grab = grab; if (F.length === 1 && F[0].sol && !F[0].reste && !F[0].salto) x = F[0].c; if (M.saut && !deux) { M.saut = false; F.forEach(f => { f.reste = true; f.t = 0; }); }
+    I.rx = rx || (M.vr > 0 ? M.sr : 0); I.ry = M.vf > 0 ? M.sf : 0; I.grab = grab; if (F.length === 1 && F[0].sol && !F[0].reste && !F[0].salto) x = F[0].c;
     if (!duo) M.duoG = '';
   } else {
-    M.vr = M.vf = 0; M.duo = 0; M.duoG = ''; I.rx = I.ry = 0; I.grab = null; for (const f of F) f.y0 = Math.max(f.y - 80, Math.min(f.y, f.y0)); const frein = F.some(f => f.y - f.y0 > 34);
-    // un pouce qui prend le relais de l'autre chevauche un instant : c'est un changement de carre, pas un saut
-    if (deux) {
-      if (!M.deux) { M.t2 = 0; M.arme = false; M.ec = Math.abs(F.find(f => f.c < 0).t - F.find(f => f.c > 0).t); } else M.t2 += dt; const pose = F.some(f => f.air);
-      if (!M.arme && M.ec > 0.15 && M.t2 < 0.22) x = F[F.length - 1].c;
-      else { y = frein ? -1 : 1; if (frein) { if (M.saut) I.annule = true; M.saut = false; } else if (!pose) { if (!M.arme) I.coup = true; M.saut = true; } M.arme = true; }
-    }
-    else { // lâcher les deux pouces = sauter ; n'en lâcher qu'un = tourner, sans saut et sans perdre l'élan
-      for (const f of F) f.air = false; if (M.saut) { if (!F.length) { M.saut = false; if (actions.vitesse() < 2.5) I.annule = true; } else { if (M.deux) M.seul = 0; if ((M.seul += dt) > 0.13 || frein) { M.saut = false; I.annule = true; } } }
-      if (F.length) { x = F[0].c; if (actions.vitesse() > 3) y = 0.6; } if (frein) y = -1; }
+    M.vr = M.vf = 0; M.duo = 0; M.duoG = ''; I.rx = I.ry = 0; I.grab = null; for (const f of F) { f.y0 = Math.max(f.y - 80, Math.min(f.y, f.y0)); f.yb = Math.max(f.y, f.yb ?? f.y); f.yb += (f.y - f.yb) * Math.min(1, dt * 4); } const frein = F.some(f => f.y - f.y0 > 34);
+    // sauter : un doigt glisse franchement vers le haut ; un pouce qui remonte lentement ne compte pas
+    if (F.some(f => !f.reste && f.yb - f.y > 28) && actions.vitesse() > 2.5) { I.bond = true; for (const f of F) { f.reste = true; f.t = 0; f.y0 = f.yb = f.y; } }
+    if (deux) { // un pouce qui prend le relais de l'autre chevauche un instant : c'est un changement de côté, pas un coup de pédale
+      if (!M.deux) { M.t2 = 0; M.arme = false; M.ec = Math.abs(F.find(f => f.c < 0).t - F.find(f => f.c > 0).t); I.pompe = true; } else M.t2 += dt;
+      if (!M.arme && M.ec > 0.15 && M.t2 < 0.22) x = F[F.length - 1].c; else { y = frein ? -1 : 1; if (!frein && !M.arme) I.coup = true; M.arme = true; }
+    } else if (F.length) { x = F[0].c; y = frein ? -1 : actions.vitesse() > 3 ? 0.6 : 0; }   // tourner garde l'élan
   }
-  M.deux = deux; if (!deux) M.arme = false; I.saut = M.saut; I.y = y; I.x += (x - I.x) * Math.min(1, dt * (x ? 7 : 12)); if (!x && Math.abs(I.x) < 0.01) I.x = 0;
-  zones[0].classList.toggle('on', g); zones[1].classList.toggle('on', d); M.actif = F.length > 0 || M.saut || M.vr > 0 || M.vf > 0; if (!M.actif) { I.rx = I.ry = 0; I.grab = null; }
+  M.deux = deux; if (!deux) M.arme = false; I.y = y; I.x += (x - I.x) * Math.min(1, dt * (x ? 7 : 12)); if (!x && Math.abs(I.x) < 0.01) I.x = 0;
+  zones[0].classList.toggle('on', g); zones[1].classList.toggle('on', d); M.actif = F.length > 0 || M.vr > 0 || M.vf > 0; if (!M.actif) { I.rx = I.ry = 0; I.grab = null; }
 }
 const courbe = (v, m = 0.08) => { const a = Math.abs(v); return a < m ? 0 : Math.sign(v) * Math.pow((a - m) / (1 - m), 1.25); };
 function fin(e) { const o = T.get(e.pointerId); if (!o) return; T.delete(e.pointerId); if (vues.delete(o)) { glisse.tenu = vues.size; ecart0 = 0; } if (doigts.has(o)) { if (actions.enAir() && !o.reste) { geste(o); if (!o.salto && !o.sol && o.t < 0.24) { M.sr = o.c; M.vr = 0.24 - o.t; } } doigts.delete(o); M.actif = true; } }
 c.addEventListener('pointerdown', e => { e.preventDefault(); debut(e); });
 c.addEventListener('pointermove', e => { const o = T.get(e.pointerId); if (!o) return; const n = vues.size; if (o.r === 'vue') { if (Math.hypot(e.clientX - o.x, e.clientY - o.y) > 1.5) o.im = 0; glisse.dx += (e.clientX - o.x) / n; glisse.dy += (e.clientY - o.y) / n; } o.x = e.clientX; o.y = e.clientY; if (o.r === 'vue' && n === 2) { const [a, b] = [...vues], d = Math.hypot(a.x - b.x, a.y - b.y) || 1; if (ecart0) glisse.pince += ecart0 / d - 1; ecart0 = d; } }); for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, fin);
 c.addEventListener('contextmenu', e => e.preventDefault()); c.addEventListener('wheel', e => { glisse.pince += e.deltaY * 0.001; }, { passive: true }); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (e.target === c || e.target.id === 'carte') e.preventDefault(); }, { passive: false });
-export function relacher() { T.clear(); K.clear(); vues.clear(); glisse.tenu = 0; glisse.vite = false; doigts.clear(); Object.assign(M, { saut: false, deux: false, arme: false, vr: 0, vf: 0, actif: false }); zones.forEach(z => z.classList.remove('on')); Object.assign(I, { x: 0, y: 0, saut: false, rx: 0, ry: 0, grab: null, coup: false, annule: false }); }
+export function relacher() { T.clear(); K.clear(); vues.clear(); glisse.tenu = 0; glisse.vite = false; doigts.clear(); Object.assign(M, { deux: false, arme: false, vr: 0, vf: 0, actif: false }); zones.forEach(z => z.classList.remove('on')); Object.assign(I, { x: 0, y: 0, saut: false, rx: 0, ry: 0, grab: null, coup: false, annule: false, bond: false, pompe: false }); }
 addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey) { if (e.code === 'Space') e.preventDefault(); return; } document.body.classList.add('clavier'); const k = e.code; if (k.startsWith('Arrow') || k === 'Space') { if (!(e.target instanceof HTMLButtonElement) || k !== 'Space') e.preventDefault(); } K.add(k); K.add('=' + e.key.toLowerCase()); if (k === 'Enter' && actions.lift()) { e.preventDefault(); return; } if (e.key.toLowerCase() === 'm') actions.carte(); if (k === 'Escape') actions.pause(); if (e.key.toLowerCase() === 'r') actions.refaire(); if (e.key.toLowerCase() === 'c') actions.vue(); if (k === 'Enter' && !(e.target instanceof HTMLButtonElement)) actions.valider(); clavier(); });
 addEventListener('keyup', e => { K.delete(e.code); K.delete('=' + e.key.toLowerCase()); clavier(); }); addEventListener('blur', relacher);
 const h = (...k) => k.some(x => K.has(x)); let cx = 0, cy = 0, pad = false;
 function clavier() { cx = (h('ArrowRight', '=d') ? 1 : 0) - (h('ArrowLeft', '=q', '=a') ? 1 : 0); cy = (h('ArrowUp', '=z', '=w') ? 1 : 0) - (h('ArrowDown', '=s') ? 1 : 0); if (M.actif) return; I.saut = h('Space'); I.grab = h('=g', 'ShiftLeft', 'ShiftRight') ? '' : h('=h') ? 'haut' : h('=j') ? 'gauche' : h('=k') ? 'bas' : h('=l') ? 'droite' : null; }
 export function majCommandes(dt) { // clavier : montée progressive de la carre, plus douce qu'un tout ou rien
+  I.bond = I.pompe = I.coup = false;
   // sur une remontée : Entrée, ou un doigt posé sans bouger, accélère le trajet
   if (!actions.lift()) { glisse.vite = false; } else { for (const o of vues) if (!o.vite && (o.im += dt) > 0.28) o.vite = true; glisse.vite = h('Enter', 'NumpadEnter') || pad && I.saut || [...vues].some(o => o.vite); }
   if (M.actif || doigts.size) toucher(dt); else { const g = [...(navigator.getGamepads?.() || [])].find(Boolean); if (g && (Math.hypot(g.axes[0], g.axes[1]) > 0.15 || g.buttons.some(b => b.pressed) || pad)) { pad = true; const b = i => g.buttons[i]?.pressed; I.x = courbe(g.axes[0], 0.12); I.y = b(7) ? 1 : b(6) ? -1 : courbe(-g.axes[1], 0.4); I.rx = courbe(g.axes[2] || 0, 0.2); I.ry = courbe(-(g.axes[3] || 0), 0.3); I.saut = !!b(0); I.grab = b(2) ? '' : b(3) ? 'haut' : b(1) ? 'droite' : null; if (![...g.buttons].some(z => z.pressed) && Math.hypot(...g.axes) < 0.1) pad = false; } else { const k = Math.min(1, dt * (actions.enAir() ? 16 : cx ? 5.5 : 11)); I.x += (cx - I.x) * k; I.y = cy || (I.saut && !actions.enAir() ? 1 : 0); if (Math.abs(I.x) < 0.01) I.x = 0; } }}

@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière. Le sol d'été (herbe, terre, forêt, roche) est peint par le shader du terrain
 import * as THREE from 'three';
-import { clamp } from './util.js?v=1';
+import { clamp } from './util.js?v=2';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -154,7 +154,7 @@ const grade = new THREE.ShaderMaterial({ uniforms: G, vertexShader: VS, depthTes
 const flou = new THREE.ShaderMaterial({ uniforms: { t: F(null), dir: { value: new THREE.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false, fragmentShader: `uniform sampler2D t; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 s = vec3(0.); float w = 0.; for (int i=-4;i<=4;i++){ float f = float(i), g = exp(-f*f*0.11); s += texture2D(t, vUv + dir*f).rgb*g; w += g; } gl_FragColor = vec4(s/w, 1.); }` });
 const fin = new THREE.ShaderMaterial({ uniforms: { t: F(null), b: F(null), foyer: F(0.45), bande: F(0.24), tilt: F(1) }, vertexShader: VS, depthTest: false, depthWrite: false, fragmentShader: `uniform sampler2D t, b; uniform float foyer, bande, tilt; varying vec2 vUv; void main(){ float k = smoothstep(bande, bande + 0.3, abs(vUv.y - foyer))*tilt; gl_FragColor = vec4(mix(texture2D(t, vUv).rgb, texture2D(b, vUv).rgb, k), 1.); }` });
 export const FIN = fin.uniforms;
-let RT = null; export const Q = { k: 1, msaa: 4, tilt: 1, dpr: Math.min(window.devicePixelRatio || 1, 2), w: 0, h: 0 };
+let RT = null; export const Q = { k: 1, msaa: 2, tilt: 1, dpr: Math.min(window.devicePixelRatio || 1, 2), w: 0, h: 0 };
 export function dimensionner() {
   const W = Math.max(64, innerWidth), H = Math.max(64, innerHeight), k = Q.dpr * Q.k * Math.min(1, Math.sqrt(2.2e6 / (W * H * Q.dpr * Q.dpr))), w = Math.round(W * k), h = Math.round(H * k);   // au plus 2,2 millions de pixels : la fluidité d'abord
   if (RT && RT.w === w && RT.h === h && RT.m === Q.msaa) return;
