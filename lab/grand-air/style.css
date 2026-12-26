@@ -1,17 +1,18 @@
-/* Grand Air : la porte d'entrée des cinq jeux. Même charte qu'eux : Futura, titres étroits et penchés. */
-:root { --f:"Futura","Avenir Next","Century Gothic","Trebuchet MS",sans-serif; --fc:"Futura-CondensedExtraBold","Futura Condensed ExtraBold","Avenir Next Condensed","Futura","Arial Narrow",sans-serif;
+/* Grand Air : la porte d'entrée des cinq jeux. Même charte qu'eux : Futura, titres étroits et penchés,
+   mais une graisse en dessous : Futura Bold resserrée (Futura n'a pas de gras étroit), Jost 700 hors Apple. */
+:root { --f:"Futura","Avenir Next","Century Gothic","Trebuchet MS",sans-serif; --fc:"Futura-Bold","Futura Bold","Jost","Futura",sans-serif;
   --g:max(18px,env(safe-area-inset-left)); --h:max(16px,env(safe-area-inset-top)); --b:max(20px,env(safe-area-inset-bottom)); }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html,body { margin:0; height:100%; overflow:hidden; background:#16252b; color:#fff; font:17px/1.35 var(--f); -webkit-user-select:none; user-select:none; }
-h1 { position:fixed; z-index:2; left:var(--g); top:var(--h); margin:0; font:400 30px/1 var(--fc); transform:skewX(-9deg); transform-origin:left bottom; text-shadow:0 1px 10px rgba(30,16,6,.6); pointer-events:none; transition:opacity .25s; }
+h1 { position:fixed; z-index:2; left:var(--g); top:var(--h); margin:0; font:700 30px/1 var(--fc); font-synthesis:none; transform:skewX(-9deg) scaleX(.78); transform-origin:left bottom; text-shadow:0 1px 10px rgba(30,16,6,.6); pointer-events:none; transition:opacity .25s; }
 main { display:flex; height:100vh; height:100dvh; }
 a { position:relative; flex:1 1 0; min-width:0; min-height:0; overflow:hidden; container-type:inline-size; background:rgb(var(--c)); color:inherit; text-decoration:none; outline:none; transition:flex-grow .5s cubic-bezier(.25,.8,.3,1); }
 /* l'image garde sa taille : la bande qui s'élargit découvre le paysage, elle ne le grossit pas */
 img { position:absolute; left:50%; top:0; height:100%; width:110vh; min-width:100%; max-width:none; transform:translateX(-50%); object-fit:cover; }
 a::after { content:''; position:absolute; inset:58% 0 0; background:linear-gradient(transparent,rgba(var(--c),.55) 55%,rgba(var(--c),.92)); }
 .t { position:absolute; z-index:1; left:18px; bottom:calc(var(--b) + 2px); width:min(400px,40vw); transition:transform .5s cubic-bezier(.25,.8,.3,1); } a:first-child .t { left:var(--g); }
-h2 { margin:0; font:400 clamp(18px,15.6cqw,3.35vw)/.95 var(--fc); letter-spacing:-.005em; transform:skewX(-9deg); transform-origin:left bottom; }
-.p { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .4s,opacity .25s; } .p p { margin:0; overflow:hidden; min-height:0; text-wrap:balance; } .p p::before { content:''; display:block; height:11px; }
+h2 { margin:0; font:700 clamp(18px,15.6cqw,3.35vw)/.95 var(--fc); font-synthesis:none; letter-spacing:-.005em; transform:skewX(-9deg) scaleX(.78); transform-origin:left bottom; }
+.p { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .4s,opacity .25s; } .p p { margin:0; font-family:"Jost",var(--f); font-weight:300; overflow:hidden; min-height:0; text-wrap:balance; } .p p::before { content:''; display:block; height:11px; }
 a:focus-visible h2 { text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:7px; }
 @media (hover:hover) { a:hover { flex-grow:2.7; } a:hover .p { grid-template-rows:1fr; opacity:1; } main:hover a:focus-visible:not(:hover) { flex-grow:1; } }
 a:focus-visible { flex-grow:2.7; } a:focus-visible .p { grid-template-rows:1fr; opacity:1; }
@@ -22,6 +23,6 @@ a:focus-visible { flex-grow:2.7; } a:focus-visible .p { grid-template-rows:1fr; 
   main { flex-direction:column; } img { left:14%; width:112%; min-width:0; transform:none; object-position:50% 46%; -webkit-mask-image:linear-gradient(90deg,transparent,#000 42%); mask-image:linear-gradient(90deg,transparent,#000 42%); }
   a:nth-child(1) img { object-position:50% 40%; } a:nth-child(2) img { object-position:50% 40%; } a:nth-child(3) img { object-position:50% 60%; } a:nth-child(4) img { object-position:50% 68%; } a:nth-child(5) img { object-position:50% 57%; }
   a::after { inset:0; background:linear-gradient(90deg,rgba(var(--c),.75),rgba(var(--c),.45) 45%,transparent 72%); } .t { left:var(--g); bottom:14px; width:min(300px,60vw); } h2 { font-size:clamp(30px,5.2vh,64px); } a:last-child .t { bottom:var(--b); }
-  .p { grid-template-rows:1fr; opacity:1; font-size:14px; line-height:1.3; } .p p::before { height:5px; } a:hover, a:focus-visible { flex-grow:1.35; } h1 { left:auto; right:18px; font-size:24px; } .part img { min-width:0; }
+  .p { grid-template-rows:1fr; opacity:1; font-size:14px; line-height:1.3; } .p p::before { height:5px; } a:hover, a:focus-visible { flex-grow:1.35; } h1 { left:auto; right:18px; font-size:24px; transform-origin:right bottom; } .part img { min-width:0; }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
