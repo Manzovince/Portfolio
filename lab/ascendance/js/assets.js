@@ -1,5 +1,5 @@
 // Onglet Assets (mode admin) : la liste des éléments d'Ascendance. La galerie elle-même est partagée (galerie.js, elements.js)
-import { THREE } from './geo.js?v=4'; import * as GL from './gl.js?v=4'; import * as D from './decor.js?v=4'; import * as M from './monde.js?v=4'; import * as O from './ouvrages.js?v=4'; import * as P from './perso.js?v=4'; import * as F from './faune.js?v=4'; import * as VO from './voile.js?v=4'; import { modeles } from './tresors.js?v=4'; import { CURIO } from './decouvertes.js?v=4'; import { AILES, Volant } from './aile.js?v=4'; import { galerie } from './galerie.js?v=4'; import * as X from './elements.js?v=4';
+import { THREE } from './geo.js?v=5'; import * as GL from './gl.js?v=5'; import * as D from './decor.js?v=5'; import * as M from './monde.js?v=5'; import * as O from './ouvrages.js?v=5'; import * as P from './perso.js?v=5'; import * as F from './faune.js?v=5'; import * as VO from './voile.js?v=5'; import { modeles } from './tresors.js?v=5'; import { CURIO } from './decouvertes.js?v=5'; import { AILES, Volant } from './aile.js?v=5'; import { galerie } from './galerie.js?v=5'; import * as X from './elements.js?v=5';
 const { lam } = GL;
 function liste() {
   const m = D.pieces.mats, vif = lam({}, { lum: 0.4 }), deux = lam({ side: THREE.DoubleSide }, { lum: 0.4 }), S = new Volant({ fant: true }), base = { x: 0, y: 0, z: 0, h: 0, cap: 0 }, vol = { ...base, y: 0, h: 200, etat: 'vol', gonfle: 1, fg: 0.25, fd: 0.25, vz: 10, vy: -1, v: 10, F: { x: 0, y: -0.12, z: 1 }, U: { x: 0, y: 1, z: 0 } };
@@ -17,4 +17,4 @@ function liste() {
     X.simple('Repères', 'Drapeau de défi', 'Prend la couleur de la médaille gagnée', O.drapeau, lam({ side: THREE.DoubleSide }, { lum: 0.18 })), { cat: 'Repères', n: 'Manche à air', d: 'Montre le vent au décollage', f: () => X.objet([O.mat(), m.uni], [O.manche(), lam({ side: THREE.DoubleSide }, { rev: 1 }), [new THREE.Matrix4().setPosition(0, 5.8, 0)]]) }, X.simple('Repères', 'Pancarte', 'Au départ des sentiers et des décollages', () => O.pancarte('#d8572a'), m.planches), { cat: 'Repères', n: 'Banc', d: 'Au village et aux décollages', f: () => X.objet(...[O.banc()].flat().map(g => [g, m.uni])) },
   ];
 }
-let L = null; export const ouvrirAssets = racine => galerie(racine, { U: GL.U, fond: '#cfe0ee', sol: '#8fa765', items: L ||= liste() });
+let L = null; export const ouvrirAssets = racine => galerie(racine, { nom: 'Ascendance', exemple: 'voile, planeur, refuge', U: GL.U, fond: '#cfe0ee', sol: '#8fa765', items: L ||= liste() });

@@ -1,5 +1,5 @@
 // Onglet Assets (mode admin) : la liste des éléments de Schuss. La galerie elle-même est partagée (galerie.js, elements.js)
-import { THREE, V } from './geo.js?v=6'; import * as GL from './gl.js?v=6'; import * as D from './decor.js?v=6'; import * as M from './monde.js?v=6'; import * as O from './ouvrages.js?v=6'; import * as P from './perso.js?v=6'; import * as F from './faune.js?v=6'; import { galerie } from './galerie.js?v=6'; import * as X from './elements.js?v=6';
+import { THREE, V } from './geo.js?v=7'; import * as GL from './gl.js?v=7'; import * as D from './decor.js?v=7'; import * as M from './monde.js?v=7'; import * as O from './ouvrages.js?v=7'; import * as P from './perso.js?v=7'; import * as F from './faune.js?v=7'; import { galerie } from './galerie.js?v=7'; import * as X from './elements.js?v=7';
 const { lam } = GL, X4 = (x = 0, y = 0, z = 0, a = 0) => new THREE.Matrix4().makeRotationY(a).setPosition(x, y, z), n0 = { x: 0, y: 1, z: 0 };
 const neutre = { x: 0, y: 0, z: 0, cap: 0, n: n0, vx: 0, vy: 0, vz: 3, v: 3, etat: 'sol', fl: 0.2, frein: 0, schuss: 0, carre: 0, roulis: 0, salto: 0, lacet: 0, wp: 0, wy: 0, grab: null, sw: 0, arret: false, assis: false, libre: false, hors: 0 };
 function liste(J) {
@@ -13,4 +13,4 @@ function liste(J) {
     mod('rail', 'Rail', 'Tube d’acier jaune'), mod('box', 'Box', 'Large et plate, pour débuter'), mod('tronc', 'Tronc', 'Dans les lignes cachées en forêt'), { cat: 'Snowpark', n: 'Fanion', d: 'De chaque côté des kickers', f: () => X.objet(...O.fanion(1.7, 1).map(g => [g, m.uni])) },
   ];
 }
-let L = null; export const ouvrirAssets = (racine, J) => galerie(racine, { U: GL.U, fond: '#8fb0cb', sol: '#c3d3e2', items: L ||= liste(J) });
+let L = null; export const ouvrirAssets = (racine, J) => galerie(racine, { nom: 'Schuss', exemple: 'sapin, chalet, rail', U: GL.U, fond: '#8fb0cb', sol: '#c3d3e2', items: L ||= liste(J) });

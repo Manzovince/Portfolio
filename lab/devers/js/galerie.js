@@ -1,7 +1,7 @@
-// Onglet Assets (mode admin) : tous les éléments d'un jeu en vignettes 3D, avec une grande vue au clic. Fichier partagé : l'original est dans commun/js/, les jeux n'en ont qu'une copie
+// Onglet Assets (mode admin) des trois jeux de montagne : fabrique et rend les éléments ; la page elle-même est dans vitrine.js. Fichier partagé : l'original est dans commun/js/, les jeux n'en ont qu'une copie
 // Chaque jeu donne sa liste dans assets.js. Le rendu passe par un second moteur, avec les vrais matériaux du jeu : rien n'est touché dans la partie en pause derrière le panneau.
-import * as THREE from 'three';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), borne = (v, a, b) => Math.min(b, Math.max(a, v)), I4 = new THREE.Matrix4();
+import * as THREE from 'three'; import { vitrine } from './vitrine.js?v=8';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), I4 = new THREE.Matrix4();
 const px = (...a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; };
 
 // ── outils pour les listes : tout devient une instance, comme dans le jeu (les matériaux des arbres et des rochers l'exigent)
@@ -22,57 +22,37 @@ let st = null; function studio(J) {
   const sol = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: J.sol, alphaMap: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); sol.receiveShadow = true; s.add(sol);
   // valeurs neutres des réglages partagés du jeu (heure, pluie, ombres du relief, position du joueur), le temps d'une image
   const N = { uMouille: 0, uPluie: 0, uNuit: 0, uNuage: 0, uVent: 0.7, uPhareI: 0, tA: px(0, 0, 0, 0), tN: px(0, 0, 0, 0), tOmbre: px(255, 255, 255, 255), uJoueur: V(-999, -999, 0), uCam: V(), uPied: V(), uSoleil: V(0, 1, 0), uSoleilC: new THREE.Color('#fff0d4').multiplyScalar(1.5), uCiel: new THREE.Color('#cfe2ff').multiplyScalar(0.9), uT: 0 };
-  return st = { r, s, cam, sun, sol, N, w: 0, h: 0 };
+  return st = { r, s, cam, sun, sol, N, hemi, fond: new THREE.Color(J.fond), w: 0, h: 0 };
 }
+// heure de la lumière : à 13 h, le studio tel qu'il a été réglé ; vers 5 h et 21 h, un soleil bas et chaud sous un ciel sombre
+let H = 13; const C = c => new THREE.Color(c), JOUR = [C('#fff0d4'), C('#cfe2ff')], SOIR = [C('#ff9450'), C('#8c9cd0')], NUIT = C('#39466e');
+function eclairer(S) { const e = Math.max(0, Math.sin(Math.PI * (H - 5) / 16)), b = (1 - e) ** 2, N = S.N; S.haut = 0.1 + 0.75 * e; S.cote = (H - 13) * 0.13;
+  S.sun.color.lerpColors(JOUR[0], SOIR[0], b); S.sun.intensity = 3.1 * (1 - 0.55 * b); S.hemi.color.lerpColors(JOUR[1], SOIR[1], b); S.hemi.intensity = 1.9 * (1 - 0.5 * b); S.s.background.copy(S.fond).lerp(NUIT, b * 0.8);
+  N.uSoleilC.copy(S.sun.color).multiplyScalar(1.5 * (1 - 0.55 * b)); N.uCiel.copy(S.hemi.color).multiplyScalar(0.9 * (1 - 0.5 * b)); }
 function mesurer(o, it) { const b = new THREE.Box3(), x = new THREE.Box3(); let tri = 0; o.updateMatrixWorld(true); o.traverse(m => { if (!m.geometry) return; const g = m.geometry; if (!m.userData.fil) { if (m.isInstancedMesh) { m.computeBoundingBox(); x.copy(m.boundingBox); } else { g.computeBoundingBox(); x.copy(g.boundingBox); } b.union(x.applyMatrix4(m.matrixWorld)); tri += (g.index ? g.index.count : g.attributes.position.count) / 3 * (m.count ?? 1); } m.frustumCulled = false; }); const y = o.userData.y ?? (it.pose === 'bas' ? b.min.y : 0); if (it.pose !== 'air') b.min.y = Math.min(Math.max(b.min.y, y), b.max.y); return { y, c: b.getCenter(V()), t: b.getSize(V()), b, tri: Math.round(tri) }; }
-function rendre(J, it, o, w, h, vue, cible, t) {
-  const S = studio(J), m = o.mes, U = J.U; if (S.w !== w || S.h !== h) { S.r.setSize(S.w = w, S.h = h, false); S.cam.aspect = w / h; }
+function rendre(J, it, o, w, h, vue, t) {
+  const S = studio(J), m = o.mes, U = J.U; eclairer(S); if (S.w !== w || S.h !== h) { S.r.setSize(S.w = w, S.h = h, false); S.cam.aspect = w / h; }
   const R = Math.max(m.t.length() / 2, 0.05), f = Math.min(1, S.cam.aspect), d = R / Math.sin(15 * Math.PI / 180) / f * 1.05 / vue.z, cp = Math.cos(vue.p); S.cam.near = Math.max(0.01, d - R * 8); S.cam.far = d + R * 14; S.cam.updateProjectionMatrix(); S.cam.position.set(m.c.x + Math.sin(vue.a) * cp * d, m.c.y + Math.sin(vue.p) * d, m.c.z + Math.cos(vue.a) * cp * d); S.cam.lookAt(m.c); S.cam.updateMatrixWorld();
-  const a = vue.a + 0.75, dir = V(Math.sin(a) * 0.72, 0.85, Math.cos(a) * 0.72).normalize(); S.sun.position.copy(m.c).addScaledVector(dir, R * 4); S.sun.target.position.copy(m.c); S.sun.target.updateMatrixWorld(); const k = S.sun.shadow.camera; k.left = k.bottom = -R * 1.7; k.right = k.top = R * 1.7; k.near = R * 0.5; k.far = R * 9; k.updateProjectionMatrix(); S.sun.shadow.normalBias = R * 0.004;
+  const a = vue.a + 0.75 + S.cote, dir = V(Math.sin(a) * 0.72, S.haut, Math.cos(a) * 0.72).normalize(); S.sun.position.copy(m.c).addScaledVector(dir, R * 4); S.sun.target.position.copy(m.c); S.sun.target.updateMatrixWorld(); const k = S.sun.shadow.camera; k.left = k.bottom = -R * 1.7; k.right = k.top = R * 1.7; k.near = R * 0.5; k.far = R * 9; k.updateProjectionMatrix(); S.sun.shadow.normalBias = R * 0.004;
   const y = m.y; S.sol.visible = it.pose !== 'air' && S.cam.position.y > y; S.sol.position.set(m.c.x, y, m.c.z); S.sol.scale.setScalar(R * 5);
   const N = S.N, av = {}; N.uCam.copy(S.cam.position); N.uPied.copy(m.c); N.uSoleil.copy(dir); N.uT = t; for (const q in N) if (U[q]) { av[q] = U[q].value; U[q].value = N[q]; }
   o.userData.anime?.(t); S.s.add(o); try { S.r.render(S.s, S.cam); } finally { S.s.remove(o); for (const q in av) U[q].value = av[q]; }
-  if (cible.width !== w || cible.height !== h) { cible.width = w; cible.height = h; } cible.getContext('2d').drawImage(S.r.domElement, 0, 0);
+  return S.r.domElement;
 }
 function charger(it, loin) { const k = loin ? 'oL' : 'o'; if (it[k] === undefined) { try { const o = (loin ? it.loin : it.f)(); o.mes = mesurer(o, it); it[k] = o; } catch (e) { console.error('Assets :', it.n, e); it[k] = null; } } return it[k]; }
 
 // ── page
-const CSS = `.ga-t{position:sticky;top:-14px;z-index:2;margin:-14px 0 10px;padding:12px 0 10px;background:var(--creme);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
-.ga-t input{font:inherit;font-size:16px;color:inherit;min-height:40px;width:min(220px,40vw);padding:0 12px;border:0;border-radius:6px;background:#fffaf0;box-shadow:inset 0 0 0 1px rgba(20,40,40,.28);-webkit-user-select:text;user-select:text}
-.ga-c{display:flex;flex-wrap:wrap;gap:4px}.ga-c button{min-height:40px;padding:0 13px;border-radius:20px;background:var(--creme2);font-size:14px}.ga-c button.on{background:var(--nuit);color:var(--creme)}.ga-c small{opacity:.7;margin-left:5px;font-size:12px}
-.ga-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}.ga-k{text-align:left;background:#fffaf0;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;width:100%;touch-action:pan-y}.ga-k canvas{display:block;width:100%;aspect-ratio:4/3;background:var(--creme2)}.ga-k b{display:block;padding:7px 11px 9px;font-size:14px;font-weight:600;line-height:1.2}.ga-k[hidden]{display:none}
-.ga-v{position:fixed;inset:0;z-index:8;background:var(--creme);display:grid;grid-template-rows:minmax(0,1fr) auto}.ga-v[hidden]{display:none}.ga-v canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}.ga-v canvas:active{cursor:grabbing}
-.ga-p{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px var(--d) var(--b) var(--g);background:var(--creme)}.ga-p>div{flex:1 1 220px;min-width:0}.ga-p h3{margin:0;font-size:20px;font-weight:600;line-height:1.15}.ga-p p{margin:2px 0 0;font-size:14px;color:var(--gris)}.ga-p nav{display:flex;gap:8px;align-items:center}.ga-v .rond{color:#fff;background:var(--nuit)}.ga-x{position:absolute;top:var(--h);right:var(--d)}.ga-p .bt[hidden]{display:none}
-@media (max-height:480px){.ga-t{flex-wrap:nowrap}.ga-t input{flex:none;width:150px}.ga-c{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ga-c button{flex:none}}`;
-let P = null; const DPR = () => Math.min(2, window.devicePixelRatio || 1), sansBouger = matchMedia('(prefers-reduced-motion:reduce)').matches;
-export function galerie(racine, J) {
+const taille = v => v < 1 ? `${Math.round(v * 100)} cm` : `${v.toFixed(1).replace('.', ',')} m`;
+let P = null; export function galerie(racine, J) {
   if (P?.racine === racine) { P.reprendre(); return P; }
-  const cats = [...new Set(J.items.map(i => i.cat))], el = (t, c, h = '') => { const e = document.createElement(t); if (c) e.className = c; e.innerHTML = h; return e; }, css = el('style'); css.textContent = CSS; document.head.append(css); racine.classList.add('ga'); racine.innerHTML = '';
-  const tete = el('div', 'ga-t', `<input type="search" placeholder="Chercher" aria-label="Chercher un élément"><div class="ga-c">${['Tout', ...cats].map((c, i) => `<button class="${i ? '' : 'on'}" data-c="${i ? c : ''}">${c}<small>${i ? J.items.filter(q => q.cat === c).length : J.items.length}</small></button>`).join('')}</div>`), grille = el('div', 'ga-g'), vide = el('p', '', 'Aucun élément ne correspond.'); vide.hidden = true; racine.append(tete, grille, vide);
-  const champ = tete.querySelector('input'); let cat = '', actif = true, ouvert = -1, survol = null, dt0 = 0, t = 0; const plat = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const yeux = new IntersectionObserver(L => { for (const e of L) { const k = e.target.it; k.vu = e.isIntersecting; } }, { root: racine, rootMargin: '200px' });
-  J.items.forEach((it, i) => { it.vue = { a: it.a ?? 0.6, p: it.p ?? 0.24, z: 1 }; it.sale = true; const k = it.el = el('button', 'ga-k', `<canvas></canvas><b>${it.n}</b>`); k.it = it; k.type = 'button'; grille.append(k); yeux.observe(k); let x0 = null, bouge = 0;
-    k.onpointerdown = e => { x0 = e.clientX; bouge = 0; }; k.onpointermove = e => { if (x0 === null) return; const d = e.clientX - x0; x0 = e.clientX; bouge += Math.abs(d); it.vue.a -= d * 0.012; it.sale = true; }; k.onpointerup = k.onpointercancel = k.onpointerleave = () => { x0 = null; if (survol === it) survol = null; }; k.onpointerenter = e => { if (e.pointerType === 'mouse') survol = it; }; k.onclick = () => { if (bouge < 7) ouvrir(i); bouge = 0; }; });
-  const visibles = () => J.items.map((q, i) => i).filter(i => !J.items[i].el.hidden);
-  const filtrer = () => { const m = plat(champ.value.trim()); for (const it of J.items) it.el.hidden = cat && it.cat !== cat || m && !plat(`${it.n} ${it.d || ''} ${it.cat}`).includes(m); vide.hidden = visibles().length > 0; for (const b of tete.querySelectorAll('button')) b.classList.toggle('on', b.dataset.c === cat); };
-  champ.oninput = filtrer; for (const b of tete.querySelectorAll('button')) b.onclick = () => { cat = b.dataset.c; filtrer(); racine.scrollTop = 0; };
-
-  // grande vue
-  const ico = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`, gv = el('section', 'ga-v', `<canvas></canvas><button class="rond ga-x" aria-label="Fermer">${ico('M6 6l12 12M18 6L6 18')}</button><div class="ga-p"><div><h3></h3><p></p><p class="ga-m"></p></div><nav><button class="bt sec" data-l aria-pressed="false">Voir la version lointaine</button><button class="rond" data-s="-1" aria-label="Précédent">${ico('M15 5l-7 7 7 7')}</button><button class="rond" data-s="1" aria-label="Suivant">${ico('M9 5l7 7-7 7')}</button></nav></div>`); gv.hidden = true; gv.setAttribute('role', 'dialog'); gv.setAttribute('aria-modal', 'true'); document.body.append(gv);
-  const gc = gv.querySelector('canvas'), bl = gv.querySelector('[data-l]'), pts = new Map(); let G = { a: 0, p: 0.24, z: 1 }, tourne = true, loin = false, e0 = 0;
-  const fiche = () => { const it = J.items[ouvert], o = charger(it, loin); gv.querySelector('h3').textContent = it.n; gv.querySelector('p').textContent = it.d || it.cat; const f = v => v < 1 ? `${Math.round(v * 100)} cm` : `${v.toFixed(1).replace('.', ',')} m`; gv.querySelector('.ga-m').textContent = o ? `${f(o.mes.t.y)} de haut, ${f(Math.max(o.mes.t.x, o.mes.t.z))} de large, ${o.mes.tri.toLocaleString('fr')} triangles` : 'Cet élément n’a pas pu être affiché.'; bl.hidden = !it.loin; bl.textContent = loin ? 'Voir la version proche' : 'Voir la version lointaine'; bl.setAttribute('aria-pressed', loin); };
-  function ouvrir(i) { ouvert = i; loin = false; const it = J.items[i]; G = { a: it.vue.a, p: it.vue.p, z: 1 }; tourne = !sansBouger; gv.hidden = false; gv.setAttribute('aria-label', it.n); fiche(); if (!gv.contains(document.activeElement)) gv.querySelector('.ga-x').focus({ preventScroll: true }); }
-  function fermer() { if (ouvert < 0) return; const k = J.items[ouvert].el; ouvert = -1; gv.hidden = true; k.focus({ preventScroll: true }); if (!k.it.vu) k.scrollIntoView({ block: 'center' }); }
-  const pas = s => { const L = visibles(); if (L.length) ouvrir(L[(L.indexOf(ouvert) + s + L.length) % L.length]); };
-  gv.querySelector('.ga-x').onclick = fermer; for (const b of gv.querySelectorAll('[data-s]')) b.onclick = () => pas(+b.dataset.s); bl.onclick = () => { loin = !loin; fiche(); };
-  gc.onpointerdown = e => { gc.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); tourne = false; e0 = 0; }; gc.onpointermove = e => { const q = pts.get(e.pointerId); if (!q) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; q[0] = e.clientX; q[1] = e.clientY; if (pts.size > 1) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (e0) G.z = borne(G.z * d / e0, 0.6, 6); e0 = d; } else { G.a -= dx * 0.008; G.p = borne(G.p + dy * 0.006, -0.5, 1.45); } }; gc.onpointerup = gc.onpointercancel = e => { pts.delete(e.pointerId); e0 = 0; };
-  gc.addEventListener('wheel', e => { e.preventDefault(); G.z = borne(G.z * Math.exp(-e.deltaY * 0.0016), 0.6, 6); }, { passive: false }); gc.ondblclick = () => { const it = J.items[ouvert]; G = { a: it.a ?? 0.6, p: it.p ?? 0.24, z: 1 }; };
-  // le clavier du jeu ne doit pas réagir pendant une recherche ou dans la grande vue
-  addEventListener('keydown', e => { if (ouvert >= 0) { const f = { Escape: fermer, ArrowLeft: () => pas(-1), ArrowRight: () => pas(1) }[e.key]; if (f) { f(); e.preventDefault(); } if (e.key === 'Tab') { const B = [...gv.querySelectorAll('button')].filter(b => !b.hidden), i = B.indexOf(document.activeElement); e.preventDefault(); B[(i + (e.shiftKey ? -1 : 1) + B.length) % B.length].focus(); } e.stopImmediatePropagation(); } else if (e.target === champ && e.key !== 'Escape') e.stopImmediatePropagation(); }, true);
-  addEventListener('resize', () => J.items.forEach(i => { i.sale = true; }));
-
-  function boucle(ms) { if (racine.offsetParent === null) { actif = false; if (ouvert >= 0) fermer(); return; } requestAnimationFrame(boucle); const dt = Math.min(0.05, (ms - dt0) / 1000 || 0); dt0 = ms; t += dt;
-    if (ouvert >= 0) { if (tourne) G.a += dt * 0.35; const o = charger(J.items[ouvert], loin), k = DPR(), w = Math.round(gc.clientWidth * k), h = Math.round(gc.clientHeight * k); if (o && w && h) rendre(J, J.items[ouvert], o, w, h, G, gc, t); return; }
-    if (survol && !sansBouger) { survol.vue.a += dt * 0.8; survol.sale = true; } const fin = performance.now() + 9; for (const it of J.items) { if (!it.sale || !it.vu || it.el.hidden) continue; const c = it.el.firstChild, k = Math.min(1.5, DPR()), w = Math.round(c.clientWidth * k), o = charger(it); it.sale = false; if (!o) { it.el.lastChild.textContent = `${it.n} (absent)`; continue; } if (w) rendre(J, it, o, w, Math.round(w * 0.75), it.vue, c, t); if (performance.now() > fin) break; } }
-  P = { racine, J, ouvrir, fermer, reprendre() { if (!actif) { actif = true; dt0 = performance.now(); requestAnimationFrame(boucle); } } }; requestAnimationFrame(boucle); return P;
+  for (const i of J.items) i.p ??= 0.24;
+  const G = vitrine(racine, {
+    nom: J.nom, exemple: J.exemple, items: J.items, limites: { p: [-0.5, 1.45], z: [0.6, 6] }, heure: { min: 5, max: 21, val: () => H, change: h => { H = h; } },
+    dessine(it, vue, w, h, t) { const o = charger(it, it.lointain); return o && rendre(J, it, o, w, h, vue, t); },
+    actions: it => it.loin ? [{ t: 'Version lointaine', on: !!it.lointain, touche: 'v', clic: () => { it.lointain = !it.lointain; } }] : [],
+    infos(it) { const o = charger(it, it.lointain); return o ? `${taille(o.mes.t.y)} de haut, ${taille(Math.max(o.mes.t.x, o.mes.t.z))} de large, ${o.mes.tri.toLocaleString('fr')} triangles` : 'cet élément n’a pas pu être affiché'; },
+    ferme(it) { it.lointain = false; },
+  });
+  let actif = true, t0 = 0, t = 0; const boucle = ms => { if (racine.offsetParent === null) { actif = false; G.fermer(); return; } requestAnimationFrame(boucle); const dt = Math.min(0.05, Math.max(0, (ms - t0) / 1000)); t0 = ms; G.image(dt, t += dt); };
+  P = { racine, J, ouvrir: G.ouvrir, fermer: G.fermer, reprendre() { if (!actif) { actif = true; t0 = performance.now(); requestAnimationFrame(boucle); } } }; requestAnimationFrame(boucle); return P;
 }

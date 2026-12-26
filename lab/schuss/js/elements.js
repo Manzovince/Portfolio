@@ -1,5 +1,5 @@
 // Onglet Assets : les éléments que les trois jeux de montagne ont en commun (remontées, bâtiments, départs des défis, animaux, rochers, personnages). Fichier partagé : l'original est dans commun/js/
-import * as THREE from 'three'; import { objet, figer, bete } from './galerie.js?v=6';
+import * as THREE from 'three'; import { objet, figer, bete } from './galerie.js?v=7';
 const maj = s => s[0].toUpperCase() + s.slice(1);
 export const rochers = D => D.pieces.rocs.map((L, i) => ({ cat: 'Nature', n: `Rocher ${i + 1}`, d: `Forme : ${['bloc', 'bloc', 'dalle', 'aiguille', 'dalle', 'bloc'][i]}`, f: () => objet([L[0].geometry, L[0].material]), loin: () => objet([L[1].geometry, L[1].material]) }));
 // un arbre : ses modèles sont ceux de la forêt ; toutes les distances prennent le matériau de près, qui ne s'efface pas

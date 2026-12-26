@@ -1,5 +1,5 @@
 // Sons synthétisés : vent de la vitesse, carres, réceptions, portes, médailles, télésiège
-import { clamp } from './util.js?v=6';
+import { clamp } from './util.js?v=7';
 let ac = null, mst, bruit, vent, carre, neige, lift, amb; export const son = { on: true };
 function nb() { const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; }
 function boucle(type, f, q) { const s = ac.createBufferSource(); s.buffer = bruit; s.loop = true; s.playbackRate.value = 0.9 + Math.random() * 0.2; const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(mst); s.start(); return { b, g }; }

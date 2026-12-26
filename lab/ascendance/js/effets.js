@@ -1,5 +1,5 @@
 // Poussière, feuilles et éclaboussures, pluie, fumées, cumulus, particules dans l'air qui monte
-import { THREE, V, col } from './geo.js?v=4'; import { scene, U, BRUIT } from './gl.js?v=4'; import * as R from './relief.js?v=4'; import { air, axe, AIR, thermiques } from './air.js?v=4'; import { G } from './gl.js?v=4'; import { clamp, lerp, smooth, mulberry32 } from './util.js?v=4';
+import { THREE, V, col } from './geo.js?v=5'; import { scene, U, BRUIT } from './gl.js?v=5'; import * as R from './relief.js?v=5'; import { air, axe, AIR, thermiques } from './air.js?v=5'; import { G } from './gl.js?v=5'; import { clamp, lerp, smooth, mulberry32 } from './util.js?v=5';
 export const lum = { value: new THREE.Color(1, 1, 1) };
 // ── particules : 0 poussière, 1 boue, 2 feuilles et herbe, 3 eau. [couleur, opacité, poids, gonflement, frottement]
 const TY = [['#c9a679', 0.4, 1.1, 1.9, 2.6], ['#4a3320', 0.95, 9, 0, 0.6], ['#6f9a3a', 0.9, 3.4, 0, 1.8], ['#dfeef0', 0.7, 8, 0.4, 0.7]].map(t => [col(t[0]), ...t.slice(1)]);

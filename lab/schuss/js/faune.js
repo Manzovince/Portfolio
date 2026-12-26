@@ -1,6 +1,6 @@
 // Animaux d'hiver : modèles taillés par sections (d'après Lisière), corps et pattes instanciés, fuite à l'approche du skieur
-import { quadru, arc, bois, oiseau } from './betes.js?v=6';
-import { THREE, V } from './geo.js?v=6'; import { scene, lam } from './gl.js?v=6'; import { mulberry32, clamp, damp, smooth, wrap } from './util.js?v=6'; import * as R from './relief.js?v=6'; import { voisins } from './monde.js?v=6'; import { gerbe } from './effets.js?v=6';
+import { quadru, arc, bois, oiseau } from './betes.js?v=7';
+import { THREE, V } from './geo.js?v=7'; import { scene, lam } from './gl.js?v=7'; import { mulberry32, clamp, damp, smooth, wrap } from './util.js?v=7'; import * as R from './relief.js?v=7'; import { voisins } from './monde.js?v=7'; import { gerbe } from './effets.js?v=7';
 export const ESP = {
   chamois: { n: 'Chamois', d: 'En harde sur les pentes raides.', e: 1.15, vit: 9.5, m: () => quadru({ L: 0.9, R: 0.27, W: 0.2, p: 0.48, rp: 0.034, co: 0.3, rc: 0.1, ac: 0.7, tw: 0.08, th: 0.1, tl: 0.24, c: '#4a3426', cv: '#5a4434', cc: '#3e2b20', ct: '#efe4d0', cm: '#e6d6bc', masque: '#2a1e18', or: [0.03, 0.09], cornes: arc(0.09, 2.7, 0.03), rk: 0.018, ck: '#1c1816', cp: '#2a1e18' }) },
   bouquetin: { n: 'Bouquetin', d: 'Près des crêtes, peu farouche.', e: 1.25, vit: 6.5, m: () => quadru({ L: 1.05, R: 0.33, W: 0.25, p: 0.46, rp: 0.045, co: 0.28, rc: 0.13, ac: 0.75, tw: 0.095, th: 0.11, tl: 0.26, c: '#8a7460', cv: '#cfc0a8', cc: '#7e6854', cm: '#6a5646', or: [0.03, 0.08], cornes: arc(0.42, 1.75, 0.14, 9), rk: 0.045, ck: '#6e5e4a', cp: '#4a3a2e' }) },

@@ -1,12 +1,12 @@
 // Affichage : bandeau de jeu, invitations, plan des pistes, carnet, réglages, carte de résultat
-import { I } from './controles.js?v=7'; import { ADM, admin, garder, remettre, triche } from './adm.js?v=7';
-import * as R from './relief.js?v=7'; import * as M from './monde.js?v=7'; import { COUL, TYPES, ACCES, REMONTEES, DEFIS, LACS, LIEU, VILLAGE } from './domaine.js?v=7'; import { E, sauver, effacer, etoiles, ouverte, lift, PALIERS, tenueOk } from './etat.js?v=7'; import { VELOS } from './velo.js?v=7'; import { ESP } from './faune.js?v=7'; import { TENUES } from './perso.js?v=7'; import { TEMPS, libelle, heureTexte, ciel } from './meteo.js?v=7'; import { clamp, lerp } from './util.js?v=7'; import { S as SON } from './son.js?v=7';
+import { I } from './controles.js?v=8'; import { ADM, admin, garder, remettre, triche } from './adm.js?v=8';
+import * as R from './relief.js?v=8'; import * as M from './monde.js?v=8'; import { COUL, TYPES, ACCES, REMONTEES, DEFIS, LACS, LIEU, VILLAGE } from './domaine.js?v=8'; import { E, sauver, effacer, etoiles, ouverte, lift, PALIERS, tenueOk } from './etat.js?v=8'; import { VELOS } from './velo.js?v=8'; import { ESP } from './faune.js?v=8'; import { TENUES } from './perso.js?v=8'; import { TEMPS, libelle, heureTexte, ciel } from './meteo.js?v=8'; import { clamp, lerp } from './util.js?v=8'; import { S as SON } from './son.js?v=8';
 export const $ = id => document.getElementById(id); let J; export const brancher = j => { J = j; };
 export const IC = { descente: '<path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4.500l3 2M9.500 2h5M12 2v3"/>', bigair: '<path d="M3 20c4 0 6-2 7-6M12 11c1-5 6-6 9-2M21 9l.5-4.500M21 9l-4.500-.5"/>', slopestyle: '<path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200-5.600-3.100-5.600 3.100 1.200-6.200L3 9.500l6.300-.8z"/>', course: '<path d="M5 21V4M5 4h14l-3 4.500 3 4.500H5"/>', propre: '<path d="M8 3h5v7l5.500 3.200A3 3 0 0 1 20 16v2H8zM8 18v2.500h12V18M3 21 21 3"/>', lift: '<path d="M3 7 21 4M12 5.500V11M7 11h10v3H7zM7 14v4h11"/>', verrou: '<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>' };
 export const svg = k => `<svg viewBox="0 0 24 24">${IC[k]}</svg>`; const med = (m, k) => `<span class="med m${m}">${svg(k)}</span>`, MED = ['', 'Bronze', 'Argent', 'Or'];
 export const temps = t => (t >= 60 ? `${t / 60 | 0}:${(t % 60).toFixed(2).padStart(5, '0')}` : t.toFixed(2)).replace('.', ','); export const RANG = n => n === 1 ? '1er' : `${n}e`, bas = D => D.t === 'descente' || D.t === 'course', valeur = (D, v) => D.t === 'descente' ? temps(v) + ' s' : D.t === 'course' ? RANG(v) : D.t === 'propre' ? `${Math.floor(v)} %` : `${Math.round(v)} pts`; const nf = v => String(v).replace(/(\d)\.(\d)/g, '$1,$2');
-import { onglets } from './interface.js?v=7'; onglets();
-import { icoCiel, heureHud } from './cielico.js?v=7';
+import { onglets } from './interface.js?v=8'; onglets();
+import { icoCiel, heureHud } from './cielico.js?v=8';
 const ICO = { clair: 'clair', voile: 'voile', averse: 'pluie', orage: 'orage', nappe: 'nappe', brume: 'brume' };
 const cache = {}; const txt = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } };
 // bloc du haut à gauche : le ciel et l'heure, puis un seul chiffre, celui qui compte pour ce que l'on fait
@@ -48,7 +48,7 @@ function pageVelo() { const g = E.reg; $('velo').innerHTML = `<h2>Vélo</h2><div
   for (const b of $('velo').querySelectorAll('button')) b.onclick = () => { if (b.dataset.b) { if (J.enDefi() && g.velo !== b.dataset.b) { annonce('Termine ou abandonne le défi avant de changer de vélo'); return; } g.velo = b.dataset.b; J.regler('velo', g.velo); } else { g.tenue = +b.dataset.t; J.regler('tenue', g.tenue); } sauver(); SON.clic(); pageVelo(); }; }
 for (const k of ['admin', 'assets']) document.querySelector(`[data-o=${k}]`).hidden = !admin;
 // onglet Assets : chargé seulement quand on l'ouvre
-function pageAssets() { const e = $('assets'); if (!e.firstChild) e.textContent = 'Chargement…'; import('./assets.js?v=7').then(m => m.ouvrirAssets(e, J)).catch(x => { console.error(x); e.textContent = 'Les éléments n’ont pas pu être chargés.'; }); }
+function pageAssets() { const e = $('assets'); if (!e.firstChild) e.textContent = 'Chargement…'; import('./assets.js?v=8').then(m => m.ouvrirAssets(e, J)).catch(x => { console.error(x); e.textContent = 'Les éléments n’ont pas pu être chargés.'; }); }
 // ── admin : options de debug
 function pageAdmin() {
   const seg = (k, L) => `<div class="seg" data-k="${k}">${L.map(([v, n]) => `<button data-v="${v}" class="${String(ADM[k]) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div>`, oui = k => seg(k, [[true, 'Activé'], [false, 'Coupé']]), l = (n, d, c) => `<div class="rg"><span>${n}${d ? `<small>${d}</small>` : ''}</span>${c}</div>`;

@@ -1,5 +1,5 @@
 // Onglet Assets (mode admin) : la liste des éléments de Dévers. La galerie elle-même est partagée (galerie.js, elements.js)
-import { THREE } from './geo.js?v=7'; import * as GL from './gl.js?v=7'; import * as D from './decor.js?v=7'; import * as M from './monde.js?v=7'; import * as O from './ouvrages.js?v=7'; import * as P from './perso.js?v=7'; import * as F from './faune.js?v=7'; import { VELOS } from './velo.js?v=7'; import { galerie } from './galerie.js?v=7'; import * as X from './elements.js?v=7';
+import { THREE } from './geo.js?v=8'; import * as GL from './gl.js?v=8'; import * as D from './decor.js?v=8'; import * as M from './monde.js?v=8'; import * as O from './ouvrages.js?v=8'; import * as P from './perso.js?v=8'; import * as F from './faune.js?v=8'; import { VELOS } from './velo.js?v=8'; import { galerie } from './galerie.js?v=8'; import * as X from './elements.js?v=8';
 const { lam } = GL, X4 = (x = 0, y = 0, z = 0, a = 0) => new THREE.Matrix4().makeRotationY(a).setPosition(x, y, z), n0 = { x: 0, y: 1, z: 0 };
 const neutre = { x: 0, y: 0, z: 0, cap: 0, n: n0, vx: 0, vy: 0, vz: 4, v: 4, etat: 'sol', fl: 0.2, frein: 0, schuss: 0, carre: 0, roulis: 0, salto: 0, lacet: 0, wp: 0, wy: 0, tw: 0, bs: 0, grab: null, pedale: 0, pompeOk: 0, secousse: 0, arret: false, assis: false, libre: false, hors: 0 };
 function liste(J) {
@@ -16,4 +16,4 @@ function liste(J) {
     X.simple('Mobilier', 'Pancarte de piste', 'Prend la couleur de la piste', () => O.pancarte('#2e6fc2'), m.planches), ...[['Banc', 'Au village et aux refuges', O.banc], ['Râtelier à vélos', 'Au village et aux refuges', () => O.ratelier(5)]].map(([n, d, g]) => ({ cat: 'Mobilier', n, d, f: () => X.objet(...[g()].flat().map(q => [q, m.uni])) })),
   ];
 }
-let L = null; export const ouvrirAssets = (racine, J) => galerie(racine, { U: GL.U, fond: '#cfe0e6', sol: '#8fa765', items: L ||= liste(J) });
+let L = null; export const ouvrirAssets = (racine, J) => galerie(racine, { nom: 'Dévers', exemple: 'mélèze, vélo, refuge', U: GL.U, fond: '#cfe0e6', sol: '#8fa765', items: L ||= liste(J) });
