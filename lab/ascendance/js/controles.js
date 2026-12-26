@@ -1,5 +1,5 @@
 // Commandes. En vol : chaque pouce tire son frein en glissant vers le bas, vers le haut c'est l'accélérateur. Au sol : marche.js (gauche : marcher, droite : regarder, toucher : y aller, deux fois : sauter). Clavier, manette, souris pour la vue.
-import { marcheTactile } from './marche.js?v=5';
+import { marcheTactile } from './marche.js?v=6';
 const $ = id => document.getElementById(id), lim = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const I = { g: 0, d: 0, acc: 0, mx: 0, my: 0, cours: false }, glisse = { dx: 0, dy: 0, pince: 0, tenu: 0, vite: false }; const vues = new Set(); let ecart0 = 0;
 const T = new Map(), K = new Set(), doigts = new Set(), COURSE = 115, zones = [$('zg'), $('zd')], c = $('c');

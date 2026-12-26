@@ -72,15 +72,16 @@ export const LIEUX = [
   { id: 'moulin', nom: 'Le Moulin d’en haut', x: 2290, z: 1290, r: 17, plat: 15, chalet: 1, d: 'Au bout de la vallée, là où l’air du soir porte.' },
   { id: 'selle', nom: 'Selle des Vautours', x: 712, z: 432, r: 16, plat: 11, d: 'Un col où les vautours viennent dormir.' },
 ];
-// chemins de randonnée : l = largeur, lac = [amplitude, longueur d'onde] des lacets
+// chemins de randonnée : l = largeur, via = points de passage (le tracé à flanc est cherché par tools/sentiers.mjs, à relancer si on les change)
+// sans via : pts dessinés à la main, lac = [amplitude, longueur d'onde] de l'ondulation
 export const PISTES = [
-  { id: 'cretets', nom: 'Sentier des Crêtets', l: 3.2, lac: [26, 150], pts: [[1116, 985], [1070, 1060], [1090, 1150], [1140, 1240], [1180, 1330], [1225, 1405]] },
-  { id: 'dent', nom: 'Sentier de la Dent', l: 3, lac: [30, 140], pts: [[520, 712], [600, 760], [650, 850], [640, 960], [600, 1080], [640, 1200], [700, 1320], [860, 1420]] },
-  { id: 'miroir', nom: 'Tour du Miroir', l: 3, lac: [18, 130], pts: [[1900, 890], [1830, 850], [1740, 850], [1690, 770], [1600, 790], [1560, 880], [1430, 950], [1400, 1080], [1420, 1210], [1385, 1320]] },
-  { id: 'chapelle', nom: 'Chemin de la chapelle', l: 3, lac: [22, 120], pts: [[1915, 930], [1880, 1040], [1880, 1170], [1840, 1280], [1770, 1390]] },
-  { id: 'corneilles', nom: 'Sentier des Corneilles', l: 3, lac: [28, 130], pts: [[2095, 1995], [2010, 1960], [1930, 1880], [1850, 1800], [1740, 1730], [1625, 1700]] },
+  { id: 'cretets', nom: 'Sentier des Crêtets', l: 3.2, via: [[1097, 952], [1225, 1405]] },
+  { id: 'dent', nom: 'Sentier de la Dent', l: 3, via: [[504, 736], [640, 885], [860, 1420]] },
+  { id: 'miroir', nom: 'Tour du Miroir', l: 3, via: [[1905, 884], [1610, 790], [1445, 950], [1385, 1322]] },
+  { id: 'chapelle', nom: 'Chemin de la chapelle', l: 3, via: [[1936, 888], [1868, 1190], [1770, 1390]] },
+  { id: 'corneilles', nom: 'Sentier des Corneilles', l: 3, via: [[2096, 1998], [1625, 1700]] },
   { id: 'rive', nom: 'Chemin de la vallée', l: 3.4, lac: [10, 180], pts: [[905, 1470], [1000, 1530], [1130, 1550], [1260, 1545], [1400, 1555], [1560, 1520], [1720, 1470], [1900, 1400], [2100, 1360], [2280, 1305]] },
-  { id: 'aure', nom: 'Voie du Pic', l: 2.8, lac: [26, 120], pts: [[1262, 350], [1330, 430], [1340, 540], [1300, 640], [1330, 760], [1400, 870], [1425, 945]] },
+  { id: 'aure', nom: 'Voie du Pic', l: 2.8, via: [[1262, 370], [1425, 945]] },
 ];
 
 // ── défis. t : cible | balises | course | voltige | proxi | altitude | distance ; deco : décollage (ou largage en l'air)

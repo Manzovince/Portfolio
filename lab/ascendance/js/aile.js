@@ -1,6 +1,6 @@
 // Physique du parapente, sans affichage : marche, course d'envol, vol (masse ponctuelle portée par une aile qui s'incline et se balance), figures, posé
 // La portance est toujours perpendiculaire au vent relatif : arrondi, ressource, spirale, wing-over et looping en découlent. SAT, hélico et décrochage sont des états à part.
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=5'; import * as R from './relief.js?v=5'; import { voisins, remontees } from './monde.js?v=5'; import { air, secousse, AIR } from './air.js?v=5'; import { ADM } from './adm.js?v=5';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=6'; import * as R from './relief.js?v=6'; import { voisins, remontees } from './monde.js?v=6'; import { air, secousse, AIR } from './air.js?v=6'; import { ADM } from './adm.js?v=6';
 export const PI = Math.PI, TAU = 2 * PI, G = 9.81, SUSP = 7.2;   // SUSP : hauteur de l'aile au-dessus des pieds
 // v0 : vitesse bras hauts (m/s), fin : finesse, vir : inclinaison obtenue, viv : vivacité, dec : tolérance au décrochage (s), acc : accélérateur
 export const AILES = {

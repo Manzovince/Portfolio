@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, eau, forêts et rochers instanciés, tapis d'herbe et de fleurs, chalets, remontées, modules
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=5';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=6';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=5';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=5';
-import * as R from './relief.js?v=5';
-import * as M from './monde.js?v=5';
-import { ALT0 } from './relief.js?v=5';
-import * as O from './ouvrages.js?v=5'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=5';
+import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=6';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=6';
+import * as R from './relief.js?v=6';
+import * as M from './monde.js?v=6';
+import { ALT0 } from './relief.js?v=6';
+import * as O from './ouvrages.js?v=6'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=6';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -162,7 +162,7 @@ export function creerBatiments() {
   poseA([teinte(new THREE.CylinderGeometry(1.5, 1.6, 1.1, 16).translate(0, 0.25, 0), '#a39c92'), teinte(new THREE.CylinderGeometry(0.28, 0.36, 2.1, 10).translate(0, 1, 0), '#a39c92')], vx, vz + 6, 0, 'pierre'); poseA([teinte(new THREE.CylinderGeometry(1.32, 1.32, 0.04, 16).translate(0, 0.74, 0), '#4f8f92'), ...[0, 1].map(k => tube(V(0, 1.75, 0), V(k ? 0.75 : -0.75, 1.62, 0), 0.05, 0.04, '#6a747c'))], vx, vz + 6, 0.4);
   for (const [x, z, a] of [[-5, 10, 2.4], [5, 10, -2.4], [-7, -2, 1.3], [24, 24, -2.7]]) poseA(O.banc(), vx + x, vz + z, a); for (const c of M.chalets) if (c.refuge) { poseA(O.banc(), c.x + Math.sin(c.a - 0.45) * 7, c.z + Math.cos(c.a - 0.45) * 7, c.a); }
   const panneau = (x, z, a, nom, c) => { const X = new THREE.Matrix4().makeRotationY(a).setPosition(x, R.sol(x, z), z); ajoute('planches', O.pancarte(c), X); for (const k of [0, 1]) textes.push(O.ecriteau(nom.toUpperCase(), 0.36, 0, 1.62, k ? -0.04 : 0.04, k ? Math.PI : 0, '#ffffff', 2.2).applyMatrix4(X)); };
-  for (const p of R.pistes) { const q = M.surPiste(p, 9, (p.l / 2 + 2.1) * (p.id.length % 2 ? 1 : -1)); panneau(q.x, q.z, Math.atan2(q.dx, q.dz) + Math.PI, p.nom, COUL.chemin); }
+  for (const p of R.pistes) { if (p.court) continue; const q = M.surPiste(p, 9, (p.l / 2 + 2.1) * (p.id.length % 2 ? 1 : -1)); panneau(q.x, q.z, Math.atan2(q.dx, q.dz) + Math.PI, p.nom, COUL.chemin); }
   for (const d of DECOS) { const s = Math.sin(d.a), c = Math.cos(d.a); panneau(d.x - c * 13 - s * 12, d.z + s * 13 - c * 12, d.a, d.nom, COUL.deco); for (const g of O.banc()) ajoute('uni', g, new THREE.Matrix4().makeRotationY(d.a).setPosition(d.x - c * 17 - s * 13, R.sol(d.x - c * 17 - s * 13, d.z + s * 17 - c * 13), d.z + s * 17 - c * 13)); }
   for (const d of ATTERROS) panneau(d.x + d.r * 0.75, d.z + d.r * 0.4, -2.2, d.nom, COUL.atterro);
   for (const l of LIEUX) { let y = l.y - 0.05; const cx = l.x + Math.min(6, l.r * 0.5), cz = l.z; y = R.sol(cx, cz) - 0.05; for (let k = 0; k < 6; k++) { const e = 0.62 - k * 0.09, g = rocher(k + 1, 'dalle', 2).scale(e, e * 0.8, e).rotateY(k * 1.7 + l.x); ajoute('roche', g.translate(cx + Math.sin(k * 2.1) * 0.04, y + e * 0.22, cz)); y += e * 0.62; } if (!l.chalet) { ajoute('uni', tube(V(cx, y - 0.4, cz), V(cx, y + 1.7, cz), 0.03, 0.025, '#8a6242', 6)); O.fanion(1.7, 1).slice(0, 2).forEach(g => ajoute('uni', g.applyMatrix4(new THREE.Matrix4().makeRotationY(l.x).setPosition(cx, y, cz)))); } }
