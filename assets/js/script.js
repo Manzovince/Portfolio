@@ -105,10 +105,8 @@ const translations = {
     webPianoPhonesAlt: "Octave on two phones: the Play screen with a grand piano, and a chord exercise with its notes lit on the keys",
     webPianoLearnedTitle: "What I learned",
     webPianoLearned: "Merging two apps was about choosing what each screen is for, not adding features. Three modes, a keyboard always in the same place, and all the settings in one panel. <br><br> Octave works best in Chrome or Edge, which support MIDI keyboards. On an iPhone or iPad, use the Web MIDI Browser app to play with a keyboard. Without one, the on-screen keys and the computer keyboard work everywhere.",
-    apneaDesc: "A breath-hold trainer for static apnea",
     ikeaDesc: "A small quiz on IKEA product names, vibe-coded just for fun",
     topographyDesc: "Procedural contour maps, animated and exportable",
-    lagonDesc: "Water caustics that change with the time of day",
     ikeaIntro: "A small quiz on IKEA product names, vibe-coded just for fun. Guess what a KALLAX or a DUKTIG is, spot the made-up names and crack the logic behind them. In French, made for a phone.",
     ikeaOpen: "Play the quiz",
     ikeaAppAlt: "Three screens of IKEA guesser: the menu of game modes, a question asking what DUKTIG is, and a real-or-invented question",
@@ -129,7 +127,7 @@ const translations = {
     topographyLooksAlt: "Four maps made with Topography: a paper island, green terraced hills, purple neon lines and a blueprint",
     lifeCalendarDesc: "Tiny squares, entire journey",
     vivantDesc: "A pixel lost in the Game of Life",
-    escaleDesc: "A Mediterranean island to walk, sail and freedive around",
+    grandAirDesc: "Walk, sail, freedive, mountain bike, ski or paraglide through open landscapes",
     dimensionsDesc: "A platformer where you switch between 1D, 2D, 3D, 4D and 5D",
     crabesDesc: "A crab battle on a board of hidden tiles",
     fauxArtisteDesc: "A drawing party game where one player is bluffing",
@@ -282,10 +280,8 @@ const translations = {
     webPianoPhonesAlt: "Octave sur deux téléphones : l'écran Jouer avec un piano à queue, et un exercice d'accord avec ses notes allumées sur les touches",
     webPianoLearnedTitle: "Ce que j'ai appris",
     webPianoLearned: "Fusionner deux applis, c'était choisir à quoi sert chaque écran, plutôt qu'ajouter des fonctions. Trois modes, un clavier toujours au même endroit, et tous les réglages dans un seul panneau. <br><br> Octave fonctionne au mieux dans Chrome ou Edge, qui gèrent les claviers MIDI. Sur iPhone ou iPad, utilisez l'app Web MIDI Browser pour jouer avec un clavier. Sans clavier, les touches à l'écran et le clavier de l'ordinateur marchent partout.",
-    apneaDesc: "Un entraîneur d'apnée statique",
     ikeaDesc: "Un petit quiz sur les noms IKEA, vibe-codé juste pour le fun",
     topographyDesc: "Des cartes topographiques procédurales, animées et exportables",
-    lagonDesc: "Des reflets d'eau qui changent avec l'heure de la journée",
     ikeaIntro: "Un petit quiz sur les noms des produits IKEA, vibe-codé juste pour le fun. Devinez ce qu'est un KALLAX ou un DUKTIG, repérez les noms inventés et percez la logique qui se cache derrière. En français, pensé pour le téléphone.",
     ikeaOpen: "Jouer au quiz",
     ikeaAppAlt: "Trois écrans d'IKEA guesser : le menu des modes de jeu, une question demandant ce qu'est DUKTIG, et une question vrai ou inventé",
@@ -306,7 +302,7 @@ const translations = {
     topographyLooksAlt: "Quatre cartes faites avec Topography : une île sur papier, des collines vertes en terrasses, des lignes néon violettes et un plan bleu",
     lifeCalendarDesc: "De petits carrés, toute une vie",
     vivantDesc: "Un pixel perdu dans le Jeu de la vie",
-    escaleDesc: "Une île méditerranéenne à arpenter, en bateau et en apnée",
+    grandAirDesc: "Se promener, naviguer, plonger, dévaler à VTT, skier ou voler en parapente",
     dimensionsDesc: "Un jeu de plateforme où l'on passe de la 1D à la 5D",
     crabesDesc: "Une bataille de crabes sur un plateau de tuiles cachées",
     fauxArtisteDesc: "Un jeu de dessin entre amis, dont l’un bluffe",
@@ -433,7 +429,7 @@ class NavComponent extends HTMLElement {
   connectedCallback() {
     this.shadowRoot.innerHTML = `
       <style>
-        @import url('/assets/css/styles.css?v=20261214b');
+        @import url('/assets/css/styles.css?v=20261226c');
       </style>
       <nav id="nav">
         <div class="page-path">
@@ -615,7 +611,7 @@ class FooterComponent extends HTMLElement {
     // HTML content for the footer
     this.shadowRoot.innerHTML = `     
       <style>
-        @import url('/assets/css/styles.css?v=20261214b');
+        @import url('/assets/css/styles.css?v=20261226c');
       </style>
       <footer>
         <div class="footer-item">

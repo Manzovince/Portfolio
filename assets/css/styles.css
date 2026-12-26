@@ -993,17 +993,6 @@ html.intro .intro-desc {
     opacity: 1;
 }
 
-#land-and-sea .project-cover.project-cover--single img,
-#lagon .project-cover.project-cover--single img,
-/* experiments page: every picture fills its tile */
-.visual-grid .project-tile .project-cover.project-cover--single img {
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    object-fit: cover;
-    border-radius: 0;
-}
-
 .tag-list {
     display: flex;
     flex-wrap: wrap;
@@ -1075,85 +1064,7 @@ html.intro .intro-desc {
     }
 }
 
-/* Three columns of pictures in tiles of different sizes (see the areas below).
-   The description sits over the picture and shows on hover or keyboard focus. */
-.visual-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: clamp(220px, 22vw, 340px);
-    gap: 24px;
-}
-
-/* Wide screens with a mouse: a mosaic of wide, tall and square tiles */
-@media (min-width: 901px) and (hover: hover) {
-    .visual-grid {
-        grid-auto-rows: clamp(240px, 22vw, 360px);
-        grid-template-areas:
-            "dimensions escale escale"
-            "apnea apnea land"
-            "ikea crabes land"
-            "faux effortless effortless"
-            "faux topography topography"
-            "vivant vivant calendar"
-            "lagon lagon calendar";
-    }
-
-    #apnea { grid-area: apnea; }
-    #land-and-sea { grid-area: land; }
-    #ikeaguesser { grid-area: ikea; }
-    #crabes { grid-area: crabes; }
-    #faux-artiste { grid-area: faux; }
-    #effortless { grid-area: effortless; }
-    #topography { grid-area: topography; }
-    #vivant { grid-area: vivant; }
-    #life-calendar { grid-area: calendar; }
-    #lagon { grid-area: lagon; }
-    #dimensions { grid-area: dimensions; }
-    #escale { grid-area: escale; }
-}
-
-.visual-grid .project-tile {
-    display: block;
-    height: 100%;
-    border-radius: 4px;
-    overflow: hidden;
-}
-
-.visual-grid .project-tile:focus-visible {
-    outline: 2px solid var(--color-link);
-    outline-offset: 4px;
-}
-
-.visual-grid .project-cover {
-    height: 100%;
-    transition: transform ease-out 0.8s;
-}
-
-.visual-grid .project-details {
-    position: absolute;
-    inset: 0;
-    justify-content: end;
-    padding: 24px;
-    background: linear-gradient(to top, rgba(var(--rgb-bg), 0.92) 0%, rgba(var(--rgb-bg), 0.7) 55%, rgba(var(--rgb-bg), 0.2) 100%);
-    opacity: 0;
-    transition: opacity ease-out 0.4s;
-}
-
-.visual-grid .project-details p {
-    max-width: 40ch;
-}
-
-.visual-grid .project-tile:hover .project-details,
-.visual-grid .project-tile:focus-visible .project-details {
-    opacity: 1;
-}
-
-.visual-grid .project-tile:hover .project-cover,
-.visual-grid .project-tile:focus-visible .project-cover {
-    transform: scale(1.04);
-}
-
-/* Experiments page: no navbar or footer. The way back on top, then the grid. */
+/* Experiments page: no navbar or footer. The way back on top, then the sheet. */
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -1193,81 +1104,127 @@ html.intro .intro-desc {
     }
 }
 
-/* Touch screens have no hover: the title and description sit under the picture */
-@media (hover: none) {
-    /* the id outranks the row heights set for narrow screens below */
-    #personal .visual-grid {
-        grid-auto-rows: auto;
-        row-gap: 40px;
+/* The experiments: a regular sheet of small pictures, name and one line below.
+   Three columns: Grand Air opens on the full width, then nine projects in three rows.
+   Each card shares the rows of its line (subgrid), so names stay aligned. */
+.xp-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 24px;
+}
+
+.xp-list li {
+    grid-row: span 3;
+    display: grid;
+    grid-template-rows: subgrid;
+    margin-bottom: 40px;
+}
+
+.xp-list .xp-air {
+    grid-column: span 3;
+}
+
+.xp-list a {
+    grid-row: span 3;
+    display: grid;
+    grid-template-rows: subgrid;
+}
+
+.xp-list a:focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 6px;
+}
+
+.xp-cover {
+    position: relative;
+    display: flex;
+    aspect-ratio: 6 / 5;
+    margin-bottom: 14px;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.xp-air .xp-cover {
+    aspect-ratio: 21 / 9;
+}
+
+/* a faint edge, for the pictures as dark as the page */
+.xp-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgba(var(--rgb-text), .12);
+    border-radius: inherit;
+}
+
+.xp-cover img {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* the five pictures must not set the height of the row */
+.xp-air .xp-cover img {
+    height: 0;
+    min-height: 100%;
+}
+
+.xp-name {
+    margin-bottom: 4px;
+    font-family: "Unbounded", serif;
+    font-size: 1rem;
+    font-weight: 300;
+    line-height: 1.2;
+    text-transform: uppercase;
+    transition: color .3s ease;
+}
+
+.xp-list a:hover .xp-name,
+.xp-list a:focus-visible .xp-name {
+    color: var(--color-link);
+}
+
+.xp-desc {
+    font-size: 1rem;
+    line-height: 1.35;
+    color: rgba(var(--rgb-text), .7);
+}
+
+/* Two columns: Grand Air opens and the photo closes, both full width */
+@media (max-width: 1000px) {
+    .xp-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 16px;
     }
 
-    .visual-grid .project-tile {
-        display: grid;
-        grid-template-rows: auto auto;
-        gap: 16px;
-        height: auto;
+    .xp-list .xp-air,
+    .xp-list li:last-child {
+        grid-column: span 2;
     }
 
-    .visual-grid .project-cover {
-        height: clamp(200px, 34vw, 300px);
+    .xp-air .xp-cover,
+    .xp-list li:last-child .xp-cover {
+        aspect-ratio: 16 / 9;
+    }
+}
+
+@media (max-width: 600px) {
+    .xp-list li {
+        margin-bottom: 28px;
     }
 
-    .visual-grid .project-details {
-        position: static;
-        padding: 0;
-        background: none;
-        opacity: 1;
+    .xp-name {
+        font-size: .85rem;
+    }
+
+    .xp-desc {
+        font-size: .95rem;
     }
 }
 
 #web-piano .project-cover {
     background: linear-gradient(135deg, #2a2d36 0%, #474b58 100%);
-}
-
-#apnea .project-cover {
-    background: linear-gradient(135deg, #0f3a3a 0%, #1f5c56 100%);
-}
-
-#land-and-sea .project-cover {
-    background: linear-gradient(135deg, #1b5468 0%, #2f8590 100%);
-}
-
-#ikeaguesser .project-cover {
-    background: linear-gradient(135deg, #0058a3 0%, #2f7cc0 100%);
-}
-
-#topography .project-cover {
-    background: linear-gradient(135deg, #16223d 0%, #2b3c62 100%);
-}
-
-#lagon .project-cover {
-    background: linear-gradient(135deg, #0a5f9e 0%, #2a95cf 100%);
-}
-
-#vivant .project-cover {
-    background: linear-gradient(135deg, #0e2f33 0%, #1c4c4c 100%);
-}
-
-#dimensions .project-cover {
-    background: #f0eee9;
-}
-
-#escale .project-cover {
-    background: linear-gradient(135deg, #1f5f7a 0%, #6aa9b8 100%);
-}
-
-/* the cube and the wall sit left of centre */
-#dimensions img {
-    object-position: 35% 50%;
-}
-
-#life-calendar .project-cover {
-    background: linear-gradient(135deg, #082f42 0%, #164c66 100%);
-}
-
-/* The timer ring sits low in the Apnea card; keep it in frame */
-#apnea img {
-    object-position: 50% 62%;
 }
 
 @media screen and (max-width: 1000px) {
@@ -1292,30 +1249,12 @@ html.intro .intro-desc {
     .section-head .lead {
         grid-column: 1 / -1;
     }
-
-    .visual-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-auto-rows: clamp(200px, 34vw, 300px);
-    }
-}
-
-@media screen and (max-width: 600px) {
-    .visual-grid {
-        grid-template-columns: minmax(0, 1fr);
-        grid-auto-rows: 260px;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .project-cover img,
-    .visual-grid .project-cover,
-    .visual-grid .project-details {
+    .xp-name {
         transition: none;
-    }
-
-    .visual-grid .project-tile:hover .project-cover,
-    .visual-grid .project-tile:focus-visible .project-cover {
-        transform: none;
     }
 }
 
