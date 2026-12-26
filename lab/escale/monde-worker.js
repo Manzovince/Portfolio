@@ -331,9 +331,13 @@ function genRows(j0, j1, H, Rk, Po) {
   }
 }
 // ──── 01b-procedural.js
-const SEED = (() => { const g = new URLSearchParams(location.search).get('graine'); const n = parseInt(g, 10); return Number.isFinite(n) ? n : 1937; })();
+const GEO = 1937;   // graine du relief : fonds, pitons, île grecque (ne pas changer : lieux et histoire en dépendent)
+const SEED = (() => { const g = new URLSearchParams(location.search).get('graine'); const n = parseInt(g, 10); return Number.isFinite(n) ? n : Math.floor(Math.random() * 99999); })();   // îles de passage
+// les bords du monde : au-delà, le fond plonge et un courant ramène (retenirAuLarge, 10-joueur)
+const MONDE = { x0: -3300, x1: 4000, z0: -2350, z1: 3450 };
+const horsMonde = (x, z) => Math.hypot(Math.max(MONDE.x0 - x, 0, x - MONDE.x1), Math.max(MONDE.z0 - z, 0, z - MONDE.z1));   // distance au-delà du bord (0 dedans)
 const perm2 = new Uint8Array(512);
-{ const r = mulberry32(SEED * 13 + 7), p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) perm2[i] = p[i & 255]; }
+{ const r = mulberry32(GEO * 13 + 7), p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) perm2[i] = p[i & 255]; }
 function pn(x, y) {
   const fx = Math.floor(x), fy = Math.floor(y), X = fx & 255, Y = fy & 255; x -= fx; y -= fy;
   const u = fade(x), v = fade(y), a = perm2[X] + Y, b = perm2[X + 1] + Y;
@@ -341,45 +345,56 @@ function pn(x, y) {
 }
 function pfbm(x, y, o = 4) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * pn(x * f, y * f); f *= 2.03; a *= 0.5; } return s * 1.6; }
 function pridged(x, y, o = 3) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * (1 - Math.abs(pn(x * f, y * f) * 1.6)); f *= 2.03; a *= 0.5; } return s; }
-const hashI = (i, j, k = 0) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k + SEED | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
+const hashI = (i, j, k = 0) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k + GEO | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 const START_NAME = 'Calanquière';        // nom de l'île de départ
 const START_R0 = 330, START_R1 = 480;     // fondu entre l'île de départ et le monde généré
 
-// ── îles (une par cellule au plus, plus ses îlots satellites)
-//  Elles n'apparaissent qu'au-delà de PERIM (2,8 km du départ), loin de Calanquière et de l'île Émeraude.
+// ── îles de passage : tirées une fois au chargement, rangées par cases de CI (petites) et CB (grande île à biome)
 //  Chaque île a un biome (sol, végétation, éléments remarquables : voir 06d-iles.js) et 1 à 3 débarcadères :
 //  des secteurs du rivage en pente douce (plage, haut-fond) où l'on aborde à pied ou en bateau.
-const PROC_ISLANDS = true, PERIM = 2800;
+const PROC_ISLANDS = true;
+const ISLE_PLAN = [3, 2, 2, 1, 1, 0];   // tailles : 0 îlot, 1 petite, 2 moyenne, 3 grande (en plus de la grande île à biome)
 const ISLE_BIOS = ['maquis', 'calanque', 'granite', 'volcan', 'oiseaux', 'salins', 'liege', 'dunes'];
 const ISLE_W = {   // poids de tirage selon la taille : îlot / petite / moyenne / grande (salins retirés à la demande)
   maquis: [2, 2, 2, 2], calanque: [2, 2, 2, 1], granite: [2, 2, 1.5, 1], volcan: [0, 0.5, 1, 1.2], oiseaux: [4, 2.5, 0.4, 0],
   salins: [0, 0, 0, 0], liege: [0, 0.6, 1.5, 1.5], dunes: [0.5, 1.2, 1.2, 0.8] };
-const isleNoTrop = (x, z) => typeof TROP === 'undefined' || Math.hypot(x - TROP.x, z - TROP.z) > 1500;
-const CI = 520, ICELLS = new Map();
-function cellIslands(i, j) {
-  const k = i * 65536 + j; let L = ICELLS.get(k); if (L) return L;
-  if (!PROC_ISLANDS) { ICELLS.set(k, L = []); return L; }
-  L = []; const r = mulberry32(hashI(i, j, 1));
-  const cx = (i + 0.5) * CI, cz = (j + 0.5) * CI;
-  if (Math.floor(GRECE.x / CI) === i && Math.floor(GRECE.z / CI) === j) L.push(GRECE);
-  if (Math.hypot(cx - GRECE.x, cz - GRECE.z) < 1300) { ICELLS.set(k, L); return L; }   // de la place autour de l'île grecque
-  if (Math.hypot(cx - PC.x, cz - PC.z) < 1400) { ICELLS.set(k, L); return L; }   // et autour de Port-Cros (01d)
-  if (Math.hypot(cx, cz) > PERIM && isleNoTrop(cx, cz) && r() < 0.025) {   // une case sur quarante environ (demande : encore plus rares)
-    const u = r(), sz = u < 0.12 ? 0 : u < 0.5 ? 1 : u < 0.88 ? 2 : 3;
-    const R = [10 + r() * 15, 25 + r() * 45, 75 + r() * 95, 175 + r() * 125][sz];
-    const x = (i + 0.25 + r() * 0.5) * CI, z = (j + 0.25 + r() * 0.5) * CI;
-    if (biomeNear(x, z, R * 2 + 80)) { ICELLS.set(k, L); return L; }   // place aux grandes îles à biome
-    const bio = pickBio(r, sz), isl = mkIsland(x, z, R, isleType(bio, R, r), r, bio, sz);
+const CI = 520;
+let ILES = null;   // { petites: Map case → îles, grande: { i, j, it } }
+// place libre pour une île d'emprise e (m) : loin des îles fixes, de la route de l'île Émeraude et des autres îles
+function placeLibre(x, z, e, prises) {
+  if (x - e < MONDE.x0 || x + e > MONDE.x1 || z - e < MONDE.z0 || z + e > MONDE.z1) return -1;
+  const L2 = TROP.x ** 2 + TROP.z ** 2, k = clamp((x * TROP.x + z * TROP.z) / L2);
+  let m = Math.min(Math.hypot(x, z) - 900, Math.hypot(x - TROP.x, z - TROP.z) - TROP.reach, Math.hypot(x - PC.x, z - PC.z) - 1050,
+    Math.hypot(x - GRECE.x, z - GRECE.z) - 650, Math.hypot(x - k * TROP.x, z - k * TROP.z) - 200) - e;
+  for (const o of prises) m = Math.min(m, Math.hypot(x - o.x, z - o.z) - o.e - e - 150);
+  return m;
+}
+function placerIles() {
+  const petites = new Map(), prises = [], r = mulberry32(Math.imul(SEED + 1, 2654435761) >>> 0);
+  ILES = { petites, grande: null };
+  const range = it => { const k = Math.floor(it.x / CI) * 65536 + Math.floor(it.z / CI); if (!petites.has(k)) petites.set(k, []); petites.get(k).push(it); };
+  range(GRECE);
+  if (!PROC_ISLANDS) return;
+  // de huit places libres tirées au sort, on garde la plus dégagée : les îles se répartissent sans se ressembler
+  const cherche = (e, ok) => { let best = null, n = 0; for (let q = 0; q < 1500 && n < 8; q++) { const x = lerp(MONDE.x0, MONDE.x1, r()), z = lerp(MONDE.z0, MONDE.z1, r()), m = placeLibre(x, z, e, prises); if (m < 0 || (ok && !ok(x, z))) continue; n++; if (!best || m > best.m) best = { x, z, m }; } return best; };
+  { // la grande île à biome : pas dans la case de l'île Émeraude, ni dans le carré sans lac autour du départ (lakeAt)
+    const type = BIOMES[Math.floor(r() * 3)], R = 230 + r() * 90, p = cherche(R * 1.7, (x, z) => (Math.floor(x / CB) !== Math.floor(TROP.x / CB) || Math.floor(z / CB) !== Math.floor(TROP.z / CB)) && Math.max(Math.abs(x), Math.abs(z)) > 1400 + R);
+    if (p) { ILES.grande = { i: Math.floor(p.x / CB), j: Math.floor(p.z / CB), it: mkBiome(p.x, p.z, R, type, r) }; prises.push({ x: p.x, z: p.z, e: R * 1.7 }); }
+  }
+  for (const sz of ISLE_PLAN) {
+    const R = [14 + r() * 11, 30 + r() * 40, 75 + r() * 75, 160 + r() * 90][sz], e = Math.min(R * 2.8, R + 270), p = cherche(e); if (!p) continue;
+    const { x, z } = p, bio = pickBio(r, sz), isl = mkIsland(x, z, R, isleType(bio, R, r), r, bio, sz);
     if (sz === 3) { const o = ['maquis', 'liege', 'calanque', 'granite', 'dunes'].filter(b => b !== bio); isl.bio2 = o[Math.floor(r() * o.length)]; }   // grande île : deux biomes qui se partagent le terrain
-    L.push(isl);
+    range(isl); prises.push({ x, z, e });
     // îlots autour des îles moyennes et grandes
     if (R > 45) for (let n = Math.floor(r() * 1.4); n > 0; n--) {
       const a = r() * TAU, d = R * (1.5 + r() * 0.9), rr = 8 + r() * Math.min(22, R * 0.2), b2 = r() < 0.45 ? 'oiseaux' : bio === 'volcan' ? 'volcan' : r() < 0.5 ? 'granite' : 'calanque';
-      L.push(mkIsland(x + Math.cos(a) * d, z + Math.sin(a) * d, rr, b2 === 'volcan' ? 'roc' : isleType(b2, rr, r), r, b2, 0));
+      range(mkIsland(x + Math.cos(a) * d, z + Math.sin(a) * d, rr, b2 === 'volcan' ? 'roc' : isleType(b2, rr, r), r, b2, 0));
     }
   }
-  ICELLS.set(k, L); return L;
 }
+const SANS_ILE = [];
+function cellIslands(i, j) { if (!ILES) placerIles(); return ILES.petites.get(i * 65536 + j) || SANS_ILE; }
 function pickBio(r, sz) { let t = 0; for (const b of ISLE_BIOS) t += ISLE_W[b][sz]; let q = r() * t; for (const b of ISLE_BIOS) { q -= ISLE_W[b][sz]; if (q <= 0) return b; } return 'maquis'; }
 function isleType(bio, R, r) {
   const t = r();
@@ -504,40 +519,37 @@ function isleLanding(it, k = 0) {
 }
 
 // ════════════════════════════════════════════════════════════════════
-//  Grandes îles à biome (rares) : une case de 1 700 m sur 2,4 environ, jamais près du départ.
+//  La grande île à biome (une par visite, placée par placerIles) :
 //   tropicale : île haute au centre, lagon de sable, récif-barrière avec des motus, tombant au large
 //   montagne  : sommets enneigés à 150–210 m, crêtes, 2 ou 3 lacs d'altitude (eau douce, au-dessus de la mer)
 //   jungle    : collines couvertes de forêt, large ceinture de vasières à mangrove coupée de chenaux
 // ════════════════════════════════════════════════════════════════════
-const CB = 1700, BCELLS = new Map(), BIOMES = ['tropicale', 'montagne', 'jungle'];
+const CB = 1700, BIOMES = ['tropicale', 'montagne', 'jungle'];
 function biomeCell(i, j) {
-  const k = i * 65536 + j; if (BCELLS.has(k)) return BCELLS.get(k);
-  if (Math.floor(TROP.x / CB) === i && Math.floor(TROP.z / CB) === j) { BCELLS.set(k, TROP); return TROP; }   // l'île tropicale (fixe, 01c)
-  if (!PROC_ISLANDS) { BCELLS.set(k, null); return null; }
-  let it = null; const r = mulberry32(hashI(i, j, 9));
-  const x = (i + 0.3 + r() * 0.4) * CB, z = (j + 0.3 + r() * 0.4) * CB;
-  if (Math.hypot(x, z) > PERIM && isleNoTrop(x, z) && Math.hypot(x - GRECE.x, z - GRECE.z) > 1500 && Math.hypot(x - PC.x, z - PC.z) > 1700 && r() < 0.08) {
-    const type = BIOMES[Math.floor(r() * 3)], R = 230 + r() * 120, asp = 0.7 + r() * 0.3, rot = r() * Math.PI;
-    it = { x, z, R, type, bi: BIOMES.indexOf(type), s: r() * 100, asp, ca: Math.cos(rot), sa: Math.sin(rot), reach: R * 1.7, lakes: [],
-      H: type === 'montagne' ? 150 + r() * 60 : type === 'tropicale' ? 40 + r() * 30 : 30 + r() * 20 };
-    BCELLS.set(k, it);
-    if (type === 'montagne') {   // lacs : dans des creux à mi-pente, assez loin les uns des autres
-      const n = 2 + Math.floor(r() * 2);
-      for (let q = 0; q < 60 && it.lakes.length < n; q++) {
-        const a = r() * TAU, t = 0.28 + r() * 0.34, px = Math.cos(a) * t * R, dz = Math.sin(a) * t * R;
-        const lx = x + px * it.ca - dz * it.asp * it.sa, lz = z + px * it.sa + dz * it.asp * it.ca, rl = 22 + r() * 20;
-        const hb = bShape(it, lx, lz, null, true);
-        if (hb < 18 || hb > 120 || it.lakes.some(o => Math.hypot(o.x - lx, o.z - lz) < o.r + rl + 60)) continue;
-        // un replat : le relief autour ne doit pas trop varier (sinon la cuvette ferait une falaise)
-        // niveau du lac : la moyenne du relief autour ; le lac creuse son propre replat (un cirque)
-        let sum = 0; for (let k = 0; k < 8; k++) { const b = k / 8 * TAU; sum += bShape(it, lx + Math.cos(b) * rl * 1.8, lz + Math.sin(b) * rl * 1.8, null, true); }
-        const Lv = (sum / 8 + hb) / 2 - 1; if (Lv < 12) continue;
-        const rot = r() * Math.PI;
-        it.lakes.push({ x: lx, z: lz, r: rl, L: Lv, d: 8 + rl * 0.15 + r() * 3, e: 0.55 + r() * 0.4, ca: Math.cos(rot), sa: Math.sin(rot), sd: r() * 50 });   // profondeur 10–17 m, forme allongée et lobée
-      }
+  if (Math.floor(TROP.x / CB) === i && Math.floor(TROP.z / CB) === j) return TROP;   // l'île tropicale (fixe, 01c)
+  if (!ILES) placerIles();
+  const G = ILES.grande; return G && G.i === i && G.j === j ? G.it : null;
+}
+function mkBiome(x, z, R, type, r) {
+  const asp = 0.7 + r() * 0.3, rot = r() * Math.PI;
+  const it = { x, z, R, type, bi: BIOMES.indexOf(type), s: r() * 100, asp, ca: Math.cos(rot), sa: Math.sin(rot), reach: R * 1.7, lakes: [],
+    H: type === 'montagne' ? 150 + r() * 60 : type === 'tropicale' ? 40 + r() * 30 : 30 + r() * 20 };
+  if (type === 'montagne') {   // lacs : dans des creux à mi-pente, assez loin les uns des autres
+    const n = 2 + Math.floor(r() * 2);
+    for (let q = 0; q < 60 && it.lakes.length < n; q++) {
+      const a = r() * TAU, t = 0.28 + r() * 0.34, px = Math.cos(a) * t * R, dz = Math.sin(a) * t * R;
+      const lx = x + px * it.ca - dz * it.asp * it.sa, lz = z + px * it.sa + dz * it.asp * it.ca, rl = 22 + r() * 20;
+      const hb = bShape(it, lx, lz, null, true);
+      if (hb < 18 || hb > 120 || it.lakes.some(o => Math.hypot(o.x - lx, o.z - lz) < o.r + rl + 60)) continue;
+      // un replat : le relief autour ne doit pas trop varier (sinon la cuvette ferait une falaise)
+      // niveau du lac : la moyenne du relief autour ; le lac creuse son propre replat (un cirque)
+      let sum = 0; for (let k = 0; k < 8; k++) { const b = k / 8 * TAU; sum += bShape(it, lx + Math.cos(b) * rl * 1.8, lz + Math.sin(b) * rl * 1.8, null, true); }
+      const Lv = (sum / 8 + hb) / 2 - 1; if (Lv < 12) continue;
+      const rot = r() * Math.PI;
+      it.lakes.push({ x: lx, z: lz, r: rl, L: Lv, d: 8 + rl * 0.15 + r() * 3, e: 0.55 + r() * 0.4, ca: Math.cos(rot), sa: Math.sin(rot), sd: r() * 50 });   // profondeur 10–17 m, forme allongée et lobée
     }
   }
-  BCELLS.set(k, it); return it;
+  return it;
 }
 function biomeNear(x, z, m) {
   const i0 = Math.floor(x / CB), j0 = Math.floor(z / CB);
@@ -678,6 +690,8 @@ function procSample(x, z, out = PS) {
   // pitons
   const [ph, pr] = pinnacleAt(x, z); if (ph > h) { h = ph; rock = Math.max(rock, pr); }
   if (h > -7) h = -7 + 5.6 * (1 - Math.exp(-(h + 7) / 5.6));   // hauts-fonds : le fond s'approche de −1,4 m sans jamais percer ni s'aplatir
+  // bord du monde : le fond plonge
+  { const d = horsMonde(x, z); if (d > 0) { const k = smooth(0, 350, d); h = lerp(h, -68, k); rock *= 1 - k; } }
   // îles
   let cliff = 0, isl = null;
   const ci = Math.floor(x / CI), cj = Math.floor(z / CI);

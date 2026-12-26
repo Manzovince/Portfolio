@@ -475,7 +475,7 @@ function genRows(j0, j1, H, Rk, Po) {
 }
 // ouvrier⟧
 // l'URL du Worker porte la version du build (celle de main.js?v=…) : sinon le navigateur garde l'ancien relief en cache
-const WORKER_Q = (() => { const q = new URLSearchParams(location.search); try { q.set('wv', new URL(import.meta.url).searchParams.get('v') || ''); } catch (e) {} return q.toString(); })();
+const workerQ = () => { const q = new URLSearchParams(location.search); q.set('graine', SEED); try { q.set('wv', new URL(import.meta.url).searchParams.get('v') || ''); } catch (e) {} return q.toString(); };
 async function generateWorld() {
   const t0 = performance.now();
   let ok = false;
@@ -494,7 +494,7 @@ function genWorkers() {
     const fail = e => { if (done) return; done = true; ws.forEach(w => w.terminate()); rej(e); };
     const tm = setTimeout(() => fail(new Error('délai dépassé')), 20000);
     for (let w = 0; w < n; w++) {
-      const wk = new Worker(new URL('monde-worker.js?' + WORKER_Q, location.href)); ws.push(wk);
+      const wk = new Worker(new URL('monde-worker.js?' + workerQ(), location.href)); ws.push(wk);
       wk.onerror = fail;
       wk.onmessage = ({ data: d }) => {
         const o = d.j0 * HN; HMAP.set(d.H, o); ROCK.set(d.R, o); POSI.set(d.P, o);
@@ -735,18 +735,24 @@ function findSpot(x, z, hMin, hMax, rad) {
 
 // ──── 01b-procedural.js
 // ════════════════════════════════════════════════════════════════════
-//  Le monde autour de l'île de départ : généré à partir d'une graine (?graine=1234), sans limite.
-//  • Îles : une cellule de 520 m sur deux environ en porte une (petite, moyenne ou grande), parfois entourée
-//    d'îlots. Quatre caractères : sable (basse, plages), roc (falaises), mont (sommet pointu), plateau (table à falaises).
+//  Le monde autour de l'île de départ : une mer bornée (MONDE), autour des quatre îles fixes
+//  (Calanquière, l'île Émeraude, Port-Cros, l'île grecque).
+//  • Îles fixes et fonds : toujours les mêmes (GEO, la graine du relief, ne change jamais).
+//  • Îles de passage : quelques îles placées dans les vides (ISLE_PLAN + une grande île à biome), tirées avec SEED,
+//    qui change à chaque visite. ?graine=1234 garde les mêmes. Voir placerIles().
 //  • Fonds : profondeur de fond qui ondule à grande échelle, puis des « provinces » qui se mélangent :
 //    dorsales rocheuses, canyons, terrasses en gradins, champs de dunes, récifs, pitons isolés qui montent
 //    presque à la surface, hauts-fonds.
 //  L'île de départ (grille fixe de 01-monde) se fond dans ce monde entre 400 et 490 m du centre.
 // ════════════════════════════════════════════════════════════════════
 // ⟦ouvrier
-const SEED = (() => { const g = new URLSearchParams(location.search).get('graine'); const n = parseInt(g, 10); return Number.isFinite(n) ? n : 1937; })();
+const GEO = 1937;   // graine du relief : fonds, pitons, île grecque (ne pas changer : lieux et histoire en dépendent)
+const SEED = (() => { const g = new URLSearchParams(location.search).get('graine'); const n = parseInt(g, 10); return Number.isFinite(n) ? n : Math.floor(Math.random() * 99999); })();   // îles de passage
+// les bords du monde : au-delà, le fond plonge et un courant ramène (retenirAuLarge, 10-joueur)
+const MONDE = { x0: -3300, x1: 4000, z0: -2350, z1: 3450 };
+const horsMonde = (x, z) => Math.hypot(Math.max(MONDE.x0 - x, 0, x - MONDE.x1), Math.max(MONDE.z0 - z, 0, z - MONDE.z1));   // distance au-delà du bord (0 dedans)
 const perm2 = new Uint8Array(512);
-{ const r = mulberry32(SEED * 13 + 7), p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) perm2[i] = p[i & 255]; }
+{ const r = mulberry32(GEO * 13 + 7), p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } for (let i = 0; i < 512; i++) perm2[i] = p[i & 255]; }
 function pn(x, y) {
   const fx = Math.floor(x), fy = Math.floor(y), X = fx & 255, Y = fy & 255; x -= fx; y -= fy;
   const u = fade(x), v = fade(y), a = perm2[X] + Y, b = perm2[X + 1] + Y;
@@ -754,45 +760,56 @@ function pn(x, y) {
 }
 function pfbm(x, y, o = 4) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * pn(x * f, y * f); f *= 2.03; a *= 0.5; } return s * 1.6; }
 function pridged(x, y, o = 3) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * (1 - Math.abs(pn(x * f, y * f) * 1.6)); f *= 2.03; a *= 0.5; } return s; }
-const hashI = (i, j, k = 0) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k + SEED | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
+const hashI = (i, j, k = 0) => { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k + GEO | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 const START_NAME = 'Calanquière';        // nom de l'île de départ
 const START_R0 = 330, START_R1 = 480;     // fondu entre l'île de départ et le monde généré
 
-// ── îles (une par cellule au plus, plus ses îlots satellites)
-//  Elles n'apparaissent qu'au-delà de PERIM (2,8 km du départ), loin de Calanquière et de l'île Émeraude.
+// ── îles de passage : tirées une fois au chargement, rangées par cases de CI (petites) et CB (grande île à biome)
 //  Chaque île a un biome (sol, végétation, éléments remarquables : voir 06d-iles.js) et 1 à 3 débarcadères :
 //  des secteurs du rivage en pente douce (plage, haut-fond) où l'on aborde à pied ou en bateau.
-const PROC_ISLANDS = true, PERIM = 2800;
+const PROC_ISLANDS = true;
+const ISLE_PLAN = [3, 2, 2, 1, 1, 0];   // tailles : 0 îlot, 1 petite, 2 moyenne, 3 grande (en plus de la grande île à biome)
 const ISLE_BIOS = ['maquis', 'calanque', 'granite', 'volcan', 'oiseaux', 'salins', 'liege', 'dunes'];
 const ISLE_W = {   // poids de tirage selon la taille : îlot / petite / moyenne / grande (salins retirés à la demande)
   maquis: [2, 2, 2, 2], calanque: [2, 2, 2, 1], granite: [2, 2, 1.5, 1], volcan: [0, 0.5, 1, 1.2], oiseaux: [4, 2.5, 0.4, 0],
   salins: [0, 0, 0, 0], liege: [0, 0.6, 1.5, 1.5], dunes: [0.5, 1.2, 1.2, 0.8] };
-const isleNoTrop = (x, z) => typeof TROP === 'undefined' || Math.hypot(x - TROP.x, z - TROP.z) > 1500;
-const CI = 520, ICELLS = new Map();
-function cellIslands(i, j) {
-  const k = i * 65536 + j; let L = ICELLS.get(k); if (L) return L;
-  if (!PROC_ISLANDS) { ICELLS.set(k, L = []); return L; }
-  L = []; const r = mulberry32(hashI(i, j, 1));
-  const cx = (i + 0.5) * CI, cz = (j + 0.5) * CI;
-  if (Math.floor(GRECE.x / CI) === i && Math.floor(GRECE.z / CI) === j) L.push(GRECE);
-  if (Math.hypot(cx - GRECE.x, cz - GRECE.z) < 1300) { ICELLS.set(k, L); return L; }   // de la place autour de l'île grecque
-  if (Math.hypot(cx - PC.x, cz - PC.z) < 1400) { ICELLS.set(k, L); return L; }   // et autour de Port-Cros (01d)
-  if (Math.hypot(cx, cz) > PERIM && isleNoTrop(cx, cz) && r() < 0.025) {   // une case sur quarante environ (demande : encore plus rares)
-    const u = r(), sz = u < 0.12 ? 0 : u < 0.5 ? 1 : u < 0.88 ? 2 : 3;
-    const R = [10 + r() * 15, 25 + r() * 45, 75 + r() * 95, 175 + r() * 125][sz];
-    const x = (i + 0.25 + r() * 0.5) * CI, z = (j + 0.25 + r() * 0.5) * CI;
-    if (biomeNear(x, z, R * 2 + 80)) { ICELLS.set(k, L); return L; }   // place aux grandes îles à biome
-    const bio = pickBio(r, sz), isl = mkIsland(x, z, R, isleType(bio, R, r), r, bio, sz);
+const CI = 520;
+let ILES = null;   // { petites: Map case → îles, grande: { i, j, it } }
+// place libre pour une île d'emprise e (m) : loin des îles fixes, de la route de l'île Émeraude et des autres îles
+function placeLibre(x, z, e, prises) {
+  if (x - e < MONDE.x0 || x + e > MONDE.x1 || z - e < MONDE.z0 || z + e > MONDE.z1) return -1;
+  const L2 = TROP.x ** 2 + TROP.z ** 2, k = clamp((x * TROP.x + z * TROP.z) / L2);
+  let m = Math.min(Math.hypot(x, z) - 900, Math.hypot(x - TROP.x, z - TROP.z) - TROP.reach, Math.hypot(x - PC.x, z - PC.z) - 1050,
+    Math.hypot(x - GRECE.x, z - GRECE.z) - 650, Math.hypot(x - k * TROP.x, z - k * TROP.z) - 200) - e;
+  for (const o of prises) m = Math.min(m, Math.hypot(x - o.x, z - o.z) - o.e - e - 150);
+  return m;
+}
+function placerIles() {
+  const petites = new Map(), prises = [], r = mulberry32(Math.imul(SEED + 1, 2654435761) >>> 0);
+  ILES = { petites, grande: null };
+  const range = it => { const k = Math.floor(it.x / CI) * 65536 + Math.floor(it.z / CI); if (!petites.has(k)) petites.set(k, []); petites.get(k).push(it); };
+  range(GRECE);
+  if (!PROC_ISLANDS) return;
+  // de huit places libres tirées au sort, on garde la plus dégagée : les îles se répartissent sans se ressembler
+  const cherche = (e, ok) => { let best = null, n = 0; for (let q = 0; q < 1500 && n < 8; q++) { const x = lerp(MONDE.x0, MONDE.x1, r()), z = lerp(MONDE.z0, MONDE.z1, r()), m = placeLibre(x, z, e, prises); if (m < 0 || (ok && !ok(x, z))) continue; n++; if (!best || m > best.m) best = { x, z, m }; } return best; };
+  { // la grande île à biome : pas dans la case de l'île Émeraude, ni dans le carré sans lac autour du départ (lakeAt)
+    const type = BIOMES[Math.floor(r() * 3)], R = 230 + r() * 90, p = cherche(R * 1.7, (x, z) => (Math.floor(x / CB) !== Math.floor(TROP.x / CB) || Math.floor(z / CB) !== Math.floor(TROP.z / CB)) && Math.max(Math.abs(x), Math.abs(z)) > 1400 + R);
+    if (p) { ILES.grande = { i: Math.floor(p.x / CB), j: Math.floor(p.z / CB), it: mkBiome(p.x, p.z, R, type, r) }; prises.push({ x: p.x, z: p.z, e: R * 1.7 }); }
+  }
+  for (const sz of ISLE_PLAN) {
+    const R = [14 + r() * 11, 30 + r() * 40, 75 + r() * 75, 160 + r() * 90][sz], e = Math.min(R * 2.8, R + 270), p = cherche(e); if (!p) continue;
+    const { x, z } = p, bio = pickBio(r, sz), isl = mkIsland(x, z, R, isleType(bio, R, r), r, bio, sz);
     if (sz === 3) { const o = ['maquis', 'liege', 'calanque', 'granite', 'dunes'].filter(b => b !== bio); isl.bio2 = o[Math.floor(r() * o.length)]; }   // grande île : deux biomes qui se partagent le terrain
-    L.push(isl);
+    range(isl); prises.push({ x, z, e });
     // îlots autour des îles moyennes et grandes
     if (R > 45) for (let n = Math.floor(r() * 1.4); n > 0; n--) {
       const a = r() * TAU, d = R * (1.5 + r() * 0.9), rr = 8 + r() * Math.min(22, R * 0.2), b2 = r() < 0.45 ? 'oiseaux' : bio === 'volcan' ? 'volcan' : r() < 0.5 ? 'granite' : 'calanque';
-      L.push(mkIsland(x + Math.cos(a) * d, z + Math.sin(a) * d, rr, b2 === 'volcan' ? 'roc' : isleType(b2, rr, r), r, b2, 0));
+      range(mkIsland(x + Math.cos(a) * d, z + Math.sin(a) * d, rr, b2 === 'volcan' ? 'roc' : isleType(b2, rr, r), r, b2, 0));
     }
   }
-  ICELLS.set(k, L); return L;
 }
+const SANS_ILE = [];
+function cellIslands(i, j) { if (!ILES) placerIles(); return ILES.petites.get(i * 65536 + j) || SANS_ILE; }
 function pickBio(r, sz) { let t = 0; for (const b of ISLE_BIOS) t += ISLE_W[b][sz]; let q = r() * t; for (const b of ISLE_BIOS) { q -= ISLE_W[b][sz]; if (q <= 0) return b; } return 'maquis'; }
 function isleType(bio, R, r) {
   const t = r();
@@ -917,40 +934,37 @@ function isleLanding(it, k = 0) {
 }
 
 // ════════════════════════════════════════════════════════════════════
-//  Grandes îles à biome (rares) : une case de 1 700 m sur 2,4 environ, jamais près du départ.
+//  La grande île à biome (une par visite, placée par placerIles) :
 //   tropicale : île haute au centre, lagon de sable, récif-barrière avec des motus, tombant au large
 //   montagne  : sommets enneigés à 150–210 m, crêtes, 2 ou 3 lacs d'altitude (eau douce, au-dessus de la mer)
 //   jungle    : collines couvertes de forêt, large ceinture de vasières à mangrove coupée de chenaux
 // ════════════════════════════════════════════════════════════════════
-const CB = 1700, BCELLS = new Map(), BIOMES = ['tropicale', 'montagne', 'jungle'];
+const CB = 1700, BIOMES = ['tropicale', 'montagne', 'jungle'];
 function biomeCell(i, j) {
-  const k = i * 65536 + j; if (BCELLS.has(k)) return BCELLS.get(k);
-  if (Math.floor(TROP.x / CB) === i && Math.floor(TROP.z / CB) === j) { BCELLS.set(k, TROP); return TROP; }   // l'île tropicale (fixe, 01c)
-  if (!PROC_ISLANDS) { BCELLS.set(k, null); return null; }
-  let it = null; const r = mulberry32(hashI(i, j, 9));
-  const x = (i + 0.3 + r() * 0.4) * CB, z = (j + 0.3 + r() * 0.4) * CB;
-  if (Math.hypot(x, z) > PERIM && isleNoTrop(x, z) && Math.hypot(x - GRECE.x, z - GRECE.z) > 1500 && Math.hypot(x - PC.x, z - PC.z) > 1700 && r() < 0.08) {
-    const type = BIOMES[Math.floor(r() * 3)], R = 230 + r() * 120, asp = 0.7 + r() * 0.3, rot = r() * Math.PI;
-    it = { x, z, R, type, bi: BIOMES.indexOf(type), s: r() * 100, asp, ca: Math.cos(rot), sa: Math.sin(rot), reach: R * 1.7, lakes: [],
-      H: type === 'montagne' ? 150 + r() * 60 : type === 'tropicale' ? 40 + r() * 30 : 30 + r() * 20 };
-    BCELLS.set(k, it);
-    if (type === 'montagne') {   // lacs : dans des creux à mi-pente, assez loin les uns des autres
-      const n = 2 + Math.floor(r() * 2);
-      for (let q = 0; q < 60 && it.lakes.length < n; q++) {
-        const a = r() * TAU, t = 0.28 + r() * 0.34, px = Math.cos(a) * t * R, dz = Math.sin(a) * t * R;
-        const lx = x + px * it.ca - dz * it.asp * it.sa, lz = z + px * it.sa + dz * it.asp * it.ca, rl = 22 + r() * 20;
-        const hb = bShape(it, lx, lz, null, true);
-        if (hb < 18 || hb > 120 || it.lakes.some(o => Math.hypot(o.x - lx, o.z - lz) < o.r + rl + 60)) continue;
-        // un replat : le relief autour ne doit pas trop varier (sinon la cuvette ferait une falaise)
-        // niveau du lac : la moyenne du relief autour ; le lac creuse son propre replat (un cirque)
-        let sum = 0; for (let k = 0; k < 8; k++) { const b = k / 8 * TAU; sum += bShape(it, lx + Math.cos(b) * rl * 1.8, lz + Math.sin(b) * rl * 1.8, null, true); }
-        const Lv = (sum / 8 + hb) / 2 - 1; if (Lv < 12) continue;
-        const rot = r() * Math.PI;
-        it.lakes.push({ x: lx, z: lz, r: rl, L: Lv, d: 8 + rl * 0.15 + r() * 3, e: 0.55 + r() * 0.4, ca: Math.cos(rot), sa: Math.sin(rot), sd: r() * 50 });   // profondeur 10–17 m, forme allongée et lobée
-      }
+  if (Math.floor(TROP.x / CB) === i && Math.floor(TROP.z / CB) === j) return TROP;   // l'île tropicale (fixe, 01c)
+  if (!ILES) placerIles();
+  const G = ILES.grande; return G && G.i === i && G.j === j ? G.it : null;
+}
+function mkBiome(x, z, R, type, r) {
+  const asp = 0.7 + r() * 0.3, rot = r() * Math.PI;
+  const it = { x, z, R, type, bi: BIOMES.indexOf(type), s: r() * 100, asp, ca: Math.cos(rot), sa: Math.sin(rot), reach: R * 1.7, lakes: [],
+    H: type === 'montagne' ? 150 + r() * 60 : type === 'tropicale' ? 40 + r() * 30 : 30 + r() * 20 };
+  if (type === 'montagne') {   // lacs : dans des creux à mi-pente, assez loin les uns des autres
+    const n = 2 + Math.floor(r() * 2);
+    for (let q = 0; q < 60 && it.lakes.length < n; q++) {
+      const a = r() * TAU, t = 0.28 + r() * 0.34, px = Math.cos(a) * t * R, dz = Math.sin(a) * t * R;
+      const lx = x + px * it.ca - dz * it.asp * it.sa, lz = z + px * it.sa + dz * it.asp * it.ca, rl = 22 + r() * 20;
+      const hb = bShape(it, lx, lz, null, true);
+      if (hb < 18 || hb > 120 || it.lakes.some(o => Math.hypot(o.x - lx, o.z - lz) < o.r + rl + 60)) continue;
+      // un replat : le relief autour ne doit pas trop varier (sinon la cuvette ferait une falaise)
+      // niveau du lac : la moyenne du relief autour ; le lac creuse son propre replat (un cirque)
+      let sum = 0; for (let k = 0; k < 8; k++) { const b = k / 8 * TAU; sum += bShape(it, lx + Math.cos(b) * rl * 1.8, lz + Math.sin(b) * rl * 1.8, null, true); }
+      const Lv = (sum / 8 + hb) / 2 - 1; if (Lv < 12) continue;
+      const rot = r() * Math.PI;
+      it.lakes.push({ x: lx, z: lz, r: rl, L: Lv, d: 8 + rl * 0.15 + r() * 3, e: 0.55 + r() * 0.4, ca: Math.cos(rot), sa: Math.sin(rot), sd: r() * 50 });   // profondeur 10–17 m, forme allongée et lobée
     }
   }
-  BCELLS.set(k, it); return it;
+  return it;
 }
 function biomeNear(x, z, m) {
   const i0 = Math.floor(x / CB), j0 = Math.floor(z / CB);
@@ -1091,6 +1105,8 @@ function procSample(x, z, out = PS) {
   // pitons
   const [ph, pr] = pinnacleAt(x, z); if (ph > h) { h = ph; rock = Math.max(rock, pr); }
   if (h > -7) h = -7 + 5.6 * (1 - Math.exp(-(h + 7) / 5.6));   // hauts-fonds : le fond s'approche de −1,4 m sans jamais percer ni s'aplatir
+  // bord du monde : le fond plonge
+  { const d = horsMonde(x, z); if (d > 0) { const k = smooth(0, 350, d); h = lerp(h, -68, k); rock *= 1 - k; } }
   // îles
   let cliff = 0, isl = null;
   const ci = Math.floor(x / CI), cj = Math.floor(z / CI);
@@ -4085,7 +4101,7 @@ function bWindow(b, x, z, ry, w, y0, y1, out = 1, col = '#3f73a4', shut = '#4a85
   if (shut) for (const sd of [-1, 1]) at(sd * (w / 2 + w / 4 + 0.08), y0 + h / 2, out * 0.16, w / 2, h, 0.04, shut);
 }
 function bFinish(b) {
-  const g = new THREE.Group(); g.position.set(b.x, b.fy, b.z); g.rotation.y = b.ry; scene.add(g); b.g = g; b.m = {};
+  const g = new THREE.Group(); g.position.set(b.x, b.fy, b.z); g.rotation.y = b.ry; scene.add(g); b.g = g; b.m = {}; BATIS.groupes.push(g);
   for (const k in b.P) {
     if (!b.P[k].length) continue;
     const me = new THREE.Mesh(mergeGeometries(b.P[k]), k === 'flat' ? flatMat : propMat); me.castShadow = me.receiveShadow = true; g.add(me); b.m[k] = me;
@@ -7095,7 +7111,7 @@ function updateSecrets(dt, t) {
 
 // ──── 06d-iles.js
 // ════════════════════════════════════════════════════════════════════
-//  Îles lointaines (au-delà de 2,8 km, voir cellIslands dans 01b) : végétation propre à chaque biome
+//  Îles de passage (tirées à chaque visite, voir placerIles dans 01b) : végétation propre à chaque biome
 //  et éléments remarquables, construits quand on s'approche d'une île et retirés quand on s'en éloigne.
 //   maquis    : tour génoise, moulin, ermitage, village déserté, dolmen, source chaude
 //   calanque  : calcaire blanc, aiguilles, pins d'Alep ; tour, balise, ermitage, arche ; corail rouge
@@ -7485,15 +7501,15 @@ function buildIsle(it) {
   it.built = true; const L0 = it.land.length ? isleLanding(it, 0) : null;
   const put = (o, p, ry = r() * TAU, dy = 0) => {
     if (!o || !p) return null; const y = (p.y ?? worldH(p.x, p.z)) + dy;
-    placeG(g, o.m, p.x, y, p.z, ry); if (o.anim) anim.push(o.anim);
+    placeG(g, o.m, p.x, y, p.z, ry); if (o.bati && !it.releve) empreinte(o.m); if (o.anim) anim.push(o.anim);
     if (first) { for (const [lx, lz, rr] of o.coll || []) { const q = toWorld(p.x, p.z, ry, lx, lz); addColl(q.x, q.z, rr, y - 1, y + 12); }
       for (const [lx, ly, lz, rr] of o.sph || []) { const q = toWorld(p.x, p.z, ry, lx, lz); addSph({ x: q.x, y: y + ly, z: q.z, r: rr }); } }
     return p;
   };
   const flat = (lo, hi, d = 12, sl = 0.12) => S.pick(p => p.h > lo && p.h < hi && p.sl < sl, r, d);
   const facing = p => Math.atan2(p.x - it.x, p.z - it.z);   // vers le large
-  if (it.bio === 'grece') { buildGrece(it, g, put, first, r); scene.add(g); return { it, g, anim }; }
-  if (it.bio === 'portcros') { anim.push(...buildPortCros(it, g, put, first, r)); scene.add(g); return { it, g, anim }; }
+  if (it.bio === 'grece') { buildGrece(it, g, put, first, r); it.releve = true; BATIS.vus.add(it); scene.add(g); return { it, g, anim }; }
+  if (it.bio === 'portcros') { anim.push(...buildPortCros(it, g, put, first, r)); it.releve = true; BATIS.vus.add(it); scene.add(g); return { it, g, anim }; }
   // ponton
   if (it.jetty >= 0 && L0) { mkPonton(it, g, L0, first); S.take({ x: L0.x, z: L0.z }, 10); }
   // éléments propres au biome
@@ -7510,10 +7526,10 @@ function buildIsle(it) {
   const done = new Set();
   const feat = k => {
     if (done.has(k)) return; done.add(k);
-    if (k === 'tour') put(mkTour(r), S.high(14));
-    else if (k === 'moulin') { const p = S.high(14); put(mkMoulin(r), p, p ? facing(p) : 0); }
-    else if (k === 'ermitage') put(mkErmitage(r), flat(2, 60, 14));
-    else if (k === 'village') put(mkVillage(r), flat(1.5, 30, 22, 0.1));
+    if (k === 'tour') put(bati(mkTour(r)), S.high(14));
+    else if (k === 'moulin') { const p = S.high(14); put(bati(mkMoulin(r)), p, p ? facing(p) : 0); }
+    else if (k === 'ermitage') put(bati(mkErmitage(r)), flat(2, 60, 14));
+    else if (k === 'village') put(bati(mkVillage(r)), flat(1.5, 30, 22, 0.1));
     else if (k === 'dolmen') put(mkDolmen(r), flat(2, 80, 8));
     else if (k === 'balise') { const p = S.pick(q => q.h > 1 && q.h < 8 && q.sl < 0.3 && Math.hypot(q.x - it.x, q.z - it.z) > it.R * 0.6, r, 8); put(mkBalise(r), p); }
     else if (k === 'carriere') { const p = flat(1.5, 40, 16, 0.15); if (put(mkCarriere(r), p)) {   // tambours tombés à l'eau tout près
@@ -7528,7 +7544,7 @@ function buildIsle(it) {
   // sous l'eau
   if (bio === 'volcan' && it.sz > 0) { const pts = []; for (let k = 0; k < 6; k++) { const p = S.pick(q => q.h < -3 && q.h > -25 && q.sl < 0.3, r, 6); if (p) pts.push(p); } if (pts.length) anim.push(mkBulles(g, pts)); }
   if (it.sz >= 2 && r() < 0.4) { const p = S.pick(q => q.h < -9 && q.h > -28 && q.sl < 0.12, r, 10); if (p) put(mkBarque(r, true), { x: p.x, z: p.z, y: p.h + 0.2 }, r() * TAU); }
-  scene.add(g); return { it, g, anim };
+  it.releve = true; BATIS.vus.add(it); scene.add(g); return { it, g, anim };
 }
 function disposeIsle(e) {
   scene.remove(e.g);
@@ -7540,7 +7556,6 @@ function updateIsles(dt, t) {
   for (const e of ISLES.near.values()) for (const a of e.anim) a(dt, t);
   if ((ISLES.t -= dt) > 0) return; ISLES.t = 0.5;
   const px = P.mode === 'dive' ? diver.root.position.x : P.x, pz = P.mode === 'dive' ? diver.root.position.z : P.z;
-  if (Math.hypot(px, pz) < PERIM - 900) { for (const [k, e] of ISLES.near) { disposeIsle(e); ISLES.near.delete(k); } return; }
   for (const [k, e] of ISLES.near) if (Math.hypot(e.it.x - px, e.it.z - pz) > e.it.R + 700) { disposeIsle(e); ISLES.near.delete(k); }
   const ci = Math.floor(px / CI), cj = Math.floor(pz / CI); let best = null, bd = 1e9;
   for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) for (const it of cellIslands(a, b)) {
@@ -7783,11 +7798,11 @@ function mkPhareRuine(r) {
 function buildGrece(it, g, put, first, r) {
   const S = greceSites(), P0 = it.port, ry0 = S.ry;
   // acropole : le temple, et son dallage praticable (rampe sur la façade)
-  { const T = mkTemple(r), p = { x: S.top.x, z: S.top.z, y: S.top.h - 0.2 }; put(T, p, ry0);
+  { const T = mkTemple(r), p = { x: S.top.x, z: S.top.z, y: S.top.h - 0.2 }; put(bati(T), p, ry0);
     if (first) { const a = toWorld(p.x, p.z, ry0, 0, T.L / 2 + 4.2), b = toWorld(p.x, p.z, ry0, 0, -T.L / 2 - 1); addDeck(a, b, T.W / 2 + 0.6, p.y + T.top, p.y, 3); } }
-  if (S.th) put(mkTheatre(r), { x: S.th.x, z: S.th.z, y: worldH(S.th.x, S.th.z) - 0.1 }, S.th.ry);
+  if (S.th) put(bati(mkTheatre(r)), { x: S.th.x, z: S.th.z, y: worldH(S.th.x, S.th.z) - 0.1 }, S.th.ry);
   { let yh = -1e9; for (let dx = -17; dx <= 17; dx += 8.5) for (let dz = -11; dz <= 11; dz += 5.5) { const q = toWorld(S.ag.x, S.ag.z, ry0 + Math.PI / 2, dx, dz); yh = Math.max(yh, worldH(q.x, q.z)); }
-    put(mkAgora(r), { x: S.ag.x, z: S.ag.z, y: yh - 0.1 }, ry0 + Math.PI / 2);
+    put(bati(mkAgora(r)), { x: S.ag.x, z: S.ag.z, y: yh - 0.1 }, ry0 + Math.PI / 2);
     if (first) { const a = toWorld(S.ag.x, S.ag.z, ry0 + Math.PI / 2, 0, -11), b = toWorld(S.ag.x, S.ag.z, ry0 + Math.PI / 2, 0, 11); addDeck(a, b, 17, yh + 0.08, yh - 12, 0);
       for (let k = -17; k <= 17; k += 2) for (const [dx, dz] of [[k, -11.3], [k, 11.3], [-17.3, k * 0.65], [17.3, k * 0.65]]) { const q = toWorld(S.ag.x, S.ag.z, ry0 + Math.PI / 2, dx, dz); if (worldH(q.x, q.z) < yh - 0.5) addColl(q.x, q.z, 1.05, yh - 14, yh - 0.45); } } }
   // port : quai de blocs le long du bassin (côté terre), bittes, escaliers, entrepôt, amphores
@@ -7808,14 +7823,14 @@ function buildGrece(it, g, put, first, r) {
     // entrepôt (horreum) : murs bas autour d'une cour, à l'arrière du quai
     { const c = at(P0.d - P0.rb - 13, -P0.hl + 8); const hb = IB(); for (const [x0, z0, x1, z1] of [[-6, -4, 6, -4], [-6, 4, -2, 4], [2, 4, 6, 4], [-6, -4, -6, 4], [6, -4, 6, 4]]) { const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 2)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, hh = 0.6 + r() * 2.2; hb.add(box(x0 === x1 ? 0.7 : len / n, hh + 4, x0 === x1 ? len / n : 0.7), tone(GR_TUF, 0.06), lerp(x0, x1, t), (hh - 4) / 2, lerp(z0, z1, t)); } }
       let yl = 1e9; for (const [dx, dz] of [[-6, -4], [6, -4], [-6, 4], [6, 4], [0, 0]]) { const q = toWorld(c.x, c.z, ry0, dx, dz); yl = Math.min(yl, worldH(q.x, q.z)); }
-      put({ m: hb.mesh(), coll: [[-6, 0, 1], [6, 0, 1], [-4, -4, 1], [0, -4, 1], [4, -4, 1]] }, { x: c.x, z: c.z, y: yl }, ry0); }
+      put({ bati: true, m: hb.mesh(), coll: [[-6, 0, 1], [6, 0, 1], [-4, -4, 1], [0, -4, 1], [4, -4, 1]] }, { x: c.x, z: c.z, y: yl }, ry0); }
     // amphores sur le quai (tas, quelques-unes debout)
     for (let k = 0; k < 4; k++) { const c = at(P0.d - P0.rb - 3.5 - r() * 4, -P0.hl + 12 + k * 13 + r() * 4); for (let q = 0; q < 6; q++) { const lying = q > 2; B2.add(A, tone(['#c0703a', '#b2603a', '#c8804a'][q % 3], 0.06), c.x + R(-1, 1), quayY + (lying ? 0.2 : 0), c.z + R(-1, 1), lying ? Math.PI / 2 : 0, r() * TAU, 0, lying ? 1.6 : 1.7); } if (first) addColl(c.x, c.z, 1.2); }
     // môle : une ligne de blocs qui part de la pointe du bassin, à demi noyée ; phare ruiné au bout
     const m0 = { lx: P0.d + P0.rb * 0.55, lz: -P0.hl - P0.rb * 0.85 };
     for (let k = 0; k < 22; k++) { const lx = m0.lx + k * 3.1, lz = m0.lz + k * 0.9 + Math.sin(k * 1.7) * 0.6, w = at(lx, lz), top = 0.6 - k * 0.07 + (r() - 0.5) * 0.6; if (r() < 0.12) continue;
       B2.add(box(3, 4, 2.4), tone(GR_TUF, 0.08), w.x, top - 2, w.z, (r() - 0.5) * 0.15, ry0 + Math.PI / 2 + R(-0.2, 0.2), (r() - 0.5) * 0.15); if (first) addSph({ x: w.x, y: top - 1.2, z: w.z, r: 1.6 }); }
-    { const w = at(m0.lx + 22 * 3.1 + 3, m0.lz + 22 * 0.9); put(mkPhareRuine(r), { x: w.x, z: w.z, y: Math.max(worldH(w.x, w.z), -1.5) }, r() * TAU); }
+    { const w = at(m0.lx + 22 * 3.1 + 3, m0.lz + 22 * 0.9); put(bati(mkPhareRuine(r)), { x: w.x, z: w.z, y: Math.max(worldH(w.x, w.z), -1.5) }, r() * TAU); }
     // au fond du bassin : tambours de colonnes, amphores
     for (let k = 0; k < 9; k++) { const w = at(P0.d + R(-P0.rb * 0.6, P0.rb * 0.5), R(-P0.hl - 20, P0.hl + 20)); const y = worldH(w.x, w.z); if (y > -3) continue; if (k < 5) grDrum(B2, w.x, y - 0.15, w.z, r); else B2.add(A, tone('#9a6a4a', 0.08), w.x, y + 0.2, w.z, Math.PI / 2 + R(-0.3, 0.3), r() * TAU, 0, 1.7); }
     const m2 = B2.mesh(); if (m2) g.add(m2);
@@ -8583,12 +8598,12 @@ function buildPortCros(it, g, put, first, r) {
   for (let k = 0; k < quay.length; k += 6) {
     const s = quay[k], W = R(5.5, 8), D = R(5.5, 7), back = 7 + D / 2 + R(0, 1.5), p = pcW(s.e + back, s.n);
     if (houses.some(h => Math.hypot(h.x - p.x, h.z - p.z) < 7.5) || pcDry(p, W, D) < 0.9) continue;
-    houses.push({ ...p }); put(pcHouse(r, W, D, r() < 0.65 ? 2 : 1), { x: p.x, z: p.z, y: worldH(p.x, p.z) - 0.05 }, WEST);
+    houses.push({ ...p }); put(bati(pcHouse(r, W, D, r() < 0.65 ? 2 : 1)), { x: p.x, z: p.z, y: worldH(p.x, p.z) - 0.05 }, WEST);
   }
   // seconde rangée, l'église (position OSM), le panneau
   for (let k = 0; k < 6; k++) { const s = quay[Math.floor(r() * quay.length)]; if (!s) break; const p = pcW(s.e + R(26, 34), s.n + R(-3, 3)), h = worldH(p.x, p.z);
-    if (h < 1 || pcDry(p, 7, 7) < 0.9 || houses.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 9)) continue; houses.push({ ...p }); put(pcHouse(r, R(5, 7), R(5, 6.5), 2), { x: p.x, z: p.z, y: h - 0.05 }, WEST + R(-0.3, 0.3)); }
-  { const E = PCD.places.eglise, p = pcW(E[0], E[1]); if (!houses.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 9)) put(pcChapelle(), { x: p.x, z: p.z, y: worldH(p.x, p.z) - 0.05 }, WEST); }
+    if (h < 1 || pcDry(p, 7, 7) < 0.9 || houses.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 9)) continue; houses.push({ ...p }); put(bati(pcHouse(r, R(5, 7), R(5, 6.5), 2)), { x: p.x, z: p.z, y: h - 0.05 }, WEST + R(-0.3, 0.3)); }
+  { const E = PCD.places.eglise, p = pcW(E[0], E[1]); if (!houses.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 9)) put(bati(pcChapelle()), { x: p.x, z: p.z, y: worldH(p.x, p.z) - 0.05 }, WEST); }
   const mid = quay[Math.floor(quay.length / 2)];
   if (mid) { const p = pcW(mid.e + 3.5, mid.n + 4); put(pcPanneau('Parc national de Port-Cros', 'Cœur marin protégé depuis 1963\nSentier sous-marin : plage de la Palud\nForts · Vallon de la Solitude'), { x: p.x, z: p.z, y: worldH(p.x, p.z) }, WEST); }
   // quai : bordure de pierre et bittes d'amarrage
@@ -8611,7 +8626,7 @@ function buildPortCros(it, g, put, first, r) {
     eminence: { w: 18, d: 14, h: 4.5, guerites: true, caserne: { x: 0, z: -2, w: 11, d: 5.5, h: 4.2, col: '#d2c3a2' }, col: '#bcaa86', canons: 2 },
     portman: { w: 13, d: 13, h: 4, guerites: true, caserne: { x: 0, z: -2.2, w: 8, d: 5, h: 3.6, col: '#cfbf9e' }, col: '#bba886' },
   };
-  for (const F of PC_FORTS) { const p = pcW(F.e, F.n), o = pcFort(r, FO[F.id]); put(o, { x: p.x, z: p.z, y: worldH(p.x, p.z) - 0.05 }, Math.PI); }
+  for (const F of PC_FORTS) { const p = pcW(F.e, F.n), o = pcFort(r, FO[F.id]); put(bati(o), { x: p.x, z: p.z, y: worldH(p.x, p.z) - 0.05 }, Math.PI); }
   // poteaux de balisage aux carrefours des sentiers
   { const done = []; for (const L of PC_TRAILS) for (const k of [0, L.length - 2]) { const e = L[k], n = L[k + 1];
       if (done.some(([a, b]) => Math.hypot(a - e, b - n) < 45) || Math.hypot(e - PC_VIL.e, n - PC_VIL.n) < 40) continue;
@@ -12240,6 +12255,7 @@ function updateShip(dt, t) {
     const shallow = Math.max(probe(0, SHD.L1 + 1), probe(4.2, 8), probe(-4.2, 8), probe(4.5, -10), probe(-4.5, -10), probe(0, SHD.L0)) > -3.6;
     if (shallow && Math.abs(SHIP.speed) > 0.05 && (SHIP.speed > 0 ? probe(0, SHD.L1 + 1) > -3.6 || probe(4.2, 8) > -3.6 || probe(-4.2, 8) > -3.6 : probe(0, SHD.L0) > -3.6 || probe(4.5, -10) > -3.6 || probe(-4.5, -10) > -3.6)) { SHIP.speed = -Math.sign(SHIP.speed) * 0.15; if (SHIP.grounded <= 0) toast('Le trois-mâts touche le fond ! Barrez vers le large.', 3); SHIP.grounded = 3; }
     else { SHIP.x = nx; SHIP.z = nz; }
+    courantDuBord(SHIP, dt);
     if (SHIP.grounded > 0) SHIP.grounded -= dt;
   }
   // houle : hauteur, tangage, roulis (doux : un grand navire)
@@ -12476,9 +12492,9 @@ function updateFleet(dt, t) {
     }
     if (far) { b.g.visible = false; continue; }
     b.g.visible = true;
-    const y = waterH(b.x, b.z), sz = b.kind === 'chalutier' ? 0.3 : 1;
+    const lv = b.kind === 'chalutier' ? 6 : 2, hv = waterH(b.x - Math.sin(b.yaw) * lv, b.z - Math.cos(b.yaw) * lv), hr = waterH(b.x + Math.sin(b.yaw) * lv, b.z + Math.cos(b.yaw) * lv), y = (hv + hr) / 2, sz = b.kind === 'chalutier' ? 0.3 : 1;
     b.g.position.set(b.x, y - (b.kind === 'chalutier' ? 0.75 : b.kind === 'voilier' ? 0.35 : 0.12), b.z);
-    b.g.rotation.set(Math.sin(t * 1.1 + b.ph) * 0.03 * sz - b.sp * 0.006 * (b.kind === 'vedette' ? 3 : 0), b.yaw, b.heel + Math.sin(t * 0.9 + b.ph * 2) * 0.04 * sz, 'YXZ');
+    b.g.rotation.set(Math.atan2(hv - hr, 2 * lv) * 0.6 + 0.02 + Math.sin(t * 1.1 + b.ph) * 0.01 * sz + (b.kind === 'vedette' ? b.sp * 0.006 : 0), b.yaw, b.heel + Math.sin(t * 0.9 + b.ph * 2) * 0.04 * sz, 'YXZ');
   }
 }
 
@@ -12893,7 +12909,21 @@ function updateMoveMark(dt) {
   pa.needsUpdate = true;
   moveMark.material.opacity = markA * 0.55;
 }
+// au bord du monde (MONDE, 01b), un courant de plus en plus fort ramène vers les îles
+let auLarge = false;
+function courantDuBord(o, dt) {
+  const d = horsMonde(o.x, o.z); if (d <= 0) return 0;
+  const v = Math.min(14, d * 0.09) * dt / d;
+  o.x += (clamp(o.x, MONDE.x0, MONDE.x1) - o.x) * v; o.z += (clamp(o.z, MONDE.z0, MONDE.z1) - o.z) * v; return d;
+}
+function retenirAuLarge(dt) {
+  const o = P.mode === 'boat' ? BOAT : P.mode === 'moto' ? MOTO : P.mode === 'swim' || P.mode === 'dive' ? P : null;
+  const d = o ? (o.anchored ? 0 : courantDuBord(o, dt)) : P.mode === 'ship' ? horsMonde(SHIP.x, SHIP.z) : 0;
+  if (d > 5 && !auLarge) { auLarge = true; toast('Plus rien au large de ce côté. Le courant ramène vers les îles.', 6); }
+  else if (auLarge && horsMonde(P.x, P.z) === 0) auLarge = false;
+}
 function updatePlayer(dt) {
+  retenirAuLarge(dt);
   updateMoveMark(dt); updateScubaTissues(dt);
   if (P.wake > 0) P.wake -= dt;
   if (P.mode === 'walk') updateWalk(dt);
@@ -14202,12 +14232,9 @@ function stepMapJob(kind, budget) {
   if (kind === 'big' || J.row >= J.N) J.g.putImageData(J.img, 0, 0);
   if (J.row >= J.N) { if (J.chart) finishChart(J); MAPS[kind] = J; MAPS[kind + 'Next'] = null; }
 }
-// à chaque image : la petite carte se repeint quand on s'éloigne de son centre ; la grande quand on l'ouvre
+// à chaque image : la carte se repeint quand le plan est ouvert
 function updateMaps() {
-  const m = MAPS.mini;
-  if (!MAPS.miniNext && (!m || Math.hypot(P.x - m.cx, P.z - m.cz) > 70)) startMapJob('mini', Math.round(P.x), Math.round(P.z), 320, 220);
-  stepMapJob('mini', 2.5);
-  if (PAN.o === 'plan') { fmapJob(false); stepMapJob('big', 45); }   // le jeu est en pause : tout le temps de l'image pour la carte
+  if (PAN.o === 'plan') { fmapJob(false); stepMapJob('big', 45); if (!MAPS.bigNext) batisRecenser(); }   // le jeu est en pause : tout le temps de l'image pour la carte
 }
 function drawMap(cv, big) {
   const M = big ? (MAPS.big || MAPS.bigNext) : MAPS.mini; if (!M) return;
@@ -14254,6 +14281,11 @@ function drawMap(cv, big) {
     g.font = `500 ${fs * 0.95}px Georgia, serif`; g.fillStyle = 'rgba(110,72,36,.9)';
     for (const o of M.peaks) { const [mx, mz] = w2m(o.x, o.z); g.beginPath(); g.arc(mx, mz, fs * 0.16, 0, TAU); g.fill(); g.fillText(String(Math.round(o.h)), mx, mz - fs * 0.75); }
   }
+  if (full) {   // cadre de la carte : les bords du monde
+    const [ax, az] = w2m(MONDE.x0, MONDE.z0), [bx, bz] = w2m(MONDE.x1, MONDE.z1), u = FMAP.dpr;
+    g.strokeStyle = M.chart ? 'rgba(18,52,92,.55)' : 'rgba(247,241,227,.5)'; g.lineWidth = 1.5 * u; g.setLineDash([10 * u, 6 * u]); g.strokeRect(ax, az, bx - ax, bz - az); g.setLineDash([]);
+  }
+  if (full) dessineBatis(g, W / 2 - vx * k, H / 2 - vz * k, k, M.chart);
   // (lieux non signalés sur la carte : ni noms ni icônes)
   { // voilier vu du dessus : coque effilée cerclée de sombre, sillage, mât et bôme orientée comme la voile
     const [bx, bz] = w2m(BOAT.x, BOAT.z), u = S * 0.012; g.save(); g.translate(bx, bz); g.rotate(-BOAT.yaw); g.lineJoin = g.lineCap = 'round';
@@ -14315,8 +14347,9 @@ function drawPlaceNames(g, S, w2m, chart) {
     sym(k, mx, mz);   // icônes seules, sans nom
   }
 }
+const autresIles = () => { const u = new URL(location.href); u.searchParams.delete('graine'); u.hash = ''; if (u.href === location.href) location.reload(); else location.href = u.href; };
 const ouvrePlan = () => {   // appelé par l'onglet Plan
-  MAPS.big = MAPS.bigNext = null; FMAP.sel = null; fmapSize(); FMAP.x = P.x; FMAP.z = P.z; FMAP.k = Math.min($('bigcv').width, $('bigcv').height) / (2 * BIGMAP_HALF); fmapJob(true); ficheRendu(); fmapRedraw();
+  MAPS.big = MAPS.bigNext = null; FMAP.sel = null; fmapSize(); FMAP.x = P.x; FMAP.z = P.z; FMAP.k = Math.min($('bigcv').width, $('bigcv').height) / (2 * BIGMAP_HALF); fmapBorne(); fmapJob(true); ficheRendu(); fmapRedraw();
 };
 // ── plan : vue libre, glisser pour se déplacer, molette / boutons pour zoomer, un clic donne les infos du point.
 //   L'image est repeinte autour du centre de la vue quand on sort de la zone peinte ou que le zoom change trop.
@@ -14332,17 +14365,49 @@ function fmapJob(force) {
   const vite = force || !covers(MAPS.big), half = Math.round(need * 1.35), N = vite ? 170 : Math.round(clamp(2 * half * FMAP.k / 1.6, 320, 900));
   startMapJob('big', Math.round(FMAP.x), Math.round(FMAP.z), half, N); Object.assign(MAPS.bigNext, { vite, k: vite ? FMAP.k / 4 : FMAP.k });
 }
-function fmapRedraw() { if (PAN.o === 'plan') drawMap($('bigcv'), true); }
+// la vue reste sur le monde : centre dans ses bords, et dézoom arrêté quand il tient en entier à l'écran
+const fmapKmin = () => { const cv = $('bigcv'); return Math.min(cv.width / (MONDE.x1 - MONDE.x0 + 400), cv.height / (MONDE.z1 - MONDE.z0 + 400)); };
+function fmapBorne() {
+  const cv = $('bigcv'); FMAP.k = clamp(FMAP.k, fmapKmin(), 12);
+  const axe = (v, a, b, e) => b - a + 400 <= 2 * e ? (a + b) / 2 : clamp(v, a - 200 + e, b + 200 - e);
+  FMAP.x = axe(FMAP.x, MONDE.x0, MONDE.x1, cv.width / 2 / FMAP.k); FMAP.z = axe(FMAP.z, MONDE.z0, MONDE.z1, cv.height / 2 / FMAP.k);
+}
+function fmapRedraw() { if (PAN.o === 'plan') { fmapBorne(); drawMap($('bigcv'), true); } }
 function fmapZoom(f, sx, sy) {   // zoom autour d'un point de l'écran (px CSS)
   const cv = $('bigcv'), b = cv.getBoundingClientRect(), px = sx === undefined ? cv.width / 2 : (sx - b.left) * FMAP.dpr, py = sy === undefined ? cv.height / 2 : (sy - b.top) * FMAP.dpr;
   const wx = FMAP.x + (px - cv.width / 2) / FMAP.k, wz = FMAP.z + (py - cv.height / 2) / FMAP.k;
-  FMAP.k = clamp(FMAP.k * f, 0.04, 12); FMAP.x = wx - (px - cv.width / 2) / FMAP.k; FMAP.z = wz - (py - cv.height / 2) / FMAP.k;
+  FMAP.k = clamp(FMAP.k * f, fmapKmin(), 12); FMAP.x = wx - (px - cv.width / 2) / FMAP.k; FMAP.z = wz - (py - cv.height / 2) / FMAP.k;
   fmapRedraw();
 }
 // écran (px CSS sur la grande carte) → monde
 function bigMapWorld(e) {
   const r = $('bigcv').getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
   const cv = $('bigcv'); return [FMAP.x + (u - 0.5) * cv.width / FMAP.k, FMAP.z + (v - 0.5) * cv.height / FMAP.k];
+}
+// ── bâtiments sur la carte : leur vraie silhouette vue du dessus, tirée des modèles
+const BATIS = { groupes: [], vus: new Set(), path: new Path2D() };
+function empreinte(o) {   // triangles assez grands projetés au sol, tous dans le même sens (leur union se remplit sans trou)
+  o.updateWorldMatrix(true, true); const y0 = o.getWorldPosition(V()).y + 0.6, a = V(), b = V(), c = V();
+  o.traverse(m => {
+    if (!m.isMesh || m.isInstancedMesh) return; const p = m.geometry.attributes.position, ix = m.geometry.index, n = ix ? ix.count : p.count, at = (v, i) => v.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(m.matrixWorld);
+    for (let i = 0; i + 2 < n; i += 3) {
+      at(a, i); at(b, i + 1); at(c, i + 2); if (Math.max(a.y, b.y, c.y) < y0) continue;
+      const s = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x); if (Math.abs(s) < 0.16) continue;
+      const [q, r] = s > 0 ? [b, c] : [c, b]; BATIS.path.moveTo(a.x, a.z); BATIS.path.lineTo(q.x, q.z); BATIS.path.lineTo(r.x, r.z); BATIS.path.closePath();
+    }
+  });
+}
+const bati = o => { if (o) o.bati = true; return o; };   // marque un modèle à dessiner sur la carte (posé par buildIsle)
+// carte ouverte (jeu en pause) : une île pas encore visitée par image, construite le temps de relever ses bâtiments
+function batisRecenser() {
+  if (BATIS.groupes.length) { for (const o of BATIS.groupes.splice(0)) empreinte(o); BATIS.path.moveTo(LH.x + LH.Rb, LH.z); BATIS.path.arc(LH.x, LH.z, LH.Rb, 0, TAU); return; }
+  if (!ILES) placerIles();
+  const it = [PC, ...[...ILES.petites.values()].flat()].find(i => !BATIS.vus.has(i)); if (!it) return;
+  BATIS.vus.add(it); if (!ISLES.near.has(it)) disposeIsle(buildIsle(it));
+}
+function dessineBatis(g, ox, oz, k, chart) {
+  g.save(); g.translate(ox, oz); g.scale(k, k); g.fillStyle = g.strokeStyle = chart ? '#6b4a34' : '#fbf3e2'; g.lineJoin = 'round';
+  g.fill(BATIS.path); g.restore();
 }
 let toastT = null;
 function toast(msg, sec = 4) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), sec * 1000); }
@@ -14383,11 +14448,11 @@ function setupUI() {
   bind('sVol', () => audio.vol, v => audio.setVol(v), v => Math.round(v * 100) + ' %');
   // ambiances : un curseur chacune (retenu) ; « Réglages par défaut » les remet à 100 %
   for (const k in audio.MIX0) { bind('sMix_' + k, () => audio.mix[k], v => audio.setMix(k, v), v => Math.round(v * 100) + ' %'); UIDEF[UIDEF.length - 1].v = String(audio.MIX0[k]); }
-  // graine du monde : on recharge la page avec ?graine=…
+  // graine des îles de passage : on recharge la page avec ?graine=… (sans graine : d'autres îles à chaque visite)
   $('sSeed').value = SEED;
   const go = v => { const u = new URL(location.href); u.searchParams.set('graine', v); location.href = u.toString(); };
   $('sSeed').addEventListener('change', e => { const v = parseInt(e.target.value, 10); if (Number.isFinite(v)) go(v); });
-  $('bNew').addEventListener('click', () => go(Math.floor(Math.random() * 99999)));
+  $('bNew').addEventListener('click', autresIles);
   setupAdmin(); setupLog(); setupStory(); setupNpcs(); setupSettings(); setupPanneau();
   for (const [id, h] of [['slMorning', 7], ['slNoon', 12], ['slEvening', 19]]) $(id).addEventListener('click', () => sleepTo(h));
   $('slCancel').addEventListener('click', closeSleep); $('sleep').addEventListener('click', e => { if (e.target.id === 'sleep') closeSleep(); });
@@ -14395,7 +14460,6 @@ function setupUI() {
   $('tStory').addEventListener('click', () => startFromTitle('histoire'));
   if (STORY.began) $('tStory').textContent = 'Continuer l’histoire';
   if (ADMIN && STORY.mode === 'libre') { $('tGo').classList.remove('sec'); $('tStory').classList.add('sec'); }
-  $('minimap').addEventListener('click', () => panneau('plan'));
   $('bigcv').addEventListener('dblclick', e => {
     const w = TPMAP.on && bigMapWorld(e); if (!w) return;
     allerA(w[0], w[1]);
@@ -14487,7 +14551,7 @@ function setupSettings() {
   const seed = $('pSeed'), go = v => { const u = new URL(location.href); u.searchParams.set('graine', v); location.href = u.toString(); };
   const apply = () => { const v = parseInt(seed.value, 10); if (Number.isFinite(v) && v !== SEED) go(Math.max(0, v)); };
   $('pSeedGo').addEventListener('click', apply); seed.addEventListener('keydown', e => { if (e.key === 'Enter') apply(); });
-  $('pSeedRnd').addEventListener('click', () => go(Math.floor(Math.random() * 99999)));
+  $('pSeedRnd').addEventListener('click', autresIles);
 }
 // ── écran titre : « Débarquer » lance la descente de la caméra ; l'aide s'ouvre à la première visite
 function startFromTitle(mode) {
@@ -14833,9 +14897,9 @@ function renderLog() {
   h += L.slice().reverse().map(e => `<article class="dv">
       <div class="dmax"><b>−${fmtM(e.max)}</b><small>mètres</small></div>
       <header><b>${e.where}</b>${e.black ? '<em>syncope</em>' : ''}<span>n° ${e.n}, ${fmtDate(e.at)}</span></header>
-      <div class="nums"><span>Durée <b>${fmtT(e.t)}</b></span>${sc ? `<span>Bloc <b>${e.b0} → ${e.b1} bar</b></span><span>Air <b>${e.air} L</b></span>` : ''}${e.seed !== SEED ? `<span>Graine <b>${e.seed}</b></span>` : ''}</div>
+      <div class="nums"><span>Durée <b>${fmtT(e.t)}</b></span>${sc ? `<span>Bloc <b>${e.b0} → ${e.b1} bar</b></span><span>Air <b>${e.air} L</b></span>` : ''}</div>
       ${sc && e.notes && e.notes.length ? `<div class="notes">${e.notes.map(k => NOTE_TXT[k] ? `<span class="${NOTE_TXT[k][1]}">${NOTE_TXT[k][0]}</span>` : '').join('')}</div>` : ''}
-      <div>${profileSVG(e)}${e.seed === SEED && TPMAP.on ? `<button class="bt sec" data-go="${e.x},${e.z}">Y retourner</button>` : ''}</div>
+      <div>${profileSVG(e)}${TPMAP.on && worldH(e.x, e.z) < -0.5 ? `<button class="bt sec" data-go="${e.x},${e.z}">Y retourner</button>` : ''}</div>
     </article>`).join('') + '</div>' + basCarnet('plongees', 'Effacer le journal');
   box.innerHTML = h;
 }
@@ -16317,7 +16381,7 @@ function setupSave() {
 //  boussole et compteur du haut de l'écran. Le jeu se met en pause derrière ;
 //  l'onglet Admin (?admin) n'occupe que la droite : la mer reste visible et suit les curseurs.
 // ════════════════════════════════════════════════════════════════════
-const PAN = { o: null, mini: true, dernier: 'plan' };
+const PAN = { o: null, dernier: 'plan' };
 const enPause = () => !!PAN.o && PAN.o !== 'admin';
 const PAN_ON = { plan: ouvrePlan, histoire: () => { logTab = 'histoire'; renderLog(); }, plongees: () => { logTab = SCUBA.on || (P.last && P.last.scuba) ? 'scuba' : logVu; renderLog(); }, carnet: () => { logTab = 'decouv'; renderLog(); },
   reglages: () => { const v = TIME.h; $('sHour').value = v; $('sHourv').textContent = `${Math.floor(v)}h${pad2(Math.floor((v % 1) * 60))}`; $('pSeed').value = SEED; SEGS.forEach(f => f()); }, commandes() {}, admin() {}, assets: () => pageAssets() };
@@ -16351,10 +16415,9 @@ function seg(id, L, get, set) {
   const maj = () => { const v = String(get()); [...d.children].forEach((b, i) => { const on = String(L[i][0]) === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
   d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { set(L[b.dataset.i][0]); SEGS.forEach(f => f()); } }); SEGS.push(maj); maj();
 }
-function miniCarte(on) { PAN.mini = on; document.body.classList.toggle('sansmini', !on); try { localStorage.setItem('escale.mini', on ? '1' : '0'); } catch (e) {} }
 function fondCarte(marine) {
   MAPCFG.chart = marine; try { localStorage.setItem('escale.carte', marine ? 'marine' : 'relief'); } catch (e) {}
-  MAPS.mini = MAPS.miniNext = MAPS.big = MAPS.bigNext = null; if (PAN.o === 'plan') fmapJob(true);
+  MAPS.big = MAPS.bigNext = null; if (PAN.o === 'plan') fmapJob(true);
 }
 // icônes du ciel, les mêmes dans les cinq jeux : trait clair, astre jaune, eau bleue
 const ciNuage = y => `<path transform="translate(0 ${y})" d="M7 18h10a3.700 3.700 0 0 0 .5-7.350A5.500 5.500 0 0 0 7 10.200 3.900 3.900 0 0 0 7 18z"/>`, ciJ = 'stroke="#f2b632"', ciEau = 'stroke="#a9d8ee"';
@@ -16386,7 +16449,7 @@ function ficheRendu() {
   $('ficheLieu').innerHTML = `<h3>${nom[0].toUpperCase() + nom.slice(1)}</h3><p>${s ? 'Point choisi, ' + dirTxt(x, z) : 'Tu es ici'}<br>${h < 0 ? `Fond à ${Math.round(-h)} m` : `Altitude ${Math.round(h)} m`}</p>${s ? '' : `<p>${meteoTxt()}</p>`}`
     + (s ? `${TPMAP.on ? '<button class="bt" data-f="aller">S’y rendre</button>' : ''}<button class="bt sec" data-f="moi">Revenir à ma position</button>` : ici ? '' : `<p>Le voilier est ${dirTxt(BOAT.x, BOAT.z)}.</p><button class="bt sec" data-f="voilier">Voir le voilier</button>`);
   $('legende').innerHTML = Object.keys(LEG).filter(k => k !== 'croix' || STORY.on && PLANCHES.some(p => sF('pl:' + p.id))).map(k => `<li><svg viewBox="0 0 20 20">${LEG[k][1]}</svg>${LEG[k][0]}</li>`).join('');
-  $('seedLbl').textContent = 'Monde ' + SEED;
+  $('seedLbl').textContent = 'Îles de passage : graine ' + SEED;
 }
 // ── haut de l'écran : compteur du carnet et boussole
 function carnetCompte() {
@@ -16412,7 +16475,6 @@ function drawCompas(cap) {   // cap en degrés : le haut de la vue
   g.globalAlpha = 1; g.fillStyle = '#f2b632'; g.beginPath(); g.moveTo(w / 2 - 3, h); g.lineTo(w / 2 + 3, h); g.lineTo(w / 2, h - 3.5); g.closePath(); g.fill();
 }
 function setupPanneau() {
-  try { PAN.mini = localStorage.getItem('escale.mini') !== '0'; } catch (e) {} document.body.classList.toggle('sansmini', !PAN.mini);
   for (const k of ['admin', 'assets']) document.querySelector(`[data-o=${k}]`).hidden = !ADMIN; $('autres').hidden = !/\/escale\//.test(location.pathname);
   document.querySelectorAll('#onglets button').forEach(b => b.addEventListener('click', () => panneau(b.dataset.o))); $('reprendre').addEventListener('click', () => panneau(null));
   $('btnCarnet').addEventListener('click', () => panneau($('btnCarnet').dataset.n ? 'histoire' : 'carnet')); $('btnCarte').addEventListener('click', () => panneau('plan')); $('btnRegl').addEventListener('click', () => panneau('reglages'));
@@ -16422,7 +16484,6 @@ function setupPanneau() {
   seg('segSon', [[false, 'Activé'], [true, 'Coupé']], () => audio.muted, v => { audio.start(); audio.setMuted(v); });
   $('sVol').addEventListener('input', () => { if (audio.muted && +$('sVol').value > 0) { audio.start(); audio.setMuted(false); SEGS.forEach(f => f()); } });
   seg('segQual', [['auto', 'Automatique'], ['haute', 'Haute'], ['moyenne', 'Moyenne'], ['basse', 'Basse']], () => qualMode, setQuality); SEGS.push(() => { $('pQualN').textContent = QUAL_TXT[qualMode]; });
-  seg('segMini', [[true, 'Affichée'], [false, 'Masquée']], () => PAN.mini, miniCarte);
   seg('segCarte', [[true, 'Carte marine'], [false, 'Relief']], () => MAPCFG.chart, fondCarte);
   carnetCompte();
 }
@@ -16662,7 +16723,6 @@ function frame() {
     updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateDiscoveries(dt); updateStory(dt); updateNpcs(dt); updateAct2(dt); updateAct3(dt); updateDame(dt); updateDefis(dt); updateRare(dt, t); updateFleet(dt, t); updateCampfire(t); updateBuoys(t); updateIsles(dt, t);
     updateHUD(dt); audio.update(dt);
     updateMaps();
-    if ((mapT -= dt) <= 0) { mapT = 0.2; drawMap($('minimap'), false); }
     updateChunks(camTarget.x, camTarget.z, 4);
     if (winDirty) { tWorld.needsUpdate = true; winDirty = false; }
     if (DBG.stats) renderer.info.reset();
