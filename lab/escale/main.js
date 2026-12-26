@@ -1789,7 +1789,7 @@ function scatter(geo, mat, list, { shadow = false, receive = true, depth = null 
       _o3.scale.set(o.s * (o.sx ?? 1), o.s * (o.sy ?? 1), o.s * (o.sz ?? 1)); _o3.updateMatrix();
       im.setMatrixAt(i, _o3.matrix); if (o.c) im.setColorAt(i, o.c);
     });
-    im.castShadow = shadow; im.receiveShadow = receive; if (depth) im.customDepthMaterial = depth; im.computeBoundingSphere(); scene.add(im);
+    im.castShadow = shadow; im.receiveShadow = receive; if (depth) im.customDepthMaterial = depth; im.computeBoundingSphere(); scene.add(im); seaLot(im);
   }
 }
 
@@ -2146,7 +2146,7 @@ function lsRock(shape, mossy, pale = false, detail = 3, under = false) {
 function makeKelp(blades = 6, hMin = 0.5, hMax = 1.6, w = 0.09, c0 = '#3a4a1c', c1 = '#8a9a3a') {
   const pos = [], cl = [], A = col(c0), B = col(c1);
   for (let b = 0; b < blades; b++) {
-    const a = R(0, 6.28), d = R(0, 0.18), bx = Math.cos(a) * d, bz = Math.sin(a) * d, H = R(hMin, hMax), ry = R(0, 6.28), lean = R(-0.25, 0.25), N = 6;
+    const a = R(0, 6.28), d = R(0, 0.18), bx = Math.cos(a) * d, bz = Math.sin(a) * d, H = R(hMin, hMax), ry = R(0, 6.28), lean = R(-0.25, 0.25), N = LQ ? 3 : 6;
     const pt = (t, s) => { const y = t * H, off = Math.sin(t * 5 + b) * 0.06 + lean * t * t, ww = w * (0.5 + Math.sin(Math.PI * Math.min(1, t * 1.3)) * 0.7) * s; return [bx + Math.cos(ry) * ww + Math.sin(ry) * off, y, bz - Math.sin(ry) * ww + Math.cos(ry) * off]; };
     for (let i = 0; i < N; i++) {
       const t0 = i / N, t1 = (i + 1) / N, q = [pt(t0, -1), pt(t0, 1), pt(t1, -1), pt(t1, 1)], c = [A.clone().lerp(B, t0), A.clone().lerp(B, t1)];
@@ -2342,7 +2342,7 @@ function makeFern() {
   const g = gb.build(); g.scale(1.8, 1.8, 1.8); return g;
 }
 function makeBrainCoral() {
-  const g = new THREE.IcosahedronGeometry(0.3, 3), P = g.attributes.position, c = new Float32Array(P.count * 3), o = R(0, 50);
+  const g = new THREE.IcosahedronGeometry(0.3, LQ ? 1 : 3), P = g.attributes.position, c = new Float32Array(P.count * 3), o = R(0, 50);
   for (let i = 0; i < P.count; i++) {
     let x = P.getX(i), y = P.getY(i), z = P.getZ(i);
     const ridge = Math.abs(Math.sin(noise(x * 4 + o, z * 4 + y * 3) * 9)), k = 1 + ridge * 0.06;
@@ -2360,7 +2360,7 @@ function getBio() {
   BIO = {
     palm: [0, 1, 2].map(makePalm), jungle: [0, 1].map(makeJungleTree), treefern: [0, 1].map(makeTreeFern), mangrove: [0, 1, 2].map(makeMangrove),
     fir: [0, 1, 2].map(() => makeFir(false)), firSnow: [0, 1].map(() => makeFir(true)), larch: [0, 1].map(() => makeFir(false, true)),
-    tbush: [makeBush(PAL.tropic, 0.7, 1.1), makeBush(PAL.lush, 0.6, 0.9)], fern: makeFern(), brain: makeBrainCoral(), branch: makeBranchCoral(), fan: makeFanCoral(),
+    tbush: [makeBush(PAL.tropic, 0.7, 1.1), makeBush(PAL.lush, 0.6, 0.9)], fern: makeFern(), brain: withFar(makeBrainCoral), branch: withFar(makeBranchCoral), fan: withFar(makeFanCoral),
   };
   rnd = s0; return BIO;
 }
@@ -2549,7 +2549,22 @@ function updateStars(dt) {
 //  • coquillages : coquille Saint-Jacques, rocher épineux (murex), cérithe, porcelaine, patelle, palourde.
 // ════════════════════════════════════════════════════════════════════
 // tube le long d'une polyligne, rayon variable ; pointe fermée si le dernier rayon vaut 0
+// Modèle de loin : makeX est rejoué avec les mêmes tirages, en tubes à trois pans et sans points intermédiaires.
+// Le hasard du monde n'est pas touché : la seconde fabrication relit les tirages de la première.
+let LQ = false;
+function withFar(make, ...args) {
+  const r0 = rnd, rec = []; let i = 0;
+  rnd = () => { const v = r0(); rec.push(v); return v; };
+  const g = make(...args);
+  rnd = () => rec[i++] ?? 0.5; LQ = true;
+  try { g.userData.far = make(...args); } finally { LQ = false; rnd = r0; }
+  return g;
+}
 function tubeGeo(pts, rads, seg = 6, colFn = null) {
+  if (LQ) {   // un pan de moins à l'œil, donc un rayon un peu plus grand pour garder la même épaisseur moyenne
+    const n = pts.length, k = seg * Math.sin(Math.PI / seg) / (3 * Math.sin(Math.PI / 3)), ids = n > 6 ? [0, n >> 2, n >> 1, (n * 3) >> 2, n - 1] : [0, n - 1];
+    rads = ids.map(i => (i === n - 1 && rads[i] < rads[i - 1] * 0.4 ? rads[i - 1] * 0.7 : rads[i]) * k); pts = ids.map(i => pts[i]); seg = 3;
+  }
   const pos = [], cl = [], idx = [], N = pts.length, up = V(0, 1, 0), T = V(), Nn = V(), B = V(), q = V();
   for (let i = 0; i < N; i++) {
     T.copy(pts[Math.min(N - 1, i + 1)]).sub(pts[Math.max(0, i - 1)]).normalize();
@@ -2577,6 +2592,28 @@ const shadeGeo = (g, fn) => { g = g.index ? g.toNonIndexed() : g; if (g.attribut
 const mergeAll = parts => mergeNI(parts.map(g => { if (g.attributes.uv) g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
 const _gc = (r, g, b) => new THREE.Color(r, g, b);
 LM.gorg = lam({ vertexColors: true }, { sway: 0.035 });
+// ── Lots de vie fixée (coraux, gorgones, algues, coquillages) : un lot n'est dessiné que s'il peut se voir, c'est-à-dire
+//    si sa taille à l'écran, affaiblie par l'eau traversée (mêmes coefficients que WABS et WEXT), dépasse un seuil ;
+//    plus loin, il prend son modèle allégé. Appelé par renderFrame, une fois la caméra posée.
+const SEALOTS = new Set(), SEA_LOD = { on: true, hide: 0.35, far: 60 }, _slm = new THREE.Matrix4(), _slp = V();
+function seaLot(im) {
+  if (im.castShadow || ![LM.coral, LM.gorg, LM.algae, LM.anem, LM.clam].includes(im.material)) return;
+  const g = im.geometry, b = new THREE.Box3(); if (!g.boundingSphere) g.computeBoundingSphere();
+  const r = g.boundingSphere.radius + g.boundingSphere.center.length(); let sm = 0;
+  for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, _slm); sm = Math.max(sm, _slm.getMaxScaleOnAxis()); b.expandByPoint(_slp.setFromMatrixPosition(_slm)); }
+  b.expandByScalar(r * sm); im.userData.lot = { b, size: 2 * r * sm, near: g }; SEALOTS.add(im);
+}
+function packSeabed(hpx) {
+  const kpx = hpx * 0.5 * camera.projectionMatrix.elements[5], cp = camera.position, dry = U.wfDry.value > 0.5, tk = U.wfTropK.value;
+  const aG = lerp(0.060, 0.042, tk), aB = lerp(0.032, 0.019, tk), eG = lerp(0.052, 0.034, tk), eB = lerp(0.038, 0.022, tk);
+  for (const im of SEALOTS) {
+    const l = im.userData.lot, d = Math.max(0.1, l.b.distanceToPoint(cp)), px = l.size * kpx / d;
+    let T = 1;
+    if (!dry) { const D = Math.max(0, -l.b.max.y), h = Math.max(0, cp.y), w = h > 0 ? d * D / (h + D || 1) : d; T = Math.max(Math.exp(-aG * D - eG * w), Math.exp(-aB * D - eB * w)); }
+    im.visible = !SEA_LOD.on || px * T > SEA_LOD.hide;
+    im.geometry = SEA_LOD.on && l.near.userData.far && px < SEA_LOD.far ? l.near.userData.far : l.near;
+  }
+}
 
 // ── étoile de mer : disque bombé + 5 bras ronds qui s'effilent, pointes un peu relevées, tubercules plus clairs
 function makeStarfish() {
@@ -2898,7 +2935,7 @@ function makeSoftCoral() {
 }
 // porites : massif arrondi bosselé (des siècles de croissance), gris-brun à lilas
 function makePorites() {
-  const g = new THREE.IcosahedronGeometry(0.5, 3).toNonIndexed(), p = g.attributes.position, o = R(0, 50);
+  const g = new THREE.IcosahedronGeometry(0.5, LQ ? 1 : 3).toNonIndexed(), p = g.attributes.position, o = R(0, 50);
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const b = 1 + 0.2 * noise(x * 3 + o, z * 3 + y * 2) + 0.08 * noise(x * 9, z * 9 - y * 4);
     y = y < -0.05 ? -0.05 : y; p.setXYZ(i, x * b * 1.3, y * b * 0.95, z * b * 1.3);
@@ -2963,8 +3000,8 @@ function getTropModels() {
     pandanus: [0, 1, 2].map(makePandanus), banana: [0, 1, 2].map(makeBanana),
     hibiscus: makeFlowerBush(PAL.lush, '#e03a3a', 30, 1.1), tiare: makeFlowerBush(PAL.tropic, '#fbf6ea', 34, 0.8), scaevola: makeBush(['#2e5a2a', '#5a9a3e', '#b8d878'], 0.5, 0.75),
     coconut: makeCoconut(), drift: [0, 1].map(makeDriftwood),
-    table: [0, 1].map(makeTableCoral), soft: makeSoftCoral(), porites: [0, 1].map(makePorites), finger: makeFingerCoral(), anemone: makeAnemone(), clam: makeClam(), whip: makeWhipCoral(),
-    brain: makeBrainCoral(), branch: makeBranchCoral(), fan: makeFanCoral(), sponge: makeTubeSponge(),
+    table: [0, 1].map(makeTableCoral), soft: makeSoftCoral(), porites: [0, 1].map(() => withFar(makePorites)), finger: makeFingerCoral(), anemone: makeAnemone(), clam: makeClam(), whip: withFar(makeWhipCoral),
+    brain: withFar(makeBrainCoral), branch: withFar(makeBranchCoral), fan: withFar(makeFanCoral), sponge: makeTubeSponge(),
   };
   rnd = s0; return TROPM;
 }
@@ -6056,9 +6093,9 @@ function buildSeaLife() {
   // posidonie = herbier de Lisière en rubans plus longs ; algues brunes (cystoseires) sur les roches peu profondes
   // sur le dessus des rochers immergés : cystoseires et étoiles de mer (et des crabes, voir 07b)
   if (ROCKG.seaLists) seaRockDecor(ROCKG.seaLists, ROCKG.sea, rnd, { algae, stars }, true);
-  DECO.posi = makeKelp(12, 0.45, 1.05, 0.04, '#2c5228', '#8fb04c');
+  DECO.posi = withFar(makeKelp, 12, 0.45, 1.05, 0.04, '#2c5228', '#8fb04c');
   scatter(DECO.posi, LM.algae, posi);
-  DECO.cysto = makeKelp(7, 0.25, 0.6, 0.06, '#4a4a1e', '#a49440'); DECO.star = makeStarfish();
+  DECO.cysto = withFar(makeKelp, 7, 0.25, 0.6, 0.06, '#4a4a1e', '#a49440'); DECO.star = withFar(makeStarfish);
   scatter(DECO.cysto, LM.algae, algae);
   // coquillages échoués sur les plages (valves vides, porcelaines, cérithes)
   for (let n = 0; n < 90000; n++) {
@@ -6066,10 +6103,10 @@ function buildSeaLife() {
     if (h < 0.2 || h > 1.3 || maskAt(ROCK, x, z) > 0.2 || normalAt(x, z, 1).y < 0.94 || rnd() > 0.35) continue;
     shellAt(pick(['pecten', 'pecten', 'clam', 'clam', 'clam', 'cowrie', 'cerithe']), x, z, h - 0.01, R(0.9, 1.3));
   }
-  [makeFanCoral(), makeFanCoral()].forEach((g, i) => scatter(g, LM.gorg, gorg[i]));
+  [withFar(makeFanCoral), withFar(makeFanCoral)].forEach((g, i) => scatter(g, LM.gorg, gorg[i]));
   const SG = SHELLS(); for (const k in SH) scatter(SG[k], LM.coral, SH[k]);
-  scatter(makeBranchCoral(), LM.coral, coral);
-  scatter(makeUrchin(), LM.coral, ours); scatter(DECO.star, LM.coral, stars); scatter(makeTubeSponge(), LM.coral, spong[0]); scatter(makeBranchSponge(), LM.coral, spong[1]); scatter(nacreGeo(), LM.coral, nacres);
+  scatter(withFar(makeBranchCoral), LM.coral, coral);
+  scatter(makeUrchin(), LM.coral, ours); scatter(DECO.star, LM.coral, stars); scatter(makeTubeSponge(), LM.coral, spong[0]); scatter(withFar(makeBranchSponge), LM.coral, spong[1]); scatter(nacreGeo(), LM.coral, nacres);
   console.log(`vie fixée : ${posi.length} touffes de posidonie, ${SEA_TOPS.length} dessus de rochers, ${gorg[0].length + gorg[1].length} gorgones, ${Object.values(SH).reduce((a, l) => a + l.length, 0)} coquillages`);
 }
 
@@ -6083,7 +6120,7 @@ function decoInst(group, geo, mat, list, { shadow = false, depth = null } = {}) 
   if (!list.length) return;
   const im = new THREE.InstancedMesh(geo, mat, list.length);
   list.forEach((o, i) => { _o3.position.set(o.x, o.y, o.z); _o3.rotation.set(o.rx || 0, o.ry || 0, 0, 'YXZ'); _o3.scale.set(o.s, o.s * (o.sy ?? 1), o.s); _o3.updateMatrix(); im.setMatrixAt(i, _o3.matrix); if (o.c) im.setColorAt(i, o.c); });
-  im.castShadow = shadow; im.receiveShadow = true; if (depth) im.customDepthMaterial = depth; im.computeBoundingSphere(); group.add(im);
+  im.castShadow = shadow; im.receiveShadow = true; if (depth) im.customDepthMaterial = depth; im.computeBoundingSphere(); group.add(im); if (!ASSETS) seaLot(im);   // (la page assets déplace ses groupes)
 }
 function buildDeco(ci, cj) {
   const x0 = ci * CHK, z0 = cj * CHK;
@@ -6191,7 +6228,7 @@ function bioInst(g, BL) {
   if (BL.rockL) for (let i = 0; i < 4; i++) decoInst(g, ROCKG.land[i], LM.stone, BL.rockL.filter(o => o.i % 4 === i), { shadow: true });
   if (BL.rockS) for (let i = 0; i < 3; i++) decoInst(g, ROCKG.sea[i], LM.stone, BL.rockS.filter(o => o.i % 3 === i));
 }
-function disposeDeco(g) { scene.remove(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); }
+function disposeDeco(g) { scene.remove(g); g.traverse(o => { if (o.isInstancedMesh) { o.dispose(); SEALOTS.delete(o); } }); }
 
 // ──── 06b-tropiques.js
 // ════════════════════════════════════════════════════════════════════
@@ -8904,6 +8941,9 @@ function buildFauna() {
     const im = new THREE.InstancedMesh(SPECIES[sp].geo(), fishMat, count); im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true;
     let i = 0; for (const s of all) for (const f of s.fish) { f.im = im; f.i = i; im.setColorAt(i, SPECIES[sp].blue && rnd() < SPECIES[sp].blue ? C('#3c7cff').multiplyScalar(2.2) : tone('#ffffff', 0.12)); i++; }
     scene.add(im); SPECIES[sp].im = im;
+    // les positions et couleurs de toute l'espèce restent ici ; seuls les bancs à voir sont recopiés dans le maillage (voir packFish)
+    im.userData.all = all; im.userData.M = new Float32Array(count * 16); im.userData.C = im.instanceColor.array.slice(); im.userData.seen = null; im.userData.sizes = new Map();
+    let k = 0; for (const s of all) { s.i0 = k; im.userData.sizes.set(k, s.n); k += s.n; } im.count = 0; FISH_IM.push(im);
   }
   buildGulls();
 }
@@ -8928,11 +8968,36 @@ function roamPool() {
     return;
   }
 }
+// On n'envoie à la carte graphique que les bancs placés, dans le cadre, et dont les poissons font plus d'un demi-pixel.
+// Appelé par renderFrame, une fois la caméra posée (la page assets change de caméra à chaque vignette).
+const FISH_IM = [], _fpv = new THREE.Matrix4(), _ffr = new THREE.Frustum(), _fsp = new THREE.Sphere();
+function packFish(hpx) {
+  if (!FISH_IM.length) return;
+  _ffr.setFromProjectionMatrix(_fpv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const kpx = hpx * 0.5 * camera.projectionMatrix.elements[5], cp = camera.position;
+  for (const im of FISH_IM) {
+    const D = im.userData, g = im.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+    const len = g.boundingSphere.radius * 2.3; let n = 0, key = '';
+    for (const s of D.all) {
+      if (s.parked || !s.init) continue;
+      // sphère du banc : ses poissons, où qu'ils soient (ils traînent derrière le centre quand le banc tourne)
+      let r = 0; const c = s.c; for (const f of s.fish) r = Math.max(r, f.p.distanceToSquared(c)); r = Math.sqrt(r) + len;
+      if (len * kpx < 0.5 * Math.max(0.3, c.distanceTo(cp) - r)) continue;
+      _fsp.center.copy(c); _fsp.radius = r; if (!_ffr.intersectsSphere(_fsp)) continue;
+      n += s.n; key += s.i0 + ' ';
+    }
+    const moved = key !== D.seen; im.count = n; im.visible = n > 0;
+    if (!moved && !D.dirty) continue;
+    let k = 0; const A = im.instanceMatrix, C = im.instanceColor;
+    for (const i0 of key.split(' ')) { if (!i0) continue; const a = +i0, m = D.sizes.get(a); A.array.set(D.M.subarray(a * 16, (a + m) * 16), k * 16); if (moved) C.array.set(D.C.subarray(a * 3, (a + m) * 3), k * 3); k += m; }
+    if (n) { A.clearUpdateRanges(); A.addUpdateRange(0, n * 16); A.needsUpdate = true; if (moved) { C.clearUpdateRanges(); C.addUpdateRange(0, n * 3); C.needsUpdate = true; } }
+    D.seen = key; D.dirty = false;
+  }
+}
 function updateFauna(dt, t, diver) {
   for (let i = 0; i < 3; i++) roamPool();
   for (const s of SCHOOLS) {
-    if (s.parked) { if (!s.hid) { s.hid = true; for (const f of s.fish) { _m4.makeScale(0, 0, 0); f.im.setMatrixAt(f.i, _m4); } s.S.im.instanceMatrix.needsUpdate = true; } continue; }
-    s.hid = false;
+    if (s.parked) continue;   // pas dessiné (voir packFish)
     const S = s.S, near = Math.hypot(s.home.x - camera.position.x, s.home.z - camera.position.z) < 140;
     if (!near && s.init) continue;
     s.init = true;
@@ -8970,9 +9035,9 @@ function updateFauna(dt, t, diver) {
       const pitch = clamp(-f.v.y / Math.max(sp, 0.1), -0.6, 0.6) * 0.6;
       _fq.setFromEuler(_fe.set(pitch, f.yaw ?? 0, 0, 'YXZ'));
       _m4.compose(f.p, _fq, _fs.setScalar(dry ? 0 : f.s));
-      f.im.setMatrixAt(f.i, _m4);
+      _m4.toArray(S.im.userData.M, f.i * 16);
     }
-    S.im.instanceMatrix.needsUpdate = true;
+    S.im.userData.dirty = true;
   }
 }
 // ── gabians (goélands leucophées) : corps blanc, manteau gris, bouts d'ailes noirs à miroirs blancs,
@@ -13982,7 +14047,7 @@ function renderFrame(W = innerWidth, H = innerHeight) {
   frameN++;
   const sc = S.quality / S.pixel;
   const lw = Math.max(64, Math.round(W * sc)), lh = Math.max(64, Math.round(H * sc)), T = targets(lw, lh);
-  camera.aspect = W / H; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  camera.aspect = W / H; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); packFish(lh); packSeabed(lh);
   // ombres : une image sur deux, ou quand le soleil a bougé
   if (frameN % (qualMode === 'auto' ? (S.quality < 0.85 ? 4 : 2) : QUAL[qualMode].sh) === 0 || shadowPos.distanceToSquared(sun.position) > 0.5)   // qualité réduite : ombres recalculées moins souvent
   { renderer.shadowMap.needsUpdate = true; shadowPos.copy(sun.position); }
@@ -16255,10 +16320,15 @@ function setupSave() {
 const PAN = { o: null, mini: true, dernier: 'plan' };
 const enPause = () => !!PAN.o && PAN.o !== 'admin';
 const PAN_ON = { plan: ouvrePlan, histoire: () => { logTab = 'histoire'; renderLog(); }, plongees: () => { logTab = SCUBA.on || (P.last && P.last.scuba) ? 'scuba' : logVu; renderLog(); }, carnet: () => { logTab = 'decouv'; renderLog(); },
-  reglages: () => { const v = TIME.h; $('sHour').value = v; $('sHourv').textContent = `${Math.floor(v)}h${pad2(Math.floor((v % 1) * 60))}`; $('pSeed').value = SEED; SEGS.forEach(f => f()); }, commandes() {}, admin() {} };
+  reglages: () => { const v = TIME.h; $('sHour').value = v; $('sHourv').textContent = `${Math.floor(v)}h${pad2(Math.floor((v % 1) * 60))}`; $('pSeed').value = SEED; SEGS.forEach(f => f()); }, commandes() {}, admin() {}, assets: () => pageAssets() };
+// onglet Assets (admin) : la page assets du jeu, chargée à l'ouverture et retirée en partant, pour libérer la mémoire
+function pageAssets() {
+  const f = document.createElement('iframe'); f.title = 'Tous les éléments du jeu'; f.src = 'assets.html'; $('assets').replaceChildren(f);
+  f.onload = () => { f.contentWindow.focus(); f.contentWindow.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.tagName !== 'INPUT' && !f.contentDocument.body.classList.contains('viewing')) panneau(null); }, true); };
+}
 function panneau(o) {
   if (ASSETS || o === PAN.o || (o && (!ready || TITLE.on))) return;
-  if (o === 'histoire' && !STORY.on || o === 'admin' && !ADMIN) o = 'plan';
+  if (o === 'histoire' && !STORY.on || (o === 'admin' || o === 'assets') && !ADMIN) o = 'plan'; if (PAN.o === 'assets') $('assets').replaceChildren();
   PAN.o = o; $('toast').classList.remove('on'); document.activeElement?.blur?.(); keys.clear(); camKeys.clear(); joy.id = null; joy.x = joy.y = 0; $('knob').style.transform = ''; for (const k in touchBtn) touchBtn[k] = false; if (o && o !== 'admin') { moveTo = null; P.jumpQ = false; }
   document.body.classList.toggle('menu', !!o); document.body.classList.toggle('cote', o === 'admin'); $('panneau').hidden = !o;
   document.querySelectorAll('#onglets button').forEach(b => { b.classList.toggle('on', b.dataset.o === o); if (b.dataset.o === o) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
@@ -16343,7 +16413,7 @@ function drawCompas(cap) {   // cap en degrés : le haut de la vue
 }
 function setupPanneau() {
   try { PAN.mini = localStorage.getItem('escale.mini') !== '0'; } catch (e) {} document.body.classList.toggle('sansmini', !PAN.mini);
-  document.querySelector('[data-o=admin]').hidden = !ADMIN; $('autres').hidden = !/\/escale\//.test(location.pathname);
+  for (const k of ['admin', 'assets']) document.querySelector(`[data-o=${k}]`).hidden = !ADMIN; $('autres').hidden = !/\/escale\//.test(location.pathname);
   document.querySelectorAll('#onglets button').forEach(b => b.addEventListener('click', () => panneau(b.dataset.o))); $('reprendre').addEventListener('click', () => panneau(null));
   $('btnCarnet').addEventListener('click', () => panneau($('btnCarnet').dataset.n ? 'histoire' : 'carnet')); $('btnCarte').addEventListener('click', () => panneau('plan')); $('btnRegl').addEventListener('click', () => panneau('reglages'));
   $('ficheLieu').addEventListener('click', e => { const f = e.target.dataset.f; if (!f) return; if (f === 'aller') return allerA(FMAP.sel.x, FMAP.sel.z);
@@ -16944,6 +17014,7 @@ function setupAssets() {
   AS.vis = new Set();
   const io = new IntersectionObserver(es => es.forEach(e => { const s = AS.shots.find(x => x.card === e.target); if (e.isIntersecting) AS.vis.add(s); else AS.vis.delete(s); }), { rootMargin: '200px' });
   AS.shots.forEach(s => io.observe(s.card));
+  if (window !== parent) { const a = document.querySelector('.back'); a.textContent = 'Ouvrir à part ↗'; a.href = 'assets.html'; a.target = '_blank'; }   // affichée dans l'onglet Assets du jeu
   // grande vue
   setupViewer();
   updateLight(0);

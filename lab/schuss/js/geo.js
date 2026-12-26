@@ -1,24 +1,13 @@
 // Constructeurs de géométries (cartes de feuillage, sapins, rochers, animaux par sections) — repris et allégés de Lisière
+import { V, GB, teinte, fusion, boite, tube, toile, carte, col, Rn, rnd, graine } from './formes.js?v=5'; export { rnd, graine, Rn, col, V, GB, teinte, fusion, facettes, boite, tube, toile, loft } from './formes.js?v=5';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mulberry32, noise, clamp, lerp, smooth } from './util.js?v=4';
-export let rnd = mulberry32(77); export const graine = s => { rnd = mulberry32(s); }; export const Rn = (a = 0, b = 1) => a + (b - a) * rnd();
-export const col = h => new THREE.Color(h), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-export class GB { constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; }
-  quad(c, r, u, n, k) { const b = this.p.length / 3; for (const [a, e, s, t] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { this.p.push(c.x + r.x * a + u.x * e, c.y + r.y * a + u.y * e, c.z + r.z * a + u.z * e); this.n.push(n.x, n.y, n.z); this.uv.push(s, t); this.c.push(k.r, k.g, k.b); } this.i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
-  build() { const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('uv', f(this.uv, 2)); g.setAttribute('color', f(this.c, 3)); g.setIndex(this.i); return g; } }
-export function teinte(g, c) { c = c.isColor ? c : col(c); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
-export const fusion = parts => { const l = parts.map(g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g; }); return mergeGeometries(l); };
-// facettes : normales par face
-export const facettes = g => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals(); return g; };
-export const boite = (w, h, d, c, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rz) g.rotateZ(rz); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); return teinte(g.translate(x, y, z), c); };
-export function tube(a, b, r0, r1, c, seg = 6) { const L = a.distanceTo(b), g = new THREE.CylinderGeometry(r1, r0, L, seg, 1).translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize())); return teinte(g.translate(a.x, a.y, a.z), c); }
+import { mulberry32, noise, clamp, lerp, smooth } from './util.js?v=5';
 
-export function toile(w, h, dessin, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; dessin(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+
 export const aiguilles = toile(128, 128, (g, w) => { const r = mulberry32(51); g.lineCap = 'round';
   for (let k = 0; k < 11; k++) { const a = k / 11 * 6.283 + r() * 0.5, L = 38 + r() * 22, x0 = w / 2, v = 150 + r() * 100 | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, x0); g.lineTo(x0 + Math.cos(a) * L, x0 + Math.sin(a) * L); g.stroke(); g.lineWidth = 3.4;
     for (let t = 5; t < L; t += 4) { const X = x0 + Math.cos(a) * t, Y = x0 + Math.sin(a) * t, n = 13 * (1 - t / L * 0.45); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(a + s * 0.9) * n, Y + Math.sin(a + s * 0.9) * n); g.stroke(); } } } });
-function carte(gb, p, cn, n, s, c) { const r = V(0, 1, 0).cross(cn); if (r.lengthSq() < 1e-3) r.set(1, 0, 0); r.normalize().applyAxisAngle(cn, Rn(0, 6.28)); const u = cn.clone().cross(r).normalize(); gb.quad(p, r.multiplyScalar(s), u.multiplyScalar(s), n, c); }
 // sapin enneigé : étages de cartes tombantes ; q = niveau de détail (0 près … 2 loin)
 export function sapin(graineV, q, o = {}) {
   graine(900 + graineV * 13); const gb = new GB(), H = (o.H || Rn(8.4, 11.5)), larg = (o.l || 1.0) * Rn(0.92, 1.1), charge = o.neige ?? 0.55, tiers = [15, 10, 6][q] + (o.t || 0), dk = col(o.c0 || '#0f231c'), md = col(o.c1 || '#1f3f30'), lt = col(o.c2 || '#456a4e'), nv = col('#e9eff7');
@@ -49,13 +38,5 @@ export function rocher(g0, forme, detail = 7) {
     c.copy(froid).lerp(base, clamp(ny * 0.8 + 0.4)).multiplyScalar(0.9 + 0.2 * noise(x * 1.3 + o, z * 1.3 + y)).lerp(dk, clamp(0.42 - (y / S[1]) * 0.75) * 0.7).multiplyScalar((1 - cv * 0.5 - fis[i] * 0.34) * (noise((x * ob.x + y * ob.y + z * ob.z) * 6 + o, x * 0.4) > 0.25 ? 0.88 : 1)); if (bord[i] && plan[i] >= 0 && cv < 0.2) c.multiplyScalar(1.16);
     const li = noise(x * 4.3 - o, z * 4.3 + y * 2); if (li > 0.3 && cv < 0.4) c.lerp(lich[Math.floor(li * 9) % 3], smooth(0.3, 0.42, li) * 0.45); C[i * 3] = c.r; C[i * 3 + 1] = c.g; C[i * 3 + 2] = c.b; }
   g.setAttribute('color', new THREE.BufferAttribute(C, 3)); return g;
-}
-// volume par sections (animaux)
-export function loft(R, sides = 7, c = '#ffffff', cb = null) {
-  const pos = [], cl = [], C0 = col(c), C1 = col(cb || c), n = R.length, pts = R.map(r => { const o = []; for (let k = 0; k < sides; k++) { const a = k / sides * 6.28318 + 1.5708, s = Math.sin(a); o.push([(r.x || 0) + Math.cos(a) * r.w, r.y + s * r.h, r.z, a]); } return o; });
-  const at = (r, a) => (r.ct ? col(r.ct) : C0).clone().lerp(r.cb ? col(r.cb) : C1, smooth(0.42, 0.78, (1 - Math.sin(a)) / 2)), P = (q, r) => { pos.push(q[0], q[1], q[2]); const k = at(r, q[3]); cl.push(k.r, k.g, k.b); };
-  for (let i = 0; i < n - 1; i++) for (let k = 0; k < sides; k++) { const j = (k + 1) % sides, A = pts[i][k], B = pts[i][j], D = pts[i + 1][k], E = pts[i + 1][j]; P(A, R[i]); P(B, R[i]); P(D, R[i + 1]); P(B, R[i]); P(E, R[i + 1]); P(D, R[i + 1]); }
-  for (const [ri, av] of [[0, 1], [n - 1, 0]]) { const r = R[ri], m = [r.x || 0, r.y, r.z, 1.5708]; for (let k = 0; k < sides; k++) { const A = pts[ri][k], B = pts[ri][(k + 1) % sides]; P(m, r); if (av) { P(B, r); P(A, r); } else { P(A, r); P(B, r); } } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.computeVertexNormals(); return g;
 }
 export { THREE, mergeGeometries, lerp };

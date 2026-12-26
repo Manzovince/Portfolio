@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, forêts et rochers instanciés, chalets, remontées, tremplins, portes
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=4';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=5';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer } from './gl.js?v=4';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=4';
-import * as R from './relief.js?v=4';
-import * as M from './monde.js?v=4';
-import { ALT0 } from './relief.js?v=4';
-import * as O from './ouvrages.js?v=4';
+import { scene, camera, patch, lam, U, renderer } from './gl.js?v=5';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=5';
+import * as R from './relief.js?v=5';
+import * as M from './monde.js?v=5';
+import { ALT0 } from './relief.js?v=5';
+import * as O from './ouvrages.js?v=5';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -131,3 +131,5 @@ export function majOmbres(dir, lignes = 8) { U.tOmbre.value = tO; if (lig === 0)
   for (let n = 0; n < lignes && lig < NO; n++, lig++) for (let i = 0; i < NO; i++) { const x = (i + 0.5) * e, z = (lig + 0.5) * e, y = R.sol(x, z) + 1.5; let k = 1; if (sd.y < 0.02) k = 0; else for (let d = 10, st = 10; d < 900; d += st, st *= 1.06) { const X = x + ux * d, Z = z + uz * d; if (X < 0 || Z < 0 || X > R.TAILLE || Z > R.TAILLE) break; const c = y + tp * d - R.sol(X, Z); k = Math.min(k, 0.5 + c / (d * 0.07 + 2)); if (k <= 0) { k = 0; break; } if (y + tp * d > 410) break; } const v = k * 255; omb[(lig * NO + i) * 4] = v < 0 ? 0 : v > 255 ? 255 : v; }
   if (lig >= NO) { lig = 0; tO.needsUpdate = true; } }
 export { ALT0, renderer, GB, mergeGeometries, lerp, smooth, graine, Rn };
+// ── onglet Assets : modèles déjà construits, et fabrication d'un bâtiment à part sans toucher au décor en place
+export const pieces = { essences, rocs, mats, chalet }; export function atelier(f) { const av = {}, nt = textes.length, nf = fumees.length, L = []; for (const t in fab) { av[t] = fab[t]; fab[t] = []; } try { f(ajoute); for (const t in fab) if (fab[t].length) L.push([fusion(fab[t]), mats[t]]); } finally { Object.assign(fab, av); textes.length = nt; fumees.length = nf; } return L; }

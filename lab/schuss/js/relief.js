@@ -1,6 +1,6 @@
 // Relief de la chaîne : crêtes dessinées à la main, bruit, lacs, village, pistes damées taillées dans la pente
-import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=4';
-import { CRETES, LACS, PISTES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=4';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=5';
+import { CRETES, LACS, PISTES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=5';
 
 export const TAILLE = 1536, PAS = 2, N = TAILLE / PAS + 1;     // grille de hauteur : un point tous les 2 m
 export const H = new Float32Array(N * N);                       // hauteur (m)

@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière. Le sol d'été (herbe, terre, forêt, roche) est peint par le shader du terrain
 import * as THREE from 'three';
-import { clamp } from './util.js?v=5';
+import { clamp } from './util.js?v=6';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -16,6 +16,11 @@ export const U = { uT: { value: 0 }, uVent: { value: 1 }, uNuage: { value: 0.2 }
 export const BRUIT = /* glsl */`
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }`;
+// Le même bruit, lu dans une texture : un sol en lit des dizaines par pixel, et le hachage prenait un quart du temps de l'image. Remplie avec les valeurs de h21, les grandes taches ne bougent donc pas ; elle se répète tous les 256 pas
+const BRUIT_TEX = BRUIT.replace(/float vn\(.*$/, 'uniform highp sampler2D tBruit;\nfloat vn(vec2 p){ vec2 i=floor(p), f=p-i; f=f*f*(3.-2.*f); return textureLod(tBruit, (i+f+0.5)/256., 0.).r; }');
+{ const N = 256, d = new Uint16Array(N * N), fr = v => v - Math.floor(v);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = fr(i * 0.1031), y = fr(j * 0.1031), k = x * (y + 33.33) + y * (x + 33.33) + x * (x + 33.33); d[j * N + i] = THREE.DataUtils.toHalfFloat(fr((x + k + y + k) * (x + k))); }
+  const t = new THREE.DataTexture(d, N, N, THREE.RedFormat, THREE.HalfFloatType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; U.tBruit = { value: t }; }
 const lin = h => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
 // couleur de l'herbe : prés tendres en bas, alpage doré puis ras en altitude ; la même pour le sol et les brins
 export const HERBE = `
@@ -76,7 +81,7 @@ export function patch(mat, o = {}) {
         ${o.proc === 'terre' ? `float t = vn(vW.xz*1.4)*0.5 + vn(vW.xz*5.3 + vW.y*3.)*0.5; diffuseColor.rgb *= (0.8 + 0.4*t)*(1. - uMouille*0.42);` : ''}
         ${o.proc === 'roche' ? `float g = vn(vW.xz*4. + vW.y*2.3)*0.55 + vn(vW.zy*9. - vW.x*2.1)*0.45; diffuseColor.rgb *= 0.78 + g*0.44;` : ''} }`);
     if (o.sol) f = solGLSL(f);
-    sh.fragmentShader = (o.sol ? '#define SOL\n' : '') + `uniform float uT, uNuage, uNuit, uMouille, uMonde, uRev, uPhareI; uniform vec3 uSoleil, uSoleilC, uCiel, uJoueur, uCam, uPhare, uPhareD; uniform sampler2D tA, tN, tOmbre; varying vec3 vW; varying float vD;\n` + (arb ? 'varying float vArb;\n' : '') + BRUIT + '\n' + f;
+    sh.fragmentShader = (o.sol ? '#define SOL\n' : '') + `uniform float uT, uNuage, uNuit, uMouille, uMonde, uRev, uPhareI; uniform vec3 uSoleil, uSoleilC, uCiel, uJoueur, uCam, uPhare, uPhareD; uniform sampler2D tA, tN, tOmbre; varying vec3 vW; varying float vD;\n` + (arb ? 'varying float vArb;\n' : '') + BRUIT_TEX + '\n' + f;
   };
   mat.customProgramCacheKey = () => 'p' + JSON.stringify(o); return mat;
 }

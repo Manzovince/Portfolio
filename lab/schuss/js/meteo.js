@@ -1,5 +1,5 @@
 // Heure du jour et temps qu'il fait : images-clés de lumière d'hiver, puis assombries, voilées ou noyées selon la météo
-import { THREE } from './geo.js?v=4'; import { sun, hemi, sunDir, U, G, scene } from './gl.js?v=4'; import { clamp, lerp, smooth, damp } from './util.js?v=4'; import { FL, lum } from './effets.js?v=4'; import { fenetres } from './decor.js?v=4';
+import { THREE } from './geo.js?v=5'; import { sun, hemi, sunDir, U, G, scene } from './gl.js?v=5'; import { clamp, lerp, smooth, damp } from './util.js?v=5'; import { FL, lum } from './effets.js?v=5'; import { fenetres } from './decor.js?v=5';
 const J = [ // h, soleil (couleur, force), ciel de l'hémisphère (couleur, force), zénith, horizon, brume, densité, exposition, teinte des ombres / hautes lumières
   { h: 0, sc: '#9db4ff', si: 0.62, hc: '#5f78b4', hi: 0.6, z: '#0a1330', o: '#22345e', b: '#1b2a4e', d: 0.0011, e: 1.12, to: [0, 0.01, 0.05], th: [0, 0, 0.03], n: 1 },
   { h: 6.6, sc: '#9db4ff', si: 0.4, hc: '#5f74ac', hi: 0.6, z: '#121d42', o: '#43507e', b: '#303c64', d: 0.0012, e: 1.12, to: [0, 0.01, 0.05], th: [0.01, 0, 0.02], n: 1 },

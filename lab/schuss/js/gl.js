@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière
 import * as THREE from 'three';
-import { clamp } from './util.js?v=4';
+import { clamp } from './util.js?v=5';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -16,6 +16,11 @@ export const U = { uT: { value: 0 }, uVent: { value: 1 }, uNuage: { value: 0.2 }
 export const BRUIT = /* glsl */`
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }`;
+// Le même bruit, lu dans une texture : un sol en lit des dizaines par pixel, et le hachage prenait un quart du temps de l'image. Remplie avec les mêmes valeurs que h21, les grandes taches ne bougent donc pas ; elle se répète tous les 256 pas
+const BRUIT_TEX = BRUIT.replace(/float vn\(.*$/, 'uniform highp sampler2D tBruit;\nfloat vn(vec2 p){ vec2 i=floor(p), f=p-i; f=f*f*(3.-2.*f); return textureLod(tBruit, (i+f+0.5)/256., 0.).r; }');
+{ const N = 256, d = new Uint16Array(N * N), fr = v => v - Math.floor(v);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = fr(i * 0.1031), y = fr(j * 0.1031), k = x * (y + 33.33) + y * (x + 33.33) + x * (x + 33.33); d[j * N + i] = THREE.DataUtils.toHalfFloat(fr((x + k + y + k) * (x + k))); }
+  const t = new THREE.DataTexture(d, N, N, THREE.RedFormat, THREE.HalfFloatType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; U.tBruit = { value: t }; }
 const VENT = (a) => /* glsl */`
   { vec3 ip = vec3(0.);
   #ifdef USE_INSTANCING
@@ -59,7 +64,7 @@ export function patch(mat, o = {}) {
         ${o.proc === 'pierre' ? `vec2 q = vec2(al, vW.y*1.6)*1.7, i = floor(q), g = fract(q); diffuseColor.rgb *= 0.72 + 0.4*h21(i + floor(q.y)*0.5) ; diffuseColor.rgb *= mix(0.6, 1., smoothstep(0., 0.1, min(min(g.x, 1.-g.x), min(g.y, 1.-g.y)))) * (0.88 + 0.2*vn(q*6.));` : ''}
         ${o.proc === 'roche' ? `float g = vn(vW.xz*4. + vW.y*2.3)*0.55 + vn(vW.zy*9. - vW.x*2.1)*0.45; diffuseColor.rgb *= 0.78 + g*0.44;` : ''} }`);
     if (o.sol) f = solGLSL(f);
-    sh.fragmentShader = (o.sol ? '#define SOL\n' : '') + `uniform float uT, uNuage, uNuit, uNeige, uMonde, uRev; uniform vec3 uSoleil, uSoleilC, uCiel, uJoueur, uCam; uniform sampler2D tA, tN, tOmbre; varying vec3 vW; varying float vD;\n` + BRUIT + '\n' + f;
+    sh.fragmentShader = (o.sol ? '#define SOL\n' : '') + `uniform float uT, uNuage, uNuit, uNeige, uMonde, uRev; uniform vec3 uSoleil, uSoleilC, uCiel, uJoueur, uCam; uniform sampler2D tA, tN, tOmbre; varying vec3 vW; varying float vD;\n` + BRUIT_TEX + '\n' + f;
   };
   mat.customProgramCacheKey = () => 'p' + JSON.stringify(o); return mat;
 }
@@ -147,7 +152,8 @@ const fin = new THREE.ShaderMaterial({ uniforms: { t: F(null), b: F(null), foyer
 export const FIN = fin.uniforms;
 let RT = null; export const Q = { k: 1, msaa: 4, tilt: 1, dpr: Math.min(window.devicePixelRatio || 1, 2), w: 0, h: 0 };
 export function dimensionner() {
-  const W = Math.max(64, innerWidth), H = Math.max(64, innerHeight), w = Math.round(W * Q.dpr * Q.k), h = Math.round(H * Q.dpr * Q.k); if (RT && RT.w === w && RT.h === h && RT.m === Q.msaa) return;
+  const W = Math.max(64, innerWidth), H = Math.max(64, innerHeight), k = Q.dpr * Q.k * Math.min(1, Math.sqrt(2.2e6 / (W * H * Q.dpr * Q.dpr))), w = Math.round(W * k), h = Math.round(H * k);   // au plus 2,2 millions de pixels : la fluidité d'abord
+  if (RT && RT.w === w && RT.h === h && RT.m === Q.msaa) return;
   if (RT) { RT.s.depthTexture.dispose(); RT.s.dispose(); RT.a.dispose(); RT.b.dispose(); RT.c.dispose(); }
   const o = { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, dt = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
   RT = { w, h, m: Q.msaa, s: new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, samples: Q.msaa, depthTexture: dt }), a: new THREE.WebGLRenderTarget(w, h, o), b: new THREE.WebGLRenderTarget(w >> 1, h >> 1, o), c: new THREE.WebGLRenderTarget(w >> 1, h >> 1, o) };

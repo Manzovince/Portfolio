@@ -1,5 +1,5 @@
 // Réseau d'abord, copie locale en secours : jouable hors ligne après une visite
-const C = 'ascendance-2', F = ['./', 'style.css?v=2', 'manifest.webmanifest', 'icon-192.png', 'vendor/three.module.min.js', 'vendor/BufferGeometryUtils.js', ...['adm', 'aile', 'air', 'controles', 'decor', 'decouvertes', 'domaine', 'effets', 'etat', 'faune', 'geo', 'gl', 'main', 'meteo', 'monde', 'ouvrages', 'perso', 'pilote', 'pnj', 'relief', 'son', 'tresors', 'ui', 'cielico', 'util', 'voile'].map(f => `js/${f}.js?v=2`)];
+const C = 'ascendance-3', F = ['./', 'style.css?v=3', 'manifest.webmanifest', 'icon-192.png', 'vendor/three.module.min.js', 'vendor/BufferGeometryUtils.js', ...['adm', 'aile', 'air', 'controles', 'decor', 'decouvertes', 'domaine', 'effets', 'etat', 'faune', 'geo', 'formes', 'structures', 'betes', 'nature', 'remontees', 'gl', 'main', 'meteo', 'monde', 'ouvrages', 'perso', 'pilote', 'pnj', 'relief', 'son', 'tresors', 'ui', 'cielico', 'util', 'voile'].map(f => `js/${f}.js?v=3`)];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(F))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('ascendance-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

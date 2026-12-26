@@ -1,7 +1,7 @@
 // Pilotes de parapente et randonneurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=2';
-import { scene, lam, camera } from './gl.js?v=2'; import * as O from './ouvrages.js?v=2'; import * as VO from './voile.js?v=2'; import * as R from './relief.js?v=2';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=2';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=3';
+import { scene, lam, camera } from './gl.js?v=3'; import * as O from './ouvrages.js?v=3'; import * as VO from './voile.js?v=3'; import * as R from './relief.js?v=3';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=3';
 const ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 // membre le long de +y, hauteur 1 : N = [[y, rayon, couleur?]…]
 const membre = (N, c = '#ffffff', s = 9) => profil(N.map(([y, r, k]) => [y, 0, r, r, 0, k]), c, s), D = O.doux;
@@ -105,4 +105,4 @@ export function dessinerMarcheur(o, A, dt, t) {
   met('bassin', mm.compose(hip, tors, un), T[1]); met('torse', mm.compose(at(0, 0.03, 0), tors, un), T[0]); met('sac', mm.compose(at(0, 0.32, -0.2), tors, un), T[4] || T[3]); const cou = at(0, 0.69, 0.02), qt = q.setFromEuler(eu.set(0, o.regard || 0, 0)).clone(); met('tete', mm.compose(cou, qt, un), peau); met('chapeau', mm.compose(cou, qt, un), T[2]); os('cou', at(0, 0.57, 0), V(0, -0.07, -0.02).applyQuaternion(qt).add(cou), peau);
   for (const s of [-1, 1]) { const f = Math.sin(c + (s > 0 ? 0 : Math.PI)), p = V(s * 0.1, 0.02 + Math.max(0, Math.cos(c + (s > 0 ? 0 : Math.PI))) * 0.1 * w, f * 0.27 * w); pose('pied', p, -f * 0.25 * w, 0, 0, NOIR); const ch = p.clone().add(V(0, 0.12, -0.02)), han = V(s * 0.09, hip.y - 0.03, 0), g = coude(han, ch, 0.45, 0.45, V(0, 0.1, 1)); os('cuisse', han, g, T[1]); os('tibia', g, ch, peau); os('chaussette', g.clone().lerp(ch, 0.62), ch, T[2]); const ep = at(s * 0.21, 0.47, 0); let m = at(s * 0.27, 0.1, 0.24 - f * 0.2 * w); if (s < 0 && o.salut) m = at(-0.36, 0.86 + 0.02 * Math.sin(t * 9), 0.1 + 0.08 * Math.sin(t * 9)); const cd = coude(ep, m, 0.3, 0.3, V(s * 0.5, -0.4, -0.8)); os('bras', ep, cd, T[0]); os('avbras', cd, m, peau); met('gant', mm.compose(m, tors, un), peau); pose('baton', m, s < 0 && o.salut ? 1.2 : 0.2 + f * 0.3 * w, 0, 0, BL); }
 }
-
+export { P as pools };

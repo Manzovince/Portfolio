@@ -9791,10 +9791,15 @@ function ferry() {
 // ── panneau plein écran à onglets : le jeu se met en pause derrière.
 //    L'onglet Admin (?admin dans l'adresse) n'occupe que la droite : le paysage reste visible et suit les curseurs.
 const PAN = { o: null, admin: /[?&]admin\b/.test(location.search) }, TIT = { on: false, t: 0 };
-const PAN_ON = { plan: () => ouvrePlan(), objectifs: () => objectifsRendu(), sac: () => { HA.act = null; BAGUI.sel = null; bagRender(); }, carnet: () => carnetRendu(), reglages: () => pageReglages(), commandes() {}, admin() {} };
+const PAN_ON = { plan: () => ouvrePlan(), objectifs: () => objectifsRendu(), sac: () => { HA.act = null; BAGUI.sel = null; bagRender(); }, carnet: () => carnetRendu(), reglages: () => pageReglages(), commandes() {}, admin() {}, assets: () => pageAssets() };
+// onglet Assets (admin) : la page assets du jeu, chargée à l'ouverture et retirée en partant, pour libérer la mémoire
+function pageAssets() {
+  const f = document.createElement('iframe'); f.title = 'Tous les éléments du jeu'; f.src = 'assets.html'; $('assets').replaceChildren(f);
+  f.onload = () => { f.contentWindow.focus(); f.contentWindow.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.tagName !== 'INPUT' && !f.contentDocument.body.classList.contains('viewing')) panneau(null); }, true); };
+}
 function panneau(o) {
   if (ASSETS || o === PAN.o || (o && (!worldReady || TIT.on))) return;
-  if (zen.on && o) setZen(false);
+  if (zen.on && o) setZen(false); if (PAN.o === 'assets') $('assets').replaceChildren();
   PAN.o = o; CV.open = o === 'carnet' || o === 'objectifs'; BIG.open = o === 'plan'; BAGUI.open = o === 'sac';
   if (!BIG.open) { BIG.job = null; BIG.drag = null; } if (!BAGUI.open) BAGUI.drag = null; PORT.file.length = 0;
   document.activeElement?.blur?.(); keys.clear(); if (o !== 'admin') moveTo = null;
@@ -9832,7 +9837,7 @@ function titreFerme() {
 }
 if (!ASSETS) {
   document.body.classList.toggle('admin', PAN.admin);
-  document.querySelector('[data-o=admin]').hidden = !PAN.admin; $('autres').hidden = !/\/lisiere\//.test(location.pathname);
+  for (const k of ['admin', 'assets']) document.querySelector(`[data-o=${k}]`).hidden = !PAN.admin; $('autres').hidden = !/\/lisiere\//.test(location.pathname);
   document.querySelectorAll('#onglets button').forEach(b => { b.onclick = () => panneau(b.dataset.o); }); $('reprendre').onclick = () => panneau(null);
 }
 // ════════════════════════════════════════════════════════════════════
@@ -11855,14 +11860,14 @@ const Q_LEVELS = [
   { scale: 0.6, noRays: true, shadow: 1024 },
   { scale: 0.5, noRays: true, shadow: 1024 },
 ];
-const Q = { mode: 'auto', level: 0, scale: 1, noRays: false, acc: 0, n: 0, t0: 0, good: 0, hold: 0, backoff: 1 };
+const Q = { mode: 'auto', level: 0, scale: 1, noRays: false, acc: 0, n: 0, t0: 0, good: 0, hold: 0, backoff: 1, essai: null, cap: 0 };   // essai : cadence avant de baisser ; cap : plafond d'affichage constaté
 function setQualityLevel(l) {
   l = clamp(l, 0, Q_LEVELS.length - 1); const L = Q_LEVELS[l]; Q.level = l; Q.scale = L.scale; Q.noRays = L.noRays;
   if (sun.shadow.mapSize.x !== L.shadow) { sun.shadow.mapSize.set(L.shadow, L.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } forceShadow = true; setTimeout(() => { forceShadow = false; }, 50); }
 }
 function setQualityMode(m) {
   Q.mode = m; try { localStorage.setItem('lisiere.qualite', m); } catch (e) {}
-  if (m === 'auto') { Q.acc = Q.n = Q.good = 0; Q.t0 = performance.now(); Q.backoff = 1; }
+  if (m === 'auto') { Q.acc = Q.n = Q.good = 0; Q.t0 = performance.now(); Q.backoff = 1; Q.essai = null; Q.cap = 0; }
   else setQualityLevel({ haute: 0, moyenne: 2, basse: 4 }[m] ?? 0);
 }
 let qLast = 0;
@@ -11873,7 +11878,16 @@ function adaptQuality(now) {
   if (now - Q.t0 < 2500) return;
   const fps = Q.n / Q.acc; Q.acc = Q.n = 0; Q.t0 = now;
   if (now < Q.hold) return;
-  if (fps < 38 && Q.level < Q_LEVELS.length - 1) { setQualityLevel(Q.level + 1); Q.good = 0; Q.hold = now + 3000; }
+  // affichage bridé (30 i/s en économie d'énergie) : après deux crans, si rien n'est gagné, c'est que la carte graphique
+  // n'y est pour rien. On rend la qualité, et on n'y touche plus tant que la cadence tient ce plafond.
+  const E = Q.essai;
+  if (E && fps > E.fps * 1.08) Q.essai = null;   // baisser sert à quelque chose : on continue comme d'habitude
+  else if (E && Q.level >= E.from + 2) { Q.essai = null; Q.cap = fps; Q.good = 0; setQualityLevel(E.from); Q.hold = now + 3000; return; }
+  if (Q.cap && (fps < Q.cap * 0.85 || fps > Q.cap * 1.15)) Q.cap = 0;   // la cadence a vraiment changé
+  if (fps < 38 && !Q.cap && Q.level < Q_LEVELS.length - 1) {
+    if (!Q.essai && Q.level <= Q_LEVELS.length - 3) Q.essai = { from: Q.level, fps };
+    setQualityLevel(Q.level + 1); Q.good = 0; Q.hold = now + 3000;
+  }
   else if (fps > 55 && Q.level > 0) {
     // on remonte prudemment ; si l'essai échoue, on attend de plus en plus longtemps avant de retenter
     if (++Q.good >= 3 * Q.backoff) { setQualityLevel(Q.level - 1); Q.good = 0; Q.hold = now + 3000; Q.tryUp = now; }
@@ -13330,6 +13344,7 @@ function hAssets(x, z) {   // sol plat, avec une mare dans la case « Étang »
   return h;
 }
 function buildAssets(sd) {
+  if (vue.i >= 0) vueFerme();
   hAssetsFn = hAssets;
   if (world) { world.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); scene.remove(world); }
   world = new THREE.Group(); scene.add(world);
@@ -13504,7 +13519,7 @@ function buildAssets(sd) {
   if (U.tWDepth.value) U.tWDepth.value.dispose();
   const wt = new THREE.DataTexture(data, WR, WR); wt.magFilter = wt.minFilter = THREE.LinearFilter; wt.needsUpdate = true; U.tWDepth.value = wt; U.uWO.value.set(-HALF, -HALF, SIZE);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE, 200, 200).rotateX(-Math.PI / 2), M.water); water.position.y = WL; water.layers.set(WLAY); water.renderOrder = -5; world.add(water);
-  cells.forEach(c => c.build(c.x, c.z, c));
+  cells.forEach(c => { const n = world.children.length; c.build(c.x, c.z, c); c.objs = world.children.slice(n); });   // objs : pour isoler l'élément dans la grande vue
   player.position.set(9999, 0, 9999);
   motes.visible = false;
   // cartes HTML
@@ -13524,16 +13539,16 @@ function buildAssets(sd) {
       const n = document.createElement('small'); n.textContent = counts[c.cat]; h.appendChild(n); gal.appendChild(h);
       const b = document.createElement('button'); b.type = 'button'; b.textContent = c.cat;
       const bi = document.createElement('i'); bi.textContent = counts[c.cat]; b.appendChild(bi);
-      b.onclick = () => { releaseCard(); h.scrollIntoView({ behavior: 'smooth', block: 'start' }); setNav(heads.findIndex(x => x.h === h)); };
+      b.onclick = () => { h.scrollIntoView({ behavior: 'smooth', block: 'start' }); setNav(heads.findIndex(x => x.h === h)); };
       nav.appendChild(b); heads.push({ h, b });
     }
-    const card = document.createElement('figure'); card.className = 'card';
+    const card = document.createElement('figure'); card.className = 'card'; card.tabIndex = 0; c.card = card;
     const cv = document.createElement('canvas'); cv.width = CW; cv.height = CHh; c.ctx = cv.getContext('2d');
     const cap = document.createElement('figcaption'); cap.textContent = c.name;
     card.append(cv, cap); gal.appendChild(card);
     if (c.house) {   // chalets et cabanes : voir l'intérieur (toit et murs côté caméra effacés)
       const ib = document.createElement('button'); ib.type = 'button'; ib.className = 'inbtn'; ib.textContent = 'Intérieur'; card.appendChild(ib);
-      ib.onclick = e => { e.stopPropagation(); c.inside = !c.inside; ib.classList.toggle('on', c.inside); if (c.inside) { buildInterior(c.house); c.pitch = Math.max(c.pitch ?? defPitch(c), 0.95); c.zoom = Math.min(c.zoom || 1, 0.8); } if (!dirty.includes(i)) dirty.unshift(i); };
+      c.ib = ib; ib.onclick = e => { e.stopPropagation(); interieur(i); };
       ib.onpointerdown = e => e.stopPropagation();
     }
     card.onpointerenter = e => { if (e.pointerType === 'mouse') hovered = i; };
@@ -13560,46 +13575,65 @@ function buildAssets(sd) {
   };
   if (!buildAssets.spy) { buildAssets.spy = true; document.addEventListener('scroll', () => buildAssets.onScroll?.(), { capture: true, passive: true }); addEventListener('resize', () => buildAssets.onScroll?.()); }
   buildAssets.onScroll = spy; spy();
-  dirty = order.slice();
+  dirty = order.slice(); vue.ordre = order;
+  const lien = decodeURIComponent(location.hash.slice(1)), k0 = lien ? cells.findIndex(c => c.name === lien) : -1; if (k0 >= 0) vueOuvre(k0);   // lien direct : assets.html#Baobab
 }
-// aperçu : cliquer active la vignette, glisser tourne la caméra (gauche/droite) et l'incline (haut/bas),
-// molette ou pincement = zoom, double-clic = vue d'origine. Une vignette manipulée ne tourne plus toute seule.
-let activeCard = null;
-const releaseCard = () => { if (activeCard) { activeCard.classList.remove('active'); activeCard = null; } };
-// toucher ailleurs que sur la vignette active la relâche (sinon le contour restait affiché sur mobile)
-document.addEventListener('pointerdown', e => { if (activeCard && !activeCard.contains(e.target) && !e.target.closest?.('#ui')) releaseCard(); }, true);
+// vignette : survol = rotation lente, glisser (souris) = tourner et incliner, double-clic dans la grande vue = vue d'origine, clic ou toucher = grande vue
+const redessine = i => { if (!dirty.includes(i)) dirty.unshift(i); };
+const vueOrigine = c => { c.yaw = c.yaw0; c.pitch = null; c.zoom = 1; c.manual = false; };
+function interieur(i) { const c = cells[i]; c.inside = !c.inside; c.ib.classList.toggle('on', c.inside); if (c.inside) { buildInterior(c.house); c.pitch = Math.max(c.pitch ?? defPitch(c), 0.95); c.zoom = Math.min(c.zoom || 1, 0.8); } redessine(i); }
 function orbitCard(cv, card, c, i) {
-  const ptrs = new Map(); let pinch = 0;
-  const redraw = () => { if (!dirty.includes(i)) dirty.unshift(i); };
-  cv.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse' && activeCard !== card) { if (activeCard) activeCard.classList.remove('active'); activeCard = card; card.classList.add('active'); return; }   // toucher : un premier tap active la vignette
-    if (activeCard && activeCard !== card) activeCard.classList.remove('active');
-    activeCard = card; card.classList.add('active');
-    cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); e.preventDefault();
-  });
+  let g = null, fini = false;
+  cv.addEventListener('pointerdown', e => { fini = false; if (e.pointerType !== 'mouse') return; g = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', e => {
-    const p = ptrs.get(e.pointerId); if (!p) return;
-    if (ptrs.size === 2) {
-      const [a, b] = [...ptrs.values()], d0 = Math.hypot(a.x - b.x, a.y - b.y); p.x = e.clientX; p.y = e.clientY;
-      const [a2, b2] = [...ptrs.values()], d1 = Math.hypot(a2.x - b2.x, a2.y - b2.y);
-      if (d0 > 0) c.zoom = clamp((c.zoom || 1) * d0 / d1, 0.35, 2.5);
-    } else {
-      c.yaw -= (e.clientX - p.x) * 0.012; c.pitch = clamp((c.pitch ?? defPitch(c)) + (e.clientY - p.y) * 0.008, 0.05, 1.45);
-      p.x = e.clientX; p.y = e.clientY;
-    }
-    c.manual = true; redraw();
+    if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y; if (!fini && Math.hypot(dx, dy) < 4) return;
+    fini = true; g.x = e.clientX; g.y = e.clientY; c.yaw -= dx * 0.012; c.pitch = clamp((c.pitch ?? defPitch(c)) + dy * 0.008, 0.05, 1.45); c.manual = true; redessine(i);
   });
-  const up = e => { ptrs.delete(e.pointerId); };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { if (activeCard !== card) return; e.preventDefault(); c.zoom = clamp((c.zoom || 1) * Math.exp(e.deltaY * 0.0015), 0.35, 2.5); c.manual = true; redraw(); }, { passive: false });
-  cv.addEventListener('dblclick', () => { c.yaw = c.yaw0; c.pitch = null; c.zoom = 1; c.manual = false; redraw(); });
+  cv.addEventListener('pointerup', () => { g = null; }); cv.addEventListener('pointercancel', () => { g = null; });
+  card.addEventListener('click', () => { if (!fini) vueOuvre(i); fini = false; });
+  card.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === card) { e.preventDefault(); vueOuvre(i); } });
+}
+// ── grande vue : l'élément seul, en grand et animé
+const vue = { i: -1, ordre: [], auto: !matchMedia('(prefers-reduced-motion:reduce)').matches, ptrs: new Map(), pince: 0 };
+const isole = seul => cells.forEach((c, i) => c.objs?.forEach(o => { if (i === vue.i) return; if (seul) { o.userData.vu = o.visible; o.visible = false; } else if (o.userData.vu !== undefined) { o.visible = o.userData.vu; delete o.userData.vu; } }));
+function vueOuvre(i) {
+  if (vue.i >= 0) { isole(false); redessine(vue.i); } vue.i = i; isole(true); hovered = -1; const c = cells[i];
+  $('viewer').classList.add('on'); document.body.classList.add('viewing'); vueInfo(); history.replaceState(null, '', '#' + encodeURIComponent(c.name)); if (!$('viewer').contains(document.activeElement)) $('vclose').focus({ preventScroll: true });
+}
+function vueInfo() { const c = cells[vue.i]; $('vtitle').textContent = c.name; $('vcat').textContent = c.cat; $('vnum').textContent = `${vue.ordre.indexOf(vue.i) + 1} / ${vue.ordre.length}`; $('vauto').classList.toggle('on', vue.auto); $('vin').hidden = !c.house; $('vin').classList.toggle('on', !!c.inside); }
+function vuePas(d) { const L = vue.ordre; vueOuvre(L[(L.indexOf(vue.i) + d + L.length) % L.length]); }
+function vueFerme() {
+  if (vue.i < 0) return; const c = cells[vue.i]; isole(false); redessine(vue.i); vue.i = -1; vue.ptrs.clear(); $('viewer').classList.remove('on'); document.body.classList.remove('viewing');
+  history.replaceState(null, '', location.pathname + location.search); c.card?.focus({ preventScroll: true });
+}
+if (ASSETS) {
+  const cv = $('vcv'), P2 = vue.ptrs, ecart = () => { const [a, b] = [...P2.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  $('vclose').onclick = vueFerme; $('vprev').onclick = () => vuePas(-1); $('vnext').onclick = () => vuePas(1); $('vreset').onclick = () => vueOrigine(cells[vue.i]); $('vauto').onclick = () => { vue.auto = !vue.auto; vueInfo(); }; $('vin').onclick = () => { interieur(vue.i); vueInfo(); };
+  $('viewer').addEventListener('click', e => { if (e.target.id === 'viewer') vueFerme(); });
+  addEventListener('keydown', e => {
+    if (vue.i < 0 || e.metaKey || e.ctrlKey || e.altKey) return;
+    const f = { Escape: vueFerme, ArrowRight: () => vuePas(1), ArrowLeft: () => vuePas(-1), 0: () => $('vreset').click(), i: () => { if (!$('vin').hidden) $('vin').click(); } }[e.key];
+    if (e.key === 'Tab') { const B = [...$('viewer').querySelectorAll('button')].filter(b => !b.hidden), k = B.indexOf(document.activeElement); B[(k + (e.shiftKey ? -1 : 1) + B.length) % B.length].focus(); e.preventDefault(); }
+    else if (f) { f(); e.preventDefault(); } else if (e.key === ' ' && document.activeElement?.tagName !== 'BUTTON') { $('vauto').click(); e.preventDefault(); }
+    e.stopImmediatePropagation();
+  }, true);
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P2.set(e.pointerId, { x: e.clientX, y: e.clientY }); vue.pince = P2.size === 2 ? ecart() : 0; });
+  cv.addEventListener('pointermove', e => {
+    const p = P2.get(e.pointerId); if (!p || vue.i < 0) return; const c = cells[vue.i], dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (P2.size === 2) { const d = ecart(); if (vue.pince) c.zoom = clamp((c.zoom || 1) * vue.pince / d, 0.35, 2.5); vue.pince = d; return; }
+    c.yaw -= dx * 0.008; c.pitch = clamp((c.pitch ?? defPitch(c)) + dy * 0.006, 0.05, 1.45); c.manual = true;
+  });
+  const leve = e => { P2.delete(e.pointerId); vue.pince = 0; }; cv.addEventListener('pointerup', leve); cv.addEventListener('pointercancel', leve);
+  cv.addEventListener('wheel', e => { e.preventDefault(); const c = cells[vue.i]; if (c) c.zoom = clamp((c.zoom || 1) * Math.exp(e.deltaY * 0.0012), 0.35, 2.5); }, { passive: false });
+  cv.addEventListener('dblclick', () => vueOrigine(cells[vue.i]));
 }
 const defPitch = c => /^Chalet/.test(c.name) ? 0.55 : 0.85;   // les chalets un peu plus rasants ; le reste des constructions comme avant
-function renderCell(i, t) {
-  const c = cells[i];
+let tailleW = CW, tailleH = CHh;
+function renderCell(i, t, w = CW, h = CHh, vers = null) {
+  const c = cells[i]; if (w !== tailleW || h !== tailleH) renderer.setSize(tailleW = w, tailleH = h, false);
   camTarget.set(c.tx ?? c.x, c.ty ?? c.lookY, c.tz ?? c.z); camDist = c.dist * (c.zoom || 1); camYaw = c.yaw; camPitch = c.pitch ?? defPitch(c);
   player.visible = false;
-  if (c.char) { c.char.anim(t, t * 3); if (c.char.gait) c.char.gait(t * 9, hovered === i ? 1 : 0); }
+  if (c.char) { c.char.anim(t, t * 3); if (c.char.gait) c.char.gait(t * 9, hovered === i || vue.i === i ? 1 : 0); }
   if (c.animals) { const dt = Math.min(0.1, t - (c.lta ?? t)); c.lta = t; const far = { x: 1e6, z: 1e6 }; for (const a of c.animals) { updateAnimal(a, dt, t, 0, 0, far); a.m.g.visible = true; } }
   if (c.act) { const dt = Math.min(0.1, t - (c.lt ?? t)); c.lt = t; c.act.t += dt; c.actChar.anim(t, 0); if (c.actChar.gait) c.actChar.gait(0, 0); animateActivity(dt, c.act, c.actor, c.wy); }
   homeLight.intensity = 0;
@@ -13610,16 +13644,21 @@ function renderCell(i, t) {
   }
   const p = withWeather(withDay(cur));
   forceShadow = true;
-  renderView({ ...p, reveal: 0, tilt: p.tilt * 0.4, rays: (p.rays || 0) * 0.25, motes: { ...p.motes, amount: 0 } }, 0, 0, CW, CHh, t);
+  renderView({ ...p, reveal: 0, tilt: p.tilt * 0.4, rays: (p.rays || 0) * 0.25, motes: { ...p.motes, amount: 0 } }, 0, 0, w, h, t);
   forceShadow = false;
-  c.ctx.drawImage(renderer.domElement, 0, 0, CW, CHh);
+  (vers || c.ctx).drawImage(renderer.domElement, 0, 0, w, h);
 }
 function assetsFrame(dt, t) {
+  if (vue.i >= 0) {
+    const cv = $('vcv'), r = cv.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 1.5), w = Math.max(64, Math.round(r.width * k)), h = Math.max(64, Math.round(r.height * k)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    if (vue.auto && !vue.ptrs.size) cells[vue.i].yaw += dt * 0.25; renderCell(vue.i, t, w, h, cv.getContext('2d')); return;
+  }
   if (hovered >= 0) { if (!cells[hovered].manual) cells[hovered].yaw += dt * 0.5; renderCell(hovered, t); }
   for (let k = 0; k < 3 && dirty.length; k++) renderCell(dirty.shift(), t);
   if (!dirty.length && (cycle.on && cycle.run)) dirty = cells.map((c, i) => i);
 }
 if (ASSETS) {
+  if (window !== parent) { const a = document.querySelector('.link'); a.textContent = 'Ouvrir à part ↗'; a.href = 'assets.html'; a.target = '_blank'; }   // affichée dans l'onglet Assets du jeu
   renderer.setPixelRatio(1); renderer.setSize(CW, CHh, false);
   canvas.style.display = 'none';
   setTimeout(() => { buildAssets(seed); $('loading').style.display = 'none'; }, 30);

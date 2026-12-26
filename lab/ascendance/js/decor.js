@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, eau, forêts et rochers instanciés, tapis d'herbe et de fleurs, chalets, remontées, modules
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=2';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=3';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=2';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=2';
-import * as R from './relief.js?v=2';
-import * as M from './monde.js?v=2';
-import { ALT0 } from './relief.js?v=2';
-import * as O from './ouvrages.js?v=2'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=2';
+import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=3';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=3';
+import * as R from './relief.js?v=3';
+import * as M from './monde.js?v=3';
+import { ALT0 } from './relief.js?v=3';
+import * as O from './ouvrages.js?v=3'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=3';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -194,3 +194,5 @@ export function majOmbres(dir, lignes = 8) { U.tOmbre.value = tO; if (lig === 0)
   for (let n = 0; n < lignes && lig < NO; n++, lig++) for (let i = 0; i < NO; i++) { const x = (i + 0.5) * e, z = (lig + 0.5) * e, y = R.sol(x, z) + 1.5; let k = 1; if (sd.y < 0.02) k = 0; else for (let d = 9, st = 9; d < 2300; d += st, st *= 1.075) { const X = x + ux * d, Z = z + uz * d; if (X < 0 || Z < 0 || X > R.TAILLE || Z > R.TAILLE) break; const c = y + tp * d - R.sol(X, Z); k = Math.min(k, 0.5 + c / (d * 0.07 + 2)); if (k <= 0) { k = 0; break; } if (y + tp * d > 905) break; } const v = k * 255; omb[(lig * NO + i) * 4] = v < 0 ? 0 : v > 255 ? 255 : v; }
   if (lig >= NO) { lig = 0; tO.needsUpdate = true; } }
 export { ALT0, renderer, GB, mergeGeometries, lerp, smooth, graine, Rn };
+// ── onglet Assets : modèles déjà construits, et fabrication d'un bâtiment à part sans toucher au décor en place
+export const pieces = { essences, rocs, buis, cail, tap, mats, chalet }; export function atelier(f) { const av = {}, nt = textes.length, nf = fumees.length, L = []; for (const t in fab) { av[t] = fab[t]; fab[t] = []; } try { f(ajoute); for (const t in fab) if (fab[t].length) L.push([fusion(fab[t]), mats[t]]); } finally { Object.assign(fab, av); textes.length = nt; fumees.length = nf; } return L; }

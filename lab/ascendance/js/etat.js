@@ -1,6 +1,6 @@
 // Sauvegarde : médailles, records, cerfs-volants, lieux, faune observée, réglages
-import { ADM } from './adm.js?v=2';
-import { DEFIS, REMONTEES } from './domaine.js?v=2';
+import { ADM } from './adm.js?v=3';
+import { DEFIS, REMONTEES } from './domaine.js?v=3';
 const CLE = 'ascendance.1'; const neuf = () => ({ defis: {}, vus: [], cerfs: [], lieux: [], rec: { alt: 0, gain: 0, dist: 0, duree: 0, combo: 0, vols: 0, total: 0, v: 0, sauts: 0, svit: 0, slong: 0 }, prises: [], cur: [], sec: [], mar: [], page: 0, reg: { son: true, vario: true, aide: true, cam: 1, vue: 'derriere', qual: 'auto', tenue: 0, voile: 0, aile: 'ecole', combi: 'wing', tilt: true, temps: 'auto', heure: 'defile' }, tuto: 0, joue: false });
 export const E = neuf(); try { const s = JSON.parse(localStorage.getItem(CLE)); if (s) for (const k in E) if (s[k] !== undefined) E[k] = typeof E[k] === 'object' && !Array.isArray(E[k]) ? { ...E[k], ...s[k] } : s[k]; } catch {}
 export const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(E)); } catch {} }; export const effacer = () => { const r = { ...E.reg, voile: 0 }; Object.assign(E, neuf()); E.reg = r; sauver(); };

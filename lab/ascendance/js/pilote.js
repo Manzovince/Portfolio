@@ -1,5 +1,5 @@
 // Pilotage automatique : adversaires, autres parapentes, robots de réglage. Vise un point, tourne dans un thermique, prépare son atterrissage.
-import { clamp, wrap, smooth } from './util.js?v=2'; import * as R from './relief.js?v=2'; import { thermiques, axe, AIR, air } from './air.js?v=2'; import { voisins } from './monde.js?v=2';
+import { clamp, wrap, smooth } from './util.js?v=3'; import * as R from './relief.js?v=3'; import { thermiques, axe, AIR, air } from './air.js?v=3'; import { voisins } from './monde.js?v=3';
 export const neuf = (niv = 0.9, r = Math.random) => ({ niv, r, g: 0, t: 0, th: null, sens: r() < 0.5 ? 1 : -1, dec: (r() - 0.5) * 8 }); const a = {}, w = {};
 // commandes pour aller vers un cap, avec une inclinaison maximale
 function virer(S, cap, max, I) { const e = -wrap(cap - S.cap), ph = clamp(e * 1.25, -max, max), d = clamp((ph + (ph - S.phi) * 0.45 - S.p * 0.3) / 0.86, -1, 1); if (d > 0) I.d = d; else I.g = -d; return e; }
