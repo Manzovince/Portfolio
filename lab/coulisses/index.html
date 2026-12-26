@@ -195,7 +195,7 @@ function render() {
     sec.append(h, grid);
     groups.append(sec);
   for (const p of list) {
-    const a = el('a', 'exp'); a.href = p.path;
+    const a = el('a', 'exp'); a.href = p.path + (p.path === '/grand-air/' ? '?admin' : '');   // Grand Air s'ouvre en admin depuis ici
     const top = el('div', 'exp-top');
     top.append(el('span', 'cat', p.cat || ''));
     const meta = el('div', 'exp-meta');

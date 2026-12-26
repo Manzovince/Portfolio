@@ -25,6 +25,8 @@
   <a href="../ascendance/" style="--c:23,58,74"><img src="img/ascendance-1400.webp?v=2" srcset="img/ascendance-800.webp?v=2 800w, img/ascendance-1400.webp?v=2 1400w, img/ascendance.webp?v=2 2190w" sizes="(max-aspect-ratio:1/1) 100vw, 110vh" alt=""><div class="t"><h2>Ascendance</h2><div class="p"><p>Monter dans l’air chaud et traverser la vallée en parapente.</p></div></div></a>
 </main>
 <script>
+// Ouverte avec ?admin (lien de Coulisses), la page ouvre aussi les cinq jeux en admin.
+if (new URLSearchParams(location.search).has('admin')) document.querySelectorAll('main a').forEach(a => { a.search = '?admin'; });
 // La bande choisie s'ouvre en grand, puis le jeu se lance. Au retour (bouton Précédent), tout reprend sa place.
 const L = [...document.querySelectorAll('main a')], calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
 L.forEach((a, i) => {
