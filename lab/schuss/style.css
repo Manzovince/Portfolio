@@ -12,7 +12,7 @@ svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stro
 .bt { background:var(--rouge); color:#fff; padding:9px 20px; border-radius:4px; font-weight:600; min-height:42px; }
 .bt.sec { background:transparent; color:inherit; box-shadow:inset 0 0 0 2px currentColor; }
 .bt.gros { font-size:19px; padding:13px 34px; }
-.bt:disabled { opacity:.55; cursor:default; }
+.bt:disabled { opacity:.55; cursor:default; } a.bt { display:inline-block; text-decoration:none; }
 .rond { width:46px; height:46px; border-radius:50%; background:rgba(15,36,54,.62); color:var(--creme); display:grid; place-items:center; pointer-events:auto; }
 .rond svg { width:22px; height:22px; }
 

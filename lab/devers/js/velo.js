@@ -1,5 +1,5 @@
 // Physique du VTT : roule, appuis, pompage, sauts, figures, passerelles, chutes. Sans dépendance graphique (voir tools/sim.mjs).
-import { clamp, smooth, damp, wrap, lerp } from './util.js?v=3'; import * as R from './relief.js?v=3'; import { hauteur, hSaut, normaleSol, voisins, rails, proche } from './monde.js?v=3'; import { ADM } from './adm.js?v=3';
+import { clamp, smooth, damp, wrap, lerp } from './util.js?v=4'; import * as R from './relief.js?v=4'; import { hauteur, hSaut, normaleSol, voisins, rails, proche } from './monde.js?v=4'; import { ADM } from './adm.js?v=4';
 export const PI = Math.PI, TAU = 2 * PI, MET = { mouille: 0 }; let G = 9.81; const n = { x: 0, y: 1, z: 0 }, DEG = 180 / PI;
 // ped : pédalage, air : résistance, grip : adhérence, susp : encaisse, rot : rotations en l'air, pop : détente
 export const VELOS = {
