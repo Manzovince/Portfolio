@@ -1,6 +1,6 @@
 // Relief du massif : crêtes dessinées à la main, falaises en paliers, lacs, rivière, chemins, pentes de décollage et prés d'atterrissage
-import { noise, fbm, ridged, lerp, clamp, smooth, spline, mulberry32 } from './util.js?v=6';
-import { CRETES, FALAISES, LACS, TORRENTS, PISTES, REMONTEES, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=6'; import { TRACES } from './traces.js?v=6';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline, mulberry32 } from './util.js?v=7';
+import { CRETES, FALAISES, LACS, TORRENTS, PISTES, REMONTEES, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=7'; import { TRACES } from './traces.js?v=7';
 
 export const TAILLE = 2560, PAS = 2, N = TAILLE / PAS + 1, NN = N * N;   // un point tous les 2 m
 const F = v => { const a = new Float32Array(NN); if (v) a.fill(v); return a; };

@@ -1,6 +1,6 @@
 // Fabrique d’animaux : quadrupèdes et oiseaux. Fichier partagé : l’original est dans commun/js/, les jeux n’en ont qu’une copie
-import { teinte, THREE, loft, V, tube, fusion, facettes, col } from './geo.js?v=6';
-import { lerp } from './util.js?v=6';
+import { teinte, THREE, loft, V, tube, fusion, facettes, col } from './geo.js?v=7';
+import { lerp } from './util.js?v=7';
 const el = (x, y, z, c, X = 0, Y = 0, Z = 0) => teinte(new THREE.IcosahedronGeometry(1, 1).scale(x, y, z).translate(X, Y, Z), c), cone = (r, h, c, X, Y, Z, rx = 0, rz = 0, n = 4) => teinte(new THREE.ConeGeometry(r, h, n).translate(0, h / 2, 0).rotateX(rx).rotateZ(rz).translate(X, Y, Z), c);
 // quadrupède face à +z ; renvoie le corps (tronc, cou, tête, cornes, queue) et une patte (pivot en haut)
 function quadru(o) {

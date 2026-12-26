@@ -1,7 +1,7 @@
 // Remontées mécaniques, gares, pylônes, pancartes et bancs. Fichier partagé : l’original est dans commun/js/, les jeux n’en ont qu’une copie
-import { doux, roue, tuyau, coque, treillis, boudin } from './structures.js?v=8';
-import { boite, tube, V, fusion, teinte, THREE } from './geo.js?v=8';
-import { lerp } from './util.js?v=8';
+import { doux, roue, tuyau, coque, treillis, boudin } from './structures.js?v=9';
+import { boite, tube, V, fusion, teinte, THREE } from './geo.js?v=9';
+import { lerp } from './util.js?v=9';
 const C = { acier: '#98a1a8', acierS: '#6a747c', noir: '#2b3036', gomme: '#24282d', beton: '#a9a69f', blanc: '#e6e3da', rouge: '#b53a2e', rougeS: '#7f2a24', jaune: '#d39a2c', jauneS: '#a87420', verre: '#24343f', verreC: '#6f8b9c', bois: '#8a6242', bleu: '#2f6590' };
 // ── véhicules, suspendus au câble (origine sur le câble, avant = +z, extérieur de la ligne = +x). q : 0 de près, 1 de loin
 const pince = P => { P.push(doux(0.15, 0.2, 0.52, 0.04, C.noir, 0.02, 0.03, 0), doux(0.1, 0.1, 0.26, 0.03, C.acier, -0.05, 0.12, 0), roue(0.07, 0.06, C.gomme, 0.1, 0.16, 0.15, 8), roue(0.07, 0.06, C.gomme, 0.1, 0.16, -0.15, 8)); };

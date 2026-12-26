@@ -1,7 +1,7 @@
 // Ce qui est posé sur le relief : forêts, rochers, chalets, remontées, décollages, balises des défis, cerfs-volants égarés. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=6';
-import * as R from './relief.js?v=6';
-import { REMONTEES, DEFIS, VILLAGE, LACS, DECOS, ATTERROS, LIEUX } from './domaine.js?v=6'; import { CURIO, CACHETTES, PAGES, COFFRE, ANNEAUX, CLOISONS } from './decouvertes.js?v=6';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=7';
+import * as R from './relief.js?v=7';
+import { REMONTEES, DEFIS, VILLAGE, LACS, DECOS, ATTERROS, LIEUX } from './domaine.js?v=7'; import { CURIO, CACHETTES, PAGES, COFFRE, ANNEAUX, CLOISONS } from './decouvertes.js?v=7';
 
 export const arbres = [], buissons = [], rochers = [], cailloux = [], chalets = [], defis = [], remontees = [], cerfs = [], manches = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
@@ -46,9 +46,9 @@ export function construireMonde() {
   R.eclairer([...chalets.map(c => [c.x + Math.sin(c.a) * 6, c.z + Math.cos(c.a) * 6, 15]), ...remontees.flatMap(L => [[...L.bas, 18], [...L.haut, 16]])]);
   // manches à air : une par décollage et par atterrissage
   for (const D of DECOS) manches.push({ x: D.x + Math.cos(D.a) * 17 - Math.sin(D.a) * 6, z: D.z - Math.sin(D.a) * 17 - Math.cos(D.a) * 6 }); for (const A of ATTERROS) manches.push({ x: A.x + A.r * 0.55, z: A.z - A.r * 0.55 }); for (const m of manches) m.y = R.sol(m.x, m.z);
-  // défis : fanion de départ, anneaux orientés vers le suivant
+  // défis : fanion de départ, sur le replat du décollage, de part et d'autre du pilote (derrière, le terrain penche), anneaux orientés vers le suivant
   const rang = {}; for (const D of DEFIS) {
-    const d = D.deco && deco(D.deco), o = { ...D, portes: [], cible: D.c && atterro(D.c) }; if (d) { const k = rang[D.deco] = (rang[D.deco] || 0) + 1, l = (k % 2 ? 1 : -1) * (7 + (k >> 1) * 5.5); Object.assign(o, { ax: d.x + Math.cos(d.a) * l - Math.sin(d.a) * 9, az: d.z - Math.sin(d.a) * l - Math.cos(d.a) * 9, aa: d.a, dep: d }); }
+    const d = D.deco && deco(D.deco), o = { ...D, portes: [], cible: D.c && atterro(D.c) }; if (d) { const k = rang[D.deco] = (rang[D.deco] || 0) + 1, l = (k % 2 ? 1 : -1) * (5.5 + (k - 1 >> 1) * 5.5); Object.assign(o, { ax: d.x + Math.cos(d.a) * l, az: d.z - Math.sin(d.a) * l, aa: d.a, dep: d }); }
     else { const [x, z, h, a = Math.atan2(1280 - x, 1280 - z)] = D.largue, y = R.sol(x, z) + h; const A = ATTERROS.map(q => [Math.hypot(q.x - x, q.z - z), q]).sort((u, v) => u[0] - v[0])[0][1], l = rang[A.id] = (rang[A.id] || 0) + 1; Object.assign(o, { ax: A.x - A.r * 0.8 + l * 5, az: A.z + A.r * 0.5 + l * 4, aa: 2.4, largue: { x, z, y, a } }); }
     if (D.b) { const s0 = d || o.largue; let px = s0.x, pz = s0.z, lg = 0; const P = D.b.map(([x, z, h]) => { lg += Math.hypot(x - px, z - pz); px = x; pz = z; return { x, z, y: h ? R.sol(x, z) + h : R.sol(s0.x, s0.z) - lg / (D.f || 6.6) }; });   // sans hauteur donnée : sur la ligne de plané
      P.forEach((q, i) => { const a = i ? P[i - 1] : s0, b = P[i + 1] || o.cible && { x: o.cible.x, z: o.cible.z } || q, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; o.portes.push({ ...q, dx: dx / l, dz: dz / l, r: D.t === 'proxi' ? 13 : 20 }); }); }

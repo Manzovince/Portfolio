@@ -1,6 +1,6 @@
 // Autres skieurs : ils enchaînent des virages sur les pistes autour du joueur, chutent si on les percute, et occupent les sièges
-import { ADM } from './adm.js?v=7';
-import { clamp, damp, wrap, mulberry32 } from './util.js?v=7'; import * as R from './relief.js?v=7'; import * as M from './monde.js?v=7'; import { dessiner, TENUES } from './perso.js?v=7'; import { Traces, gerbe, explosion } from './effets.js?v=7';
+import { ADM } from './adm.js?v=8';
+import { clamp, damp, wrap, mulberry32 } from './util.js?v=8'; import * as R from './relief.js?v=8'; import * as M from './monde.js?v=8'; import { dessiner, TENUES } from './perso.js?v=8'; import { Traces, gerbe, explosion } from './effets.js?v=8';
 const N = 11, L = []; const alea = Math.random;
 export function creerPnj() { for (let i = 0; i < N; i++) L.push({ A: { tenue: TENUES[1 + i % (TENUES.length - 1)] }, tr: i < 6 ? new Traces(110, 0.2, 0.9) : null, n: { x: 0, y: 1, z: 0 }, actif: false, etat: 'sol', fl: 0.2, frein: 0, schuss: 0, wp: 0, salto: 0, lacet: 0 }); }
 function naitre(o, J, loin) { for (let k = 0; k < 14; k++) { const p = R.pistes[alea() * R.pistes.length | 0], s = 10 + alea() * (p.len - 60), q = M.surPiste(p, s), d = Math.hypot(q.x - J.x, q.z - J.z); if (d > (loin ? 210 : 260) || d < (loin ? 75 : 25)) continue; if (L.some(u => u !== o && u.actif && u.p === p && Math.abs(u.s - s) < 14)) continue; Object.assign(o, { actif: true, p, s, vs: 6 + alea() * 6.5 + (p.c === 'noire' ? 3 : 0), amp: 2.5 + alea() * (p.l * 0.26), ph: alea() * 6.28, dec: (alea() - 0.5) * p.l * 0.3, x: q.x, z: q.z, y: R.sol(q.x, q.z), vy: 0, vx: 0, vz: 0, cap: Math.atan2(q.dx, q.dz), etat: 'sol', roulis: 0, tch: 0, carre: 0, v: 8, pause: 0 }); o.tr?.couper(); return; } }

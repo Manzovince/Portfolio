@@ -1,5 +1,5 @@
 // Pilote d'essai (depuis la console ou le mode admin) : suit un sentier avec le pilote automatique des courses
-import { conduire, neuf } from './pilote.js?v=8';
+import { conduire, neuf } from './pilote.js?v=9';
 export function suivre(p, { niv = 1, s = 0, saut } = {}) { const X = window.devers, c = neuf(niv); c.s = s; X.robot = dt => { const S = X.S, I = conduire(S, p, c, dt); if (saut) saut(I, S, c.s); Object.assign(X.I, I); }; return c; }
 export const avancer = (s, dt = 1 / 60) => { for (let i = 0; i < s / dt; i++) window.devers.image(dt); const S = window.devers.S; return [S.x | 0, S.z | 0, S.etat, (S.v * 3.6 | 0) + ' km/h', window.devers.mode]; };
 export const figures = (I, S) => { if (S.etat === 'air' && S.libre) { const r = S.tpred - S.tair; I.rx = r > 0.5 ? 1 : 0; I.grab = S.tair > 0.2 && r > 0.3 ? '' : null; } };

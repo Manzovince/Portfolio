@@ -1,5 +1,5 @@
 // Onglet Assets (mode admin) : la liste des éléments de Schuss. La galerie elle-même est partagée (galerie.js, elements.js)
-import { THREE, V } from './geo.js?v=7'; import * as GL from './gl.js?v=7'; import * as D from './decor.js?v=7'; import * as M from './monde.js?v=7'; import * as O from './ouvrages.js?v=7'; import * as P from './perso.js?v=7'; import * as F from './faune.js?v=7'; import { galerie } from './galerie.js?v=7'; import * as X from './elements.js?v=7';
+import { THREE, V } from './geo.js?v=8'; import * as GL from './gl.js?v=8'; import * as D from './decor.js?v=8'; import * as M from './monde.js?v=8'; import * as O from './ouvrages.js?v=8'; import * as P from './perso.js?v=8'; import * as F from './faune.js?v=8'; import { galerie } from './galerie.js?v=8'; import * as X from './elements.js?v=8';
 const { lam } = GL, X4 = (x = 0, y = 0, z = 0, a = 0) => new THREE.Matrix4().makeRotationY(a).setPosition(x, y, z), n0 = { x: 0, y: 1, z: 0 };
 const neutre = { x: 0, y: 0, z: 0, cap: 0, n: n0, vx: 0, vy: 0, vz: 3, v: 3, etat: 'sol', fl: 0.2, frein: 0, schuss: 0, carre: 0, roulis: 0, salto: 0, lacet: 0, wp: 0, wy: 0, grab: null, sw: 0, arret: false, assis: false, libre: false, hors: 0 };
 function liste(J) {
