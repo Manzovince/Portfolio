@@ -1,0 +1,210 @@
+<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><link rel="icon" href="icon.svg" type="image/svg+xml"><title>Contrebande, films de la douane</title>
+<!-- Simulateur de cryptographie visuelle : le dos est couvert de veines de bois, chacune décalée à gauche ou à droite dans sa colonne. Les quatre spécificités, « légal » et une partie commune alternent sur toute la caisse. Chaque film ne laisse voir que ce qu’il cherche. -->
+<style>
+*{box-sizing:border-box;margin:0}body{font:16px/1.4 -apple-system,"Helvetica Neue",Arial,sans-serif;color:#14202e;background:#f7f2e6;min-height:100dvh;display:grid;grid-template-columns:340px 1fr}
+aside{padding:14px 18px;overflow:auto;height:100dvh;display:flex;flex-direction:column;gap:13px}h1{font:800 26px/1.1 "Avenir Next Condensed","Avenir Next",sans-serif}h2{font-size:15px;margin-bottom:8px}.total{display:flex;justify-content:space-between;gap:8px}.total span{font-weight:400}
+button{font:inherit;color:inherit;background:#fff;border:2px solid #cfc7b4;border-radius:10px;cursor:pointer;min-height:44px}button:focus-visible,#film:focus-visible{outline:3px solid #2f6fc4;outline-offset:2px}
+button[aria-pressed=true]{border-color:#14202e;background:#ffe39a;font-weight:700}
+#objets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#objets button{padding:5px 2px;font-size:12px;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:2px}#objets button{position:relative;font-size:13px;padding:8px 2px 6px}#objets .ic{width:52px;height:52px}#objets .sp{position:absolute;right:5px;top:5px;display:grid;gap:2px}#objets .val{position:absolute;left:8px;top:5px;font:800 13px/16px "Avenir Next",sans-serif}#objets .sp .ic{width:16px;height:16px;display:block}
+#objets .x{background:#fbdccf}#objets .x[aria-pressed=true]{background:#ffe39a}#mystere{width:100%;margin-top:6px}
+.rang{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}#films{display:grid;grid-template-columns:1fr 1fr;gap:6px}#films button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:7px 8px;line-height:1.15}#films .ics{display:flex;gap:8px}#films .ic{width:22px;height:22px;display:block}#films small{display:grid;align-items:center;height:22px;font-size:13px;font-weight:400}
+label{display:flex;gap:10px;align-items:center;min-height:44px}input{width:20px;height:20px;accent-color:#14202e;flex:none}
+main{position:relative;background:#1b4a5a;overflow:hidden;height:100dvh}#etat{position:absolute;left:0;right:0;top:16px;text-align:center;color:#fff;font-weight:600;padding:0 14px;pointer-events:none}
+#bas{position:absolute;left:0;right:0;bottom:16px;display:flex;gap:8px;justify-content:center;padding:0 14px}#bas button{padding:0 16px;border-color:#14202e}
+.k{position:absolute;left:0;top:0}.k>*{position:absolute;inset:0;width:100%;height:100%;display:block}#carte{filter:drop-shadow(0 3px 6px #0006)}#film{cursor:grab;touch-action:none}#film:active{cursor:grabbing}
+@media(max-width:820px){body{display:flex;flex-direction:column;min-height:0}main{order:-1;height:66dvh;flex:none}aside{height:auto;overflow:visible}#etat{top:8px;font-size:14px}#bas{bottom:8px}}
+#recap{flex:none;min-height:44px;display:grid;place-items:center;background:#fff;color:#14202e;border:2px solid #14202e;border-radius:10px;font-weight:700;text-decoration:none}#recap:focus-visible{outline:3px solid #2f6fc4;outline-offset:2px}
+#versImpression{background:#14202e;color:#fff;border-color:#14202e;font-weight:700;flex:none}
+#impression{display:none}body.apercu{display:block;background:#ccd3da}.apercu>aside,.apercu>main{display:none}.apercu>#impression{display:block}
+#barre{background:#f7f2e6;padding:16px 20px;display:grid;gap:12px;justify-content:center;grid-template-columns:minmax(0,860px)}.tete{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}#barre button{padding:0 16px}
+.lots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.lots>div{border:2px solid #14202e;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;background:#fff}.lots .film{background:#d9eef8;border-style:dashed}.lots h2{margin:0;font-size:17px}.lots p{flex:1}.lots button{background:#14202e;color:#fff;border-color:#14202e;font-weight:700}
+#feuilles{overflow-x:auto;padding:0 12px}.feuille{color:#000;width:210mm;height:297mm;margin:6mm auto;background:#fff;position:relative;padding:16.5mm 10.5mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.feuille header{position:absolute;left:10.5mm;right:10.5mm;display:flex;gap:4mm;align-items:center;font-size:3.6mm;line-height:1}.feuille header{top:7.5mm}
+.feuille header b{border:.4mm solid #000;border-radius:1mm;padding:1.2mm 2.4mm}.feuille.film header b{border-style:dashed}
+.grille{display:grid;grid-template-columns:repeat(3,63mm);grid-auto-rows:88mm}.case{position:relative}.case>svg{position:absolute;inset:0;width:63mm;height:88mm;display:block}.case:not(.dos)::after{content:"";position:absolute;inset:0;border:.15mm dashed #777}
+@media screen{.feuille.film{background:repeating-conic-gradient(#d3e8f2 0 25%,#eef8fc 0 50%) 0 0/8mm 8mm}}
+@page{size:A4;margin:0}@media print{body.apercu{background:none}#barre{display:none}#feuilles{padding:0;overflow:visible}.feuille{margin:0;break-after:page;break-inside:avoid;overflow:hidden}.feuille:last-child,[data-lot=film] .film:has(+.papier),[data-lot=papier] .papier:has(+.inter){break-after:auto}[data-lot=film] :is(.papier,.inter),[data-lot=papier] :is(.film,.inter),[data-lot=inter] :is(.film,.papier){display:none}}
+.pdf{color:#14202e;font-weight:600;min-height:44px;display:grid;place-items:center}.pdf[hidden]{display:none}#barre #styles button[aria-pressed=true]{background:#ffe39a}
+</style>
+<aside>
+<h1>Films de la douane</h1>
+<section><h2 class="total">1. La carte objet <span id="nbCartes"></span></h2><div id="objets"></div><button id="mystere">Tirer une carte mystère</button></section>
+<section><h2 class="total">2. Le film de la douane <span id="nbFilms"></span></h2><div id="films"></div></section>
+<section><h2>Largeur des veines</h2><div class="rang" id="tailles"></div><label><input type="checkbox" id="aimant" checked>Aimant : le film se cale tout seul</label></section>
+<a id="recap" href="aides.html" target="_blank">Tableau récap et règles</a>
+<button id="versImpression">Version imprimable</button>
+</aside>
+<main><p id="etat" role="status"></p><div class="k" id="carte"></div><div class="k" id="film" tabindex="0" role="group" aria-label="Film transparent, à faire glisser. Flèches du clavier pour ajuster."></div><div id="bas"><button id="aligner">Aligner</button><button id="tourner">Retourner la carte</button></div></main>
+<div id="impression">
+<div id="barre"><div class="tete"><div><h1>Version imprimable</h1><p id="reglage"></p></div><button id="retour">Retour au simulateur</button></div>
+<div class="rang" id="styles"><button value="couleur">Couleur</button><button value="eco">Noir et blanc, peu d'encre</button></div>
+<div class="lots"><div class="film"><h2>Pouvoirs : film transparent</h2><p>3 feuilles A4 de film pour imprimante, 21 pouvoirs. Choisis la qualité maximale : le noir doit être bien opaque.</p><button data-lot="film">Imprimer les films</button><a class="pdf" data-nom="films" download>Télécharger le PDF des films</a></div>
+<div class="papier"><h2>Objets : papier épais opaque</h2><p>4 feuilles A4 recto verso, 36 cartes. Retourne sur le bord long. Le papier doit être assez épais pour cacher l'objet.</p><button data-lot="papier">Imprimer les cartes</button><a class="pdf" data-nom="cartes" download>Télécharger le PDF des cartes</a></div>
+<div class="inter"><h2>Interrogatoire : papier épais opaque</h2><p>1 feuille A4 recto verso, 7 cartes. Retourne sur le bord long.</p><button data-lot="inter">Imprimer l'interrogatoire</button><a class="pdf" data-nom="interrogatoire" download>Télécharger le PDF de l'interrogatoire</a></div></div>
+<p><b>Échelle 100 %</b>, sans « ajuster à la page » : la carte et le film doivent avoir exactement la même taille. Une carte imprimée doit mesurer 6,3 × 8,8 cm.</p><p id="sansPdf" hidden>Les PDF existent seulement pour des veines de 0,8 mm. Avec ton réglage, utilise les boutons Imprimer.</p><a class="pdf" href="impression/regles-et-tableau.pdf" download>Télécharger le PDF des règles et du tableau récap (1 feuille A4)</a></div>
+<div id="feuilles"></div></div>
+<script>window.process={argv:[]}</script><script src="engine.js"></script><script src="icons.js"></script>
+<script type="module">
+const { OBJETS, DESSINS } = await import(URL.createObjectURL(new Blob([await (await fetch('tools/cartes-films.mjs')).text()], { type: 'text/javascript' })));
+const $ = s => document.querySelector(s), K = '#14202e', cle = n => DESSINS[n] || Object.keys(CB.GOODS).find(k => CB.GOODS[k].nom === n);
+const O = OBJETS.map(([nom, q, v, t, f]) => ({ nom, q, v, t: [...t].map(Number), f: !!f, id: cle(nom) })); // q : nombre d'exemplaires dans le deck
+const melange = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+const F = [ // z : spécificités que le film laisse voir (0 lourd, 1 odorant, 2 bruyant, 3 fragile) : 4 films simples, 6 doubles dont les signes se mélangent, 4 à effet, puis 4 = légal et 5 = partie commune à toutes les caisses
+  { nom: 'Pesée', z: [0], txt: ['Pèse les caisses', 'pour repérer les', 'chargements lourds.'] },
+  { nom: 'Chien', z: [1], txt: ['Fais renifler les caisses', 'au chien pour repérer les', 'chargements odorants.'] },
+  { nom: 'Grand silence', z: [2], txt: ['Fais taire tout le port', 'pour repérer les', 'chargements bruyants.'] },
+  { nom: 'Toc toc', z: [3], txt: ['Toque sur les caisses', 'pour repérer les', 'chargements fragiles.'] },
+  { nom: 'Cale', z: [0, 1], txt: ['Descends dans la cale', 'pour repérer les chargements', 'lourds ou odorants.'] },
+  { nom: 'Vacarme', z: [0, 2], txt: ['Fais rouler les caisses', 'pour repérer les chargements', 'lourds ou bruyants.'] },
+  { nom: 'Grue', z: [0, 3], txt: ['Soulève les caisses', 'pour repérer les chargements', 'lourds ou fragiles.'] },
+  { nom: 'Flair', z: [1, 2], txt: ['Ouvre le nez et les oreilles', 'pour repérer les chargements', 'odorants ou bruyants.'] },
+  { nom: 'Bouchon', z: [1, 3], txt: ['Débouche les bouteilles', 'pour repérer les chargements', 'odorants ou fragiles.'] },
+  { nom: 'Grelot', z: [2, 3], txt: ['Agite les caisses', 'pour repérer les chargements', 'bruyants ou fragiles.'] },
+  { nom: 'Houle', z: [3], txt: ['Secoue une caisse :', 'un objet fragile se casse', 'et ne vaut plus rien.'] },
+  { nom: 'Taxe au poids', z: [0], txt: ['Trop de taxes à payer :', 'un objet lourd est défaussé', 'et ne vaut plus rien.'] },
+  { nom: 'Quarantaine', z: [1], txt: ['Isole une caisse suspecte :', 'un objet odorant est défaussé', 'et ne vaut plus rien.'] },
+  { nom: 'Tapage', z: [2], txt: ['Trop de bruit au port :', 'un objet bruyant est défaussé', 'et ne vaut plus rien.'] },
+  // Films impossibles à distinguer avant de les poser : leur ordre change à chaque chargement, pour que personne ne sache lequel est lequel
+  ...melange([false, false, true]).map(panne => ({ nom: 'Scanner', z: [4], panne, txt: ['Un scanner sur les trois est', 'cassé et indique le contraire.', '✓ : légal, ✗ : interdit'] })), // celui en panne montre l'inverse
+  ...melange([true, false]).map(oui => ({ nom: 'Pari', z: [5], oui, txt: ['✓ : la douane garde la caisse.', '✗ : elle est protégée,', 'impossible de la fouiller.'] })),
+  ...melange([true, false]).map(oui => ({ nom: 'Quitte ou double', z: [5], oui, txt: ['✓ : l’objet compte double.', '✗ : il est défaussé', 'et ne vaut plus rien.'] }))],
+  VRAI = 'Réponse obligatoirement vraie', INTER = [ // deck Interrogatoire : cartes en papier, jouées avant les films
+  ['Ligne de flottaison', 'p-lourd', ['Choisis une personne :', 'elle dit combien de', 'ses caisses sont lourdes.'], VRAI],
+  ['Vent du large', 'p-odorant', ['Choisis une personne :', 'elle dit combien de', 'ses caisses sont odorantes.'], VRAI],
+  ['Silence à bord', 'p-bruyant', ['Choisis une personne :', 'elle dit combien de', 'ses caisses sont bruyantes.'], VRAI],
+  ['Mer agitée', 'p-fragile', ['Choisis une personne :', 'elle dit combien de', 'ses caisses sont fragiles.'], VRAI],
+  ['Lettre anonyme', 'lettre', ['Ferme les yeux. Les autres se', 'montrent sur les doigts leur', 'nombre d’objets interdits,', 'puis annoncent le total.'], VRAI],
+  ['Estimation', 'tresor', ['Choisis une personne :', 'elle dit si sa cargaison', 'vaut plus de 5 points.'], VRAI],
+  ['Fouille renforcée', 'loupe', ['Choisis une personne :', 'elle dévoile un de ses objets,', 'celui qu’elle veut.', 'S’il est interdit, saisis-le.'], '2 caisses par personne']],
+  NOMZ = [...CB.TRAITS, 'légal', '✓ ou ✗'];
+const X0 = 9, X1 = 54, Y0 = 15, Y1 = 73, XM = 31.5, YM = 44; // face de la caisse, en mm sur une carte de 63 × 88
+const S = { o: 5, f: 1, d: .8, eco: false, x: 0, y: 0, recto: false, mystere: false }; let M = 5, R = 1, base = [0, 0];
+const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// Une colonne = deux veines possibles, gauche ou droite. Le film a la même veine que la caisse (il reste du bois clair) ou l'autre (tout devient sombre).
+function grille() { // la clé, commune à toutes les caisses ; les colonnes sont décalées en hauteur pour casser le quadrillage
+  const n = Math.floor((XM - X0) / (2 * S.d)), h = .6 + S.d, r = rng(77 + S.d * 10), cols = [];
+  for (let c = 0; c < 2 * n; c++) { const x = XM + (c - n) * 2 * S.d, L = []; for (let y = Y0 - r() * h, i = 0; y < Y1; y += h, i++) L.push({ y, b: r() < .5, z: (c + 2 * i) % 6 }); // les quatre spécificités, « légal » et la partie commune alternent sur toute la caisse
+    cols.push({ x, h, L }); }
+  return cols;
+}
+const seg = (px, py, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (py - a[1]) * vy) / (vx * vx + vy * vy))); return Math.hypot(px - a[0] - t * vx, py - a[1] - t * vy); };
+function dansSigne(oui, x, y) { // ✓ ou ✗, en mm depuis le centre de la face
+  const u = x - XM, v = y - YM; return oui ? Math.min(seg(u, v, [-14, 2], [-4, 14]), seg(u, v, [-4, 14], [14, -14])) < 5.4 : Math.min(seg(u, v, [-14, -17], [14, 17]), seg(u, v, [14, -17], [-14, 17])) < 4.4;
+}
+const NOEUDS = [[16, 31, 1.1], [47.5, 22, .9], [38.5, 63, 1.2], [13.5, 64, .8]];
+const onde = (x, y) => x + .5 * Math.sin(y * .13 + x * .05) + .22 * Math.sin(y * .31 + 2) + NOEUDS.reduce((s, [a, b, k]) => s + .55 * k * (x - a) * Math.exp(-(((x - a) / 3.2) ** 2) - ((y - b) / 3.6) ** 2), 0); // le bois ondule et contourne les nœuds, pareil sur le film
+function chemin(garde, cote, plus) { // le tracé des veines en mm, commun à l'écran et à l'impression
+  let d = '';
+  for (const c of grille()) for (let i = 0; i < c.L.length; i++) {
+    if (!garde(c.L[i])) continue; const b = cote(c.L[i], c), a = c.L[i].y; while (i + 1 < c.L.length && garde(c.L[i + 1]) && cote(c.L[i + 1], c) === b) i++;
+    const z = c.L[i].y + c.h, x = c.x + (b === true ? S.d : 0), l = b === 2 ? 2 * S.d : S.d, G = [], D = [], N = Math.ceil((z - a) / .35);
+    for (let k = 0; k <= N; k++) { const y = a + (z - a) * k / N, p = Math.min(1, Math.min(y - a, z - y) / .5), e = l / 2 * (b === 2 ? 1 : plus ? .8 + .2 * p : .5 + .52 * Math.sqrt(p)) + plus, m = x + l / 2; G.push([onde(m - e, y), y]); D.push([onde(m + e, y), y]); } // bouts effilés
+    d += 'M' + [...G, ...D.reverse()].map(q => q[0].toFixed(2) + ' ' + q[1].toFixed(2)).join('L') + 'Z';
+  }
+  return d;
+}
+function veines(g, garde, cote, couleur, plus) {
+  g.save(); g.scale(M * R, M * R); g.beginPath(); g.rect(X0, Y0, X1 - X0, Y1 - Y0); g.clip(); g.fillStyle = couleur; g.fill(new Path2D(chemin(garde, cote, plus))); g.restore();
+}
+const toile = () => Object.assign(document.createElement('canvas'), { width: Math.round(63 * M * R), height: Math.round(88 * M * R) });
+const bois = (x, y, w, h, c = '#dca064') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".8" fill="${c}" stroke="${K}" stroke-width=".7"/>`, veine = d => `<path d="${d}" stroke="#b97d42" stroke-width=".45" stroke-linecap="round" fill="none"/>`;
+const CLOUS = [[7, 9], [56, 9], [7, 79], [56, 79]];
+const caisse = `<svg viewBox="0 0 63 88"><rect width="63" height="88" rx="2.500" fill="#6b4123"/>${['#ebc08c', '#e4b67f', '#eec592', '#e6b983'].map((c, i) => `<rect x="${9 + i * 11.25}" y="14" width="11.300" height="60" fill="${c}"/>`).join('')}</svg>`;
+const cadre = `<svg viewBox="0 0 63 88">${NOEUDS.map(([x, y, k]) => `<ellipse cx="${onde(x, y)}" cy="${y}" rx="${.75 * k}" ry="${1.5 * k}" fill="#5a3216" stroke="#c08a50" stroke-width=".35"/>`).join('')}${[20.25, 31.5, 42.75].map(x => `<path d="M${x} 14v60" stroke="${K}" stroke-width=".55"/>`).join('')}${bois(4, 4, 5, 80)}${bois(54, 4, 5, 80)}${veine('M6 20v14M7.300 30v18M6 56v12M56 18v18M57.300 44v20')}${bois(4, 4, 55, 11, '#e3ab70')}${bois(4, 73, 55, 11, '#e3ab70')}${CLOUS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9" fill="#3b2413"/>`).join('')}</svg>`;
+const mini = (id, x, y, l) => icon(id).replace('<svg', `<svg x="${x}" y="${y}" width="${l}" height="${l}"`);
+const recto = o => `<svg viewBox="0 0 63 88"><rect width="63" height="88" rx="2.500" fill="#fff"/><rect x="3" y="3" width="57" height="82" rx="3" fill="${o.f ? '#f0a48f' : '#93c9c2'}" stroke="${K}" stroke-width=".6"/><circle cx="33" cy="33" r="23" fill="${o.f ? '#fbdccf' : '#d3ebe5'}"/><path d="M3.300 66h56.400v16a2.700 2.700 0 0 1-2.700 2.700h-51a2.700 2.700 0 0 1-2.700-2.700z" fill="${o.f ? '#94241a' : '#1b4a5a'}"/>${mini(o.id, 15, 14, 40)}<circle cx="10.500" cy="10.500" r="5.200" fill="#ffd05a" stroke="${K}" stroke-width=".6"/><g font-family="Avenir Next Condensed,sans-serif" font-weight="800" text-anchor="middle"><text x="10.500" y="13.200" font-size="7.500" fill="${K}">${o.v}</text><text x="31.500" y="73.500" font-size="6.600" fill="#fff">${o.nom}</text></g><g font-size="2.900" text-anchor="middle" fill="#fff"><text x="31.500" y="78">${CB.TRAITS.filter((t, i) => o.t[i]).join(', ') || 'aucune spécificité'}</text><text x="31.500" y="82.300" font-weight="800">${o.f ? 'INTERDIT' : 'LÉGAL'}</text></g>${CB.TRAITS.filter((t, i) => o.t[i]).map((t, i) => `<circle cx="10.500" cy="${20.500 + i * 8.7}" r="3.700" fill="#fff" stroke="${K}" stroke-width=".5"/><g color="${K}">${mini(t, 7.7, 17.7 + i * 8.7, 5.6)}</g>`).join('')}</svg>`;
+
+// Réglages des deux dessins, partagés par l'écran et l'impression
+const planches = () => caisse.replace('#ebc08c', '#f8dcae').replace('#e4b67f', '#f4d5a3').replace('#eec592', '#fae0b4').replace('#e6b983', '#f5d8a7');
+function veinesCarte(n, ex = 0) { // ex : le deuxième exemplaire d'un objet a un autre dos, pour ne pas être reconnu
+  const o = O[n], r = rng(31 + n + ex * 100), bruit = new Map(), hasard = l => { if (!bruit.has(l)) bruit.set(l, r() < .05); return bruit.get(l); }; // 5 % de veines au hasard : deux « oui » n'ont pas le même dos
+  return [() => true, (l, col) => { const s = l.z < 5 && dansSigne(l.z === 4 ? !o.f : o.t[l.z], col.x + S.d, l.y + col.h / 2); return l.b === (s && !hasard(l)); }, '#42250f', 0]; // le signe s'allume en clair sur le film noir, sans parasite autour
+}
+const veinesFilm = f => [() => true, (l, col) => !F[f].z.includes(l.z) ? 2 : l.z === 5 ? l.b !== dansSigne(F[f].oui, col.x + S.d, l.y + col.h / 2) : F[f].panne ? l.b !== (dansSigne(true, col.x + S.d, l.y + col.h / 2) !== dansSigne(false, col.x + S.d, l.y + col.h / 2)) : l.b, 'rgba(26,11,4,.94)', .05]; // le film masque toutes les autres informations : il faut une encre presque opaque
+const TITRE = 'font-family="Avenir Next Condensed,Avenir Next,sans-serif" font-weight="800"', regle = document.createElement('canvas').getContext('2d');
+const encart = (y, h) => `<rect x="10.300" y="${y}" width="42.400" height="${h}" rx="1.800" fill="#fff" stroke="${K}" stroke-width=".5"/>`; // sur un vrai film le blanc ne s'imprime pas : les planches dessous restent vides
+const supportFilm = (z, bord) => { const n = F[z]; regle.font = '800 100px "Avenir Next Condensed","Avenir Next",sans-serif';
+  const sym = n.z.filter(z => z < 4), t = Math.min(sym.length ? 5.6 : 7, 41 / (regle.measureText(n.nom).width / 100)); // le titre tient entre les deux cercles ; liseré blanc à l'écran seulement
+  return `<svg viewBox="0 0 63 88"><rect x=".3" y=".3" width="62.400" height="87.400" rx="2.500" fill="#e8f6ff" fill-opacity=".05" stroke="${bord}" stroke-width=".6"/>${CLOUS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.700" fill="none" stroke="${K}" stroke-width=".5"/>`).join('')}<text x="31.500" y="${(sym.length ? 7.1 : 9.5) + t * .35}" font-size="${t}" text-anchor="middle" ${TITRE} fill="${K}"${bord === 'none' ? '' : ' stroke="#fff" stroke-width="1.200" stroke-linejoin="round" paint-order="stroke"'}>${n.nom}</text><g color="${K}">${sym.map((z, i) => mini(CB.TRAITS[z], 31.5 - 2.1 + (i - (sym.length - 1) / 2) * 5.6, 10.2, 4.2)).join('')}</g>${encart(73.5, 10)}<g font-family="-apple-system,Arial,sans-serif" font-size="2.800" text-anchor="middle" fill="${K}">${n.txt.map((m, i) => `<text x="31.500" y="${76.7 + i * 2.9}">${m}</text>`).join('')}</g></svg>`; };
+
+function dessineCarte() {
+  const c = $('#carte'); if (S.recto) { c.innerHTML = recto(O[S.o]); return; }
+  c.innerHTML = planches(); const t = toile(); veines(t.getContext('2d'), ...veinesCarte(S.o)); c.append(t); c.insertAdjacentHTML('beforeend', cadre);
+}
+function dessineFilm() {
+  const f = $('#film'), t = toile(), g = t.getContext('2d'); f.innerHTML = supportFilm(S.f, '#fff'); veines(g, ...veinesFilm(S.f));
+  f.append(t);
+}
+
+// Style noir et blanc économique : dessin au trait, gris très clairs, et motif limité à la zone du signe
+const gris = svg => svg.replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi, (m, h) => { if (m === K) return '#000'; const n = h.length === 3 ? [...h].map(c => c + c) : h.match(/../g), [a, b, c] = n.map(v => parseInt(v, 16)), g = Math.round(150 + 105 * (.3 * a + .59 * b + .11 * c) / 255); return `rgb(${g},${g},${g})`; });
+const rectoEco = o => { const T = CB.TRAITS.filter((t, i) => o.t[i]); return `<svg viewBox="0 0 63 88"><rect x="3" y="3" width="57" height="82" rx="3" fill="none" stroke="#000" stroke-width=".5"/>${o.f ? '<rect x="4.200" y="4.200" width="54.600" height="79.600" rx="2" fill="none" stroke="#000" stroke-width=".5" stroke-dasharray="2 1.200"/>' : ''}${gris(mini(o.id, 15, 16, 38))}<circle cx="11.500" cy="11.500" r="5" fill="#fff" stroke="#000" stroke-width=".5"/><g font-family="Avenir Next Condensed,sans-serif" font-weight="800" text-anchor="middle"><text x="11.500" y="14.200" font-size="7.500">${o.v}</text><text x="31.500" y="68" font-size="6.600">${o.nom}</text></g><g font-size="2.900" text-anchor="middle"><text x="31.500" y="73">${T.join(', ') || 'aucune spécificité'}</text>${o.f ? '<rect x="22" y="75.500" width="19" height="5" rx="1" fill="#000"/>' : ''}<text x="31.500" y="79.100" font-weight="800" fill="${o.f ? '#fff' : '#000'}">${o.f ? 'INTERDIT' : 'LÉGAL'}</text></g>${T.map((t, i) => `<circle cx="11.500" cy="${21.500 + i * 8.7}" r="3.700" fill="#fff" stroke="#000" stroke-width=".4"/>${gris(mini(t, 8.7, 18.7 + i * 8.7, 5.6))}`).join('')}</svg>`; };
+const face = () => S.eco ? [11.5, 22, 51.5, 66] : [X0, Y0, X1, Y1]; // le signe ne touche pas les bords : on économise l'encre autour
+const cadreEco = () => { const [a, b, c, d] = face(); return `<svg viewBox="0 0 63 88"><g fill="none" stroke="#000" stroke-width=".4"><rect x="4" y="4" width="55" height="80" rx="1"/><path d="M4 15h55M4 73h55M9 15v58M54 15v58"/><rect x="${a}" y="${b}" width="${c - a}" height="${d - b}"/></g>${CLOUS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9"/>`).join('')}</svg>`; };
+
+// Cartes Interrogatoire, au recto et au dos, en couleur ou au trait
+const inter = ([nom, dessin, txt, note]) => { regle.font = '800 100px "Avenir Next Condensed","Avenir Next",sans-serif'; const t = Math.min(7.5, 49 / (regle.measureText(nom).width / 100)), e = S.eco, n = e ? '#000' : K;
+  return `<svg viewBox="0 0 63 88"><rect x="3" y="3" width="57" height="82" rx="3" fill="${e ? 'none' : '#f7e3ae'}" stroke="${n}" stroke-width=".6"/>${e ? '' : '<circle cx="31.500" cy="37" r="17.500" fill="#fdf5dc"/>'}<text x="31.500" y="${11 + t * .35}" font-size="${t}" text-anchor="middle" ${TITRE} fill="${n}">${nom}</text>${(e ? gris : x => x)(mini(dessin, 17.5, 23, 28))}<g font-family="-apple-system,Arial,sans-serif" font-size="3.500" text-anchor="middle" fill="${n}">${txt.map((m, i) => `<text x="31.500" y="${64.5 - (txt.length - 3) * 2.2 + i * 4.4}">${m}</text>`).join('')}<text x="31.500" y="81.500" font-size="2.800" font-weight="700">${note}</text></g></svg>`; };
+const dosInter = () => { const e = S.eco, n = e ? '#000' : K; return `<svg viewBox="0 0 63 88">${e ? '' : '<rect width="63" height="88" fill="#1b4a5a"/>'}<rect x="4" y="4" width="55" height="80" rx="3" fill="none" stroke="${e ? '#000' : '#f7e3ae'}" stroke-width=".7"/><circle cx="31.500" cy="38" r="15" fill="${e ? 'none' : '#f7e3ae'}" stroke="${n}" stroke-width=".7"/><text x="31.500" y="46.500" font-size="25" text-anchor="middle" ${TITRE} fill="${n}">?</text><text x="31.500" y="67" font-size="7" text-anchor="middle" ${TITRE} fill="${e ? '#000' : '#f7e3ae'}">Interrogatoire</text></svg>`; };
+
+// Version imprimable : tout en vectoriel, A4 à taille réelle, neuf cartes de 63 × 88 par feuille
+function feuilles() {
+  const trace = ([garde, cote, couleur, plus]) => `<svg viewBox="0 0 63 88"><path clip-path="url(#face)" fill="${S.eco ? '#000' : couleur}" d="${chemin(garde, cote, plus)}"/></svg>`;
+  const feuille = (genre, titre, cases) => `<section class="feuille ${genre}"><header><b>${genre === 'film' ? 'FILM TRANSPARENT' : 'PAPIER OPAQUE'}</b><span>${titre}</span></header><div class="grille">${cases.join('')}</div></section>`;
+  const par9 = l => l.flatMap((x, i) => i % 9 ? [] : [l.slice(i, i + 9)]), lots = par9(O.flatMap((o, n) => Array.from({ length: o.q }, (_, ex) => [n, ex]))), N = lots.length;
+  const cartes = lots.map((lot, i) => feuille('papier', `Cartes objets, feuille ${i + 1} sur ${N}, recto`, lot.map(([n]) => `<div class="case">${(S.eco ? rectoEco : recto)(O[n])}</div>`))
+    + feuille('papier', `Cartes objets, feuille ${i + 1} sur ${N}, verso`, lot.map(([n, ex], k) => `<div class="case dos" style="grid-column:${3 - k % 3};grid-row:${1 + Math.floor(k / 3)}">${S.eco ? '' : planches().replace(' rx="2.500"', '')}${trace(veinesCarte(n, ex))}${S.eco ? cadreEco() : cadre}</div>`))).join(''); // colonnes en miroir : chaque dos tombe derrière son objet
+  const films = par9(F.map((n, z) => z)).map((lot, i, l) => feuille('film', `Pouvoirs de la douane, feuille ${i + 1} sur ${l.length}`, lot.map(z => `<div class="case">${S.eco ? supportFilm(z, 'none').replaceAll(K, '#000') : supportFilm(z, 'none')}${trace(veinesFilm(z).with(2, '#000'))}</div>`))).join(''); // noir pur : le plus opaque à l'impression
+  const questions = feuille('inter', 'Interrogatoire, recto', INTER.map(q => `<div class="case">${inter(q)}</div>`)) + feuille('inter', 'Interrogatoire, verso', INTER.map((q, k) => `<div class="case dos" style="grid-column:${3 - k % 3};grid-row:${1 + Math.floor(k / 3)}">${dosInter()}</div>`));
+  const [x0, y0, x1, y1] = face(), pdf = S.d === .8, st = S.eco ? 'noir-et-blanc' : 'couleur';
+  $('#feuilles').innerHTML = `<svg width="0" height="0" style="position:absolute"><clipPath id="face"><path d="M${x0} ${y0}H${x1}V${y1}H${x0}Z"/></clipPath></svg>` + films + cartes + questions;
+  document.querySelectorAll('#styles button').forEach(b => b.setAttribute('aria-pressed', (b.value === 'eco') === S.eco));
+  document.querySelectorAll('.pdf[data-nom]').forEach(a => { a.hidden = !pdf; a.href = `impression/${a.dataset.nom}-${st}.pdf`; }); $('#sansPdf').hidden = pdf; // les PDF sont préparés pour le réglage par défaut
+  $('#reglage').textContent = `Réglage du simulateur : veines de ${String(S.d).replace('.', ',')} mm`;
+}
+const fixe = v => Math.round(v * R) / R; // toujours sur un pixel entier de l'écran
+function place() {
+  $('#film').style.transform = `translate(${fixe(base[0] + S.x * M)}px,${fixe(base[1] + S.y * M)}px)`;
+  const d = Math.hypot(S.x, S.y), m = O[S.o];
+  $('#etat').textContent = S.recto ? `${m.nom} : ${CB.TRAITS.filter((t, i) => m.t[i]).join(', ') || 'aucune spécificité'}` : d < .05 ? `Film aligné : regarde au centre.` : d < 12 ? `Décalage : ${d.toFixed(1).replace('.', ',')} mm` : 'Fais glisser le film sur la caisse.';
+}
+function choix() {
+  document.querySelectorAll('#objets button').forEach((b, i) => b.setAttribute('aria-pressed', !S.mystere && i === S.o)); $('#mystere').setAttribute('aria-pressed', S.mystere);
+  document.querySelectorAll('#films button').forEach((b, i) => b.setAttribute('aria-pressed', i === S.f)); document.querySelectorAll('#tailles button').forEach(b => b.setAttribute('aria-pressed', +b.value === S.d));
+  $('#film').style.visibility = S.recto ? 'hidden' : ''; $('#tourner').textContent = S.recto ? 'Revoir le dos' : 'Retourner la carte';
+}
+function tout() { choix(); dessineCarte(); dessineFilm(); place(); }
+let large = null;
+function taille() {
+  const b = $('main').getBoundingClientRect(), L = b.width > b.height * 1.05; R = window.devicePixelRatio || 1;
+  M = Math.min((b.height - (b.width < 821 ? 104 : 140)) / 88, b.width / (L ? 145 : 80)); const w = 63 * M, h = 88 * M;
+  base = [fixe(L ? b.width / 2 - w * 1.08 : (b.width - w) / 2 - 4 * M), fixe((b.height - h) / 2 - 4)];
+  if (large !== L) { S.x = L ? 73 : 9; S.y = L ? 0 : 7; large = L; }
+  for (const k of ['#carte', '#film']) { $(k).style.width = Math.round(w * R) / R + 'px'; $(k).style.height = Math.round(h * R) / R + 'px'; }
+  $('#carte').style.transform = `translate(${base[0]}px,${base[1]}px)`; tout();
+}
+$('#nbCartes').textContent = `${O.reduce((s, o) => s + o.q, 0)} cartes, ${O.length} objets`; $('#nbFilms').textContent = `${F.length} films`;
+$('#objets').innerHTML = O.map(o => `<button class="${o.f ? 'x' : ''}"><span class="val" role="img" aria-label="${o.v} point${o.v > 1 ? 's' : ''}">${o.v}</span>${icon(o.id)}<span>${o.nom}${o.q > 1 ? ` <b>×${o.q}</b>` : ''}</span><span class="sp" role="img" aria-label="${CB.TRAITS.filter((t, i) => o.t[i]).join(', ') || 'aucune spécificité'}">${CB.TRAITS.filter((t, i) => o.t[i]).map(t => icon(t)).join('')}</span></button>`).join('');
+document.querySelectorAll('#objets button').forEach((b, i) => b.onclick = () => { S.o = i; S.mystere = S.recto = false; tout(); });
+$('#mystere').onclick = () => { S.o = Math.floor(Math.random() * O.length); S.mystere = true; S.recto = false; tout(); };
+$('#films').innerHTML = F.map(f => `<button>${f.nom}${f.z[0] > 3 ? `<small>${NOMZ[f.z[0]]} ?</small>` : `<span class="ics" role="img" aria-label="${f.z.map(z => NOMZ[z]).join(' ou ')}">${f.z.map(z => icon(CB.TRAITS[z])).join('')}</span>`}</button>`).join('');
+document.querySelectorAll('#films button').forEach((b, i) => b.onclick = () => { S.f = i; tout(); });
+$('#tailles').innerHTML = [.6, .8, 1].map(d => `<button value="${d}">${String(d).replace('.', ',')} mm</button>`).join('');
+document.querySelectorAll('#tailles button').forEach(b => b.onclick = () => { S.d = +b.value; tout(); });
+$('#aligner').onclick = () => { S.x = S.y = 0; S.recto = false; tout(); }; $('#tourner').onclick = () => { S.recto = !S.recto; choix(); dessineCarte(); place(); };
+const film = $('#film'); let prise = null;
+film.onpointerdown = e => { prise = [e.clientX - S.x * M, e.clientY - S.y * M]; film.setPointerCapture(e.pointerId); };
+film.onpointermove = e => {
+  if (!prise) return; const b = $('main').getBoundingClientRect(), borne = (v, a, z) => Math.max(a, Math.min(z, v));
+  S.x = borne((e.clientX - prise[0]) / M, -base[0] / M - 45, (b.width - base[0]) / M - 18); S.y = borne((e.clientY - prise[1]) / M, -base[1] / M - 60, (b.height - base[1]) / M - 28);
+  if ($('#aimant').checked && Math.hypot(S.x, S.y) < 1.5) S.x = S.y = 0; place();
+};
+film.onpointerup = film.onpointercancel = () => { prise = null; };
+film.onkeydown = e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); const p = e.shiftKey ? 5 : .1; S.x += d[0] * p; S.y += d[1] * p; place(); };
+$('#versImpression').onclick = () => { feuilles(); document.body.classList.add('apercu'); scrollTo(0, 0); $('#retour').focus(); };
+document.querySelectorAll('#styles button').forEach(b => b.onclick = () => { S.eco = b.value === 'eco'; feuilles(); });
+$('#retour').onclick = () => { document.body.classList.remove('apercu'); $('#feuilles').innerHTML = ''; taille(); $('#versImpression').focus(); };
+document.querySelectorAll('[data-lot]').forEach(b => b.onclick = () => { document.body.dataset.lot = b.dataset.lot; print(); });
+addEventListener('afterprint', () => { delete document.body.dataset.lot; });
+addEventListener('resize', () => { if (!document.body.classList.contains('apercu')) taille(); }); taille();
+</script></html>

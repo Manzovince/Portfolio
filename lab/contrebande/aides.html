@@ -1,0 +1,42 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex, nofollow"><link rel="icon" href="icon.svg" type="image/svg+xml"><title>Contrebande, aides de jeu</title>
+<!-- Une feuille A4 à imprimer : tableau des spécificités (A5) et carte règles à plier. PDF : swift tools/aides-pdf.swift -->
+<style>
+*{box-sizing:border-box;margin:0}@page{size:A4;margin:0}
+body{font-family:"Avenir Next",Avenir,system-ui,sans-serif;color:#000;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#a4{width:210mm;height:297mm;position:relative;overflow:hidden}
+h1,h2{font-family:"Avenir Next Condensed","Avenir Next",sans-serif;font-weight:800}
+#a5{height:148.5mm;padding:8mm 9mm 5mm;border-bottom:.2mm dashed #888}
+#a5 h1{font-size:7mm;line-height:1}#a5 .sous{font-size:3.1mm;margin:1.4mm 0 2.4mm}
+table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{border:.35mm solid #000;vertical-align:top;padding:1.2mm 1.6mm}
+th{font-size:3.7mm;vertical-align:middle;text-align:center}thead th{height:8.500mm}tbody th{width:25mm}tbody tr{height:25.500mm}
+th .ic{width:5mm;height:5mm;vertical-align:-1.2mm;margin-right:1mm}tbody th .ic{display:block;margin:0 auto 1mm;width:7mm;height:7mm}
+td.seul{background:#eee}td p{display:flex;align-items:center;font-size:3.15mm;line-height:1;height:4.500mm;gap:1mm}td p .ic{width:4.200mm;height:4.200mm;flex:none}td p em{font-style:normal;font-size:2.7mm}td p i{margin-left:auto;font-style:normal;font-weight:700}
+.x span{font-weight:700;background:#000;color:#fff;border-radius:.8mm;padding:.5mm 1mm}
+.leg{font-size:3mm;margin-top:2.2mm;display:flex;gap:5mm}
+#regle{position:absolute;left:42mm;top:172mm;width:126mm;height:88mm;display:flex;outline:.2mm dashed #888}
+.c{width:63mm;height:88mm;padding:4.500mm 4.500mm 4mm;font-size:2.55mm;line-height:3.150mm}.c+.c{border-left:.2mm dotted #888}
+.c h1{font-size:5.4mm;line-height:1;margin-bottom:2mm}.c h2{font-size:3.3mm;line-height:3.6mm;margin:1.700mm 0 .3mm}.c b.n{display:inline-block;width:4mm;height:4mm;line-height:4mm;border-radius:2mm;background:#000;color:#fff;text-align:center;font:700 2.8mm/4mm Helvetica,Arial,sans-serif;margin-right:1.2mm}
+.deux{border:.3mm solid #000;border-radius:1mm;padding:.8mm 1.2mm;margin-top:.9mm}
+.note{position:absolute;font-size:3mm;left:42mm;top:165mm}
+</style>
+<div id="a4"><section id="a5"><h1>Qui a quoi ?</h1><p class="sous">Croise deux spécificités pour trouver les objets qui ont les deux. En gris : les objets qui n’en ont qu’une.</p><table></table>
+<p class="leg"><span>Aucune spécificité : plumes 1, <span class="x"><span>Faux papiers</span></span> 3</span><span class="x"><span>Nom sur fond noir</span> interdit : saisi si on le trouve</span><span><b>Chiffre</b>&nbsp;: points</span><span><b>×2</b>&nbsp;: 2 cartes</span></p></section>
+<p class="note">Découpe le tour, plie au milieu et colle : la carte a ses deux faces.</p>
+<section id="regle"><div class="c"><h1>Règles</h1>
+<p>Rapporte les objets les plus précieux, sans te faire prendre.</p>
+<h2><b class="n">1</b>La douane</h2><p>Une personne tient la douane. Le rôle change à chaque manche.</p>
+<h2><b class="n">2</b>Le chargement</h2><p>Les autres piochent 4 objets chacun, en gardent une partie face cachée et remettent le reste dans la pioche :</p><p class="deux"><b>Mode simple</b>&nbsp;: 1 caisse<br><b>Mode complexe</b>&nbsp;: 2 caisses</p>
+<h2><b class="n">3</b>L’annonce</h2><p>Chacun déclare sa cargaison à voix haute. Tu peux mentir, mais tu ne dois annoncer que des objets légaux. Puis tout le monde discute.</p>
+<h2><b class="n">4</b>L’interrogatoire</h2><p>La douane pioche 2 cartes Interrogatoire et en joue une. On répond toujours la vérité.</p></div>
+<div class="c"><h2 style="margin-top:0"><b class="n">5</b>Le film</h2><p>La douane pioche 4 films, en choisit un et le pose sur une caisse. Il donne un indice (✓ ou ✗) ou agit sur l’objet.</p>
+<h2><b class="n">6</b>La fouille</h2><p>La douane ouvre une caisse au choix. <b>Objet interdit</b>&nbsp;: elle le saisit et le garde. <b>Objet légal</b>&nbsp;: tu gardes ta caisse.</p><p class="deux"><b>Mode complexe</b>&nbsp;: avant l’ouverture, tu peux proposer ton autre caisse, face cachée. Si la douane accepte, elle garde celle-là et n’ouvre rien.</p>
+<h2><b class="n">7</b>La collection</h2><p>Garde les objets des caisses qui te restent, face cachée. Les objets défaussés, les films et les questions retournent dans leurs decks, qu’on mélange.</p>
+<h2>Fin de la partie</h2><p>Quand tout le monde a tenu la douane une fois, on compte les points de chaque collection. Le plus haut total gagne.</p></div></section></div>
+<script>window.process={argv:[]}</script><script src="engine.js"></script><script src="icons.js"></script>
+<script type="module">
+const { OBJETS, DESSINS } = await import(URL.createObjectURL(new Blob([await (await fetch('tools/cartes-films.mjs')).text()], { type: 'text/javascript' })));
+const cle = n => DESSINS[n] || Object.keys(CB.GOODS).find(k => CB.GOODS[k].nom === n), O = OBJETS.map(([nom, q, v, t, f]) => ({ nom, q, v, t: [...t].map(Number), f }));
+const N = ['Lourd', 'Odorant', 'Bruyant', 'Fragile'], ic = i => icon(CB.TRAITS[i]);
+const cell = (a, b) => O.filter(o => a === b ? o.t[a] && o.t.reduce((x, y) => x + y) === 1 : o.t[a] && o.t[b]).map(o => `<p class="${o.f ? 'x' : ''}">${icon(cle(o.nom))}<span>${o.nom}</span>${o.q > 1 ? '<em>×2</em>' : ''}<i>${o.v}</i></p>`).join('');
+document.querySelector('table').innerHTML = `<thead><tr><th style="width:25mm"></th>${N.map((n, i) => `<th>${ic(i)}${n}</th>`).join('')}</tr></thead><tbody>${N.map((n, a) => `<tr><th>${ic(a)}${n}</th>${N.map((_, b) => `<td class="${a === b ? 'seul' : ''}">${cell(a, b)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+</script></html>

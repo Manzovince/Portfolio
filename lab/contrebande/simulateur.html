@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#cfe6ee">
+<title>Contrebande, simulateur</title><link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Big+Shoulders+Stencil+Display:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+html,body{height:auto}
+main{max-width:1120px;margin:auto;padding:24px 16px 60px;display:grid;gap:36px}
+header{display:grid;gap:10px}header p{max-width:62ch}header a{font-weight:600}
+.cols{display:grid;gap:36px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.cols{grid-template-columns:340px minmax(0,1fr)}h1{font-size:72px}}
+section{display:grid;gap:16px;align-content:start;min-width:0}
+.k{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:baseline}.k output{font-weight:700;font-variant-numeric:tabular-nums}.k input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:#14202e}
+.ck{display:flex;gap:10px;align-items:center;min-height:40px}.ck input{width:22px;height:22px;accent-color:#14202e}
+.wrap{overflow-x:auto;background:var(--panel);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}thead th{border:0;font-size:15px;color:var(--soft);font-weight:600}
+th:first-child,td:first-child{text-align:left}tbody tr{cursor:pointer}tbody tr:hover{background:#eaf4f7}tr.on{background:#ffe9bd!important}
+td button{border:0;background:none;font-weight:700;padding:4px 0;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.out{color:var(--red);font-weight:700}
+.big{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.big strong{font:800 84px/.9 var(--disp)}.big p{flex:1;min-width:220px}
+.m{display:grid;grid-template-columns:minmax(120px,170px) 1fr 74px;gap:4px 14px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.m small{grid-column:1/-1;font-size:15px;color:var(--soft)}.m b{text-align:right;font-variant-numeric:tabular-nums}
+.t{height:14px;border-radius:4px;background:#14202e1f;position:relative}.t i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:#2f84a5}
+.t u{position:absolute;top:-4px;bottom:-4px;border:2px solid #14202e;border-width:0 2px;background:#ffc14566}.t s{position:absolute;top:-5px;bottom:-5px;width:6px;margin-left:-3px;border-radius:3px;background:#14202e}
+.busy{opacity:.45}.btns{display:flex;gap:10px;flex-wrap:wrap}.btns .cta{width:auto;flex:1 1 180px;text-align:center;text-decoration:none;display:grid;place-items:center}
+.ck small{display:block;font-size:15px;color:var(--soft);line-height:1.2}.ck .ic{width:30px;height:30px}.obj tbody tr{cursor:default}.obj td{padding:6px 12px}.obj td span{display:flex;gap:10px;align-items:center;font-weight:600}.obj .ic{width:28px;height:28px}
+</style></head>
+<body data-light="jour"><main>
+<header><h1>Simulateur</h1><p>Des bots jouent des milliers de manches et apprennent seuls ce qui rapporte. Tu vois si une règle rend le mensonge inutile, trop facile ou vraiment risqué. Ils ne disent pas si on s’amuse : pour ça, il faut jouer.</p><p><a href="./">Retour au jeu</a></p></header>
+<section><h2>Comparer</h2>
+<div class="btns" style="gap:24px"><div class="field"><span>Joueurs</span><div class="seg" id="nj"></div></div><div class="field"><span>Niveau des bots</span><div class="seg" id="nv"></div></div></div>
+<div class="wrap"><table><thead><tr><th>Règles</th><th>Équilibre</th><th>Fraudeurs</th><th>Fouilles justes</th><th>Apport des pouvoirs</th><th>Renversements</th><th>Durée</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="soft">Touche une ligne pour la régler plus bas. En rouge : loin de la fourchette visée.</p></section>
+<div class="cols"><section><h2>Régler</h2><div id="ctl" class="stack" style="display:grid;gap:14px"></div></section>
+<section><h2 id="rt">Résultat</h2><div id="res"></div>
+<div class="btns"><a class="cta" id="play" href="./">Jouer avec ces règles</a><button class="cta alt" id="pin">Ajouter au comparatif</button></div></section></div>
+</main>
+<script src="engine.js"></script><script src="bots.js"></script><script src="icons.js"></script>
+<script>
+const $ = s => document.querySelector(s), pc = x => Math.round(x * 100) + ' %', nf = (x, d = 1) => x.toFixed(d).replace('.', ',').replace('-', '−');
+const KEY = 'contrebande-sim'; let pins = []; try { pins = (JSON.parse(localStorage.getItem(KEY)) || []).map(p => ({ id: String(p.id), nom: String(p.nom).replace(/[^\p{L}\p{N} ]/gu, ''), c: CB.clean(p.c) })); } catch (e) { }
+let joueurs = 4, niveau = 'moyen', cur = CB.clean({}), sel = 'reco', cache = {}, last = null;
+// Plusieurs calculs en parallèle ; le réglage affiché passe devant le comparatif.
+const queue = [], idle = [], N = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
+const next = () => { while (idle.length && queue.length) { const w = idle.pop(), t = queue.shift(); w.onmessage = e => { idle.push(w); t.done(e.data.o); next(); }; w.postMessage({ id: 0, c: t.c, opt: t.opt }); } };
+for (let i = 0; i < N; i++) idle.push(new Worker('sim-worker.js'));
+const flying = {};
+const run = (c, first) => { const k = key(c); return flying[k] = flying[k] || new Promise(r => { const t = { c, opt: { joueurs, niveau, manches: 24000, seed: 7 }, done: o => { cache[k] = o; delete flying[k]; r(o); } }; first ? queue.unshift(t) : queue.push(t); next(); }); };
+const rows = () => CBots.PRESETS.map(p => ({ ...p, c: CB.clean(p.c) })).concat(pins), key = c => JSON.stringify(c) + joueurs + niveau;
+const seg = (el, opts, get, set) => { el.innerHTML = opts.map(([v, t]) => `<button aria-pressed="${get() === v}" data-v="${v}">${t}</button>`).join(''); el.onclick = e => { const b = e.target.closest('button'); if (!b) return; set(b.dataset.v); seg(el, opts, get, set); }; };
+seg($('#nj'), [[3, '3'], [4, '4'], [5, '5'], [6, '6']], () => joueurs, v => { joueurs = +v; all(); });
+seg($('#nv'), [['debutant', 'Débutant'], ['moyen', 'Moyen'], ['expert', 'Expert']], () => niveau, v => { niveau = v; all(); });
+
+const K = [['caisses', 'Caisses par bateau'], ['evenements', 'Événements en mer'], ['pouvoirs', 'Pouvoirs de la douane par manche'], ['fouilles', 'Fouilles par manche'], ['legal', 'Vente d’une caisse légale'], ['contre', 'Vente d’une caisse interdite'], ['amende', 'Amende par caisse interdite'], ['prime', 'Prime de la douane par saisie'], ['erreur', 'Fouille à tort, payée par la douane']];
+const DO = { poudre: 'Interdit, lourd et odorant', boite: 'Interdit, bruyant et fragile', plumes: 'Légal, aucun trait', tabac: 'Interdit, odorant seulement', elephant: 'Interdit, trois traits, très cher', cafe: 'Légal, odorant', tambour: 'Légal, bruyant', cloche: 'Légal, lourd et bruyant', miroir: 'Légal, lourd et fragile', parfum: 'Légal, odorant et fragile', vache: 'Légal, lourd, odorant et bruyant', piano: 'Légal, lourd, bruyant et fragile' };
+const DW = { lourd: 'Ligne de flottaison', odorant: 'Chien', bruyant: 'Grand silence', fragile: 'Houle', loupe: 'Loupe', encre: 'Encre fraîche', rumeur: 'Rumeur', lettre: 'Lettre anonyme' };
+const val = (k, v) => k === 'fouilles' && !v ? `auto (${CB.nbFouilles(cur, joueurs - 1)})` : v;
+function controls() {
+  $('#ctl').innerHTML = K.map(([k, t]) => `<label class="k"><span>${t}</span><output id="o-${k}">${val(k, cur[k])}</output><input type="range" data-k="${k}" min="${CB.LIMITS[k][0]}" max="${CB.LIMITS[k][1]}" value="${cur[k]}"></label>`).join('') +
+    '<div><b>Événements possibles en mer</b>' + [['tempete', 'Tempête : une caisse à la mer'], ['troc', 'Troc : passer une caisse au voisin'], ['pirates', 'Pirates : perdre une caisse'], ['tresor', 'Trésor : une caisse surprise'], ['mouette', 'Mouette : une étiquette arrachée'], ['passager', 'Passager clandestin : 3 écus à gagner'], ['maree', 'Marée noire : un prix doublé'], ['phare', 'Phare : tout voir, sauf la douane'], ['chat', 'Chat : il distrait le chien'], ['piege', 'Colis piégé : fait payer la douane']].map(([k, t]) => `<label class="ck"><input type="checkbox" data-p="${k}" ${cur.mer.includes(k) ? 'checked' : ''}>${icon(k)}${t}</label>`).join('') + '</div>' +
+    '<div><b>Pouvoirs possibles de la douane</b>' + CB.DOUANE.map(k => `<label class="ck"><input type="checkbox" data-w="${k}" ${cur.douane.includes(k) ? 'checked' : ''}>${iconP(k)}${DW[k]}</label>`).join('') + '</div>' +
+    '<div><b>Objets en plus</b>' + CB.PLUS.map(g => `<label class="ck"><input type="checkbox" data-o="${g}" ${cur.objets.includes(g) ? 'checked' : ''}>${icon(g)}<span>${CB.GOODS[g].nom}<small>${DO[g]}</small></span></label>`).join('') + '</div>' +
+    `<div><b>Variantes</b><label class="ck"><input type="checkbox" data-b="pots" ${cur.pots ? 'checked' : ''}>Pots-de-vin</label><label class="ck"><input type="checkbox" data-b="libre" ${cur.main === 'libre' ? 'checked' : ''}>Choix libre des marchandises</label></div>`;
+}
+let tm; $('#ctl').addEventListener('input', e => {
+  const d = e.target.dataset;
+  if (d.k) { cur[d.k] = +e.target.value; $('#o-' + d.k).textContent = val(d.k, cur[d.k]); }
+  if (d.p) cur.mer = CB.MER.filter(a => $(`[data-p=${a}]`).checked);
+  if (d.w) cur.douane = CB.DOUANE.filter(a => $(`[data-w=${a}]`).checked);
+  if (d.o) cur.objets = CB.PLUS.filter(g => $(`[data-o=${g}]`).checked);
+  if (d.b === 'pots') cur.pots = e.target.checked; if (d.b === 'libre') cur.main = e.target.checked ? 'libre' : 'pioche';
+  sel = null; mark(); clearTimeout(tm); tm = setTimeout(detail, 250);
+});
+const mark = () => document.querySelectorAll('#tb tr').forEach(r => r.classList.toggle('on', r.dataset.id === sel));
+const cell = (o, id, f) => { const c = o.checks.find(x => x.id === id); return `<td class="${c.note < .6 ? 'out' : ''}">${f(c.v)}</td>`; }, pts = v => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + ' pts';
+const line = (r, o) => `<td><button>${r.nom}</button></td>` + (o ? `<td><b>${Math.round(o.score * 100)}</b></td>` + cell(o, 'fraude', pc) + cell(o, 'juste', pc) + cell(o, 'flair', pts) + cell(o, 'dernier', pc) + `<td>${Math.round(o.duree)} min</td>` : '<td colspan="6" class="soft">calcul…</td>');
+let gen = 0;
+async function all() {
+  const me = ++gen, R = rows(); controls();
+  $('#tb').innerHTML = R.map(r => `<tr data-id="${r.id}">${line(r, cache[key(r.c)])}</tr>`).join(''); mark();
+  queue.length = 0; for (const k in flying) delete flying[k]; detail();
+  R.forEach(async r => { const o = cache[key(r.c)] || await run(r.c); if (me === gen) $(`tr[data-id="${r.id}"]`).innerHTML = line(r, o); });
+}
+$('#tb').onclick = e => { const t = e.target.closest('tr'); if (!t) return; sel = t.dataset.id; cur = CB.clean(rows().find(r => r.id === sel).c); mark(); controls(); detail(); };
+const PN = ['Honnête', 'Appât (faux mensonge)', '1 caisse interdite', '2 caisses interdites', '3 caisses interdites', '4 caisses interdites', '5 caisses interdites'];
+const WHY = {
+  fraude: ['Presque personne ne fraude : le risque ne vaut pas le gain.', 'Presque tout le monde fraude : l’honnêteté ne sert à rien.'], juste: ['La douane se trompe trop souvent.', 'La douane trouve presque à coup sûr.'],
+  flair: ['Les pouvoirs aident peu : autant fouiller au hasard.', 'Les pouvoirs disent presque tout, le bluff disparaît.'], variete: ['Une stratégie domine les autres.', ''], dernier: ['La partie est souvent jouée avant la fin.', 'La dernière manche décide de tout.'], douane: ['Tenir la douane rapporte peu.', 'Tenir la douane rapporte trop.'],
+};
+const SC = { fraude: [0, 1, .4, .75, pc], juste: [0, 1, .55, .85, pc], flair: [0, .5, .1, .35, pts], variete: [0, 1, .7, 1, pc], dernier: [0, 1, .25, .55, pc], douane: [0, 3, .6, 1.5, v => nf(v)] };
+let dg = 0;
+async function detail() {
+  const me = ++dg, k = key(cur); $('#res').classList.add('busy'); $('#play').href = './#r=' + encodeURIComponent(JSON.stringify(cur));
+  $('#rt').textContent = sel ? rows().find(r => r.id === sel).nom : 'Tes réglages';
+  const o = cache[k] || await run(CB.clean(cur), true); if (me !== dg) return;
+  const bad = o.checks.slice().sort((a, b) => a.note - b.note)[0], mx = Math.max(...o.plans);
+  const why = c => { const [, , a, b] = SC[c.id]; return c.v < a ? WHY[c.id][0] : c.v > b ? WHY[c.id][1] : ''; };
+  $('#res').innerHTML = `<div class="big"><strong>${Math.round(o.score * 100)}</strong><p><b>Équilibre sur 100.</b> ${why(bad) || 'Tout est dans les fourchettes visées.'}</p></div>
+   ${o.checks.map(c => { const [lo, hi, a, b, f] = SC[c.id], x = v => Math.min(100, Math.max(0, (v - lo) / (hi - lo) * 100)); return `<div class="m"><span>${c.nom}</span><div class="t"><u style="left:${x(a)}%;width:${x(b) - x(a)}%"></u><s style="left:${x(c.v)}%"></s></div><b class="${c.note < .6 ? 'out' : ''}">${f(c.v)}</b>${why(c) ? `<small>${why(c)}</small>` : ''}</div>`; }).join('')}
+   <p class="soft" style="margin:6px 0 26px">La zone jaune est la fourchette visée, mon choix de départ et non une règle absolue.</p>
+   <h3 style="margin-bottom:10px">Ce que choisissent les bots</h3>${PN.slice(0, o.plans.length).map((n, i) => `<div class="m"><span>${n}</span><div class="t"><i style="width:${o.plans[i] / mx * 100}%"></i></div><b>${pc(o.plans[i])}</b><small>${o.gainPlan[i] == null ? '' : `${nf(o.gainPlan[i])} écus en moyenne`}</small></div>`).join('')}
+   <p style="margin:20px 0">Un bateau gagne ${nf(o.gainB)} écus par manche, la douane ${nf(o.gainD)}. ${pc(o.passe)} des fraudeurs échappent à la fouille.${cur.pots ? ` ${pc(o.pots)} des bateaux passent grâce à un pot-de-vin.` : ''} Une partie dure environ ${Math.round(o.duree)} min.</p>`;
+  $('#res').insertAdjacentHTML('beforeend', `${o.mer.length && cur.evenements ? `<h3 style="margin-bottom:4px">Ce que donnent les événements en mer</h3><p class="soft" style="margin-bottom:10px">Gain moyen dans les manches où l’événement arrive, et part des fouilles qui trouvent quelque chose.</p><div class="wrap" style="margin-bottom:26px"><table class="obj"><thead><tr><th>Événement</th><th>Manches</th><th>Gain d’un bateau</th><th>Gain de la douane</th><th>Fouilles justes</th></tr></thead><tbody>${o.mer.map(x => `<tr><td><span>${icon(x.id)}${{ tempete: 'Tempête', troc: 'Troc', pirates: 'Pirates', tresor: 'Trésor', mouette: 'Mouette', passager: 'Passager clandestin', maree: 'Marée noire', phare: 'Phare', chat: 'Chat', piege: 'Colis piégé' }[x.id]}</span></td><td>${pc(x.freq)}</td><td>${x.gB == null ? '–' : nf(x.gB)}</td><td>${x.gD == null ? '–' : nf(x.gD)}</td><td>${x.juste == null ? '–' : pc(x.juste)}</td></tr>`).join('')}</tbody></table></div>` : ''}${o.pouvoirs.length && cur.pouvoirs ? `<h3 style="margin-bottom:4px">Ce que valent les pouvoirs</h3><p class="soft" style="margin-bottom:10px">À quelle fréquence la douane utilise chaque pouvoir, et ce qu’elle gagne alors dans la manche.</p><div class="wrap" style="margin-bottom:26px"><table class="obj"><thead><tr><th>Pouvoir</th><th>Utilisé</th><th>Gain de la douane</th></tr></thead><tbody>${o.pouvoirs.map(x => `<tr><td><span>${iconP(x.id)}${DW[x.id]}</span></td><td>${pc(x.pris)}</td><td>${x.gain == null ? '–' : nf(x.gain)}</td></tr>`).join('')}</tbody></table></div>` : ''}<h3 style="margin-bottom:4px">Ce que valent les objets</h3><p class="soft" style="margin-bottom:10px">À quelle fréquence un bot embarque l’objet quand il l’a en main, et ce que gagne alors son bateau.</p><div class="wrap"><table class="obj"><thead><tr><th>Objet</th><th>Prix</th><th>Embarqué</th><th>Gain du bateau</th></tr></thead><tbody>${o.objets.map(x => `<tr><td><span>${icon(x.g)}${CB.GOODS[x.g].nom}</span></td><td>${CB.prix(cur, x.g)}</td><td>${pc(x.pris)}</td><td>${x.gain == null ? '–' : nf(x.gain)}</td></tr>`).join('')}</tbody></table></div>`);
+  $('#res').classList.remove('busy');
+}
+$('#pin').onclick = () => { const id = 'p' + Date.now(); pins.push({ id, nom: 'Essai ' + (pins.length + 1), c: CB.clean(cur) }); try { localStorage.setItem(KEY, JSON.stringify(pins)); } catch (e) { } sel = id; all(); };
+all();
+</script></body></html>
