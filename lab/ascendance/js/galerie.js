@@ -37,7 +37,7 @@ function rendre(J, it, o, w, h, vue, cible, t) {
 function charger(it, loin) { const k = loin ? 'oL' : 'o'; if (it[k] === undefined) { try { const o = (loin ? it.loin : it.f)(); o.mes = mesurer(o, it); it[k] = o; } catch (e) { console.error('Assets :', it.n, e); it[k] = null; } } return it[k]; }
 
 // ── page
-const CSS = `.ga{display:block}.ga-t{position:sticky;top:-14px;z-index:2;margin:-14px 0 10px;padding:12px 0 10px;background:var(--creme);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+const CSS = `.ga-t{position:sticky;top:-14px;z-index:2;margin:-14px 0 10px;padding:12px 0 10px;background:var(--creme);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 .ga-t input{font:inherit;font-size:16px;color:inherit;min-height:40px;width:min(220px,40vw);padding:0 12px;border:0;border-radius:6px;background:#fffaf0;box-shadow:inset 0 0 0 1px rgba(20,40,40,.28);-webkit-user-select:text;user-select:text}
 .ga-c{display:flex;flex-wrap:wrap;gap:4px}.ga-c button{min-height:40px;padding:0 13px;border-radius:20px;background:var(--creme2);font-size:14px}.ga-c button.on{background:var(--nuit);color:var(--creme)}.ga-c small{opacity:.7;margin-left:5px;font-size:12px}
 .ga-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}.ga-k{text-align:left;background:#fffaf0;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;width:100%;touch-action:pan-y}.ga-k canvas{display:block;width:100%;aspect-ratio:4/3;background:var(--creme2)}.ga-k b{display:block;padding:7px 11px 9px;font-size:14px;font-weight:600;line-height:1.2}.ga-k[hidden]{display:none}

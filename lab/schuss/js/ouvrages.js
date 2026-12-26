@@ -1,6 +1,6 @@
 // Ouvrages du domaine : télésièges, télécabine, téléphérique, pylônes, gares, arches, portes. Géométrie seule, posée par decor.js et main.js
-import { doux, degrade, tuyau, roue, coque, treillis, boudin, HL } from './structures.js?v=5'; export { doux, tuyau, coque, treillis, ligne, texture, ecriteau, reunir, arche, oriflammes, fanion, ballon } from './structures.js?v=5';
-import { THREE, V, teinte, fusion, boite, tube } from './geo.js?v=5'; import { lerp } from './util.js?v=5';
+import { doux, degrade, tuyau, roue, coque, treillis, boudin, HL } from './structures.js?v=6'; export { doux, tuyau, coque, treillis, ligne, texture, ecriteau, reunir, arche, oriflammes, fanion, ballon } from './structures.js?v=6';
+import { THREE, V, teinte, fusion, boite, tube } from './geo.js?v=6'; import { lerp } from './util.js?v=6';
 const C = { acier: '#98a1a8', acierS: '#6a747c', noir: '#2b3036', gomme: '#24282d', beton: '#a9a69f', blanc: '#e6e3da', rouge: '#b53a2e', rougeS: '#7f2a24', jaune: '#d39a2c', jauneS: '#a87420', verre: '#24343f', verreC: '#6f8b9c', bois: '#8a6242', neige: '#e8eef7', bleu: '#2f6590' };
 export const COULEURS = C;
 

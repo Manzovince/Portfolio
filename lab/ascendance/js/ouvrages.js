@@ -1,7 +1,7 @@
 // Ouvrages du domaine : télésièges, télécabine, téléphérique, pylônes, gares, arches, portes. Géométrie seule, posée par decor.js et main.js
-import { C, pince } from './remontees.js?v=3'; export { siege, benne, pylone, pyloneTreillis, pyloneLoin, gare, poulie, cabane, archeFixe, portique, pancarte, banc } from './remontees.js?v=3';
-import { doux, tuyau, coque, versPlat, HL } from './structures.js?v=3'; export { doux, tuyau, coque, treillis, ligne, texture, ecriteau, reunir, arche, oriflammes, fanion, ballon } from './structures.js?v=3';
-import { THREE, V, col, teinte, fusion, boite, tube, toile } from './geo.js?v=3'; import { clamp, lerp } from './util.js?v=3';
+import { C, pince } from './remontees.js?v=4'; export { siege, benne, pylone, pyloneTreillis, pyloneLoin, gare, poulie, cabane, archeFixe, portique, pancarte, banc } from './remontees.js?v=4';
+import { doux, tuyau, coque, versPlat, HL } from './structures.js?v=4'; export { doux, tuyau, coque, treillis, ligne, texture, ecriteau, reunir, arche, oriflammes, fanion, ballon } from './structures.js?v=4';
+import { THREE, V, col, teinte, fusion, boite, tube, toile } from './geo.js?v=4'; import { clamp, lerp } from './util.js?v=4';
 export const COULEURS = C;
 
 // ── véhicules, suspendus au câble (origine sur le câble, avant = +z, extérieur de la ligne = +x). q : 0 de près, 1 de loin

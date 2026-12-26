@@ -63,7 +63,7 @@
   #fps { position:fixed; right:10px; bottom:8px; font-size:11px; opacity:.5; font-variant-numeric:tabular-nums; }
   #loading { position:fixed; inset:0; display:grid; place-items:center; background:#1c2616; font-size:14px; letter-spacing:.1em; }
   body[data-mode=assets] { overflow:auto; }
-  body[data-mode=assets] #minimap, body[data-mode=assets] #bigmap, body[data-mode=assets] #biome, body[data-mode=assets] #follow, body[data-mode=assets] #fps, body[data-mode=assets] .field, body[data-mode=assets] details[data-k=aide], body[data-mode=assets] #stroll, body[data-mode=assets] #planche, body[data-mode=assets] #jumpBtn, body[data-mode=assets] #boatBtn { display:none !important; }
+  body[data-mode=assets] #minimap, body[data-mode=assets] #bigmap, body[data-mode=assets] #biome, body[data-mode=assets] #follow, body[data-mode=assets] #fps, body[data-mode=assets] .field, body[data-mode=assets] details[data-k=aide], body[data-mode=assets] #stroll, body[data-mode=assets] #planche, body[data-mode=assets] #boatBtn { display:none !important; }
   #gallery { margin-left:280px; padding:18px 18px 40px; display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px; }
   #gallery h2 { grid-column:1 / -1; margin:14px 0 0; font-size:13px; letter-spacing:.14em; text-transform:uppercase; opacity:.7; }
   .card { position:relative; margin:0; background:rgba(0,0,0,.25); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
@@ -165,7 +165,6 @@
 <div id="bigmap"><div class="bigwrap"><canvas id="bigcv" width="640" height="640"></canvas><p></p></div></div>
 <div id="biome"></div>
 <button id="boatBtn" style="display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);font-size:14px;padding:8px 16px;background:rgba(18,24,16,.8)">⛵ Monter à bord (Entrée)</button>
-<button id="jumpBtn" style="display:none;position:fixed;right:16px;bottom:28px;width:62px;height:62px;border-radius:50%;font-size:13px;background:rgba(18,24,16,.75)">Saut</button>
 <div id="fps"></div>
 <div id="viewer" role="dialog" aria-modal="true" aria-labelledby="vtitle">
   <div class="vbox">
@@ -176,6 +175,6 @@
   </div>
 </div>
 <div id="loading">GÉNÉRATION…</div>
-<script type="module" src="main.js?v=63"></script>
+<script type="module" src="main.js?v=64"></script>
 </body>
 </html>

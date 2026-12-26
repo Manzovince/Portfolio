@@ -1,6 +1,6 @@
 // Physique du parapente, sans affichage : marche, course d'envol, vol (masse ponctuelle portée par une aile qui s'incline et se balance), figures, posé
 // La portance est toujours perpendiculaire au vent relatif : arrondi, ressource, spirale, wing-over et looping en découlent. SAT, hélico et décrochage sont des états à part.
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=3'; import * as R from './relief.js?v=3'; import { voisins, remontees } from './monde.js?v=3'; import { air, secousse, AIR } from './air.js?v=3'; import { ADM } from './adm.js?v=3';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=4'; import * as R from './relief.js?v=4'; import { voisins, remontees } from './monde.js?v=4'; import { air, secousse, AIR } from './air.js?v=4'; import { ADM } from './adm.js?v=4';
 export const PI = Math.PI, TAU = 2 * PI, G = 9.81, SUSP = 7.2;   // SUSP : hauteur de l'aile au-dessus des pieds
 // v0 : vitesse bras hauts (m/s), fin : finesse, vir : inclinaison obtenue, viv : vivacité, dec : tolérance au décrochage (s), acc : accélérateur
 export const AILES = {
@@ -19,7 +19,7 @@ export const HMIN = 60;   // hauteur sous laquelle les figures ne comptent plus
 export class Volant {
   constructor(o = {}) { this.aile = AILES[o.aile] || AILES.ecole; this.ia = !!o.ia; this.fant = !!o.fant;   // fant : traverse arbres et câbles (figurants)
     this.F = { x: 0, y: 0, z: 1 }; this.U = { x: 0, y: 1, z: 0 }; this.n = { x: 0, y: 1, z: 0 }; this.ev = []; this.combo = []; this.vent = { x: 0, y: 0, z: 0, th: 0, dyn: 0 }; this.placer(o.x || 0, o.z || 0, o.cap || 0); }
-  placer(x, z, cap) { Object.assign(this, { x, z, y: R.sol(x, z), cap, vx: 0, vy: 0, vz: 0, etat: 'sol', gonfle: 0, fg: 0, fd: 0, acc: 0, p: 0, phi: 0, v: 0, va: 0, vario: 0, h: 0, t: 0, tvol: 0, tdec: 0, dec: 0, sat: 0, hel: 0, boucle: 0, tcombo: 0, pas: 0, envol: 0, ouv: 0, tsaut: 0, assis: false, prox: 99, tprox: 0, ch: 0, choc: 0 }); this.ini(); this.combo = []; this.finVol(); }
+  placer(x, z, cap) { Object.assign(this, { x, z, y: R.sol(x, z), cap, vx: 0, vy: 0, vz: 0, etat: 'sol', gonfle: 0, fg: 0, fd: 0, acc: 0, p: 0, phi: 0, v: 0, va: 0, vario: 0, h: 0, t: 0, tvol: 0, tdec: 0, dec: 0, sat: 0, hel: 0, boucle: 0, tcombo: 0, pas: 0, envol: 0, ouv: 0, tsaut: 0, assis: false, prox: 99, tprox: 0, ch: 0, choc: 0, bond: 0, vb: 0 }); this.ini(); this.combo = []; this.finVol(); }
   ini() { this.F = { x: Math.sin(this.cap), y: 0, z: Math.cos(this.cap) }; this.U = { x: 0, y: 1, z: 0 }; }
   finVol() { this.tr = { a: 0, s: 0, n: 0, pic: 0, sg: 0, avant: 0, lp: 0, t: 0 }; }
   larguer(x, y, z, cap) { this.placer(x, z, cap); this.y = y; this.etat = 'vol'; this.gonfle = 1; this.tvol = 0; const v = this.aile.v0; this.vx = Math.sin(cap) * v; this.vz = Math.cos(cap) * v; this.vy = -1.5; this.F = { x: Math.sin(cap), y: -0.12, z: Math.cos(cap) }; }
@@ -28,7 +28,7 @@ export class Volant {
   terrain() { const a = this.cap, sx = Math.sin(a), sz = Math.cos(a), y = R.sol(this.x, this.z), d1 = (y - R.sol(this.x + sx * 14, this.z + sz * 14)) / 14, d2 = (y - R.sol(this.x + sx * 45, this.z + sz * 45)) / 45; air(this.x, y + 3, this.z, w); const face = -(w.x * sx + w.z * sz); return { pente: d1, face, ok: d1 > 0.02 && d2 > 0.16 && face > -2.6, d2 }; }
   // cap de la pente descendante, pour s'y tourner avant de courir
   versPente() { let b = this.cap, m = -9; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, d = (this.y - R.sol(this.x + Math.sin(a) * 45, this.z + Math.cos(a) * 45)) / 45 + Math.cos(wrap(a - this.cap)) * 0.12; if (d > m) { m = d; b = a; } } return b; }
-  decoller() { if (this.etat !== 'sol') return false; this.etat = 'course'; this.courir = true; this.gonfle = 0.02; this.envol = 0; this.v = 0; this.ini(); this.ev.push({ t: 'gonfle' }); return true; }
+  decoller() { if (this.etat !== 'sol') return false; this.etat = 'course'; this.courir = true; this.bond = this.vb = 0; this.gonfle = 0.02; this.envol = 0; this.v = 0; this.ini(); this.ev.push({ t: 'gonfle' }); return true; }
   total() { const c = this.combo; if (!c.length) return 0; const v = new Set(c.map(f => f.k)).size; return Math.round(c.reduce((a, f) => a + f.pts, 0) * (1 + 0.25 * (v - 1))); }
   encaisser() { const p = this.total(), m = this.combo.length; this.combo = []; if (p) this.ev.push({ t: 'combo', pts: p, n: m }); return p; }
   perdre() { const p = this.total(); this.combo = []; return p; }
@@ -40,13 +40,15 @@ export class Volant {
     const g = clamp(I.g || 0), d = clamp(I.d || 0); this.fg = damp(this.fg, g, g > this.fg ? 7 : 9, dt); this.fd = damp(this.fd, d, d > this.fd ? 7 : 9, dt); this.acc = damp(this.acc, clamp(I.acc || 0) * (this.fg + this.fd < 0.5 ? 1 : 0), 3.5, dt);
     if (this.etat === 'vol') this.voler(dt); else if (this.etat === 'course') this.courser(dt, I); else if (this.etat === 'sol') this.marcher(dt, I); else if (this.etat === 'saut') this.chuter(dt); else this.tomber(dt);
   }
-  // ── au sol
+  // ── au sol ; I.cours : de 0 (marche) à 1 (course)
+  bondir() { if (this.etat === 'sol' && !this.bond && !this.vb) this.vb = 5; }
   marcher(dt, I) {
     const m = Math.min(1, Math.hypot(I.mx || 0, I.mz || 0)), p = R.pente(this.x, this.z); R.normale(this.x, this.z, n); if (m > 0.05) { const a = Math.atan2(I.mx, I.mz); this.cap = wrap(this.cap + clamp(wrap(a - this.cap), -1, 1) * Math.min(1, 9 * dt)); }
-    const mont = -(n.x * Math.sin(this.cap) + n.z * Math.cos(this.cap)) / n.y, vm = m * (I.cours ? 11 : 5.4) / (1 + Math.max(0, mont) * 2.2 + Math.max(0, -mont - 0.35) * 0.9); this.v = damp(this.v, vm, 8, dt); let x = this.x + Math.sin(this.cap) * this.v * dt, z = this.z + Math.cos(this.cap) * this.v * dt;
+    const mont = -(n.x * Math.sin(this.cap) + n.z * Math.cos(this.cap)) / n.y, vm = m * lerp(5.4, 11, +I.cours || 0) / (1 + Math.max(0, mont) * 2.2 + Math.max(0, -mont - 0.35) * 0.9); this.v = damp(this.v, vm, 8, dt); let x = this.x + Math.sin(this.cap) * this.v * dt, z = this.z + Math.cos(this.cap) * this.v * dt;
     for (const o of voisins(x, z, 5)) { const ex = x - o.x, ez = z - o.z, d = Math.hypot(ex, ez), r = o.r * (o.t === 'arbre' ? 0.7 : 0.9) + 0.35; if (d < r && d > 1e-4) { x = o.x + ex / d * r; z = o.z + ez / d * r; } }
     if (R.eau(x, z) > 0.7 || mont > 1.25 && m > 0.05 || p > 1.9 && R.pente(x, z) > p) { this.v *= 0.5; this.bloque = true; } else { this.x = clamp(x, 12, R.TAILLE - 12); this.z = clamp(z, 12, R.TAILLE - 12); this.bloque = false; }
-    this.y = R.sol(this.x, this.z); this.pas += this.v * dt; this.vx = Math.sin(this.cap) * this.v; this.vz = Math.cos(this.cap) * this.v; this.vy = 0; this.n = { ...n }; this.gonfle = damp(this.gonfle, 0, 2.2, dt); this.phi = damp(this.phi, 0, 6, dt); this.p = 0; this.h = 0; this.vario = damp(this.vario, 0, 4, dt); this.va = this.v; air(this.x, this.y + 2, this.z, this.vent);
+    if (this.vb || this.bond) { this.vb -= 14 * dt; this.bond = Math.max(0, this.bond + this.vb * dt); if (!this.bond) this.vb = 0; }
+    this.y = R.sol(this.x, this.z) + this.bond; if (!this.bond) this.pas += this.v * dt; this.vx = Math.sin(this.cap) * this.v; this.vz = Math.cos(this.cap) * this.v; this.vy = 0; this.n = { ...n }; this.gonfle = damp(this.gonfle, 0, 2.2, dt); this.phi = damp(this.phi, 0, 6, dt); this.p = 0; this.h = 0; this.vario = damp(this.vario, 0, 4, dt); this.va = this.v; air(this.x, this.y + 2, this.z, this.vent);
   }
   courser(dt, I) {
     const A = this.aile; air(this.x, this.y + 5, this.z, this.vent); R.normale(this.x, this.z, n); const sx = Math.sin(this.cap), sz = Math.cos(this.cap), pt = (n.x * sx + n.z * sz) / n.y, face = -(this.vent.x * sx + this.vent.z * sz), dif = this.fd - this.fg, bm = (this.fd + this.fg) / 2;

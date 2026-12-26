@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lisière</title>
-<link rel="stylesheet" href="style.css?v=63">
+<link rel="stylesheet" href="style.css?v=64">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -23,9 +23,8 @@
 <div id="hud">
   <div id="gauche">
     <div id="vit"><div class="ciel"><i id="wxLabel"></i><span id="heure"></span><span id="biome"></span></div><div class="grand" hidden><b></b><span></span></div></div>
-    <button id="suivi" title="Voir les objectifs" style="display:none"></button>
   </div>
-  <div id="haut"><div class="bande"><canvas id="compas" aria-hidden="true"></canvas></div><div id="visee"></div></div>
+  <div id="haut"><div class="bande"><canvas id="compas" aria-hidden="true"></canvas></div></div>
   <div id="droite">
     <div id="coins"><button id="btnCarnet"></button><button id="btnCarte" class="rond"></button><button id="btnRegl" class="rond"></button></div>
   </div>
@@ -35,13 +34,7 @@
     <button id="boatBtn" class="act" style="display:none"></button>
     <button id="homeBtn" class="act" style="display:none"></button>
   </div>
-  <button id="jumpBtn">Saut</button>
 </div>
-<section id="titre">
-  <h1>Lisière</h1>
-  <p>Une promenade sans fin, de forêts en rivages</p>
-  <button id="jouer" class="bt gros" disabled>On déplie la carte…</button>
-</section>
 <section id="panneau" hidden>
   <nav><div id="onglets"><button data-o="plan">Plan</button><button data-o="objectifs">Objectifs</button><button data-o="sac">Sac</button><button data-o="carnet">Carnet</button><button data-o="reglages">Réglages</button><button data-o="commandes">Commandes</button><button data-o="admin" hidden>Admin</button><button data-o="assets" hidden>Assets</button></div><button id="reprendre" class="bt">Marcher</button></nav>
   <div id="plan" class="o"><div class="cadre"><canvas id="bigcv"></canvas><div class="zooms"><button id="zPlus" class="rond" aria-label="Agrandir"></button><button id="zMoins" class="rond" aria-label="Réduire"></button><button id="zCentre" class="rond" aria-label="Revenir à ma position"></button></div></div>
@@ -75,7 +68,7 @@
     <div class="rg"><span><span id="graine"></span><small>Un autre pays à explorer</small></span><button id="world" class="bt sec">Nouveau monde</button></div>
     <div class="rg" id="autres" hidden><span>Autres jeux</span><a class="bt sec" href="../grand-air/">Grand Air</a></div>
   </div>
-  <div id="commandes" class="o"><dl class="touches"><dt><kbd>Flèches</kbd></dt><dd>Marcher</dd><dt><kbd>Maj</kbd></dt><dd>Courir</dd><dt><kbd>Espace</kbd></dt><dd>Sauter</dd><dt><kbd>Clic</kbd></dt><dd>Aller à cet endroit</dd><dt><kbd>Glisser</kbd></dt><dd>Tourner et incliner la caméra</dd><dt><kbd>Q</kbd><kbd>D</kbd></dt><dd>Tourner la caméra</dd><dt><kbd>Z</kbd><kbd>S</kbd></dt><dd>Incliner la caméra</dd><dt><kbd>A</kbd><kbd>E</kbd></dt><dd>Zoomer, comme la molette</dd><dt><kbd>Entrée</kbd></dt><dd>Ouvrir, dormir, monter en bateau</dd><dt><kbd>C</kbd></dt><dd>Récolter</dd><dt><kbd>I</kbd></dt><dd>Sac</dd><dt><kbd>K</kbd></dt><dd>Plan</dd><dt><kbd>J</kbd></dt><dd>Carnet</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>V</kbd></dt><dd>Vue à hauteur d’yeux</dd><dt><kbd>B</kbd></dt><dd>Balade automatique</dd><dt><kbd>H</kbd></dt><dd>Paysage seul</dd><dt><kbd>M</kbd></dt><dd>Son</dd></dl><ul id="doigts"><li>Toucher le sol : y aller</li><li>Glisser : tourner et incliner la caméra</li><li>Pincer : zoomer</li><li>Les boutons du bas proposent ce qu’on peut faire ici</li></ul></div>
+  <div id="commandes" class="o"><dl class="touches"><dt><kbd>Flèches</kbd></dt><dd>Marcher, puis courir</dd><dt><kbd>Maj</kbd></dt><dd>Courir tout de suite</dd><dt><kbd>Espace</kbd></dt><dd>Sauter</dd><dt><kbd>Clic</kbd></dt><dd>Aller à cet endroit</dd><dt><kbd>Glisser</kbd></dt><dd>Tourner et incliner la caméra</dd><dt><kbd>Q</kbd><kbd>D</kbd></dt><dd>Tourner la caméra</dd><dt><kbd>Z</kbd><kbd>S</kbd></dt><dd>Incliner la caméra</dd><dt><kbd>A</kbd><kbd>E</kbd></dt><dd>Zoomer, comme la molette</dd><dt><kbd>Entrée</kbd></dt><dd>Ouvrir, dormir, monter en bateau</dd><dt><kbd>C</kbd></dt><dd>Récolter</dd><dt><kbd>I</kbd></dt><dd>Sac</dd><dt><kbd>K</kbd></dt><dd>Plan</dd><dt><kbd>J</kbd></dt><dd>Carnet</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>V</kbd></dt><dd>Vue à hauteur d’yeux</dd><dt><kbd>B</kbd></dt><dd>Balade automatique</dd><dt><kbd>H</kbd></dt><dd>Paysage seul</dd><dt><kbd>M</kbd></dt><dd>Son</dd></dl><ul id="doigts"><li>Glisser à gauche de l’écran : marcher, puis courir</li><li>Glisser à droite : tourner et incliner la caméra</li><li>Toucher le sol : y aller</li><li>Toucher deux fois : sauter</li><li>Pincer : zoomer</li><li>Les boutons du bas proposent ce qu’on peut faire ici</li></ul></div>
   <div id="assets" class="o"></div>
   <div id="admin" class="o">
     <h2>Se déplacer</h2>
@@ -97,7 +90,7 @@
 <div id="sleepFade"><div><b>--:--</b></div></div>
 <div id="fps"></div>
 <button id="zenExit" class="rond" title="Quitter le paysage seul (Échap)"></button>
-<div id="loading"><b>Lisière</b><span>On déplie la carte…</span></div>
-<script type="module" src="main.js?v=63"></script>
+<div id="loading"><b>Lisière</b><span id="loadmsg"></span><i id="loadbar"></i></div>
+<script type="module" src="main.js?v=64"></script>
 </body>
 </html>

@@ -1,6 +1,127 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
+// Copie de commun/js/marche.js : modifier l’original, puis node commun/copier.mjs
+// Commandes au doigt pour marcher, les mêmes dans Lisière, Escale et Ascendance.
+// Moitié gauche : glisser fait marcher, un anneau très léger apparaît sous le pouce et montre la direction. Moitié droite : glisser tourne la caméra, à deux doigts on zoome.
+// Toucher : aller à cet endroit. Toucher deux fois : sauter. La souris n'est pas concernée.
+function marcheTactile(o) {   // o : vue(dx, dy), pince(k), toucher(x, y), saut()
+  const MORT = 8, R = 52, D = new Map(), M = { x: 0, y: 0, l: 0, manche: null, vues: 0 };
+  let an, ecart = 0, dernier = null;
+  function anneau(d) {
+    if (!d) { if (an) an.style.opacity = 0; return; }
+    if (!an) {
+      an = document.createElement('div'); an.id = 'manche'; an.setAttribute('aria-hidden', 'true'); an.innerHTML = '<svg viewBox="-60 -60 120 120" width="120" height="120"><circle r="52" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/><path d="M-14.3 -50A52 52 0 0 1 14.3 -50" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>';
+      an.style.cssText = 'position:fixed;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;pointer-events:none;z-index:3;opacity:0;transition:opacity .2s;filter:drop-shadow(0 0 2px rgba(20,24,28,.6))'; document.body.append(an);
+    }
+    an.style.opacity = 1; an.style.transform = `translate(${d.x0}px,${d.y0}px)`; an.lastChild.style.transform = `rotate(${Math.atan2(M.x, -M.y)}rad)`; an.lastChild.style.display = 'block'; an.querySelector('path').style.opacity = 0.25 + M.l * 0.65;
+  }
+  const compter = () => { M.vues = [...D.values()].filter(d => d.r === 'vue').length; ecart = 0; }, lacher = () => { M.manche = null; M.x = M.y = M.l = 0; anneau(null); };
+  M.pose = (id, x, y, r) => { D.set(id, { x, y, x0: x, y0: y, t: performance.now(), bouge: false, r }); if (r === 'manche') M.manche = id; compter(); };
+  M.bas = e => {
+    const x = e.clientX, y = e.clientY, t = performance.now(), m = D.get(M.manche);
+    // deux doigts posés ensemble, même à cheval sur les deux moitiés : c'est un pincement
+    const pince = m && !m.bouge && t - m.t < 250; if (pince) { m.r = 'vue'; m.bouge = true; lacher(); }
+    M.pose(e.pointerId, x, y, M.manche === null && !pince && x < innerWidth / 2 ? 'manche' : 'vue'); const d = D.get(e.pointerId); if (pince) d.bouge = true;
+    if (dernier && t - dernier.t < 320 && Math.hypot(x - dernier.x, y - dernier.y) < 60) { d.saut = true; dernier = null; o.saut(); }
+  };
+  M.glisse = e => {
+    const d = D.get(e.pointerId); if (!d) return false; const x = e.clientX, y = e.clientY; let dx = x - d.x, dy = y - d.y;
+    if (!d.bouge) { if (Math.hypot(x - d.x0, y - d.y0) < MORT) return true; d.bouge = true; if (d.r === 'vue') { d.x = x; d.y = y; return true; } }
+    d.x = x; d.y = y;
+    if (d.r === 'manche') {   // l'anneau suit le pouce quand il s'éloigne trop
+      let ex = x - d.x0, ey = y - d.y0; const l = Math.hypot(ex, ey) || 1; if (l > R) { d.x0 = x - ex / l * R; d.y0 = y - ey / l * R; }
+      M.l = Math.max(0, Math.min(1, (l - MORT) / (R - MORT - 6))); M.x = ex / l * M.l; M.y = ey / l * M.l; anneau(d); return true;
+    }
+    const V = [...D.values()].filter(v => v.r === 'vue'); if (V.length > 1) { const k = Math.hypot(V[0].x - V[1].x, V[0].y - V[1].y) || 1; if (ecart) o.pince(ecart / k); ecart = k; dx /= V.length; dy /= V.length; }
+    o.vue(dx, dy); return true;
+  };
+  M.haut = e => {
+    const d = D.get(e.pointerId); if (!d) return false; D.delete(e.pointerId); if (M.manche === e.pointerId) lacher(); compter();
+    if (e.type === 'pointerup' && !d.bouge && !d.saut && performance.now() - d.t < 400) { dernier = { x: d.x0, y: d.y0, t: performance.now() }; if (M.manche === null || !D.get(M.manche).bouge) o.toucher(d.x0, d.y0); }
+    return true;
+  };
+  M.vider = () => { D.clear(); dernier = null; lacher(); compter(); };
+  M.doigts = () => [...D].map(([id, d]) => ({ id, x: d.x, y: d.y, r: d.r }));
+  return M;
+}
+// Élan : on part en marchant, puis on accélère jusqu'à courir. Rend 0 (marche) à 1 (course) ; vite : courir tout de suite (Maj) ; max : plafond (intérieurs, pontons)
+function elan(e, dt, marche, vite = false, max = 1) {
+  e.t = marche ? Math.min(3, (e.t || 0) + dt) : Math.max(0, (e.t || 0) - dt * 8);
+  const u = Math.max(0, Math.min(1, (e.t - 0.5) / 1.7)), but = !marche ? 0 : vite ? 1 : u * u * (3 - 2 * u) * max;
+  return e.k = (e.k || 0) + (but - (e.k || 0)) * Math.min(1, dt * 7);
+}
+// Copie de commun/js/charge.js : modifier l’original, puis node commun/copier.mjs
+// Écran de chargement, le même dans les cinq jeux Grand Air : fond uni, nom du jeu, une phrase qui change, une barre fine. Puis le jeu apparaît en fondu.
+// Page : <div id="loading"><b>Nom</b><span id="loadmsg"></span><i id="loadbar"></i></div>. Les phrases changent au rythme de la lecture, pas à celui des étapes.
+function chargement(phrases, total) {
+  const D = document, el = D.getElementById('loading'), msg = D.getElementById('loadmsg'), bar = D.getElementById('loadbar'), DUREE = 3200; let n = 0, i = 0, t = performance.now(), on = true, horloge = 0;
+  const dire = () => { msg.textContent = phrases[i % phrases.length]; t = performance.now(); }, p = v => bar.style.setProperty('--p', Math.max(0, Math.min(1, v)));
+  const tourner = () => { clearInterval(horloge); horloge = setInterval(() => { if (performance.now() - t < DUREE) return; i++; t = performance.now(); msg.style.opacity = 0; setTimeout(() => { if (on) dire(); msg.style.opacity = 1; }, 250); }, 200); };
+  if (msg && bar) { dire(); tourner(); }
+  return {
+    avance(v) { if (bar) p(v ?? ++n / total); },   // sans valeur : une étape de plus sur le total
+    montrer() { if (on || !bar) return; on = true; el.classList.remove('gone'); bar.classList.add('net'); p(0); void bar.offsetWidth; bar.classList.remove('net'); i++; dire(); tourner(); },   // nouveau chargement en cours de partie
+    fin(debut) { if (!on) return; on = false; clearInterval(horloge); if (bar) p(1); let k = 4; const f = () => { if (on) return; if (k--) requestAnimationFrame(f); else { el.classList.add('gone'); debut?.(); } }; f(); },   // quelques images sont dessinées avant le fondu ; debut() est appelé quand il commence
+    rate(e) { clearInterval(horloge); on = true; msg.style.opacity = 1; msg.textContent = 'Erreur au chargement : ' + e.message; },
+  };
+}
+// Copie de commun/js/interface.js : modifier l’original, puis node commun/copier.mjs
+// Boussole du haut de l'écran et onglets du panneau de pause, les mêmes dans les cinq jeux Grand Air. Le style du panneau est dans commun/panneau.css.
+const CARDS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'], CREME = '#f7f1e3', JAUNE = '#f2b632';
+// symboles d'une dizaine de pixels, dessinés autour de (0, 0)
+const SYMB = {
+  but: g => { g.fillStyle = JAUNE; g.beginPath(); g.moveTo(0, -5); g.lineTo(4.5, 0); g.lineTo(0, 5); g.lineTo(-4.5, 0); g.closePath(); g.fill(); },
+  vent: g => { g.strokeStyle = JAUNE; g.beginPath(); g.moveTo(0, -4.5); g.lineTo(0, 4.5); g.moveTo(-2.7, 1.5); g.lineTo(0, 4.5); g.lineTo(2.7, 1.5); g.stroke(); },
+  lieu: g => { g.beginPath(); g.arc(0, 0, 2.3, 0, 7); g.fill(); },
+  inconnu: g => { g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.stroke(); },
+  repere: g => { g.beginPath(); g.moveTo(-2.5, 5); g.lineTo(-2.5, -5); g.stroke(); g.beginPath(); g.moveTo(-2.5, -5); g.lineTo(4, -2.4); g.lineTo(-2.5, 0.4); g.closePath(); g.fill(); },
+  remontee: g => { g.beginPath(); g.moveTo(-5, -2.8); g.lineTo(5, -5); g.moveTo(0, -4); g.lineTo(0, -1); g.stroke(); g.fillRect(-3, -1, 6, 5.5); },
+  pose: g => { g.beginPath(); g.arc(0, 0, 4.2, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, 1.3, 0, 7); g.fill(); },
+  bateau: g => { g.beginPath(); g.moveTo(0.7, -5.5); g.lineTo(5, 1.5); g.lineTo(0.7, 1.5); g.closePath(); g.moveTo(-0.7, -3.5); g.lineTo(-4, 1.5); g.lineTo(-0.7, 1.5); g.closePath(); g.moveTo(-5, 2.7); g.lineTo(5.6, 2.7); g.lineTo(4, 5.3); g.lineTo(-3.2, 5.3); g.closePath(); g.fill(); },
+};
+let bousV = '';
+const versCap = (dx, dz) => Math.atan2(dx, -dz) * 180 / Math.PI;   // le nord est vers z négatif
+function boussole(cv, cap, L = []) {   // cap : le haut de la vue, en degrés ; L : [symbole, direction en degrés]
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!w) return;
+  const v = w + '|' + cap.toFixed(1) + L.map(([s, a]) => s + a.toFixed(1)).join(); if (v === bousV) return; bousV = v;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d'), k = w / (w > 240 ? 150 : 120), X = a => w / 2 + (((a - cap) % 360 + 540) % 360 - 180) * k, bord = x => Math.max(0, Math.min(1, x / 40, (w - x) / 40));
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = g.lineCap = 'round';
+  for (let a = 0; a < 360; a += 15) {
+    const x = X(a); if (x < 4 || x > w - 4) continue; g.globalAlpha = bord(x) * (a % 45 ? 0.45 : 1);
+    if (a % 45 === 0) { g.fillStyle = a ? CREME : JAUNE; g.font = `500 ${a % 90 ? 9 : 12}px Futura, 'Trebuchet MS', sans-serif`; g.fillText(CARDS[a / 45], x, h - 9); }
+    else { g.strokeStyle = CREME; g.lineWidth = 1; g.beginPath(); g.moveTo(x, h - 7); g.lineTo(x, h - 11); g.stroke(); }
+  }
+  for (const [s, a] of L) { const x = X(a); if (x < 7 || x > w - 7) continue; g.save(); g.globalAlpha = bord(x); g.translate(x, 6.5); g.fillStyle = g.strokeStyle = CREME; g.lineWidth = 1.3; SYMB[s](g); g.restore(); }
+  g.globalAlpha = 1; g.fillStyle = JAUNE; g.beginPath(); g.moveTo(w / 2 - 3, h); g.lineTo(w / 2 + 3, h); g.lineTo(w / 2, h - 3.5); g.closePath(); g.fill();
+}
+// un dessin par onglet ; sur téléphone tenu droit, la barre du haut rappelle le nom de l'onglet ouvert
+const ONG = {
+  plan: 'M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13', defis: 'M6 21V4M6 4.5h12l-3 4 3 4H6', objectifs: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', histoire: 'M4 5c3-1 6-.5 8 1.5 2-2 5-2.5 8-1.5v13c-3-1-6-.5-8 1.5-2-2-5-2.5-8-1.5zM12 6.5v13',
+  plongees: 'M3 7h18v6a4 4 0 0 1-4 4c-2.5 0-3-2.5-5-2.5S9.5 17 7 17a4 4 0 0 1-4-4z', sac: 'M6 9a6 6 0 0 1 12 0v11H6zM9.5 3.5h5M9 14h6v6M9 14v6', carnet: 'M6 3h12v18H6zM9 3v18M12 8h3M12 12h3', voile: 'M3 11c2-8 16-8 18 0-3-2-5-2-6 0-1.5-1.5-4.5-1.5-6 0-1-2-3-2-6 0zM4 11.5l8 9 8-9', velo: 'M6 18a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18 18a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM6 14.5 9.5 8h6l2.5 6.5M9.5 8l3 6.5 3-6.5M8 6.5h3M14.5 5.5h2.5',
+  reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', commandes: 'M7 7h10a4 4 0 0 1 4 4v3a3 3 0 0 1-5.5 1.5h-7A3 3 0 0 1 3 14v-3a4 4 0 0 1 4-4zM8 9.5v3M6.5 11h3M15.5 11h.01M17.5 11h.01', admin: 'M14 6a4.5 4.5 0 0 1 6-1l-3 3 .5 2 2 .5 1-1.5a4.5 4.5 0 0 1-6 4.5L8 20l-4-4 6.5-6.5A4.5 4.5 0 0 1 14 6z', assets: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+};
+function onglets() {
+  const P = document.getElementById('panneau'), B = [...P.querySelectorAll('nav [data-o]')], titre = () => { const b = B.find(q => q.classList.contains('on')); if (b && P.dataset.titre !== b.textContent) P.dataset.titre = b.textContent; };
+  for (const b of B) { const n = b.textContent; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ONG[b.dataset.o] || ONG.plan}"/></svg><span>${n}</span>`; new MutationObserver(() => { titre(); if (b.classList.contains('on')) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }).observe(b, { attributes: true, attributeFilter: ['class'] }); }
+}
+// Copie de commun/js/arrivee.js : modifier l’original, puis node commun/copier.mjs
+// Arrivée dans le jeu, la même partout : l'écran de chargement s'efface en fondu pendant que la caméra descend de loin jusqu'au personnage, en tournant un peu.
+// prete() la met en place (caméra au loin, immobile derrière le chargement), partir() la lance ; à chaque image : pas(dt), puis vue(…) donne la caméra à utiliser.
+function cameraArrivee({ duree = 4.4, loin = 400, haut = 0.5, tour = 0.9 } = {}) {
+  const B = document.body.classList, A = { on: false, e: 1, haut, prete() { A.on = true; A.e = 0; t = 0; va = false; A.haut = haut; vu = false; cote = 1; B.add('arrivee'); }, partir() { va = true; },
+    pas(dt) { if (!A.on) return; if (va) t += dt; const u = Math.min(1, t / duree); A.e = u * u * u * (u * (u * 6 - 15) + 10); if (u > 0.82) B.remove('arrivee'); if (u >= 1) A.on = false; },
+    // v : la caméra normale du jeu { yaw, pitch, dist } autour du personnage ; le zoom suit une courbe logarithmique, la descente paraît régulière
+    vue(v) { const e = A.e; return { yaw: v.yaw + (1 - e) * tour * cote, pitch: A.haut + (v.pitch - A.haut) * e, dist: Math.exp(Math.log(loin) + (Math.log(v.dist) - Math.log(loin)) * Math.pow(e, 0.85)) }; },
+    // cherche le départ le plus rasant d'où le relief ne gêne pas, en tournant d'un côté ou de l'autre ; sol(x, z) : hauteur du terrain
+    degager(v, f, sol) { if (vu) return; vu = true; const garde = A.e; let mieux = null;
+      for (let h = haut; h < 1.25 && !mieux; h += 0.07) for (const s of [1, -1, 1.7, -1.7, 2.6, -2.6]) { A.haut = h; cote = s; let ok = true; for (let e = 0; e < 0.95 && ok; e += 0.1) { A.e = e; const w = A.vue(v), c = Math.cos(w.pitch) * w.dist, m = Math.sin(w.pitch) * w.dist; for (let k = 0.15; k <= 1.01 && ok; k += 0.085) if (f.y + m * k < sol(f.x + Math.sin(w.yaw) * c * k, f.z + Math.cos(w.yaw) * c * k) + Math.min(14, w.dist * 0.16) * k) ok = false; } if (ok) { mieux = [h, s]; break; } }
+      [A.haut, cote] = mieux || [1.1, 1]; A.e = garde; } };
+  let t = 0, va = false, vu = false, cote = 1; return A;
+}
+// Le navigateur n'autorise le son et le plein écran qu'après un geste : on attend le premier toucher ou la première touche
+function premierGeste(f) { const g = () => { removeEventListener('pointerup', g, true); removeEventListener('keydown', g, true); f(); }; addEventListener('pointerup', g, true); addEventListener('keydown', g, true); }
 // ════════════════════════════════════════════════════════════════════
 //  Bruit & aléatoire
 // ════════════════════════════════════════════════════════════════════
@@ -3176,7 +3297,7 @@ window.canopee = { renderCell: i => renderCell(i, performance.now() / 1000), mar
   stats() { let n = 0, inst = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.isInstancedMesh) { inst += o.count; } } }); return { meshes: n, instances: inst, chunks: chunks.size }; } };
 // (grande carte : voir 18h-carte.js)
 function drawMinimap(now) {
-  updateTopo(); if (TIT.on) return;
+  updateTopo();
   if (!TOPO.img || now - miniT < 80) return; miniT = now;
   if (!ASSETS && !CAVE.active) return ouSuisJe(now);   // en jeu, plus de mini-carte : le plan (K) suffit ; sous terre, on note encore les galeries parcourues
   const S = mini.width / (ASSETS ? 1 : 1.6), VIEW = 160, k = S / VIEW, D = TOPO.span * k;   // on ne montre que 160 m autour du joueur (zoom ×1,9)
@@ -9150,14 +9271,27 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 const ptrs = new Map();
 let drag = null, pinch0 = 0;
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+const orbite = (dx, dy) => {
+  if (pov) { camYawT += dx * 0.005; povPitchT = clamp(povPitchT + dy * 0.004, -1.2, 1.2); }   // on « attrape » le paysage
+  else { camYawT -= dx * 0.006; camPitchT = clamp(camPitchT + dy * 0.004, 0.18, 1.45); strollCamUser = 8; }
+};
+let avantTap = null;   // la marche en cours avant le premier toucher : un double toucher saute sans changer de but
+const doigts = marcheTactile({
+  vue: orbite, pince: k => { if (pov) povFov = clamp(povFov * k, 38, 85); else camDistT = clamp(camDistT * k, 14, 80); },
+  toucher: (x, y) => { avantTap = { m: moveTo, q: moveQueue, s: stroll }; allerVers(x, y); },
+  saut: () => { if (avantTap) { moveTo = avantTap.m; moveQueue = avantTap.q; if (avantTap.s && !stroll) setStroll(true); avantTap = null; } doJump(); },
+});
+const course = {}; let poids = 1;   // élan de la marche ; force du manche (1 au clavier)
 canvas.addEventListener('pointerdown', e => {
   if (planche) return;
   canvas.setPointerCapture(e.pointerId);
+  if (e.pointerType === 'touch') { doigts.bas(e); return; }
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 1) drag = { x0: e.clientX, y0: e.clientY, moved: false, orbit: e.button === 2 || e.shiftKey || e.altKey };
   else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); if (drag) drag.moved = true; }
 });
 canvas.addEventListener('pointermove', e => {
+  if (doigts.glisse(e)) return;
   const pp = ptrs.get(e.pointerId); if (!pp || !drag) return;
   const dx = e.clientX - pp.x, dy = e.clientY - pp.y;
   if (ptrs.size === 2) {
@@ -9172,21 +9306,22 @@ canvas.addEventListener('pointermove', e => {
   pp.x = e.clientX; pp.y = e.clientY;
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
   drag.moved = true; canvas.style.cursor = 'grabbing';
-  if (pov) { camYawT += dx * 0.005; povPitchT = clamp(povPitchT + dy * 0.004, -1.2, 1.2); }   // on « attrape » le paysage
-  else { camYawT -= dx * 0.006; camPitchT = clamp(camPitchT + dy * 0.004, 0.18, 1.45); strollCamUser = 8; }
+  orbite(dx, dy);
 });
 addEventListener('keydown', e => { if (e.code === 'KeyV' && e.target.tagName !== 'INPUT' && !e.repeat) setPov(!pov); });
 { const b = document.getElementById('pov'); if (b) b.onclick = () => setPov(!pov); }
+function allerVers(x, y) {
+  ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(groundMeshes, false)[0];
+  if (hit && !sail.boat && !sleepS) { moveTo = hit.point.clone(); moveQueue = []; follow(); if (stroll) setStroll(false); }
+}
 function endPtr(e) {
+  if (doigts.haut(e)) return;
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
   if (ptrs.size === 0) {
-    if (drag && !drag.moved && e.button === 0) {
-      ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-      ray.setFromCamera(ndc, camera);
-      const hit = ray.intersectObjects(groundMeshes, false)[0];
-      if (hit && !sail.boat && !sleepS) { moveTo = hit.point.clone(); moveQueue = []; follow(); if (stroll) setStroll(false); }
-    }
+    if (drag && !drag.moved && e.button === 0) allerVers(e.clientX, e.clientY);
     drag = null; canvas.style.cursor = '';
   }
 }
@@ -9195,9 +9330,8 @@ canvas.addEventListener('pointercancel', endPtr);
 function follow() { camFree = false; showFollow(); }
 function showFollow() { const b = document.getElementById('follow'); if (b) b.style.display = camFree ? '' : 'none'; }
 const jump = { y: 0, v: 0 };
-function doJump() { if (jump.y === 0 && !sail.boat && !player.userData.swim) jump.v = 5.2; }
+function doJump() { if (jump.y === 0 && !sail.boat && !sleepS && !player.userData.swim) jump.v = 5.2; }
 addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { follow(); doJump(); e.preventDefault(); } });
-{ const jb = document.getElementById('jumpBtn'); if (jb) { if (matchMedia('(pointer:coarse)').matches) jb.style.display = 'block'; jb.onpointerdown = e => { e.preventDefault(); doJump(); }; } }
 function blocked(x, z) {
   if (CAVE.active) return CAVE.L.sdf(x, z) > -0.3;   // dans une grotte : les parois
   for (const h of homes) if (Math.abs(x - h.x) < 4.2 && Math.abs(z - h.z) < 4.2) { const [lx, lz] = homeLocal(h, x, z); if (homeBlocked(h, lx, lz)) return true; }
@@ -9382,6 +9516,7 @@ function updatePlayer(dt) {
   if (keys.has('ArrowDown')) mz += 1;
   if (keys.has('ArrowLeft')) mx -= 1;
   if (keys.has('ArrowRight')) mx += 1;
+  poids = 1; if (!mx && !mz && doigts.l > 0) { mx = doigts.x; mz = doigts.y; poids = Math.max(0.3, doigts.l); }   // le pouce, à gauche de l'écran
   updateWake(dt);
   if (sail.boat) {   // à bord : les touches barrent le bateau
     const c = Math.cos(camYaw), s = Math.sin(camYaw);
@@ -9438,20 +9573,22 @@ function updatePlayer(dt) {
     }
   } else if (moveTo) {
     dx = moveTo.x - player.position.x; dz = moveTo.z - player.position.z;
-    if (Math.hypot(dx, dz) < (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 0.5 : 0.2)) { moveTo = moveQueue.shift() || null; dx = dz = 0; }   // en courant, on s'arrête un peu avant, sans tourner autour du point
+    if (Math.hypot(dx, dz) < (course.k > 0.3 ? 0.5 : 0.2)) { moveTo = moveQueue.shift() || null; dx = dz = 0; }   // en courant, on s'arrête un peu avant, sans tourner autour du point
   }
   const L = Math.hypot(dx, dz);
+  // on part en marchant, puis on accélère jusqu'à courir (Maj : tout de suite) ; sous un toit on reste au pas
+  elan(course, dt, L > 0 && !stroll && poids > 0.75, keys.has('ShiftLeft') || keys.has('ShiftRight'), homeAt(player.position.x, player.position.z) ? 0 : 1);
   if (L > 0) {
     dx /= L; dz /= L;
     // évitement : on regarde un peu devant ; si un tronc ou un rocher barre la route, on essaie des directions
     // de plus en plus écartées, en gardant de préférence le même côté pour ne pas osciller
-    const run = !stroll && (keys.has('ShiftLeft') || keys.has('ShiftRight')), px = player.position.x, pz = player.position.z;
+    const px = player.position.x, pz = player.position.z;
     // pente : on ralentit en montant (pente 50 % → ~60 % de la vitesse), on nage lentement en eau profonde
     const swim = !!player.userData.swim;
     const up = onBridge(px + dx * 0.6, pz + dz * 0.6) !== null ? 0 : (Math.max(height(px + dx * 0.6, pz + dz * 0.6), swimY(px + dx * 0.6, pz + dz * 0.6)) - Math.max(height(px, pz), swimY(px, pz))) / 0.6;
     const slow = swim ? 0.45 : clamp(1 - Math.max(0, up) * 0.8, 0.35, 1);
-    // course (Maj) : 12 m/s à terre, 7,8 dans l'eau ; vers un point cliqué, on ralentit en arrivant
-    const vRun = swim ? 7.8 : moveTo ? Math.min(12, 3 + L * 3) : 12, sp = (stroll ? 3.2 : run ? vRun : 4.2) * slow * dt;
+    // course : 12 m/s à terre, 7,8 dans l'eau ; vers un point cliqué, on ralentit en arrivant
+    const vRun = swim ? 7.8 : moveTo ? Math.min(12, 3 + L * 3) : 12, sp = (stroll ? 3.2 : lerp(4.2, vRun, course.k)) * poids * slow * dt;
     const bl = (ax, az) => blocked(ax, az) || railHit(px, pz, ax, az);
     const free = (ax, az) => !bl(px + ax * sp, pz + az * sp) && !blocked(px + ax * 0.9, pz + az * 0.9);   // rambardes : seulement le pas réel (sinon le pont paraît étroit)
     let sx = dx, sz = dz, ok = free(dx, dz);
@@ -9478,7 +9615,7 @@ function updatePlayer(dt) {
     const ang = Math.atan2(-dx, -dz);
     let da = ang - player.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));
     player.rotation.y += da * Math.min(1, dt * 12);
-    walkT += dt * (sp > 9 * dt ? 19 : sp > 6 * dt ? 16 : 10) * Math.max(0.55, slow);
+    walkT += dt * lerp(10, 19, smooth(4.2, 11, sp / Math.max(dt, 1e-4))) * Math.max(0.55, slow * Math.sqrt(poids));
   } else walkT *= 0.9;
   { const px = player.position.x, pz = player.position.z, hm = homeAt(px, pz), g0 = Math.max(height(px, pz), swimY(px, pz)), by = onBridge(px, pz);
     const gh = !hm ? g0 : hm.y !== null ? hm.y : Math.max(g0, lerp(g0, hm.fy, hm.ramp)), gy0 = player.userData.gy ?? gh;   // plancher du chalet, marches du seuil
@@ -9501,8 +9638,8 @@ function updatePlayer(dt) {
     ch.anim(performance.now() / 1000, walkT); } }
   animateActivity(dt);
   if (pov) {   // en vue subjective, le regard suit le cap quand on marche sans les touches (balade, clic)
-    if (L > 0 && !(mx || mz) && !drag) { let d = player.rotation.y - camYawT; d = Math.atan2(Math.sin(d), Math.cos(d)); camYawT += d * Math.min(1, dt * 2.2); }
-  } else if (stroll && !drag) strollCamera(dt, L > 0 ? [steerX, steerZ] : null);
+    if (L > 0 && !(mx || mz) && !drag && !doigts.vues) { let d = player.rotation.y - camYawT; d = Math.atan2(Math.sin(d), Math.cos(d)); camYawT += d * Math.min(1, dt * 2.2); }
+  } else if (stroll && !drag && !doigts.vues) strollCamera(dt, L > 0 ? [steerX, steerZ] : null);
   else strollPitch = null;
   if (!camFree) camTarget.lerp(player.position, Math.min(1, dt * 4));
 }
@@ -9790,7 +9927,7 @@ function ferry() {
 
 // ── panneau plein écran à onglets : le jeu se met en pause derrière.
 //    L'onglet Admin (?admin dans l'adresse) n'occupe que la droite : le paysage reste visible et suit les curseurs.
-const PAN = { o: null, admin: /[?&]admin\b/.test(location.search) }, TIT = { on: false, t: 0 };
+const PAN = { o: null, admin: /[?&]admin\b/.test(location.search) }, ARR = cameraArrivee({ loin: 150, haut: 0.46 });
 const PAN_ON = { plan: () => ouvrePlan(), objectifs: () => objectifsRendu(), sac: () => { HA.act = null; BAGUI.sel = null; bagRender(); }, carnet: () => carnetRendu(), reglages: () => pageReglages(), commandes() {}, admin() {}, assets: () => pageAssets() };
 // onglet Assets (admin) : la page assets du jeu, chargée à l'ouverture et retirée en partant, pour libérer la mémoire
 function pageAssets() {
@@ -9798,11 +9935,11 @@ function pageAssets() {
   f.onload = () => { f.contentWindow.focus(); f.contentWindow.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.tagName !== 'INPUT' && !f.contentDocument.body.classList.contains('viewing')) panneau(null); }, true); };
 }
 function panneau(o) {
-  if (ASSETS || o === PAN.o || (o && (!worldReady || TIT.on))) return;
+  if (ASSETS || o === PAN.o || (o && !worldReady)) return;
   if (zen.on && o) setZen(false); if (PAN.o === 'assets') $('assets').replaceChildren();
   PAN.o = o; CV.open = o === 'carnet' || o === 'objectifs'; BIG.open = o === 'plan'; BAGUI.open = o === 'sac';
   if (!BIG.open) { BIG.job = null; BIG.drag = null; } if (!BAGUI.open) BAGUI.drag = null; PORT.file.length = 0;
-  document.activeElement?.blur?.(); keys.clear(); if (o !== 'admin') moveTo = null;
+  document.activeElement?.blur?.(); keys.clear(); doigts.vider(); if (o !== 'admin') moveTo = null;
   document.body.classList.toggle('menu', !!o); document.body.classList.toggle('cote', o === 'admin'); $('panneau').hidden = !o;
   document.querySelectorAll('#onglets button').forEach(b => { b.classList.toggle('on', b.dataset.o === o); if (b.dataset.o === o) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   document.querySelectorAll('.o').forEach(e => e.classList.toggle('on', e.id === o));
@@ -9825,20 +9962,10 @@ function vignettes() {   // les six styles, rendus une fois sur le paysage derri
   if (!worldReady) return; const w = 300, h = 169, r = canvas.width / innerWidth, t = performance.now() / 1000;
   try { PRESETS.forEach((p, i) => { renderView(withWeather(withDay(p)), 0, 0, w, h, t); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, 0, canvas.height - h * r, w * r, h * r, 0, 0, w, h); VIG[i] = c; }); } catch (e) { console.error('vignettes', e); }
 }
-// ── écran titre : la caméra tourne lentement autour du marcheur
-function titreOuvre(reprise) {
-  TIT.on = true; TIT.reprise = reprise; TIT.yaw = camYawT; camYaw = camYawT; camDist = camDistT = 62; camPitch = camPitchT = 0.46;
-  $('jouer').onclick = titreFerme;
-}
-function titrePret() { const b = $('jouer'); if (!b.disabled) return; document.body.classList.remove('charge'); b.disabled = false; b.textContent = TIT.reprise ? 'Reprendre la marche' : 'Marcher'; }
-function titreFerme() {
-  if (!TIT.on || !worldReady) return; TIT.on = false; document.body.classList.remove('titre', 'charge'); $('jouer').blur(); keys.clear();
-  camYawT = TIT.yaw; camYaw = Math.atan2(Math.sin(camYaw - TIT.yaw), Math.cos(camYaw - TIT.yaw)) + TIT.yaw; camDistT = 34; camPitchT = 0.78;
-}
 if (!ASSETS) {
   document.body.classList.toggle('admin', PAN.admin);
   for (const k of ['admin', 'assets']) document.querySelector(`[data-o=${k}]`).hidden = !PAN.admin; $('autres').hidden = !/\/lisiere\//.test(location.pathname);
-  document.querySelectorAll('#onglets button').forEach(b => { b.onclick = () => panneau(b.dataset.o); }); $('reprendre').onclick = () => panneau(null);
+  document.querySelectorAll('#onglets button').forEach(b => { b.onclick = () => panneau(b.dataset.o); }); $('reprendre').onclick = () => panneau(null); onglets();
 }
 // ════════════════════════════════════════════════════════════════════
 //  Balade : de temps en temps le personnage s'arrête pour une activité (selon l'endroit et l'heure)
@@ -11755,7 +11882,7 @@ $('dayReal').onclick = () => setReal(!cycle.real);
 $('dayRun').onclick = () => { cycle.run = !cycle.run; cycle.on = true; cycle.real = false; syncDay(true); };
 $('dayH').oninput = () => { cycle.hour = +$('dayH').value; cycle.on = true; if (cycle.real) setReal(false); syncDay(true); };
 $('dayM').oninput = () => { cycle.minutes = +$('dayM').value; $('dayMv').textContent = cycle.minutes + ' min'; };
-if (!ASSETS) $('world').onclick = () => { $('loading').style.display = 'grid'; panneau(null); setTimeout(() => { seed = (Math.random() * 1e6) | 0; initWorld(seed); }, 30); };
+if (!ASSETS) $('world').onclick = () => { chg.montrer(); ARR.prete(); panneau(null); setTimeout(() => { seed = (Math.random() * 1e6) | 0; initWorld(seed); }, 30); };
 addEventListener('resize', () => { if (!ASSETS) renderer.setSize(innerWidth, innerHeight, false); });
 // ?style=doree&planche — sans paramètres, on reprend la dernière visite (adresse mémorisée, voir 18e)
 const qs = (() => {
@@ -11800,7 +11927,7 @@ function placeParams() {
 }
 let saveT = 0, lastSave = '';
 function savePlace(force) {
-  if (ASSETS || !worldReady || planche || TIT.on) return;
+  if (ASSETS || !worldReady || planche) return;
   const now = performance.now(); if (!force && now - saveT < 2000) return; saveT = now;
   const s = placeParams(); if (s === lastSave) return; lastSave = s;
   try { history.replaceState(null, '', location.pathname + '?' + s + location.hash); } catch (e) {}
@@ -11812,8 +11939,7 @@ function restorePlace() {   // appelé juste après initWorld(seed)
     if (isFinite(x) && isFinite(z)) teleport(x, z);
   }
   if (qs.has('cap') && isFinite(+qs.get('cap'))) camYaw = camYawT = +qs.get('cap');
-  if (/[?&]zen\b/.test(location.search)) { document.body.classList.remove('titre', 'charge'); setZen(true); }
-  else { let r = null; try { r = localStorage.getItem('lisiere.save'); } catch (e) {} titreOuvre(!!r); }
+  document.body.classList.remove('titre', 'charge'); if (/[?&]zen\b/.test(location.search)) setZen(true); if (!ASSETS) ARR.prete();
 }
 addEventListener('pagehide', () => savePlace(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden) savePlace(true); });
@@ -13219,7 +13345,7 @@ function portraitsSuite() { const q = PORT.file.shift(); if (!q) return; try { c
 // ════════════════════════════════════════════════════════════════════
 //  Affichage d'exploration : boussole, lieux proches, heure, bannières, barre d'accès, touches
 // ════════════════════════════════════════════════════════════════════
-const comp = ASSETS ? null : $('compas'), compG = comp && comp.getContext('2d'), HUD = { t: 0, w: 0, vise: '', m: null };
+const comp = ASSETS ? null : $('compas'), HUD = { t: 0, w: 0, m: null };
 // icônes du ciel, les mêmes dans les cinq jeux : trait clair, astre jaune, eau bleue
 const ciNuage = y => `<path transform="translate(0 ${y})" d="M7 18h10a3.700 3.700 0 0 0 .5-7.350A5.500 5.500 0 0 0 7 10.200 3.900 3.900 0 0 0 7 18z"/>`, ciJ = 'stroke="#f2b632"', ciEau = 'stroke="#a9d8ee"';
 const ciSoleil = `<g ${ciJ}><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/></g>`, ciLune = '<path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.300 6.300 0 0 0 10 10z"/>';
@@ -13248,37 +13374,16 @@ function banniere(titre, sur, neuf = false) {
 function updateBanniere(now) {
   if (bann.fin && now > bann.fin) { bann.fin = 0; $('banniere').classList.remove('on'); if (bann.file.length) { const f = bann.file.shift(); setTimeout(() => banniere(...f), 350); } }
 }
-function objMontre() {
-  const b = $('suivi'); if (!b) return; const o = objSuivi(); b.style.display = o ? '' : 'none'; if (!o) return;
-  const l = `<b>${htmlTxt(objTexte(o))}</b><span>${htmlTxt(objDetail(o))}</span>`; if (b.dataset.l !== l) { b.dataset.l = l; b.innerHTML = l; }
-}
-const CARD = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' };
-function drawCompas() {
-  const w = comp.clientWidth, h = comp.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!w) return;
-  if (comp.width !== Math.round(w * dpr)) { comp.width = Math.round(w * dpr); comp.height = Math.round(h * dpr); }
-  const g = compG, cap = -camYaw * 180 / Math.PI, FOV = w > 240 ? 150 : 120, k = w / FOV, p = player.position;
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  const ecart = a => ((a - cap) % 360 + 540) % 360 - 180, X = a => w / 2 + ecart(a) * k, bord = x => clamp(Math.min(x, w - x) / 40);
-  g.strokeStyle = g.fillStyle = '#f7f1e3'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (let a = 0; a < 360; a += 15) {
-    const x = X(a); if (x < 4 || x > w - 4) continue; g.globalAlpha = bord(x) * (CARD[a] ? 1 : 0.45);
-    if (CARD[a]) { g.fillStyle = a === 0 ? '#f2b632' : '#f7f1e3'; g.font = `500 ${a % 90 ? 9 : 12}px ${FUT}`; g.fillText(CARD[a], x, h - 9); }
-    else { g.lineWidth = 1; g.beginPath(); g.moveTo(x, h - 7); g.lineTo(x, h - 11); g.stroke(); }
-  }
-  // lieux proches : connus (pictogramme), inconnus (« ? »), repères, objectif
-  let vise = null, vd = 9;
-  const item = (x, z, f, nom, max, prio = 0) => {
-    const d = Math.hypot(x - p.x, z - p.z); if (d > max || d < 3) return; const a = Math.atan2(x - p.x, -(z - p.z)) * 180 / Math.PI, e = Math.abs(ecart(a)), px = X(a);
-    if (px < 8 || px > w - 8) return; g.globalAlpha = bord(px); f(px, 7, (1.25 - 0.45 * Math.min(1, d / 260)) * 0.66); if (e - prio < vd) { vd = e - prio; vise = `${nom}, ${fmtDist(d)}`; }
-  };
+function objMontre() {}   // l'objectif suivi se lit dans l'onglet Objectifs ; sur l'écran de marche, seul son repère reste, sur la boussole
+function drawCompas() {   // lieux connus, lieux signalés, repères posés sur le plan, objectif
+  const p = player.position, L = [], ajoute = (s, x, z, max) => { const d = Math.hypot(x - p.x, z - p.z); if (d > 3 && d < max) L.push([s, versCap(x - p.x, z - p.z)]); };
   if (!CAVE.active) {
-    for (const s of alent.list) if (!(carte.lieux.get(s.id))) item(s.x, s.z, (x, y, q) => drawInconnu(g, x, y, q), 'Quelque chose, là-bas', 260);
-    for (const l of carte.lieux.values()) item(l.x, l.z, (x, y, q) => drawMarkIcon(g, l.k, x, y, q * 1.15), l.n, 320);
-    for (const r of carte.reps) item(r.x, r.z, (x, y, q) => drawRepere(g, r.t, x, y, Math.max(0.6, q)), r.n || 'Repère', 1e5, 1);
-    const o = objSuivi(); if (o && o.x !== undefined) item(o.x, o.z, (x, y) => drawRepere(g, 'but', x, y, 0.8), 'Objectif', 1e5, 2);
+    for (const s of alent.list) if (!carte.lieux.get(s.id)) ajoute('inconnu', s.x, s.z, 260);
+    for (const l of carte.lieux.values()) ajoute('lieu', l.x, l.z, 320);
+    for (const r of carte.reps) ajoute('repere', r.x, r.z, 1e5);
+    const o = objSuivi(); if (o && o.x !== undefined) ajoute('but', o.x, o.z, 1e5);
   }
-  g.globalAlpha = 1; g.fillStyle = '#f2b632'; g.beginPath(); g.moveTo(w / 2 - 3, h); g.lineTo(w / 2 + 3, h); g.lineTo(w / 2, h - 3.5); g.closePath(); g.fill();
-  const v = vise || ''; if (v !== HUD.vise) { HUD.vise = v; $('visee').textContent = v; $('visee').classList.toggle('on', !!v); }
+  boussole(comp, -camYaw * 180 / Math.PI, L);
 }
 function drawCadran() {
   const el = $('heure'), l = !cycle.on ? '' : cycle.real ? fmtH(cycle.hour) : heureHud(cycle.hour); if (el.textContent !== l) el.textContent = l;
@@ -13301,7 +13406,7 @@ if (!ASSETS) {
   for (const [id, n, k, o] of [['btnCarnet', 'Carnet', 'J', 'carnet'], ['btnCarte', 'Plan', 'K', 'plan'], ['btnRegl', 'Pause', 'Échap', 'reglages']]) { const b = $(id); b.title = `${n} (${k})`; b.ariaLabel = n; b.onclick = () => panneau(o); }
   bagBtn.ariaLabel = 'Sac à dos';
   $('zenExit').innerHTML = picto('croix', 20); $('zPlus').innerHTML = picto('plus', 20); $('zMoins').innerHTML = picto('moins', 20); $('zCentre').innerHTML = picto('centre', 20);
-  actLabel($('follow'), 'centre', 'Revenir au personnage', 'Espace'); $('suivi').onclick = () => panneau('objectifs');
+  actLabel($('follow'), 'centre', 'Revenir au personnage', 'Espace');
   // réglages en rangées de choix
   const oui = [[true, 'Activé'], [false, 'Coupé']];
   seg('segTemps', [['defile', 'Défile'], ['arret', 'Arrêté'], ['reel', 'Heure réelle'], ['style', 'Selon le style']], () => cycle.real ? 'reel' : !cycle.on ? 'style' : cycle.run ? 'defile' : 'arret',
@@ -13315,7 +13420,6 @@ if (!ASSETS) {
   const TOUCHES = { KeyJ: 'carnet', KeyK: 'plan', KeyO: 'reglages', KeyI: 'sac', Tab: 'sac' };
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return; const champ = e.target.tagName === 'INPUT' && e.target.type === 'text', bouton = e.target.closest?.('button, a, input, select');
-    if (TIT.on) { if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); titreFerme(); } if (e.code !== 'Tab') e.stopImmediatePropagation(); return; }
     if (PAN.o) {
       const v = TOUCHES[e.code], sac = PAN.o === 'sac';
       if (e.code === 'Escape') { panneau(null); e.preventDefault(); }
@@ -13666,6 +13770,7 @@ if (ASSETS) {
   ['input', 'click', 'change'].forEach(ev => $('ui').addEventListener(ev, () => { dirty = cells.map((c, i) => i); }));
   $('world').onclick = () => { seed = (Math.random() * 1e6) | 0; buildAssets(seed); };
 } else setTimeout(() => { initWorld(seed); restorePlace(); }, 30);
+const chg = ASSETS ? null : chargement(['On déplie la carte…', 'Les arbres prennent racine…', 'Le brouillard se lève sur la vallée…', 'Les ruisseaux cherchent leur pente…', 'On allume le feu au chalet…', 'Les oiseaux se réveillent…']);
 let last = performance.now(), fpsAcc = 0, fpsN = 0;
 function frameBody(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -13676,11 +13781,12 @@ function frameBody(now) {
   if (!ASSETS && !worldRoot) { return; }
   if (!ASSETS) {
     if (!worldReady) {   // arrivée (départ, téléportation) : on génère d'abord les tronçons autour du joueur
-      $('loading').style.display = 'grid';
+      chg.montrer();
       streamWorld(120); updateWater(40);
       const px = player.position.x, pz = player.position.z;
-      let ok = true; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (!chunkReadyAt(px + i * CHK, pz + j * CHK)) ok = false;
-      if (ok && wOrigin && !waterJob) { worldReady = true; $('loading').style.display = 'none'; player.position.y = height(px, pz); camTarget.copy(player.position); }
+      let nb = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (chunkReadyAt(px + i * CHK, pz + j * CHK)) nb++;
+      const ok = nb === 9; chg.avance(0.1 + nb * 0.09);
+      if (ok && wOrigin && !waterJob) { worldReady = true; chg.fin(ARR.partir); player.position.y = height(px, pz); camTarget.copy(player.position); }
       return;
     }
     if (!CAVE.active) { streamWorld(6); updateFarHole(); updateWater(); updateFarGround(); updateImpostors(); }   // sous terre : le dehors est en pause
@@ -13700,15 +13806,16 @@ function frameBody(now) {
   updateSound(dt);
   if (!CAVE.active) updateFauna(dt, t);
   updateEdgeFx(dt, t);
-  if (TIT.on) { camYawT += dt * 0.035; titrePret(); }
+  const vraie = [camYaw, camPitch, camDist]; if (ARR.on) { const n = { yaw: camYaw, pitch: camPitch, dist: camDist }; ARR.pas(dt); ARR.degager(n, camTarget, height); const v = ARR.vue(n); camYaw = v.yaw; camPitch = v.pitch; camDist = v.dist; }   // arrivée : la vue normale, reculée et tournée
   drawMinimap(now);
   const W = innerWidth, H = innerHeight;
   if (planche) {
     const cw = W / 3, ch = H / 2;
     PRESETS.forEach((p, i) => renderView(withWeather(withDay(p)), (i % 3) * cw, H - (Math.floor(i / 3) + 1) * ch, cw, ch, t));
   } else renderView(withWeather(withDay(cur)), 0, 0, W, H, t);   // carte ou carnet ouverts : le paysage se fige derrière
+  [camYaw, camPitch, camDist] = vraie;
   fpsAcc += dt; fpsN++;
-  if (!planche && !TIT.on) carnetFrame(dt, now);
+  if (!planche && !ARR.on) carnetFrame(dt, now);
   adaptQuality(now); savePlace();
   if (fpsAcc > 0.5) { $('fps').textContent = `${Math.round(fpsN / fpsAcc)} fps · graine ${seed}${Q.mode === 'auto' && Q.level ? ' · qualité −' + Q.level : ''}`; fpsAcc = fpsN = 0; }
   }

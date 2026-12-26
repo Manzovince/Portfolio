@@ -1,5 +1,5 @@
 // Pilotage automatique : adversaires des courses, robot d'essai et réglage des chronos. Anticipe les virages, freine, pompe.
-import { clamp, wrap, lerp } from './util.js?v=6'; import * as R from './relief.js?v=6'; import { surPiste } from './monde.js?v=6';
+import { clamp, wrap, lerp } from './util.js?v=7'; import * as R from './relief.js?v=7'; import { surPiste } from './monde.js?v=7';
 // c : { s, voie, niv, r } mémoire du pilote ; niv : 0.7 prudent … 1.05 très rapide
 export function conduire(S, p, c, dt) {
   const n = p.pts.length; let b = clamp(c.s / R.PP | 0, 0, n - 1), m = 1e9, i0 = b; for (let i = Math.max(0, i0 - 4); i < Math.min(n, i0 + 14); i++) { const d = Math.hypot(p.pts[i].x - S.x, p.pts[i].z - S.z); if (d < m) { m = d; b = i; } } c.s = b * R.PP; c.ecart = m;

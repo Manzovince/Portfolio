@@ -165,6 +165,135 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 }
 #endif`;
 
+// ──── 00b-marche.js
+// Copie de commun/js/marche.js : modifier l’original, puis node commun/copier.mjs
+// Commandes au doigt pour marcher, les mêmes dans Lisière, Escale et Ascendance.
+// Moitié gauche : glisser fait marcher, un anneau très léger apparaît sous le pouce et montre la direction. Moitié droite : glisser tourne la caméra, à deux doigts on zoome.
+// Toucher : aller à cet endroit. Toucher deux fois : sauter. La souris n'est pas concernée.
+function marcheTactile(o) {   // o : vue(dx, dy), pince(k), toucher(x, y), saut()
+  const MORT = 8, R = 52, D = new Map(), M = { x: 0, y: 0, l: 0, manche: null, vues: 0 };
+  let an, ecart = 0, dernier = null;
+  function anneau(d) {
+    if (!d) { if (an) an.style.opacity = 0; return; }
+    if (!an) {
+      an = document.createElement('div'); an.id = 'manche'; an.setAttribute('aria-hidden', 'true'); an.innerHTML = '<svg viewBox="-60 -60 120 120" width="120" height="120"><circle r="52" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/><path d="M-14.3 -50A52 52 0 0 1 14.3 -50" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>';
+      an.style.cssText = 'position:fixed;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;pointer-events:none;z-index:3;opacity:0;transition:opacity .2s;filter:drop-shadow(0 0 2px rgba(20,24,28,.6))'; document.body.append(an);
+    }
+    an.style.opacity = 1; an.style.transform = `translate(${d.x0}px,${d.y0}px)`; an.lastChild.style.transform = `rotate(${Math.atan2(M.x, -M.y)}rad)`; an.lastChild.style.display = 'block'; an.querySelector('path').style.opacity = 0.25 + M.l * 0.65;
+  }
+  const compter = () => { M.vues = [...D.values()].filter(d => d.r === 'vue').length; ecart = 0; }, lacher = () => { M.manche = null; M.x = M.y = M.l = 0; anneau(null); };
+  M.pose = (id, x, y, r) => { D.set(id, { x, y, x0: x, y0: y, t: performance.now(), bouge: false, r }); if (r === 'manche') M.manche = id; compter(); };
+  M.bas = e => {
+    const x = e.clientX, y = e.clientY, t = performance.now(), m = D.get(M.manche);
+    // deux doigts posés ensemble, même à cheval sur les deux moitiés : c'est un pincement
+    const pince = m && !m.bouge && t - m.t < 250; if (pince) { m.r = 'vue'; m.bouge = true; lacher(); }
+    M.pose(e.pointerId, x, y, M.manche === null && !pince && x < innerWidth / 2 ? 'manche' : 'vue'); const d = D.get(e.pointerId); if (pince) d.bouge = true;
+    if (dernier && t - dernier.t < 320 && Math.hypot(x - dernier.x, y - dernier.y) < 60) { d.saut = true; dernier = null; o.saut(); }
+  };
+  M.glisse = e => {
+    const d = D.get(e.pointerId); if (!d) return false; const x = e.clientX, y = e.clientY; let dx = x - d.x, dy = y - d.y;
+    if (!d.bouge) { if (Math.hypot(x - d.x0, y - d.y0) < MORT) return true; d.bouge = true; if (d.r === 'vue') { d.x = x; d.y = y; return true; } }
+    d.x = x; d.y = y;
+    if (d.r === 'manche') {   // l'anneau suit le pouce quand il s'éloigne trop
+      let ex = x - d.x0, ey = y - d.y0; const l = Math.hypot(ex, ey) || 1; if (l > R) { d.x0 = x - ex / l * R; d.y0 = y - ey / l * R; }
+      M.l = Math.max(0, Math.min(1, (l - MORT) / (R - MORT - 6))); M.x = ex / l * M.l; M.y = ey / l * M.l; anneau(d); return true;
+    }
+    const V = [...D.values()].filter(v => v.r === 'vue'); if (V.length > 1) { const k = Math.hypot(V[0].x - V[1].x, V[0].y - V[1].y) || 1; if (ecart) o.pince(ecart / k); ecart = k; dx /= V.length; dy /= V.length; }
+    o.vue(dx, dy); return true;
+  };
+  M.haut = e => {
+    const d = D.get(e.pointerId); if (!d) return false; D.delete(e.pointerId); if (M.manche === e.pointerId) lacher(); compter();
+    if (e.type === 'pointerup' && !d.bouge && !d.saut && performance.now() - d.t < 400) { dernier = { x: d.x0, y: d.y0, t: performance.now() }; if (M.manche === null || !D.get(M.manche).bouge) o.toucher(d.x0, d.y0); }
+    return true;
+  };
+  M.vider = () => { D.clear(); dernier = null; lacher(); compter(); };
+  M.doigts = () => [...D].map(([id, d]) => ({ id, x: d.x, y: d.y, r: d.r }));
+  return M;
+}
+// Élan : on part en marchant, puis on accélère jusqu'à courir. Rend 0 (marche) à 1 (course) ; vite : courir tout de suite (Maj) ; max : plafond (intérieurs, pontons)
+function elan(e, dt, marche, vite = false, max = 1) {
+  e.t = marche ? Math.min(3, (e.t || 0) + dt) : Math.max(0, (e.t || 0) - dt * 8);
+  const u = Math.max(0, Math.min(1, (e.t - 0.5) / 1.7)), but = !marche ? 0 : vite ? 1 : u * u * (3 - 2 * u) * max;
+  return e.k = (e.k || 0) + (but - (e.k || 0)) * Math.min(1, dt * 7);
+}
+
+// ──── 00c-charge.js
+// Copie de commun/js/charge.js : modifier l’original, puis node commun/copier.mjs
+// Écran de chargement, le même dans les cinq jeux Grand Air : fond uni, nom du jeu, une phrase qui change, une barre fine. Puis le jeu apparaît en fondu.
+// Page : <div id="loading"><b>Nom</b><span id="loadmsg"></span><i id="loadbar"></i></div>. Les phrases changent au rythme de la lecture, pas à celui des étapes.
+function chargement(phrases, total) {
+  const D = document, el = D.getElementById('loading'), msg = D.getElementById('loadmsg'), bar = D.getElementById('loadbar'), DUREE = 3200; let n = 0, i = 0, t = performance.now(), on = true, horloge = 0;
+  const dire = () => { msg.textContent = phrases[i % phrases.length]; t = performance.now(); }, p = v => bar.style.setProperty('--p', Math.max(0, Math.min(1, v)));
+  const tourner = () => { clearInterval(horloge); horloge = setInterval(() => { if (performance.now() - t < DUREE) return; i++; t = performance.now(); msg.style.opacity = 0; setTimeout(() => { if (on) dire(); msg.style.opacity = 1; }, 250); }, 200); };
+  if (msg && bar) { dire(); tourner(); }
+  return {
+    avance(v) { if (bar) p(v ?? ++n / total); },   // sans valeur : une étape de plus sur le total
+    montrer() { if (on || !bar) return; on = true; el.classList.remove('gone'); bar.classList.add('net'); p(0); void bar.offsetWidth; bar.classList.remove('net'); i++; dire(); tourner(); },   // nouveau chargement en cours de partie
+    fin(debut) { if (!on) return; on = false; clearInterval(horloge); if (bar) p(1); let k = 4; const f = () => { if (on) return; if (k--) requestAnimationFrame(f); else { el.classList.add('gone'); debut?.(); } }; f(); },   // quelques images sont dessinées avant le fondu ; debut() est appelé quand il commence
+    rate(e) { clearInterval(horloge); on = true; msg.style.opacity = 1; msg.textContent = 'Erreur au chargement : ' + e.message; },
+  };
+}
+
+// ──── 00d-interface.js
+// Copie de commun/js/interface.js : modifier l’original, puis node commun/copier.mjs
+// Boussole du haut de l'écran et onglets du panneau de pause, les mêmes dans les cinq jeux Grand Air. Le style du panneau est dans commun/panneau.css.
+const CARDS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'], CREME = '#f7f1e3', JAUNE = '#f2b632';
+// symboles d'une dizaine de pixels, dessinés autour de (0, 0)
+const SYMB = {
+  but: g => { g.fillStyle = JAUNE; g.beginPath(); g.moveTo(0, -5); g.lineTo(4.5, 0); g.lineTo(0, 5); g.lineTo(-4.5, 0); g.closePath(); g.fill(); },
+  vent: g => { g.strokeStyle = JAUNE; g.beginPath(); g.moveTo(0, -4.5); g.lineTo(0, 4.5); g.moveTo(-2.7, 1.5); g.lineTo(0, 4.5); g.lineTo(2.7, 1.5); g.stroke(); },
+  lieu: g => { g.beginPath(); g.arc(0, 0, 2.3, 0, 7); g.fill(); },
+  inconnu: g => { g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.stroke(); },
+  repere: g => { g.beginPath(); g.moveTo(-2.5, 5); g.lineTo(-2.5, -5); g.stroke(); g.beginPath(); g.moveTo(-2.5, -5); g.lineTo(4, -2.4); g.lineTo(-2.5, 0.4); g.closePath(); g.fill(); },
+  remontee: g => { g.beginPath(); g.moveTo(-5, -2.8); g.lineTo(5, -5); g.moveTo(0, -4); g.lineTo(0, -1); g.stroke(); g.fillRect(-3, -1, 6, 5.5); },
+  pose: g => { g.beginPath(); g.arc(0, 0, 4.2, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, 1.3, 0, 7); g.fill(); },
+  bateau: g => { g.beginPath(); g.moveTo(0.7, -5.5); g.lineTo(5, 1.5); g.lineTo(0.7, 1.5); g.closePath(); g.moveTo(-0.7, -3.5); g.lineTo(-4, 1.5); g.lineTo(-0.7, 1.5); g.closePath(); g.moveTo(-5, 2.7); g.lineTo(5.6, 2.7); g.lineTo(4, 5.3); g.lineTo(-3.2, 5.3); g.closePath(); g.fill(); },
+};
+let bousV = '';
+const versCap = (dx, dz) => Math.atan2(dx, -dz) * 180 / Math.PI;   // le nord est vers z négatif
+function boussole(cv, cap, L = []) {   // cap : le haut de la vue, en degrés ; L : [symbole, direction en degrés]
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!w) return;
+  const v = w + '|' + cap.toFixed(1) + L.map(([s, a]) => s + a.toFixed(1)).join(); if (v === bousV) return; bousV = v;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d'), k = w / (w > 240 ? 150 : 120), X = a => w / 2 + (((a - cap) % 360 + 540) % 360 - 180) * k, bord = x => Math.max(0, Math.min(1, x / 40, (w - x) / 40));
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = g.lineCap = 'round';
+  for (let a = 0; a < 360; a += 15) {
+    const x = X(a); if (x < 4 || x > w - 4) continue; g.globalAlpha = bord(x) * (a % 45 ? 0.45 : 1);
+    if (a % 45 === 0) { g.fillStyle = a ? CREME : JAUNE; g.font = `500 ${a % 90 ? 9 : 12}px Futura, 'Trebuchet MS', sans-serif`; g.fillText(CARDS[a / 45], x, h - 9); }
+    else { g.strokeStyle = CREME; g.lineWidth = 1; g.beginPath(); g.moveTo(x, h - 7); g.lineTo(x, h - 11); g.stroke(); }
+  }
+  for (const [s, a] of L) { const x = X(a); if (x < 7 || x > w - 7) continue; g.save(); g.globalAlpha = bord(x); g.translate(x, 6.5); g.fillStyle = g.strokeStyle = CREME; g.lineWidth = 1.3; SYMB[s](g); g.restore(); }
+  g.globalAlpha = 1; g.fillStyle = JAUNE; g.beginPath(); g.moveTo(w / 2 - 3, h); g.lineTo(w / 2 + 3, h); g.lineTo(w / 2, h - 3.5); g.closePath(); g.fill();
+}
+// un dessin par onglet ; sur téléphone tenu droit, la barre du haut rappelle le nom de l'onglet ouvert
+const ONG = {
+  plan: 'M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13', defis: 'M6 21V4M6 4.5h12l-3 4 3 4H6', objectifs: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', histoire: 'M4 5c3-1 6-.5 8 1.5 2-2 5-2.5 8-1.5v13c-3-1-6-.5-8 1.5-2-2-5-2.5-8-1.5zM12 6.5v13',
+  plongees: 'M3 7h18v6a4 4 0 0 1-4 4c-2.5 0-3-2.5-5-2.5S9.5 17 7 17a4 4 0 0 1-4-4z', sac: 'M6 9a6 6 0 0 1 12 0v11H6zM9.5 3.5h5M9 14h6v6M9 14v6', carnet: 'M6 3h12v18H6zM9 3v18M12 8h3M12 12h3', voile: 'M3 11c2-8 16-8 18 0-3-2-5-2-6 0-1.5-1.5-4.5-1.5-6 0-1-2-3-2-6 0zM4 11.5l8 9 8-9', velo: 'M6 18a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18 18a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM6 14.5 9.5 8h6l2.5 6.5M9.5 8l3 6.5 3-6.5M8 6.5h3M14.5 5.5h2.5',
+  reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', commandes: 'M7 7h10a4 4 0 0 1 4 4v3a3 3 0 0 1-5.5 1.5h-7A3 3 0 0 1 3 14v-3a4 4 0 0 1 4-4zM8 9.5v3M6.5 11h3M15.5 11h.01M17.5 11h.01', admin: 'M14 6a4.5 4.5 0 0 1 6-1l-3 3 .5 2 2 .5 1-1.5a4.5 4.5 0 0 1-6 4.5L8 20l-4-4 6.5-6.5A4.5 4.5 0 0 1 14 6z', assets: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+};
+function onglets() {
+  const P = document.getElementById('panneau'), B = [...P.querySelectorAll('nav [data-o]')], titre = () => { const b = B.find(q => q.classList.contains('on')); if (b && P.dataset.titre !== b.textContent) P.dataset.titre = b.textContent; };
+  for (const b of B) { const n = b.textContent; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ONG[b.dataset.o] || ONG.plan}"/></svg><span>${n}</span>`; new MutationObserver(() => { titre(); if (b.classList.contains('on')) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }).observe(b, { attributes: true, attributeFilter: ['class'] }); }
+}
+
+// ──── 00e-arrivee.js
+// Copie de commun/js/arrivee.js : modifier l’original, puis node commun/copier.mjs
+// Arrivée dans le jeu, la même partout : l'écran de chargement s'efface en fondu pendant que la caméra descend de loin jusqu'au personnage, en tournant un peu.
+// prete() la met en place (caméra au loin, immobile derrière le chargement), partir() la lance ; à chaque image : pas(dt), puis vue(…) donne la caméra à utiliser.
+function cameraArrivee({ duree = 4.4, loin = 400, haut = 0.5, tour = 0.9 } = {}) {
+  const B = document.body.classList, A = { on: false, e: 1, haut, prete() { A.on = true; A.e = 0; t = 0; va = false; A.haut = haut; vu = false; cote = 1; B.add('arrivee'); }, partir() { va = true; },
+    pas(dt) { if (!A.on) return; if (va) t += dt; const u = Math.min(1, t / duree); A.e = u * u * u * (u * (u * 6 - 15) + 10); if (u > 0.82) B.remove('arrivee'); if (u >= 1) A.on = false; },
+    // v : la caméra normale du jeu { yaw, pitch, dist } autour du personnage ; le zoom suit une courbe logarithmique, la descente paraît régulière
+    vue(v) { const e = A.e; return { yaw: v.yaw + (1 - e) * tour * cote, pitch: A.haut + (v.pitch - A.haut) * e, dist: Math.exp(Math.log(loin) + (Math.log(v.dist) - Math.log(loin)) * Math.pow(e, 0.85)) }; },
+    // cherche le départ le plus rasant d'où le relief ne gêne pas, en tournant d'un côté ou de l'autre ; sol(x, z) : hauteur du terrain
+    degager(v, f, sol) { if (vu) return; vu = true; const garde = A.e; let mieux = null;
+      for (let h = haut; h < 1.25 && !mieux; h += 0.07) for (const s of [1, -1, 1.7, -1.7, 2.6, -2.6]) { A.haut = h; cote = s; let ok = true; for (let e = 0; e < 0.95 && ok; e += 0.1) { A.e = e; const w = A.vue(v), c = Math.cos(w.pitch) * w.dist, m = Math.sin(w.pitch) * w.dist; for (let k = 0.15; k <= 1.01 && ok; k += 0.085) if (f.y + m * k < sol(f.x + Math.sin(w.yaw) * c * k, f.z + Math.cos(w.yaw) * c * k) + Math.min(14, w.dist * 0.16) * k) ok = false; } if (ok) { mieux = [h, s]; break; } }
+      [A.haut, cote] = mieux || [1.1, 1]; A.e = garde; } };
+  let t = 0, va = false, vu = false, cote = 1; return A;
+}
+// Le navigateur n'autorise le son et le plein écran qu'après un geste : on attend le premier toucher ou la première touche
+function premierGeste(f) { const g = () => { removeEventListener('pointerup', g, true); removeEventListener('keydown', g, true); f(); }; addEventListener('pointerup', g, true); addEventListener('keydown', g, true); }
+
 // ──── 01-monde.js
 // ════════════════════════════════════════════════════════════════════
 //  Le monde : une grande île calcaire (calanques au sud, crique de sable au nord-est),
@@ -12514,12 +12643,12 @@ const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, mode: 'walk', gY: 0, 
 const BREATH = { k: 1 };   // multiplicateur de souffle (réglages)
 const keys = new Set(), camKeys = new Set();
 let moveTo = null, stuckT = 0, speedNow = 0, ringT = 0, bubT = 0;
-const joy = { x: 0, y: 0, id: null }, touchBtn = { down: false, up: false, inf: false, def: false };
+const course = {}, joy = { x: 0, y: 0, id: null }, touchBtn = { down: false, up: false, inf: false, def: false };
 const typing = e => e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT';
 addEventListener('keydown', e => {
   if (ASSETS || typing(e)) return;
   if (sleepOn()) { if (e.code === 'Escape') closeSleep(); else if (e.code === 'Digit1' || e.code === 'Numpad1') sleepTo(7); else if (e.code === 'Digit2' || e.code === 'Numpad2') sleepTo(12); else if (e.code === 'Digit3' || e.code === 'Numpad3') sleepTo(19); return; }
-  if (TITLE.on) { if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat && ready) { e.preventDefault(); startFromTitle(); } return; }
+  if (TITLE.on) return;   // encore en chargement
   if (toucheMenu(e)) return;   // panneau : 13k
   keys.add(e.code); camKeys.add(e.key.toLowerCase());
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
@@ -12532,7 +12661,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys.delete(e.code); camKeys.delete(e.key.toLowerCase()); });
 addEventListener('blur', () => { keys.clear(); camKeys.clear(); });
 const K = (...c) => c.some(k => keys.has(k));
-// entrée de déplacement (flèches + joystick), relative à la caméra
+// entrée de déplacement (flèches + pouce à gauche de l'écran), relative à la caméra
 function moveInput() {
   let ix = 0, iz = 0;
   if (K('ArrowUp')) iz -= 1; if (K('ArrowDown')) iz += 1; if (K('ArrowLeft')) ix -= 1; if (K('ArrowRight')) ix += 1;
@@ -12696,14 +12825,14 @@ function canStand(x, z, fromY, step) {
 }
 function updateWalk(dt) {
   const inp = moveInput(); let mx = 0, mz = 0, want = 0;
-  const run = K('ShiftLeft', 'ShiftRight');
+  let vmax = 10;   // course
   if (inp) { moveTo = null; mx = inp.x; mz = inp.z; want = inp.l; }
   else if (moveTo) {
     // itinéraire calculé au clic : on suit les points de passage, puis la cible
     const pth = moveTo.path; while (pth && pth.length && Math.hypot(pth[0].x - P.x, pth[0].z - P.z) < 0.45) pth.shift();
     const tg = pth && pth.length ? pth[0] : moveTo, last = !(pth && pth.length);
     const dx = tg.x - P.x, dz = tg.z - P.z, d = Math.hypot(dx, dz);
-    if (last && d < 0.3) moveTo = null; else { mx = dx / d; mz = dz / d; want = last ? Math.min(1, d / 0.8) : 1; }
+    if (last && d < 0.3) moveTo = null; else { mx = dx / d; mz = dz / d; want = last ? Math.min(1, d / 0.8) : 1; vmax = last ? Math.min(8, 2.5 + d * 3) : 8; }
   }
   const wl = waterH(P.x, P.z), wet = clamp((wl - P.gY) / 0.9);
   // pente dans le sens de la marche : on ralentit en montée, on va un peu plus vite en descente
@@ -12711,7 +12840,9 @@ function updateWalk(dt) {
   if (mx || mz) { const l = Math.hypot(mx, mz), ux = mx / l * 0.6, uz = mz / l * 0.6; grade = (groundAt(P.x + ux, P.z + uz, P.gY + 0.4) - groundAt(P.x - ux, P.z - uz, P.gY + 0.4)) / 1.2; }
   // en montée : un peu plus lent, nettement au-delà de 60 % (jamais moins de 45 % de l'allure)
   const slopeK = grade > 0 ? Math.max(0.45, 1 - grade * 0.45 - Math.max(0, grade - 0.6) * 0.5) : 1 + Math.min(-grade, 0.6) * 0.45;
-  const spd = (run ? 10 : moveTo && moveTo.run ? 6.2 : 3.2) * want * (1 - wet * 0.55) * slopeK;
+  // on part en marchant, puis on accélère jusqu'à courir (Maj : tout de suite) ; sur un ponton, un pont de bateau ou dans une grotte, on trottine
+  const kc = elan(course, dt, moveTo ? want > 0 : want > 0.75, K('ShiftLeft', 'ShiftRight'), onDeck(P.x, P.z, P.gY) || caveSDF(P.x, P.gY + 0.9, P.z) < 3 ? 0.4 : 1);
+  const spd = lerp(3.2, Math.max(3.2, vmax), kc) * want * (1 - wet * 0.55) * slopeK;
   speedNow += (spd - speedNow) * Math.min(1, dt * 8);
   if (speedNow > 0.02 && (mx || mz)) {
     const st = speedNow * dt; let ok = false, fromY = P.air ? Math.max(P.gY, P.y) : P.gY;   // en l'air, on peut se poser sur une marche plus haute
@@ -12751,7 +12882,7 @@ function updateSwim(dt) {
   let mx = 0, mz = 0, want = 0;
   if (inp) { moveTo = null; mx = inp.x; mz = inp.z; want = inp.l; }
   else if (moveTo) { const dx = moveTo.x - P.x, dz = moveTo.z - P.z, d = Math.hypot(dx, dz); if (d < 0.6) moveTo = null; else { mx = dx / d; mz = dz / d; want = Math.min(1, d / 1.5); } }
-  const sp = (fast || (moveTo && moveTo.run) ? 1.5 : 0.95) * want;
+  const sp = lerp(0.95, 1.5, elan(course, dt, moveTo ? want > 0 : want > 0.75, fast)) * want;
   P.vx += (mx * sp - P.vx) * Math.min(1, dt * 1.6); P.vz += (mz * sp - P.vz) * Math.min(1, dt * 1.6);
   const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt;
   const g = groundAt(nx, nz, P.y);   // P.y : à la surface du lac de la grotte, le sol est celui de la salle
@@ -13555,7 +13686,7 @@ function updateHeadlamp(dt) {
 }
 const CAMLIM = { min: 10, max: 90 };   // zoom (le panneau peut lever la limite)
 const _ct = V();
-// écran titre : orbite lente au-dessus de l'île de départ, puis descente jusqu'au personnage (fly 0 → 1)
+// arrivée : vue haute de l'île de départ derrière l'écran de chargement, puis descente jusqu'au personnage (fly 0 → 1)
 const TITLE = { on: !ASSETS && !SKIP, fly: 1, t: 0, yaw: 0.9, from: null };
 const _tc = V(), _tc0 = V(10, 4, 10);
 function titleCam(dt) {
@@ -13565,6 +13696,7 @@ function titleCam(dt) {
   if (TITLE.on) { camTarget.copy(_tc0); camYaw = oy; camPitch = op + Math.sin(TITLE.t * 0.05) * 0.03; camDist = od; }
   else {
     TITLE.fly = Math.min(1, TITLE.fly + dt / 3.4);
+    if (TITLE.fly > 0.82) document.body.classList.remove('arrivee');
     const u = TITLE.fly, e = u * u * (3 - 2 * u), F = TITLE.from;
     _tc.set(P.x, P.y + 0.8, P.z); camTarget.copy(F.tg).lerp(_tc, e);
     camYaw = F.yaw + angDiff(camYawT, F.yaw) * e; camPitch = lerp(F.pitch, camPitchT, e);
@@ -13644,13 +13776,24 @@ canvas.addEventListener('wheel', e => { camDistT = clamp(camDistT * (1 + e.delta
 const ptrs = new Map(); let drag = null, pinch0 = 0;
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+const orbite = (dx, dy) => { camYawT -= dx * 0.006; camPitchT = clamp(camPitchT + dy * 0.004, camPitchMin(), 1.4); };
+let avantTap = null;   // la marche en cours avant le premier toucher : un double toucher saute sans changer de but
+const doigts = marcheTactile({
+  vue: orbite, pince: k => { camDistT = clamp(camDistT * k, CAMLIM.min, CAMLIM.max); },
+  toucher: (x, y) => { avantTap = { m: moveTo }; allerVers(x, y); },
+  saut: () => { if (avantTap) { moveTo = avantTap.m; avantTap = null; } if (P.mode === 'walk' && !DBG.free) P.jumpQ = true; },
+});
+// le manche barre aussi les bateaux et dirige la nage et la plongée
+const majManche = () => { joy.id = doigts.l > 0 ? doigts.manche : null; joy.x = doigts.x; joy.y = doigts.y; };
 canvas.addEventListener('pointerdown', e => {
   audio.start();
-  canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  canvas.setPointerCapture(e.pointerId); if (e.pointerType === 'touch') { doigts.bas(e); majManche(); return; }
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 1) drag = { x0: e.clientX, y0: e.clientY, moved: false, t0: performance.now() };
   else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); if (drag) drag.moved = true; }
 });
 canvas.addEventListener('pointermove', e => {
+  if (doigts.glisse(e)) { majManche(); return; }
   const pp = ptrs.get(e.pointerId); if (!pp || !drag) return;
   const dx = e.clientX - pp.x, dy = e.clientY - pp.y; pp.x = e.clientX; pp.y = e.clientY;
   if (ptrs.size === 2) {
@@ -13660,19 +13803,22 @@ canvas.addEventListener('pointermove', e => {
   }
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
   drag.moved = true; canvas.style.cursor = 'grabbing';
-  camYawT -= dx * 0.006; camPitchT = clamp(camPitchT + dy * 0.004, camPitchMin(), 1.4);
+  orbite(dx, dy);
 });
+function allerVers(x, y) {
+  if (P.mode !== 'walk' && P.mode !== 'swim') return;
+  ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  // le sol, sinon la surface de l'eau
+  const hit = ray.intersectObjects([...TERRAIN], false)[0];
+  let p = hit ? hit.point : null;
+  if (ray.ray.direction.y < 0) { const t = -ray.ray.origin.y / ray.ray.direction.y; const w = ray.ray.at(t, V()); if (!p || p.y < 0) p = w; }
+  if (p) { moveTo = { x: p.x, z: p.z, path: P.mode === 'walk' ? walkPath(p.x, p.z) : null }; stuckT = 0; }
+}
 function endPtr(e) {
+  if (doigts.haut(e)) { majManche(); return; }
   if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
   if (ptrs.size === 0) {
-    if (drag && !drag.moved && e.button === 0 && (P.mode === 'walk' || P.mode === 'swim')) {
-      ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-      // le sol, sinon la surface de l'eau
-      const hit = ray.intersectObjects([...TERRAIN], false)[0];
-      let p = hit ? hit.point : null;
-      if (ray.ray.direction.y < 0) { const t = -ray.ray.origin.y / ray.ray.direction.y; const w = ray.ray.at(t, V()); if (!p || p.y < 0) p = w; }
-      if (p) { moveTo = { x: p.x, z: p.z, run: true, path: P.mode === 'walk' ? walkPath(p.x, p.z) : null }; stuckT = 0; }   // un clic : le perso court (ou nage vite)
-    }
+    if (drag && !drag.moved && e.button === 0) allerVers(e.clientX, e.clientY);
     drag = null; canvas.style.cursor = '';
   }
 }
@@ -14456,10 +14602,6 @@ function setupUI() {
   setupAdmin(); setupLog(); setupStory(); setupNpcs(); setupSettings(); setupPanneau();
   for (const [id, h] of [['slMorning', 7], ['slNoon', 12], ['slEvening', 19]]) $(id).addEventListener('click', () => sleepTo(h));
   $('slCancel').addEventListener('click', closeSleep); $('sleep').addEventListener('click', e => { if (e.target.id === 'sleep') closeSleep(); });
-  $('tGo').addEventListener('click', () => startFromTitle('libre'));
-  $('tStory').addEventListener('click', () => startFromTitle('histoire'));
-  if (STORY.began) $('tStory').textContent = 'Continuer l’histoire';
-  if (ADMIN && STORY.mode === 'libre') { $('tGo').classList.remove('sec'); $('tStory').classList.add('sec'); }
   $('bigcv').addEventListener('dblclick', e => {
     const w = TPMAP.on && bigMapWorld(e); if (!w) return;
     allerA(w[0], w[1]);
@@ -14480,18 +14622,8 @@ function setupUI() {
     $('fmMe').addEventListener('click', () => { FMAP.x = P.x; FMAP.z = P.z; FMAP.sel = null; ficheRendu(); fmapRedraw(); });
     addEventListener('resize', () => { if (PAN.o === 'plan') { fmapSize(); fmapRedraw(); } }); }
   $('act').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; audio.start(); b.dataset.k === '2' ? action2() : b.dataset.k === '3' ? action3() : action(); });
-  // joystick + boutons tactiles
-  const pad = $('joy'), knob = $('knob');
+  // boutons tactiles (la marche au doigt est dans 11)
   if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
-  const setK = (e) => {
-    const r = pad.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R0 = r.width / 2;
-    let dx = (e.clientX - cx) / R0, dy = (e.clientY - cy) / R0; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
-    joy.x = dx; joy.y = dy; knob.style.transform = `translate(${dx * R0 * 0.55}px, ${dy * R0 * 0.55}px)`;
-  };
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); audio.start(); pad.setPointerCapture(e.pointerId); joy.id = e.pointerId; moveTo = null; setK(e); });
-  pad.addEventListener('pointermove', e => { if (e.pointerId === joy.id) setK(e); });
-  const end = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
-  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
   for (const [id, k] of [['bDown', 'down'], ['bUp', 'up'], ['bInf', 'inf'], ['bDef', 'def']]) {
     const b = $(id);
     b.addEventListener('pointerdown', e => { e.preventDefault(); audio.start(); b.setPointerCapture(e.pointerId); touchBtn[k] = true; });
@@ -14547,19 +14679,17 @@ function sleepTo(h) {
 // ── réglages : graine, qualité (le son, l'heure et la météo passent par les curseurs liés dans setupUI)
 const QUAL_TXT = { auto: 'S’ajuste toute seule si l’image saccade', haute: 'Image nette, ombres fines. Pour un ordinateur récent', moyenne: 'Image un peu plus douce', basse: 'Pour les téléphones et les vieux portables' };
 function setupSettings() {
-  addEventListener('keydown', () => { if (!TITLE.on) audio.start(); });   // ?skip : pas de « Débarquer », le son part à la première touche
+  premierGeste(() => audio.start());
   const seed = $('pSeed'), go = v => { const u = new URL(location.href); u.searchParams.set('graine', v); location.href = u.toString(); };
   const apply = () => { const v = parseInt(seed.value, 10); if (Number.isFinite(v) && v !== SEED) go(Math.max(0, v)); };
   $('pSeedGo').addEventListener('click', apply); seed.addEventListener('keydown', e => { if (e.key === 'Enter') apply(); });
   $('pSeedRnd').addEventListener('click', autresIles);
 }
-// ── écran titre : « Débarquer » lance la descente de la caméra ; l'aide s'ouvre à la première visite
-function startFromTitle(mode) {
+// ── arrivée : la caméra descend vers le personnage pendant que l'écran de chargement s'efface ; l'aide s'ouvre à la première visite
+// Histoire ou exploration libre : le dernier mode choisi (boutons de l'onglet Admin)
+function startFromTitle() {
   if (!TITLE.on) return;
-  storyStart(mode === 'libre' || mode === 'histoire' ? mode : STORY.mode);
-  leaveTitle(); audio.start(); $('tStory').blur(); $('tGo').blur();
-  $('titre').classList.add('out');
-  setTimeout(() => { document.body.classList.remove('titre'); $('titre').style.display = 'none'; }, 1300);
+  storyStart(STORY.mode); leaveTitle(); document.body.classList.replace('titre', 'arrivee');
   let first = false; try { first = !localStorage.getItem('escale.intro'); localStorage.setItem('escale.intro', '1'); } catch (e) {}
   setTimeout(() => { if (first && !PAN.o) panneau('commandes'); else if (!STORY.on) toast('Bienvenue dans la crique. Le voilier attend au bout du ponton.', 6); }, 3500);
 }
@@ -16393,7 +16523,7 @@ function pageAssets() {
 function panneau(o) {
   if (ASSETS || o === PAN.o || (o && (!ready || TITLE.on))) return;
   if (o === 'histoire' && !STORY.on || (o === 'admin' || o === 'assets') && !ADMIN) o = 'plan'; if (PAN.o === 'assets') $('assets').replaceChildren();
-  PAN.o = o; $('toast').classList.remove('on'); document.activeElement?.blur?.(); keys.clear(); camKeys.clear(); joy.id = null; joy.x = joy.y = 0; $('knob').style.transform = ''; for (const k in touchBtn) touchBtn[k] = false; if (o && o !== 'admin') { moveTo = null; P.jumpQ = false; }
+  PAN.o = o; $('toast').classList.remove('on'); document.activeElement?.blur?.(); keys.clear(); camKeys.clear(); doigts.vider(); majManche(); for (const k in touchBtn) touchBtn[k] = false; if (o && o !== 'admin') { moveTo = null; P.jumpQ = false; }
   document.body.classList.toggle('menu', !!o); document.body.classList.toggle('cote', o === 'admin'); $('panneau').hidden = !o;
   document.querySelectorAll('#onglets button').forEach(b => { b.classList.toggle('on', b.dataset.o === o); if (b.dataset.o === o) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   document.querySelectorAll('.o').forEach(e => e.classList.toggle('on', e.id === o));
@@ -16457,24 +16587,12 @@ function carnetCompte() {
   const n = DISC_SP.filter(s => DISC.sp.has(s.id)).length + DISC.places.filter(L => placeFound(L.id)).length, b = $('btnCarnet').querySelector('b'); if (b.textContent !== String(n)) b.textContent = n;
   const lu = STORY.on ? Object.keys(DOCS).filter(id => storyHas('doc:' + id) && !STORY.read.has(id)).length : 0, v = lu ? String(lu) : ''; if ($('btnCarnet').dataset.n !== v) { $('btnCarnet').dataset.n = v; $('btnCarnet').title = lu ? `${lu} page${lu > 1 ? 's' : ''} à lire` : 'Carnet (L)'; }
 }
-let compasV = '';
-function drawCompas(cap) {   // cap en degrés : le haut de la vue
-  const cv = $('compas'), w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!w) return;
-  const vent = windFrom(), bat = P.mode !== 'boat' && Math.hypot(BOAT.x - P.x, BOAT.z - P.z) > 12, ab = Math.atan2(BOAT.x - P.x, -(BOAT.z - P.z)) * 180 / Math.PI;
-  const v = [w, cap.toFixed(1), vent, bat ? ab.toFixed(1) : ''].join(); if (v === compasV) return; compasV = v;
-  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-  const g = cv.getContext('2d'), k = w / (w > 240 ? 150 : 120), ecart = a => ((a - cap) % 360 + 540) % 360 - 180, X = a => w / 2 + ecart(a) * k, bord = x => clamp(Math.min(x, w - x) / 40);
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = g.lineCap = 'round';
-  for (let a = 0; a < 360; a += 15) {
-    const x = X(a); if (x < 4 || x > w - 4) continue; g.globalAlpha = bord(x) * (a % 45 ? 0.45 : 1);
-    if (a % 45 === 0) { g.fillStyle = a ? '#f7f1e3' : '#f2b632'; g.font = `500 ${a % 90 ? 9 : 12}px Futura, 'Trebuchet MS', sans-serif`; g.fillText(COMPASS[a / 45], x, h - 9); }
-    else { g.strokeStyle = '#f7f1e3'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, h - 7); g.lineTo(x, h - 11); g.stroke(); }
-  }
-  { const x = X(vent); if (x > 6 && x < w - 6) { g.globalAlpha = bord(x); g.strokeStyle = '#f2b632'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, 2); g.lineTo(x, 11); g.moveTo(x - 2.7, 8); g.lineTo(x, 11); g.lineTo(x + 2.7, 8); g.stroke(); } }   // d'où vient le vent
-  if (bat) { const x = X(ab); if (x > 8 && x < w - 8) { g.globalAlpha = bord(x); g.fillStyle = '#f7f1e3'; g.beginPath(); g.moveTo(x + 0.7, 0.5); g.lineTo(x + 5, 7.5); g.lineTo(x + 0.7, 7.5); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x - 0.7, 2.5); g.lineTo(x - 4, 7.5); g.lineTo(x - 0.7, 7.5); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x - 5, 8.7); g.lineTo(x + 5.6, 8.7); g.lineTo(x + 4, 11.3); g.lineTo(x - 3.2, 11.3); g.closePath(); g.fill(); } }   // le voilier
-  g.globalAlpha = 1; g.fillStyle = '#f2b632'; g.beginPath(); g.moveTo(w / 2 - 3, h); g.lineTo(w / 2 + 3, h); g.lineTo(w / 2, h - 3.5); g.closePath(); g.fill();
+function drawCompas(cap) {   // cap en degrés : le haut de la vue ; d'où vient le vent, et le voilier
+  const L = [['vent', windFrom()]]; if (P.mode !== 'boat' && Math.hypot(BOAT.x - P.x, BOAT.z - P.z) > 12) L.push(['bateau', versCap(BOAT.x - P.x, BOAT.z - P.z)]);
+  boussole($('compas'), cap, L);
 }
 function setupPanneau() {
+  onglets();
   for (const k of ['admin', 'assets']) document.querySelector(`[data-o=${k}]`).hidden = !ADMIN; $('autres').hidden = !/\/escale\//.test(location.pathname);
   document.querySelectorAll('#onglets button').forEach(b => b.addEventListener('click', () => panneau(b.dataset.o))); $('reprendre').addEventListener('click', () => panneau(null));
   $('btnCarnet').addEventListener('click', () => panneau($('btnCarnet').dataset.n ? 'histoire' : 'carnet')); $('btnCarte').addEventListener('click', () => panneau('plan')); $('btnRegl').addEventListener('click', () => panneau('reglages'));
@@ -16687,8 +16805,9 @@ const audio = (() => {
 // ════════════════════════════════════════════════════════════════════
 const clock = new THREE.Clock();
 let ready = false, mapT = 0, fpsT = 0, fpsN = 0, warmT = 0;
-const LOADT = []; let _lt = 0, _ln = 0;   // _ln : étapes passées, sur 7 (barre de chargement)
-const step = (msg) => new Promise(r => { const n = performance.now(); if (_lt) LOADT.push([LOADT.msg, Math.round(n - _lt)]); _lt = n; LOADT.msg = msg; $('loadmsg').textContent = msg; $('loadbar')?.style.setProperty('--p', Math.min(1, ++_ln / 7)); setTimeout(r, 40); });
+const LOADT = []; let _lt = 0;
+const chg = chargement(['Le relief de ' + START_NAME + ' sort de l’eau…', 'La mer remplit les criques…', 'On remonte les murs de la chapelle…', 'Les pins et la posidonie poussent…', 'Les poissons rejoignent leur banc…', 'Le poulpe choisit son trou…', 'On grée le dériveur…'], 7);
+const step = (msg) => new Promise(r => { const n = performance.now(); if (_lt) LOADT.push([LOADT.msg, Math.round(n - _lt)]); _lt = n; LOADT.msg = msg; chg.avance(); setTimeout(r, 40); });
 async function generate() {
   const t0 = performance.now();
   await step('le relief de ' + START_NAME + '…'); await generateWorld();
@@ -16702,10 +16821,10 @@ async function generate() {
   P.yaw = Math.atan2(-(COVE.x - P.x), -(COVE.z - P.z));
   camYawT = camYaw = P.yaw + Math.PI - 0.5;
   updateLight(0); placeCamera(0, true);
-  if (ASSETS) { setupAssets(); $('loading').classList.add('gone'); ready = true; return; }
+  if (ASSETS) { setupAssets(); chg.fin(); ready = true; return; }
   await step('fin'); setupUI(); resize();
   console.log(`Escale : ${Math.round(performance.now() - t0)} ms`);
-  $('loading').classList.add('gone'); ready = true;
+  ready = true; chg.fin(startFromTitle);
 }
 function resize() { if (ASSETS) return; renderer.setSize(innerWidth, innerHeight, false); }
 addEventListener('resize', resize);
@@ -16733,7 +16852,7 @@ function frame() {
     if (fpsT > 3 && qualMode === 'auto') { const fps = fpsN / fpsT; fpsT = 0; fpsN = 0; if (fps < 28 && S.quality > 0.6) S.quality -= 0.1; else if (fps > 55 && S.quality < 1) S.quality = Math.min(1, S.quality + 0.05); }
   } catch (e) { console.error(e); }
 }
-setTimeout(() => generate().catch(e => { $('loadmsg').textContent = 'Erreur : ' + e.message; console.error(e); }), 30);
+setTimeout(() => generate().catch(e => { chg.rate(e); console.error(e); }), 30);
 frame();
 window.escale = { panneau, PAN, FAUNE_T, shipBoardFromWater, shipDisembark, updateShip, groundAt, collides, actionLabel, shipFloorAt, shipHelmNear, shipTakeHelm, shipLeaveHelm, SHIP, SHD, GRECE, greceW, shLocal, shWorld, STORY, storyFlag, storyCheck, biomeCell, ISLES, cellIslands, isleLanding, CI, procSample, P, teleport, tW, T_CRATER, SECRETS, tpSecret(id) { const s = SECRETS.list.find(q => q.id === id); if (s) { teleport(s.x + 6, s.z); placeCamera(0, true); } return s; }, CB, MAPS, DBG, METEO, setWeather, FREECAM, P, BOAT, MOTO, moto: { boardMoto, leaveMoto, motoAnchor, motoRange, get g() { return motoG; } }, action, WIND, SEA, TIME, S, SITE, teleport, cam(y, p, d) { if (y !== undefined) camYawT = y; if (p !== undefined) camPitchT = p; if (d !== undefined) camDistT = d; }, board: boardBoat, dive: startDive, fauna: { POOL, roamPool, updateFauna, CET, updateCetaces }, disc: { DISC, updateDiscoveries, renderLog }, SCUBA, TIS, scuba: { action, action3, dropAnchor, buoy: scubaBuoyN, ceilingOf, ndlAt, stopPlan, diver }, go(x, z) { moveTo = { x, z, run: false, path: walkPath(x, z) }; stuckT = 0; return moveTo.path; }, dbg: () => ({ camera, scene, teleport, TROP_PLACES, T_CAVE, tCavePD, TROP, tW, tLoc, tValleyW, tFloor, procH, terrainH, lakeAt, T_POOL, CRITS, P, HEAD, headLamp, GROT, caveSDF, headG, footG, CITY, SPH, sphNear, renderer, LOADT, HMAP, ROCK, POSI, diver, groundAt, LH, SCHOOLS, CRITS, SEA_TOPS, prints, steps, sandAt, waterH, GULLS, OCTO, RASC, MUREN, JELLY, pinnacleAt, CHUNKS, winHas, NEAR, cellIslands, procSample, CI, groundScore, terrainH, deckAt, collides, bFwd, bRight, waterMesh, scene, waterScene, groundU, waterU, sun, hemi, camera, LIGHT, U }) };
 if (ADMIN) window.escale.ev = s => eval(s);   // console (admin) : évaluer dans le module, pour tester l'histoire
