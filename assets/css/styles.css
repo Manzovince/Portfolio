@@ -1209,17 +1209,24 @@ html.intro .intro-desc {
     }
 }
 
+/* Phones: one column, every picture the same shape */
 @media (max-width: 600px) {
+    .xp-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .xp-list .xp-air,
+    .xp-list li:last-child {
+        grid-column: auto;
+    }
+
+    .xp-air .xp-cover,
+    .xp-list li:last-child .xp-cover {
+        aspect-ratio: 6 / 5;
+    }
+
     .xp-list li {
-        margin-bottom: 28px;
-    }
-
-    .xp-name {
-        font-size: .85rem;
-    }
-
-    .xp-desc {
-        font-size: .95rem;
+        margin-bottom: 36px;
     }
 }
 
