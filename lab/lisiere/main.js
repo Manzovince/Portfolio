@@ -9731,8 +9731,8 @@ function updatePlayer(dt) {
     const swim = !!player.userData.swim;
     const up = onBridge(px + dx * 0.6, pz + dz * 0.6) !== null ? 0 : (Math.max(height(px + dx * 0.6, pz + dz * 0.6), swimY(px + dx * 0.6, pz + dz * 0.6)) - Math.max(height(px, pz), swimY(px, pz))) / 0.6;
     const slow = swim ? 0.45 : clamp(1 - Math.max(0, up) * 0.8, 0.35, 1);
-    // course : 12 m/s à terre, 7,8 dans l'eau ; vers un point cliqué, on ralentit en arrivant
-    const vRun = swim ? 7.8 : moveTo ? Math.min(12, 3 + L * 3) : 12, sp = (stroll ? 3.2 : lerp(4.2, vRun, course.k)) * poids * slow * dt;
+    // course : 10,5 m/s à terre, 7,8 dans l'eau ; vers un point cliqué, on ralentit en arrivant
+    const vRun = swim ? 7.8 : moveTo ? Math.min(10.5, 3 + L * 3) : 10.5, sp = (stroll ? 3.2 : lerp(4.2, vRun, course.k)) * poids * slow * dt;
     const bl = (ax, az) => blocked(ax, az) || railHit(px, pz, ax, az);
     const free = (ax, az) => !bl(px + ax * sp, pz + az * sp) && !blocked(px + ax * 0.9, pz + az * 0.9);   // rambardes : seulement le pas réel (sinon le pont paraît étroit)
     let sx = dx, sz = dz, ok = free(dx, dz);
@@ -9759,7 +9759,7 @@ function updatePlayer(dt) {
     const ang = Math.atan2(-dx, -dz);
     let da = ang - player.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));
     player.rotation.y += da * Math.min(1, dt * 12);
-    walkT += dt * lerp(10, 19, smooth(4.2, 11, sp / Math.max(dt, 1e-4))) * Math.max(0.55, slow * Math.sqrt(poids));
+    walkT += dt * lerp(10, 17, smooth(4.2, 9.8, sp / Math.max(dt, 1e-4))) * Math.max(0.55, slow * Math.sqrt(poids));
   } else walkT *= 0.9;
   { const px = player.position.x, pz = player.position.z, hm = homeAt(px, pz), g0 = Math.max(height(px, pz), swimY(px, pz)), by = onBridge(px, pz);
     const gh = !hm ? g0 : hm.y !== null ? hm.y : Math.max(g0, lerp(g0, hm.fy, hm.ramp)), gy0 = player.userData.gy ?? gh;   // plancher du chalet, marches du seuil
