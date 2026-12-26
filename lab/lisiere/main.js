@@ -6040,12 +6040,21 @@ for (let i = 0; i < MOTES; i++) { for (let k = 0; k < 4; k++) moteSeed[i * 4 + k
 moteGeo.setAttribute('position', new THREE.BufferAttribute(moteP, 3));
 moteGeo.setAttribute('color', new THREE.BufferAttribute(moteC, 3));
 const moteMat = new THREE.PointsMaterial({ size: 1, sizeAttenuation: false, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+// taille en mètres (donc plus petites au loin), rondes et à bord doux ; l'ancienne taille fixe en pixels faisait de gros carrés
+const moteU = { uTaille: { value: 0.04 }, uHaut: { value: 800 } };
+moteMat.onBeforeCompile = s => {
+  Object.assign(s.uniforms, moteU);
+  s.vertexShader = s.vertexShader.replace('void main() {', 'uniform float uTaille, uHaut;\nvarying float vPx;\nvoid main() {')
+    .replace('gl_PointSize = size;', 'gl_PointSize = vPx = clamp(uTaille * projectionMatrix[1][1] * uHaut * 0.5 / max(0.1, -mvPosition.z), 1.2, uHaut * 0.007);');
+  s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vPx;\nvoid main() {')
+    .replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.a *= mix(1.0, smoothstep(1.0, 0.3, length(gl_PointCoord - 0.5) * 2.0), smoothstep(1.5, 3.0, vPx));');
+};
 const motes = new THREE.Points(moteGeo, moteMat); motes.frustumCulled = false;
 scene.add(motes);
-function updateMotes(t, p) {
+function updateMotes(t, p, haut) {
   const fire = p.motes.kind === 'fireflies';
   const n = Math.min(MOTES, Math.round(MOTES * p.motes.amount * 0.45 * (fire && !ASSETS ? NIGHT.ff : 1))); moteGeo.setDrawRange(0, n);   // lucioles : surtout l'été
-  moteMat.size = p.motes.size * Math.max(1, Math.round(1.6 / p.pixel)) * (fire ? 1.6 : 1); moteMat.color.set(p.motes.color);
+  moteU.uTaille.value = p.motes.size * (fire ? 0.06 : 0.04); moteU.uHaut.value = haut; moteMat.color.set(p.motes.color);
   for (let i = 0; i < n; i++) {
     const s = moteSeed.subarray(i * 4, i * 4 + 4);
     const bx = (s[0] - 0.5) * 44, bz = (s[1] - 0.5) * 34;
@@ -8660,7 +8669,7 @@ function wxLabel(force) {
   const now = performance.now(); if (!force && now - wx.labT < 400) return; wx.labT = now;
   const si = seasonIdx(), S = SEASONS[si], W = wxName(), txt = `${S.n} · ${W.n}`;
   const el = document.getElementById('wxLabel');
-  const nuit = cycle.on && (cycle.hour > 20.5 || cycle.hour < 5.5), k = CAVE.active ? '' : txt + nuit;   // sous terre, pas de ciel
+  const nuit = cycle.on && (cycle.hour > 17 || cycle.hour < 9) && winMat.emissiveIntensity > 0.9, k = CAVE.active ? '' : txt + nuit;   // sous terre, pas de ciel
   if (el && el.dataset.l !== k) {
     el.dataset.l = k; el.title = txt; el.innerHTML = k && icoCiel(W.n === 'Neige' ? 'neige' : W.n === 'Tempête de neige' ? 'tempete' : { nuageux: 'nuages', brouillard: 'brume' }[wx.type] || wx.type, nuit);
   }
@@ -8789,9 +8798,10 @@ function renderView(p, x, y, w, h, t) {
   if (CAVE.active) p = caveLook(p);   // sous terre
   else p = edgeLook(p, t);              // lisières : rivage, orée, crête, brume
   applyPreset(p);
-  updateMotes(t, p); updatePrecip(p, t);
+  updatePrecip(p, t);
   const qk = ASSETS ? 1 : Q.scale;   // qualité adaptative : rendu interne un peu plus petit quand l'appareil peine
   const lw = Math.max(32, Math.round(w / p.pixel * qk)), lh = Math.max(32, Math.round(h / p.pixel * qk));
+  updateMotes(t, p, lh);
   const T = targets(lw, lh);
   const pk = povE();
   camera.aspect = w / h; camera.fov = lerp(28, povFov, pk); camera.near = pk > 0 ? lerp(1, 0.08, Math.min(1, pk * 3)) : 1; camera.far = lerp(440, 300, pk); camera.updateProjectionMatrix();   // imposteurs : on voit plus loin
