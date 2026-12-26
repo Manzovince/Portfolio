@@ -1,6 +1,6 @@
 // L'air : vent, brise, dynamique le long des pentes, thermiques qui naissent, dérivent et meurent, douceur du soir. Sans dépendance graphique.
-import { clamp, lerp, smooth, mulberry32, noise, wrap } from './util.js?v=1';
-import * as R from './relief.js?v=1';
+import { clamp, lerp, smooth, mulberry32, noise, wrap } from './util.js?v=2';
+import * as R from './relief.js?v=2';
 
 export const AIR = { dir: 0, f: 2, dirV: 0, fV: 2, plafond: 1080, activite: 0, soir: 0, h: 12, soleil: 1, humide: 0, turb: 0, t: 0 };   // dir : cap vers lequel souffle le vent ; f : m/s
 export const thermiques = [];

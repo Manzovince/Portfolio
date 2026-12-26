@@ -1,7 +1,7 @@
 // Constructeurs de géométries (cartes de feuillage, sapins, rochers, animaux par sections) — repris et allégés de Lisière
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mulberry32, noise, clamp, lerp, smooth } from './util.js?v=4';
+import { mulberry32, noise, clamp, lerp, smooth } from './util.js?v=5';
 export let rnd = mulberry32(77); export const graine = s => { rnd = mulberry32(s); }; export const Rn = (a = 0, b = 1) => a + (b - a) * rnd();
 export const col = h => new THREE.Color(h), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export class GB { constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; }

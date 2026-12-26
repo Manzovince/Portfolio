@@ -1,6 +1,6 @@
 // Relief du massif : crêtes dessinées à la main, bruit, lacs, torrents, sentiers taillés dans la pente avec leurs virages relevés et leurs bosses
-import { noise, fbm, ridged, lerp, clamp, smooth, spline, wrap, mulberry32 } from './util.js?v=4';
-import { CRETES, LACS, TORRENTS, PISTES, MODULES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=4';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline, wrap, mulberry32 } from './util.js?v=5';
+import { CRETES, LACS, TORRENTS, PISTES, MODULES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=5';
 
 export const TAILLE = 1152, PAS = 1, N = TAILLE / PAS + 1, NN = N * N;   // un point tous les mètres : assez fin pour les virages relevés
 const F = v => { const a = new Float32Array(NN); if (v) a.fill(v); return a; };

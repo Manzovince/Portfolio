@@ -3044,7 +3044,7 @@ function updateFarGround() {
 }
 
 // ── carte topographique : papier, courbes de niveau (2 m, maîtresses à 10 m), estompage, eau, forêts, sentier
-const mini = document.getElementById('minimap'), miniCtx = mini.getContext('2d');
+const mini = document.getElementById('minimap') || Object.assign(document.createElement('canvas'), { width: 264, height: 264 }), miniCtx = mini.getContext('2d');
 const TOPO = { S: 200, span: 300, G: 101, img: null, cx: 0, cz: 0, job: null };
 let lastBiome = -1, miniT = 0;
 function* buildTopo(cx, cz, out = TOPO) {
@@ -3178,6 +3178,7 @@ window.canopee = { renderCell: i => renderCell(i, performance.now() / 1000), mar
 function drawMinimap(now) {
   updateTopo(); if (TIT.on) return;
   if (!TOPO.img || now - miniT < 80) return; miniT = now;
+  if (!ASSETS && !CAVE.active) return ouSuisJe(now);   // en jeu, plus de mini-carte : le plan (K) suffit ; sous terre, on note encore les galeries parcourues
   const S = mini.width / (ASSETS ? 1 : 1.6), VIEW = 160, k = S / VIEW, D = TOPO.span * k;   // on ne montre que 160 m autour du joueur (zoom ×1,9)
   if (!ASSETS) miniCtx.setTransform(1.6, 0, 0, 1.6, 0, 0);
   miniCtx.fillStyle = '#eee6d0'; miniCtx.fillRect(0, 0, S, S);
@@ -3186,7 +3187,6 @@ function drawMinimap(now) {
   // la carte défile : le joueur reste au centre
   miniCtx.drawImage(TOPO.img, S / 2 + (TOPO.cx - TOPO.span / 2 - player.position.x) * k, S / 2 + (TOPO.cz - TOPO.span / 2 - player.position.z) * k, D, D);
   }
-  if (!CAVE.active && !ASSETS) carteDessus(miniCtx, S, player.position.x, player.position.z, VIEW, 0.85);
   miniCtx.save(); miniCtx.translate(S / 2, S / 2); miniCtx.rotate(-camYaw);
   miniCtx.fillStyle = 'rgba(184,64,44,.18)'; miniCtx.beginPath(); miniCtx.moveTo(0, 0); miniCtx.lineTo(-16, -30); miniCtx.lineTo(16, -30); miniCtx.closePath(); miniCtx.fill();
   miniCtx.restore();
@@ -3194,6 +3194,9 @@ function drawMinimap(now) {
   miniCtx.beginPath(); miniCtx.arc(S / 2, S / 2, 4, 0, 7); miniCtx.fill(); miniCtx.stroke();
   // rose des vents
   if (ASSETS) { miniCtx.fillStyle = 'rgba(70,50,30,.8)'; miniCtx.font = 'bold 10px ui-rounded, system-ui'; miniCtx.fillText('N', S - 14, 14); }
+  ouSuisJe(now);
+}
+function ouSuisJe(now) {   // nom du lieu, carnet
   const ppx = player.position.x, ppz = player.position.z, psd = seaDist(ppx, ppz), pik = isletK(ppx, ppz, psd);
   const place = pik > 0.72 && height(ppx, ppz) > WL - 0.3 ? 'Îlot' : height(ppx, ppz) < WL - 0.2 && reefK(ppx, ppz, psd, pik) > 0.3 ? 'Récif corallien' : CAVE.active ? null : edgeName();
   const nm = CAVE.active ? CAVE.m : nearMark(player.position.x, player.position.z), b = act ? 'a' + act.kind : nm ? 'm' + nm.id : place ? 'p' + place : nearRiver(player.position.x, player.position.z, 4) ? -2 : biomeArgmax(player.position.x, player.position.z);
@@ -3479,16 +3482,19 @@ setTimeout(() => { if (window.canopee) Object.assign(window.canopee, { imp: IMP,
 // ════════════════════════════════════════════════════════════════════
 //  Le marin d'Escale : marinière, bonnet rouge à pompon, short bleu, espadrilles.
 //  Modèle et cycle de marche repris d'Escale (escale/src/08-personnage.js), à l'échelle de Lisière (×0,67).
+//  Variante 'explo' : même corps, même visage, tenue d'explorateur (chapeau à large bord, foulard, sac à dos, chaussures de randonnée).
 //  Poses : marche et course (pieds posés sur le relief), saut, brasse en surface, assis (bateau, pause), allongé.
 //  L'avant regarde vers −z.
 // ════════════════════════════════════════════════════════════════════
 const MARIN_K = 0.67, MARIN_HIP = 0.6, _mIk = new THREE.Vector3();
-function makeMarin() {
+function makeMarin(tenue) {
+  const X = tenue === 'explo';
   const TAU = Math.PI * 2, C = h => new THREE.Color(h);
   const lam = o => patch(new THREE.MeshLambertMaterial(o), { reveal: false, weather: false });
   const group = new THREE.Group(), root = new THREE.Group(), body = new THREE.Group(); root.scale.setScalar(MARIN_K); group.add(root); body.position.y = MARIN_HIP; root.add(body);
   const skin = lam({ color: 0xf0c3a0 }), navy = lam({ color: 0x24375e }), red = lam({ color: 0xc7372f }), redD = lam({ color: 0xb53029 }), dark = lam({ color: 0x1d2026 }), hairM = lam({ color: 0x5a3b26 }),
-    cream = lam({ color: 0xf6f3ec }), rope = lam({ color: 0xd9c49a }), striped = lam({ vertexColors: true });
+    cream = lam({ color: 0xf6f3ec }), rope = lam({ color: 0xd9c49a }), striped = lam({ vertexColors: true }),
+    toile = lam({ color: 0x98a072 }), toileD = lam({ color: 0x77815a }), culotte = lam({ color: 0x7b5b3c }), cuir = lam({ color: 0x8a5530 }), cuirD = lam({ color: 0x5b3820 }), paille = lam({ color: 0xcfa96a, side: THREE.DoubleSide }), moutarde = lam({ color: 0xe3a82b }), sacM = lam({ color: 0xb5402b }), sacD = lam({ color: 0x963322 }), laiton = lam({ color: 0xd8b04a }), laine = lam({ color: 0xece2cc }), gomme = lam({ color: 0x2f2a26 }), natte = lam({ color: 0x4f7d7a }), alu = lam({ color: 0xb9c6cc });
   // marinière : rayures en couleurs de sommets
   const stripes = (geo, y0, y1, n) => {
     const g = geo.toNonIndexed(), P = g.attributes.position, c = new Float32Array(P.count * 3), w = C('#f6f3ec'), b = C('#2b4c8c');
@@ -3500,24 +3506,48 @@ function makeMarin() {
     if (pts[pts.length - 1][1] < pts[0][1]) pts = pts.slice().reverse();   // de bas en haut, sinon faces à l'envers
     const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg); g.scale(1, 1, sz); return g; };
   const add = (geo, m, x, y, z, parent) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = me.receiveShadow = true; parent.add(me); return me; };
+  // boîte aux arêtes arrondies
+  const coussin = (w, h, d, r) => { const g = new THREE.BoxGeometry(w, h, d, 6, 6, 6), p = g.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3(), e = [w / 2 - r, h / 2 - r, d / 2 - r];
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); c.set(clamp(v.x, -e[0], e[0]), clamp(v.y, -e[1], e[1]), clamp(v.z, -e[2], e[2])); v.sub(c).normalize().multiplyScalar(r).add(c); p.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals(); return g; };
+  const lien = (pts, r, n = 24) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), n, r, 6);
   const torso = new THREE.Group(); body.add(torso);
   // buste : rangées du profil calées sur les bords des rayures pour qu'elles restent nettes
   const bustP = [[0.158, -0.01], [0.16, 0.05], [0.15, 0.14], [0.163, 0.25], [0.175, 0.34], [0.172, 0.4], [0.155, 0.46], [0.115, 0.51], [0.07, 0.535]];
   const rAt = y => { for (let i = 1; i < bustP.length; i++) if (y <= bustP[i][1]) { const [r0, y0] = bustP[i - 1], [r1, y1] = bustP[i]; return r0 + (r1 - r0) * (y - y0) / (y1 - y0); } return 0.07; };
   const ys = new Set(); for (let y = -0.01; y < 0.535; y += 0.0122) ys.add(+y.toFixed(4)); for (let k = 0; k <= 11; k++) ys.add(+(k * 0.44 / 9).toFixed(4)); ys.add(0.535);
-  add(stripes(lat([[0.001, -0.01], ...[...ys].filter(y => y <= 0.535).sort((a, b) => a - b).map(y => [rAt(y), y]), [0.001, 0.54]], 22, 0.8), 0, 0.44, 9), striped, 0, 0, 0, torso);
-  add(lat([[0.072, 0.47], [0.082, 0.535], [0.07, 0.548]], 14, 0.85), cream, 0, 0, 0, torso);                       // col bateau
+  if (X) {
+    add(lat([[0.001, -0.01], ...bustP, [0.001, 0.54]], 22, 0.8), toile, 0, 0, 0, torso);   // chemise
+    add(new THREE.BoxGeometry(0.024, 0.32, 0.012).rotateX(-0.03), toileD, 0, 0.23, -0.134, torso);   // boutonnière
+    for (const y of [0.13, 0.22, 0.31]) add(new THREE.SphereGeometry(0.008, 6, 5), laine, 0, y, -0.144, torso);
+    for (const q of [-1, 1]) { add(coussin(0.066, 0.07, 0.02, 0.009).rotateY(-q * 0.42), toileD, q * 0.076, 0.31, -0.122, torso); }   // poches de poitrine
+    add(lat([[0.1, 0.45], [0.118, 0.488], [0.1, 0.535], [0.07, 0.545]], 16, 0.88), moutarde, 0, 0, 0, torso);   // foulard noué, la pointe devant
+    add(new THREE.ConeGeometry(0.092, 0.15, 3).rotateX(Math.PI).scale(1, 1, 0.35).rotateX(0.24), moutarde, 0, 0.425, -0.132, torso);
+  } else add(stripes(lat([[0.001, -0.01], ...[...ys].filter(y => y <= 0.535).sort((a, b) => a - b).map(y => [rAt(y), y]), [0.001, 0.54]], 22, 0.8), 0, 0.44, 9), striped, 0, 0, 0, torso);
+  if (!X) add(lat([[0.072, 0.47], [0.082, 0.535], [0.07, 0.548]], 14, 0.85), cream, 0, 0, 0, torso);                       // col bateau
   add(new THREE.CylinderGeometry(0.05, 0.056, 0.1, 10).translate(0, 0.57, 0), skin, 0, 0, 0, torso);                 // cou
-  add(lat([[0.001, -0.12], [0.15, -0.12], [0.172, -0.08], [0.172, 0.0], [0.163, 0.05], [0.001, 0.05]], 18, 0.85), navy, 0, 0, 0, torso);   // short
-  add(new THREE.TorusGeometry(0.158, 0.012, 4, 22).rotateX(Math.PI / 2).scale(1, 1, 0.85), rope, 0, 0.045, 0, torso);   // cordelette
+  add(lat([[0.001, -0.12], [0.15, -0.12], [0.172, -0.08], [0.172, 0.0], [0.163, 0.05], [0.001, 0.05]], 18, 0.85), X ? culotte : navy, 0, 0, 0, torso);   // short
+  if (X) { add(lat([[0.16, 0.028], [0.17, 0.032], [0.17, 0.06], [0.16, 0.064]], 22, 0.85), cuirD, 0, 0, 0, torso); add(new THREE.BoxGeometry(0.04, 0.034, 0.012), laiton, 0, 0.046, -0.146, torso); add(coussin(0.05, 0.065, 0.035, 0.012), cuir, 0.15, 0.02, -0.075, torso).rotation.y = -1; }   // ceinture, boucle, pochette
+  else add(new THREE.TorusGeometry(0.158, 0.012, 4, 22).rotateX(Math.PI / 2).scale(1, 1, 0.85), rope, 0, 0.045, 0, torso);   // cordelette
   // tête, bonnet de laine côtelé, pompon, mèches
   const head = new THREE.Group(); head.position.set(0, 0.6, 0); torso.add(head);
   add(new THREE.SphereGeometry(0.17, 16, 12), skin, 0, 0.02, 0, head);
   const rib = (g, n, amp) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), k = 1 + Math.cos(Math.atan2(z, x) * n) * amp; p.setX(i, x * k); p.setZ(i, z * k); } g.computeVertexNormals(); return g; };
+  if (X) {   // chapeau d'explorateur : large bord relevé sur les côtés, calotte pincée, ruban de cuir
+    const bord = lat([[0.165, 0.0], [0.21, 0.004], [0.262, 0.0], [0.298, -0.006], [0.303, 0.002], [0.262, 0.012], [0.21, 0.017], [0.165, 0.02]].reverse(), 36), bp = bord.attributes.position;
+    for (let i = 0; i < bp.count; i++) { const x = bp.getX(i), z = bp.getZ(i), q = Math.max(0, (Math.hypot(x, z) - 0.17) / 0.13), k = x * x / (x * x + z * z + 1e-6); bp.setY(i, bp.getY(i) + q * q * (k * 0.06 - (1 - k) * 0.03)); }
+    bord.computeVertexNormals(); const chap = new THREE.Group(); chap.position.set(0, 0.075, 0.008); chap.rotation.x = 0.07; head.add(chap); add(bord, paille, 0, 0, 0, chap);
+    const cal = lat([[0.182, 0.0], [0.18, 0.05], [0.17, 0.1], [0.152, 0.142], [0.12, 0.163], [0.06, 0.16], [0.001, 0.15]], 32, 1.06), cp = cal.attributes.position;
+    for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i), h = clamp((y - 0.06) / 0.1), pince = Math.exp(-((z + 0.12) ** 2) / 0.006); cp.setX(i, x * (1 - h * pince * 0.34)); cp.setY(i, y - h * Math.exp(-(x * x) / 0.0012) * 0.03); }
+    cal.computeVertexNormals(); add(cal, paille, 0, 0, 0, chap);
+    add(lat([[0.183, 0.012], [0.189, 0.016], [0.188, 0.046], [0.181, 0.05]], 32, 1.06), cuirD, 0, 0, 0, chap);
+    add(new THREE.SphereGeometry(0.03, 8, 6).scale(0.22, 1.9, 0.75).rotateX(0.5), lam({ color: 0xf3ecdc }), 0.187, 0.075, 0.03, chap); add(new THREE.SphereGeometry(0.012, 8, 6).scale(0.6, 1, 1), laiton, 0.193, 0.03, 0.02, chap);   // plume et bouton
+  } else {
   add(rib(new THREE.SphereGeometry(0.18, 48, 10, 0, TAU, 0, Math.PI * 0.55), 24, 0.018), red, 0, 0.04, 0.01, head);
   add(rib(new THREE.TorusGeometry(0.172, 0.037, 8, 64).rotateX(Math.PI / 2), 32, 0.022), redD, 0, 0.05, 0.01, head);
   add(new THREE.SphereGeometry(0.03, 8, 6), red, 0, 0.205, 0.01, head);
   for (let k = 0; k < 9; k++) { const a = k * 2.4, e = (k / 8 - 0.4) * 2.2; add(new THREE.SphereGeometry(0.017, 6, 5), red, Math.cos(a) * Math.cos(e) * 0.026, 0.21 + Math.sin(e) * 0.024, 0.01 + Math.sin(a) * Math.cos(e) * 0.026, head); }
+  }
   for (const s of [-1, 1]) { add(new THREE.SphereGeometry(0.04, 8, 6).scale(0.4, 1, 0.9), hairM, s * 0.158, 0.02, -0.045, head); add(new THREE.SphereGeometry(0.03, 8, 6).scale(0.5, 0.8, 1), hairM, s * 0.12, 0.025, -0.115, head); }
   add(new THREE.SphereGeometry(0.176, 24, 8, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.42, Math.PI * 0.2), hairM, 0, 0.03, 0.03, head);
   // visage
@@ -3534,7 +3564,8 @@ function makeMarin() {
   const arms = [];
   for (const s of [-1, 1]) {
     const sh = new THREE.Group(); sh.position.set(s * 0.2, 0.4, 0); torso.add(sh);
-    add(stripes(new THREE.CapsuleGeometry(0.058, 0.13, 3, 10, 12).translate(0, -0.095, 0), -0.2, 0.0, 3), striped, 0, 0, 0, sh);
+    if (X) { add(new THREE.CapsuleGeometry(0.059, 0.12, 4, 12).translate(0, -0.09, 0), toile, 0, 0, 0, sh); add(lat([[0.05, -0.2], [0.066, -0.196], [0.068, -0.158], [0.056, -0.152]], 14), toileD, 0, 0, 0, sh); }   // manches retroussées
+    else add(stripes(new THREE.CapsuleGeometry(0.058, 0.13, 3, 10, 12).translate(0, -0.095, 0), -0.2, 0.0, 3), striped, 0, 0, 0, sh);
     const el = new THREE.Group(); el.position.y = -0.21; sh.add(el);
     add(lat([[0.001, 0.035], [0.03, 0.03], [0.044, 0.005], [0.046, -0.04], [0.036, -0.15], [0.031, -0.19], [0.022, -0.215], [0.001, -0.22]], 12), skin, 0, 0, 0, el);
     add(new THREE.SphereGeometry(0.041, 12, 10), skin, 0, 0, 0, el);
@@ -3547,16 +3578,40 @@ function makeMarin() {
   for (const s of [-1, 1]) {
     const hp = new THREE.Group(); hp.position.set(s * 0.085, -0.04, 0); body.add(hp);
     add(lat([[0.001, 0.02], [0.07, 0.0], [0.068, -0.12], [0.056, -0.24], [0.054, -0.27], [0.03, -0.31], [0.001, -0.315]], 14), skin, 0, 0, 0, hp);
-    add(lat([[0.078, 0.06], [0.082, -0.02], [0.084, -0.09], [0.072, -0.09]], 14).translate(s * 0.008, 0, 0), navy, 0, 0, 0, hp);
+    add(lat([[0.078, 0.06], [0.082, -0.02], [0.084, -0.09], [0.072, -0.09]], 14).translate(s * 0.008, 0, 0), X ? culotte : navy, 0, 0, 0, hp);
+    if (X) { add(lat([[0.07, -0.128], [0.088, -0.124], [0.089, -0.09], [0.08, -0.084]], 14).translate(s * 0.008, 0, 0), toileD, 0, 0, 0, hp); add(coussin(0.03, 0.075, 0.075, 0.01), culotte, s * 0.088, -0.045, 0, hp); }   // revers, poche à soufflet
     const kn = new THREE.Group(); kn.position.y = -0.27; hp.add(kn);
     add(lat([[0.001, 0.045], [0.03, 0.04], [0.054, 0.0], [0.058, -0.07], [0.042, -0.18], [0.034, -0.23], [0.001, -0.24]], 14), skin, 0, 0, 0, kn);
     add(new THREE.SphereGeometry(0.051, 14, 10), skin, 0, 0, 0, kn);
     const ft = new THREE.Group(); ft.position.y = -0.24; kn.add(ft);
+    if (X) {   // chaussures de randonnée : semelle crantée, tige montante, laçage rouge, chaussette de laine
+      add(new THREE.CylinderGeometry(0.054, 0.056, 0.026, 18).scale(1, 1, 2.05), gomme, 0, -0.038, -0.034, ft);
+      for (let k = 0; k < 5; k++) add(new THREE.BoxGeometry(0.112 - Math.abs(k - 2) * 0.012, 0.012, 0.014), gomme, 0, -0.047, -0.034 + (k - 2) * 0.042, ft);
+      add(new THREE.SphereGeometry(0.055, 16, 10, 0, TAU, 0, Math.PI / 2).scale(0.98, 1.02, 1.95), cuir, 0, -0.027, -0.034, ft);
+      add(new THREE.SphereGeometry(0.05, 14, 8, 0, TAU, 0, Math.PI / 2).scale(1.02, 0.8, 0.95), cuirD, 0, -0.026, -0.094, ft);   // bout renforcé
+      add(lat([[0.05, -0.03], [0.056, 0.0], [0.054, 0.045], [0.058, 0.07]], 16, 1.08), cuir, 0, 0, 0.004, ft); add(new THREE.TorusGeometry(0.054, 0.013, 6, 18).rotateX(Math.PI / 2).scale(1, 1, 1.08), cuirD, 0, 0.074, 0.004, ft);   // tige, col matelassé
+      for (const [y, z] of [[0.05, -0.056], [0.028, -0.058], [0.012, -0.07], [0.002, -0.088]]) add(new THREE.CapsuleGeometry(0.005, 0.05, 2, 6).rotateZ(Math.PI / 2), red, 0, y + 0.004, z - 0.002, ft);
+      for (const q of [-1, 1]) add(new THREE.TorusGeometry(0.014, 0.004, 4, 10), red, q * 0.016, 0.062, -0.066, ft);   // nœud
+      add(rib(lat([[0.04, -0.2], [0.055, -0.19], [0.058, -0.13], [0.056, -0.1]], 40), 20, 0.03), laine, 0, 0, 0, kn); add(new THREE.TorusGeometry(0.056, 0.012, 6, 20).rotateX(Math.PI / 2), laine, 0, -0.1, 0, kn); add(new THREE.TorusGeometry(0.0585, 0.005, 4, 20).rotateX(Math.PI / 2), red, 0, -0.123, 0, kn);
+    } else {
     add(new THREE.CylinderGeometry(0.048, 0.05, 0.026, 14).scale(1, 1, 2.05), rope, 0, -0.038, -0.038, ft);
     add(new THREE.SphereGeometry(0.049, 12, 8, 0, TAU, 0, Math.PI / 2).scale(0.98, 0.78, 2), canvasM, 0, -0.026, -0.04, ft);
     for (const y of [-0.031, -0.045]) add(new THREE.TorusGeometry(0.05, 0.0055, 4, 24).rotateX(Math.PI / 2).scale(1, 1, 2.05), jute, 0, y, -0.038, ft);
     add(new THREE.TorusGeometry(0.046, 0.004, 4, 20, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 1, 1.6), stitch, 0, -0.024, -0.052, ft);
+    }
     legs.push({ hp, kn, ft, s });
+  }
+  if (X) {   // sac à dos : corps, rabat, poche, bretelles, natte roulée dessous, gourde ; le bâton de la lanterne passe à droite
+    const sac = new THREE.Group(); torso.add(sac);
+    add(coussin(0.27, 0.34, 0.15, 0.045), sacM, 0, 0.29, 0.207, sac); add(coussin(0.288, 0.095, 0.182, 0.04), sacD, 0, 0.455, 0.208, sac); add(coussin(0.19, 0.14, 0.06, 0.024), sacD, 0, 0.215, 0.295, sac);
+    for (const q of [-1, 1]) {
+      add(coussin(0.02, 0.2, 0.012, 0.005), cuir, q * 0.062, 0.365, 0.302, sac); add(new THREE.BoxGeometry(0.03, 0.024, 0.012), laiton, q * 0.062, 0.32, 0.311, sac);   // sangles du rabat, boucles
+      add(lien([[q * 0.095, 0.44, 0.135], [q * 0.1, 0.515, 0.05], [q * 0.103, 0.522, -0.03], [q * 0.104, 0.46, -0.112], [q * 0.108, 0.35, -0.13], [q * 0.12, 0.23, -0.106], [q * 0.15, 0.15, -0.035], [q * 0.143, 0.14, 0.07], [q * 0.12, 0.15, 0.14]], 0.017), cuir, 0, 0, 0, sac);
+    }
+    add(new THREE.TorusGeometry(0.03, 0.007, 5, 12, Math.PI), cuirD, 0, 0.498, 0.17, sac);   // poignée
+    add(new THREE.CylinderGeometry(0.052, 0.052, 0.32, 16).rotateZ(Math.PI / 2), natte, 0, 0.07, 0.212, sac);
+    for (const q of [-1, 1]) { add(new THREE.CylinderGeometry(0.038, 0.038, 0.006, 14).rotateZ(Math.PI / 2), laine, q * 0.161, 0.07, 0.212, sac); add(new THREE.CylinderGeometry(0.02, 0.02, 0.008, 12).rotateZ(Math.PI / 2), natte, q * 0.163, 0.07, 0.212, sac); add(new THREE.TorusGeometry(0.054, 0.008, 5, 18).rotateY(Math.PI / 2), cuirD, q * 0.085, 0.07, 0.212, sac); }
+    add(new THREE.CylinderGeometry(0.033, 0.033, 0.13, 14), alu, -0.166, 0.235, 0.212, sac); add(lat([[0.033, 0], [0.022, 0.018], [0.016, 0.022], [0.016, 0.036], [0.001, 0.037]], 14), cuirD, -0.166, 0.3, 0.212, sac); add(new THREE.CylinderGeometry(0.037, 0.035, 0.06, 14), sacD, -0.166, 0.19, 0.212, sac);
   }
 
   const st = { ph: 0, w0: 0, sw: 0, blink: 2, air: 0, v: 0, t0: 0, px: 0, pz: 0, mv: null, closed: false, look: null, sleep: 0 };
@@ -3573,7 +3628,7 @@ function makeMarin() {
     const mine = me === player.userData.char;
     if (mine) {   // vitesse réelle au sol (lissée) ; une téléportation ne compte pas
       const d = Math.hypot(player.position.x - st.px, player.position.z - st.pz) / dt; st.px = player.position.x; st.pz = player.position.z;
-      st.v += ((d < 14 ? Math.min(1, d / 7.8) : 0) - st.v) * Math.min(1, dt * 10);
+      st.v += ((d < 24 ? Math.min(1, d / 7.8) : 0) - st.v) * Math.min(1, dt * 10);
       st.air += ((jump.y > 0.02 ? 1 : 0) - st.air) * Math.min(1, dt * 12);
     }
     const { mode, v } = modeNow(me), L = (a, b, k) => a + (b - a) * Math.min(1, dt * k);
@@ -3636,7 +3691,7 @@ function makeMarin() {
     st.blink -= dt; if (st.blink < 0) st.blink = 2 + Math.random() * 3; const shut = st.closed || st.blink < 0.12; eyes.forEach(e => { e.scale.y = shut ? 0.2 : 1; });
   }
   group.traverse(o => { if (o.isMesh) o.userData.char = true; });
-  const api = { group, eyeH: 1.0, gait: (w, mv) => { st.mv = mv; }, rigAt: [torso, 0.05, 0.12, 0.17, 1.25], anim: (t, w) => animate(t, w, api),
+  const api = { group, eyeH: 1.0, gait: (w, mv) => { st.mv = mv; }, rigAt: [torso, X ? 0.2 : 0.05, 0.12, 0.17, 1.25], anim: (t, w) => animate(t, w, api),
     setEyes: c => { st.closed = c; }, look: v => { st.look = v; }, sleep: k => { st.sleep = k; } };
   return api;
 }
@@ -3645,6 +3700,7 @@ function makeMarin() {
 // ════════════════════════════════════════════════════════════════════
 // ── Personnages : silhouettes géométriques douces, couleurs pastel (inspiration « Monument Valley »)
 const CHARS = [
+  { id: 'explo', name: 'Explorateur au grand chapeau' },
   { id: 'marin', name: 'Marin au bonnet rouge' },
   { id: 'lapin', name: 'Petit lapin' },
   { id: 'voyageur', name: 'Voyageur à l’écharpe' },
@@ -3665,7 +3721,7 @@ function lpJitter(geo, amt, seed = 1) {
 const charMat = (hex, glow = 0) => patch(new THREE.MeshLambertMaterial({ color: hex, emissive: hex, emissiveIntensity: glow }), { reveal: false, weather: false });
 const lathe = (pts, seg = 24) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
 function makeCharacter(id) {
-  if (id === 'marin') return makeMarin();   // le personnage d'Escale (voir 08d-marin.js)
+  if (id === 'marin' || id === 'explo') return makeMarin(id);   // le personnage d'Escale (voir 08d-marin.js)
   const group = new THREE.Group(), anims = [], eyes = [], ctl = { look: null, sleep: 0 }; let gait = null, rigAt = null;   // rigAt : [parent, x, y, z, échelle] du bâton de la lanterne   // ctl.look : cap imposé à la tête (activités)
   const add = (geo, m, x = 0, y = 0, z = 0, parent = group) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = me.receiveShadow = true; parent.add(me); return me; };
   // l'avant du personnage regarde vers -z
@@ -4066,10 +4122,11 @@ function setLantern(p, pk) {
   lantGlassMat.color.setRGB(1.0, 0.62, 0.28).multiplyScalar(0.3 + k * 1.05 * f);   // HDR : >1 accroche le halo du post-traitement
   lantFlameMat.color.setRGB(1.0, 0.85, 0.55).multiplyScalar(0.5 + k * 3 * f);
 }
-let charId = 'marin';
-try { charId = localStorage.getItem('lisiere.perso') || charId; } catch (e) {}
+let charId = 'explo';
+// le marin était enregistré d'office : la première fois, il laisse sa place à l'explorateur
+try { const c = localStorage.getItem('lisiere.perso'); if (c && (c !== 'marin' || localStorage.getItem('lisiere.explo'))) charId = c; localStorage.setItem('lisiere.explo', '1'); } catch (e) {}
 function setCharacter(id) {
-  if (!CHARS.some(c => c.id === id)) id = 'marin';
+  if (!CHARS.some(c => c.id === id)) id = 'explo';
   charId = id;
   if (player.userData.char) player.remove(player.userData.char.group);
   player.userData.char = makeCharacter(id);
@@ -8603,9 +8660,9 @@ function wxLabel(force) {
   const now = performance.now(); if (!force && now - wx.labT < 400) return; wx.labT = now;
   const si = seasonIdx(), S = SEASONS[si], W = wxName(), txt = `${S.n} · ${W.n}`;
   const el = document.getElementById('wxLabel');
-  if (el && el.dataset.l !== txt) {
-    el.dataset.l = txt; const wk = W.n === 'Neige' || W.n === 'Tempête de neige' ? 'neige' : wx.type === 'voile' ? 'voile_' : wx.type;
-    el.innerHTML = `<span>${picto(['printemps', 'ete', 'automne', 'hiver'][si], 15)}${S.n}</span><span>${picto(wk, 15)}${W.n}</span>`;
+  const nuit = cycle.on && (cycle.hour > 20.5 || cycle.hour < 5.5), k = CAVE.active ? '' : txt + nuit;   // sous terre, pas de ciel
+  if (el && el.dataset.l !== k) {
+    el.dataset.l = k; el.title = txt; el.innerHTML = k && icoCiel(W.n === 'Neige' ? 'neige' : W.n === 'Tempête de neige' ? 'tempete' : { nuageux: 'nuages', brouillard: 'brume' }[wx.type] || wx.type, nuit);
   }
   const sm = document.getElementById('sumWx'); if (sm) sm.textContent = txt;
 }
@@ -9357,15 +9414,21 @@ function updatePlayer(dt) {
   } else if (stroll) {
     // balade : on vise un point du sentier un peu plus loin ; demi-tour au bout du monde
     const pz = player.position.z;
-    if (height(pathX(pz + strollDir * 3), pz + strollDir * 3) < WL - 0.3 && onBridge(pathX(pz + strollDir * 3), pz + strollDir * 3) === null && !bridgeAhead(pz) && !ferry())   // un pont : on passe à pied { strollDir = -strollDir; }
-    // coincé (bambous, rocher sur le sentier) : on se faufile un peu plus loin sur le sentier
-    if (!strollStuck || Math.abs(pz - strollStuck.z) > 0.6) strollStuck = { t: 0, z: pz };
-    else if ((strollStuck.t += dt) > 1.2) { const nz = pz + strollDir * 1.6; player.position.x = pathX(nz); player.position.z = nz; strollStuck = { t: 0, z: nz }; }
+    const px = player.position.x, pres = Math.abs(px - pathX(pz)) < 6;   // loin du sentier, on commence par le rejoindre
+    const mouille = s => { const z = pz + s * 3, x = pathX(z); return height(x, z) < WL - 0.5 && onBridge(x, z) === null; };
+    // eau profonde devant : un pont se passe à pied, une barque mène à l'autre rive, sinon demi-tour
+    if (pres && mouille(strollDir) && !bridgeAhead(pz) && !ferry() && !mouille(-strollDir)) strollDir = -strollDir;
     const tz = pz + strollDir * 2.5, tx = pathX(tz) + Math.sin(tz * 0.37) * 0.35;   // léger zigzag naturel
-    dx = tx - player.position.x; dz = tz - pz;
+    dx = tx - px; dz = tz - pz;
+    // coincé (bambous, rocher sur le sentier) : on se faufile un peu plus loin
+    if (!strollStuck || Math.hypot(px - strollStuck.x, pz - strollStuck.z) > 0.6) strollStuck = { t: 0, x: px, z: pz };
+    else if (!sail.boat && (strollStuck.t += dt) > 1.2) {
+      const l = Math.hypot(dx, dz) || 1, nz = pz + (pres ? strollDir : dz / l) * 1.6, nx = pres ? pathX(nz) : px + dx / l * 1.6;
+      player.position.x = nx; player.position.z = nz; strollStuck = { t: 0, x: nx, z: nz };
+    }
   } else if (moveTo) {
     dx = moveTo.x - player.position.x; dz = moveTo.z - player.position.z;
-    if (Math.hypot(dx, dz) < 0.2) { moveTo = moveQueue.shift() || null; dx = dz = 0; }
+    if (Math.hypot(dx, dz) < (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 0.5 : 0.2)) { moveTo = moveQueue.shift() || null; dx = dz = 0; }   // en courant, on s'arrête un peu avant, sans tourner autour du point
   }
   const L = Math.hypot(dx, dz);
   if (L > 0) {
@@ -9377,7 +9440,8 @@ function updatePlayer(dt) {
     const swim = !!player.userData.swim;
     const up = onBridge(px + dx * 0.6, pz + dz * 0.6) !== null ? 0 : (Math.max(height(px + dx * 0.6, pz + dz * 0.6), swimY(px + dx * 0.6, pz + dz * 0.6)) - Math.max(height(px, pz), swimY(px, pz))) / 0.6;
     const slow = swim ? 0.45 : clamp(1 - Math.max(0, up) * 0.8, 0.35, 1);
-    const sp = (stroll ? 3.2 : run ? 7.8 : 4.2) * slow * dt;
+    // course (Maj) : 12 m/s à terre, 7,8 dans l'eau ; vers un point cliqué, on ralentit en arrivant
+    const vRun = swim ? 7.8 : moveTo ? Math.min(12, 3 + L * 3) : 12, sp = (stroll ? 3.2 : run ? vRun : 4.2) * slow * dt;
     const bl = (ax, az) => blocked(ax, az) || railHit(px, pz, ax, az);
     const free = (ax, az) => !bl(px + ax * sp, pz + az * sp) && !blocked(px + ax * 0.9, pz + az * 0.9);   // rambardes : seulement le pas réel (sinon le pont paraît étroit)
     let sx = dx, sz = dz, ok = free(dx, dz);
@@ -9404,7 +9468,7 @@ function updatePlayer(dt) {
     const ang = Math.atan2(-dx, -dz);
     let da = ang - player.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));
     player.rotation.y += da * Math.min(1, dt * 12);
-    walkT += dt * (sp > 6 * dt ? 16 : 10) * Math.max(0.55, slow);
+    walkT += dt * (sp > 9 * dt ? 19 : sp > 6 * dt ? 16 : 10) * Math.max(0.55, slow);
   } else walkT *= 0.9;
   { const px = player.position.x, pz = player.position.z, hm = homeAt(px, pz), g0 = Math.max(height(px, pz), swimY(px, pz)), by = onBridge(px, pz);
     const gh = !hm ? g0 : hm.y !== null ? hm.y : Math.max(g0, lerp(g0, hm.fy, hm.ramp)), gy0 = player.userData.gy ?? gh;   // plancher du chalet, marches du seuil
@@ -9716,7 +9780,7 @@ function ferry() {
 
 // ── panneau plein écran à onglets : le jeu se met en pause derrière.
 //    L'onglet Admin (?admin dans l'adresse) n'occupe que la droite : le paysage reste visible et suit les curseurs.
-const PAN = { o: null, admin: /[?&]admin\b/.test(location.search), mini: true }, TIT = { on: false, t: 0 };
+const PAN = { o: null, admin: /[?&]admin\b/.test(location.search) }, TIT = { on: false, t: 0 };
 const PAN_ON = { plan: () => ouvrePlan(), objectifs: () => objectifsRendu(), sac: () => { HA.act = null; BAGUI.sel = null; bagRender(); }, carnet: () => carnetRendu(), reglages: () => pageReglages(), commandes() {}, admin() {} };
 function panneau(o) {
   if (ASSETS || o === PAN.o || (o && (!worldReady || TIT.on))) return;
@@ -9746,7 +9810,6 @@ function vignettes() {   // les six styles, rendus une fois sur le paysage derri
   if (!worldReady) return; const w = 300, h = 169, r = canvas.width / innerWidth, t = performance.now() / 1000;
   try { PRESETS.forEach((p, i) => { renderView(withWeather(withDay(p)), 0, 0, w, h, t); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, 0, canvas.height - h * r, w * r, h * r, 0, 0, w, h); VIG[i] = c; }); } catch (e) { console.error('vignettes', e); }
 }
-function miniCarte(on) { PAN.mini = on; document.body.classList.toggle('sansmini', !on); try { localStorage.setItem('lisiere.mini', on ? '1' : '0'); } catch (e) {} }
 // ── écran titre : la caméra tourne lentement autour du marcheur
 function titreOuvre(reprise) {
   TIT.on = true; TIT.reprise = reprise; TIT.yaw = camYawT; camYaw = camYawT; camDist = camDistT = 62; camPitch = camPitchT = 0.46;
@@ -9758,7 +9821,7 @@ function titreFerme() {
   camYawT = TIT.yaw; camYaw = Math.atan2(Math.sin(camYaw - TIT.yaw), Math.cos(camYaw - TIT.yaw)) + TIT.yaw; camDistT = 34; camPitchT = 0.78;
 }
 if (!ASSETS) {
-  try { PAN.mini = localStorage.getItem('lisiere.mini') !== '0'; } catch (e) {} document.body.classList.toggle('sansmini', !PAN.mini); document.body.classList.toggle('admin', PAN.admin);
+  document.body.classList.toggle('admin', PAN.admin);
   document.querySelector('[data-o=admin]').hidden = !PAN.admin; $('autres').hidden = !/\/lisiere\//.test(location.pathname);
   document.querySelectorAll('#onglets button').forEach(b => { b.onclick = () => panneau(b.dataset.o); }); $('reprendre').onclick = () => panneau(null);
 }
@@ -11687,7 +11750,7 @@ const qs = (() => {
   return q;
 })();
 if (qs.get('heure')) { cycle.on = true; cycle.hour = +qs.get('heure'); cycle.run = qs.has('defile'); }
-else { let r = false; try { r = localStorage.getItem('lisiere.realtime') === '1'; } catch (e) {} if (r || qs.has('reel')) setReal(true); }
+else { let r = false; try { r = localStorage.getItem('lisiere.realtime') === '1'; } catch (e) {} if (r || qs.has('reel')) setReal(true); else if (!ASSETS && !qs.has('fixe')) cycle.on = true; }   // par défaut le temps défile ; ?fixe : lumière du style
 syncDay(true);
 if (qs.get('style')) cur = PRESETS.find(p => p.id === qs.get('style')) || cur;
 if (qs.get('seed')) seed = +qs.get('seed');
@@ -11713,7 +11776,7 @@ function placeParams() {
   const p = new URLSearchParams();
   p.set('seed', seed);
   p.set('x', player.position.x.toFixed(1)); p.set('z', player.position.z.toFixed(1)); p.set('cap', camYawT.toFixed(2));
-  if (cycle.on) { if (cycle.real) p.set('reel', ''); else { p.set('heure', cycle.hour.toFixed(2)); if (cycle.run) p.set('defile', ''); } }
+  if (cycle.on) { if (cycle.real) p.set('reel', ''); else { p.set('heure', cycle.hour.toFixed(2)); if (cycle.run) p.set('defile', ''); } } else p.set('fixe', '');
   if (cur.id !== PRESETS[0].id) p.set('style', cur.id);
   if (season.mode !== 'auto') p.set('saison', SEAS_Q[season.mode]);
   if (wx.mode !== 'auto') p.set('meteo', wx.mode);
@@ -13133,6 +13196,23 @@ function portraitsSuite() { const q = PORT.file.shift(); if (!q) return; try { c
 //  Affichage d'exploration : boussole, lieux proches, heure, bannières, barre d'accès, touches
 // ════════════════════════════════════════════════════════════════════
 const comp = ASSETS ? null : $('compas'), compG = comp && comp.getContext('2d'), HUD = { t: 0, w: 0, vise: '', m: null };
+// icônes du ciel, les mêmes dans les cinq jeux : trait clair, astre jaune, eau bleue
+const ciNuage = y => `<path transform="translate(0 ${y})" d="M7 18h10a3.700 3.700 0 0 0 .5-7.350A5.500 5.500 0 0 0 7 10.200 3.900 3.900 0 0 0 7 18z"/>`, ciJ = 'stroke="#f2b632"', ciEau = 'stroke="#a9d8ee"';
+const ciSoleil = `<g ${ciJ}><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/></g>`, ciLune = '<path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.300 6.300 0 0 0 10 10z"/>';
+const ciForme = {
+  clair: n => n ? ciLune : ciSoleil,
+  voile: n => (n ? '<path d="M12.500 7.500A4.300 4.300 0 0 1 8 2.500a4.600 4.600 0 0 0-3.500 6"/>' : `<path ${ciJ} d="M8 2.500V4M2.500 8H4M4.100 4.100l1.100 1.100M11.900 4.100l-1.100 1.100M4.800 9.500A3.400 3.400 0 0 1 11 6.600"/>`) + ciNuage(2.5),
+  nuages: () => ciNuage(0),
+  pluie: () => ciNuage(-3) + `<path ${ciEau} d="m8.500 18-1 3M12.500 18l-1 3M16.500 18l-1 3"/>`,
+  orage: () => ciNuage(-3) + `<path ${ciJ} d="M12.800 14.500 10 18.500h3.600L11.500 22"/>`,
+  neige: () => ciNuage(-3) + '<path stroke-width="2.600" d="M8 18.500v.01M12 21v.01M16 18.500v.01"/>',
+  tempete: () => ciNuage(-3) + '<path d="M4 18.500h9M9 21.500h9"/>',
+  brume: () => '<path d="M4 7h13M7 11h13M4 15h12M8 19h11"/>',
+  nappe: n => (n ? '<path d="M15.500 8.500A4.300 4.300 0 0 1 11 3.500a4.600 4.600 0 1 0 4.500 5z"/>' : `<g ${ciJ}><circle cx="12" cy="8.500" r="3"/><path d="M12 2v1.300M5.500 8.500h1.300M17.200 8.500h1.300M7.400 3.900l.9.900M16.600 3.900l-.9.900"/></g>`) + '<path d="M3 16.500q3-2.600 6 0t6 0 6 0M3 20.500q3-2.600 6 0t6 0 6 0"/>',
+  vent: () => '<path d="M3 9h10.500a2.700 2.700 0 1 0-2.700-2.700M3 13h15a2.700 2.700 0 1 1-2.700 2.700M3 17h6.500a2.200 2.200 0 1 1-2.200 2.200"/>',
+};
+const icoCiel = (k, nuit) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round">${(ciForme[k] || ciForme.nuages)(nuit)}</svg>`;
+const heureHud = h => { const m = (h % 1) * 60 | 0; return `${h | 0}:${String(m - m % 10).padStart(2, '0')}`; };   // par dizaines de minutes : le temps du jeu file
 const bann = { fin: 0, file: [] };
 function banniere(titre, sur, neuf = false) {
   const now = performance.now();
@@ -13152,32 +13232,34 @@ const CARD = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: '
 function drawCompas() {
   const w = comp.clientWidth, h = comp.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!w) return;
   if (comp.width !== Math.round(w * dpr)) { comp.width = Math.round(w * dpr); comp.height = Math.round(h * dpr); }
-  const g = compG, cap = -camYaw * 180 / Math.PI, FOV = w > 330 ? 170 : 130, k = w / FOV, p = player.position;
+  const g = compG, cap = -camYaw * 180 / Math.PI, FOV = w > 240 ? 150 : 120, k = w / FOV, p = player.position;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  const ecart = a => ((a - cap) % 360 + 540) % 360 - 180, X = a => w / 2 + ecart(a) * k, bord = x => clamp(Math.min(x, w - x) / 34);
+  const ecart = a => ((a - cap) % 360 + 540) % 360 - 180, X = a => w / 2 + ecart(a) * k, bord = x => clamp(Math.min(x, w - x) / 40);
   g.strokeStyle = g.fillStyle = '#f7f1e3'; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let a = 0; a < 360; a += 15) {
     const x = X(a); if (x < 4 || x > w - 4) continue; g.globalAlpha = bord(x) * (CARD[a] ? 1 : 0.45);
-    if (CARD[a]) { g.fillStyle = a === 0 ? '#f2b632' : '#f7f1e3'; g.font = `600 ${a % 90 ? 11 : 15}px ${FUT}`; g.fillText(CARD[a], x, h - 11); }
-    else { g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, h - 7); g.lineTo(x, h - 13); g.stroke(); }
+    if (CARD[a]) { g.fillStyle = a === 0 ? '#f2b632' : '#f7f1e3'; g.font = `500 ${a % 90 ? 9 : 12}px ${FUT}`; g.fillText(CARD[a], x, h - 9); }
+    else { g.lineWidth = 1; g.beginPath(); g.moveTo(x, h - 7); g.lineTo(x, h - 11); g.stroke(); }
   }
   // lieux proches : connus (pictogramme), inconnus (« ? »), repères, objectif
   let vise = null, vd = 9;
   const item = (x, z, f, nom, max, prio = 0) => {
     const d = Math.hypot(x - p.x, z - p.z); if (d > max || d < 3) return; const a = Math.atan2(x - p.x, -(z - p.z)) * 180 / Math.PI, e = Math.abs(ecart(a)), px = X(a);
-    if (px < 8 || px > w - 8) return; g.globalAlpha = bord(px); f(px, 15, (1.25 - 0.45 * Math.min(1, d / 260)) * 0.95); if (e - prio < vd) { vd = e - prio; vise = `${nom}, ${fmtDist(d)}`; }
+    if (px < 8 || px > w - 8) return; g.globalAlpha = bord(px); f(px, 7, (1.25 - 0.45 * Math.min(1, d / 260)) * 0.66); if (e - prio < vd) { vd = e - prio; vise = `${nom}, ${fmtDist(d)}`; }
   };
   if (!CAVE.active) {
     for (const s of alent.list) if (!(carte.lieux.get(s.id))) item(s.x, s.z, (x, y, q) => drawInconnu(g, x, y, q), 'Quelque chose, là-bas', 260);
     for (const l of carte.lieux.values()) item(l.x, l.z, (x, y, q) => drawMarkIcon(g, l.k, x, y, q * 1.15), l.n, 320);
-    for (const r of carte.reps) item(r.x, r.z, (x, y, q) => drawRepere(g, r.t, x, y, Math.max(0.85, q)), r.n || 'Repère', 1e5, 1);
-    const o = objSuivi(); if (o && o.x !== undefined) item(o.x, o.z, (x, y) => drawRepere(g, 'but', x, y, 1.15), 'Objectif', 1e5, 2);
+    for (const r of carte.reps) item(r.x, r.z, (x, y, q) => drawRepere(g, r.t, x, y, Math.max(0.6, q)), r.n || 'Repère', 1e5, 1);
+    const o = objSuivi(); if (o && o.x !== undefined) item(o.x, o.z, (x, y) => drawRepere(g, 'but', x, y, 0.8), 'Objectif', 1e5, 2);
   }
-  g.globalAlpha = 1; g.fillStyle = '#f2b632'; g.beginPath(); g.moveTo(w / 2 - 5, h); g.lineTo(w / 2 + 5, h); g.lineTo(w / 2, h - 6); g.closePath(); g.fill();
+  g.globalAlpha = 1; g.fillStyle = '#f2b632'; g.beginPath(); g.moveTo(w / 2 - 3, h); g.lineTo(w / 2 + 3, h); g.lineTo(w / 2, h - 3.5); g.closePath(); g.fill();
   const v = vise || ''; if (v !== HUD.vise) { HUD.vise = v; $('visee').textContent = v; $('visee').classList.toggle('on', !!v); }
 }
 function drawCadran() {
-  const el = $('heure'), l = cycle.on ? fmtH(cycle.hour) : ''; if (el.dataset.l === l) return; el.dataset.l = l; el.innerHTML = l ? `<b>${l}</b>` : '';
+  const el = $('heure'), l = !cycle.on ? '' : cycle.real ? fmtH(cycle.hour) : heureHud(cycle.hour); if (el.textContent !== l) el.textContent = l;
+  const g = document.querySelector('#vit .grand'), v = sail.boat ? (Math.abs(sail.speed) * 1.944).toFixed(1).replace('.', ',') : '';   // en bateau : la vitesse ; à pied, rien de plus
+  if (g.dataset.v !== v) { g.dataset.v = v; g.hidden = !v; g.firstElementChild.textContent = v; g.lastElementChild.textContent = 'nds'; }
 }
 let hudP = null;
 function carnetFrame(dt, now) {   // appelé à chaque image, juste après le rendu
@@ -13204,7 +13286,6 @@ if (!ASSETS) {
   segSelect('seasSel'); segSelect('wxSel'); segSelect('charSel'); segSelect('qualSel');
   seg('segVue', [[false, 'De haut'], [true, 'À hauteur d’yeux']], () => pov, setPov);
   seg('segBalade', [[true, 'Activée'], [false, 'Coupée']], () => stroll, setStroll);
-  seg('segMini', [[true, 'Affichée'], [false, 'Masquée']], () => PAN.mini, miniCarte);
   seg('segSon', oui, () => SND.on, setSound);
   // clavier : raccourcis du panneau, et rien d'autre tant qu'il est ouvert ou que l'écran titre est là
   const TOUCHES = { KeyJ: 'carnet', KeyK: 'plan', KeyO: 'reglages', KeyI: 'sac', Tab: 'sac' };

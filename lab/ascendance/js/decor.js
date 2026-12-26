@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, eau, forêts et rochers instanciés, tapis d'herbe et de fleurs, chalets, remontées, modules
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=1';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=2';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=1';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=1';
-import * as R from './relief.js?v=1';
-import * as M from './monde.js?v=1';
-import { ALT0 } from './relief.js?v=1';
-import * as O from './ouvrages.js?v=1'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=1';
+import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=2';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=2';
+import * as R from './relief.js?v=2';
+import * as M from './monde.js?v=2';
+import { ALT0 } from './relief.js?v=2';
+import * as O from './ouvrages.js?v=2'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=2';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;

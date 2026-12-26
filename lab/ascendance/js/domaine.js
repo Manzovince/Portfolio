@@ -39,6 +39,14 @@ export const DECOS = [
   { id: 'corneilles', nom: 'Les Corneilles', x: 2070, z: 2026, a: -1.85, lift: 'corneilles', d: 'Face au nord-ouest, pour le soir' },
   { id: 'aure', nom: 'Pic d’Aure', x: 1262, z: 384, a: 0.0, lift: 'aure', d: 'Le toit du massif' },
 ];
+// points de saut, en wingsuit ou en base jump : a = cap du vide ; base : la paroi suffit pour une chute sans ailes
+export const SAUTS = [
+  { id: 'cretets', nom: 'Balcon des Crêtets', x: 1054, z: 854, a: 5.89, lift: 'cretets', base: 0, d: 'Le saut pour débuter, juste au-dessus du décollage' },
+  { id: 'dent', nom: 'Le Plongeoir', x: 504, z: 704, a: 0.3, lift: 'dent', base: 1, d: 'La grande paroi de la Dent, le lac en face' },
+  { id: 'miroir', nom: 'Le Bec du Miroir', x: 1948, z: 930, a: 0.39, lift: 'miroir', base: 1, d: 'Au bout de la croupe, la vallée entière sous les pieds' },
+  { id: 'corneilles', nom: 'Le Nid des Corneilles', x: 1982, z: 1978, a: 4.32, lift: 'corneilles', base: 1, d: 'Le plus grand vide du massif' },
+  { id: 'aure', nom: 'La Marche du Géant', x: 1202, z: 472, a: 0.79, lift: 'aure', base: 1, d: 'Le plus haut, pour les plus longues lignes' },
+];
 // atterrissages : grands prés plats, avec leur cible
 export const ATTERROS = [
   { id: 'village', nom: 'Pré du village', x: 1130, z: 1480, r: 62 },

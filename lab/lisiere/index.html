@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lisière</title>
-<link rel="stylesheet" href="style.css?v=60">
+<link rel="stylesheet" href="style.css?v=61">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -22,13 +22,12 @@
 <div id="labels"></div>
 <div id="hud">
   <div id="gauche">
-    <div id="vit"><div id="heure"></div><div id="biome"></div><div id="wxLabel"></div></div>
+    <div id="vit"><div class="ciel"><i id="wxLabel"></i><span id="heure"></span><span id="biome"></span></div><div class="grand" hidden><b></b><span></span></div></div>
     <button id="suivi" title="Voir les objectifs" style="display:none"></button>
   </div>
   <div id="haut"><div class="bande"><canvas id="compas" aria-hidden="true"></canvas></div><div id="visee"></div></div>
   <div id="droite">
     <div id="coins"><button id="btnCarnet"></button><button id="btnCarte" class="rond"></button><button id="btnRegl" class="rond"></button></div>
-    <canvas id="minimap" width="264" height="264" title="Ouvrir le plan (K)"></canvas>
   </div>
   <div id="banniere" role="status"></div>
   <div id="acts">
@@ -63,7 +62,6 @@
     <div class="rg"><span>Vue<small>Touche V</small></span><div id="segVue"></div></div>
     <div class="rg"><span>Balade automatique<small>Touche B</small></span><div id="segBalade"></div></div>
     <div class="rg"><span>Personnage</span><select id="charSel"></select></div>
-    <div class="rg"><span>Mini-carte</span><div id="segMini"></div></div>
     <div class="rg"><span>Paysage seul<small>Touche H</small></span><button id="zenBtn" class="bt sec">Masquer l’affichage</button></div>
     <h2>Son</h2>
     <div class="rg"><span>Son<small>Touche M</small></span><div id="segSon"></div></div>
@@ -99,6 +97,6 @@
 <div id="fps"></div>
 <button id="zenExit" class="rond" title="Quitter le paysage seul (Échap)"></button>
 <div id="loading"><b>Lisière</b><span>On déplie la carte…</span></div>
-<script type="module" src="main.js?v=60"></script>
+<script type="module" src="main.js?v=61"></script>
 </body>
 </html>

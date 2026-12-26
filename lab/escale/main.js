@@ -12630,7 +12630,7 @@ function updateWalk(dt) {
   if (mx || mz) { const l = Math.hypot(mx, mz), ux = mx / l * 0.6, uz = mz / l * 0.6; grade = (groundAt(P.x + ux, P.z + uz, P.gY + 0.4) - groundAt(P.x - ux, P.z - uz, P.gY + 0.4)) / 1.2; }
   // en montée : un peu plus lent, nettement au-delà de 60 % (jamais moins de 45 % de l'allure)
   const slopeK = grade > 0 ? Math.max(0.45, 1 - grade * 0.45 - Math.max(0, grade - 0.6) * 0.5) : 1 + Math.min(-grade, 0.6) * 0.45;
-  const spd = (run || (moveTo && moveTo.run) ? 6.2 : 3.2) * want * (1 - wet * 0.55) * slopeK;
+  const spd = (run ? 10 : moveTo && moveTo.run ? 6.2 : 3.2) * want * (1 - wet * 0.55) * slopeK;
   speedNow += (spd - speedNow) * Math.min(1, dt * 8);
   if (speedNow > 0.02 && (mx || mz)) {
     const st = speedNow * dt; let ok = false, fromY = P.air ? Math.max(P.gY, P.y) : P.gY;   // en l'air, on peut se poser sur une marche plus haute
@@ -13167,7 +13167,7 @@ function scubaHUD(m, depth) {
   const rl = String(Math.round(bar)); if ($('ringL').dataset.v !== rl) { $('ringL').dataset.v = rl; $('ringL').innerHTML = `<b>${rl}</b><i>bar</i>`; }
   $('dDepth').textContent = d.toFixed(1).replace('.', ',');
   $('dTime').textContent = P.dive ? fmtT(P.dive.t * SCUBA_TK) : P.last && P.last.scuba ? fmtT(P.last.t * SCUBA_TK) : '0:00';
-  $('dMax').textContent = 'max ' + (P.dive ? P.dive.max : P.last ? P.last.max : 0).toFixed(1).replace('.', ',') + ' m';
+  $('dMax').textContent = '';
   const b = scubaBuoyN(d); $('dBuoy').textContent = m !== 'dive' ? 'surface' : Math.abs(b) < 4 ? 'neutre' : b > 0 ? '↑ flotte' : '↓ coule';
   // ligne du bas : NDL / palier, vitesse de remontée, stab
   const st = $('sNdl'); let txt, cls = '';
@@ -14389,51 +14389,19 @@ let lastMode = '', wxT = 0;
 const WX = { day: 0, lastH: TIME.h, t0: (() => { const d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); })() };
 const BEAUFORT = [1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64];
 const SEA_T = [14, 13, 14, 15, 18, 22, 25, 26, 24, 21, 18, 15];   // eau de surface en Méditerranée, par mois (°C)
-const ICO = {
-  sun: '<circle cx="20" cy="20" r="7.5" fill="#f2b33d"/><g stroke="#f2b33d" stroke-width="2.4" stroke-linecap="round">' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return `<line x1="${20 + c * 11.5}" y1="${20 + s * 11.5}" x2="${20 + c * 15.5}" y2="${20 + s * 15.5}"/>`; }).join('') + '</g>',
-  low: '<path d="M6 27 A14 14 0 0 1 34 27Z" fill="#f29a4a"/><line x1="3" y1="29.5" x2="37" y2="29.5" stroke="#2a7fb0" stroke-width="2.4" stroke-linecap="round"/><line x1="9" y1="34" x2="31" y2="34" stroke="#2a7fb0" stroke-width="2" stroke-linecap="round" opacity=".5"/>',
-  moon: '<path d="M25 7 A13 13 0 1 0 33 27 A10.5 10.5 0 1 1 25 7Z" fill="#8ea6d8"/><circle cx="9" cy="10" r="1.2" fill="#8ea6d8"/><circle cx="31" cy="12" r="1" fill="#8ea6d8"/>',
-};
-// nuages pour les icônes de météo (boîte 40 × 40)
-const cloudSvg = (dx, dy, sc, fill, stroke) => `<path transform="translate(${dx} ${dy}) scale(${sc})" d="M11 30 a7 7 0 0 1 0.5 -14 a9 9 0 0 1 17 2.5 a6 6 0 0 1 1 11.5Z" fill="${fill}" stroke="${stroke}" stroke-width="${2 / sc}" stroke-linejoin="round"/>`;
-const smallSun = '<circle cx="26" cy="13" r="6.5" fill="#f2b33d"/><g stroke="#f2b33d" stroke-width="2" stroke-linecap="round">' + [200, 245, 290, 335, 20, 65, 110].map(a => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return `<line x1="${26 + c * 9.5}" y1="${13 + s * 9.5}" x2="${26 + c * 12.5}" y2="${13 + s * 12.5}"/>`; }).join('') + '</g>';
-const smallMoon = '<path d="M27 5 A9 9 0 1 0 34 20 A7 7 0 1 1 27 5Z" fill="#8ea6d8"/>';
-Object.assign(ICO, {
-  nuages: smallSun + cloudSvg(-3, 4, 1, '#eef2f6', '#8796a5'),
-  nuagesN: smallMoon + cloudSvg(-3, 4, 1, '#c9d2de', '#6f7f95'),
-  voile: '<g opacity=".75">' + ICO.sun + '</g><g stroke="#9fb0c0" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="24" x2="36" y2="24"/><line x1="9" y1="30" x2="31" y2="30"/></g>',
-  voileN: '<g opacity=".7">' + ICO.moon + '</g><g stroke="#8a97ab" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="26" x2="36" y2="26"/><line x1="9" y1="32" x2="31" y2="32"/></g>',
-  couvert: cloudSvg(4, -5, 0.85, '#c8d0d8', '#7d8a98') + cloudSvg(-2, 3, 1, '#dfe5eb', '#7d8a98'),
-  pluie: cloudSvg(-1, -4, 1, '#cdd5dd', '#6f7d8c') + '<g stroke="#3d8fc8" stroke-width="2.2" stroke-linecap="round"><line x1="13" y1="30" x2="11" y2="36"/><line x1="20" y1="30" x2="18" y2="36"/><line x1="27" y1="30" x2="25" y2="36"/></g>',
-  orage: cloudSvg(-1, -5, 1, '#8f99a6', '#4f5a68') + '<path d="M21 24 L15 33 H20 L17 39 L26 29 H21 L24 24Z" fill="#f2c53d" stroke="#c98d12" stroke-width="1" stroke-linejoin="round"/>',
-  brume: '<g stroke="#9aa8b6" stroke-width="2.6" stroke-linecap="round"><line x1="6" y1="12" x2="30" y2="12"/><line x1="10" y1="19" x2="35" y2="19"/><line x1="4" y1="26" x2="28" y2="26"/><line x1="12" y1="33" x2="34" y2="33"/></g>',
-  mistral: '<g fill="none" stroke="#3d8fc8" stroke-width="2.4" stroke-linecap="round"><path d="M4 15 H24 a4.5 4.5 0 1 0 -4.5 -4.5"/><path d="M4 22 H31 a4.5 4.5 0 1 1 -4.5 4.5"/><path d="M8 29 H18"/></g>',
-});
 const AIR_T = [12, 12, 14, 16, 20, 24, 27, 27, 24, 20, 16, 13];   // air, moyenne par mois (°C) ; ±4° entre l'aube et 15 h
-const SEA_ICO = [   // calme, belle, peu agitée, agitée
-  '<path d="M1.5 9.5 q3.25 -1 6.5 0 t6.5 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-  '<path d="M1 6.5 q3.5 -2.4 7 0 t7 0 M1 11 q3.5 -2.4 7 0 t7 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
-  '<path d="M1 6 q2.3 -4 4.6 0 t4.6 0 t4.6 0 M1 11.5 q2.3 -4 4.6 0 t4.6 0 t4.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  '<path d="M1 12.5 C3 12.5 4 5 8.5 3.5 C12 2.5 14.5 5 13.5 7.5 C12.8 5.8 10.5 5.5 9.6 7.2 C8.6 9.2 10.5 11.5 15 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
-];
 const SEA_TXT = ['calme', 'belle', 'peu agitée', 'agitée'];
 const pad2 = n => String(n).padStart(2, '0');
 function updateWx() {
   if (TIME.h < WX.lastH - 12) WX.day++; WX.lastH = TIME.h;
-  const d = new Date(WX.t0 + WX.day * 864e5), mo = d.getMonth();
-  $('wxD').textContent = `${pad2(d.getDate())}/${pad2(mo + 1)}/${d.getFullYear()}`;
-  $('wxH').textContent = `${pad2(Math.floor(TIME.h))}:${pad2(Math.floor((TIME.h % 1) * 60))}`;
-  const air = tropAirT(Math.round(AIR_T[mo] + METEO.c.dT + 4 * (1 - 0.6 * METEO.c.cover) * Math.cos((TIME.h - 15) / 24 * Math.PI * 2))), seaT = tropSeaT(SEA_T[mo]);   // près de l'île Émeraude : le lagon
-  const nt = LIGHT.night > 0.5, wk = METEO.k;
-  const k = wk === 'beau' ? (nt ? 'moon' : LIGHT.elev < 8 ? 'low' : 'sun') : (wk === 'nuages' || wk === 'voile') && nt ? wk + 'N' : wk === 'mistral' && nt ? 'moon' : wk;
-  if ($('wxIco').dataset.k !== k) { $('wxIco').dataset.k = k; $('wxIco').innerHTML = ICO[k]; }
-  const wTxt = wk === 'beau' ? (k === 'moon' ? 'Nuit claire' : k === 'low' ? 'Soleil bas' : 'Grand soleil') : WEATHERS[wk].n;
-  $('wxAir').textContent = air + '°'; $('cAir').title = `${wTxt}, ${air} °C dans l’air`;
-  const kn = WIND.base * 1.94, bf = BEAUFORT.findIndex(v => kn < v), f = bf < 0 ? 12 : bf, from = windFrom();
-  $('wxKn').textContent = Math.round(kn); $('cWind').title = `Vent de ${compass(from)}, ${Math.round(kn)} nœuds, force ${f}`;
-  const sl = Math.min(3, Math.floor(SEA.level / 0.55));
-  if ($('wxSeaIco').dataset.k !== String(sl)) { $('wxSeaIco').dataset.k = sl; $('wxSeaIco').innerHTML = SEA_ICO[sl]; }
-  $('wxT').textContent = seaT + '°'; $('cSea').title = `Mer ${SEA_TXT[sl]}, eau à ${seaT} °C`;
+  const nt = LIGHT.night > 0.5, k = METEO.k + nt, o = $('wxIco'), h = heureHud(TIME.h); if ($('wxH').textContent !== h) $('wxH').textContent = h;
+  if (o.dataset.k !== k) { o.dataset.k = k; o.innerHTML = icoCiel({ beau: 'clair', couvert: 'nuages', nuages: 'voile', mistral: 'vent' }[METEO.k] || METEO.k, nt); o.title = WEATHERS[METEO.k].n; }
+}
+// le détail (air, vent, mer) se lit sur la fiche du plan
+function meteoTxt() {
+  const mo = new Date(WX.t0 + WX.day * 864e5).getMonth(), air = tropAirT(Math.round(AIR_T[mo] + METEO.c.dT + 4 * (1 - 0.6 * METEO.c.cover) * Math.cos((TIME.h - 15) / 24 * Math.PI * 2))), seaT = tropSeaT(SEA_T[mo]);   // près de l'île Émeraude : le lagon
+  const kn = WIND.base * 1.94, bf = BEAUFORT.findIndex(v => kn < v);
+  return `${heureHud(TIME.h).replace(':', ' h ')}, ${WEATHERS[METEO.k].n.toLowerCase()}, ${air} °C.<br>Vent ${/^[EO]/.test(compass(windFrom())) ? 'd’' : 'de '}${compass(windFrom())}, ${Math.round(kn)} nœuds, force ${bf < 0 ? 12 : bf}.<br>Mer ${SEA_TXT[Math.min(3, Math.floor(SEA.level / 0.55))]}, eau à ${seaT} °C.`;
 }
 // ── dormir : choix de l'heure du réveil, fondu au noir, le temps avance (jour suivant si besoin)
 const sleepOn = () => $('sleep').classList.contains('on');
@@ -14469,10 +14437,10 @@ function startFromTitle(mode) {
 function updateHUD(dt) {
   const m = P.mode;
   if (m !== lastMode) { lastMode = m; document.body.dataset.mode = m; }
-  if ((wxT -= dt) <= 0) { wxT = 0.5; carnetCompte(); if (m !== 'swim' && m !== 'dive' && m !== 'black') updateWx(); }
+  if ((wxT -= dt) <= 0) { wxT = 0.5; carnetCompte(); updateWx(); document.body.classList.toggle('souffle', SCUBA.on || P.o2 < 0.98 || !!defiHud()); }   // en surface, l'ordinateur ne reste que s'il sert
   // rose : en haut = devant la caméra (ou l'étrave à la barre) ; le nord tourne avec la vue, la flèche du vent aussi
   { const up = m === 'boat' || m === 'moto' ? Math.atan2(-Math.sin(m === 'moto' ? MOTO.yaw : BOAT.yaw), Math.cos(m === 'moto' ? MOTO.yaw : BOAT.yaw)) * 180 / Math.PI : Math.atan2(-Math.sin(camYaw), Math.cos(camYaw)) * 180 / Math.PI;
-    $('roseN').style.transform = `rotate(${-up}deg)`; $('wxArrow').style.transform = `rotate(${windFrom() + 180 - up}deg)`; drawCompas(up); }
+    $('roseN').style.transform = `rotate(${-up}deg)`; drawCompas(up); }
   const a = actionLabel(); const act = $('act');
   { const a2 = action2Label(), a3 = action3Label(), key = a + '|' + a2 + '|' + a3;   // au mouillage : lever l'ancre, s'équiper
     if (key !== act.dataset.key) { act.dataset.key = key; act.innerHTML = (a ? `<button data-k="1"><kbd>Entrée</kbd> ${a}</button>` : '') + (a3 ? `<button data-k="3"><kbd>B</kbd> ${a3}</button>` : '') + (a2 ? `<button data-k="2"><kbd>R</kbd> ${a2}</button>` : ''); }
@@ -14484,31 +14452,27 @@ function updateHUD(dt) {
     const depth = Math.max(0, seaLevel(P.x, P.z) - P.y), o2 = clamp(P.o2);
     $('dDepth').textContent = (m === 'dive' ? depth : 0).toFixed(1).replace('.', ',');
     $('dTime').textContent = P.dive ? fmtT(P.dive.t) : P.last ? fmtT(P.last.t) : '0:00';
-    $('dMax').textContent = defiHud() || 'max ' + (P.dive ? P.dive.max : P.last ? P.last.max : 0).toFixed(1).replace('.', ',') + ' m';
+    $('dMax').textContent = defiHud(); $('dBuoy').textContent = '';
     const circ = 2 * Math.PI * 26; $('o2ring').style.strokeDasharray = `${circ * o2} ${circ}`;
     $('o2ring').style.stroke = o2 < 0.25 ? '#ff7a5c' : o2 < 0.5 ? '#f2b632' : '#8fd6d4';
-    // flottabilité indiquée
-    const b = buoyancyN(depth); $('dBuoy').textContent = m !== 'dive' ? 'surface' : Math.abs(b) < 4 ? 'neutre' : b > 0 ? '↑ flotte' : '↓ coule';
   }
   // compas du voilier
   if (m === 'boat') {
     const kn = Math.abs(BOAT.speed) * 1.944; $('bSpeed').textContent = kn.toFixed(1).replace('.', ',');
     // vent apparent relatif à l'étrave : flèche qui montre d'où il vient
     $('windArrow').style.transform = `rotate(${(-BOAT.awa) * 180 / Math.PI}deg)`;
-    $('bWind').textContent = `${Math.round(BOAT.aws * 1.944)} nds`;
     const ab = Math.abs(BOAT.awa) * 180 / Math.PI;
     $('bPoint').textContent = BOAT.luff > 0.5 && ab < 45 ? 'face au vent' : ab < 60 ? 'au près' : ab < 110 ? 'travers' : ab < 150 ? 'largue' : 'vent arrière';
-    $('bSheet').style.width = `${clamp(BOAT.sheet / 1.35) * 100}%`; $('bAuto').textContent = WIND.auto ? 'auto' : 'main';
-    $('bLuff').style.opacity = BOAT.luff > 0.4 ? 1 : 0;
+    $('bSheet').style.width = `${clamp(BOAT.sheet / 1.35) * 100}%`; $('ecoute').hidden = WIND.auto;
+    $('bLuff').style.display = BOAT.luff > 0.4 ? '' : 'none';
   }
   // pointu : vitesse, manette des gaz, réservoir et autonomie
   if (m === 'moto') {
     $('mSpeed').textContent = (Math.abs(MOTO.speed) * 1.944).toFixed(1).replace('.', ',');
     const empty = MOTO.fuel <= 0;
-    $('mState').textContent = MOTO.anchored ? 'au mouillage' : empty ? 'à la rame' : MOTO.thr < -0.03 ? 'marche arrière' : MOTO.thr < 0.03 ? 'point mort' : MOTO.thr > 0.9 ? 'plein gaz' : 'en avant';
+    $('mState').textContent = MOTO.anchored ? 'au mouillage' : empty ? 'à la rame' : MOTO.thr < -0.03 ? 'marche arrière' : '';
     $('mThr').style.width = `${empty ? 0 : Math.abs(MOTO.thr) * 100}%`; $('mThr').style.opacity = MOTO.thr < 0 ? 0.5 : 1;
     $('mFuel').style.width = `${MOTO.fuel * 100}%`; $('mFuel').style.background = MOTO.fuel < 0.15 ? '#ff7a5c' : MOTO.fuel < 0.35 ? '#f2b632' : '#8fd6d4';
-    $('mRange').textContent = empty ? 'réservoir vide · le plein se fait au ponton' : `réservoir ${Math.round(MOTO.fuel * 100)} % · encore ≈ ${motoRange().toFixed(1).replace('.', ',')} km`;
   }
 }
 
@@ -16322,6 +16286,23 @@ function fondCarte(marine) {
   MAPCFG.chart = marine; try { localStorage.setItem('escale.carte', marine ? 'marine' : 'relief'); } catch (e) {}
   MAPS.mini = MAPS.miniNext = MAPS.big = MAPS.bigNext = null; if (PAN.o === 'plan') fmapJob(true);
 }
+// icônes du ciel, les mêmes dans les cinq jeux : trait clair, astre jaune, eau bleue
+const ciNuage = y => `<path transform="translate(0 ${y})" d="M7 18h10a3.700 3.700 0 0 0 .5-7.350A5.500 5.500 0 0 0 7 10.200 3.900 3.900 0 0 0 7 18z"/>`, ciJ = 'stroke="#f2b632"', ciEau = 'stroke="#a9d8ee"';
+const ciSoleil = `<g ${ciJ}><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/></g>`, ciLune = '<path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.300 6.300 0 0 0 10 10z"/>';
+const ciForme = {
+  clair: n => n ? ciLune : ciSoleil,
+  voile: n => (n ? '<path d="M12.500 7.500A4.300 4.300 0 0 1 8 2.500a4.600 4.600 0 0 0-3.500 6"/>' : `<path ${ciJ} d="M8 2.500V4M2.500 8H4M4.100 4.100l1.100 1.100M11.900 4.100l-1.100 1.100M4.800 9.500A3.400 3.400 0 0 1 11 6.600"/>`) + ciNuage(2.5),
+  nuages: () => ciNuage(0),
+  pluie: () => ciNuage(-3) + `<path ${ciEau} d="m8.500 18-1 3M12.500 18l-1 3M16.500 18l-1 3"/>`,
+  orage: () => ciNuage(-3) + `<path ${ciJ} d="M12.800 14.500 10 18.500h3.600L11.500 22"/>`,
+  neige: () => ciNuage(-3) + '<path stroke-width="2.600" d="M8 18.500v.01M12 21v.01M16 18.500v.01"/>',
+  tempete: () => ciNuage(-3) + '<path d="M4 18.500h9M9 21.500h9"/>',
+  brume: () => '<path d="M4 7h13M7 11h13M4 15h12M8 19h11"/>',
+  nappe: n => (n ? '<path d="M15.500 8.500A4.300 4.300 0 0 1 11 3.500a4.600 4.600 0 1 0 4.500 5z"/>' : `<g ${ciJ}><circle cx="12" cy="8.500" r="3"/><path d="M12 2v1.300M5.500 8.500h1.300M17.200 8.500h1.300M7.400 3.900l.9.900M16.600 3.900l-.9.900"/></g>`) + '<path d="M3 16.500q3-2.600 6 0t6 0 6 0M3 20.500q3-2.600 6 0t6 0 6 0"/>',
+  vent: () => '<path d="M3 9h10.500a2.700 2.700 0 1 0-2.700-2.700M3 13h15a2.700 2.700 0 1 1-2.700 2.700M3 17h6.500a2.200 2.200 0 1 1-2.200 2.200"/>',
+};
+const icoCiel = (k, nuit) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round">${(ciForme[k] || ciForme.nuages)(nuit)}</svg>`;
+const heureHud = h => { const m = (h % 1) * 60 | 0; return `${h | 0}:${String(m - m % 10).padStart(2, '0')}`; };   // par dizaines de minutes : le temps du jeu file
 // ── fiche du plan : l'endroit choisi, ou là où l'on est
 const LEG = {
   moi: ['Ici', '<circle cx="10" cy="10" r="6" fill="#e8463a"/>'],
@@ -16332,7 +16313,7 @@ const LEG = {
 const dirTxt = (x, z) => { const d = Math.hypot(x - P.x, z - P.z); return d < 5 ? 'ici même' : `à ${d < 1000 ? Math.round(d / 5) * 5 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km'}, direction ${compass(Math.atan2(x - P.x, -(z - P.z)) * 180 / Math.PI)}`; };
 function ficheRendu() {
   const s = FMAP.sel, x = s ? s.x : P.x, z = s ? s.z : P.z, h = worldH(x, z), nom = placeName(x, z), ici = P.mode === 'boat' || Math.hypot(BOAT.x - P.x, BOAT.z - P.z) < 12;
-  $('ficheLieu').innerHTML = `<h3>${nom[0].toUpperCase() + nom.slice(1)}</h3><p>${s ? 'Point choisi, ' + dirTxt(x, z) : 'Tu es ici'}<br>${h < 0 ? `Fond à ${Math.round(-h)} m` : `Altitude ${Math.round(h)} m`}</p>`
+  $('ficheLieu').innerHTML = `<h3>${nom[0].toUpperCase() + nom.slice(1)}</h3><p>${s ? 'Point choisi, ' + dirTxt(x, z) : 'Tu es ici'}<br>${h < 0 ? `Fond à ${Math.round(-h)} m` : `Altitude ${Math.round(h)} m`}</p>${s ? '' : `<p>${meteoTxt()}</p>`}`
     + (s ? `${TPMAP.on ? '<button class="bt" data-f="aller">S’y rendre</button>' : ''}<button class="bt sec" data-f="moi">Revenir à ma position</button>` : ici ? '' : `<p>Le voilier est ${dirTxt(BOAT.x, BOAT.z)}.</p><button class="bt sec" data-f="voilier">Voir le voilier</button>`);
   $('legende').innerHTML = Object.keys(LEG).filter(k => k !== 'croix' || STORY.on && PLANCHES.some(p => sF('pl:' + p.id))).map(k => `<li><svg viewBox="0 0 20 20">${LEG[k][1]}</svg>${LEG[k][0]}</li>`).join('');
   $('seedLbl').textContent = 'Monde ' + SEED;
@@ -16349,16 +16330,16 @@ function drawCompas(cap) {   // cap en degrés : le haut de la vue
   const vent = windFrom(), bat = P.mode !== 'boat' && Math.hypot(BOAT.x - P.x, BOAT.z - P.z) > 12, ab = Math.atan2(BOAT.x - P.x, -(BOAT.z - P.z)) * 180 / Math.PI;
   const v = [w, cap.toFixed(1), vent, bat ? ab.toFixed(1) : ''].join(); if (v === compasV) return; compasV = v;
   if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-  const g = cv.getContext('2d'), k = w / (w > 330 ? 170 : 130), ecart = a => ((a - cap) % 360 + 540) % 360 - 180, X = a => w / 2 + ecart(a) * k, bord = x => clamp(Math.min(x, w - x) / 34);
+  const g = cv.getContext('2d'), k = w / (w > 240 ? 150 : 120), ecart = a => ((a - cap) % 360 + 540) % 360 - 180, X = a => w / 2 + ecart(a) * k, bord = x => clamp(Math.min(x, w - x) / 40);
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = g.lineCap = 'round';
   for (let a = 0; a < 360; a += 15) {
     const x = X(a); if (x < 4 || x > w - 4) continue; g.globalAlpha = bord(x) * (a % 45 ? 0.45 : 1);
-    if (a % 45 === 0) { g.fillStyle = a ? '#f7f1e3' : '#f2b632'; g.font = `600 ${a % 90 ? 11 : 15}px Futura, 'Trebuchet MS', sans-serif`; g.fillText(COMPASS[a / 45], x, h - 11); }
-    else { g.strokeStyle = '#f7f1e3'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, h - 7); g.lineTo(x, h - 13); g.stroke(); }
+    if (a % 45 === 0) { g.fillStyle = a ? '#f7f1e3' : '#f2b632'; g.font = `500 ${a % 90 ? 9 : 12}px Futura, 'Trebuchet MS', sans-serif`; g.fillText(COMPASS[a / 45], x, h - 9); }
+    else { g.strokeStyle = '#f7f1e3'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, h - 7); g.lineTo(x, h - 11); g.stroke(); }
   }
-  { const x = X(vent); if (x > 6 && x < w - 6) { g.globalAlpha = bord(x); g.strokeStyle = '#f2b632'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 6); g.lineTo(x, 19); g.moveTo(x - 4, 14.5); g.lineTo(x, 19); g.lineTo(x + 4, 14.5); g.stroke(); } }   // d'où vient le vent
-  if (bat) { const x = X(ab); if (x > 8 && x < w - 8) { g.globalAlpha = bord(x); g.fillStyle = '#f7f1e3'; g.beginPath(); g.moveTo(x + 1, 5); g.lineTo(x + 8, 16); g.lineTo(x + 1, 16); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x - 1, 8); g.lineTo(x - 6, 16); g.lineTo(x - 1, 16); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x - 8, 18); g.lineTo(x + 9, 18); g.lineTo(x + 6, 22); g.lineTo(x - 5, 22); g.closePath(); g.fill(); } }   // le voilier
-  g.globalAlpha = 1; g.fillStyle = '#c24a2b'; g.beginPath(); g.moveTo(w / 2 - 5, h); g.lineTo(w / 2 + 5, h); g.lineTo(w / 2, h - 6); g.closePath(); g.fill();
+  { const x = X(vent); if (x > 6 && x < w - 6) { g.globalAlpha = bord(x); g.strokeStyle = '#f2b632'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x, 2); g.lineTo(x, 11); g.moveTo(x - 2.7, 8); g.lineTo(x, 11); g.lineTo(x + 2.7, 8); g.stroke(); } }   // d'où vient le vent
+  if (bat) { const x = X(ab); if (x > 8 && x < w - 8) { g.globalAlpha = bord(x); g.fillStyle = '#f7f1e3'; g.beginPath(); g.moveTo(x + 0.7, 0.5); g.lineTo(x + 5, 7.5); g.lineTo(x + 0.7, 7.5); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x - 0.7, 2.5); g.lineTo(x - 4, 7.5); g.lineTo(x - 0.7, 7.5); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x - 5, 8.7); g.lineTo(x + 5.6, 8.7); g.lineTo(x + 4, 11.3); g.lineTo(x - 3.2, 11.3); g.closePath(); g.fill(); } }   // le voilier
+  g.globalAlpha = 1; g.fillStyle = '#f2b632'; g.beginPath(); g.moveTo(w / 2 - 3, h); g.lineTo(w / 2 + 3, h); g.lineTo(w / 2, h - 3.5); g.closePath(); g.fill();
 }
 function setupPanneau() {
   try { PAN.mini = localStorage.getItem('escale.mini') !== '0'; } catch (e) {} document.body.classList.toggle('sansmini', !PAN.mini);

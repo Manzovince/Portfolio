@@ -1,5 +1,5 @@
 // Traces dans la neige, gerbes de poudreuse, flocons qui tombent, fumées
-import { THREE, V } from './geo.js?v=3'; import { scene, U, BRUIT } from './gl.js?v=3'; import { clamp, lerp } from './util.js?v=3'; import * as R from './relief.js?v=3'; import { hauteur, hSaut } from './monde.js?v=3';
+import { THREE, V } from './geo.js?v=4'; import { scene, U, BRUIT } from './gl.js?v=4'; import { clamp, lerp } from './util.js?v=4'; import * as R from './relief.js?v=4'; import { hauteur, hSaut } from './monde.js?v=4';
 // ── traces : rubans en tampon circulaire, posés sur le relief
 export class Traces { constructor(n = 700, larg = 0.13, pas = 0.55) { this.n = n; this.l = larg; this.pas = pas; const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(n * 4 * 3); this.u = new Float32Array(n * 4 * 2); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(this.u, 2).setUsage(THREE.DynamicDrawUsage)); const I = new Uint16Array(n * 6); for (let i = 0; i < n; i++) I.set([0, 1, 2, 2, 1, 3].map(k => k + i * 4), i * 6); g.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(g, matT); m.frustumCulled = false; m.renderOrder = 2; scene.add(m); this.i = 0; this.d = null; this.s = 0; }
   couper() { this.d = null; }

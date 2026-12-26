@@ -8,7 +8,7 @@
 <title>Escale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&display=swap">
-<link rel="stylesheet" href="style.css?v=my3jqhzs">
+<link rel="stylesheet" href="style.css?v=my4hemnr">
 <link rel="icon" href="icon-192.png?v=2" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
@@ -24,11 +24,7 @@
 <canvas id="c"></canvas>
 <div id="hud">
 <div id="gauche">
-<div id="vit"><b id="wxH"></b><div id="wxD"></div><div class="chips">
-      <span class="chip" id="cAir" title="Météo"><svg id="wxIco" viewBox="0 0 40 40"></svg><b id="wxAir">20°</b></span>
-      <span class="chip" id="cWind" title="Vent"><svg id="wxArrow" viewBox="0 0 16 16"><path d="M8 1.5 L12 9.5 L8.9 8.4 L8.9 14.5 L7.1 14.5 L7.1 8.4 L4 9.5Z" fill="currentColor"/></svg><b id="wxKn">13</b><span class="u">nds</span></span>
-      <span class="chip" id="cSea" title="Mer"><svg id="wxSeaIco" viewBox="0 0 16 16"></svg><b id="wxT">15°</b></span>
-    </div></div>
+<div id="vit"><div class="ciel"><i id="wxIco"></i><span id="wxH"></span></div></div>
 <div id="comp">
   <div class="ring"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="6"/>
     <circle id="o2ring" cx="32" cy="32" r="26" fill="none" stroke="#8fd6d4" stroke-width="6" stroke-linecap="round" transform="rotate(-90 32 32)"/></svg><span id="ringL">O₂</span></div>
@@ -45,12 +41,11 @@
       <svg id="windArrow" viewBox="0 0 74 74"><path d="M37 3 L37 20" stroke="#f2b632" stroke-width="3" stroke-linecap="round"/><path d="M31 15 L37 23 L43 15" fill="none" stroke="#f2b632" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
   <div class="boat">
     <div class="big"><span id="bSpeed">0</span><small>nds</small><span class="pt"><span id="bPoint"></span> <span id="bLuff">· faseye</span></span></div>
-    <div class="sub">vent apparent <span id="bWind"></span> · écoute <span id="bAuto"></span></div><div class="sheet"><div id="bSheet"></div></div>
+    <div class="sub" id="ecoute" hidden>écoute<div class="sheet"><div id="bSheet"></div></div></div>
   </div>
   <div class="moto">
     <div class="big"><span id="mSpeed">0</span><small>nds</small><span class="pt" id="mState"></span></div>
     <div class="gauges"><span>gaz</span><div class="sheet"><div id="mThr"></div></div><span>essence</span><div class="sheet"><div id="mFuel"></div></div></div>
-    <div class="sub" id="mRange"></div>
   </div>
 </div>
 </div>
@@ -181,6 +176,6 @@
 <div id="fade"></div>
 <div id="toast" role="status"></div>
 <div id="loading"><b>Escale</b><span id="loadmsg">…</span></div>
-<script type="module" src="main.js?v=my3jqhzs"></script>
+<script type="module" src="main.js?v=my4hemnr"></script>
 </body>
 </html>

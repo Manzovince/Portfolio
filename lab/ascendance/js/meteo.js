@@ -1,5 +1,5 @@
 // Heure du jour et temps qu'il fait : images-clés de lumière d'été, puis assombries, voilées ou noyées selon la météo. La pluie mouille le sol, qui sèche ensuite.
-import { THREE } from './geo.js?v=1'; import { sun, hemi, sunDir, U, G } from './gl.js?v=1'; import { clamp, lerp, smooth, damp } from './util.js?v=1'; import { PL, lum } from './effets.js?v=1'; import { fenetres } from './decor.js?v=1'; import { majAir, AIR } from './air.js?v=1';
+import { THREE } from './geo.js?v=2'; import { sun, hemi, sunDir, U, G } from './gl.js?v=2'; import { clamp, lerp, smooth, damp } from './util.js?v=2'; import { PL, lum } from './effets.js?v=2'; import { fenetres } from './decor.js?v=2'; import { majAir, AIR } from './air.js?v=2';
 const J = [ // h, soleil (couleur, force), ciel de l'hémisphère (couleur, force), zénith, horizon, brume, densité, exposition, teinte des ombres / hautes lumières
   { h: 0, sc: '#9db4ff', si: 0.6, hc: '#5f78b4', hi: 0.62, z: '#0a1330', o: '#22345e', b: '#1b2a4e', d: 0.0006, e: 1.14, to: [0, 0.01, 0.05], th: [0, 0, 0.03], n: 1 },
   { h: 5, sc: '#9db4ff', si: 0.4, hc: '#5f74ac', hi: 0.62, z: '#121d42', o: '#43507e', b: '#303c64', d: 0.0007, e: 1.14, to: [0, 0.01, 0.05], th: [0.01, 0, 0.02], n: 1 },

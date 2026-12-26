@@ -1,5 +1,5 @@
 // Ouvrages du domaine : télésièges, télécabine, téléphérique, pylônes, gares, arches, portes. Géométrie seule, posée par decor.js et main.js
-import { THREE, V, col, teinte, fusion, boite, tube, toile, profil, mergeGeometries } from './geo.js?v=1'; import { clamp, lerp, smooth } from './util.js?v=1';
+import { THREE, V, col, teinte, fusion, boite, tube, toile, profil, mergeGeometries } from './geo.js?v=2'; import { clamp, lerp, smooth } from './util.js?v=2';
 const C = { acier: '#98a1a8', acierS: '#6a747c', noir: '#2b3036', gomme: '#24282d', beton: '#a9a69f', blanc: '#e6e3da', rouge: '#b53a2e', rougeS: '#7f2a24', jaune: '#d39a2c', jauneS: '#a87420', verre: '#24343f', verreC: '#6f8b9c', bois: '#8a6242', bleu: '#2f6590' };
 export const COULEURS = C;
 
