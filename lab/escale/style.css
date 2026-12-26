@@ -72,6 +72,8 @@ kbd { font:600 12px/1 var(--f); padding:3px 7px; border-radius:4px; background:v
 #panneau { position:fixed; inset:0; background:var(--creme); display:flex; flex-direction:column; z-index:22; }
 #panneau nav { display:flex; gap:2px; align-items:stretch; padding:var(--h) var(--d) 0 var(--g); background:var(--nuit); color:var(--creme); flex:none; }
 #onglets { display:flex; gap:2px; min-width:0; overflow-x:auto; scrollbar-width:none; } #onglets button { padding:0 15px; height:44px; border-radius:6px 6px 0 0; opacity:.85; white-space:nowrap; } #onglets button.on { background:var(--creme); color:var(--nuit); opacity:1; font-weight:600; } #onglets :focus-visible { outline-offset:-3px; }
+#loadbar { display:block; width:180px; height:2px; margin-top:8px; border-radius:1px; overflow:hidden; background:rgba(247,241,227,.18); } #loadbar::after { content:''; display:block; height:100%; background:var(--creme); opacity:.8; transform:scaleX(var(--p, 0)); transform-origin:left; transition:transform .9s ease-out; }
+#autres { display:inline-flex; align-items:center; margin-left:auto; } #autres[hidden] { display:none; } #autres:not([hidden]) + #reprendre { margin-left:8px; } #autres, #reprendre { height:36px; min-height:0; padding:0 20px; margin-bottom:8px; flex:none; }
 #reprendre { margin-left:auto; height:36px; min-height:0; padding:0 20px; margin-bottom:8px; flex:none; }
 .o { flex:1; min-height:0; overflow:auto; padding:14px var(--d) calc(var(--b) + 8px) var(--g); display:none; -webkit-overflow-scrolling:touch; scrollbar-width:thin; } .o.on { display:block; }
 h2 { font-size:17px; font-weight:600; margin:22px 0 8px; } .o h2:first-child { margin-top:0; } h2 span { font-weight:400; color:var(--gris); margin-left:8px; }
@@ -115,7 +117,7 @@ h2 { font-size:17px; font-weight:600; margin:22px 0 8px; } .o h2:first-child { m
 @media (max-width:760px) {
   #haut { display:none; } #coins { gap:5px; } #coins .rond { width:42px; height:42px; } #btnCarnet { height:42px; padding:0 11px 0 9px; }
   #comp { gap:9px; padding:7px 10px; } .ring { width:52px; height:52px; } .ring svg { width:52px; height:52px; } #comp .sub { flex-wrap:wrap; gap:0 8px; max-width:112px; } #comp .sub2 { flex-wrap:wrap; gap:4px 7px; max-width:112px; } #sNdl { padding:2px 6px; } #barre { gap:8px; padding:7px 10px; } #rose { width:48px; height:48px; } .boat, .moto { min-width:0; } .big { flex-wrap:wrap; } .big .pt { margin-left:0; } #hud #barre .sub { white-space:normal; max-width:130px; }
-  #plan.on { flex-direction:column; } #fiche { width:auto; height:36%; border-left:0; border-top:2px solid var(--nuit); padding:12px var(--d) var(--b) var(--g); } #onglets button { padding:0 11px; } #reprendre { padding:0 13px; margin-left:8px; }
+  #plan.on { flex-direction:column; } #fiche { width:auto; height:36%; border-left:0; border-top:2px solid var(--nuit); padding:12px var(--d) var(--b) var(--g); } #onglets button { padding:0 11px; } #autres, #reprendre { padding:0 13px; } #reprendre { margin-left:8px; }
   .rg { flex-wrap:wrap; gap:6px 16px; } .seg { justify-content:flex-start; } .dc { grid-template-columns:repeat(2,1fr); } .dv { grid-template-columns:62px 1fr; gap:4px 10px; } .dv .dmax b { font-size:23px; } .dv header span { margin-left:0; } .actes { grid-template-columns:repeat(2,1fr); }
   .touch #act { bottom:calc(var(--b) + 146px); flex-direction:column; align-items:center; } .touch #toast { bottom:calc(var(--b) + 250px); } .touch #talk { bottom:calc(var(--b) + 146px); } #titre .bt.gros { padding:13px 26px; }
 }

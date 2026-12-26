@@ -16687,8 +16687,8 @@ const audio = (() => {
 // ════════════════════════════════════════════════════════════════════
 const clock = new THREE.Clock();
 let ready = false, mapT = 0, fpsT = 0, fpsN = 0, warmT = 0;
-const LOADT = []; let _lt = 0;
-const step = (msg) => new Promise(r => { const n = performance.now(); if (_lt) LOADT.push([LOADT.msg, Math.round(n - _lt)]); _lt = n; LOADT.msg = msg; $('loadmsg').textContent = msg; setTimeout(r, 16); });
+const LOADT = []; let _lt = 0, _ln = 0;   // _ln : étapes passées, sur 7 (barre de chargement)
+const step = (msg) => new Promise(r => { const n = performance.now(); if (_lt) LOADT.push([LOADT.msg, Math.round(n - _lt)]); _lt = n; LOADT.msg = msg; $('loadmsg').textContent = msg; $('loadbar')?.style.setProperty('--p', Math.min(1, ++_ln / 7)); setTimeout(r, 40); });
 async function generate() {
   const t0 = performance.now();
   await step('le relief de ' + START_NAME + '…'); await generateWorld();
