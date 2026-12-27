@@ -1,10 +1,10 @@
 // Rendu : la caméra est à l'aplomb de l'écran, z = 0 coïncide exactement avec la vitre.
 import * as THREE from '../vendor/three.module.min.js';
-import { COMMUN } from './glsl.js?v=1';
-import { PAR_ID as STY } from './styles.js?v=1';
-import { PAR_ID as TAB, couleurDe, varianteDe } from './tables.js?v=1';
-import { geometrie } from './geo.js?v=1';
-import { atlas } from './faces.js?v=1';
+import { COMMUN } from './glsl.js?v=2';
+import { PAR_ID as STY } from './styles.js?v=2';
+import { PAR_ID as TAB, couleurDe, varianteDe } from './tables.js?v=2';
+import { geometrie } from './geo.js?v=2';
+import { atlas } from './faces.js?v=2';
 
 const C = h => new THREE.Color(h);
 const px1 = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };

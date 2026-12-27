@@ -1,6 +1,6 @@
 // Réseau d'abord pour les fichiers de l'app, cache d'abord pour la physique (URL versionnée) : jouable hors ligne après une visite
-const C = 'cornet-1', RAPIER = 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.12.0/rapier.es.js';
-const F = ['./', 'style.css?v=1', 'vendor/three.module.min.js', RAPIER, ...['main', 'phys', 'view', 'motion', 'audio', 'geo', 'faces', 'store', 'styles', 'tables', 'ui', 'glsl'].map(f => `js/${f}.js?v=1`)];
+const C = 'cornet-2', RAPIER = 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.12.0/rapier.es.js';
+const F = ['./', 'style.css?v=2', 'vendor/three.module.min.js', RAPIER, ...['main', 'phys', 'view', 'motion', 'audio', 'geo', 'faces', 'store', 'styles', 'tables', 'ui', 'glsl'].map(f => `js/${f}.js?v=2`)];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(F))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('cornet-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

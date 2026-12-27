@@ -1,6 +1,6 @@
 // État enregistré sur l'appareil
-import { PAR_ID as STY, STYLES } from './styles.js?v=1';
-import { PAR_ID as TAB } from './tables.js?v=1';
+import { PAR_ID as STY, STYLES } from './styles.js?v=2';
+import { PAR_ID as TAB } from './tables.js?v=2';
 const CLE = 'cornet.v1';
 export const MAX = 24;
 const suite = (n, k = 'num', d = 1) => Array.from({ length: n }, (_, i) => ({ k, v: i + d }));

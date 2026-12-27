@@ -1,11 +1,11 @@
 // Interface : barre, feuille à cinq panneaux, atelier de création de dés.
-import * as VUE from './view.js?v=1';
-import { STYLES, PAR_ID as STY, FAMILLES } from './styles.js?v=1';
-import { TABLES, PAR_ID as TAB, SENS, uniLibre, degradeLibre, couleurDe, barreDe } from './tables.js?v=1';
-import { vignette, SYMBOLES, trace, nomFace } from './faces.js?v=1';
-import { MAX, BASE, JEUX, E, sauve, type, valide } from './store.js?v=1';
-import { capteurs, demande } from './motion.js?v=1';
-import { son, tic } from './audio.js?v=1';
+import * as VUE from './view.js?v=2';
+import { STYLES, PAR_ID as STY, FAMILLES } from './styles.js?v=2';
+import { TABLES, PAR_ID as TAB, SENS, uniLibre, degradeLibre, couleurDe, barreDe } from './tables.js?v=2';
+import { vignette, SYMBOLES, trace, nomFace } from './faces.js?v=2';
+import { MAX, BASE, JEUX, E, sauve, type, valide } from './store.js?v=2';
+import { capteurs, demande } from './motion.js?v=2';
+import { son, tic } from './audio.js?v=2';
 
 
 const $ = s => document.querySelector(s);

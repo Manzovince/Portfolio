@@ -1,13 +1,13 @@
-import * as P from './phys.js?v=1';
-import * as VUE from './view.js?v=1';
-import * as M from './motion.js?v=1';
-import * as SON from './audio.js?v=1';
-import { lire } from './geo.js?v=1';
-import { valeur } from './faces.js?v=1';
-import { MAX, E, sauve, ecrit, type, valide } from './store.js?v=1';
-import { PAR_ID as STY } from './styles.js?v=1';
-import { PAR_ID as TAB, couleurDe } from './tables.js?v=1';
-import * as UI from './ui.js?v=1';
+import * as P from './phys.js?v=2';
+import * as VUE from './view.js?v=2';
+import * as M from './motion.js?v=2';
+import * as SON from './audio.js?v=2';
+import { lire } from './geo.js?v=2';
+import { valeur } from './faces.js?v=2';
+import { MAX, E, sauve, ecrit, type, valide } from './store.js?v=2';
+import { PAR_ID as STY } from './styles.js?v=2';
+import { PAR_ID as TAB, couleurDe } from './tables.js?v=2';
+import * as UI from './ui.js?v=2';
 
 const $ = s => document.querySelector(s), toile = $('#table');
 const des = []; // dés sur la table
