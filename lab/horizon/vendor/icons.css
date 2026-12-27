@@ -1,0 +1,39 @@
+@font-face { font-family: "Tabler"; src: url(files/tabler-icons-300.core.woff2) format("woff2"); font-display: block; unicode-range: U+20, U+EA03, U+EA05-EA06, U+EA0B, U+EA19-EA1D, U+EA1F, U+EA24, U+EA28, U+EA2C, U+EA35, U+EA38-EA3A, U+EA45-EA46, U+EA4E-EA4F, U+EA51-EA55, U+EA59, U+EA5C, U+EA5E-EA62, U+EA67, U+EA69-EA6D, U+EA70, U+EA75-EA77, U+EA79-EA7A, U+EA84, U+EA87-EA8A, U+EA94-EA9A, U+EA9C-EA9D, U+EAA2, U+EAA4-EAA6, U+EAAD, U+EABD-EAC1, U+EAC3, U+EAC5, U+EAC7, U+EADA, U+EADE, U+EAE2, U+EAE4-EAE5, U+EAE7-EAE9, U+EAEC-EAF0, U+EAF2, U+EAF7-EAF8, U+EAFC-EAFD, U+EAFF, U+EB01-EB02, U+EB04-EB05, U+EB09-EB0C, U+EB0E, U+EB10-EB11, U+EB13, U+EB17, U+EB1C-EB1E, U+EB20-EB22, U+EB24-EB25, U+EB28, U+EB2C, U+EB2E, U+EB30, U+EB3C-EB3D, U+EB40-EB41, U+EB43, U+EB45, U+EB47, U+EB49, U+EB4B, U+EB4D, U+EB51-EB52, U+EB54-EB55, U+EB5C-EB5D, U+EB62, U+EB64-EB65, U+EB67-EB68, U+EB6A-EB6C, U+EB6E, U+EB72, U+EB75, U+EB77, U+EB80, U+EB82, U+EB84, U+EB90, U+EB9D, U+EBA1, U+EBA6, U+EBA8, U+EBAA, U+EBB6, U+EBBB-EBBC, U+EBBE, U+EBC2, U+EBC4, U+EBE2-EBE3, U+EBEA, U+EBF2, U+EBF6, U+EC01, U+EC16-EC17, U+EC1A, U+EC1C, U+EC1F-EC20, U+EC26, U+EC2C, U+EC2E, U+EC38-EC39, U+EC42, U+EC45, U+EC4B, U+EC73-EC74, U+EC8C, U+EC90-EC91, U+EC9C-EC9D, U+ECA3, U+ECDE, U+ECEF-ECF0, U+ECF7, U+ED07, U+ED12, U+ED22, U+ED45-ED46, U+ED4A, U+ED4F, U+ED51, U+ED58, U+ED61, U+ED76, U+EDBA, U+EDBE, U+EDEF, U+EDFD, U+EDFF, U+EE21, U+EE25, U+EEA9, U+EEC2, U+EECB, U+EECD, U+EEF7, U+EEFF, U+EF40, U+EF4F, U+EF68, U+EF88-EF89, U+EF8E, U+EF90, U+EFBE, U+EFC5, U+EFE6, U+EFF0, U+EFF2, U+EFF9, U+F004-F005, U+F00B, U+F021, U+F028, U+F02C, U+F074, U+F082, U+F089, U+F0F3, U+F1D2, U+F1E2, U+F1F6, U+F1F8, U+F226, U+F236, U+F265, U+F2B8, U+F2C9, U+F318-F319, U+F358, U+F38A, U+F38C, U+F38F, U+F3AE, U+F51A, U+F59F, U+F5AC, U+F5F8, U+F634-F635, U+F63D, U+F65C-F65D, U+F6D7, U+F7BD, U+F7D0, U+F810, U+F824, U+F91D, U+F9D4, U+FA21, U+FA77, U+FA7E, U+FAF7, U+FAFD, U+FB03, U+FB10, U+FB1B, U+FC0F, U+FCAF, U+FD2E-FD30, U+FD32, U+FDAA, U+FEB8, U+FEF7, U+FEFB, U+FF11, U+FF40, U+FF9B, U+10066, U+10096, U+100B2, U+1014B, U+101A6, U+1025A-1025B, U+10261, U+10289; }
+@font-face { font-family: "Tabler"; src: url(files/tabler-icons-300.arrows-1.woff2) format("woff2"); font-display: block; unicode-range: U+EA0C-EA18, U+EA1E, U+EA20-EA23, U+EA25-EA27, U+EA29, U+EA63-EA66, U+EA7C-EA83, U+EB15-EB16, U+EB31-EB33, U+EB42, U+EB59-EB5B, U+EB5E-EB60, U+EB78, U+EBA7, U+EBB4-EBB5, U+EC15, U+EC88-EC8B, U+EC9E, U+ECE0-ECE1, U+ED09-ED10, U+ED3C-ED3D, U+ED54-ED57, U+ED98, U+ED9A-EDA4, U+EDA6-EDB7, U+EDBF-EDC4, U+EDDA-EDE1, U+EE00-EE03, U+EE48-EE4F, U+EF31-EF39, U+EF45-EF46, U+EF85, U+EFBF, U+EFE5, U+EFE8-EFEF, U+EFFE-F000, U+F044-F048; }
+@font-face { font-family: "Tabler"; src: url(files/tabler-icons-300.system-1.woff2) format("woff2"); font-display: block; unicode-range: U+EA04, U+EA2E, U+EA71, U+EA91-EA93, U+EA9B, U+EAB0-EAB1, U+EABA, U+EAC4, U+EAC6, U+EADD, U+EAE1, U+EAEB, U+EAFE, U+EB12, U+EB23, U+EB3E-EB3F, U+EB48, U+EB4A, U+EB4C, U+EBB9-EBBA, U+EBC1, U+EBC6-EBC8, U+EBCB, U+EBD1, U+EBD4-EBD5, U+EBD7, U+EBE7, U+EBEC, U+EC00, U+EC12, U+EC37, U+EC3E, U+EC77, U+EC9F, U+ECA2, U+ECBF, U+ECC6, U+ECD3-ECD5, U+ECD7, U+ECDA, U+ECE9, U+ECF8-ECF9, U+ED19, U+ED1E, U+ED2C, U+ED38, U+ED62, U+ED65, U+ED84, U+EDE2-EDE5, U+EE1F-EE20, U+EE41, U+EE71, U+EE88, U+EEAA, U+EEAE, U+EEB4, U+EECA, U+EED6, U+EF51, U+EF53, U+EF56, U+EF93, U+EF9A-EF9B, U+EFA7, U+EFAD, U+EFB3-EFB4, U+EFB6, U+EFB9-EFBB, U+EFBD, U+EFC9, U+EFD3, U+EFDA-EFDB, U+EFE2, U+EFF1, U+EFF7, U+F020, U+F023, U+F02A, U+F031, U+F076, U+F07D, U+F092-F093, U+F099, U+F0A8-F0A9, U+F0B3, U+F0CF, U+F10A, U+F10F, U+F123-F125, U+F12A, U+F136, U+F138, U+F146-F147, U+F149-F14A, U+F14C, U+F154, U+F156, U+F158, U+F15D, U+F16B, U+F181, U+F18B, U+F198-F199, U+F19C, U+F19F, U+F1A1, U+F1A9, U+F1AE, U+F1B4, U+F1C1, U+F1C5-F1C6, U+F1F1-F1F2, U+F1FB-F1FC, U+F1FF, U+F21F-F223, U+F227-F228, U+F249-F24B, U+F256, U+F288, U+F294, U+F2DD, U+F313-F317, U+F31A-F31E, U+F368, U+F37E, U+F3A3, U+F3B0, U+F3B3, U+F3B5, U+F3BA, U+F3C1, U+F3E1-F3E2, U+F3EA, U+F3F4, U+F3F8, U+F3FB, U+F3FD, U+F404, U+F422, U+F42E-F430, U+F43A, U+F440, U+F4A5, U+F4CA-F4CB, U+F50B, U+F513, U+F51B, U+F526-F52F, U+F546-F54B, U+F551, U+F566, U+F577, U+F588-F589, U+F5E6; }
+@font-face { font-family: "Tabler"; src: url(files/tabler-icons-300.system-2.woff2) format("woff2"); font-display: block; unicode-range: U+F5E7, U+F5F5, U+F61B-F61C, U+F621, U+F62F-F632, U+F636, U+F793-F794, U+F79D-F79E, U+F7A8-F7AB, U+F7C1-F7CF, U+F7D1-F7D2, U+F7EC-F7F1, U+F7FB-F80F, U+F811-F823, U+F825-F832, U+F844-F84A, U+F91E-F936, U+F999-F9D3, U+F9D5-F9D8, U+F9F3-F9F7, U+F9FE-FA04, U+FA07-FA0F, U+FA33, U+FAD2, U+FAD4-FAD9; }
+@font-face { font-family: "Tabler"; src: url(files/tabler-icons-300.weather.woff2) format("woff2"); font-display: block; unicode-range: U+EA72-EA74, U+EB36-EB38, U+EBED-EBEE, U+EBF1, U+EC0B, U+EC30-EC31, U+EC34, U+EC76, U+ECD9, U+ECE2, U+ECE6-ECE7, U+ED3E, U+ED63, U+EDBC, U+EE8E, U+EF1C, U+EFAA, U+F162, U+F18A, U+F1A8, U+F1AF, U+F1BB, U+F1C7, U+F237-F238, U+F23A, U+F24C, U+F3B2, U+F410, U+F433, U+F4A3, U+F51D, U+F84B-F85D, U+FAF8, U+FDA3-FDA4, U+FF0C-FF0E, U+1024B, U+103A8-103AA, U+10411, U+1055B; }
+@layer socle.tokens, socle.base, socle.icons, socle.components, socle.patterns, socle.utilities;
+@layer socle.icons {
+/* Icônes Tabler (MIT, tabler.io/icons) — généré par tools/import-tabler.mjs, ne pas éditer.
+   Usage : <i class="icon ti-home" aria-hidden="true"></i>. Chaque classe pose --i (contour) et, si elle existe, --if (pleine). */
+.icon::before { content: var(--i); }
+.icon.icon-fill::before, :root[data-icon-weight="fill"] .icon:not(.icon-light, .icon-regular, .icon-bold)::before { content: var(--if, var(--i)); }
+.ti-arrow-down { --i: "\ea16"; }
+.ti-arrow-up { --i: "\ea25"; }
+.ti-calendar-month { --i: "\fd2f"; --if: "\100b8"; }
+.ti-calendar-stats { --i: "\ee20"; }
+.ti-calendar-week { --i: "\fd30"; --if: "\100b7"; }
+.ti-check { --i: "\ea5e"; --if: "\101e6"; }
+.ti-checklist { --i: "\f074"; }
+.ti-chevron-right { --i: "\ea61"; --if: "\101e4"; }
+.ti-circle-check { --i: "\ea67"; --if: "\f704"; }
+.ti-clock-exclamation { --i: "\f847"; }
+.ti-cloud { --i: "\ea76"; --if: "\f673"; }
+.ti-copy { --i: "\ea7a"; --if: "\101e2"; }
+.ti-dots { --i: "\ea95"; --if: "\101dd"; }
+.ti-external-link { --i: "\ea99"; --if: "\101da"; }
+.ti-eye { --i: "\ea9a"; --if: "\f679"; }
+.ti-eye-off { --i: "\ecf0"; }
+.ti-history { --i: "\ebea"; }
+.ti-menu-2 { --i: "\ec42"; --if: "\101d1"; }
+.ti-moon { --i: "\eaf8"; --if: "\f684"; }
+.ti-notes { --i: "\eb6e"; --if: "\104b0"; }
+.ti-plus { --i: "\eb0b"; --if: "\101ce"; }
+.ti-restore { --i: "\fafd"; }
+.ti-sun { --i: "\eb30"; --if: "\f6a9"; }
+.ti-sun-high { --i: "\f236"; --if: "\10108"; }
+.ti-sunrise { --i: "\ef1c"; --if: "\10106"; }
+.ti-trash { --i: "\eb41"; --if: "\f783"; }
+.ti-x { --i: "\eb55"; --if: "\101c6"; }
+}

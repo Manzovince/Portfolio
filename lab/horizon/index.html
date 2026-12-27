@@ -1,140 +1,69 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="paper-theme">
-
+<html lang="fr" data-theme="dark" data-accent="teal" data-neutral="sage">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Horizon</title>
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,300..700;1,300..700&display=swap"
-        rel="stylesheet">
-    <!-- Iconify -->
-    <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
-    <!-- Styles -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Manzovince/Racine@main/racine.css">
-    <link rel="stylesheet" href="css/style.css">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Horizon</title>
+<meta name="description" content="Des tâches rangées par horizon : le jour, la semaine, le mois, l'année, un jour.">
+<meta name="theme-color" content="#101211">
+<script>
+  // Sombre par défaut, clair seulement si on l'a choisi (avant l'affichage, pour éviter un flash)
+  try { if (localStorage.getItem('horizon-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}
+</script>
+<link rel="stylesheet" href="vendor/socle.css?v=20261227a">
+<link rel="stylesheet" href="vendor/icons.css?v=20261227a">
+<link rel="stylesheet" href="css/app.css?v=20261227a">
+<link rel="manifest" href="manifest.webmanifest?v=20261227a">
+<link rel="icon" href="icon.svg?v=20261227a" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=20261227a">
+<script src="vendor/socle.js?v=20261227a" defer></script>
+<script src="js/app.js?v=20261227a" type="module"></script>
 </head>
-
 <body>
 
-    <main>
-        <form id="task-form" class="toolbar">
-            <div class="input-group">
-                <input type="text" id="task-input" placeholder="Ajouter une tâche…" autocomplete="off" required>
-                <select id="task-column" aria-label="Colonne">
-                    <option value="today">Today</option>
-                    <option value="week">Week</option>
-                    <option value="month">Month</option>
-                    <option value="year">Year</option>
-                    <option value="someday">Someday</option>
-                </select>
-            </div>
-            <div class="toolbar-actions">
-                <button type="submit" class="icon-start">
-                    <iconify-icon icon="mdi:plus"></iconify-icon>
-                    Ajouter
-                </button>
-                <button type="button" id="ai-toggle" class="btn icon flat" aria-pressed="false"
-                    aria-label="Générer un plan IA à la création">
-                    <iconify-icon icon="mdi:robot-off-outline"></iconify-icon>
-                </button>
-            </div>
-        </form>
+<header class="topbar">
+  <span class="navbar-brand"><i class="icon ti-sunrise" aria-hidden="true"></i>Horizon</span>
+  <form class="add" id="add">
+    <div class="input-group">
+      <input class="input" id="add-title" type="text" placeholder="Ajouter une tâche…" aria-label="Nouvelle tâche" autocomplete="off" enterkeyhint="done">
+      <select class="select input-borderless size-sm" id="add-col" aria-label="Horizon de la nouvelle tâche"></select>
+    </div>
+    <button class="btn" type="submit" aria-label="Ajouter"><i class="icon ti-plus" aria-hidden="true"></i><span class="add-label">Ajouter</span></button>
+  </form>
+  <div class="topbar-end">
+    <button class="btn btn-ghost btn-icon tone-neutral" type="button" id="open-history" aria-label="Tâches terminées" data-tooltip="Tâches terminées" data-tooltip-pos="bottom"><i class="icon ti-history" aria-hidden="true"></i></button>
+    <button class="btn btn-ghost btn-icon tone-neutral" type="button" id="theme" data-tooltip-pos="bottom"></button>
+  </div>
+</header>
 
-        <div class="board">
-            <section class="column" data-column="today">
-                <header class="column-header">
-                    <h2>Today</h2>
-                    <span class="meta" data-meta="today"></span>
-                </header>
-                <ul class="task-list" data-list="today"></ul>
-                <div class="column-add">
-                    <button type="button" class="btn flat column-add-btn">+ Nouvelle tâche</button>
-                    <form class="column-add-form" hidden>
-                        <input type="text" class="column-add-input" placeholder="Nouvelle tâche…" autocomplete="off">
-                    </form>
-                </div>
-            </section>
+<main class="board" id="board">
+  <section class="day" data-col="today" aria-labelledby="day-title">
+    <div class="day-head">
+      <div>
+        <h1 class="day-title" id="day-title">Aujourd'hui</h1>
+        <p class="day-date" id="day-date"></p>
+      </div>
+      <div class="day-progress" id="day-progress"></div>
+    </div>
+    <div data-body="today"></div>
+  </section>
+  <div class="far accordion" id="far" role="group" aria-label="Horizons suivants"></div>
+</main>
 
-            <section class="column" data-column="week">
-                <header class="column-header">
-                    <h2>Week</h2>
-                    <span class="meta" data-meta="week"></span>
-                </header>
-                <ul class="task-list" data-list="week"></ul>
-                <div class="column-add">
-                    <button type="button" class="btn flat column-add-btn">+ Nouvelle tâche</button>
-                    <form class="column-add-form" hidden>
-                        <input type="text" class="column-add-input" placeholder="Nouvelle tâche…" autocomplete="off">
-                    </form>
-                </div>
-            </section>
+<div class="menu" id="task-menu" popover role="menu" aria-label="Actions de la tâche"></div>
 
-            <section class="column" data-column="month">
-                <header class="column-header">
-                    <h2>Month</h2>
-                    <span class="meta" data-meta="month"></span>
-                </header>
-                <ul class="task-list" data-list="month"></ul>
-                <div class="column-add">
-                    <button type="button" class="btn flat column-add-btn">+ Nouvelle tâche</button>
-                    <form class="column-add-form" hidden>
-                        <input type="text" class="column-add-input" placeholder="Nouvelle tâche…" autocomplete="off">
-                    </form>
-                </div>
-            </section>
+<dialog class="drawer" id="task-drawer" aria-labelledby="td-title">
+  <div class="drawer-header"><h2 class="drawer-title" id="td-title">Détails de la tâche</h2><button class="btn btn-ghost btn-icon tone-neutral size-lg" type="button" aria-label="Fermer" data-close><i class="icon ti-x" aria-hidden="true"></i></button></div>
+  <div class="drawer-body" id="td-body"></div>
+  <div class="drawer-footer" id="td-foot"></div>
+</dialog>
 
-            <section class="column" data-column="year">
-                <header class="column-header">
-                    <h2>Year</h2>
-                    <span class="meta" data-meta="year"></span>
-                </header>
-                <ul class="task-list" data-list="year"></ul>
-                <div class="column-add">
-                    <button type="button" class="btn flat column-add-btn">+ Nouvelle tâche</button>
-                    <form class="column-add-form" hidden>
-                        <input type="text" class="column-add-input" placeholder="Nouvelle tâche…" autocomplete="off">
-                    </form>
-                </div>
-            </section>
+<dialog class="drawer" id="history-drawer" aria-labelledby="hd-title">
+  <div class="drawer-header"><h2 class="drawer-title" id="hd-title">Tâches terminées</h2><button class="btn btn-ghost btn-icon tone-neutral size-lg" type="button" aria-label="Fermer" data-close><i class="icon ti-x" aria-hidden="true"></i></button></div>
+  <div class="drawer-body" id="hd-body"></div>
+  <div class="drawer-footer" id="hd-foot"></div>
+</dialog>
 
-            <section class="column" data-column="someday">
-                <header class="column-header">
-                    <h2>Someday</h2>
-                </header>
-                <ul class="task-list" data-list="someday"></ul>
-                <div class="column-add">
-                    <button type="button" class="btn flat column-add-btn">+ Nouvelle tâche</button>
-                    <form class="column-add-form" hidden>
-                        <input type="text" class="column-add-input" placeholder="Nouvelle tâche…" autocomplete="off">
-                    </form>
-                </div>
-            </section>
-        </div>
-    </main>
-
-    <footer class="theme-footer">
-        <div class="footer-left">
-            <span>&copy; Horizon system</span>
-            <button type="button" id="ai-key-btn" class="btn flat sm">Clé IA</button>
-        </div>
-        <div class="theme-picker" role="group" aria-label="Thème">
-            <span class="theme-option" role="button" tabindex="0" data-theme="light-theme">Light</span>
-            <span class="theme-option" role="button" tabindex="0" data-theme="dark-theme">Dark</span>
-            <span class="theme-option" role="button" tabindex="0" data-theme="paper-theme">Paper</span>
-            <span class="theme-option" role="button" tabindex="0" data-theme="forest-theme">Forest</span>
-            <span class="theme-option" role="button" tabindex="0" data-theme="ocean-theme">Ocean</span>
-        </div>
-    </footer>
-
-    <script src="js/theme.js"></script>
-    <script src="js/app.js"></script>
+<noscript><p style="padding: 24px">Horizon a besoin de JavaScript : les tâches sont enregistrées dans ce navigateur.</p></noscript>
 </body>
-
 </html>
