@@ -2491,6 +2491,7 @@ Object.assign(LM, {
   fernTree: lam({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.03, flutter: true, fakeNormal: true }),
   fern: lam({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.06, fakeNormal: true }),
 });
+LM.palmLoin = lam({ map: palmTex, alphaTest: 0.14, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.012, flutter: true, fakeNormal: true });   // palmes de loin : la texture réduite devient trop transparente pour le seuil normal
 LM.palm.shadowSide = LM.fernTree.shadowSide = THREE.DoubleSide;
 Object.assign(LDM, { palm: depthMat(palmTex, 0.42, 0.012, true), fern: depthMat(fernTex, 0.5, 0.03, false) });
 
@@ -3452,8 +3453,9 @@ const groundMat = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {});
 //  Tronçons de 64 m chargés autour du joueur, du plus proche au plus loin, avec un budget de temps par image :
 //   ≤ 2 tronçons : pas de 1 m (grille gardée pour la physique), ombres portées
 //   ≤ 7 tronçons : pas de 4 m (+ fenêtre « eau »)
-//   ≤ 14 tronçons : pas de 8 m, seulement s'il y a une île (silhouettes à l'horizon)
-//  Le décor (arbres, rochers, posidonie) des îles générées suit les tronçons ≤ 4.
+//   ≤ 20 tronçons : pas de 8 m, seulement s'il y a une île (silhouettes à l'horizon)
+//  Le décor (arbres, rochers, posidonie) des îles générées suit les tronçons ≤ 4 ; de 5 à 14, on garde seulement
+//  ce qui se voit de loin (arbres, gros buissons et blocs), aux mêmes places et avec les mêmes modèles.
 // ════════════════════════════════════════════════════════════════════
 const CHK = 64, CHUNKS = new Map(), TERRAIN = new Set();
 const ckey = (i, j) => i * 65536 + j;
@@ -3513,13 +3515,14 @@ function hasLand(ci, cj) {
 function dropMesh(c) { if (c.mesh) { scene.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh.children.forEach(k => k.geometry.dispose()); TERRAIN.delete(c.mesh); c.mesh = null; } }
 function setLod(c, lod) {
   const old = c.mesh;
-  if (lod === 8 && !hasLand(c.ci, c.cj)) { c.mesh = null; }
+  if (lod === 8 && !landOf(c)) { c.mesh = null; }
   else { c.mesh = buildChunkMesh(c.ci, c.cj, lod); scene.add(c.mesh); if (lod <= 4) TERRAIN.add(c.mesh); addLakes(c); }
   if (old) { scene.remove(old); old.geometry.dispose(); old.children.forEach(k => k.geometry.dispose()); TERRAIN.delete(old); }
   if (lod !== 1) NEAR.delete(ckey(c.ci, c.cj));
   c.lod = lod;
 }
-const LOD_R = [2, 7, 14], DECO_R = 4;
+const LOD_R = [2, 7, 20], DECO_R = 4, DECO_F = 14;
+const landOf = c => c.land ?? (c.land = hasLand(c.ci, c.cj));
 // lacs de montagne : un disque d'eau douce accroché au tronçon qui contient le centre du lac
 const lakeMat = lam({ color: 0x2c6c80, transparent: true, opacity: 0.86, depthWrite: true, side: THREE.DoubleSide }, { caus: false });
 function addLakes(c) {
@@ -3542,22 +3545,31 @@ function updateChunks(cx, cz, budget = 5, maxD = LOD_R[2]) {
     for (let cj = cj0 - d; cj <= cj0 + d; cj++) for (let ci = ci0 - d; ci <= ci0 + d; ci++) {
       if (Math.max(Math.abs(ci - ci0), Math.abs(cj - cj0)) !== d) continue;
       const k = ckey(ci, cj); let c = CHUNKS.get(k);
-      if (!c) { c = { ci, cj, lod: 0, mesh: null, deco: null }; CHUNKS.set(k, c); }
+      if (!c) { c = { ci, cj, lod: 0, mesh: null, deco: null, decoN: 0, loin: null }; CHUNKS.set(k, c); }
       const want = d <= LOD_R[0] ? 1 : d <= LOD_R[1] ? 4 : 8;
       let work = false;
       if (d <= LOD_R[1] && !winHas(ci * CHK + 1, cj * CHK + 1)) { fillWindow(ci, cj); work = true; }
       if (c.lod !== want) { setLod(c, want); work = true; }
-      if (d <= DECO_R && !c.deco) { c.deco = buildDeco(ci, cj); work = true; }
+      // décor : 2 = complet, 1 = de loin ; on ne détruit l'ancien qu'une fois le nouveau en place
+      const wd = d <= DECO_R || (c.decoN === 2 && d <= DECO_R + 1) ? 2 : d <= DECO_F ? 1 : 0;
+      if (wd && c.decoN !== wd) {
+        if (wd === 2) { c.deco = buildDeco(ci, cj); c.decoN = 2; if (c.loin) { c.loin = null; loinBloc(ci, cj, true); } work = true; }
+        else if (!landOf(c)) { if (c.deco) disposeDeco(c.deco); c.deco = null; c.decoN = 1; }
+        else {   // préparé par petits morceaux ; le décor complet reste en place jusque-là
+          const L = decoLoinPas(ci, cj, t0 + budget); work = true;
+          if (L) { c.loin = L; c.decoN = 1; loinBloc(ci, cj, !!c.deco); if (c.deco) disposeDeco(c.deco); c.deco = null; }
+        }
+      }
       if (work && performance.now() - t0 > budget) return false;
     }
   }
   // décharge ce qui est loin
   for (const [k, c] of CHUNKS) {
     const d = Math.max(Math.abs(c.ci - ci0), Math.abs(c.cj - cj0));
-    if (c.deco && d > DECO_R + 1) { disposeDeco(c.deco); c.deco = null; }
+    if (d > DECO_F + 1 && (c.decoN || c.deco)) { if (c.deco) disposeDeco(c.deco); c.deco = null; if (c.loin) { c.loin = null; loinBloc(c.ci, c.cj); } c.decoN = 0; }
     if (d > R + 1) { dropMesh(c); NEAR.delete(k); CHUNKS.delete(k); }
   }
-  return true;
+  return !loinMaj();
 }
 
 // ──── 04-eau.js
@@ -6406,22 +6418,105 @@ function buildSeaLife() {
 //  simple : rochers sur les fonds rocheux et posidonie sur le sable.
 // ════════════════════════════════════════════════════════════════════
 const DECO = {}, DECO_COLL = new Set();
+// ── décor lointain : même tirage, donc mêmes arbres aux mêmes places, mais seulement ce qui se voit de loin, sans
+// ombre portée ni collision. Il est préparé par morceaux (budget par image) puis dessiné par blocs de 4 × 4 tronçons :
+// un seul appel de dessin par modèle et par bloc.
+let decoLoin = null;   // tronçon lointain en cours : liste de { geo, mat, m (matrices), c (couleurs) }
+const LOIN = { job: null, B: 4, blocs: new Map() }, _blanc = new THREE.Color(1, 1, 1);
+function decoLoinPas(ci, cj, fin) {   // renvoie la liste une fois le tronçon prêt, null s'il reste du travail
+  const k = ckey(ci, cj); if (!LOIN.job || LOIN.job.k !== k) LOIN.job = { k, L: [], it: decoGen(ci, cj, true) };
+  const J = LOIN.job; decoLoin = J.L;
+  try { do { if (J.it.next().done) { LOIN.job = null; return J.L; } } while (performance.now() < fin); } finally { decoLoin = null; }
+  return null;
+}
+function loinBloc(ci, cj, vite = false) {   // le bloc de ce tronçon est à refaire ; tout de suite si un décor en remplace un autre
+  const bi = Math.floor(ci / LOIN.B), bj = Math.floor(cj / LOIN.B), k = ckey(bi, bj); let b = LOIN.blocs.get(k);
+  if (!b) LOIN.blocs.set(k, b = { bi, bj, g: null, sale: true });
+  b.sale = true; if (vite) loinRefait(k, b);
+}
+function loinRefait(k, b) {
+  const M = new Map(); b.sale = false;
+  for (let j = 0; j < LOIN.B; j++) for (let i = 0; i < LOIN.B; i++) { const c = CHUNKS.get(ckey(b.bi * LOIN.B + i, b.bj * LOIN.B + j)); if (c && c.loin) for (const e of c.loin) { const q = e.geo.uuid + e.mat.uuid; let l = M.get(q); if (!l) M.set(q, l = []); l.push(e); } }
+  const old = b.g; b.g = null;
+  if (M.size) {
+    b.g = new THREE.Group();
+    for (const l of M.values()) {
+      let n = 0; for (const e of l) n += e.m.length / 16;
+      const im = new THREE.InstancedMesh(l[0].geo, l[0].mat, n); im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+      let o = 0; for (const e of l) { im.instanceMatrix.array.set(e.m, o * 16); im.instanceColor.array.set(e.c, o * 3); o += e.m.length / 16; }
+      im.receiveShadow = true; im.computeBoundingSphere(); b.g.add(im);
+    }
+    scene.add(b.g);
+  } else LOIN.blocs.delete(k);
+  if (old) { scene.remove(old); old.children.forEach(im => im.dispose()); }
+}
+// feuillage vu de loin (l'arbre fait 15 à 45 pixels) : une feuille sur trois, agrandie d'autant autour de son centre
+function loinGeo(geo, mat) {
+  if (mat === LM.bark) return geo.userData.loin || (geo.userData.loin = loinTronc(geo));
+  if (mat !== LM.leaves && mat !== LM.needles) return geo;
+  if (geo.userData.loin) return geo.userData.loin;
+  const P0 = geo.attributes.position, I = geo.index, nq = P0.count / 4; let ok = I && P0.count % 4 === 0 && I.count === nq * 6 && nq >= 60;
+  for (let q = 0; ok && q < nq; q++) if (I.getX(q * 6) !== q * 4 || I.getX(q * 6 + 5) !== q * 4 + 3) ok = false;   // seulement des feuilles à quatre coins
+  if (!ok) return geo.userData.loin = geo;
+  const keep = []; for (let q = 0; q < nq; q += 3) keep.push(q);
+  const g = new THREE.BufferGeometry(), idx = [];
+  for (const name in geo.attributes) {
+    const a = geo.attributes[name], n = a.itemSize, out = new a.array.constructor(keep.length * 4 * n);
+    keep.forEach((q, i) => out.set(a.array.subarray(q * 4 * n, (q * 4 + 4) * n), i * 4 * n));
+    if (name === 'position') for (let i = 0; i < keep.length; i++) for (let c = 0; c < 3; c++) {
+      let m = 0; for (let v = 0; v < 4; v++) m += out[(i * 4 + v) * 3 + c] / 4;
+      for (let v = 0; v < 4; v++) out[(i * 4 + v) * 3 + c] = m + (out[(i * 4 + v) * 3 + c] - m) * 1.65;
+    }
+    g.setAttribute(name, new THREE.BufferAttribute(out, n, a.normalized));
+  }
+  for (let i = 0; i < keep.length; i++) { const v = i * 4; idx.push(v, v + 1, v + 2, v, v + 2, v + 3); }
+  g.setIndex(idx); g.computeBoundingSphere(); return geo.userData.loin = g;
+}
+// tronc vu de loin : sommets regroupés par petites cases (30 cm en largeur, plus hautes que larges), triangles écrasés retirés
+function loinTronc(geo) {
+  const I = geo.index, P0 = geo.attributes.position, N = I ? I.count : P0.count; if (N < 750) return geo;
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  const cy = Math.max(0.5, geo.boundingSphere.radius / 6), cases = new Map(), qui = new Int32Array(P0.count), noms = Object.keys(geo.attributes);
+  for (let i = 0; i < P0.count; i++) {
+    const k = Math.floor(P0.getX(i) / 0.3) + ',' + Math.floor(P0.getY(i) / cy) + ',' + Math.floor(P0.getZ(i) / 0.3);
+    let c = cases.get(k); if (!c) cases.set(k, c = { i: cases.size, n: 0, s: noms.map(a => new Float32Array(geo.attributes[a].itemSize)) });
+    qui[i] = c.i; c.n++; noms.forEach((a, j) => { const A = geo.attributes[a]; for (let d = 0; d < A.itemSize; d++) c.s[j][d] += A.getComponent(i, d); });
+  }
+  const g = new THREE.BufferGeometry(), idx = [], vus = new Set();
+  for (let t = 0; t < N; t += 3) {
+    const a = qui[I ? I.getX(t) : t], b = qui[I ? I.getX(t + 1) : t + 1], c = qui[I ? I.getX(t + 2) : t + 2]; if (a === b || b === c || a === c) continue;
+    const k = a < b && a < c ? a + ',' + b + ',' + c : b < c ? b + ',' + c + ',' + a : c + ',' + a + ',' + b; if (vus.has(k)) continue; vus.add(k); idx.push(a, b, c);
+  }
+  noms.forEach((a, j) => { const n = geo.attributes[a].itemSize, out = new Float32Array(cases.size * n); for (const c of cases.values()) for (let d = 0; d < n; d++) out[c.i * n + d] = c.s[j][d] / c.n; g.setAttribute(a, new THREE.BufferAttribute(out, n)); });
+  g.setIndex(idx); g.computeBoundingSphere(); return g;
+}
+function loinMaj() { for (const [k, b] of LOIN.blocs) if (b.sale) { loinRefait(k, b); return true; } return false; }   // un bloc par image
 function decoInst(group, geo, mat, list, { shadow = false, depth = null } = {}) {
+  if (decoLoin) {   // sous l'eau et trop petit (moins de ~2 m) : invisible à cette distance
+    if (mat === LM.fern) return; if (mat === LM.palm) mat = LM.palmLoin;   // les fougères au sol se confondent avec l'herbe
+    if (!geo.boundingSphere) geo.computeBoundingSphere();
+    const r = geo.boundingSphere.radius, l = list.filter(o => o.y > 0 && o.s * r > 1); if (!l.length) return;
+    const e = { geo: loinGeo(geo, mat), mat, m: new Float32Array(l.length * 16), c: new Float32Array(l.length * 3) };
+    l.forEach((o, i) => { _o3.position.set(o.x, o.y, o.z); _o3.rotation.set(o.rx || 0, o.ry || 0, 0, 'YXZ'); _o3.scale.set(o.s, o.s * (o.sy ?? 1), o.s); _o3.updateMatrix(); _o3.matrix.toArray(e.m, i * 16); (o.c || _blanc).toArray(e.c, i * 3); });
+    decoLoin.push(e); return;
+  }
   if (!list.length) return;
   const im = new THREE.InstancedMesh(geo, mat, list.length);
   list.forEach((o, i) => { _o3.position.set(o.x, o.y, o.z); _o3.rotation.set(o.rx || 0, o.ry || 0, 0, 'YXZ'); _o3.scale.set(o.s, o.s * (o.sy ?? 1), o.s); _o3.updateMatrix(); im.setMatrixAt(i, _o3.matrix); if (o.c) im.setColorAt(i, o.c); });
   im.castShadow = shadow; im.receiveShadow = true; if (depth) im.customDepthMaterial = depth; im.computeBoundingSphere(); group.add(im); if (!ASSETS) seaLot(im);   // (la page assets déplace ses groupes)
 }
-function buildDeco(ci, cj) {
+function buildDeco(ci, cj) { const it = decoGen(ci, cj, false); let q; do q = it.next(); while (!q.done); return q.value; }
+function* decoGen(ci, cj, loin) {
   const x0 = ci * CHK, z0 = cj * CHK;
   // l'île de départ a déjà son décor
   if (Math.max(Math.abs(x0 + 32), Math.abs(z0 + 32)) < HN / 2 + 40 && Math.hypot(x0 + 32, z0 + 32) < START_R1 + 60) return new THREE.Group();
-  if (tropChunk(ci, cj)) return buildTropLand(ci, cj);   // l'île Émeraude a son propre décor (06b)
-  const g = new THREE.Group(), r = mulberry32(hashI(ci, cj, 5)), first = !DECO_COLL.has(ckey(ci, cj)); DECO_COLL.add(ckey(ci, cj));
+  if (tropChunk(ci, cj)) return yield* tropGen(ci, cj, loin);   // l'île Émeraude a son propre décor (06b)
+  const g = new THREE.Group(), r = mulberry32(hashI(ci, cj, 5)), first = !loin && !DECO_COLL.has(ckey(ci, cj)); if (!loin) DECO_COLL.add(ckey(ci, cj));
   const T = {}, B = {}, grass = [], rl = [[], [], [], []], rs = [[], [], []], posi = [];
   const pk = (arr) => arr[Math.floor(r() * arr.length)];
   const BL = {};   // décor des îles à biome : listes par prototype
   for (let n = 0; n < 900; n++) {
+    if (loin && n % 50 === 49) yield;
     const x = x0 + r() * CHK, z = z0 + r() * CHK, p = procSample(x, z, _ps), h = p.h;
     if (p.ib && p.ib !== 'maquis' && isleDeco(BL, p, x, z, r, first, n)) continue;   // îles lointaines (06d)
     if (p.bt + p.bm + p.bj > 0.5) { bioDeco(BL, p, x, z, r, first, n); continue; }
@@ -6449,10 +6544,10 @@ function buildDeco(ci, cj) {
   decoInst(g, DECO.grass, LM.grass, grass);
   rl.forEach((l, i) => decoInst(g, ROCKG.land[i], LM.stone, l, { shadow: true }));
   rs.forEach((l, i) => decoInst(g, ROCKG.sea[i], LM.stone, l));
-  { const top = { algae: [], stars: [] }; seaRockDecor(rs, ROCKG.sea, r, top, first); if (DECO.cysto) decoInst(g, DECO.cysto, LM.algae, top.algae); if (DECO.star) decoInst(g, DECO.star, LM.coral, top.stars); }
+  if (!loin) { const top = { algae: [], stars: [] }; seaRockDecor(rs, ROCKG.sea, r, top, first); if (DECO.cysto) decoInst(g, DECO.cysto, LM.algae, top.algae); if (DECO.star) decoInst(g, DECO.star, LM.coral, top.stars); }
   decoInst(g, DECO.posi, LM.algae, posi);
   bioInst(g, BL);
-  scene.add(g); return g;
+  if (!loin) scene.add(g); return g;
 }
 // ── décor d'une île à biome, point par point (même tirage que le reste du tronçon)
 function bioDeco(BL, p, x, z, r, first, n) {
@@ -6540,14 +6635,16 @@ const tropRng = (ci, cj, k) => mulberry32(((ci * 73856093) ^ (cj * 19349663) ^ (
 const T_BASALT = ['#5a5550', '#4a4642', '#6a645c'];
 
 // ── décor à terre (appelé par buildDeco pour les tronçons de l'île)
-function buildTropLand(ci, cj) {
-  const x0 = ci * CHK, z0 = cj * CHK, g = new THREE.Group(), r = tropRng(ci, cj, 1), first = !DECO_COLL.has(ckey(ci, cj)); DECO_COLL.add(ckey(ci, cj));
-  const M = getTropModels(), B = getBio(), L = {}, add = (k, o) => (L[k] = L[k] || []).push(o);
+function* tropGen(ci, cj, loin) {
+  const GARDE = { tbush: 0.5, gfern: 0.5, rock: 0.5, scaevola: 0.6, grass: 0.6 };   // part gardée des petites plantes et des rochers (toutes les fleurs restent)
+  const x0 = ci * CHK, z0 = cj * CHK, g = new THREE.Group(), r = tropRng(ci, cj, 1), first = !loin && !DECO_COLL.has(ckey(ci, cj)); if (!loin) DECO_COLL.add(ckey(ci, cj));
+  const M = getTropModels(), B = getBio(), L = {}, add = (k, o) => { if (GARDE[k] && r() > GARDE[k]) return; (L[k] = L[k] || []).push(o); };
   const one = (x, y, z, s, extra) => ({ x, y, z, s, ry: r() * TAU, c: tone('#ffffff', 0.08), i: Math.floor(r() * 6), ...extra });
   const coll = (x, z, rr) => { if (first) addColl(x, z, rr); };
   const campD = (x, z) => Math.hypot(x - T_CAMP.x, z - T_CAMP.z);
-  const TK = 0.5;   // part des arbres gardés (palmiers, pandanus, forêt, fougères arborescentes, bananiers)
+  const TK = 0.3;   // part des arbres gardés (palmiers, pandanus, forêt, fougères arborescentes, bananiers)
   for (let n = 0; n < 1500; n++) {
+    if (loin && n % 50 === 49) yield;
     const x = x0 + r() * CHK, z = z0 + r() * CHK, p = procSample(x, z, _ps), h = p.h;
     if (h < 0.3 || p.bt < 0.5) continue;
     { const [cu, cw] = tLoc(x, z); if (Math.hypot(cu - T_CRATER.u, cw - T_CRATER.w) < 16) continue; }   // clairière autour de la stèle du cratère
@@ -6600,7 +6697,7 @@ function buildTropLand(ci, cj) {
   if (L.coco) decoInst(g, M.coconut, LM.coral, L.coco, { shadow: true });
   if (L.drift) decoInst(g, M.drift[(ci + cj) & 1], LM.bark, L.drift, { shadow: true });
   if (L.rock) for (let i = 0; i < 4; i++) decoInst(g, ROCKG.land[i], LM.stone, L.rock.filter(o => o.i % 4 === i), { shadow: true });
-  scene.add(g); return g;
+  if (!loin) scene.add(g); return g;
 }
 
 // ── décor sous l'eau : tronçons proches de la caméra seulement (le récif est dense)
@@ -6610,7 +6707,7 @@ function buildTropUW(ci, cj) {
   const cp = () => C(CORAL_REEF[Math.floor(r() * CORAL_REEF.length)]).multiplyScalar(0.85 + r() * 0.3);
   const one = (x, y, z, s, extra) => ({ x, y, z, s, ry: r() * TAU, c: cp(), i: Math.floor(r() * 4), ...extra });
   const anems = [], sph = !TUW_SPH.has(ckey(ci, cj)); TUW_SPH.add(ckey(ci, cj));
-  for (let n = 0; n < 1400; n++) {
+  for (let n = 0; n < 950; n++) {   // densité du récif
     const x = x0 + r() * CHK, z = z0 + r() * CHK, p = procSample(x, z, _ps), h = p.h;
     if (h > -0.35 || p.bt < 0.5 || openLakeAt(x, z)) continue;
     const dep = -h, q = r(), e = _bo.e;
@@ -7830,12 +7927,12 @@ function updateIsles(dt, t) {
   for (const e of ISLES.near.values()) for (const a of e.anim) a(dt, t);
   if ((ISLES.t -= dt) > 0) return; ISLES.t = 0.5;
   const px = P.mode === 'dive' ? diver.root.position.x : P.x, pz = P.mode === 'dive' ? diver.root.position.z : P.z;
-  for (const [k, e] of ISLES.near) if (Math.hypot(e.it.x - px, e.it.z - pz) > e.it.R + 700) { disposeIsle(e); ISLES.near.delete(k); }
+  for (const [k, e] of ISLES.near) if (Math.hypot(e.it.x - px, e.it.z - pz) > e.it.R + 950) { disposeIsle(e); ISLES.near.delete(k); }
   const ci = Math.floor(px / CI), cj = Math.floor(pz / CI); let best = null, bd = 1e9;
-  for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) for (const it of cellIslands(a, b)) {
-    const d = Math.hypot(it.x - px, it.z - pz) - it.R; if (d < 450 && d < bd && !ISLES.near.has(it)) { bd = d; best = it; }
+  for (let a = ci - 2; a <= ci + 2; a++) for (let b = cj - 2; b <= cj + 2; b++) for (const it of cellIslands(a, b)) {
+    const d = Math.hypot(it.x - px, it.z - pz) - it.R; if (d < 750 && d < bd && !ISLES.near.has(it)) { bd = d; best = it; }
   }
-  { const d = Math.hypot(PC.x - px, PC.z - pz) - PC.R; if (d < 450 && d < bd && !ISLES.near.has(PC)) best = PC; }   // Port-Cros (hors des cases)
+  { const d = Math.hypot(PC.x - px, PC.z - pz) - PC.R; if (d < 750 && d < bd && !ISLES.near.has(PC)) best = PC; }   // Port-Cros (hors des cases)
   if (best) ISLES.near.set(best, buildIsle(best));
 }
 // l'île la plus proche d'un biome (admin) ; avecPonton : seulement celles qui ont un ponton
