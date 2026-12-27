@@ -221,7 +221,9 @@ function render() {
 }
 
 function show(json) {
-  projects = JSON.parse(json);
+  // Les cinq jeux de plein air sont regroupés sous la carte Grand Air
+  const inGrandAir = ['/lisiere/', '/escale/', '/devers/', '/schuss/', '/ascendance/'];
+  projects = JSON.parse(json).filter((p) => !inGrandAir.includes(p.path));
   // The grid lists the latest work first
   projects.sort((a, b) => (b.updated || '').localeCompare(a.updated || '') || a.name.localeCompare(b.name, 'fr'));
 
