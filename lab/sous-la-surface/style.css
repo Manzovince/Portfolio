@@ -160,3 +160,29 @@ body.show-credits .legend{visibility:hidden}
 .cond.closed .cond-head .k{display:none}
 .cond.closed .cond-head .mini{order:1;grid-column:1}
 .cond.closed .cond-head .when{order:2}
+/* ---------- prévisions de baignade ---------- */
+.cond{max-height:calc(100dvh - max(16px,env(safe-area-inset-top)) - max(16px,env(safe-area-inset-bottom)) - 48px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.swim{margin-top:12px}
+.swim-best{display:block;width:100%;text-align:left;padding:9px 11px 10px;border-radius:9px;background:color-mix(in srgb,var(--accent) 11%,transparent)}
+.swim-best:hover{background:color-mix(in srgb,var(--accent) 17%,transparent)}
+.swim-best span{display:block}
+.swim-best .k{font-size:11px;color:var(--accent)}
+.swim-best .w{font-size:17px;font-weight:500;letter-spacing:-.01em;margin-top:1px}
+.swim-best .p{font-size:13px;margin-top:1px}
+.swim-best .f{font-size:12px;color:var(--muted);line-height:1.45;margin-top:3px}
+.days{list-style:none;display:flex;margin-top:10px}
+.days li{flex:1;min-width:0}
+.days button{display:flex;flex-direction:column;align-items:center;width:100%;font-size:10px;line-height:1.35;color:var(--muted);font-variant-numeric:tabular-nums}
+.days .col{display:flex;align-items:flex-end;width:100%;height:40px;padding:0 2px;margin-bottom:3px}
+.days .col i{display:block;width:100%;border-radius:2px 2px 0 0;background:var(--accent);opacity:.38}
+.days .late .col i{opacity:.18}
+.days .top .col i{opacity:1}
+.days .dn{text-transform:uppercase}
+.days [aria-pressed="true"] .dn,.days [aria-pressed="true"] .dd{color:var(--ink);font-weight:600}
+.days button:hover .col i{opacity:.65}
+.days .top:hover .col i{opacity:1}
+#swimDay:empty{display:none}
+.cond-head .swimmini{display:none;font-size:11.5px;color:var(--muted)}
+.swimmini b{font-weight:500;color:var(--ink)}
+.cond.closed .cond-head .swimmini:not(:empty){display:block;order:3;grid-column:1/-1}
+@media (max-width:640px){.cond{max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)) - 84px)}}

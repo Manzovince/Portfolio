@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#f6f5f1">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -20,6 +20,7 @@
     <span class="big" id="cVis">—</span>
     <span class="when" id="cWhen"></span>
     <span class="mini" id="cMini"></span>
+    <span class="swimmini" id="cSwimMini"></span>
   </button>
   <div class="cond-body">
     <dl class="rows">
@@ -28,6 +29,16 @@
       <div><dt>Vent</dt><dd class="windd"><svg id="cRose" viewBox="-12 -12 24 24" aria-hidden="true"></svg><span id="cWind">—</span></dd></div>
       <div><dt>Pluie 72 h</dt><dd id="cRain">—</dd></div>
     </dl>
+    <section class="swim" id="swim" hidden aria-label="Prévisions de baignade">
+      <button class="swim-best" id="swimBest" title="Voir sur la carte">
+        <span class="k">Meilleur moment pour se baigner</span>
+        <span class="w" id="swimWhen"></span>
+        <span class="p" id="swimWhere"></span>
+        <span class="f" id="swimFacts"></span>
+      </button>
+      <ol class="days" id="swimDays"></ol>
+      <p class="note" id="swimDay" aria-live="polite"></p>
+    </section>
     <canvas id="spark" aria-label="Indice de plongée sur 48 heures"></canvas>
     <p class="note" id="cBest"></p>
     <ol class="spots" id="cSpots"></ol>
@@ -74,7 +85,8 @@
 </section>
 <div class="loading" id="loading">Lecture des fonds…</div>
 
-<script src="app.js?v=14"></script>
-<script src="extras.js?v=14"></script>
+<script src="app.js?v=15"></script>
+<script src="extras.js?v=15"></script>
+<script src="baignade.js?v=1"></script>
 </body>
 </html>

@@ -251,7 +251,7 @@ async function boot() {
   S.places = places; S.spots = spots;
   for (const sc of SECTORS) { const [x, y] = local(sc.sea[1], sc.sea[0]); sc.x = x; sc.y = y; }
   for (const sp of spots) analyseSpot(sp);
-  $('creditsTxt').textContent = 'Fonds : ' + meta.sources.join(' · ') + ' · Zones et épaves : OpenStreetMap, Wikidata, Wikipédia (CC BY-SA) · Conditions : Open-Meteo';
+  $('creditsTxt').textContent = 'Fonds : ' + meta.sources.join(' · ') + ' · Zones et épaves : OpenStreetMap, Wikidata, Wikipédia (CC BY-SA) · Conditions : Open-Meteo (houle Météo-France, puis ECMWF au-delà de 9 jours environ)';
   buildLegend(); placeLegend();
   home();
   ensureArea(3, 0, 0, S.Wm, S.Hm);
@@ -459,6 +459,7 @@ function drawLabels(px10) {
   }
   if (SET.places) for (const p of S.places) {
     if (p.k === 'plage' && px10 < 1.6) continue;
+    if (S.beach && p.x === S.beach.x && p.y === S.beach.y) continue;   // déjà nommée par son repère
     if ((p.k === 'pointe' || p.k === 'anse') && px10 < 0.8) continue;
     if (p.k === 'ilot' && px10 < 0.6) continue;
     const [sx, sy] = toScreen(p.x, p.y); if (!onScreen(sx, sy)) continue;
@@ -578,20 +579,40 @@ function drawProfile(p) {
 // ---------- Conditions (Open-Meteo, un point par secteur) ----------
 async function loadWeather() {
   const lat = (k) => SECTORS.map((s) => s[k][0]).join(','), lon = (k) => SECTORS.map((s) => s[k][1]).join(',');
-  const common = 'timezone=Europe%2FParis&past_days=3&forecast_days=3';
+  const common = 'timezone=Europe%2FParis&past_days=3&forecast_days=16';
   try {
-    let [m, w] = await Promise.all([
+    let [m, w, far] = await Promise.all([
       fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat('sea')}&longitude=${lon('sea')}&${common}&cell_selection=sea&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature,ocean_current_velocity`).then((r) => r.json()),
-      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat('land')}&longitude=${lon('land')}&${common}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation&daily=sunrise,sunset&wind_speed_unit=kn`).then((r) => r.json()),
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat('land')}&longitude=${lon('land')}&${common}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,temperature_2m,apparent_temperature,cloud_cover,weather_code&daily=sunrise,sunset&wind_speed_unit=kn`).then((r) => r.json()),
+      // houle ECMWF : prend le relais quand Météo-France s'arrête (~9 jours) ; facultative
+      fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat('sea')}&longitude=${lon('sea')}&${common}&cell_selection=sea&models=ecmwf_wam025&hourly=wave_height,wave_direction,wave_period`).then((r) => r.json()).catch(() => null),
     ]);
     if (!Array.isArray(m)) m = [m]; if (!Array.isArray(w)) w = [w];
     if (!m[0].hourly || !w[0].hourly) throw new Error(m[0].reason || w[0].reason);
     const off = m[0].utc_offset_seconds * 1000, ms = (s) => Date.parse(s + 'Z') - off;
     SECTORS.forEach((sc, i) => { sc.m = m[i].hourly; sc.w = w[i].hourly; });
-    S.wx = { t: m[0].hourly.time.map(ms), sun: w[0].daily.time.map((_, i) => [ms(w[0].daily.sunrise[i]), ms(w[0].daily.sunset[i])]) };
+    if (Array.isArray(far)) SECTORS.forEach((sc, i) => extendSwell(sc.m, far[i] && far[i].hourly));
+    const end = Math.min(...SECTORS.map((sc) => sc.m.wave_height.findLastIndex((v) => v != null)));   // dernière heure avec houle partout
+    S.wx = { seq: Date.now(), end, t: m[0].hourly.time.map(ms), sun: w[0].daily.time.map((_, i) => [ms(w[0].daily.sunrise[i]), ms(w[0].daily.sunset[i])]) };
     S.t = Math.floor(Date.now() / 3600000) * 3600000;
     renderCond();
   } catch (e) { $('cVis').textContent = '—'; $('cWhen').textContent = 'conditions indisponibles'; }
+}
+// Prolonge la houle avec le modèle ECMWF, plus grossier : hauteurs recalées sur Météo-France aux 48 dernières heures communes.
+// L'eau varie peu : sa dernière température prévue est gardée.
+function extendSwell(m, far) {
+  const last = m.wave_height.findLastIndex((v) => v != null);
+  if (far && far.wave_height && last >= 0) {
+    let a = 0, b = 0;
+    for (let i = Math.max(0, last - 47); i <= last; i++) if (m.wave_height[i] != null && far.wave_height[i] != null) { a += m.wave_height[i]; b += far.wave_height[i]; }
+    const k = b > 0 ? clamp(a / b, 0.5, 1.5) : 1;
+    for (let i = last + 1; i < m.time.length; i++) {
+      if (far.wave_height[i] == null) continue;
+      m.wave_height[i] = far.wave_height[i] * k; m.wave_direction[i] = far.wave_direction[i]; m.wave_period[i] = far.wave_period[i];
+    }
+  }
+  const sst = m.sea_surface_temperature, ls = sst.findLastIndex((v) => v != null);
+  if (ls >= 0) for (let i = ls + 1; i < sst.length; i++) sst[i] = sst[ls];
 }
 const hourIdx = (t) => { const T = S.wx.t; const i = T.findIndex((x) => x >= t); return i < 0 ? T.length - 1 : i; };
 const val = (arr, i) => { if (!arr) return null; for (let k = 0; k < 4; k++) if (arr[i - k] != null) return arr[i - k]; return null; };
@@ -654,13 +675,14 @@ function renderCond(noDraw) {
     if (!isDay(S.wx.t[k] + 1800000)) continue;
     for (const sp of mine) { const s = estimate(sp, k).score; if (s > bs) { bs = s; bt = S.wx.t[k]; bsp = sp; } }
   }
-  $('cBest').innerHTML = bt ? `Meilleur créneau sur 48 h : <b>${fmtWhen(bt)}</b> à <b>${bsp.n}</b> (${bs}).` : '';
+  $('cBest').innerHTML = bt ? `Plongée, meilleur créneau sur 48 h : <b>${fmtWhen(bt)}</b> à <b>${bsp.n}</b> (${bs}).` : '';
   const why = [];
   if (e.rain > 10) why.push('pluie récente : eau chargée près des rejets, surtout en rade');
   if (e.mistral) why.push('mistral soutenu : eau brassée, plus froide, souvent plus claire');
   if (e.hs > 1) why.push(`houle de ${card(e.wdir)} : privilégier les faces abritées`);
   if (!isDay(S.t + 1800000)) why.push('de nuit');
   $('cWhy').textContent = (why.length ? why.join(' · ') + '. ' : '') + 'Visibilité : estimation (saison, pluie, houle, vent), pas une mesure.';
+  if (window.renderSwim) renderSwim(sc);
   drawSpark(mine);
   if (window.onCond) onCond(e);
   if (S.sel) renderSpotCond();
@@ -668,7 +690,7 @@ function renderCond(noDraw) {
 }
 function fmtWhen(t) {
   const d = new Date(t), today = new Date();
-  const day = d.toDateString() === today.toDateString() ? "aujourd'hui" : d.toDateString() === new Date(Date.now() + 864e5).toDateString() ? 'demain' : d.toLocaleDateString('fr-FR', { weekday: 'long' });
+  const day = d.toDateString() === today.toDateString() ? "aujourd'hui" : d.toDateString() === new Date(Date.now() + 864e5).toDateString() ? 'demain' : d.toLocaleDateString('fr-FR', t - Date.now() < 5 * 864e5 ? { weekday: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
   return `${day} ${d.getHours()} h`;
 }
 function renderSpotCond() {
@@ -680,7 +702,7 @@ function drawSpark(list) {
   const cv = $('spark'), c = cv.getContext('2d'), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (!W || !list.length) return;
   cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-  const now = Math.floor(Date.now() / 3600000) * 3600000, t0 = now - 3 * 3600000, t1 = now + 45 * 3600000;
+  const now = Math.floor(Date.now() / 3600000) * 3600000, t0 = S.sparkT0 || now - 3 * 3600000, t1 = t0 + 48 * 3600000;
   const X = (t) => (t - t0) / (t1 - t0) * W, Y = (s) => H - 12 - s / 100 * (H - 16);
   c.fillStyle = T.night;
   for (let t = t0; t < t1; t += 3600000) if (!isDay(t + 1800000)) c.fillRect(X(t), 0, X(t + 3600000) - X(t) + 0.5, H - 12);

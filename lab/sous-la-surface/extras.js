@@ -139,6 +139,7 @@ $('gps').onclick = () => {
   }, () => { flash('Position indisponible.'); $('gps').click(); }, { enableHighAccuracy: true, maximumAge: 5000 });
 };
 function drawTop() {
+  if (window.drawBeach) drawBeach();
   drawPointMark();
   if (!gpsFix) return;
   const [sx, sy] = toScreen(gpsFix.x, gpsFix.y), r = gpsFix.acc * S.view.s;
@@ -190,7 +191,7 @@ $('offline').onclick = async () => {
   if (!('caches' in window)) return;
   const btn = $('offline'); btn.disabled = true;
   const c = await caches.open('sls-tiles');
-  const base = ['./', 'index.html', 'style.css?v=13', 'app.js?v=14', 'extras.js?v=14', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
+  const base = ['./', 'index.html', 'style.css?v=14', 'app.js?v=15', 'extras.js?v=15', 'baignade.js?v=1', 'v3d.js?v=7', 'vendor/three.module.min.js', 'vendor/OrbitControls.js',
     'data/meta.json', 'data/overview.bin', 'data/coast.json', 'data/places.json', 'data/spots.json', 'data/zones.json', 'icon.svg', 'manifest.webmanifest'];
   const urls = [...base, ...allTileUrls()];
   let done = 0;
