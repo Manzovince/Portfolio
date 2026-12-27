@@ -1,0 +1,1389 @@
+[
+    {
+        "name": "intro1",
+        "tags": [
+            "intro"
+        ],
+        "text": "L'obscurité des fonds marins vous hypnotisent et semblent vous appeler. Leurs ombres mystérieuses dansent autour de vous, ensorcelantes et insondables. Chaque mouvement vous rapproche de l'inconnu, où les secrets des profondeurs se murmurent dans un silence liquide.",
+        "description": "",
+        "choice": "",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "intro2",
+        "tags": [
+            "intro"
+        ],
+        "text": "Le fond n'est pas visible depuis votre hauteur. Il laisse place à un bleu profond, opaque et uniforme. Il vous laisse un sentiment mélangé de crainte et de curiosité. Que peux-t-il bien se trouver en dessous, à l'abri des regards ?",
+        "description": "",
+        "choice": "",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "intro3",
+        "tags": [
+            "intro"
+        ],
+        "text": "Vous prenez votre dernière inspiration, emplissant vos poumons d'air comme un ultime lien avec le monde d'en haut. Puis, dans un geste presque rituel, vous plongez votre tête sous l'eau. Le silence vous enveloppe soudain.",
+        "description": "",
+        "choice": "",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "intro4",
+        "tags": [
+            "intro"
+        ],
+        "text": "L'air emplit une dernière fois vos poumons, tel un adieu éphémère à la surface. D'un mouvement fluide, vous glissez sous les eaux. Le monde devient silence.",
+        "description": "",
+        "choice": "",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "intro5",
+        "tags": [
+            "intro"
+        ],
+        "text": "L'atmosphère remplit une dernière fois votre cage thoracique, comme un au revoir à votre élément natal. Dans une danse maîtrisée, vous franchissez la frontière liquide. Le monde se tait subitement.",
+        "description": "",
+        "choice": "",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human6",
+        "tags": [
+            "intro"
+        ],
+        "text": "Juste sous la surface, votre coéquipier vérifie une dernière fois son appareil. Son reflet tremble au-dessus de lui, à la frontière des deux mondes. Il prend une grande inspiration, vous fait signe, et le bleu vous attend.",
+        "description": "",
+        "choice": "",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape1",
+        "tags": [
+            "landscape"
+        ],
+        "text": "Les algues dansent doucement, balancées par le souffle de l'océan. Elles forment des vagues vertes qui vous invitent à découvrir leur monde secret, où chaque feuille cache un fragment d'histoire sous-marine.",
+        "description": "",
+        "choice": "Se perdre dans les vagues d'algues flottantes",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape2",
+        "tags": [
+            "landscape"
+        ],
+        "text": "Dans ce paysage minéral baigné d'une lumière ambrée, un petit coquillage trône, sentinelle solitaire d'un monde sous-marin mystérieux.",
+        "description": "",
+        "choice": "S'approcher d'une pointe qui se détache d'un rocher",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape4",
+        "tags": [
+            "landscape"
+        ],
+        "text": "Sous l'océan, le relief engendre la vie. Chaque creux rocheux devient un écosystème foisonnant, abritant une diversité d'espèces. De l'éphémère au permanent, ces micro-habitats sous-marins témoignent de la richesse de la vie aquatique.",
+        "description": "",
+        "choice": "Se balader prêt d'un massif de roche",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape5",
+        "tags": [
+            "landscape"
+        ],
+        "text": "La lumière, source vitale, révèle la beauté des fonds marins. Ses rayons sculptent le paysage sous-marin, illuminant le sable et magnifiant ses contours.",
+        "description": "",
+        "choice": "Se diriger vers une pointe recouverte d'algue",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape6",
+        "tags": [
+            "landscape",
+            "statue"
+        ],
+        "text": "Des voyageurs lointains contemplent la surface marine, comme on admirerait un ciel étoilé.",
+        "description": "",
+        "choice": "Continuer à avancer le long du sable",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape7",
+        "tags": [
+            "landscape",
+            "statue"
+        ],
+        "text": "La statue de Neptune se dresse fièrement, figée dans l'eau. Ses traits imposants surveillent l'océan comme un roi silencieux. La nature et l'art se rencontrent ici, où l'océan prend lentement possession de ce qui a été créé par l'homme.",
+        "description": "",
+        "choice": "Vous vous sentez observer sur votre gauche",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape9",
+        "tags": [
+            "landscape",
+            "statue"
+        ],
+        "text": "En face de cette silhouette, le temps semble s'arrêter, témoin d'un passé oublié. L'eau effleure doucement ses contours, comme pour lui redonner vie, mais il reste immobile, observant les mystères des profondeurs.",
+        "description": "",
+        "choice": "Se tenir face à l'éternité",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape11",
+        "tags": [
+            "landscape",
+            "statue"
+        ],
+        "text": "Un groupe de statues repose sur le fond marin, comme figé dans un instant éternel. Autour d'eux, l'océan continue son cycle infini, ignorant leur présence et les recouvrant peu à peu d'un écosystème prolifique.",
+        "description": "",
+        "choice": "Approcher une scène figée sous les vagues",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape12",
+        "tags": [
+            "landscape",
+            "statue"
+        ],
+        "text": "Seule au milieu du sable, une statue se dresse, rongée par la mer. La pierre a disparu sous les concrétions ; il ne reste qu'un profil, une présence. Elle semble attendre quelqu'un depuis très longtemps.",
+        "description": "",
+        "choice": "Se diriger vers une silhouette sur le sable",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape13",
+        "tags": [
+            "landscape",
+            "statue",
+            "animal"
+        ],
+        "text": "Les pagures, ces crustacés mieux connus sous le nom de \"bernard-l'ermite\", règnent en maîtres sur ce microcosme marin. Nichés dans leurs coquilles d'emprunt, ils arpentent les sommets de l'écosystème, dominant le paysage sous-marin de leur présence singulière.",
+        "description": "",
+        "choice": "S'approcher d'une zone en mouvement",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape14",
+        "tags": [
+            "landscape",
+            "statue"
+        ],
+        "text": "Une statue de femme repose sous la mer, ses traits doucement effacés par le temps. Elle semble attendre quelque chose ou quelqu'un, figée dans ce royaume aquatique où le temps s'étire sans fin.",
+        "description": "",
+        "choice": "Découvrir une silhouette oubliée",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape16",
+        "tags": [
+            "landscape",
+            "statue"
+        ],
+        "text": "Majestueuse, elle trône au cœur d'un vaste tapis de sable. Cette ancre, désormais libérée de son navire, repose immobile. Témoin silencieux d'une époque révolue, elle conserve en son métal les empreintes de voyages lointains et d'aventures maritimes d'antan.",
+        "description": "",
+        "choice": "Vous apercevez l'ancre d'un bateau",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "landscape17",
+        "tags": [
+            "landscape"
+        ],
+        "text": "Un vaste paysage s'étend sous vos yeux, rempli d'une vie colorée. Chaque recoin semble abriter une nouvelle merveille, et vous vous sentez à la fois perdu et émerveillé dans cette toile vivante que tisse l'océan.",
+        "description": "",
+        "choice": "S'abandonner à la beauté du paysage",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal1",
+        "tags": [
+            "animal"
+        ],
+        "text": "Émergent de sa carapace, elle vous scrute d'un regard intrigué. Cette petite créature, comme ses congénères, survit grâce à une coquille empruntée. Pourtant, celle-ci semble arborer fièrement son propre abri naturel.",
+        "description": "",
+        "choice": "S'approcher d'une pagure",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal2",
+        "tags": [
+            "animal"
+        ],
+        "text": "Entre les rochers, une forme changeante. Un œil attentif et des tentacules prêts à réagir en un éclair, invisible aux regards inattentifs.",
+        "description": "",
+        "choice": "Rencontrer le maître du camouflage",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal3",
+        "tags": [
+            "animal"
+        ],
+        "text": "Ses tentacules se déploient lentement, dessinant des arabesques hypnotiques dans l'eau. La pieuvre est un spectre silencieux, une danseuse dans un ballet que seul l'océan connaît, imprévisible et gracieuse dans sa quête éternelle.",
+        "description": "",
+        "choice": "Observer la grâce d'une pieuvre en mouvement",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal4",
+        "tags": [
+            "animal"
+        ],
+        "text": "Elle avance lentement, majestueuse et mystérieuse, la cigale des mers semble presque irréelle. Sa carapace raconte les millénaires, chaque pas sur le sable résonne comme un souvenir lointain, ancré dans les profondeurs.",
+        "description": "",
+        "choice": "Approcher une créature surprenante",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal5",
+        "tags": [
+            "animal"
+        ],
+        "text": "Tapie dans les profondeurs obscures de l'océan, la murène demeure immobile, patiente et à l'affût, attendant le moment propice pour surgir de son repaire sous-marin.",
+        "description": "",
+        "choice": "S'avancer vers silhouette allongée",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal7",
+        "tags": [
+            "animal"
+        ],
+        "text": "Le poisson glisse entre les rochers, vous invitant à suivre son chemin secret. Chaque pierre raconte une histoire, et sous les algues se cachent des trésors insoupçonnés. Vous vous laissez guider, en harmonie avec ce monde invisible à la surface.",
+        "description": "",
+        "choice": "Suivre un habitant furtif",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal8",
+        "tags": [
+            "animal"
+        ],
+        "text": "Un poisson solitaire glisse entre les rochers, ses écailles captant la lumière en éclats fugaces. Son chemin semble sans fin, emportant avec lui une partie de l'océan à chaque battement de nageoire.",
+        "description": "",
+        "choice": "Suivre une ombre vive",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal9",
+        "tags": [
+            "animal"
+        ],
+        "text": "Invisible à première vue, la pieuvre se fond dans son environnement, maître du camouflage. À chaque mouvement subtil, elle révèle sa présence, et avec elle, les secrets de l'océan.",
+        "description": "",
+        "choice": "Observer une forme insaisissable",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal10",
+        "tags": [
+            "animal"
+        ],
+        "text": "La blennie vous observe, cachée entre les rochers. Ses yeux vifs guettent chaque mouvement, témoin discret du monde sous-marin. Vous vous sentez comme un intrus dans son royaume secret, où chaque recoin cache une histoire.",
+        "description": "",
+        "choice": "Échanger un regard furtif",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal11",
+        "tags": [
+            "animal"
+        ],
+        "text": "La murène vous observe depuis son antre rocheux, son corps serpentant dans les ombres. Elle est la gardienne des profondeurs, et sa présence vous rappelle que l'océan cache bien plus qu'il ne révèle.",
+        "description": "",
+        "choice": "Observer une créature dissimulée",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal12",
+        "tags": [
+            "animal"
+        ],
+        "text": "Un imposant banc de barracudas a élu domicile dans votre zone d'exploration, transformant ce paisible récif en un redoutable terrain de chasse. Leurs silhouettes argentées et effilées glissent silencieusement dans l'eau cristalline, leurs yeux vigilants scrutant les alentours. Bien qu'ils ne soient pas naturellement agressifs envers les plongeurs, la prudence reste de mise.",
+        "description": "",
+        "choice": "Il semble y avoir du mouvement sur votre droite",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal13",
+        "tags": [
+            "animal"
+        ],
+        "text": "Des milliers de castagnoles s'éparpillent dans le bleu comme une poussière vivante. Le nuage s'étire, se resserre, puis se disperse à votre passage avant de se reformer un peu plus loin. Vous n'êtes qu'un courant de plus dans leur ciel.",
+        "description": "",
+        "choice": "Plonger dans un nuage de poissons",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal14",
+        "tags": [
+            "animal"
+        ],
+        "text": "Un immense banc de castagnoles se dresse devant vous, formant un mur vivant qui ondule dans les eaux azurées. Ces milliers de petits poissons se meuvent à l'unisson, créant un voile souple et mouvant qui se déforme gracieusement au gré des courants, tel un rideau de soie marine pulsant au rythme de l'océan.",
+        "description": "",
+        "choice": "Il y a de l'agitation derrière vous",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal15",
+        "tags": [
+            "animal"
+        ],
+        "text": "La roche descend en pente douce vers le bleu. Un mérou la longe sans hâte. Il ne vous accorde qu'un regard, puis reprend sa ronde, chez lui dans ce paysage que vous ne faites que traverser.",
+        "description": "",
+        "choice": "Longer la pente rocheuse",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal16",
+        "tags": [
+            "animal"
+        ],
+        "text": "L'étoile de mer repose, immobile, sur le fond sablonneux. Ses bras s'étirent lentement, touchant la mer comme pour en mesurer l'infini. Dans son immobilité, elle capte le mystère de l'océan, gardienne éternelle de ses secrets.",
+        "description": "",
+        "choice": "Admirer un être géométrique",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal17",
+        "tags": [
+            "animal"
+        ],
+        "text": "Un rayon perce l'ombre et dore un tapis d'algues rases. Il faut un long moment pour l'apercevoir : un petit poisson rayé, posé sur la roche, se confond avec les algues. Seul son œil trahit sa présence.",
+        "description": "",
+        "choice": "Fouiller du regard un tapis d'algues",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal18",
+        "tags": [
+            "animal"
+        ],
+        "text": "La méduse flotte, insaisissable et fragile, tel un rêve ondoyant sous les vagues. Ses mouvements sont une mélodie douce, un écho du rythme paisible de l'océan, presque hors du temps.",
+        "description": "",
+        "choice": "S'émerveiller devant une danse flottante",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal19",
+        "tags": [
+            "animal",
+            "statue"
+        ],
+        "text": "De près, ce qui ressemblait à un rocher est une tête de pierre. Balanes et vers tubicoles s'y sont installés un à un, jusqu'à lui composer un nouveau visage. Derrière, d'autres silhouettes attendent dans le flou.",
+        "description": "",
+        "choice": "Approcher un visage couvert de coquillages",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal20",
+        "tags": [
+            "animal"
+        ],
+        "text": "Il n'est pas nécessaire de descendre profondément pour être le témoin de l'écosystème dont regorge l'océan. Pour un instant magique, vous n'êtes plus un simple visiteur, mais un élément intégré de ce monde aquatique chatoyant.",
+        "description": "",
+        "choice": "Se mélanger avec les habitants",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal22",
+        "tags": [
+            "animal"
+        ],
+        "text": "Sous l'eau, le martin-pêcheur fend avec grâce les profondeurs cristallines, ses ailes repliées pour une plongée rapide. Sa silhouette fine se glisse entre les courants, les yeux fixés sur sa proie. Dans un éclat de lumière, son bec agile s'apprête à saisir un poisson.",
+        "description": "",
+        "choice": "Une ombre furtive transperce la surface",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal23",
+        "tags": [
+            "animal"
+        ],
+        "text": "Sous l'eau, le martin-pêcheur suspend son mouvement, flottant avec une calme maîtrise. Devant lui, un banc de poissons scintillants se déplace en un ballet synchronisé, leurs reflets d'argent illuminant les profondeurs. Les yeux du chasseur suivent silencieusement cette danse, patient et prêt pour le moment parfait.",
+        "description": "",
+        "choice": "Vous remarquez un habitant inhabituel",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal24",
+        "tags": [
+            "animal"
+        ],
+        "text": "Un cormoran file au ras de la roche, le cou tendu, les ailes plaquées contre le corps. Sous l'eau, cet oiseau nage mieux qu'il ne vole : quelques battements de pattes et il a déjà disparu.",
+        "description": "",
+        "choice": "Croiser un oiseau sous l'eau",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal25",
+        "tags": [
+            "animal"
+        ],
+        "text": "Des sars au reflet d'argent et de petits poissons rosés tournent autour de vous, curieux. Ils s'approchent, vous jaugent, puis s'écartent d'un coup de queue. Ici, c'est vous l'animal étrange.",
+        "description": "",
+        "choice": "Se laisser entourer par les sars",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal26",
+        "tags": [
+            "animal"
+        ],
+        "text": "Une murène immobile, gueule grande ouverte, attend silencieusement. Ses mâchoires dévoilent des dents acérées, tandis que son corps serpentin se fond dans le décor rocailleux. Les courants marins effleurent ses flancs, mais elle reste patiente, prête à bondir au moindre signe de proie.",
+        "description": "",
+        "choice": "Quelqu'un ne semble pas apprécier votre présence",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal27",
+        "tags": [
+            "animal"
+        ],
+        "text": "Sur une butte de sable rose, une silhouette sombre se tient parfaitement immobile. Poisson, algue, morceau de bois ? Vous hésitez. Le moindre geste pourrait suffire à la faire fuir.",
+        "description": "",
+        "choice": "Remarquer une forme posée sur le sable",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal28",
+        "tags": [
+            "animal"
+        ],
+        "text": "Elle glisse avec agilité le long de la roche, son corps ondulant dans un mouvement fluide. Fuyant rapidement, elle se fond dans les ombres des profondeurs, sa silhouette se détachant brièvement avant de disparaître. Entre les crevasses, elle serpente, laissant derrière elle le mystère de sa fuite silencieuse.",
+        "description": "",
+        "choice": "Une murène s'échappe en vous voyant",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal29",
+        "tags": [
+            "animal"
+        ],
+        "text": "La roche forme une voûte à quelques mètres sous la surface. Un sar s'y attarde, à l'abri, pendant que la lumière ondule sur la pierre. Vous retenez votre souffle pour ne pas troubler cette pièce secrète.",
+        "description": "",
+        "choice": "Passer sous une arche de pierre",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal30",
+        "tags": [
+            "animal"
+        ],
+        "text": "Les castagnoles adultes, presque noires, flottent face au courant, chacune à sa place. Vous traversez leur nuée lentement ; elles s'écartent juste assez pour vous laisser passer, sans jamais rompre le rang.",
+        "description": "",
+        "choice": "Traverser une nuée sombre",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal31",
+        "tags": [
+            "animal"
+        ],
+        "text": "Près de la roche, une anémone aux tentacules graciles ondule doucement au rythme des vagues. Chaque mouvement est une danse lente, ses bras colorés se déployant et se rétractant avec fluidité. Elle se balance paisiblement, suivant les courants marins comme une étreinte délicate du monde sous-marin.",
+        "description": "",
+        "choice": "Regarder la danse d'une anémone",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal32",
+        "tags": [
+            "animal"
+        ],
+        "text": "La lumière tombe en colonnes depuis la surface. Dans ce faisceau, un banc de petits poissons argentés passe en rang serré, comme une volée d'oiseaux. En dessous, le fond s'enfonce dans l'ombre.",
+        "description": "",
+        "choice": "Contempler les rayons du soleil",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal34",
+        "tags": [
+            "animal"
+        ],
+        "text": "Le banc de saupes argentées glisse en parfaite harmonie, leurs écailles reflétant la lumière qui perce les profondeurs. Elles avancent en un mouvement fluide, créant un ballet silencieux autour des rochers et des herbiers marins. Autour d'elles, l'eau est animée par leur passage, dessinant des ondulations douces et brillantes.",
+        "description": "",
+        "choice": "Des poissons passent devant vous",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal35",
+        "tags": [
+            "animal"
+        ],
+        "text": "Le mérou nage, imposant et paisible, sa silhouette massive se détachant dans le bleu profond. Il est le roi silencieux de ces eaux, et vous vous sentez tout petit dans son royaume infini, où chaque mouvement est une démonstration de force tranquille.",
+        "description": "",
+        "choice": "Rencontrer un habitant des profondeurs",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal37",
+        "tags": [
+            "animal"
+        ],
+        "text": "Les saupes forment une masse compacte, leurs mouvements synchronisés créant un tourbillon d'écailles argentées. Elles virevoltent entre les algues flottantes, comme des flèches lumineuses, dessinant des motifs éphémères. Leurs déplacements gracieux semblent répondre à une chorégraphie invisible, harmonisant l'ensemble du paysage sous-marin.",
+        "description": "",
+        "choice": "Suivre un banc de poissons",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal38",
+        "tags": [
+            "animal"
+        ],
+        "text": "Une pélagie dérive dans le bleu, son ombrelle tachetée de mauve. Belle et urticante, elle se laisse porter sans but. Vous la regardez passer à distance respectueuse, en retenant vos palmes.",
+        "description": "",
+        "choice": "S'écarter d'une méduse",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal40",
+        "tags": [
+            "animal"
+        ],
+        "text": "Ce qui ressemblait à une pierre claire au milieu des algues ouvre soudain un œil. Une pieuvre, lovée sur elle-même, a pris la couleur de son abri. Elle vous fixe, prête à disparaître si vous approchez trop.",
+        "description": "",
+        "choice": "Inspecter une roche couverte d'algues orangées",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human2",
+        "tags": [
+            "human"
+        ],
+        "text": "Une silhouette fend l'eau, c'est un autre plongeur. Il ralentit à votre niveau, son regard captivé par quelque chose en contrebas. Ses yeux, agrandis derrière son masque, trahissent une découverte fascinante. Que cache donc l'abysse à vos pieds ?",
+        "description": "",
+        "choice": "Tourner son regard vers le bas",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human5",
+        "tags": [
+            "human"
+        ],
+        "text": "Au-dessus du sable, une nageuse s'est posée contre un rocher couvert d'algues brunes. Elle observe de près ce que vous n'aviez pas vu : la vie minuscule qui grouille dans chaque recoin.",
+        "description": "",
+        "choice": "Rejoindre une nageuse près d'un rocher",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human7",
+        "tags": [
+            "human"
+        ],
+        "text": "Entre deux grands blocs, une jeune femme remonte lentement, le regard tourné vers la lumière. De petits poissons l'accompagnent, comme pour lui montrer le chemin.",
+        "description": "",
+        "choice": "Se faufiler entre les blocs de pierre",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human8",
+        "tags": [
+            "human"
+        ],
+        "text": "Une plongeuse descend le long d'une dalle de granite, au milieu d'un ballet de sars. Elle avance sans bruit, au même rythme qu'eux. Pour un instant, elle fait partie du banc.",
+        "description": "",
+        "choice": "Suivre une plongeuse le long de la paroi",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human9",
+        "tags": [
+            "human"
+        ],
+        "text": "Un banc de poissons argentés virevolte soudain, captivant votre regard. À travers cette danse aquatique, une forme humaine se dessine, floue et distante. C'est une apnéiste, sa silhouette élancée se fondant presque dans le bleu.",
+        "description": "",
+        "choice": "Surprendre une apparition éphémère",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human10",
+        "tags": [
+            "human"
+        ],
+        "text": "Une apnéiste flotte entre deux rochers, cernée de sars curieux. Elle reste immobile pour ne pas les effrayer. Ils tournent autour d'elle, s'approchent, repartent : c'est elle qu'ils observent.",
+        "description": "",
+        "choice": "Observer une baigneuse entourée de poissons",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human11",
+        "tags": [
+            "human"
+        ],
+        "text": "Une sirène se tient debout dans l'eau, juste sous la surface, comme posée sur rien. Son reflet se dédouble au-dessus d'elle. Sous ses palmes, un petit banc passe sans s'arrêter.",
+        "description": "",
+        "choice": "Apercevoir une sirène sous la surface",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human12",
+        "tags": [
+            "human"
+        ],
+        "text": "À mi-chemin entre le fond et la surface, une silhouette fait une pause. Elle se laisse flotter, les palmes à peine en mouvement, et regarde le bleu s'étendre autour d'elle. Rien ne presse.",
+        "description": "",
+        "choice": "S'arrêter à mi-hauteur",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human13",
+        "tags": [
+            "human"
+        ],
+        "text": "Une exploratrice glisse sur le dos à travers une nuée de castagnoles, laissant derrière elle un fin chapelet de bulles. Les poissons s'écartent à peine. Elle semble voler dans un ciel constellé.",
+        "description": "",
+        "choice": "Nager au milieu d'une nuée de poissons",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human14",
+        "tags": [
+            "human"
+        ],
+        "text": "Une gerbe de bulles déchire la surface : quelqu'un vient de plonger. Les bras tendus, elle fend l'eau dans votre direction, encore enveloppée d'écume. Le silence se referme derrière elle.",
+        "description": "",
+        "choice": "Voir quelqu'un plonger vers vous",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human15",
+        "tags": [
+            "human"
+        ],
+        "text": "Au-dessus de vous, la surface se plisse. Une silhouette la traverse et descend droit vers le bleu, les yeux grands ouverts derrière son masque. Vous n'êtes plus seul dans les profondeurs.",
+        "description": "",
+        "choice": "Attendre un nageur venu d'en haut",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human16",
+        "tags": [
+            "human"
+        ],
+        "text": "Un nuage de castagnolles s'agite soudain, leurs petits corps bleu électrique scintillant dans la lumière. À travers ce rideau vivant, une silhouette se dessine, indistincte.",
+        "description": "",
+        "choice": "Regarder un petit banc de poissons entre deux roches",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human17",
+        "tags": [
+            "human"
+        ],
+        "text": "Votre binôme frôle la roche et tourne la tête vers vous. Un instant, vos regards se croisent à travers les masques. Pas besoin de mots : vous partagez le même souffle retenu.",
+        "description": "",
+        "choice": "Croiser un regard sous l'eau",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human18",
+        "tags": [
+            "human"
+        ],
+        "text": "Au loin, une silhouette féminine se dessine dans le bleu profond. Immobile, elle contemple un spectacle fugace : un banc de poissons argentés glisse devant elle, leurs écailles miroitant sous les rayons filtrés du soleil. Dans un mouvement coordonné, le banc pivote soudain, s'étirant vers l'horizon sous-marin. La plongeuse reste en suspension, témoin silencieux de cet exode aquatique, alors que les derniers poissons disparaissent dans le large.",
+        "description": "",
+        "choice": "Un banc de poissons passe devant vous",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "human19",
+        "tags": [
+            "human"
+        ],
+        "text": "À contre-jour, une silhouette descend tête la première, les palmes encore pointées vers le ciel. Elle se découpe en ombre chinoise sur le bleu. Plus elle s'enfonce, plus le monde d'en haut s'efface.",
+        "description": "",
+        "choice": "Lever les yeux vers la lumière",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "animal33",
+        "tags": [
+            "human"
+        ],
+        "text": "Tête la première, une silhouette palmée se glisse dans la faille entre deux blocs. De petits poissons sombres s'écartent puis reviennent. Elle descend sans un geste de trop, comme si la roche l'attendait.",
+        "description": "",
+        "choice": "Suivre une ombre entre deux rochers",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "outro1",
+        "tags": [
+            "outro"
+        ],
+        "text": "En pleine ascension, votre silhouette s'élève doucement. Un moment figé entre l'ombre des profondeurs et la lumière qui vous appelle à la surface.",
+        "description": "",
+        "choice": "Retourner vers la lumière",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "outro2",
+        "tags": [
+            "outro"
+        ],
+        "text": "Au loin, des bulles argentées s'élèvent en colonnes scintillantes, trahissant la présence d'un groupe de plongeurs invisibles dans les profondeurs. Ces sphères éphémères forment un rideau délicat qui s'étire le long du bleu intense de l'océan, créant une frontière éthérée entre votre monde sous-marin et la surface.",
+        "description": "",
+        "choice": "Remonter tranquillement à la surface",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "outro3",
+        "tags": [
+            "outro"
+        ],
+        "text": "Vous pouvez enfin respirer, prenant un moment pour apprécier la brève mais intense aventure qui s'est déployée devant vous. Les souvenirs des événements qui viennent de s'écouler dansent encore dans votre esprit, laissant une empreinte indélébile sur votre cœur.",
+        "description": "",
+        "choice": "Se diriger vers l'extérieur",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "outro4",
+        "tags": [
+            "outro"
+        ],
+        "text": "Vos poumons réclament de l'air, et vous gravissez les profondeurs avec urgence, sentant la surface approcher comme une promesse. L'eau devient plus légère, et avec elle, votre cœur s'ouvre à la lumière qui vous attend.",
+        "description": "",
+        "choice": "Rester encore un instant",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "outro5",
+        "tags": [
+            "outro"
+        ],
+        "text": "L'air se fait rare, mais avant de remonter, vous partagez un instant magique avec vos compagnons aquatiques, silencieux témoins de cet univers secret. Leur présence vous invite à rester encore un peu, à goûter la quiétude de ce royaume silencieux.",
+        "description": "",
+        "choice": "Profiter d'un moment de communion avec des poissons",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "outro6",
+        "tags": [
+            "outro"
+        ],
+        "text": "En remontant à la surface, vous laissez échapper quelques bulles d'air qui s'échappent comme des souvenirs éphémères. Peu à peu, tout s'estompe autour de vous, tel un rideau qui tombe lentement à la fin d'une pièce de théâtre, laissant derrière lui une aura de mystère et d'émotion.",
+        "description": "",
+        "choice": "Refaire surface",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "outro7",
+        "tags": [
+            "outro"
+        ],
+        "text": "Vous voilà enfin la tête hors de l'eau, le souffle court mais libéré. La journée tire à sa fin, et les teintes orangées du soleil couchant se mirent délicatement à la surface, créant un tableau vivant de douceur et de sérénité.",
+        "description": "",
+        "choice": "Contempler le coucher de soleil à la surface",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "outro8",
+        "tags": [
+            "outro"
+        ],
+        "text": "Vous apercevez le soleil glissant lentement sous l'horizon, ses rayons dorés se mêlant aux teintes profondes du ciel. Ce spectacle, à la fois apaisant et captivant, évoque un sentiment de calme et de promesse pour la nuit à venir.",
+        "description": "",
+        "choice": "Passer la tête hors de l'eau",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "outro9",
+        "tags": [
+            "outro"
+        ],
+        "text": "La fin approche, et vous puisez vos dans vos dernières réserves d'oxygène pour admirer la lumière qui passe à travers les vagues.",
+        "description": "",
+        "choice": "Rester encore un peu sous les vagues",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "outro10",
+        "tags": [
+            "outro"
+        ],
+        "text": "Votre visage émerge au ras de l'eau. La côte n'est plus qu'une ombre, et le soleil bas éclate en mille reflets sur les vagues. Vous respirez enfin, bercé par la houle.",
+        "description": "",
+        "choice": "Regarder la côte depuis la surface",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    },
+    {
+        "name": "outro11",
+        "tags": [
+            "outro"
+        ],
+        "text": "Les derniers rayons dansent sur l'eau, flous et dorés. Vous restez là à flotter, les yeux au niveau des vagues, entre deux mondes. La plongée est finie, mais quelque chose en vous est resté en bas.",
+        "description": "",
+        "choice": "Se laisser flotter dans la lumière du soir",
+        "exif": {
+            "camera": "Sony A7C",
+            "date_taken": "N/A",
+            "exposure": "N/A",
+            "aperture": "N/A",
+            "iso": "N/A",
+            "focal_length": "N/A"
+        }
+    }
+]

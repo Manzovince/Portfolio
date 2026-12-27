@@ -1,0 +1,1389 @@
+[
+  {
+    "name": "intro1",
+    "tags": [
+      "intro"
+    ],
+    "text": "The darkness of the ocean depths hypnotizes you and seems to call out to you. Their mysterious shadows dance around you, enchanting and unfathomable. Each movement draws you closer to the unknown, where the secrets of the deep are whispered in a liquid silence.",
+    "description": "",
+    "choice": "",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "intro2",
+    "tags": [
+      "intro"
+    ],
+    "text": "The bottom is not visible from your height. It gives way to a deep, opaque, and uniform blue. It leaves you with a mixed feeling of fear and curiosity. What could be hiding below, out of sight?",
+    "description": "",
+    "choice": "",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "intro3",
+    "tags": [
+      "intro"
+    ],
+    "text": "You take your last breath, filling your lungs with air like a final link to the world above. Then, in an almost ritual gesture, you dip your head under the water. Silence suddenly envelops you.",
+    "description": "",
+    "choice": "",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "intro4",
+    "tags": [
+      "intro"
+    ],
+    "text": "The air fills your lungs one last time, like an ephemeral farewell to the surface. With a fluid movement, you slip beneath the waters. The world becomes silence.",
+    "description": "",
+    "choice": "",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "intro5",
+    "tags": [
+      "intro"
+    ],
+    "text": "The atmosphere fills your ribcage one last time, like a goodbye to your native element. In a mastered dance, you cross the liquid border. The world suddenly falls silent.",
+    "description": "",
+    "choice": "",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human6",
+    "tags": [
+      "intro"
+    ],
+    "text": "Just below the surface, your teammate checks his camera one last time. His reflection trembles above him, on the border between two worlds. He takes a deep breath, gives you a sign, and the blue is waiting.",
+    "description": "",
+    "choice": "",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape1",
+    "tags": [
+      "landscape"
+    ],
+    "text": "The seaweed dances gently, swayed by the ocean's breath. They form green waves inviting you to discover their secret world, where every leaf hides a fragment of an underwater story.",
+    "description": "",
+    "choice": "Lose yourself in the floating waves of seaweed",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape2",
+    "tags": [
+      "landscape"
+    ],
+    "text": "In this mineral landscape bathed in amber light, a small shell stands as the solitary sentinel of a mysterious underwater world.",
+    "description": "",
+    "choice": "Approach a point standing out from a rock",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape4",
+    "tags": [
+      "landscape"
+    ],
+    "text": "Under the ocean, the landscape gives birth to life. Each rocky crevice becomes a thriving ecosystem, home to a diversity of species. From the fleeting to the permanent, these underwater micro-habitats testify to the richness of aquatic life.",
+    "description": "",
+    "choice": "Wander near a rocky massif",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape5",
+    "tags": [
+      "landscape"
+    ],
+    "text": "Light, a vital source, reveals the beauty of the ocean floor. Its rays sculpt the underwater landscape, illuminating the sand and enhancing its contours.",
+    "description": "",
+    "choice": "Head towards an algae-covered point",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape6",
+    "tags": [
+      "landscape",
+      "statue"
+    ],
+    "text": "Distant travelers gaze at the ocean's surface, as one would admire a starry sky.",
+    "description": "",
+    "choice": "Continue walking along the sand",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape7",
+    "tags": [
+      "landscape",
+      "statue"
+    ],
+    "text": "The statue of Neptune stands proudly, frozen in the water. His imposing features watch over the ocean like a silent king. Nature and art meet here, where the ocean slowly takes possession of what man has created.",
+    "description": "",
+    "choice": "You feel watched from your left",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape9",
+    "tags": [
+      "landscape",
+      "statue"
+    ],
+    "text": "In front of this figure, time seems to stand still, witnessing a forgotten past. The water gently touches its contours, as if to bring it back to life, but it remains immobile, observing the mysteries of the depths.",
+    "description": "",
+    "choice": "Stand before eternity",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape11",
+    "tags": [
+      "landscape",
+      "statue"
+    ],
+    "text": "A group of statues rests on the ocean floor, frozen in an eternal moment. Around them, the ocean continues its infinite cycle, unaware of their presence, slowly covering them with a thriving ecosystem.",
+    "description": "",
+    "choice": "Approach a scene frozen under the waves",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape12",
+    "tags": [
+      "landscape",
+      "statue"
+    ],
+    "text": "Alone in the middle of the sand, a statue stands, worn away by the sea. The stone has vanished under the growth; all that is left is a profile, a presence. It seems to have been waiting for someone for a very long time.",
+    "description": "",
+    "choice": "Head for a figure standing on the sand",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape13",
+    "tags": [
+      "landscape",
+      "statue",
+      "animal"
+    ],
+    "text": "Hermit crabs reign over this marine microcosm. Nestled in their borrowed shells, they roam the heights of the ecosystem, dominating the underwater landscape with their unique presence.",
+    "description": "",
+    "choice": "Approach a moving zone",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape14",
+    "tags": [
+      "landscape",
+      "statue"
+    ],
+    "text": "A statue of a woman rests under the sea, her features softly eroded by time. She seems to be waiting for something or someone, frozen in this aquatic realm where time stretches endlessly.",
+    "description": "",
+    "choice": "Discover a forgotten silhouette",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape16",
+    "tags": [
+      "landscape",
+      "statue"
+    ],
+    "text": "Majestic, it sits at the heart of a vast sandy expanse. This anchor, now freed from its ship, rests immobile. A silent witness of a bygone era, it retains in its metal the imprints of distant voyages and maritime adventures of yesteryear.",
+    "description": "",
+    "choice": "You spot a ship's anchor",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "landscape17",
+    "tags": [
+      "landscape"
+    ],
+    "text": "A vast landscape stretches out before your eyes, filled with colorful life. Every corner seems to hide a new wonder, and you feel both lost and in awe in this living canvas woven by the ocean.",
+    "description": "",
+    "choice": "Surrender to the beauty of the landscape",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal1",
+    "tags": [
+      "animal"
+    ],
+    "text": "Emerging from its shell, it stares at you with an intrigued look. This small creature, like its companions, survives thanks to a borrowed shell. Yet this one seems to proudly display its own natural home.",
+    "description": "",
+    "choice": "Approach a hermit crab",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal2",
+    "tags": [
+      "animal"
+    ],
+    "text": "Between the rocks, a shifting shape. A watchful eye and tentacles ready to react in a flash, invisible to inattentive eyes.",
+    "description": "",
+    "choice": "Meet the master of camouflage",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal3",
+    "tags": [
+      "animal"
+    ],
+    "text": "Its tentacles unfold slowly, drawing hypnotic arabesques in the water. The octopus is a silent specter, a dancer in a ballet known only to the ocean, unpredictable and graceful in its eternal quest.",
+    "description": "",
+    "choice": "Observe the grace of a moving octopus",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal4",
+    "tags": [
+      "animal"
+    ],
+    "text": "It moves slowly, majestic and mysterious, the slipper lobster seems almost unreal. Its shell tells the story of millennia, each step on the sand resonates like a distant memory anchored in the depths.",
+    "description": "",
+    "choice": "Approach a surprising creature",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal5",
+    "tags": [
+      "animal"
+    ],
+    "text": "Lurking in the dark depths of the ocean, the moray eel remains still, patient, and watchful, waiting for the right moment to dart out of its underwater lair.",
+    "description": "",
+    "choice": "Approach a stretched-out silhouette",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal7",
+    "tags": [
+      "animal"
+    ],
+    "text": "The fish glides between the rocks, inviting you to follow its secret path. Every stone tells a story, and beneath the seaweed, hidden treasures await. You let yourself be guided, in harmony with this world invisible from the surface.",
+    "description": "",
+    "choice": "Follow a furtive inhabitant",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal8",
+    "tags": [
+      "animal"
+    ],
+    "text": "A solitary fish glides between the rocks, its scales catching the light in fleeting flashes. Its path seems endless, taking a part of the ocean with it at each flick of its fin.",
+    "description": "",
+    "choice": "Follow a swift shadow",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal9",
+    "tags": [
+      "animal"
+    ],
+    "text": "Invisible at first glance, the octopus blends into its environment, the master of camouflage. With each subtle movement, it reveals its presence, and with it, the secrets of the ocean.",
+    "description": "",
+    "choice": "Observe an elusive form",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal10",
+    "tags": [
+      "animal"
+    ],
+    "text": "The blenny watches you, hidden between the rocks. Its sharp eyes observe every movement, a discreet witness to the underwater world. You feel like an intruder in its secret kingdom, where every corner holds a story.",
+    "description": "",
+    "choice": "Exchange a furtive glance",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal11",
+    "tags": [
+      "animal"
+    ],
+    "text": "The moray eel watches you from its rocky lair, its serpentine body lurking in the shadows. It is the guardian of the depths, reminding you that the ocean hides far more than it reveals.",
+    "description": "",
+    "choice": "Observe a hidden creature",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal12",
+    "tags": [
+      "animal"
+    ],
+    "text": "A large school of barracudas has taken residence in your exploration zone, transforming this peaceful reef into a formidable hunting ground. Their silver, streamlined silhouettes glide silently through the clear water, their watchful eyes scanning the surroundings. While they are not naturally aggressive toward divers, caution is still advised.",
+    "description": "",
+    "choice": "There seems to be movement to your right",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal13",
+    "tags": [
+      "animal"
+    ],
+    "text": "Thousands of damselfish scatter through the blue like living dust. The cloud stretches, tightens, then parts as you pass before gathering again a little further on. You are just one more current in their sky.",
+    "description": "",
+    "choice": "Dive into a cloud of fish",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal14",
+    "tags": [
+      "animal"
+    ],
+    "text": "A massive school of damselfish stands before you, forming a living wall that undulates in the azure waters. These thousands of small fish move in unison, creating a supple, flowing veil that gracefully shifts with the currents, like a curtain of marine silk pulsing to the rhythm of the ocean.",
+    "description": "",
+    "choice": "There is movement behind you",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal15",
+    "tags": [
+      "animal"
+    ],
+    "text": "The rock slopes gently down into the blue. A grouper glides along it, unhurried. He spares you a single glance, then carries on with his rounds, at home in a landscape you are only passing through.",
+    "description": "",
+    "choice": "Follow the rocky slope",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal16",
+    "tags": [
+      "animal"
+    ],
+    "text": "The starfish lies motionless on the sandy bottom. Its arms stretch slowly, touching the sea as if to measure infinity. In its stillness, it captures the mystery of the ocean, an eternal guardian of its secrets.",
+    "description": "",
+    "choice": "Admire a geometric being",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal17",
+    "tags": [
+      "animal"
+    ],
+    "text": "A ray of light breaks through the shadow and gilds a carpet of short seaweed. It takes a long moment to spot it: a small striped fish, resting on the rock, blends into the algae. Only its eye gives it away.",
+    "description": "",
+    "choice": "Search a carpet of seaweed",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal18",
+    "tags": [
+      "animal"
+    ],
+    "text": "The jellyfish floats, elusive and fragile, like a dream undulating beneath the waves. Its movements are a gentle melody, an echo of the ocean's peaceful rhythm, almost out of time.",
+    "description": "",
+    "choice": "Marvel at a floating dance",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal19",
+    "tags": [
+      "animal",
+      "statue"
+    ],
+    "text": "Up close, what looked like a rock is a stone head. Barnacles and tube worms have settled on it one by one, until they gave it a new face. Behind it, other figures wait in the haze.",
+    "description": "",
+    "choice": "Approach a face covered in shells",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal20",
+    "tags": [
+      "animal"
+    ],
+    "text": "There is no need to go deep to witness the life the ocean is teeming with. For one magical moment, you are no longer just a visitor but part of this shimmering underwater world.",
+    "description": "",
+    "choice": "Mingle with the locals",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal22",
+    "tags": [
+      "animal"
+    ],
+    "text": "Underwater, the kingfisher gracefully cuts through the crystal depths, wings folded for a swift dive. Its slender silhouette slips between the currents, eyes fixed on its prey. In a flash of light, its nimble beak is about to seize a fish.",
+    "description": "",
+    "choice": "A fleeting shadow pierces the surface",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal23",
+    "tags": [
+      "animal"
+    ],
+    "text": "Underwater, the kingfisher holds still, floating with calm mastery. In front of it, a school of glittering fish moves in a synchronised ballet, their silver reflections lighting up the depths. The hunter's eyes silently follow the dance, patient and ready for the perfect moment.",
+    "description": "",
+    "choice": "You notice an unusual inhabitant",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal24",
+    "tags": [
+      "animal"
+    ],
+    "text": "A cormorant darts along the rock, neck stretched out, wings pressed against its body. Underwater, this bird swims better than it flies: a few kicks of its feet and it is already gone.",
+    "description": "",
+    "choice": "Meet a bird underwater",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal25",
+    "tags": [
+      "animal"
+    ],
+    "text": "Silvery sea bream and small pinkish fish circle around you, curious. They come closer, size you up, then dart away with a flick of the tail. Here, you are the strange animal.",
+    "description": "",
+    "choice": "Let the sea bream gather around you",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal26",
+    "tags": [
+      "animal"
+    ],
+    "text": "A moray eel waits silently, motionless, mouth wide open. Its jaws reveal sharp teeth, while its snake-like body blends into the rocky setting. The currents brush its flanks, but it stays patient, ready to strike at the slightest sign of prey.",
+    "description": "",
+    "choice": "Someone does not seem to like you being here",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal27",
+    "tags": [
+      "animal"
+    ],
+    "text": "On a mound of pink sand, a dark shape lies perfectly still. A fish, seaweed, a piece of wood? You hesitate. The slightest move could be enough to make it flee.",
+    "description": "",
+    "choice": "Notice a shape lying on the sand",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal28",
+    "tags": [
+      "animal"
+    ],
+    "text": "It glides nimbly along the rock, its body rippling in a fluid motion. Fleeing quickly, it melts into the shadows of the deep, its silhouette standing out for a moment before it disappears. It winds between the crevices, leaving behind the mystery of its silent escape.",
+    "description": "",
+    "choice": "A moray eel slips away when it sees you",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal29",
+    "tags": [
+      "animal"
+    ],
+    "text": "The rock forms a vault a few metres below the surface. A sea bream lingers there, sheltered, while the light ripples over the stone. You hold your breath so as not to disturb this secret room.",
+    "description": "",
+    "choice": "Swim under a stone arch",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal30",
+    "tags": [
+      "animal"
+    ],
+    "text": "The adult damselfish, almost black, hover facing the current, each in its place. You cross their swarm slowly; they move aside just enough to let you through, never breaking ranks.",
+    "description": "",
+    "choice": "Cross a dark swarm",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal31",
+    "tags": [
+      "animal"
+    ],
+    "text": "Near the rock, an anemone with slender tentacles sways gently with the waves. Each movement is a slow dance, its coloured arms unfolding and folding back with ease. It rocks peacefully, following the currents like a delicate embrace of the underwater world.",
+    "description": "",
+    "choice": "Watch an anemone dance",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal32",
+    "tags": [
+      "animal"
+    ],
+    "text": "Light falls in columns from the surface. Through the beam, a school of small silver fish passes in close formation, like a flight of birds. Below, the bottom sinks into shadow.",
+    "description": "",
+    "choice": "Gaze at the sunbeams",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal34",
+    "tags": [
+      "animal"
+    ],
+    "text": "The school of silver salema glides in perfect harmony, their scales reflecting the light that pierces the depths. They move as one fluid body, creating a silent ballet around the rocks and seagrass. Around them, the water comes alive with their passing, drawing soft, shining ripples.",
+    "description": "",
+    "choice": "Fish swim past you",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal35",
+    "tags": [
+      "animal"
+    ],
+    "text": "The grouper swims, imposing and peaceful, its massive silhouette standing out in the deep blue. It is the silent king of these waters, and you feel small in its infinite kingdom, where each movement is a demonstration of quiet strength.",
+    "description": "",
+    "choice": "Encounter a deep-sea inhabitant",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal37",
+    "tags": [
+      "animal"
+    ],
+    "text": "The salema form a tight mass, their synchronised movements creating a whirl of silver scales. They twirl between the floating seaweed like arrows of light, drawing fleeting patterns. Their graceful movements seem to follow an invisible choreography that brings the whole underwater landscape together.",
+    "description": "",
+    "choice": "Follow a school of fish",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal38",
+    "tags": [
+      "animal"
+    ],
+    "text": "A mauve stinger drifts through the blue, its bell speckled with purple. Beautiful and stinging, it lets itself be carried with no aim. You watch it pass at a respectful distance, holding back your fins.",
+    "description": "",
+    "choice": "Steer clear of a jellyfish",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal40",
+    "tags": [
+      "animal"
+    ],
+    "text": "What looked like a pale stone among the seaweed suddenly opens an eye. An octopus, curled up on itself, has taken on the colour of its shelter. It stares at you, ready to vanish if you come too close.",
+    "description": "",
+    "choice": "Inspect a rock covered in orange seaweed",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human2",
+    "tags": [
+      "human"
+    ],
+    "text": "A figure cuts through the water, it's another diver. He slows down to your level, his gaze captivated by something below. His eyes, widened behind his mask, betray a fascinating discovery. What does the abyss beneath your feet conceal?",
+    "description": "",
+    "choice": "Turn your gaze downwards",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human5",
+    "tags": [
+      "human"
+    ],
+    "text": "Above the sand, a swimmer has settled against a rock covered in brown seaweed. She is looking closely at what you had missed: the tiny life teeming in every nook.",
+    "description": "",
+    "choice": "Join a swimmer by a rock",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human7",
+    "tags": [
+      "human"
+    ],
+    "text": "Between two large boulders, a young woman rises slowly, her eyes turned towards the light. Small fish keep her company, as if to show her the way.",
+    "description": "",
+    "choice": "Slip between the stone blocks",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human8",
+    "tags": [
+      "human"
+    ],
+    "text": "A diver glides down a slab of granite, amid a ballet of sea bream. She moves silently, at the same pace as them. For a moment, she is part of the school.",
+    "description": "",
+    "choice": "Follow a diver along the rock face",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human9",
+    "tags": [
+      "human"
+    ],
+    "text": "A school of silver fish suddenly swirls, captivating your gaze. Through this aquatic dance, a human form appears, blurry and distant. It's a freediver, her slender silhouette almost blending into the blue.",
+    "description": "",
+    "choice": "Catch a fleeting apparition",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human10",
+    "tags": [
+      "human"
+    ],
+    "text": "A freediver floats between two rocks, surrounded by curious sea bream. She stays still so as not to frighten them. They circle her, come closer, swim off: she is the one being watched.",
+    "description": "",
+    "choice": "Watch a swimmer surrounded by fish",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human11",
+    "tags": [
+      "human"
+    ],
+    "text": "A mermaid stands upright in the water, just below the surface, as if resting on nothing. Her reflection doubles above her. Beneath her fins, a small school passes by without stopping.",
+    "description": "",
+    "choice": "Glimpse a mermaid below the surface",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human12",
+    "tags": [
+      "human"
+    ],
+    "text": "Halfway between the bottom and the surface, a figure pauses. She lets herself float, fins barely moving, and watches the blue spread out around her. There is no hurry.",
+    "description": "",
+    "choice": "Pause halfway up",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human13",
+    "tags": [
+      "human"
+    ],
+    "text": "An explorer glides on her back through a swarm of damselfish, leaving a thin string of bubbles behind her. The fish barely move aside. She seems to be flying through a starry sky.",
+    "description": "",
+    "choice": "Swim through a swarm of fish",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human14",
+    "tags": [
+      "human"
+    ],
+    "text": "A burst of bubbles tears through the surface: someone has just dived in. Arms outstretched, she cuts through the water towards you, still wrapped in foam. The silence closes behind her.",
+    "description": "",
+    "choice": "See someone diving towards you",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human15",
+    "tags": [
+      "human"
+    ],
+    "text": "Above you, the surface wrinkles. A figure breaks through it and heads straight down into the blue, eyes wide open behind the mask. You are no longer alone in the deep.",
+    "description": "",
+    "choice": "Wait for a swimmer from above",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human16",
+    "tags": [
+      "human"
+    ],
+    "text": "A cloud of damselfish suddenly stirs, their small, electric blue bodies shimmering in the light. Through this living curtain, a silhouette emerges, indistinct.",
+    "description": "",
+    "choice": "Look at a small school of fish between two rocks",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human17",
+    "tags": [
+      "human"
+    ],
+    "text": "Your dive buddy brushes past the rock and turns towards you. For a moment, your eyes meet through the masks. No need for words: you share the same held breath.",
+    "description": "",
+    "choice": "Meet someone's gaze underwater",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human18",
+    "tags": [
+      "human"
+    ],
+    "text": "In the distance, a female silhouette emerges in the deep blue. Motionless, she watches a fleeting spectacle: a school of silver fish glides past her, their scales shimmering under the sun's filtered rays. In a coordinated movement, the school suddenly pivots, stretching toward the underwater horizon. The diver remains suspended, a silent witness to this aquatic exodus, as the last fish disappear into the vastness.",
+    "description": "",
+    "choice": "A school of fish passes in front of you",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "human19",
+    "tags": [
+      "human"
+    ],
+    "text": "Against the light, a figure descends head first, fins still pointing at the sky. She stands out like a shadow puppet against the blue. The deeper she goes, the more the world above fades away.",
+    "description": "",
+    "choice": "Look up towards the light",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "animal33",
+    "tags": [
+      "human"
+    ],
+    "text": "Head first, a finned figure slips into the gap between two boulders. Small dark fish scatter, then return. She descends without a wasted move, as if the rock had been waiting for her.",
+    "description": "",
+    "choice": "Follow a shadow between two rocks",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "outro1",
+    "tags": [
+      "outro"
+    ],
+    "text": "In mid-ascent, your silhouette rises slowly. A moment frozen between the shadow of the depths and the light calling you to the surface.",
+    "description": "",
+    "choice": "Return to the light",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "outro2",
+    "tags": [
+      "outro"
+    ],
+    "text": "In the distance, silver bubbles rise in shimmering columns, betraying the presence of an invisible group of divers in the depths. These ephemeral spheres form a delicate curtain that stretches along the intense blue of the ocean, creating an ethereal boundary between your underwater world and the surface.",
+    "description": "",
+    "choice": "Slowly ascend to the surface",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "outro3",
+    "tags": [
+      "outro"
+    ],
+    "text": "You can finally breathe, taking a moment to appreciate the brief but intense adventure that just unfolded before you. The memories of the events that just occurred still dance in your mind, leaving an indelible mark on your heart.",
+    "description": "",
+    "choice": "Head toward the exit",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "outro4",
+    "tags": [
+      "outro"
+    ],
+    "text": "Your lungs crave air, and you ascend the depths with urgency, feeling the surface approaching like a promise. The water becomes lighter, and with it, your heart opens to the light that awaits you.",
+    "description": "",
+    "choice": "Stay for a moment longer",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "outro5",
+    "tags": [
+      "outro"
+    ],
+    "text": "The air is running low, but before you surface, you share a magical moment with your aquatic companions, silent witnesses to this secret universe. Their presence invites you to stay a little longer, to enjoy the tranquility of this silent kingdom.",
+    "description": "",
+    "choice": "Enjoy a moment of communion with the fish",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "outro6",
+    "tags": [
+      "outro"
+    ],
+    "text": "As you ascend to the surface, you release a few air bubbles that escape like ephemeral memories. Slowly, everything fades around you, like a curtain falling at the end of a play, leaving behind an aura of mystery and emotion.",
+    "description": "",
+    "choice": "Resurface",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "outro7",
+    "tags": [
+      "outro"
+    ],
+    "text": "You finally surface, your head above the water, breathless but free. The day is coming to an end, and the orange hues of the setting sun are gently reflected on the surface, creating a living tableau of softness and serenity.",
+    "description": "",
+    "choice": "Contemplate the sunset on the surface",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "outro8",
+    "tags": [
+      "outro"
+    ],
+    "text": "You see the sun slowly slipping below the horizon, its golden rays mingling with the deep hues of the sky. This spectacle, both calming and captivating, evokes a feeling of peace and promise for the night to come.",
+    "description": "",
+    "choice": "Lift your head above water",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "outro9",
+    "tags": [
+      "outro"
+    ],
+    "text": "The end is near, and you draw on your last reserves of oxygen to admire the light shining through the waves.",
+    "description": "",
+    "choice": "Stay under the waves a little longer",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "outro10",
+    "tags": [
+      "outro"
+    ],
+    "text": "Your face breaks through, level with the water. The coast is now just a shadow, and the low sun bursts into a thousand reflections on the waves. At last you breathe, rocked by the swell.",
+    "description": "",
+    "choice": "Look at the coast from the surface",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  },
+  {
+    "name": "outro11",
+    "tags": [
+      "outro"
+    ],
+    "text": "The last rays dance on the water, blurred and golden. You stay there floating, eyes level with the waves, between two worlds. The dive is over, but something in you stayed down below.",
+    "description": "",
+    "choice": "Float in the evening light",
+    "exif": {
+      "camera": "Sony A7C",
+      "date_taken": "N/A",
+      "exposure": "N/A",
+      "aperture": "N/A",
+      "iso": "N/A",
+      "focal_length": "N/A"
+    }
+  }
+]

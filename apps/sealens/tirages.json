@@ -1,0 +1,109 @@
+{
+  "_comment": "Exemplaires vendus : augmenter le chiffre du format dans \"sold\" à chaque vente, puis monter DATA_VERSION dans script.js.",
+  "email": "manzovince@outlook.fr",
+  "formats": [
+    {
+      "id": "20x30",
+      "label": "20 × 30 cm",
+      "image": [30, 20],
+      "sheet": [42, 29.7],
+      "price": 79,
+      "edition": 15
+    },
+    {
+      "id": "27x40",
+      "label": "27 × 40 cm",
+      "image": [40, 27],
+      "sheet": [48.3, 32.9],
+      "price": 129,
+      "edition": 10
+    },
+    {
+      "id": "30x45",
+      "label": "30 × 45 cm",
+      "image": [45, 30],
+      "sheet": [48.3, 32.9],
+      "price": 200,
+      "edition": 5
+    }
+  ],
+  "prints": [
+    {
+      "photo": "animal14",
+      "title": { "fr": "Le Mur vivant", "en": "The Living Wall" },
+      "light": "light",
+      "subject": "life",
+      "sold": { "20x30": 0, "27x40": 0, "30x45": 0 }
+    },
+    {
+      "photo": "landscape5",
+      "title": { "fr": "Sculpté par la lumière", "en": "Carved by Light" },
+      "light": "light",
+      "subject": "place",
+      "sold": { "20x30": 0, "27x40": 0, "30x45": 0 }
+    },
+    {
+      "photo": "animal37",
+      "title": { "fr": "Le Tourbillon", "en": "The Whirl" },
+      "light": "light",
+      "subject": "life",
+      "sold": { "20x30": 0, "27x40": 0, "30x45": 0 }
+    },
+    {
+      "photo": "landscape4",
+      "title": { "fr": "L'Herbier", "en": "The Seagrass Meadow" },
+      "light": "light",
+      "subject": "place",
+      "sold": { "20x30": 0, "27x40": 0, "30x45": 0 }
+    },
+    {
+      "photo": "landscape16",
+      "title": { "fr": "L'Ancre", "en": "The Anchor" },
+      "light": "light",
+      "subject": "place",
+      "sold": { "20x30": 0, "27x40": 0, "30x45": 0 }
+    },
+    {
+      "photo": "landscape7",
+      "title": { "fr": "Neptune", "en": "Neptune" },
+      "light": "light",
+      "subject": "place",
+      "sold": { "20x30": 0, "27x40": 0, "30x45": 0 }
+    },
+    {
+      "photo": "landscape17",
+      "title": { "fr": "Jardin de roche", "en": "Rock Garden" },
+      "light": "dark",
+      "subject": "place",
+      "sold": { "20x30": 0, "27x40": 0, "30x45": 0 }
+    },
+    {
+      "photo": "animal18",
+      "title": { "fr": "Rêve ondoyant", "en": "Drifting Dream" },
+      "light": "light",
+      "subject": "life",
+      "sold": { "20x30": 0, "27x40": 0, "30x45": 0 }
+    },
+    {
+      "photo": "outro8",
+      "title": { "fr": "Ligne d'horizon", "en": "Horizon Line" },
+      "light": "dark",
+      "subject": "place",
+      "sold": { "20x30": 0, "27x40": 0, "30x45": 0 }
+    },
+    {
+      "photo": "animal31",
+      "title": { "fr": "Arabesques", "en": "Arabesques" },
+      "light": "dark",
+      "subject": "life",
+      "sold": { "20x30": 0, "27x40": 0, "30x45": 0 }
+    },
+    {
+      "photo": "outro7",
+      "title": { "fr": "La tête hors de l'eau", "en": "Head Above Water" },
+      "light": "dark",
+      "subject": "place",
+      "sold": { "20x30": 0, "27x40": 0, "30x45": 0 }
+    }
+  ]
+}
