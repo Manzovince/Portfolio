@@ -1,5 +1,5 @@
 // Physique du VTT : roule, appuis, pompage, sauts, figures, passerelles, chutes. Sans dépendance graphique (voir tools/sim.mjs).
-import { clamp, smooth, damp, wrap, lerp } from './util.js?v=14'; import * as R from './relief.js?v=14'; import { hauteur, hSaut, normaleSol, voisins, rails, proche } from './monde.js?v=14'; import { ADM } from './adm.js?v=14';
+import { clamp, smooth, damp, wrap, lerp } from './util.js?v=15'; import * as R from './relief.js?v=15'; import { hauteur, hSaut, normaleSol, voisins, rails, proche } from './monde.js?v=15'; import { ADM } from './adm.js?v=15';
 export const PI = Math.PI, TAU = 2 * PI, MET = { mouille: 0 }; let G = 9.81; const n = { x: 0, y: 1, z: 0 }, DEG = 180 / PI;
 // ped : pédalage, air : résistance, grip : adhérence, susp : encaisse, rot : rotations en l'air, pop : détente
 export const VELOS = {
@@ -14,12 +14,12 @@ export class Pilote {
   // sin(cap), cos(cap) = direction ; cap 0 = plein sud
   placer(x, z, cap) {
     Object.assign(this, { x, z, y: hauteur(x, z), vx: 0, vy: 0, vz: 0, cap, etat: 'sol', arret: true, carre: 0, fl: 0, lacet: 0, salto: 0, wy: 0, wp: 0, tw: 0, bs: 0, tair: 0, tpred: 0, reste: 0, libre: false, nx: false, ny: false, grab: null, tgrab: 0, grabs: {}, rail: null, u: 0, tchute: 0, grace: 1, sautAv: false, tsaut: 0, coyote: 9, frein: 0, schuss: 0, v: 0,
-      combo: [], tcombo: 0, hmax: 0, roulis: 0, tourne: 0, hors: 0, derape: 0, equil: 1, fen: 0, serie: 0, tserie: 0, tpompe: 0, imp: 0, pompeOk: 0, sent: 1, rug: 0, prof: 0, pedale: 0, elan: 0, tflux: 0, roue: this.roue || 0, tix: 0, tiy: 0, tcoup: 0 }); normaleSol(x, z, n); this.n = { ...n }; return this;
+      combo: [], tcombo: 0, hmax: 0, roulis: 0, tourne: 0, hors: 0, derape: 0, equil: 1, fen: 0, serie: 0, tserie: 0, tpompe: 0, imp: 0, pompeOk: 0, sent: 1, rug: 0, prof: 0, pedale: 0, elan: 0, tflux: 0, roue: this.roue || 0, tix: 0, tiy: 0, tcoup: 0, memo: 0 }); normaleSol(x, z, n); this.n = { ...n }; return this;
   }
   emit(t, d = {}) { this.ev.push({ t, ...d }); }
   step(dt, I) {
     G = this.etat === 'air' && !this.ia ? 9.81 * ADM.grav : 9.81; this.tix = Math.abs(I.x || 0) > 0.3 ? this.tix + dt : 0; this.tiy = Math.abs(I.y || 0) > 0.35 ? this.tiy + dt : 0; this.tsaut = I.saut ? this.tsaut + dt : this.tsaut;
-    this.grace = Math.max(0, this.grace - dt); this.coyote += dt; const e = this.etat; this.v = Math.hypot(this.vx, this.vy, this.vz); if ((this.tserie -= dt) < 0) this.serie = 0; this.tpompe -= dt; this.pompeOk = Math.max(0, this.pompeOk - dt);
+    this.grace = Math.max(0, this.grace - dt); this.coyote += dt; const e = this.etat; this.v = Math.hypot(this.vx, this.vy, this.vz); if ((this.tserie -= dt) < 0) this.serie = 0; this.tpompe -= dt; this.memo -= dt; this.pompeOk = Math.max(0, this.pompeOk - dt);
     if (e === 'sol') this.auSol(dt, I); else if (e === 'air') this.enAir(dt, I); else if (e === 'rail') this.surRail(dt, I); else this.enChute(dt, I); if (this.etat !== 'chute' && this.etat !== 'rail') this.obstacles();
     this.v = Math.hypot(this.vx, this.vy, this.vz); if (I.saut && !this.sautAv) this.tsaut = 0; this.sautAv = !!I.saut; if (this.etat !== 'chute') this.roue += (this.etat === 'air' ? this.v * 0.7 : this.v) * dt / 0.36;
     if (this.etat === 'sol' && this.combo.length) { this.tcombo -= dt; if (this.tcombo <= 0) this.encaisser(); }
@@ -57,7 +57,7 @@ export class Pilote {
     if (vf < -0.3) { const a = Math.atan2(n.x, n.z); this.cap = wrap(this.cap + clamp(wrap(a - this.cap), -1, 1) * 2.6 * dt); } if (this.frein > 0.5 && Math.hypot(vf, vs) < 0.45) { this.arret = true; this.emit('arret'); return; }
     if (pr > 0.85 && !this.ia) { this.emit('plouf'); this.tomber('eau'); return; }
     this.vx = fx * vf + sx * vs; this.vy = fy * vf + sy * vs; this.vz = fz * vf + sz * vs; sp = Math.hypot(this.vx, this.vy, this.vz); this.derape = Math.max(0, Math.abs(vs) - 0.5) * 1.6 + this.frein * sp * (0.25 + 0.5 * Math.abs(this.carre)); this.roulis = damp(this.roulis, clamp(Math.atan(this.tourne * sp / G) * 0.95, -0.95, 0.95), 9, dt);
-    if (I.bond) { this.fl = Math.max(this.fl, 0.85); this.sauter(); return; }
+    if (I.bond || this.memo > 0) { this.memo = 0; this.fl = Math.max(this.fl, I.bond ? 0.85 : 0.6); this.sauter(); return; }
     if (this.sautAv && !I.saut && !I.annule && !(this.pompeOk > 0 && this.tsaut < 0.34)) { this.sauter(); return; }
     const x2 = this.x + this.vx * dt, z2 = this.z + this.vz * dt, yb = this.y + this.vy * dt - 0.5 * G * dt * dt, h2 = hauteur(x2, z2); let env = yb - h2 > 0.3;
     if (!env && hs0 < 0.05) { const T = 0.24; env = this.y + this.vy * T - 0.5 * G * T * T - hauteur(this.x + this.vx * T, this.z + this.vz * T) > 0.4 + se * 0.22 + this.frein * 0.4 + this.fl * 0.4; }
@@ -75,6 +75,7 @@ export class Pilote {
   enAir(dt, I) {
     this.tair += dt; const ix = clamp(I.x || 0, -1, 1), iy = clamp(I.y || 0, -1, 1), V = this.velo;
     if ((this.sautAv && !I.saut || I.bond) && this.coyote < 0.17) { this.coyote = 9; if (I.bond) this.fl = Math.max(this.fl, 0.85); this.vy += (1.5 + 2.1 * this.fl) * V.pop; this.tpred = this.prevoir(); this.libre = this.voulu = this.nx = true; this.emit('pop'); }
+    else if (this.sautAv && !I.saut && !I.annule && this.tsaut >= 0.34 && !this.ia) this.memo = 0.12;   // relâché juste avant de toucher le sol : le saut part à la réception
     this.fl = damp(this.fl, 0, 6, dt); this.carre = damp(this.carre, 0, 5, dt); this.roulis = damp(this.roulis, this.libre ? 0 : -ix * 0.12, 5, dt); this.frein = damp(this.frein, 0, 8, dt); this.schuss = damp(this.schuss, 0, 5, dt); this.pedale = damp(this.pedale, 0, 8, dt); this.equil = Math.min(1, this.equil + dt * 0.4);
     this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt - 0.5 * G * dt * dt; this.vy -= G * dt; const dr = 1 - 0.0012 * dt * this.v; this.vx *= dr; this.vz *= dr; if ((this.tprev -= dt) < 0 || isNaN(this.tprev)) { this.tprev = 0.08; this.tpred = this.tair + this.prevoir(); if (this.tpred > 0.42) this.libre = true; }
     const tr = Math.max(0, this.tpred - this.tair); this.reste = tr; const h = hauteur(this.x, this.z); this.hmax = Math.max(this.hmax, this.y - h);
@@ -125,7 +126,7 @@ export class Pilote {
   enChute(dt, I) {
     this.tchute += dt; const sp = Math.hypot(this.vx, this.vz); normaleSol(this.x, this.z, n); const eau = R.eau(this.x, this.z) > 0.6, a = Math.max(0, sp - (6 + sp * (eau ? 3 : 1)) * dt) / (sp || 1); this.vx = this.vx * a + n.x * G * 0.2 * dt; this.vz = this.vz * a + n.z * G * 0.2 * dt; this.x += this.vx * dt; this.z += this.vz * dt; const h = hauteur(this.x, this.z); this.vy -= G * dt; this.y += this.vy * dt; if (this.y < h) { this.y = h; this.vy = Math.max(0, -this.vy * 0.25); if (this.vy < 1) this.vy = 0; }
     for (const o of voisins(this.x, this.z, 3)) { const dx = this.x - o.x, dz = this.z - o.z, d = Math.hypot(dx, dz), m = o.r + 0.5; if (d < m) { this.x = o.x + dx / (d || 1) * m; this.z = o.z + dz / (d || 1) * m; this.vx *= 0.3; this.vz *= 0.3; } }
-    const tot = 1.35 + clamp(this.cv / 18) * 0.5; if (this.raison !== 'eau' && (this.tchute > tot || this.tchute > 0.65 && (I.saut && !this.sautAv || I.leve))) this.relever();
+    const tot = 1.35 + clamp(this.cv / 18) * 0.5; if (this.raison !== 'eau' && (this.tchute > tot || this.tchute > 0.65 && (I.saut && !this.sautAv || I.leve) || !this.ia && this.tchute > 0.95 && (I.y || 0) > 0.3)) this.relever();
   }
   relever() { const q = proche(this.x, this.z, 9); normaleSol(this.x, this.z, n); this.n = { ...n }; this.vx = this.vy = this.vz = 0; this.etat = 'sol'; this.arret = !this.ia; this.grace = 1.6; this.roulis = this.carre = this.frein = this.lacet = this.salto = 0; if (q) this.cap = Math.atan2(q.q.dx, q.q.dz); else if (Math.hypot(n.x, n.z) > 0.05) this.cap = Math.atan2(n.x, n.z); this.emit('releve'); }
   obstacles() {

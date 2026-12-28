@@ -104,15 +104,16 @@ figure.manque { background:var(--creme2); opacity:.72; } figure.manque .im > * {
 }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 /* ── panneau de pause : copie de commun/panneau.css, à modifier là-bas ── */
+/* Couleurs du cadre (colonne, barres, chargement) : --fond, --sur (texte), --on et --suron (onglet choisi), --trait (filet). Sans elles : --nuit et --creme. */
 /* Trois formes : téléphone couché, colonne d'icônes à gauche ; téléphone droit, barre d'onglets sous le pouce ; grand écran, colonne avec les noms à côté. */
 #panneau { flex-direction:row; } #panneau .o { --g:20px; min-width:0; }
-#panneau nav { display:flex; flex-direction:column; align-items:stretch; gap:6px; flex:none; width:calc(92px + env(safe-area-inset-left)); padding:max(8px,env(safe-area-inset-top)) 6px max(8px,env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left)); background:var(--nuit); color:var(--creme); }
+#panneau nav { display:flex; flex-direction:column; align-items:stretch; gap:6px; flex:none; width:calc(92px + env(safe-area-inset-left)); padding:max(8px,env(safe-area-inset-top)) 6px max(8px,env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left)); background:var(--fond,var(--nuit)); color:var(--sur,var(--creme)); border-right:var(--trait,0 solid); }
 #onglets { display:flex; flex-direction:column; gap:3px; flex:1; min-height:0; min-width:0; overflow:hidden auto; scrollbar-width:none; } #onglets::-webkit-scrollbar { display:none; } #onglets [hidden] { display:none !important; }
-#panneau nav #onglets button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; flex:0 1 58px; min-height:44px; height:auto; padding:3px 2px; border-radius:8px; font-size:11.5px; letter-spacing:-.01em; line-height:1.15; opacity:.8; white-space:nowrap; } #panneau nav #onglets button.on { background:var(--creme); color:var(--nuit); opacity:1; font-weight:600; } #onglets :focus-visible { outline-offset:-3px; }
+#panneau nav #onglets button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; flex:0 1 58px; min-height:44px; height:auto; padding:3px 2px; border-radius:8px; font-size:11.5px; letter-spacing:-.01em; line-height:1.15; opacity:.8; white-space:nowrap; } #panneau nav #onglets button.on { background:var(--on,var(--creme)); color:var(--suron,var(--nuit)); opacity:1; font-weight:600; } #onglets :focus-visible { outline-offset:-3px; }
 #onglets svg { width:21px; height:21px; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 #pied { display:flex; flex-direction:column; gap:6px; flex:none; }
 #panneau nav #reprendre, #panneau nav #autres { margin:0; padding:0 4px; min-height:40px; height:40px; flex:none; display:grid; place-items:center; border-radius:8px; font-size:13px; font-weight:600; opacity:1; } #panneau nav #autres { min-height:34px; height:34px; font-size:12px; } #panneau nav #autres[hidden] { display:none; }
-@media (hover:hover) { #panneau nav #onglets button:not(.on):hover { opacity:1; background:rgba(247,241,227,.12); } }
+@media (hover:hover) { #panneau nav #onglets button:not(.on):hover { opacity:1; background:color-mix(in srgb,currentColor 12%,transparent); } }
 .cote #panneau { justify-content:space-between; } .cote #panneau .o.on { flex:none; width:min(400px,60vw); align-self:stretch; } .cote #gauche { top:var(--h); left:calc(104px + env(safe-area-inset-left)); }
 @media (min-width:1000px) and (min-height:560px) {
   #panneau nav { width:216px; padding:20px 14px; gap:10px; } #panneau nav #onglets button { flex-direction:row; justify-content:flex-start; gap:13px; flex:0 0 48px; padding:0 14px; font-size:16px; } #onglets svg { width:23px; height:23px; }
@@ -121,10 +122,10 @@ figure.manque { background:var(--creme2); opacity:.72; } figure.manque .im > * {
   #reglages.on { columns:2 400px; column-gap:52px; } #reglages > * { break-inside:avoid; } #reglages > h2 { break-after:avoid; } #reglages > h2:first-child { margin-top:0; }
 }
 @media (orientation:portrait) and (max-width:760px) {
-  #panneau { display:grid; grid-template:auto minmax(0,1fr) auto / minmax(0,1fr); } #panneau[hidden] { display:none; } #panneau::before { content:attr(data-titre); grid-area:1 / 1; padding:max(12px,env(safe-area-inset-top)) 16px 12px; line-height:38px; font-size:19px; white-space:nowrap; font-weight:600; background:var(--nuit); color:var(--creme); }
-  #panneau nav { display:contents; } #pied { grid-area:1 / 1; justify-self:end; align-self:end; flex-direction:row; gap:6px; margin:0 12px 12px; color:var(--creme); } #panneau nav #reprendre { height:38px; min-height:0; padding:0 14px; font-size:14px; } #panneau nav #autres { height:38px; min-height:0; padding:0 11px; font-size:13px; }
+  #panneau { display:grid; grid-template:auto minmax(0,1fr) auto / minmax(0,1fr); } #panneau[hidden] { display:none; } #panneau::before { content:attr(data-titre); grid-area:1 / 1; padding:max(12px,env(safe-area-inset-top)) 16px 12px; line-height:38px; font-size:19px; white-space:nowrap; font-weight:600; background:var(--fond,var(--nuit)); color:var(--sur,var(--creme)); border-bottom:var(--trait,0 solid); }
+  #panneau nav { display:contents; } #pied { grid-area:1 / 1; justify-self:end; align-self:end; flex-direction:row; gap:6px; margin:0 12px 12px; color:var(--sur,var(--creme)); } #panneau nav #reprendre { height:38px; min-height:0; padding:0 14px; font-size:14px; } #panneau nav #autres { height:38px; min-height:0; padding:0 11px; font-size:13px; }
   #panneau .o { --g:16px; --d:16px; --b:14px; grid-area:2 / 1; }
-  #onglets { grid-area:3 / 1; flex-direction:row; gap:0; padding:5px 4px max(5px,env(safe-area-inset-bottom)); background:var(--nuit); color:var(--creme); overflow:auto hidden; } #panneau nav #onglets button { flex:1 0 56px; min-height:50px; font-size:10.5px; padding:3px 1px; }
+  #onglets { grid-area:3 / 1; flex-direction:row; gap:0; padding:5px 4px max(5px,env(safe-area-inset-bottom)); background:var(--fond,var(--nuit)); color:var(--sur,var(--creme)); border-top:var(--trait,0 solid); overflow:auto hidden; } #panneau nav #onglets button { flex:1 0 56px; min-height:50px; font-size:10.5px; padding:3px 1px; }
   .cote #panneau .o.on { width:auto; height:46vh; align-self:end; } .cote #gauche { left:var(--g); top:calc(max(12px,env(safe-area-inset-top)) + 58px); }
 }
 /* arrivée : rien par-dessus le paysage tant que la caméra descend */

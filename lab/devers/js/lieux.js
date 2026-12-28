@@ -1,6 +1,6 @@
 // Lieux spéciaux et secrets : données, terrain et obstacles. Sans dépendance graphique (modèles : bijoux.js, règles : secrets.js)
-import { lerp, smooth, clamp } from './util.js?v=14'; import { LACS } from './domaine.js?v=14';
-import * as R from './relief.js?v=14';
+import { lerp, smooth, clamp } from './util.js?v=15'; import { LACS } from './domaine.js?v=15';
+import * as R from './relief.js?v=15';
 // a : sens de passage (cap), u : mètres devant, v : mètres sur le côté ; r : distance de découverte ; dep : départ quand on y revient depuis le plan ; plat : [rayon, raccord] ; axe : [u0, u1, demi-largeur, raccord] couloir aplani en travers
 // indice : lu avant d'avoir trouvé le lieu ; s : son secret (nom, indice lu une fois sur place, phrase de réussite)
 export const LIEUX = [

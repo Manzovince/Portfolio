@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lisière</title>
-<link rel="stylesheet" href="style.css?v=69">
+<link rel="stylesheet" href="style.css?v=70">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -30,6 +30,7 @@
   </div>
   <div id="banniere" role="status"></div>
   <div id="acts">
+    <button id="reprise" class="act" hidden></button>
     <button id="follow" class="act" style="display:none"></button>
     <button id="boatBtn" class="act" style="display:none"></button>
     <button id="homeBtn" class="act" style="display:none"></button>
@@ -54,6 +55,7 @@
     <h2>Promenade</h2>
     <div class="rg"><span>Vue<small>Touche V</small></span><div id="segVue"></div></div>
     <div class="rg"><span>Balade automatique<small>Touche B</small></span><div id="segBalade"></div></div>
+    <div class="rg"><span>Allure<small>Touche N</small></span><div id="segAllure"></div></div>
     <div class="rg"><span>Personnage</span><select id="charSel"></select></div>
     <div class="rg"><span>Paysage seul<small>Touche H</small></span><button id="zenBtn" class="bt sec">Masquer l’affichage</button></div>
     <h2>Son</h2>
@@ -67,7 +69,7 @@
     <div class="rg"><span>Partager cet endroit<small>L’adresse garde le lieu, l’heure, le style et la météo</small></span><button id="share" class="bt sec">Copier le lien</button></div>
     <div class="rg"><span><span id="graine"></span><small>Un autre pays à explorer</small></span><button id="world" class="bt sec">Nouveau monde</button></div>
   </div>
-  <div id="commandes" class="o"><dl class="touches"><dt><kbd>Flèches</kbd></dt><dd>Marcher, puis courir</dd><dt><kbd>Maj</kbd></dt><dd>Courir tout de suite</dd><dt><kbd>Espace</kbd></dt><dd>Sauter</dd><dt><kbd>Clic</kbd></dt><dd>Aller à cet endroit</dd><dt><kbd>Glisser</kbd></dt><dd>Tourner et incliner la caméra</dd><dt><kbd>Q</kbd><kbd>D</kbd></dt><dd>Tourner la caméra</dd><dt><kbd>Z</kbd><kbd>S</kbd></dt><dd>Incliner la caméra</dd><dt><kbd>A</kbd><kbd>E</kbd></dt><dd>Zoomer, comme la molette</dd><dt><kbd>Entrée</kbd></dt><dd>Ouvrir, dormir, monter en bateau</dd><dt><kbd>C</kbd></dt><dd>Récolter</dd><dt><kbd>I</kbd></dt><dd>Sac</dd><dt><kbd>K</kbd></dt><dd>Plan</dd><dt><kbd>J</kbd></dt><dd>Carnet</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>V</kbd></dt><dd>Vue à hauteur d’yeux</dd><dt><kbd>B</kbd></dt><dd>Balade automatique</dd><dt><kbd>H</kbd></dt><dd>Paysage seul</dd><dt><kbd>M</kbd></dt><dd>Son</dd></dl><ul id="doigts"><li>Glisser à gauche de l’écran : marcher, puis courir</li><li>Glisser à droite : tourner et incliner la caméra</li><li>Toucher le sol : y aller</li><li>Toucher deux fois : sauter</li><li>Pincer : zoomer</li><li>Les boutons du bas proposent ce qu’on peut faire ici</li></ul></div>
+  <div id="commandes" class="o"><dl class="touches"><dt><kbd>Flèches</kbd></dt><dd>Marcher, puis courir</dd><dt><kbd>Maj</kbd></dt><dd>Courir tout de suite</dd><dt><kbd>Espace</kbd></dt><dd>Sauter</dd><dt><kbd>Clic</kbd></dt><dd>Aller à cet endroit</dd><dt><kbd>Glisser</kbd></dt><dd>Tourner et incliner la caméra</dd><dt><kbd>Q</kbd><kbd>D</kbd></dt><dd>Tourner la caméra</dd><dt><kbd>Z</kbd><kbd>S</kbd></dt><dd>Incliner la caméra</dd><dt><kbd>A</kbd><kbd>E</kbd></dt><dd>Zoomer, comme la molette</dd><dt><kbd>Entrée</kbd></dt><dd>Ouvrir, dormir, monter en bateau</dd><dt><kbd>C</kbd></dt><dd>Récolter</dd><dt><kbd>I</kbd></dt><dd>Sac</dd><dt><kbd>K</kbd></dt><dd>Plan</dd><dt><kbd>J</kbd></dt><dd>Carnet</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>V</kbd></dt><dd>Vue à hauteur d’yeux</dd><dt><kbd>B</kbd></dt><dd>Balade automatique</dd><dt><kbd>N</kbd></dt><dd>Randonnée, trail ou exploration</dd><dt><kbd>H</kbd></dt><dd>Paysage seul</dd><dt><kbd>M</kbd></dt><dd>Son</dd><dt>Manette</dt><dd>Stick gauche : marcher · droit : caméra · A sauter · X agir · RT courir</dd></dl><ul id="doigts"><li>Glisser à gauche de l’écran : marcher, puis courir</li><li>Glisser à droite : tourner et incliner la caméra</li><li>Toucher le sol : y aller</li><li>Toucher deux fois : sauter</li><li>Pincer : zoomer</li><li>Les boutons du bas proposent ce qu’on peut faire ici</li></ul></div>
   <div id="assets" class="o"></div>
   <div id="admin" class="o">
     <h2>Se déplacer</h2>
@@ -90,6 +92,6 @@
 <div id="fps"></div>
 <button id="zenExit" class="rond" title="Quitter le paysage seul (Échap)"></button>
 <div id="loading"><b>Lisière</b><span id="loadmsg"></span><i id="loadbar"></i></div>
-<script type="module" src="main.js?v=69"></script>
+<script type="module" src="main.js?v=70"></script>
 </body>
 </html>

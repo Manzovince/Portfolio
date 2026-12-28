@@ -1,6 +1,6 @@
 // Règles des secrets et des bonshommes de neige. Sans dépendance graphique : bijoux.js lit l'état, tools/secrets.mjs les vérifie
-import { LIEUX, BONSHOMMES, QUILLES, PIERRES, IGLOOS, BASSIN, TUNNEL, TANIERE, lieu, local } from './lieux.js?v=12';
-import { clamp, wrap } from './util.js?v=12';
+import { LIEUX, BONSHOMMES, QUILLES, PIERRES, IGLOOS, BASSIN, TUNNEL, TANIERE, lieu, local } from './lieux.js?v=13';
+import { clamp, wrap } from './util.js?v=13';
 export const ETAT = { quilles: [], tombees: 0, bain: 0, pierres: new Set(), tour: false, yeti: 0, glas: -99, tunnel: null };
 const VMIN = 50 / 3.6, relever = () => { ETAT.quilles = QUILLES.map(([u, v]) => ({ u, v, vu: 0, vv: 0, t: 0, a: 0 })); ETAT.tombees = 0; ETAT.fin = 0; ETAT.dit = false; }; relever();
 export function raz() { relever(); ETAT.pierres.clear(); ETAT.tour = false; ETAT.bain = 0; ETAT.tunnel = null; av.clear(); }

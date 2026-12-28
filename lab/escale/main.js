@@ -495,6 +495,32 @@ const reglerCreux = (u, fov, force, rayon = 0.42, loin = 60) => { u.value[0] = r
 const demi = Math.PI / 360;
 const angleVertical = (fov, aspect, k = 0.75) => { if (aspect >= 1) return fov; const t = Math.tan(fov * demi); return Math.atan(Math.max(t, Math.min(0.72, t * Math.pow(aspect, -k)))) / demi; };
 
+// ──── 00j-manette.js
+// Copie de commun/js/manette.js : modifier l’original, puis node commun/copier.mjs
+// Manette et rythme régulier, pour les jeux où l'on marche (Lisière, Escale).
+
+// Durée d'une image lissée : l'écran affiche à rythme fixe, mais l'heure lue par le jeu tremble de quelques millisecondes ; sans lissage, la marche et la caméra tremblent aussi.
+// Un vrai retard (plus de 9 ms d'écart) est rendu tel quel, pour que le temps du jeu ne dérive pas.
+function creerRythme(max = 0.05) { let av = 0, d = 16.7; return ms => { const e = av ? ms - av : 16.7; av = ms; d = Math.abs(e - d) < 9 ? d + (e - d) * 0.2 : e; return Math.max(0, Math.min(max, d / 1000)); }; }
+
+// Manette : stick gauche marcher, stick droit tourner la caméra, croix haut et bas zoomer. Les boutons se font passer pour des touches du clavier : tout ce qui marche au clavier marche à la manette.
+// boutons : { numéro: [code, touche] } ; o : vue(dx, dy) en pixels, pince(k)
+function creerManette(o, boutons) {
+  const M = { x: 0, y: 0, l: 0, la: false }, tenus = new Map(), repos = {}; let id = null;
+  const touche = (type, [code, key]) => (document.body || document).dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true }));
+  const lire = (g, i) => { const v = (g.axes[i] || 0) - (repos[i] || 0), a = Math.abs(v); return a < 0.02 ? 0 : v; };
+  const zone = (x, y, m = 0.16) => { const l = Math.hypot(x, y); if (l < m) return [0, 0, 0]; const k = Math.min(1, (l - m) / (0.94 - m)); return [x / l * k, y / l * k, k]; };
+  M.lacher = () => { for (const t of tenus.values()) touche('keyup', t); tenus.clear(); M.x = M.y = M.l = 0; };
+  M.maj = dt => {
+    const g = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected !== false); if (!g) { if (id !== null) { id = null; M.la = false; M.lacher(); } return; }
+    if (id !== g.index) { id = g.index; M.la = true; for (let i = 0; i < 4; i++) { const v = g.axes[i] || 0; repos[i] = Math.abs(v) < 0.3 ? v : 0; } }   // un stick usé ne revient pas tout à fait à zéro
+    [M.x, M.y, M.l] = zone(lire(g, 0), lire(g, 1)); const [vx, vy, vl] = zone(lire(g, 2), lire(g, 3)); if (vl) o.vue(vx * vl * 420 * dt, vy * vl * 300 * dt);
+    const z = (g.buttons[13]?.pressed ? 1 : 0) - (g.buttons[12]?.pressed ? 1 : 0); if (z) o.pince(1 + z * dt * 0.9);
+    for (const n in boutons) { const p = !!g.buttons[n]?.pressed; if (p === tenus.has(n)) continue; if (p) { tenus.set(n, boutons[n]); touche('keydown', boutons[n]); } else { const t = tenus.get(n); tenus.delete(n); touche('keyup', t); } }
+  };
+  return M;
+}
+
 // ──── 01-monde.js
 // ════════════════════════════════════════════════════════════════════
 //  Le monde : une grande île calcaire (calanques au sud, crique de sable au nord-est),
@@ -13193,10 +13219,11 @@ function updateWalk(dt) {
     P.yaw += angDiff(Math.atan2(-mx, -mz), P.yaw) * Math.min(1, dt * 10);
   } else speedNow *= 0.8;
   // saut (espace) : impulsion verticale puis gravité ; on retombe sur le sol (ou la marche) sous soi
-  if (P.jumpQ) { if (!P.air) { P.air = true; P.jvy = 4.6; } P.jumpQ = false; }
+  if (P.jumpQ) { P.jumpQ = false; P.jumpT = 0.16; } else P.jumpT = (P.jumpT || 0) - dt;   // demandé juste avant de toucher le sol, le saut part à la réception
+  if (P.jumpT > 0 && !P.air) { P.air = true; P.jvy = 4.6; P.jumpT = 0; }
   if (P.air) {
     P.jvy -= 13 * dt; P.y += P.jvy * dt;
-    if (P.jvy < 0 && P.y <= P.gY) { P.y = P.gY; P.air = false; speedNow *= 0.6; if (wl > P.gY + 0.05) spawnRing(P.x, P.z, 1.4); }
+    if (P.jvy < 0 && P.y <= P.gY) { P.y = P.gY; P.air = false; speedNow *= 0.85; if (wl > P.gY + 0.05) spawnRing(P.x, P.z, 1.4); }
   } else P.y += (P.gY - P.y) * Math.min(1, dt * 14);
   diver.st.air = lerp(diver.st.air || 0, P.air ? 1 : 0, Math.min(1, dt * (P.air ? 12 : 8)));
   // ronds dans l'eau quand on marche dedans
@@ -14116,6 +14143,9 @@ const doigts = marcheTactile({
 });
 // le manche barre aussi les bateaux et dirige la nage et la plongée
 const majManche = () => { joy.id = doigts.l > 0 ? doigts.manche : null; joy.x = doigts.x; joy.y = doigts.y; };
+// manette : A sauter ou plonger, B remonter, X l'action proposée, Y la seconde, RT courir, Start pause ; le stick gauche barre aussi les bateaux
+const manette = creerManette({ vue: orbite, pince: k => { camDistT = clamp(camDistT * k, CAMLIM.min, CAMLIM.max); } }, { 0: ['Space', ' '], 1: ['ShiftRight', 'Shift'], 2: ['Enter', 'Enter'], 3: ['KeyR', 'r'], 5: ['KeyB', 'b'], 7: ['ShiftLeft', 'Shift'], 9: ['Escape', 'Escape'] });
+function majManette(dt) { manette.maj(dt); if (manette.l > 0 && !(doigts.l > 0)) { joy.id = 'manette'; joy.x = manette.x; joy.y = manette.y; } else if (joy.id === 'manette') majManche(); }
 canvas.addEventListener('pointerdown', e => {
   audio.start();
   canvas.setPointerCapture(e.pointerId); if (e.pointerType === 'touch') { doigts.bas(e); majManche(); return; }
@@ -17195,13 +17225,15 @@ async function generate() {
 }
 function resize() { if (ASSETS) return; renderer.setSize(innerWidth, innerHeight, false); }
 addEventListener('resize', resize);
-function frame() {
+const rythme = creerRythme();
+function frame(ms = performance.now()) {
   requestAnimationFrame(frame);
-  if (!ready) return;
+  const dt = rythme(ms); if (!ready) return;
   try {
-    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    clock.getDelta(); const t = clock.elapsedTime;
     U.wfTime.value = t; waterU.uTime.value = t;
     if (ASSETS) { assetsFrame(dt, t); return; }
+    majManette(dt);
     if (enPause()) { audio.update(dt); updateMaps(); if ((mapT -= dt) <= 0) { mapT = 0.1; if (PAN.o === 'plan') drawMap($('bigcv'), true); } return; }   // le menu couvre tout : le monde attend
     updateWind(dt, t); updateCamKeys(dt); updateAdmin(dt); updateShip(dt, t); FAUNE_T.update(dt, t); if (TITLE.on) {} else if (DBG.free) updateFreeCam(dt); else updatePlayer(dt);
     updateBuildings(); updateLighthouse();

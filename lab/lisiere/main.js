@@ -317,6 +317,59 @@ const reglerCreux = (u, fov, force, rayon = 0.42, loin = 60) => { u.value[0] = r
 // k : part de la largeur perdue que l'on rattrape (0 : rien, 1 : toute)
 const demi = Math.PI / 360;
 const angleVertical = (fov, aspect, k = 0.75) => { if (aspect >= 1) return fov; const t = Math.tan(fov * demi); return Math.atan(Math.max(t, Math.min(0.72, t * Math.pow(aspect, -k)))) / demi; };
+// Copie de commun/js/echauffe.js : modifier l’original, puis node commun/copier.mjs
+// Échauffement : prépare les effets graphiques en tâche de fond, avant que l'objet qui s'en sert n'arrive à l'écran.
+// Sans lui, le premier objet d'un genre nouveau (une pluie, une grille de rivaux, un biome) fige l'image de 0,1 à 0,3 s, le temps de fabriquer son programme.
+// La carte graphique travaille à côté : on demande au plus un programme à la fois, et on n'y touche qu'une fois prêt.
+function creerEchauffe(THREE, renderer, scene, camera) {
+  const vus = new Map(), deja = new WeakSet(), file = [], prets = new WeakSet(), prof = new Map(), cible = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), OMBRE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+  let attente = null, enCours = null, n = 0;
+  const genre = m => (m.isInstancedMesh ? 'i' : m.isSkinnedMesh ? 's' : 'm') + (m.instanceColor ? 'c' : '') + (m.geometry.attributes.tangent ? 't' : '') + (m.geometry.attributes.color?.itemSize || 0) + Object.keys(m.geometry.morphAttributes || {}).length;
+  const ombre = (m, a) => { // la même matière d'ombre que three.js choisira (voir WebGLShadowMap)
+    const cd = m.customDepthMaterial, side = a.shadowSide ?? OMBRE[a.side], map = a.alphaTest > 0 ? a.map : null; if (cd) { cd.side = side; cd.map = a.map; cd.alphaTest = a.alphaTest; return cd; }
+    const k = side + '|' + (map ? map.uuid + a.alphaTest : ''); let d = prof.get(k); if (!d) prof.set(k, d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side, map, alphaTest: map ? a.alphaTest : 0 })); return d; };
+  // note les matières encore jamais vues sous cet objet ; cacher : l'objet n'apparaît qu'une fois prêt (au plus 1,5 s), pour ce qui arrive en marchant
+  const montrer = s => { const L = vus.get(s); vus.set(s, 0); if (L) for (const m of L) m.visible = true; };
+  function noter(racine, cacher = false) { racine.traverse(m => { if (!m.material || !m.geometry || deja.has(m)) return; deja.add(m); const g = genre(m); for (const a of [m.material].flat()) {
+    const s = a.uuid + g + (m.castShadow ? 'o' : ''); let L = vus.get(s); if (L === 0) continue; if (L === undefined) { vus.set(s, L = []); if (m.castShadow) file.push([m, a, true, null, 0]); file.push([m, a, false, s, performance.now()]); } if (cacher && m.visible) { L.push(m); m.visible = false; } } }); }
+  function lancer([m, a, o]) { // fabrique le programme sans l'attendre
+    const e = m.children, x = m.material, f = scene.fog, v = scene.environment, rt = renderer.getRenderTarget(), av = renderer.info.programs.length;
+    m.children = []; m.material = o ? ombre(m, a) : a; if (o) { scene.fog = null; scene.environment = null; } renderer.setRenderTarget(cible);
+    try { renderer.compile(m, camera, scene); } finally { m.children = e; m.material = x; scene.fog = f; scene.environment = v; renderer.setRenderTarget(rt); }
+    return renderer.info.programs.slice(av);
+  }
+  // à appeler une fois par image, avant le rendu
+  function pas(budget = 1.5) {
+    const t0 = performance.now();
+    if (attente) { attente = attente.filter(p => { if (prets.has(p)) return false; if (!p.isReady()) return true; prets.add(p); p.getUniforms(); p.getAttributes(); n++; return false; }); if (attente.length && !(enCours[4] && t0 - enCours[4] > 1500)) return; attente = null; if (enCours[3]) montrer(enCours[3]); return; }
+    while (file.length && performance.now() - t0 < budget) { enCours = file.shift(); const q = lancer(enCours); if (q.length) { attente = q; return; } if (enCours[3]) montrer(enCours[3]); }
+  }
+  return { noter, pas, get reste() { return file.length + (attente ? 1 : 0); }, get faits() { return n; } };
+}
+// Copie de commun/js/manette.js : modifier l’original, puis node commun/copier.mjs
+// Manette et rythme régulier, pour les jeux où l'on marche (Lisière, Escale).
+
+// Durée d'une image lissée : l'écran affiche à rythme fixe, mais l'heure lue par le jeu tremble de quelques millisecondes ; sans lissage, la marche et la caméra tremblent aussi.
+// Un vrai retard (plus de 9 ms d'écart) est rendu tel quel, pour que le temps du jeu ne dérive pas.
+function creerRythme(max = 0.05) { let av = 0, d = 16.7; return ms => { const e = av ? ms - av : 16.7; av = ms; d = Math.abs(e - d) < 9 ? d + (e - d) * 0.2 : e; return Math.max(0, Math.min(max, d / 1000)); }; }
+
+// Manette : stick gauche marcher, stick droit tourner la caméra, croix haut et bas zoomer. Les boutons se font passer pour des touches du clavier : tout ce qui marche au clavier marche à la manette.
+// boutons : { numéro: [code, touche] } ; o : vue(dx, dy) en pixels, pince(k)
+function creerManette(o, boutons) {
+  const M = { x: 0, y: 0, l: 0, la: false }, tenus = new Map(), repos = {}; let id = null;
+  const touche = (type, [code, key]) => (document.body || document).dispatchEvent(new KeyboardEvent(type, { code, key, bubbles: true, cancelable: true }));
+  const lire = (g, i) => { const v = (g.axes[i] || 0) - (repos[i] || 0), a = Math.abs(v); return a < 0.02 ? 0 : v; };
+  const zone = (x, y, m = 0.16) => { const l = Math.hypot(x, y); if (l < m) return [0, 0, 0]; const k = Math.min(1, (l - m) / (0.94 - m)); return [x / l * k, y / l * k, k]; };
+  M.lacher = () => { for (const t of tenus.values()) touche('keyup', t); tenus.clear(); M.x = M.y = M.l = 0; };
+  M.maj = dt => {
+    const g = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected !== false); if (!g) { if (id !== null) { id = null; M.la = false; M.lacher(); } return; }
+    if (id !== g.index) { id = g.index; M.la = true; for (let i = 0; i < 4; i++) { const v = g.axes[i] || 0; repos[i] = Math.abs(v) < 0.3 ? v : 0; } }   // un stick usé ne revient pas tout à fait à zéro
+    [M.x, M.y, M.l] = zone(lire(g, 0), lire(g, 1)); const [vx, vy, vl] = zone(lire(g, 2), lire(g, 3)); if (vl) o.vue(vx * vl * 420 * dt, vy * vl * 300 * dt);
+    const z = (g.buttons[13]?.pressed ? 1 : 0) - (g.buttons[12]?.pressed ? 1 : 0); if (z) o.pince(1 + z * dt * 0.9);
+    for (const n in boutons) { const p = !!g.buttons[n]?.pressed; if (p === tenus.has(n)) continue; if (p) { tenus.set(n, boutons[n]); touche('keydown', boutons[n]); } else { const t = tenus.get(n); tenus.delete(n); touche('keyup', t); } }
+  };
+  return M;
+}
 // ════════════════════════════════════════════════════════════════════
 //  Bruit & aléatoire
 // ════════════════════════════════════════════════════════════════════
@@ -1002,6 +1055,7 @@ const ASSETS = document.body.dataset.mode === 'assets';
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+let ECH = null;   // échauffement des effets graphiques (00i-echauffe.js), lancé à la première image
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1099,7 +1153,9 @@ const weatherGLSL = (kind) => /* glsl */`
     float cov = uSnow * smoothstep(0.42, 0.8, seasK() + uSnowB);
     float nz = vn(vWP.xz * 1.3) * 0.6 + vn(vWP.xz * 5.1 + vWP.y) * 0.4;
     float up = smoothstep(${kind === 'leaf' ? '-0.2, 0.55' : '0.25, 0.8'}, wn.y);
-    float s = smoothstep(-0.08, 0.08, cov * 1.15 * up - (1. - nz)) * ${kind === 'leaf' ? '0.6' : '0.92'};
+    ${kind === 'herbe' || kind === 'brin' ? `// herbes : seul le bout des brins est blanc (le bleu un peu retenu de la texture dit où l'on est le long du brin)
+    float tb = ${kind === 'herbe' ? '(sampledDiffuseColor.r - sampledDiffuseColor.b) / max(sampledDiffuseColor.r, 0.01) * 11.' : 'vMapUv.y'};
+    float s = smoothstep(${kind === 'herbe' ? '0.36, 0.62' : '0.6, 0.9'}, tb + (nz - 0.5) * 0.2) * smoothstep(0., 0.5, cov) * 0.92;` : `float s = smoothstep(-0.08, 0.08, cov * 1.15 * up - (1. - nz)) * ${kind === 'leaf' ? '0.6' : '0.92'};`}
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.64, 0.72) * (0.86 + 0.28 * nz), s);
     diffuseColor.rgb *= 1. - uWet * (1. - s) * ${kind === 'ground' ? '0.32' : kind === 'leaf' ? '0.1' : '0.22'};
   }`;
@@ -1122,7 +1178,7 @@ const PATCH_OPTS = new WeakMap();   // options de patch de chaque matériau (pou
 function patch(mat, opts = {}) {
   const { wind = 0, flutter = false, fakeNormal = false, reveal = false, ground = null, stone = false, proc = '', farHole = false, season = '', weather = true, couche = false } = opts;
   PATCH_OPTS.set(mat, opts);
-  const wk = ground ? 'ground' : season === 'leaf' || season === 'bush' ? 'leaf' : '';
+  const wk = ground ? 'ground' : season === 'leaf' || season === 'bush' ? 'leaf' : couche ? (mat.map === grassTex ? 'herbe' : 'brin') : '';
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.tWDepth = U.tWDepth; sh.uniforms.uWO = U.uWO; sh.uniforms.uSky = U.uSky;
     sh.uniforms.uSeasW = U.uSeasW; sh.uniforms.uRain = U.uRain; sh.uniforms.uWet = U.uWet; sh.uniforms.uSnow = U.uSnow; sh.uniforms.uSnowB = U.uSnowB;
@@ -3159,6 +3215,7 @@ function streamWorld(budgetMs) {
       if (jobCh) { if (jobCh.state !== 'ready') jobCh.state = 'ready'; else if (!jobCh.detail) jobCh.detail = new THREE.Group(); }
       job = null; jobCh = null; continue;
     }
+    if (worldReady && jobCh) ECH?.noter(jobCh.group, true);   // une matière jamais vue se prépare à côté, sans figer l'image
     const dn = nx.done;
     if (dn) { job = null; jobCh = null; }
     else if (nx.value === GW_WAIT) break;   // en attente du Worker : on rend la main
@@ -9487,6 +9544,8 @@ const doigts = marcheTactile({
   toucher: (x, y) => { avantTap = { m: moveTo, q: moveQueue, s: stroll }; allerVers(x, y); },
   saut: () => { if (avantTap) { moveTo = avantTap.m; moveQueue = avantTap.q; if (avantTap.s && !stroll) setStroll(true); avantTap = null; } doJump(); },
 });
+// manette : A sauter, X l'action proposée (ou la récolte), RT courir, Y vue subjective, Start pause
+const manette = creerManette({ vue: (x, y) => orbite(pov ? -x : x, pov ? -y : y), pince: k => { if (pov) povFov = clamp(povFov * k, 38, 85); else camDistT = clamp(camDistT * k, 18, 75); } }, { 0: ['Space', ' '], 2: ['Enter', 'Enter'], 7: ['ShiftLeft', 'Shift'], 3: ['KeyV', 'v'], 9: ['Escape', 'Escape'] });
 const course = {}; let poids = 1;   // élan de la marche ; force du manche (1 au clavier)
 canvas.addEventListener('pointerdown', e => {
   if (planche) return;
@@ -9535,8 +9594,8 @@ canvas.addEventListener('pointerup', endPtr);
 canvas.addEventListener('pointercancel', endPtr);
 function follow() { camFree = false; showFollow(); }
 function showFollow() { const b = document.getElementById('follow'); if (b) b.style.display = camFree ? '' : 'none'; }
-const jump = { y: 0, v: 0 };
-function doJump() { if (jump.y === 0 && !sail.boat && !sleepS && !player.userData.swim) jump.v = 5.2; }
+const jump = { y: 0, v: 0, t: -1e9 };   // t : dernier saut demandé en l'air
+function doJump() { if (jump.y > 0) jump.t = performance.now(); else if (jump.y === 0 && !sail.boat && !sleepS && !player.userData.swim) jump.v = 5.2; }
 addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { follow(); doJump(); e.preventDefault(); } });
 function blocked(x, z) {
   if (CAVE.active) return CAVE.L.sdf(x, z) > -0.3;   // dans une grotte : les parois
@@ -9722,7 +9781,8 @@ function updatePlayer(dt) {
   if (keys.has('ArrowDown')) mz += 1;
   if (keys.has('ArrowLeft')) mx -= 1;
   if (keys.has('ArrowRight')) mx += 1;
-  poids = 1; if (!mx && !mz && doigts.l > 0) { mx = doigts.x; mz = doigts.y; poids = Math.max(0.3, doigts.l); }   // le pouce, à gauche de l'écran
+  poids = 1; if (!mx && !mz && doigts.l > 0) { mx = doigts.x; mz = doigts.y; poids = Math.max(0.3, doigts.l); }
+  if (!mx && !mz && manette.l > 0) { mx = manette.x; mz = manette.y; poids = Math.max(0.3, manette.l); }   // le pouce, à gauche de l'écran
   updateWake(dt);
   if (sail.boat) {   // à bord : les touches barrent le bateau
     const c = Math.cos(camYaw), s = Math.sin(camYaw);
@@ -9749,12 +9809,12 @@ function updatePlayer(dt) {
   }
   const homeA = updateHomes(dt);
   { const nb = homeA ? null : nearestBoat(); boatBtn.style.display = nb ? '' : 'none'; boatBtn.style.opacity = 1; if (nb) actLabel(boatBtn, nb.userData.oars || nb.userData.paddle ? 'rame' : 'voile', `Monter sur ${nb.userData.name}`); }
-  let dx = 0, dz = 0;
+  let dx = 0, dz = 0, rc = null;
   if (mx || mz) {
     moveTo = null; moveQueue = []; strollRet = null; if (camFree) follow(); if (stroll) setStroll(false);
     const c = Math.cos(camYaw), s = Math.sin(camYaw);
     dx = mx * c + mz * s; dz = -mx * s + mz * c;
-  } else if (stroll && updateActivity(dt)) {   // pause : activité sur place (ou marche jusqu'à l'arbre)
+  } else if (stroll && (act || randoPause()) && updateActivity(dt)) {   // pause : activité sur place (ou marche jusqu'à l'arbre)
     if (act && act.goto) {
       dx = act.goto.x - player.position.x; dz = act.goto.z - player.position.z;
       if (Math.hypot(dx, dz) < 0.3 || act.t > 9) { act.goto = act.via || null; act.via = null; act.t = 0; if (!act.goto) dx = dz = 0; }   // via : 2e étape (bout du ponton)
@@ -9762,6 +9822,7 @@ function updatePlayer(dt) {
   } else if (stroll && strollRet) {   // retour d'un ponton : on revient à sa racine avant de rejoindre le sentier
     dx = strollRet.p.x - player.position.x; dz = strollRet.p.z - player.position.z;
     if (Math.hypot(dx, dz) < 0.4 || (strollRet.t += dt) > 12) { strollRet = null; dx = dz = 0; }
+  } else if (stroll && (rc = randoCap(dt)) !== null) { if (rc) [dx, dz] = rc;   // itinéraire vers un lieu (18i2)
   } else if (stroll) {
     // balade : on vise un point du sentier un peu plus loin ; demi-tour au bout du monde
     const pz = player.position.z;
@@ -9769,7 +9830,7 @@ function updatePlayer(dt) {
     const mouille = s => { const z = pz + s * 3, x = pathX(z); return height(x, z) < WL - 0.5 && onBridge(x, z) === null; };
     // eau profonde devant : un pont se passe à pied, une barque mène à l'autre rive, sinon demi-tour
     if (pres && mouille(strollDir) && !bridgeAhead(pz) && !ferry() && !mouille(-strollDir)) strollDir = -strollDir;
-    const tz = pz + strollDir * 2.5, tx = pathX(tz) + Math.sin(tz * 0.37) * 0.35;   // léger zigzag naturel
+    const tz = pz + strollDir * (randoCourt() ? 4.5 : 2.5), tx = pathX(tz) + Math.sin(tz * 0.37) * 0.35;   // léger zigzag naturel
     dx = tx - px; dz = tz - pz;
     // coincé (bambous, rocher sur le sentier) : on se faufile un peu plus loin
     if (!strollStuck || Math.hypot(px - strollStuck.x, pz - strollStuck.z) > 0.6) strollStuck = { t: 0, x: px, z: pz };
@@ -9794,7 +9855,7 @@ function updatePlayer(dt) {
     const up = onBridge(px + dx * 0.6, pz + dz * 0.6) !== null ? 0 : (Math.max(height(px + dx * 0.6, pz + dz * 0.6), swimY(px + dx * 0.6, pz + dz * 0.6)) - Math.max(height(px, pz), swimY(px, pz))) / 0.6;
     const slow = swim ? 0.45 : clamp(1 - Math.max(0, up) * 0.8, 0.35, 1);
     // course : 10,5 m/s à terre, 7,8 dans l'eau ; vers un point cliqué, on ralentit en arrivant
-    const vRun = swim ? 7.8 : moveTo ? Math.min(10.5, 3 + L * 3) : 10.5, sp = (stroll ? 3.2 : lerp(4.2, vRun, course.k)) * poids * slow * dt;
+    const vRun = swim ? 7.8 : moveTo ? Math.min(10.5, 3 + L * 3) : 10.5, sp = (stroll ? randoVitesse(dt) : lerp(4.2, vRun, course.k)) * poids * slow * dt;
     const bl = (ax, az) => blocked(ax, az) || railHit(px, pz, ax, az);
     const free = (ax, az) => !bl(px + ax * sp, pz + az * sp) && !blocked(px + ax * 0.9, pz + az * 0.9);   // rambardes : seulement le pas réel (sinon le pont paraît étroit)
     let sx = dx, sz = dz, ok = free(dx, dz);
@@ -9822,13 +9883,13 @@ function updatePlayer(dt) {
     let da = ang - player.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));
     player.rotation.y += da * Math.min(1, dt * 12);
     walkT += dt * lerp(10, 17, smooth(4.2, 9.8, sp / Math.max(dt, 1e-4))) * Math.max(0.55, slow * Math.sqrt(poids));
-  } else walkT *= 0.9;
+  } else { walkT *= 0.9; if (stroll) RND.v *= Math.max(0, 1 - dt * 4); }
   { const px = player.position.x, pz = player.position.z, hm = homeAt(px, pz), g0 = Math.max(height(px, pz), swimY(px, pz)), by = onBridge(px, pz);
     const gh = !hm ? g0 : hm.y !== null ? hm.y : Math.max(g0, lerp(g0, hm.fy, hm.ramp)), gy0 = player.userData.gy ?? gh;   // plancher du chalet, marches du seuil
     const brH = by !== null && bridges.some(b => b.high && onBridgeOf(b, px, pz));   // pont de cordes : la balade passe dessous, dans la gorge
     player.position.y = by !== null && (by - gy0 < 0.6 || (stroll && !brH)) ? Math.max(by, gh) : gh;   // en balade, on prend toujours le pont (jamais dessous)   // tablier seulement si on y arrive de plain-pied (pas en nageant dessous)
     player.userData.gy = player.position.y; player.userData.swim = height(px, pz) < swimY(px, pz) && player.position.y === swimY(px, pz);
-    if (jump.v || jump.y) { jump.v -= 16 * dt; jump.y = Math.max(0, jump.y + jump.v * dt); if (!jump.y) jump.v = 0; player.position.y += jump.y; } 
+    if (jump.v || jump.y) { jump.v -= 16 * dt; jump.y = Math.max(0, jump.y + jump.v * dt); if (!jump.y) { jump.v = 0; if (performance.now() - jump.t < 160) { jump.t = -1e9; doJump(); } } player.position.y += jump.y; }   // demandé juste avant de toucher le sol : on enchaîne 
     if (player.userData.swim && !by) {   // on suit la houle, et on laisse un peu d'écume derrière soi
       player.position.y += waveH(px, pz) * 0.9;
       if (L > 0) wakes.swim.add(px, pz, Math.cos(player.rotation.y), -Math.sin(player.rotation.y), 0.1, 0.14, 0.4);
@@ -9845,8 +9906,9 @@ function updatePlayer(dt) {
   animateActivity(dt);
   if (pov) {   // en vue subjective, le regard suit le cap quand on marche sans les touches (balade, clic)
     if (L > 0 && !(mx || mz) && !drag && !doigts.vues) { let d = player.rotation.y - camYawT; d = Math.atan2(Math.sin(d), Math.cos(d)); camYawT += d * Math.min(1, dt * 2.2); }
-  } else if (stroll && !drag && !doigts.vues) strollCamera(dt, L > 0 ? [steerX, steerZ] : null);
+  } else if (stroll && !drag && !doigts.vues && !(manette.la && strollCamUser > 0 && (strollCamUser -= dt) > 0)) { if (randoCourt() && L > 0 && strollCamUser <= 0) trailCamera(dt, [steerX, steerZ]); strollCamera(dt, L > 0 ? [steerX, steerZ] : null); }
   else strollPitch = null;
+  randoBouton(dt, L > 0 || !!jump.y);
   if (!camFree) camTarget.lerp(player.position, Math.min(1, dt * 4));
 }
 
@@ -12024,7 +12086,6 @@ function setStroll(on) {
   stroll = on; $('stroll').classList.toggle('on', on); if (!on) endActivity();
   if (on) { moveTo = null; strollDir = Math.cos(camYaw) > 0 ? -1 : 1; }   // part dans la direction où regarde la caméra
 }
-$('stroll').onclick = () => setStroll(!stroll);
 if (!ASSETS) {   // son : démarre au premier geste (règle des navigateurs) ; bouton 🔊 / touche M
   const kick = () => sndResume();
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, kick, { passive: true }));
@@ -12039,8 +12100,8 @@ if (!ASSETS) {   // son : démarre au premier geste (règle des navigateurs) ; b
     if (el) { el.value = STEPV.v; show(); el.oninput = () => { STEPV.v = +el.value; show(); try { localStorage.setItem('lisiere.vStep', el.value); } catch (e) {} if (SND.sbus) SND.sbus.gain.setTargetAtTime(STEPV.v * STEP_K, SND.ctx.currentTime, 0.1); }; } }
   vol('volMus', 'vMus', () => { if (SND.mus) SND.mus.gain.setTargetAtTime(SND.vMus * 0.9, SND.ctx.currentTime, 0.1); });
 }
-// on démarre à l'arrêt : la balade automatique se lance avec B ou dans les réglages
-addEventListener('keydown', e => { if (e.code === 'KeyB' && e.target.tagName !== 'INPUT') setStroll(!stroll); });
+// la balade automatique commence dès l'arrivée (18i2) ; B, « Reprendre » ou les réglages la lancent et l'arrêtent
+addEventListener('keydown', e => { if (e.code === 'KeyB' && e.target.tagName !== 'INPUT') setBalade(!stroll); });
 BIOMES.forEach((b, i) => { const o = document.createElement('option'); o.value = i; o.textContent = b.name; $('goBiome').appendChild(o); });
 if (!ASSETS) $('dayMv').textContent = cycle.minutes + ' min';
 CHARS.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; $('charSel').appendChild(o); });
@@ -13206,6 +13267,7 @@ function drawInconnu(g, x, y, s = 1) {   // lieu signalé, pas encore vu
 function carteDessus(g, S, cx, cz, span, s, dx0 = S / 2, dz0 = S / 2) {   // brouillard, lieux, repères, objectif suivi
   brouillard(g, S, cx, cz, span);
   const k = S / span, m = 6, rd = g === miniCtx ? S / 2 - 7 : 1e9, put = (x, z, f) => { const px = S / 2 + (x - cx) * k, pz = S / 2 + (z - cz) * k; if (px > m && pz > m && px < S - m && pz < S - m && Math.hypot(px - S / 2, pz - S / 2) < rd) f(px, pz); };
+  if (RND.route && g !== miniCtx) { g.save(); g.beginPath(); g.moveTo(S / 2 + (player.position.x - cx) * k, S / 2 + (player.position.z - cz) * k); for (let i = RND.i; i < RND.route.length; i++) g.lineTo(S / 2 + (RND.route[i][0] - cx) * k, S / 2 + (RND.route[i][1] - cz) * k); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#1f6f8f'; g.lineWidth = 3; g.stroke(); g.restore(); }   // l'itinéraire en cours
   for (const l of carte.lieux.values()) put(l.x, l.z, (px, pz) => drawMarkIcon(g, l.k, px, pz, s));
   for (const r of carte.reps) put(r.x, r.z, (px, pz) => drawRepere(g, r.t, px, pz, s));
   const o = objSuivi(); if (o && o.x !== undefined) {   // hors cadre : ramené au bord, dans sa direction
@@ -13269,7 +13331,7 @@ function cartePanneau() {
     const u = document.createElement('ul'), li = (f, n) => { const l = document.createElement('li'), c = document.createElement('canvas'); c.width = c.height = 40; const g = c.getContext('2d'); g.scale(2, 2); f(g); l.append(c, n); u.appendChild(l); };
     li(g => { g.translate(10, 10); g.scale(0.7, 0.7); g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 9); g.lineTo(0, 4); g.lineTo(-9, 9); g.closePath(); g.fillStyle = '#b5402b'; g.fill(); }, 'Toi'); li(g => drawRepere(g, 'but', 10, 10, 1), 'Objectif suivi'); li(g => drawMarkIcon(g, 'refuge', 10, 10, 1), 'Lieu repéré');
     li(g => { g.strokeStyle = '#b8402c'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(0, 10); g.lineTo(20, 10); g.stroke(); }, 'Sentier');
-    el.appendChild(u); el.insertAdjacentHTML('beforeend', '<p>Touche le plan pour poser un repère ou aller à un endroit déjà parcouru.</p>');
+    el.appendChild(u); el.insertAdjacentHTML('beforeend', '<p>Touche le plan pour poser un repère ou y aller à pied.</p>');
   } else {
     const vu = carteVue(s.x, s.z), d = Math.hypot(s.x - player.position.x, s.z - player.position.z);
     el.innerHTML = `<h3>${s.rep ? 'Repère' : s.lieu ? htmlTxt(s.lieu.n) : vu ? 'Cet endroit' : 'Terre inconnue'}</h3><p>À ${fmtDist(d)} ${versOu(s.x, s.z)}.</p>`;
@@ -13287,7 +13349,8 @@ function cartePanneau() {
     }
     el.appendChild(c);
     const bt = (txt, f, sec) => { const b = document.createElement('button'); b.className = 'bt' + (sec ? ' sec' : ''); b.textContent = txt; b.onclick = f; el.appendChild(b); };
-    if (vu || PAN.admin) bt(vu ? 'S’y rendre' : 'S’y téléporter', () => { closeBigMap(); teleport(s.x, s.z); if (worldReady) hvToast('Pas de terre ferme par là.'); });
+    if (d < 900 && d > 4) bt('Y aller à pied', () => yAller(s.x, s.z, s.rep ? s.rep.n || 'Mon repère' : s.lieu ? s.lieu.n : 'Cet endroit', s.lieu ? rayonLieu({ kind: s.lieu.k }) : 2.5, s.lieu?.id));
+    if (vu || PAN.admin) bt(vu ? 'Y être tout de suite' : 'S’y téléporter', () => { closeBigMap(); teleport(s.x, s.z); if (worldReady) hvToast('Pas de terre ferme par là.'); });
     if (s.rep) bt('Enlever le repère', () => { carte.reps = carte.reps.filter(r => r !== s.rep); carte.dirty = true; BIG.sel = null; cartePanneau(); }, true);
   }
   carteReps();
@@ -13435,7 +13498,7 @@ function objTexte(o) {
   if (o.t === 'site') return `Trouver ${o.txt}`;
   if (o.t === 'bete') return `Observer : ${FAUNA[o.id].name.toLowerCase()}`;
   if (o.t === 'pays') return `Rejoindre un nouveau paysage`;
-  return { sommet: 'Grimper au point culminant des environs', carte: `Dévoiler ${o.but} hectares de carte`, nuit: 'Dormir sous un toit', mer: 'Naviguer 250 m', nage: 'Nager 80 m', cueillette: 'Ramasser 5 choses en chemin' }[o.t];
+  return { sommet: 'Grimper au point culminant des environs', carte: `Dévoiler ${o.but} hectares de carte`, nuit: 'Dormir sous un toit', mer: 'Naviguer 250 m', nage: 'Nager 80 m', cueillette: 'Ramasser 5 choses en chemin', marche: 'Parcourir 1 500 m à pied', montee: 'Monter 60 m de pente' }[o.t];
 }
 function objDetail(o) {
   if (o.x !== undefined) return `${fmtDist(Math.hypot(o.x - player.position.x, o.z - player.position.z))} ${versOu(o.x, o.z)}`;
@@ -13467,13 +13530,13 @@ function* objNouveau(i) {   // prépare l'objectif de la case i, sans bloquer l'
       if (w[m] > 0.6 && !CV.d.pays[BIOMES[m].id] && heightRaw(x, z, true) > WL + 0.4) return fini({ t: 'pays', id: BIOMES[m].id, x: Math.round(x), z: Math.round(z) });
     }
   }
-  const D = ['sommet', 'carte', 'nuit', 'cueillette', ...(boats.length ? ['mer'] : []), ...(height(px, pz) < WL + 6 && seaDist(px, pz) > -250 ? ['nage'] : [])].filter(t => t !== PASSER.t), t = pick(D); PASSER.t = t;
+  const D = ['sommet', 'marche', 'montee', 'carte', 'nuit', 'cueillette', ...(boats.length ? ['mer'] : []), ...(height(px, pz) < WL + 6 && seaDist(px, pz) > -250 ? ['nage'] : [])].filter(t => t !== PASSER.t), t = pick(D); PASSER.t = t;
   if (t === 'sommet') {
     let b = null; for (let x = -360; x <= 360; x += 24) for (let z = -360; z <= 360; z += 24) { if (Math.hypot(x, z) > 360) continue; const h = heightRaw(px + x, pz + z, true); if (!b || h > b.h) b = { h, x: px + x, z: pz + z }; if ((z / 24) % 5 === 0) yield; }
     if (b && b.h > p.y + 4) return fini({ t, x: Math.round(b.x), z: Math.round(b.z) });
     return fini({ t: 'carte', de: carteHa(), but: 3 });
   }
-  fini(t === 'carte' ? { t, de: carteHa(), but: 3 } : t === 'nuit' ? { t } : { t, v: 0, but: { mer: 250, nage: 80, cueillette: 5 }[t] });
+  fini(t === 'carte' ? { t, de: carteHa(), but: 3 } : t === 'nuit' ? { t } : { t, v: 0, but: { mer: 250, nage: 80, cueillette: 5, marche: 1500, montee: 60 }[t] });
 }
 function objFait(i) {
   const o = carte.obj[i]; if (!o) return; const txt = objTexte(o);
@@ -13517,12 +13580,14 @@ function objectifsRendu() {
     d.innerHTML = `<span class="med">${picto('etoile', 20)}</span><div><h4>${o ? htmlTxt(objTexte(o)) : 'Je cherche une nouvelle idée'}</h4><p>${o ? htmlTxt(objDetail(o)) : 'Un instant'}</p></div>`;
     if (o) {
       const f = document.createElement('div'); f.className = 'fin'; const bt = (n, sec, g) => { const b = document.createElement('button'); b.className = 'bt' + (sec ? ' sec' : ''); b.textContent = n; b.onclick = g; f.appendChild(b); return b; };
+      if (o.x !== undefined && !CAVE.active) bt('Y aller', false, () => { OBJ.suivi = i; const s = alent.list.find(q => q.id === o.id); yAller(s?.x ?? o.x, s?.z ?? o.z, s?.name || objTexte(o), s ? rayonLieu(s) : 6, o.id); });
       if (sv) bt('Suivi', false, () => {}).disabled = true; else bt('Suivre', false, () => { OBJ.suivi = i; objMontre(); objectifsRendu(); });
       bt('Changer', true, () => { carte.obj[i] = null; if (o.but || o.t === 'sommet' || o.t === 'nuit') PASSER.t = o.t; carte.dirty = true; objMontre(); objectifsRendu(); }); d.appendChild(f);
     }
     L.appendChild(d);
   });
   p.appendChild(L); const s = CV.d.st;
+  p.insertAdjacentHTML('beforeend', `<h2>Cette sortie</h2><div class="rec">${[[fmtDist(RND.d), 'à pied'], [Math.round(RND.up) + ' m', 'de montée'], [Math.floor(RND.t / 60) + ' min', 'de marche']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`);
   p.insertAdjacentHTML('beforeend', `<h2>Depuis le début</h2><div class="rec">${[[s.obj, 'objectifs atteints'], [fmtDist(s.m), 'parcourus'], [fmtHa(carteHa()), 'de carte dévoilés'], [s.nuits, s.nuits > 1 ? 'nuits dormies' : 'nuit dormie']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>`);
 }
 function carnetRendu() {
@@ -13545,6 +13610,101 @@ function carnetRendu() {
   if (vers) $('cv-' + vers)?.scrollIntoView();
 }
 function portraitsSuite() { const q = PORT.file.shift(); if (!q) return; try { const im = new Image(); im.alt = ''; im.src = portrait(q[0]); q[1].appendChild(im); } catch (e) { console.error('portrait', q[0], e); } }
+// ════════════════════════════════════════════════════════════════════
+//  Randonnée, trail, exploration : trois façons de se promener tout seul, en balade automatique
+//  · Randonnée : au pas sur le sentier, avec des pauses · Trail : en courant, caméra derrière, sans pause
+//  · Exploration : d'un lieu remarquable à l'autre, à travers le pays ; une halte devant chacun
+//  On reprend la main en marchant ; « Reprendre » (touche B) relance la balade là où l'on est.
+// ════════════════════════════════════════════════════════════════════
+const ALLURES = [['rando', 'Randonnée'], ['trail', 'Trail'], ['explo', 'Exploration']];
+const RND = { allure: 'rando', auto: true, seed: null, but: null, route: null, i: 0, job: null, vus: new Set(), cherche: 0, v: 0, bloc: null, arret: 0, d: 0, up: 0, ref: null, km: 0, t: 0 };
+try { const a = localStorage.getItem('lisiere.allure'); if (ALLURES.some(q => q[0] === a)) RND.allure = a; RND.auto = localStorage.getItem('lisiere.auto') !== '0'; } catch (e) {}
+const nomAllure = () => ALLURES.find(a => a[0] === RND.allure)[1];
+function setAllure(a) {
+  RND.allure = a; try { localStorage.setItem('lisiere.allure', a); } catch (e) {} if (RND.but && !RND.but.voulu) randoOublie(); if (a !== 'rando' && act) endActivity();
+  if (!stroll && worldReady && !sail.boat && !CAVE.active) setBalade(true); SEGS.forEach(f => f());
+}
+function setBalade(on) { RND.auto = on; try { localStorage.setItem('lisiere.auto', on ? '1' : '0'); } catch (e) {} setStroll(on); }   // le choix du joueur ; marcher soi-même ne le change pas
+function randoArrivee() { if (RND.seed === worldSeed) return; RND.seed = worldSeed; RND.vus.clear(); randoOublie(); RND.d = RND.up = RND.km = RND.t = 0; RND.ref = null; if (RND.auto && !homeAt(player.position.x, player.position.z)) setStroll(true); }   // la balade commence dès l'arrivée
+function randoOublie() { RND.but = RND.route = RND.job = RND.bloc = null; RND.i = 0; }
+
+// ── itinéraire : le chemin le plus commode jusqu'à un point (A* sur une grille), cherché un peu à chaque image.
+//    Il suit le sentier quand il va dans le bon sens, contourne l'eau, les pentes raides et les maisons.
+function* itineraire(ax, az, bx, bz) {
+  const D = Math.hypot(bx - ax, bz - az), P0 = Math.max(4, D / 90), M = 60 + D * 0.35, x0 = Math.min(ax, bx) - M, z0 = Math.min(az, bz) - M, W = Math.ceil((Math.abs(bx - ax) + 2 * M) / P0) + 1, H = Math.ceil((Math.abs(bz - az) + 2 * M) / P0) + 1;
+  const h = new Float32Array(W * H).fill(NaN), f = new Float32Array(W * H), g = new Float32Array(W * H).fill(1e9), de = new Int32Array(W * H).fill(-1), clos = new Uint8Array(W * H);
+  const X = q => x0 + (q % W) * P0, Z = q => z0 + (q / W | 0) * P0, cel = (x, z) => Math.round((z - z0) / P0) * W + Math.round((x - x0) / P0), dep = cel(ax, az), fin = cel(bx, bz);
+  const lire = q => { if (h[q] === h[q]) return; const x = X(q), z = Z(q), y = heightRaw(x, z, true), sur = pathDist(x, z) < Math.max(3, P0 * 0.6), eau = Math.max(WL - 0.3 - y, waterY(x, z) - 0.3 - y);
+    h[q] = Math.max(y, WL - 0.5); f[q] = eau > 0 ? (sur && eau < 3 ? 1.5 : 9) : sur ? 0.6 : 1; if (Math.hypot(x - bx, z - bz) > 14 && eau <= 0) f[q] += (1 - Math.min(chaletClear(x, z), markClear(x, z))) * 5; };
+  const T = [], F = []; const mets = (q, v) => { let i = T.length; T.push(q); F.push(v); while (i > 0) { const p = (i - 1) >> 1; if (F[p] <= v) break; T[i] = T[p]; F[i] = F[p]; i = p; } T[i] = q; F[i] = v; };
+  const tire = () => { const r = T[0], q = T.pop(), v = F.pop(), n = T.length; if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && F[c + 1] < F[c]) c++; if (F[c] >= v) break; T[i] = T[c]; F[i] = F[c]; i = c; } T[i] = q; F[i] = v; } return r; };
+  const reste = q => Math.hypot(X(q) - bx, Z(q) - bz) * 0.72; lire(dep); g[dep] = 0; mets(dep, reste(dep));
+  while (T.length) {
+    const q = tire(); if (clos[q]) continue; clos[q] = 1; if (q === fin) break; const cx = q % W, cz = q / W | 0;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      if (!i && !j || cx + i < 0 || cz + j < 0 || cx + i >= W || cz + j >= H) continue; const n = q + i + j * W; if (clos[n]) continue; lire(n);
+      const l = Math.hypot(i, j) * P0, p = Math.abs(h[n] - h[q]) / l, c = g[q] + l * (f[n] * (1 + 2 * p) + (p > 0.8 ? (p - 0.8) * 14 : 0)); if (c < g[n]) { g[n] = c; de[n] = q; mets(n, c + reste(n)); }
+    }
+    yield;
+  }
+  if (de[fin] < 0) return null; const L = [[bx, bz]]; for (let q = de[fin]; q >= 0 && q !== dep; q = de[q]) L.push([X(q), Z(q)]); L.reverse();
+  for (let k = 0; k < 2; k++) for (let i = 1; i < L.length - 1; i++) L[i] = [(L[i - 1][0] + 2 * L[i][0] + L[i + 1][0]) / 4, (L[i - 1][1] + 2 * L[i][1] + L[i + 1][1]) / 4];   // arrondit les angles de la grille
+  return L;
+}
+function randoVers(b) { RND.but = b; RND.route = null; RND.i = 0; RND.bloc = null; RND.job = itineraire(player.position.x, player.position.z, b.x, b.z); }   // b : { x, z, r (rayon d'arrivée), n (nom), id, voulu : choisi par le joueur }
+function yAller(x, z, n, r = 2.5, id = null) { panneau(null); if (sail.boat) return hvToast('Débarque d’abord, puis choisis où aller.'); endActivity(); setStroll(true); randoVers({ x, z, n, r, id, voulu: true }); banniere(n || 'Cet endroit', 'En route vers'); }
+const rayonLieu = s => Math.max(4, (MARKS[MI[s.kind]]?.cr || 6) * 0.85 + 1.5);
+function lieuSuivant() {   // l'objectif suivi s'il est proche, sinon le lieu inconnu le plus près
+  const p = player.position, o = objSuivi(), loin = s => Math.hypot(s.x - p.x, s.z - p.z);
+  if (o && o.x !== undefined && loin(o) < 420 && !RND.vus.has('o' + o.x + ',' + o.z)) { const s = alent.list.find(q => q.id === o.id); return { x: s?.x ?? o.x, z: s?.z ?? o.z, r: s ? rayonLieu(s) : 6, n: s?.name || objTexte(o), id: 'o' + o.x + ',' + o.z, site: s?.id }; }
+  let b = null, bd = 1e9; for (const s of alent.list) { const l = carte.lieux.get(s.id), d = loin(s) + (l && l.d ? 260 : 0); if (RND.vus.has(s.id) || s.kind === 'epave' || s.kind === 'pilotis' || d >= bd) continue; b = s; bd = d; }
+  return b && { x: b.x, z: b.z, r: rayonLieu(b), n: b.name, id: b.id, site: b.id };
+}
+function randoHalte(b) {   // arrivé : on s'arrête pour regarder, puis on repart
+  RND.vus.add(b.id); if (b.site) RND.vus.add(b.site); const dx = b.x - player.position.x, dz = b.z - player.position.z; randoOublie(); RND.v = 0; if (player.userData.swim) return;
+  startActivity(b.r > 3 && rnd() < 0.5 ? 'photo' : 'contemple'); if (b.r > 3) { act.face = faceAngle(dx, dz); if (act.d) act.d.base = act.face; } act.goto = act.via = act.snap = null; act.props.visible = true; act.look = 0; act.dur = R(7, 10);
+}
+// direction à suivre en balade : [dx, dz] vers l'itinéraire, 0 pour attendre, null pour suivre le sentier
+function randoCap(dt) {
+  const p = player.position;
+  if (RND.job) { const t0 = performance.now(); let r = null; while (performance.now() - t0 < 2) { r = RND.job.next(); if (r.done) break; } if (r && r.done) { RND.job = null; if (r.value) RND.route = r.value; else { RND.vus.add(RND.but.id); if (RND.but.voulu) hvToast('Pas de chemin jusque-là.'); randoOublie(); } } return RND.but?.voulu ? 0 : null; }
+  if (!RND.but) {
+    if ((RND.cherche -= dt) > 0) return null; RND.cherche = 2;
+    if (RND.allure === 'explo') { const b = !alent.job && alent.pret && lieuSuivant(); if (b) randoVers(b); }
+    else if (Math.abs(p.x - pathX(p.z)) > 14 && !homeAt(p.x, p.z)) { const z = p.z + strollDir * 12; if (onBridge(p.x, p.z) === null && heightRaw(pathX(z), z, true) > WL) randoVers({ x: pathX(z), z, r: 3, sentier: true }); }   // loin du sentier : on le rejoint par le chemin le plus commode
+    return null;
+  }
+  const b = RND.but, L = RND.route; if (!L) return null;
+  if (Math.hypot(b.x - p.x, b.z - p.z) < b.r) { if (b.sentier) { randoOublie(); return null; } if (b.voulu) banniere(b.n || 'Arrivé', 'Te voilà à'); randoHalte(b); return 0; }
+  while (RND.i < L.length - 1 && Math.hypot(L[RND.i][0] - p.x, L[RND.i][1] - p.z) < (RND.allure === 'trail' ? 5 : 3.5)) RND.i++;
+  // bloqué par un tronc ou un mur : un petit pas plus loin sur l'itinéraire ; au bout de quelques essais, on renonce à ce lieu
+  const q = L[RND.i], B = RND.bloc; if (!B || Math.hypot(p.x - B.x, p.z - B.z) > 0.7) RND.bloc = { x: p.x, z: p.z, t: 0, n: B && Math.hypot(p.x - B.x, p.z - B.z) < 2.2 ? B.n : 0 };
+  else if ((B.t += dt) > 1.3) { if (B.n++ > 4 || RND.i >= L.length - 1 && B.n > 1) { if (Math.hypot(b.x - p.x, b.z - p.z) < b.r + 6 && !b.sentier) randoHalte(b); else { RND.vus.add(b.id); randoOublie(); } return 0; } const l = Math.hypot(q[0] - p.x, q[1] - p.z) || 1; p.x += (q[0] - p.x) / l * 1.4; p.z += (q[1] - p.z) / l * 1.4; B.t = 0; }
+  return [q[0] - p.x, q[1] - p.z];
+}
+const randoCourt = () => RND.allure === 'trail';
+function randoVitesse(dt) { const v = randoCourt() && !homeAt(player.position.x, player.position.z) ? 7 : RND.allure === 'explo' ? 3.8 : 3.2; RND.v += (v - RND.v) * Math.min(1, dt * (v > RND.v ? 0.9 : 3)); return Math.max(1.2, RND.v); }   // on s'élance doucement
+function randoPause() { return RND.allure === 'rando' && !RND.but; }   // les pauses au hasard : seulement en randonnée ; ailleurs, les haltes viennent des lieux
+// trail : la caméra revient derrière le coureur et reste basse, comme quand on suit quelqu'un
+function trailCamera(dt, dir) { let d = Math.atan2(-dir[0], -dir[1]) + Math.sin(performance.now() / 9000) * 0.35 - camYawT; d = Math.atan2(Math.sin(d), Math.cos(d)); camYawT += d * Math.min(1, dt * 0.7); }
+
+// ── la sortie en cours : distance, montée ; un mot à chaque kilomètre
+function randoSuivi(dt, d) {
+  if (sail.boat || CAVE.active || !worldReady) { RND.ref = null; return; } const y = player.position.y - jump.y;
+  if (d > 0 && d < 3 && !player.userData.swim) { RND.d += d; RND.t += dt; compteDefi('marche', d); }
+  if (RND.ref === null) RND.ref = y; else if (y > RND.ref + 0.8) { const m = y - RND.ref; if (m < 6) { RND.up += m; compteDefi('montee', m); } RND.ref = y; } else if (y < RND.ref - 0.8) RND.ref = y;
+  const k = Math.floor(RND.d / 1000); if (k > RND.km) { RND.km = k; banniere(`${k} km`, `${Math.round(RND.up)} m de montée`); }
+}
+// bouton « Reprendre » : quand on a pris la main et qu'on ne bouge plus depuis quelques secondes
+function randoBouton(dt, bouge) {
+  RND.arret = bouge || stroll ? 0 : RND.arret + dt; const b = $('reprise'), on = RND.auto && RND.arret > 3 && !sail.boat && !sleepS && !CAVE.active && !homeAt(player.position.x, player.position.z) && !player.userData.swim;
+  if (b.hidden === on) b.hidden = !on; if (on) actLabel(b, 'centre', { rando: 'Reprendre la randonnée', trail: 'Reprendre le trail', explo: 'Reprendre l’exploration' }[RND.allure], 'B');
+}
+if (!ASSETS) {
+  $('reprise').onclick = () => setBalade(true); $('stroll').onclick = () => setBalade(!stroll);
+  addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.repeat && e.target.tagName !== 'INPUT' && !zen.on) { setAllure(ALLURES[(ALLURES.findIndex(a => a[0] === RND.allure) + 1) % 3][0]); banniere(nomAllure(), 'Allure'); } });
+  setTimeout(() => { Object.assign(window.canopee, { RND, setAllure, setBalade, yAller, itineraire }); Object.defineProperty(window.canopee, 'balade', { get: () => ({ stroll, act: act && act.kind }) }); }, 0);
+}
 // ════════════════════════════════════════════════════════════════════
 //  Affichage d'exploration : boussole, lieux proches, heure, bannières, barre d'accès, touches
 // ════════════════════════════════════════════════════════════════════
@@ -13599,7 +13759,7 @@ function carnetFrame(dt, now) {   // appelé à chaque image, juste après le re
   updateCarte(); observe(dt); updateObjectifs(); updateBanniere(now);
   const p = player.position;
   if (hudP) { const d = Math.hypot(p.x - hudP.x, p.z - hudP.z); if (d < 3 && d > 0) { CV.d.st.m += d; CV.dirty = true; if (sail.boat) compteDefi('mer', d); else if (player.userData.swim) compteDefi('nage', d); } }
-  hudP = { x: p.x, z: p.z };
+  randoSuivi(dt, hudP ? Math.hypot(p.x - hudP.x, p.z - hudP.z) : 0); hudP = { x: p.x, z: p.z };
   if (sleepS && !HUD.dort) { CV.d.st.nuits++; CV.dirty = true; } HUD.dort = !!sleepS;
   if (!zen.on) { drawCompas(); if (now - HUD.t > 300) { HUD.t = now; drawCadran(); objMontre(); } }
   cvSauve();
@@ -13617,7 +13777,7 @@ if (!ASSETS) {
   $('dayH').addEventListener('input', () => SEGS.forEach(f => f()));
   segSelect('seasSel'); segSelect('wxSel'); segSelect('charSel'); segSelect('qualSel');
   seg('segVue', [[false, 'De haut'], [true, 'À hauteur d’yeux']], () => pov, setPov);
-  seg('segBalade', [[true, 'Activée'], [false, 'Coupée']], () => stroll, setStroll);
+  seg('segBalade', [[true, 'Activée'], [false, 'Coupée']], () => stroll, setBalade); seg('segAllure', ALLURES, () => RND.allure, setAllure);
   seg('segSon', oui, () => SND.on, setSound);
   // clavier : raccourcis du panneau, et rien d'autre tant qu'il est ouvert ou que l'écran titre est là
   const TOUCHES = { KeyJ: 'carnet', KeyK: 'plan', KeyO: 'reglages', KeyI: 'sac', Tab: 'sac' };
@@ -13875,9 +14035,9 @@ if (ASSETS) {
   $('world').onclick = () => { seed = (Math.random() * 1e6) | 0; buildAssets(seed); };
 } else setTimeout(() => { initWorld(seed); restorePlace(); }, 30);
 const chg = chargement(['On déplie la carte…', 'Les arbres prennent racine…', 'Le brouillard se lève sur la vallée…', 'Les ruisseaux cherchent leur pente…', 'On allume le feu au chalet…', 'Les oiseaux se réveillent…']);
-let last = performance.now(), fpsAcc = 0, fpsN = 0;
+let last = performance.now(), fpsAcc = 0, fpsN = 0; const rythme = creerRythme();
 function frameBody(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = rythme(now); last = now;
   const t = now / 1000; frameNo++;
   if (cycle.on && cycle.real) { cycle.hour = realHour(); syncDay(); }
   else if (cycle.on && cycle.run) { cycle.hour = (cycle.hour + dt * 24 / (cycle.minutes * 60)) % 24; syncDay(); }
@@ -13890,11 +14050,12 @@ function frameBody(now) {
       const px = player.position.x, pz = player.position.z;
       let nb = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (chunkReadyAt(px + i * CHK, pz + j * CHK)) nb++;
       const ok = nb === 9; chg.avance(0.1 + nb * 0.09);
-      if (ok && wOrigin && !waterJob) { worldReady = true; chg.fin(ARR.partir); player.position.y = height(px, pz); camTarget.copy(player.position); }
+      if (ok && wOrigin && !waterJob) { worldReady = true; randoArrivee(); chg.fin(ARR.partir); player.position.y = height(px, pz); camTarget.copy(player.position); }
       return;
     }
     if (!CAVE.active) { streamWorld(6); updateFarHole(); updateWater(); updateFarGround(); updateImpostors(); }   // sous terre : le dehors est en pause
   }
+  if (!ASSETS) manette.maj(dt);
   if (PAN.o && PAN.o !== 'admin') {   // panneau ouvert : le monde attend, seul le panneau vit
     if (PAN.o === 'plan') drawBigMap(); if (CV.open) { portraitsSuite(); if (!CAVE.active) updateAlentours(); updateObjectifs(); }
     updateSound(dt); cvSauve(); carteSauve(); qLast = now; return;
@@ -13912,6 +14073,7 @@ function frameBody(now) {
   updateEdgeFx(dt, t);
   const vraie = [camYaw, camPitch, camDist]; if (ARR.on) { const n = { yaw: camYaw, pitch: camPitch, dist: camDist }; ARR.pas(dt); ARR.degager(n, camTarget, height); const v = ARR.vue(n); camYaw = v.yaw; camPitch = v.pitch; camDist = v.dist; }   // arrivée : la vue normale, reculée et tournée
   drawMinimap(now);
+  if (!ECH) { ECH = creerEchauffe(THREE, renderer, scene, camera); ECH.noter(scene); } ECH.pas();
   const W = innerWidth, H = innerHeight;
   if (planche) {
     const cw = W / 3, ch = H / 2;
