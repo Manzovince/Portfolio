@@ -93,7 +93,7 @@ figure.manque { background:var(--creme2); opacity:.72; } figure.manque .im > * {
 #zenExit { display:none; position:fixed; right:var(--d); top:var(--h); z-index:40; transition:opacity .6s; } .zen #zenExit { display:grid; } .zen.zen-idle #zenExit { opacity:0; pointer-events:none; } .zen.zen-idle, .zen.zen-idle canvas { cursor:none !important; } .zen #hvNote, .zen #labels, .zen #fps { display:none !important; }
 
 #doigts { display:none; margin:0; padding-left:20px; line-height:1.9; }
-@media (pointer:coarse) { kbd, .touches { display:none; } #doigts { display:block; } }
+.dg { display:none; } @media (pointer:coarse) { .dg { display:inline; } kbd, .touches, .cl { display:none; } #doigts { display:block; } }
 @media (max-width:860px), (max-height:460px) { #gauche { max-width:min(230px,34vw); } #haut { width:min(220px, calc(100vw - 480px)); } }
 @media (max-width:700px) {
   #biome { display:none; }

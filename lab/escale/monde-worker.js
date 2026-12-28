@@ -332,7 +332,7 @@ function genRows(j0, j1, H, Rk, Po) {
 }
 // ──── 01b-procedural.js
 const GEO = 1937;   // graine du relief : fonds, pitons, île grecque (ne pas changer : lieux et histoire en dépendent)
-const SEED = (() => { const g = new URLSearchParams(location.search).get('graine'); const n = parseInt(g, 10); return Number.isFinite(n) ? n : Math.floor(Math.random() * 99999); })();   // îles de passage
+const SEED = (() => { const g = new URLSearchParams(location.search).get('graine'); const n = parseInt(g, 10); if (Number.isFinite(n)) return n; try { const s = JSON.parse(localStorage.getItem('escale.position')).s; if (Number.isFinite(s)) return s; } catch (e) {} return Math.floor(Math.random() * 99999); })();   // îles de passage : celles de la dernière visite (13j), sinon au hasard
 // les bords du monde : au-delà, le fond plonge et un courant ramène (retenirAuLarge, 10-joueur)
 const MONDE = { x0: -3300, x1: 4000, z0: -2350, z1: 3450 };
 const horsMonde = (x, z) => Math.hypot(Math.max(MONDE.x0 - x, 0, x - MONDE.x1), Math.max(MONDE.z0 - z, 0, z - MONDE.z1));   // distance au-delà du bord (0 dedans)

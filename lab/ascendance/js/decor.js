@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, eau, forêts et rochers instanciés, tapis d'herbe et de fleurs, chalets, remontées, modules
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=9';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=10';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=9';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=9';
-import * as R from './relief.js?v=9';
-import * as M from './monde.js?v=9';
-import { ALT0 } from './relief.js?v=9';
-import * as O from './ouvrages.js?v=9'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=9';
+import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=10';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=10';
+import * as R from './relief.js?v=10';
+import * as M from './monde.js?v=10';
+import { ALT0 } from './relief.js?v=10';
+import { REFLET, REFLET_TETE } from './reflets.js?v=10'; import * as O from './ouvrages.js?v=10'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=10';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -91,7 +91,7 @@ export function majForet(c, force) {   // c : le pilote, d'où se mesurent toute
 // Chaque touffe a un rang au hasard : plus il est grand, plus tôt elle s'efface. L'herbe s'éclaircit donc peu à peu jusqu'à 110 m, sans bord visible (même formule dans gl.js, option « tapis »)
 const CT = 16, carres = new Map(), tap = []; let attente = false;
 const rangMax = (d, fleur) => fleur ? 1 - (d - 60) / 70 : d < 26 ? 1 : 1 - Math.pow((d - 26) / 84, 0.625);
-function creerTapis() { const mk = (g, m, n) => { const i = new THREE.InstancedMesh(g, m, n); i.receiveShadow = true; i.frustumCulled = false; i.count = 0; i.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aRang', i.rang = new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); i.rang.setUsage(THREE.DynamicDrawUsage); scene.add(i); tap.push(i); }, o = map => ({ map, alphaTest: 0.35, side: THREE.DoubleSide });
+function creerTapis() { const mk = (g, m, n) => { const i = new THREE.InstancedMesh(g, m, n); i.receiveShadow = true; i.frustumCulled = false; i.count = 0; i.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aRang', i.rang = new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); i.rang.setUsage(THREE.DynamicDrawUsage); i.layers.set(1); scene.add(i); tap.push(i); }, o = map => ({ map, alphaTest: 0.35, side: THREE.DoubleSide });
   mk(touffe(), lam(o(brins), { vent: 0.05, tapis: 1, brin: 1, fnorm: 1 }), 26000); for (let k = 0; k < 4; k++) mk(touffe(3), lam(o(texFleur(k)), { vent: 0.05, tapis: 1, fnorm: 1 }), 3600); mk(fougere(), lam(o(texFougere), { vent: 0.03, tapis: 1, fnorm: 1 }), 3600); }
 const mT = new THREE.Matrix4(), qT = new THREE.Quaternion(), vT = V(), sT = V(), nT = {}, upT = V(0, 1, 0), wT = V(), qT2 = new THREE.Quaternion();
 function carre(i, j) { const k = i * 4096 + j; let c = carres.get(k); if (c) return c; c = tap.map(() => []); let y0 = 1e9, y1 = -1e9; const r = mulberry32(k * 31 + 7), p = 0.74, n = CT / p | 0;
@@ -109,8 +109,8 @@ function majTapis(tout) { const cam = U.uPied.value, cx = cam.x, cy = cam.y, cz 
   tap.forEach((T, t) => { envoyer(T, n[t]); T.rang.clearUpdateRanges?.(); T.rang.addUpdateRange?.(0, n[t]); T.rang.needsUpdate = true; }); }
 
 // ── eau : lacs et torrents. La profondeur vient de la carte du monde ; reflets du ciel, stries et écume dans le courant
-const eauMat = cour => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...Object.fromEntries(['uT', 'tA', 'tOmbre', 'uMonde', 'uSoleil', 'uSoleilC', 'uCiel', 'uCam', 'uNuit', 'uPluie'].map(k => [k, U[k]])) }, defines: cour ? { COURANT: 1 } : {}, vertexShader: 'attribute vec3 aW; varying vec3 vW, vA; void main(){ vW = position; vA = aW; gl_Position = projectionMatrix*viewMatrix*vec4(position, 1.); }',
-  fragmentShader: `uniform float uT, uMonde, uNuit, uPluie; uniform sampler2D tA, tOmbre; uniform vec3 uSoleil, uSoleilC, uCiel, uCam; varying vec3 vW, vA; ${BRUIT}
+const eauMat = cour => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...Object.fromEntries(['uT', 'tA', 'tOmbre', 'uMonde', 'uSoleil', 'uSoleilC', 'uCiel', 'uCam', 'uNuit', 'uPluie'].map(k => [k, U[k]])), ...REFLET }, defines: cour ? { COURANT: 1 } : {}, vertexShader: 'attribute vec3 aW; varying vec3 vW, vA; void main(){ vW = position; vA = aW; gl_Position = projectionMatrix*viewMatrix*vec4(position, 1.); }',
+  fragmentShader: `uniform float uT, uMonde, uNuit, uPluie; uniform sampler2D tA, tOmbre; uniform vec3 uSoleil, uSoleilC, uCiel, uCam; varying vec3 vW, vA; ${BRUIT} ${REFLET_TETE}
   void main(){ vec2 wu = (vW.xz + 1.)/uMonde; float pr = texture2D(tA, wu).b, om = texture2D(tOmbre, wu).r; vec3 vv = normalize(uCam - vW); float al, foam = 0.; vec3 c; vec2 g;
     #ifdef COURANT
       float st = vA.z, ax = abs(vA.x), v = vA.y - uT*mix(1.6, 4.6, st); vec2 q = vec2(vA.x*mix(3.6, 6., st), v*mix(0.42, 0.2, st)); float n = vn(q*vec2(1., 1.6))*0.55 + vn(q*vec2(2.3, 3.9) + 5.)*0.3 + vn(q*vec2(5., 8.) - 3.)*0.15;
@@ -119,9 +119,13 @@ const eauMat = cour => new THREE.ShaderMaterial({ transparent: true, depthWrite:
       if (pr < -0.02) discard; float a1 = vn(vW.xz*0.9 + uT*0.35), a2 = vn(vW.xz*2.3 - uT*0.5), a3 = vn(vW.xz*0.12 + uT*0.05); g = vec2(a1 - 0.5, a2 - 0.5)*(0.05 + 0.1*a3) + (vec2(vn(vW.xz*7. + uT*4.), vn(vW.zx*7. - uT*4.)) - 0.5)*0.25*uPluie; c = mix(vec3(0.10, 0.28, 0.25), vec3(0.012, 0.075, 0.095), smoothstep(0.1, 2.7, pr)); al = mix(0.35, 0.93, smoothstep(0., 1.7, pr))*smoothstep(-0.02, 0.05, pr);
       foam = smoothstep(0.1, 0.03, pr + 0.04*sin(uT*0.9 + vW.x*0.7))*0.4*smoothstep(0.4, 0.65, a2);
     #endif
-    vec3 nn = normalize(vec3(g.x, 1., g.y)); float fr = 0.03 + 0.97*pow(1. - max(dot(vv, nn), 0.), 4.); c = mix(c, vec3(0.86, 0.91, 0.93), foam); vec3 l = c*(uCiel/0.55 + uSoleilC*2.*max(uSoleil.y, 0.)*om)/3.1416; vec3 h = normalize(vv + uSoleil); l += uCiel*0.72*fr*(1. - foam) + uSoleilC*pow(max(dot(nn, h), 0.), 420.)*2.6*om; al = max(al, max(foam*0.9, fr*0.9*step(0., pr))); if (al < 0.01) discard; gl_FragColor = vec4(l, min(al, 1.)); }` });
+    vec3 nn = normalize(vec3(g.x, 1., g.y)); float fr = 0.03 + 0.97*pow(1. - max(dot(vv, nn), 0.), 4.); c = mix(c, vec3(0.86, 0.91, 0.93), foam); vec3 l = c*(uCiel/0.55 + uSoleilC*2.*max(uSoleil.y, 0.)*om)/3.1416; vec3 h = normalize(vv + uSoleil); vec3 cr = uCiel*0.72;
+    #ifndef COURANT
+      cr = refleter(vW, g, cr);
+    #endif
+    l += cr*fr*(1. - foam) + uSoleilC*pow(max(dot(nn, h), 0.), 420.)*2.6*om; al = max(al, max(foam*0.9, fr*0.9*step(0., pr))); if (al < 0.01) discard; gl_FragColor = vec4(l, min(al, 1.)); }` });
 export function creerEau() {
-  const ajoute = (P, A, I, cour) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I); const m = new THREE.Mesh(g, eauMat(cour)); m.renderOrder = 1; scene.add(m); };
+  const ajoute = (P, A, I, cour) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I); const m = new THREE.Mesh(g, eauMat(cour)); m.renderOrder = 1; m.layers.set(1); scene.add(m); };
   for (const L of LACS) { const P = [L.x, L.y, L.z], A = [0, 0, 0], I = [], n = 40; for (let i = 0; i < n; i++) { const a = i / n * 6.2832; P.push(L.x + Math.cos(a) * L.r * L.ax * 1.4, L.y, L.z + Math.sin(a) * L.r * L.az * 1.4); A.push(0, 0, 0); I.push(0, 1 + (i + 1) % n, 1 + i); } ajoute(P, A, I, false); }
   for (const T of R.torrents) { const P = [], A = [], I = []; T.pts.forEach((q, i) => { const w = q.w + 1.4, b = T.pts[Math.min(T.pts.length - 1, i + 1)], a = T.pts[Math.max(0, i - 1)], st = smooth(0.18, 1.3, (a.y - b.y) / 4); for (const s of [-1, 0, 1]) { P.push(q.x - q.dz * w * s, q.y + 0.02, q.z + q.dx * w * s); A.push(s, q.s, st); } if (i) { const k = i * 3; for (const o of [0, 1]) I.push(k - 3 + o, k + o, k - 2 + o, k - 2 + o, k + o, k + 1 + o); } }); ajoute(P, A, I, true); }
 }
@@ -185,7 +189,7 @@ function surBoucle(L, s) {
   const haut = t > QUART, h = (haut ? t - L.len + QUART : t) / QUART * Math.PI / 2, c = haut ? L.cable(L.len - QUART + l * Math.sin(h), k * l * Math.cos(h)) : L.cable(QUART - l * Math.cos(h), k * l * Math.sin(h)); c.y = L.cable(haut ? L.len - QUART : QUART, 0).y; return [c, an + (haut ? (d ? h - Math.PI : -h) : Math.PI / 2 + (d ? h : -h))];
 }
 const mR = new THREE.Matrix4(), qR = new THREE.Quaternion(), eR = new THREE.Euler(), unR = V(1, 1, 1), pR = V();
-export function majRemontees(dt, t) { const cam = camera.position, zo = 34 / camera.fov;
+export function majRemontees(dt, t) { const cam = camera.position, zo = 34 / (camera.userData.fov || camera.fov);
   for (const p of pylones) { const d = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < 95 * densite.lod * zo; p.m[0].visible = d; p.m[1].visible = !d; }
   for (const L of M.remontees) { L.phase += L.v * dt * (L.arret ? 0 : 1); const tot = L.len * 2, n = [0, 0], D = 60 * densite.lod * zo; for (let i = 0; i < L.n; i++) { const [c, a] = surBoucle(L, (i * tot / L.n + L.phase) % tot), q = Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z) < D ? 0 : 1; eR.set(Math.sin(t * 1.3 + i) * 0.03, a, Math.sin(t * 0.9 + i * 2) * 0.035, 'YXZ'); L.im[q].setMatrixAt(n[q]++, mR.compose(pR.set(c.x, c.y, c.z), qR.setFromEuler(eR), unR)); } L.im.forEach((m, q) => { m.count = n[q]; m.visible = n[q] > 0; m.instanceMatrix.needsUpdate = true; }); } }
 // ombre portée des montagnes : recalculée par tranches quand le soleil bouge

@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, forêts et rochers instanciés, chalets, remontées, tremplins, portes
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=10';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=11';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer } from './gl.js?v=10';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=10';
-import * as R from './relief.js?v=10';
-import * as M from './monde.js?v=10';
-import { ALT0 } from './relief.js?v=10';
-import * as O from './ouvrages.js?v=10';
+import { scene, camera, patch, lam, U, renderer } from './gl.js?v=11';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=11';
+import * as R from './relief.js?v=11';
+import * as M from './monde.js?v=11';
+import { ALT0 } from './relief.js?v=11';
+import * as O from './ouvrages.js?v=11';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -126,7 +126,7 @@ function surBoucle(L, s) {
   const haut = t > QUART, h = (haut ? t - L.len + QUART : t) / QUART * Math.PI / 2, c = haut ? L.cable(L.len - QUART + l * Math.sin(h), k * l * Math.cos(h)) : L.cable(QUART - l * Math.cos(h), k * l * Math.sin(h)); c.y = L.cable(haut ? L.len - QUART : QUART, 0).y; return [c, an + (haut ? (d ? h - Math.PI : -h) : Math.PI / 2 + (d ? h : -h))];
 }
 const mR = new THREE.Matrix4(), qR = new THREE.Quaternion(), eR = new THREE.Euler(), unR = V(1, 1, 1), pR = V();
-export function majRemontees(dt, t) { const cam = camera.position, zo = 34 / camera.fov;
+export function majRemontees(dt, t) { const cam = camera.position, zo = 34 / (camera.userData.fov || camera.fov);
   for (const p of pylones) { const d = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < 95 * densite.lod * zo; p.m[0].visible = d; p.m[1].visible = !d; }
   for (const L of M.remontees) { L.phase += L.v * dt * (L.arret ? 0 : 1); const tot = L.len * 2, n = [0, 0], D = 60 * densite.lod * zo; for (let i = 0; i < L.n; i++) { const [c, a] = surBoucle(L, (i * tot / L.n + L.phase) % tot), q = Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z) < D ? 0 : 1; eR.set(Math.sin(t * 1.3 + i) * 0.03, a, Math.sin(t * 0.9 + i * 2) * 0.035, 'YXZ'); L.im[q].setMatrixAt(n[q]++, mR.compose(pR.set(c.x, c.y, c.z), qR.setFromEuler(eR), unR)); } L.im.forEach((m, q) => { m.count = n[q]; m.visible = n[q] > 0; m.instanceMatrix.needsUpdate = true; }); } }
 // ombre portée des montagnes : recalculée par tranches quand le soleil bouge

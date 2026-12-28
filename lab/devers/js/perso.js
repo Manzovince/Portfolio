@@ -1,7 +1,7 @@
 // Pilotes, vélos et randonneurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=11';
-import { scene, lam, camera } from './gl.js?v=11'; import * as O from './ouvrages.js?v=11';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=11';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=12';
+import { scene, lam, camera } from './gl.js?v=12'; import * as O from './ouvrages.js?v=12';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=12';
 const ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 // membre le long de +y, hauteur 1 : N = [[y, rayon, couleur?]…]
 const membre = (N, c = '#ffffff', s = 9) => profil(N.map(([y, r, k]) => [y, 0, r, r, 0, k]), c, s), D = O.doux;
@@ -32,11 +32,13 @@ const GEO = {
 };
 const FIN = new Set(['pieces', 'pedalier', 'masque', 'bande', 'cou', 'chaussette', 'gant']);   // petits détails : sans ombre portée, et omis au-delà de 55 m
 let loin = false; const MAXS = 34, P = {}, nb = {}, PAR = { bras: 2, avbras: 2, chaussette: 2, gant: 2, cuisse: 2, tibia: 2, genou: 2, pied: 2, baton: 2, roue: 2 };
-export function creerPersos() { const mat = lam({}, { rev: 2 }); for (const k in GEO) { const n = MAXS * (PAR[k] || 1), m = new THREE.InstancedMesh(GEO[k](), mat, n); m.castShadow = !FIN.has(k); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); scene.add(m); P[k] = m; nb[k] = 0; } }
+export function creerPersos() { const mat = lam({}, { rev: 2, depot: 1 }); for (const k in GEO) { const n = MAXS * (PAR[k] || 1), g = GEO[k](), m = new THREE.InstancedMesh(g, mat, n); g.setAttribute('aDep', m.dep = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2)); m.castShadow = !FIN.has(k); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); scene.add(m); P[k] = m; nb[k] = 0; } }
 export const debut = () => { for (const k in nb) nb[k] = 0; };
-export const finir = () => { for (const k in P) { P[k].count = nb[k]; P[k].visible = nb[k] > 0; P[k].instanceMatrix.needsUpdate = true; P[k].instanceColor.needsUpdate = true; } };
+export const finir = () => { for (const k in P) { P[k].count = nb[k]; P[k].visible = nb[k] > 0; P[k].instanceMatrix.needsUpdate = true; P[k].instanceColor.needsUpdate = P[k].dep.needsUpdate = true; } };
 let ROOT = new THREE.Matrix4(); const RP = new THREE.Matrix4(), RV = new THREE.Matrix4(), m4 = new THREE.Matrix4(), mm = new THREE.Matrix4(), m5 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), un = V(1, 1, 1), eu = new THREE.Euler(), YY = V(0, 1, 0), tv = V(), sv = V(1, 1, 1);
-function met(k, m, c) { if (loin && FIN.has(k)) return; const i = nb[k]; if (i >= P[k].instanceMatrix.count) return; nb[k]++; P[k].setMatrixAt(i, m4.multiplyMatrices(ROOT, m)); P[k].instanceColor.setXYZ(i, c.r, c.g, c.b); }
+// boue et poussière du joueur (A.boue, A.poudre, de 0 à 1) : surtout les roues, les pieds et les jambes, puis le dos aspergé par la roue arrière
+let boue = 0, poudre = 0; const PRISE = { roue: 1, pied: 1, chaussette: 0.95, tibia: 0.9, genou: 0.7, pedalier: 0.95, cadre: 0.8, pieces: 0.7, avant: 0.65, cuisse: 0.55, bassin: 0.65, sac: 0.5, torse: 0.3, bande: 0.3, tete: 0, masque: 0, cou: 0 };
+function met(k, m, c) { if (loin && FIN.has(k)) return; const i = nb[k]; if (i >= P[k].instanceMatrix.count) return; nb[k]++; P[k].setMatrixAt(i, m4.multiplyMatrices(ROOT, m)); P[k].instanceColor.setXYZ(i, c.r, c.g, c.b); const pr = PRISE[k] ?? 0.12; P[k].dep.setXY(i, boue * pr, poudre * pr); }
 const os = (k, a, b, c) => { tv.copy(b).sub(a); const L = tv.length(); q.setFromUnitVectors(YY, tv.divideScalar(L || 1)); met(k, mm.compose(a, q, sv.set(1, L, 1)), c); }, pose = (k, p, rx, ry, rz, c) => met(k, mm.compose(p, q.setFromEuler(eu.set(rx, ry, rz, 'YXZ')), un), c);
 function coude(a, b, l1, l2, vers) { const d = b.clone().sub(a); let L = d.length(); const mx = l1 + l2 - 0.005; if (L > mx) { b.copy(a).addScaledVector(d.normalize(), mx); L = mx; d.multiplyScalar(L); } const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), u = d.normalize(), n = vers.clone().addScaledVector(u, -vers.dot(u)).normalize(); return a.clone().addScaledVector(u, x).addScaledVector(n, h); }
 const BL = col('#ffffff'), GANT = col('#2a3038'), PEAU = [col('#e0a882'), col('#8a5a3e'), col('#c98f68')], NOIR = col('#2b3036');
@@ -52,7 +54,7 @@ function velo(dir, whip, mani, roue, c, grip) {
 }
 // S : état du pilote (voir velo.js) ; A : { tenue, anim (mémoire), ech }
 export function dessiner(S, A, dt, t) {
-  loin = Math.hypot(S.x - camera.position.x, S.z - camera.position.z) > 55;
+  boue = A.boue || 0; poudre = A.poudre || 0; loin = Math.hypot(S.x - camera.position.x, S.z - camera.position.z) > 55;
   const a = A.a || (A.a = { fl: 0, tk: 0, g: 0, ped: 0, air: 0, tom: 0, mani: 0, st: 0, arr: 1, ph: Math.random() * 9 }), T = A.tenue, peau = PEAU[A.peau || 0], air = S.etat === 'air', chute = S.etat === 'chute', assis = !!S.assis, hs = Math.hypot(S.vx, S.vz), e = A.ech || 1.12, arr = !!S.arret && !assis;
   a.fl = damp(a.fl, chute ? 0.5 : air ? (S.libre ? 0.25 + 0.55 * smooth(1, 5, Math.max(Math.abs(S.wp), Math.abs(S.wy) * 0.6)) : 0.2) : clamp(0.12 + S.fl * 0.85 * (1 - 0.6 * a.ped) + (S.frein || 0) * 0.3 + (S.pompeOk > 0 ? 0.4 : 0)), 15, dt); a.tk = damp(a.tk, air || chute ? 0 : S.schuss * smooth(9, 14, S.v) * (1 - S.pedale), 6, dt); a.ped = damp(a.ped, S.pedale || 0, 7, dt); a.air = damp(a.air, air ? 1 : 0, 9, dt); a.arr = damp(a.arr, arr ? 1 : 0, 9, dt); a.fr = damp(a.fr || 0, S.frein || 0, 8, dt);
   const W = a.w || (a.w = { '': 0, haut: 0, bas: 0, tw: 0, bs: 0 }); for (const c of ['', 'haut', 'bas']) W[c] = damp(W[c], S.grab === c && air ? 1 : 0, S.grab === c ? 11 : 16, dt); const ftw = (S.tw || 0) % 6.28318, fbs = (S.bs || 0) % 6.28318; W.tw = damp(W.tw, ftw > 0.05 && ftw < 5.7 ? 1 : 0, 20, dt); W.bs = damp(W.bs, fbs > 0.05 && fbs < 5.7 ? 1 : 0, 22, dt);
@@ -87,7 +89,7 @@ function siegePose(a, T, peau, t) { ROOT = RP; const hip = V(0, 0.62, -0.25), to
   for (const s of [-1, 1]) { const p = V(s * 0.14, 0.02 + Math.sin(t * 1.4 + s) * 0.02, 0.24 + Math.sin(t * 1.1 + s * 2) * 0.03); pose('pied', p, 0.12, 0, 0, T[5]); const ch = p.clone().add(V(0, 0.12, -0.02)), han = V(s * 0.09, 0.59, -0.25), g = coude(han, ch, 0.45, 0.45, V(s * 0.1, 0.3, 1)); os('cuisse', han, g, T[1]); os('tibia', g, ch, peau); os('chaussette', g.clone().lerp(ch, 0.62), ch, T[2]); met('genou', mm.compose(g, tors, un), NOIR); const ep = at(s * 0.2, 0.47, 0), m = at(s * 0.2, 0.12, 0.36), c = coude(ep, m, 0.3, 0.3, V(s * 0.8, -0.5, -0.6)); os('bras', ep, c, T[0]); os('avbras', c, m, T[0]); met('gant', mm.compose(m, tors, un), GANT); } }
 // randonneur : marche avec bâtons et sac à dos ; o : { x, y, z, cap, v, ph, salut }
 export function dessinerMarcheur(o, A, dt, t) {
-  loin = Math.hypot(o.x - camera.position.x, o.z - camera.position.z) > 55;
+  boue = poudre = 0; loin = Math.hypot(o.x - camera.position.x, o.z - camera.position.z) > 55;
   const T = A.tenue, e = 1.12, peau = PEAU[A.peau || 0]; RP.compose(V(o.x, o.y + 0.02, o.z), q.setFromAxisAngle(YY, o.cap), V(e, e, e)); ROOT = RP; const w = clamp(o.v / 1.1), c = o.ph, hip = V(0, 0.9 + Math.abs(Math.sin(c)) * 0.03 * w, 0), tors = q.setFromEuler(eu.set(0.12 * w + 0.03, Math.sin(c) * 0.08 * w, 0, 'YXZ')).clone(), at = (x, y, z) => V(x, y, z).applyQuaternion(tors).add(hip);
   met('bassin', mm.compose(hip, tors, un), T[1]); met('torse', mm.compose(at(0, 0.03, 0), tors, un), T[0]); met('sac', mm.compose(at(0, 0.32, -0.2), tors, un), T[4] || T[3]); const cou = at(0, 0.69, 0.02), qt = q.setFromEuler(eu.set(0, o.regard || 0, 0)).clone(); met('tete', mm.compose(cou, qt, un), peau); met('chapeau', mm.compose(cou, qt, un), T[2]); os('cou', at(0, 0.57, 0), V(0, -0.07, -0.02).applyQuaternion(qt).add(cou), peau);
   for (const s of [-1, 1]) { const f = Math.sin(c + (s > 0 ? 0 : Math.PI)), p = V(s * 0.1, 0.02 + Math.max(0, Math.cos(c + (s > 0 ? 0 : Math.PI))) * 0.1 * w, f * 0.27 * w); pose('pied', p, -f * 0.25 * w, 0, 0, NOIR); const ch = p.clone().add(V(0, 0.12, -0.02)), han = V(s * 0.09, hip.y - 0.03, 0), g = coude(han, ch, 0.45, 0.45, V(0, 0.1, 1)); os('cuisse', han, g, T[1]); os('tibia', g, ch, peau); os('chaussette', g.clone().lerp(ch, 0.62), ch, T[2]); const ep = at(s * 0.21, 0.47, 0); let m = at(s * 0.27, 0.1, 0.24 - f * 0.2 * w); if (s < 0 && o.salut) m = at(-0.36, 0.86 + 0.02 * Math.sin(t * 9), 0.1 + 0.08 * Math.sin(t * 9)); const cd = coude(ep, m, 0.3, 0.3, V(s * 0.5, -0.4, -0.8)); os('bras', ep, cd, T[0]); os('avbras', cd, m, peau); met('gant', mm.compose(m, tors, un), peau); pose('baton', m, s < 0 && o.salut ? 1.2 : 0.2 + f * 0.3 * w, 0, 0, BL); }

@@ -122,6 +122,8 @@ function cameraArrivee({ duree = 4.4, loin = 400, haut = 0.5, tour = 0.9 } = {})
 }
 // Le navigateur n'autorise le son et le plein écran qu'après un geste : on attend le premier toucher ou la première touche
 function premierGeste(f) { const g = () => { removeEventListener('pointerup', g, true); removeEventListener('keydown', g, true); f(); }; addEventListener('pointerup', g, true); addEventListener('keydown', g, true); }
+// Demande au navigateur de ne pas effacer la sauvegarde quand il manque de place (à appeler au premier geste ; Safari ne garantit rien)
+function garder() { const s = navigator.storage; if (s?.persisted && s.persist) s.persisted().then(p => p || s.persist()).catch(() => {}); }
 // Copie de commun/js/vitrine.js : modifier l’original, puis node commun/copier.mjs
 // Page Assets, la même dans les cinq jeux Grand Air : barre du haut (recherche, lumière, options du jeu), catégories, vignettes 3D, grande vue. Fichier partagé : l'original est dans commun/js/
 // Le jeu fournit la liste et le rendu ; tout le reste (défilement, recherche, clavier, doigts, rotation) est ici. Les couleurs viennent du :root de chaque jeu.
@@ -265,6 +267,56 @@ const CSS_VITRINE = `.vt.vt{position:relative;padding:0;overflow:hidden;backgrou
 @media(max-height:520px){.vt-barre{position:static}.vt-cats{top:0;padding-top:8px}.vt .vt-sec h2{margin-top:14px}.vt-info h3{font-size:18px}}
 @media(hover:none){.vt kbd,.vt-aide,.vt-touches{display:none}}
 @media(prefers-reduced-motion:reduce){.vt-k{transition:none}}`;
+// Copie de commun/js/details.js : modifier l’original, puis node commun/copier.mjs
+// Petits détails réalistes communs aux cinq jeux : herbe qui se couche sous les pas et les roues, ombre de contact au pied des choses.
+// Aucune dépendance : les jeux branchent les uniforms et collent les morceaux de GLSL dans leurs matériaux.
+
+// ── le passage du joueur : une dizaine de points au sol (x, y, z, force), le premier sous lui ; la force s'éteint en quelques secondes et l'herbe se relève
+const COUCHE_N = 10;
+function creerPassage(rayon = 0.55, duree = 4.5) {
+  const v = new Float32Array(COUCHE_N * 4), b = new Float32Array(4), L = []; b[3] = rayon;
+  const uniforms = { uPas: { value: v }, uPasB: { value: b } };
+  // pose : le joueur touche le sol ; v : sa vitesse, plus il va vite plus les points sont espacés
+  function maj(dt, x, y, z, pose, vit = 0) {
+    for (const q of L) q.a += dt; while (L.length && L[L.length - 1].a > duree) L.pop();
+    const q = L[0]; if (pose) { const pas = Math.max(0.45, vit * duree / (COUCHE_N - 2)); if (q && Math.hypot(q.x - x, q.z - z) > 25) L.length = 0; if (!L.length || !L[0].vif) L.unshift({ x, y, z, a: 0, vif: true, seul: true }); const t = L[0], p = L[1]; t.x = x; t.y = y; t.z = z; t.a = 0; if (t.seul || !p || Math.hypot(p.x - x, p.z - z) > pas) { if (t.seul) { t.seul = false; L.splice(1, 0, { x, y, z, a: 0, fin: true }); } else L.splice(1, 0, { x, y, z, a: 0 }); } } else if (q && q.vif) q.vif = false;
+    if (L.length > COUCHE_N) L.length = COUCHE_N;
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; v.fill(0); L.forEach((p, i) => { const f = 1 - p.a / duree; v[i * 4] = p.x; v[i * 4 + 1] = p.y; v[i * 4 + 2] = p.z; v[i * 4 + 3] = Math.max(0.001, f * f * (3 - 2 * f)) * (p.fin ? -1 : 1); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); });   // force négative : fin d'un tronçon (saut, départ)
+    if (L.length) { b[0] = (x0 + x1) / 2; b[1] = (z0 + z1) / 2; b[2] = Math.hypot(x1 - x0, z1 - z0) / 2 + rayon + 0.2; } else b[2] = 0;
+  }
+  return { uniforms, maj, vider() { L.length = 0; } };
+}
+// à coller en tête du vertex shader, puis COUCHE_CORPS après le vent : la touffe se couche en s'écartant du passage
+const COUCHE_TETE = /* glsl */`uniform vec4 uPas[${COUCHE_N}]; uniform vec4 uPasB;
+vec3 couchee(vec3 r){ vec3 o = vec3(0.); if (uPasB.z <= 0. || distance(r.xz, uPasB.xy) > uPasB.z) return o;
+  for (int i = 0; i < ${COUCHE_N - 1}; i++) { vec4 a = uPas[i], b = uPas[i + 1]; if (a.w <= 0. || b.w == 0.) continue; vec2 ab = b.xz - a.xz; float t = clamp(dot(r.xz - a.xz, ab)/max(dot(ab, ab), 1e-4), 0., 1.); vec2 d = r.xz - a.xz - ab*t; float q = length(d);
+    float k = (1. - smoothstep(uPasB.w*0.45, uPasB.w, q))*mix(a.w, abs(b.w), t)*smoothstep(1.4, 0.7, abs(r.y - mix(a.y, b.y, t))); if (k > o.z) o = vec3((d - ab/max(length(ab), 0.01)*0.12)/max(q, 0.12), k); }
+  return o; }
+`;
+const COUCHE_CORPS = /* glsl */`
+#ifdef USE_INSTANCING
+{ vec3 cr = (modelMatrix*vec4(instanceMatrix[3].xyz, 1.)).xyz, ck = couchee(cr);
+  if (ck.z > 0.) { mat3 cm = mat3(modelMatrix)*mat3(instanceMatrix); vec3 cv = cm*transformed; float ch = max(cv.y, 0.); cv.xz += ck.xy*ch*ck.z*0.8; cv.y -= ch*ck.z*0.74; transformed = inverse(cm)*cv; } }
+#endif
+`;
+// ── ombre de contact : là où deux surfaces se rejoignent en creux (pied d'un rocher, d'un mur, d'une chaussure), la lumière du ciel entre moins.
+// La profondeur brute est affine sur un plan : la moyenne de deux points opposés moins le centre ne voit donc que les creux ; on la divise par la pente pour ne pas grossir ceux d'un sol vu en rasant.
+// uCreux : x = rayon en part de hauteur d'image à 1 m, y = force (0 : coupé), z = distance où elle s'éteint
+const CREUX_TETE = /* glsl */`uniform vec3 uCreux;
+float creux(sampler2D tP, vec2 uv, vec2 ech, float n, float f){
+  float d0 = texture2D(tP, uv).r; if (uCreux.y <= 0. || d0 >= 0.99999) return 1.; float z = 2.*n*f/(f + n - (d0*2. - 1.)*(f - n)); if (z > uCreux.z) return 1.;
+  float r = min(uCreux.x/z, 0.06), m = z*z*(f - n)/(n*f), s = 0.; vec2 e = vec2(r*ech.y/ech.x, r); if (r*ech.y < 1.2) return 1.; float ja = fract(52.9829189*fract(dot(floor(uv*ech), vec2(0.06711056, 0.00583715)))), jr = fract(ja*7.31 + 0.37);   // tournée et étirée au hasard d'un pixel à l'autre : pas de silhouettes en double
+  for (int i = 0; i < 4; i++) { float a = (float(i) + ja)*0.7854; float l = mix(0.35, 1., fract(jr + float(i)*0.382)); vec2 o = vec2(cos(a), sin(a))*e*l; float da = texture2D(tP, uv + o).r, db = texture2D(tP, uv - o).r, sl = (da - db)*0.5*m/(l*0.42*r*z/uCreux.x), c = (d0 - 0.5*(da + db))*m; s += smoothstep(0.05, 0.3, c/sqrt(1. + sl*sl))*smoothstep(0.75, 0.35, c); }
+  return 1. - uCreux.y*s*0.25*smoothstep(uCreux.z, uCreux.z*0.5, z); }
+`;
+const creuxUniform = () => ({ value: [0, 0, 60] });
+// à chaque image : le rayon suit le champ de la caméra
+const reglerCreux = (u, fov, force, rayon = 0.42, loin = 60) => { u.value[0] = rayon * 0.5 / Math.tan(fov * Math.PI / 360); u.value[1] = force; u.value[2] = loin; };
+// Copie de commun/js/cadre.js : modifier l’original, puis node commun/copier.mjs
+// Cadrage quand l'écran est plus haut que large (téléphone droit) : on ouvre l'angle vertical pour garder assez de paysage sur les côtés, sans dépasser environ 72°.
+// k : part de la largeur perdue que l'on rattrape (0 : rien, 1 : toute)
+const demi = Math.PI / 360;
+const angleVertical = (fov, aspect, k = 0.75) => { if (aspect >= 1) return fov; const t = Math.tan(fov * demi); return Math.atan(Math.max(t, Math.min(0.72, t * Math.pow(aspect, -k)))) / demi; };
 // ════════════════════════════════════════════════════════════════════
 //  Bruit & aléatoire
 // ════════════════════════════════════════════════════════════════════
@@ -984,6 +1036,8 @@ const U = { uTime: { value: 0 }, uCloud: { value: 0.3 }, uWind: { value: 1 },
   uPlayerS: { value: new THREE.Vector3(-999, -999, 0) }, uRevealR: { value: 30 }, uReveal: { value: 0.55 },
   // météo et saisons (voir 14b) : poids des saisons (printemps, été, automne, hiver), pluie, sol mouillé, neige au sol
   uSeasW: { value: new THREE.Vector4(0, 1, 0, 0) }, uRain: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uSnowB: { value: 0 } };
+// l'herbe se couche sous les pas puis se relève (voir 00g)
+const passage = creerPassage(0.6); Object.assign(U, passage.uniforms);
 
 const NOISE_GLSL = /* glsl */`
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }   // hachage sans sinus : stable loin de l'origine (le sinus d'un grand nombre donne des stries)
@@ -1066,7 +1120,7 @@ const windGLSL = (amp, flutter) => /* glsl */`
 `;
 const PATCH_OPTS = new WeakMap();   // options de patch de chaque matériau (pour en dériver des variantes)
 function patch(mat, opts = {}) {
-  const { wind = 0, flutter = false, fakeNormal = false, reveal = false, ground = null, stone = false, proc = '', farHole = false, season = '', weather = true } = opts;
+  const { wind = 0, flutter = false, fakeNormal = false, reveal = false, ground = null, stone = false, proc = '', farHole = false, season = '', weather = true, couche = false } = opts;
   PATCH_OPTS.set(mat, opts);
   const wk = ground ? 'ground' : season === 'leaf' || season === 'bush' ? 'leaf' : '';
   mat.onBeforeCompile = (sh) => {
@@ -1077,7 +1131,7 @@ function patch(mat, opts = {}) {
     if (farHole) sh.uniforms.uNear = U.uNear;
     sh.uniforms.uPlayerS = U.uPlayerS; sh.uniforms.uRevealR = U.uRevealR; sh.uniforms.uReveal = U.uReveal;
     sh.vertexShader = 'uniform float uTime;\nuniform float uWind;\nvarying vec3 vWP;\nvarying float vViewD;\nvarying vec2 vIP;\n' + sh.vertexShader
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (wind ? windGLSL(wind, flutter) : ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (wind ? windGLSL(wind, flutter) : '') + (couche ? COUCHE_CORPS : ''))
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wpp = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
@@ -1090,6 +1144,7 @@ function patch(mat, opts = {}) {
             io = instanceMatrix * io;
           #endif
           vIP = (modelMatrix * io).xz; }`);
+    if (couche) { sh.uniforms.uPas = U.uPas; sh.uniforms.uPasB = U.uPasB; sh.vertexShader = COUCHE_TETE + sh.vertexShader; }
     let fs = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         float cm = cloudMask(vWP.xz);
         reflectedLight.directDiffuse *= cm;`);
@@ -1199,7 +1254,7 @@ function patch(mat, opts = {}) {
     if (weather) fs = fs.replace('#include <emissivemap_fragment>', weatherGLSL(wk) + '\n#include <emissivemap_fragment>');
     sh.fragmentShader = 'uniform float uTime;\nuniform float uCloud;\nuniform vec3 uPlayerS;\nuniform float uRevealR, uReveal;\nvarying vec3 vWP;\nvarying float vViewD;\nvarying vec2 vIP;\nuniform sampler2D tWDepth; uniform vec3 uWO, uSky; uniform vec4 uSeasW; uniform float uRain, uWet, uSnow, uSnowB;\nconst float RB[16] = float[](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);\n' + NOISE_GLSL + '\n' + fs;
   };
-  mat.customProgramCacheKey = () => `p${wind}${flutter}${fakeNormal}${reveal}${!!ground}${stone}${proc}${farHole}${season}${weather}`;
+  mat.customProgramCacheKey = () => `p${wind}${flutter}${fakeNormal}${reveal}${!!ground}${stone}${proc}${farHole}${season}${weather}${couche}`;
   return mat;
 }
 function depthMat(map, alphaTest, wind, flutter, drop = false) {
@@ -2156,14 +2211,14 @@ const M = {
   cactus: patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { reveal: true }),
   far: patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { farHole: true, season: 'ground' }),
   birch: patch(new THREE.MeshLambertMaterial({ map: birchTex, vertexColors: true }), { wind: 0.011, reveal: true }),
-  grass: patch(new THREE.MeshLambertMaterial({ map: grassTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }), { wind: 0.12, fakeNormal: true, season: 'grass' }),
-  fern: patch(new THREE.MeshLambertMaterial({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }), { wind: 0.06, fakeNormal: true, reveal: true, season: 'grass' }),
+  grass: patch(new THREE.MeshLambertMaterial({ map: grassTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }), { wind: 0.12, fakeNormal: true, season: 'grass', couche: true }),
+  fern: patch(new THREE.MeshLambertMaterial({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }), { wind: 0.06, fakeNormal: true, reveal: true, season: 'grass', couche: true }),
   rock: patch(new THREE.MeshLambertMaterial({ color: 0x8c8c76, flatShading: true }), { reveal: true }),
   stone: patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { reveal: true, stone: true }),
   log: [patch(new THREE.MeshLambertMaterial({ map: barkTex, vertexColors: true }), { reveal: true }), patch(new THREE.MeshLambertMaterial({ map: ringTex }), { reveal: true }), patch(new THREE.MeshLambertMaterial({ map: ringTex }), { reveal: true })],
-  dand: patch(new THREE.MeshLambertMaterial({ map: dandTex, alphaTest: 0.35, side: THREE.DoubleSide, emissive: 0x222218 }), { wind: 0.25, fakeNormal: true, season: 'flora' }),
+  dand: patch(new THREE.MeshLambertMaterial({ map: dandTex, alphaTest: 0.35, side: THREE.DoubleSide, emissive: 0x222218 }), { wind: 0.25, fakeNormal: true, season: 'flora', couche: true }),
   puff: patch(new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x555550 }), { weather: false }),
-  flora: patch(new THREE.MeshLambertMaterial({ map: floraTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }), { wind: 0.1, fakeNormal: true, season: 'flora' }),
+  flora: patch(new THREE.MeshLambertMaterial({ map: floraTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }), { wind: 0.1, fakeNormal: true, season: 'flora', couche: true }),
   mush: patch(new THREE.MeshLambertMaterial({ vertexColors: true })),
 };
 M.willow = patch(new THREE.MeshLambertMaterial({ map: willowTex, alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true }), { wind: 0.006, flutter: 'weep', fakeNormal: true, reveal: true, season: 'leaf' });
@@ -8433,7 +8488,7 @@ const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled =
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const gradeMat = new THREE.ShaderMaterial({
   uniforms: {
-    tCol: { value: null }, tDepth: { value: null }, res: { value: new THREE.Vector2() }, near: { value: 1 }, far: { value: 260 },
+    uCreux: creuxUniform(), tCol: { value: null }, tDepth: { value: null }, res: { value: new THREE.Vector2() }, near: { value: 1 }, far: { value: 260 },
     exposure: { value: 1 }, contrast: { value: 1 }, saturation: { value: 1 }, shadowTint: { value: new THREE.Vector3() }, highTint: { value: new THREE.Vector3() },
     levels: { value: 0 }, dither: { value: 0 }, outline: { value: 0 }, pal: { value: Array.from({ length: 16 }, () => new THREE.Vector3()) }, palN: { value: 0 },
     bloom: { value: 0 },
@@ -8442,6 +8497,7 @@ const gradeMat = new THREE.ShaderMaterial({
   },
   vertexShader: VS,
   fragmentShader: /* glsl */`
+    ${CREUX_TETE}
     uniform sampler2D tCol, tDepth; uniform vec2 res; uniform float near, far;
     uniform float exposure, contrast, saturation, levels, dither, outline, bloom;
     uniform vec3 shadowTint, highTint; uniform vec3 pal[16]; uniform int palN;
@@ -8455,6 +8511,7 @@ const gradeMat = new THREE.ShaderMaterial({
     void main(){
       vec2 px = 1./res;
       vec3 c = texture2D(tCol, vUv).rgb;
+      if (uCreux.y > 0.) c *= mix(1., creux(tDepth, vUv, res, near, far), smoothstep(0.1, 0.9, texture2D(tCol, vUv).a));   // ombre de contact (00g), pas au travers de l'eau
       // contours : on assombrit le pixel s'il est devant un voisin nettement plus loin
       if (outline > 0.) {
         float d = lin(texture2D(tDepth, vUv).r);
@@ -9073,7 +9130,7 @@ function renderView(p, x, y, w, h, t) {
   updateMotes(t, p, lh);
   const T = targets(lw, lh);
   const pk = povE();
-  camera.aspect = w / h; camera.fov = lerp(28, povFov, pk); camera.near = pk > 0 ? lerp(1, 0.08, Math.min(1, pk * 3)) : 1; camera.far = lerp(580, 470, pk); camera.updateProjectionMatrix();   // imposteurs : on voit plus loin
+  camera.aspect = w / h; camera.fov = angleVertical(lerp(28, povFov, pk), camera.aspect, 0.2); camera.near = pk > 0 ? lerp(1, 0.08, Math.min(1, pk * 3)) : 1; camera.far = lerp(580, 470, pk); camera.updateProjectionMatrix();   // imposteurs : on voit plus loin
   skyDome.visible = pk > 0 && !CAVE.active;
   if (pk > 0) {   // ciel dégradé, brume lointaine qui cache le bord du monde chargé
     scene.fog.density = lerp(scene.fog.density, Math.max(scene.fog.density, IMP.on && IMP.cells ? 0.005 : 0.0145), pk);   // imposteurs : brume plus légère, on voit plus loin
@@ -9107,7 +9164,7 @@ function renderView(p, x, y, w, h, t) {
     G.lantC.value.setRGB(1.0, 0.66, 0.36).multiplyScalar(k * 0.016 * (1 + scene.fog.density * 60));
   }
   G.tCol.value = lit.texture; G.tDepth.value = T.scene.depthTexture; G.res.value.set(lw, lh);
-  G.near.value = camera.near; G.far.value = camera.far;
+  G.near.value = camera.near; G.far.value = camera.far; reglerCreux(G.uCreux, camera.fov, !ASSETS && Q.level > 2 ? 0 : 0.65);
   if (!sun.shadow.map || (!ASSETS && Q.noRays)) G.rays.value = 0;
   if (G.rays.value > 0) {
     const RU = raysMat.uniforms;
@@ -9985,6 +10042,7 @@ function updateSteps(dt) {
   if (d > 20) clearPrints();   // téléportation, nouveau monde
   steps.mv = lerp(steps.mv, dt > 0 ? d / dt : 0, Math.min(1, dt * 8));
   updatePrints(dt);
+  passage.maj(dt, px, player.position.y, pz, !sail.boat && !sleepS && jump.y < 0.05 && !player.userData.swim, steps.mv);
   if (sail.boat || sleepS || jump.y > 0.02) { steps.idx = null; return; }
   const rabbit = charId === 'lapin', idx = Math.floor(rabbit ? walkT * 0.55 / Math.PI : walkT / Math.PI);
   if (steps.idx === null || steps.mv < 0.4) { steps.idx = idx; return; }
@@ -9998,7 +10056,7 @@ function updateSteps(dt) {
   sndStep(surf, (rabbit ? 0.6 : 0.85) * (run ? 1.3 : 1) * (pov ? 1.2 : 1), pov ? steps.side * 0.12 : 0);
 }
 // débogage : canopee.steps
-if (!ASSETS) setTimeout(() => { if (window.canopee) Object.assign(window.canopee, { steps: { get prints() { return prints; }, surface: (x = player.position.x, z = player.position.z) => footSurface(x, z, player.position.y), add: (kind, cell = 0) => addPrint(player.position.x, player.position.z, player.rotation.y, cell, kind, cell ? 0.34 : 0.22), clear: clearPrints, play: (s, v = 1) => sndStep(s, v, 0) } }); }, 0);
+if (!ASSETS) setTimeout(() => { if (window.canopee) Object.assign(window.canopee, { passage, gradeMat, steps: { get prints() { return prints; }, surface: (x = player.position.x, z = player.position.z) => footSurface(x, z, player.position.y), add: (kind, cell = 0) => addPrint(player.position.x, player.position.z, player.rotation.y, cell, kind, cell ? 0.34 : 0.22), clear: clearPrints, play: (s, v = 1) => sndStep(s, v, 0) } }); }, 0);
 // ════════════════════════════════════════════════════════════════════
 //  Interface
 // ════════════════════════════════════════════════════════════════════
@@ -12085,6 +12143,7 @@ function restorePlace() {   // appelé juste après initWorld(seed)
   if (qs.has('cap') && isFinite(+qs.get('cap'))) camYaw = camYawT = +qs.get('cap');
   document.body.classList.remove('titre', 'charge'); if (/[?&]zen\b/.test(location.search)) setZen(true); if (!ASSETS) ARR.prete();
 }
+premierGeste(garder);
 addEventListener('pagehide', () => savePlace(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden) savePlace(true); });
 if (!ASSETS) {
@@ -12895,7 +12954,7 @@ const BAGUI = { open: false, sel: null, drag: null, cell: 46 };
 const bagEl = $('sac') || document.createElement('div');
 bagEl.innerHTML = `<h2>Sac à dos<span id="bagSize"></span></h2>
   <div class="cols">
-    <div class="left"><div id="bagGrid"></div><p class="hint">Glisse pour ranger. <kbd>R</kbd> ou clic droit pour pivoter.</p></div>
+    <div class="left"><div id="bagGrid"></div><p class="hint">Glisse pour ranger.<span class="cl"> <kbd>R</kbd> ou clic droit pour pivoter.</span></p></div>
     <div class="right"><div id="bagInfo"></div><h2>Artisanat</h2><div id="bagCraft"></div></div>
   </div>`;
 if (ASSETS) document.body.appendChild(bagEl);
@@ -12925,7 +12984,7 @@ function bagInfo() {
   const el = bagEl.querySelector('#bagInfo'), it = BAGUI.sel;
   if (!it || !BAG.items.includes(it)) {
     const used = BAG.items.reduce((s, o) => { const [w, h] = itDims(o); return s + w * h; }, 0);
-    el.innerHTML = `<p class="muted">${BAG.items.length ? `${used} cases sur ${BAG.w * BAG.h} occupées. Touche un objet pour le voir.` : 'Le sac est vide. Approche-toi d’une fleur, d’un champignon ou d’un caillou et appuie sur <kbd>C</kbd>. La hache t’attend sur un billot, près du point de départ.'}</p>`;
+    el.innerHTML = `<p class="muted">${BAG.items.length ? `${used} cases sur ${BAG.w * BAG.h} occupées. Touche un objet pour le voir.` : 'Le sac est vide. Approche-toi d’une fleur, d’un champignon ou d’un caillou et <span class="cl">appuie sur <kbd>C</kbd></span><span class="dg">touche le bouton qui apparaît</span>. La hache t’attend sur un billot, près du point de départ.'}</p>`;
     return;
   }
   const d = HITEMS[it.id];

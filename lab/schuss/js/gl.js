@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière
 import * as THREE from 'three';
-import { clamp } from './util.js?v=10';
+import { clamp } from './util.js?v=11';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -11,8 +11,11 @@ let SH = 62, loin = false; Object.assign(sun.shadow.camera, { left: -SH, right: 
 export const sunDir = new THREE.Vector3(0, 1, 0);
 
 const px = (a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; };
+import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=11';
+export const passage = creerPassage(0.6);   // l'herbe couchée par le joueur (voir commun/js/details.js)
 export const U = { uT: { value: 0 }, uVent: { value: 1 }, uNuage: { value: 0.2 }, uNuit: { value: 0 }, uNeige: { value: 0.35 }, uSoleil: { value: new THREE.Vector3(0, 1, 0) }, uSoleilC: { value: new THREE.Color() }, uCiel: { value: new THREE.Color() },
   tA: { value: px([0, 0, 0, 0]) }, tN: { value: px([0, 0, 0, 0]) }, tOmbre: { value: px([255, 255, 255, 255]) }, uMonde: { value: 1536 }, uJoueur: { value: new THREE.Vector3(-999, -999, 0) }, uRev: { value: 60 }, uCam: { value: new THREE.Vector3() } };
+Object.assign(U, passage.uniforms);
 export const BRUIT = /* glsl */`
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }`;
@@ -63,6 +66,9 @@ export function patch(mat, o = {}) {
         ${o.proc === 'planches' ? `float u = al/0.22, ci = floor(u), cu = fract(u); diffuseColor.rgb *= (0.8 + 0.3*h21(vec2(ci, 3.)))*(0.86 + 0.24*vn(vec2(ci*3., vW.y*18.)))*mix(0.5, 1., smoothstep(0., 0.08, cu));` : ''}
         ${o.proc === 'pierre' ? `vec2 q = vec2(al, vW.y*1.6)*1.7, i = floor(q), g = fract(q); diffuseColor.rgb *= 0.72 + 0.4*h21(i + floor(q.y)*0.5) ; diffuseColor.rgb *= mix(0.6, 1., smoothstep(0., 0.1, min(min(g.x, 1.-g.x), min(g.y, 1.-g.y)))) * (0.88 + 0.2*vn(q*6.));` : ''}
         ${o.proc === 'roche' ? `float g = vn(vW.xz*4. + vW.y*2.3)*0.55 + vn(vW.zy*9. - vW.x*2.1)*0.45; diffuseColor.rgb *= 0.78 + g*0.44;` : ''} }`);
+    if (o.depot) { // neige, boue ou poussière déposée sur un personnage : une quantité par pièce, dessinée avec un bruit fixé à la pièce
+      sh.vertexShader = ('attribute vec2 aDep; varying vec2 vDep; varying vec3 vLo;\n' + sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\nvDep = aDep; vLo = position*vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) + instanceMatrix[0].w;');
+      f = f.replace('void main() {', 'varying vec2 vDep; varying vec3 vLo;\nvoid main() {').replace('#include <emissivemap_fragment>', `if (vDep.x > 0.01) { vec3 wn = normalize((vec4(normal, 0.) * viewMatrix).xyz); float nz = vn(vLo.xy*19. + vLo.z*14.)*0.55 + vn(vLo.zy*53. + vLo.x*41.)*0.45, s = smoothstep(1.12 - vDep.x, 1.3 - vDep.x, nz + wn.y*0.22); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.85, 0.93)*(0.9 + 0.12*nz), s*0.96); }\n#include <emissivemap_fragment>`); }
     if (o.sol) f = solGLSL(f);
     sh.fragmentShader = (o.sol ? '#define SOL\n' : '') + `uniform float uT, uNuage, uNuit, uNeige, uMonde, uRev; uniform vec3 uSoleil, uSoleilC, uCiel, uJoueur, uCam; uniform sampler2D tA, tN, tOmbre; varying vec3 vW; varying float vD;\n` + BRUIT_TEX + '\n' + f;
   };
@@ -115,10 +121,10 @@ export const lam = (o = {}, p = {}) => patch(new THREE.MeshLambertMaterial({ ver
 // ── post-traitement
 const post = new THREE.Scene(), pcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; post.add(quad);
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', V3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), C = () => ({ value: new THREE.Color() }), F = (v = 0) => ({ value: v });
-export const G = { tCol: F(null), tDepth: F(null), res: { value: new THREE.Vector2() }, near: F(1), far: F(1500), invPV: { value: new THREE.Matrix4() }, cam: V3(), uT: U.uT, sunD: U.uSoleil, sunC: C(), zenith: C(), horizon: C(), brume: C(), brumeD: F(0.001), nappeY: F(-50), nappeA: F(0), nuages: F(0.3), etoiles: F(0), lune: V3(0, 1, 0),
+export const G = { uCreux: creuxUniform(), tCol: F(null), tDepth: F(null), res: { value: new THREE.Vector2() }, near: F(1), far: F(1500), invPV: { value: new THREE.Matrix4() }, cam: V3(), uT: U.uT, sunD: U.uSoleil, sunC: C(), zenith: C(), horizon: C(), brume: C(), brumeD: F(0.001), nappeY: F(-50), nappeA: F(0), nuages: F(0.3), etoiles: F(0), lune: V3(0, 1, 0),
   expo: F(1), contraste: F(1), sat: F(1), tOmb: V3(), tHaut: V3(), bloom: F(0.3), trait: F(0.5), vig: F(0.25), jr: F(0), jp: { value: new THREE.Vector2() } };
 const grade = new THREE.ShaderMaterial({ uniforms: G, vertexShader: VS, depthTest: false, depthWrite: false, fragmentShader: /* glsl */`
-  uniform sampler2D tCol, tDepth; uniform vec2 res, jp; uniform float near, far, uT, brumeD, nappeY, nappeA, nuages, etoiles, expo, contraste, sat, bloom, trait, vig, jr; uniform mat4 invPV; uniform vec3 cam, sunD, sunC, zenith, horizon, brume, tOmb, tHaut, lune; varying vec2 vUv;
+  ${CREUX_TETE} uniform sampler2D tCol, tDepth; uniform vec2 res, jp; uniform float near, far, uT, brumeD, nappeY, nappeA, nuages, etoiles, expo, contraste, sat, bloom, trait, vig, jr; uniform mat4 invPV; uniform vec3 cam, sunD, sunC, zenith, horizon, brume, tOmb, tHaut, lune; varying vec2 vUv;
   ${BRUIT}
   float lin(float d){ float z = d*2.-1.; return 2.*near*far/(far+near-z*(far-near)); }
   vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0., 1.); }
@@ -138,6 +144,7 @@ const grade = new THREE.ShaderMaterial({ uniforms: G, vertexShader: VS, depthTes
     vec4 h = invPV*vec4(vUv*2.-1., min(dz, 0.99999)*2.-1., 1.); vec3 w = h.xyz/h.w, rd = w - cam; float L = length(rd); rd /= L;
     if (dz >= 0.99999) { c = ciel(rd); L = 2600.; }
     else {
+      c *= creux(tDepth, vUv, res, near, far);
       if (trait > 0.) { float d = lin(dz), e = max(max(lin(texture2D(tDepth, vUv+vec2(p.x,0)).r), lin(texture2D(tDepth, vUv-vec2(p.x,0)).r)), max(lin(texture2D(tDepth, vUv+vec2(0,p.y)).r), lin(texture2D(tDepth, vUv-vec2(0,p.y)).r))) - d; c *= 1. - trait*0.42*smoothstep(0.018, 0.07, e/d)*smoothstep(400., 120., d); }
       float f = 1. - exp(-pow(L*brumeD, 1.5)); vec3 fc = mix(brume, horizon, 0.3) + sunC*pow(max(dot(rd, sunD), 0.), 6.)*0.09; c = mix(c, fc, f);
     }
@@ -150,7 +157,7 @@ const grade = new THREE.ShaderMaterial({ uniforms: G, vertexShader: VS, depthTes
 const flou = new THREE.ShaderMaterial({ uniforms: { t: F(null), dir: { value: new THREE.Vector2() } }, vertexShader: VS, depthTest: false, depthWrite: false, fragmentShader: `uniform sampler2D t; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 s = vec3(0.); float w = 0.; for (int i=-4;i<=4;i++){ float f = float(i), g = exp(-f*f*0.11); s += texture2D(t, vUv + dir*f).rgb*g; w += g; } gl_FragColor = vec4(s/w, 1.); }` });
 const fin = new THREE.ShaderMaterial({ uniforms: { t: F(null), b: F(null), foyer: F(0.45), bande: F(0.24), tilt: F(1) }, vertexShader: VS, depthTest: false, depthWrite: false, fragmentShader: `uniform sampler2D t, b; uniform float foyer, bande, tilt; varying vec2 vUv; void main(){ float k = smoothstep(bande, bande + 0.3, abs(vUv.y - foyer))*tilt; gl_FragColor = vec4(mix(texture2D(t, vUv).rgb, texture2D(b, vUv).rgb, k), 1.); }` });
 export const FIN = fin.uniforms;
-let RT = null; export const Q = { k: 1, msaa: 4, tilt: 1, dpr: Math.min(window.devicePixelRatio || 1, 2), w: 0, h: 0 };
+let RT = null; export const Q = { creux: 0.65, k: 1, msaa: 4, tilt: 1, dpr: Math.min(window.devicePixelRatio || 1, 2), w: 0, h: 0 };
 export function dimensionner() {
   const W = Math.max(64, innerWidth), H = Math.max(64, innerHeight), k = Q.dpr * Q.k * Math.min(1, Math.sqrt(2.2e6 / (W * H * Q.dpr * Q.dpr))), w = Math.round(W * k), h = Math.round(H * k);   // au plus 2,2 millions de pixels : la fluidité d'abord
   if (RT && RT.w === w && RT.h === h && RT.m === Q.msaa) return;
@@ -163,7 +170,7 @@ const passe = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); rend
 export function rendre() {
   dimensionner(); renderer.info.reset(); camera.updateMatrixWorld(); U.uCam.value.copy(camera.position);
   renderer.setRenderTarget(RT.s); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, camera);
-  G.tCol.value = RT.s.texture; G.tDepth.value = RT.s.depthTexture; G.res.value.set(RT.w, RT.h); G.near.value = camera.near; G.far.value = camera.far; G.invPV.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); G.cam.value.copy(camera.position);
+  G.tCol.value = RT.s.texture; G.tDepth.value = RT.s.depthTexture; G.res.value.set(RT.w, RT.h); G.near.value = camera.near; G.far.value = camera.far; G.invPV.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); G.cam.value.copy(camera.position); reglerCreux(G.uCreux, camera.fov, Q.msaa ? Q.creux : 0);   // qualité réduite : sans ombre de contact
   passe(grade, RT.a); const u = flou.uniforms, r = 1.05 * RT.h / 400;
   if (Q.tilt > 0) { u.t.value = RT.a.texture; u.dir.value.set(r / RT.w, 0); passe(flou, RT.b); u.t.value = RT.b.texture; u.dir.value.set(0, r / RT.h); passe(flou, RT.c); }
   FIN.t.value = RT.a.texture; FIN.b.value = RT.c.texture; FIN.tilt.value = Q.tilt; passe(fin, null);

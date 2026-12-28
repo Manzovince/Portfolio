@@ -1,7 +1,7 @@
 // Skieurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde (joueur et figurants)
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=10';
-import { scene, lam } from './gl.js?v=10';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=10';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=11';
+import { scene, lam } from './gl.js?v=11';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=11';
 
 const cyl = (r0, r1, c, s = 7) => teinte(new THREE.CylinderGeometry(r1, r0, 1, s).translate(0, 0.5, 0), c), ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 const GEO = {
@@ -16,11 +16,13 @@ const GEO = {
   sac: () => fusion([boite(0.26, 0.34, 0.13, '#ffffff', 0, 0, 0), boite(0.2, 0.13, 0.05, '#e0ddd4', 0, -0.05, -0.08)]),
 };
 const MAXS = 26, P = {}, nb = {}, PAR = { torse: 1, bassin: 1, tete: 1, bonnet: 1, bras: 4, gant: 2, cuisse: 2, tibia: 2, botte: 2, ski: 2, baton: 2, sac: 1 };
-export function creerPersos() { const mat = lam({}, {}); for (const k in GEO) { const m = new THREE.InstancedMesh(GEO[k](), mat, MAXS * PAR[k]); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXS * PAR[k] * 3), 3); scene.add(m); P[k] = m; nb[k] = 0; } }
+export function creerPersos() { const mat = lam({}, { depot: 1 }); for (const k in GEO) { const g = GEO[k](), m = new THREE.InstancedMesh(g, mat, MAXS * PAR[k]); g.setAttribute('aDep', m.dep = new THREE.InstancedBufferAttribute(new Float32Array(MAXS * PAR[k] * 2), 2)); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXS * PAR[k] * 3), 3); scene.add(m); P[k] = m; nb[k] = 0; } }
 export const debut = () => { for (const k in nb) nb[k] = 0; };
-export const finir = () => { for (const k in P) { P[k].count = nb[k]; P[k].instanceMatrix.needsUpdate = true; P[k].instanceColor.needsUpdate = true; } };
+export const finir = () => { for (const k in P) { P[k].count = nb[k]; P[k].instanceMatrix.needsUpdate = true; P[k].instanceColor.needsUpdate = P[k].dep.needsUpdate = true; } };
 const ROOT = new THREE.Matrix4(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), un = V(1, 1, 1), eu = new THREE.Euler(), YY = V(0, 1, 0), tv = V(), sv = V(1, 1, 1);
-function met(k, m, c) { const i = nb[k]++; if (i >= P[k].instanceMatrix.count) return; P[k].setMatrixAt(i, m4.multiplyMatrices(ROOT, m)); P[k].instanceColor.setXYZ(i, c.r, c.g, c.b); }
+// neige accrochée après une chute (A.neige, de 0 à 0,6) : moins sur le visage et les skis, rien sur les bâtons
+let depot = 0; const PRISE = { tete: 0.5, ski: 0.75, baton: 0 };
+function met(k, m, c) { const i = nb[k]++; if (i >= P[k].instanceMatrix.count) return; P[k].setMatrixAt(i, m4.multiplyMatrices(ROOT, m)); P[k].instanceColor.setXYZ(i, c.r, c.g, c.b); P[k].dep.setXY(i, depot * (PRISE[k] ?? 1), 0); }
 const mm = new THREE.Matrix4(); const os = (k, a, b, c) => { tv.copy(b).sub(a); const L = tv.length(); q.setFromUnitVectors(YY, tv.divideScalar(L || 1)); met(k, mm.compose(a, q, sv.set(1, L, 1)), c); }, pose = (k, p, rx, ry, rz, c) => met(k, mm.compose(p, q.setFromEuler(eu.set(rx, ry, rz, 'YXZ')), un), c);
 function coude(a, b, l1, l2, vers) { const d = b.clone().sub(a); let L = d.length(); const mx = l1 + l2 - 0.005; if (L > mx) { b.copy(a).addScaledVector(d.normalize(), mx); L = mx; d.multiplyScalar(L); } const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), u = d.normalize(), n = vers.clone().addScaledVector(u, -vers.dot(u)).normalize(); return a.clone().addScaledVector(u, x).addScaledVector(n, h); }
 const BL = col('#ffffff'), GANT = col('#2a3038'), BOTTE = col('#39424c');
@@ -28,7 +30,7 @@ export const TENUES = [['#d8402f', '#23405c', '#f2b632', '#f2b632', '#23405c'], 
 const f3 = V(), r3 = V(), u3 = V(), bas = new THREE.Matrix4();
 // S : état du skieur (voir ski.js) ; A : { tenue, anim (mémoire), t, ech }
 export function dessiner(S, A, dt, t) {
-  const a = A.a || (A.a = { fl: 0, br: 0, tk: 0, g: 0, sk: 0, air: 0, tom: 0, tr: 0 }), T = A.tenue, air = S.etat === 'air', chute = S.etat === 'chute', rail = S.etat === 'rail', assis = !!S.assis, hs = Math.hypot(S.vx, S.vz);
+  depot = A.neige || 0; const a = A.a || (A.a = { fl: 0, br: 0, tk: 0, g: 0, sk: 0, air: 0, tom: 0, tr: 0 }), T = A.tenue, air = S.etat === 'air', chute = S.etat === 'chute', rail = S.etat === 'rail', assis = !!S.assis, hs = Math.hypot(S.vx, S.vz);
   a.fl = damp(a.fl, chute ? 0.7 : S.grab ? 0.95 : air ? (S.libre ? 0.34 + 0.58 * smooth(1, 5, Math.max(Math.abs(S.wp), Math.abs(S.wy) * 0.6)) : 0.28) : rail ? 0.45 : clamp(0.16 + S.fl * 0.72 + S.schuss * 0.42 + Math.min(0.2, hs * 0.008) + S.frein * 0.2), 13, dt); a.tk = damp(a.tk, air || chute || rail ? 0 : S.schuss * smooth(5, 12, S.v), 7, dt); a.g = damp(a.g, S.grab ? 1 : 0, 14, dt); a.br = damp(a.br, air ? 0 : S.frein * smooth(0.5, 5, hs), 9, dt); a.sk = damp(a.sk, S.pousse ? 1 : 0, 8, dt); a.air = damp(a.air, air ? 1 : 0, 9, dt); a.lisse = a.lisse || V(0, 1, 0);
   // repère : normale du sol + cap, puis salto et vrille autour du centre de gravité
   u3.set(S.n.x, S.n.y, S.n.z); if (air || assis) u3.lerp(YY, assis ? 1 : 0.55).normalize(); a.lisse.lerp(u3, 1 - Math.exp(-14 * dt)).normalize(); u3.copy(a.lisse); f3.set(Math.sin(S.cap), 0, Math.cos(S.cap)); f3.addScaledVector(u3, -f3.dot(u3)).normalize(); r3.crossVectors(u3, f3); bas.makeBasis(r3, u3, f3); q2.setFromRotationMatrix(bas);

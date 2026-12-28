@@ -293,6 +293,8 @@ function cameraArrivee({ duree = 4.4, loin = 400, haut = 0.5, tour = 0.9 } = {})
 }
 // Le navigateur n'autorise le son et le plein écran qu'après un geste : on attend le premier toucher ou la première touche
 function premierGeste(f) { const g = () => { removeEventListener('pointerup', g, true); removeEventListener('keydown', g, true); f(); }; addEventListener('pointerup', g, true); addEventListener('keydown', g, true); }
+// Demande au navigateur de ne pas effacer la sauvegarde quand il manque de place (à appeler au premier geste ; Safari ne garantit rien)
+function garder() { const s = navigator.storage; if (s?.persisted && s.persist) s.persisted().then(p => p || s.persist()).catch(() => {}); }
 
 // ──── 00f-vitrine.js
 // Copie de commun/js/vitrine.js : modifier l’original, puis node commun/copier.mjs
@@ -438,6 +440,60 @@ const CSS_VITRINE = `.vt.vt{position:relative;padding:0;overflow:hidden;backgrou
 @media(max-height:520px){.vt-barre{position:static}.vt-cats{top:0;padding-top:8px}.vt .vt-sec h2{margin-top:14px}.vt-info h3{font-size:18px}}
 @media(hover:none){.vt kbd,.vt-aide,.vt-touches{display:none}}
 @media(prefers-reduced-motion:reduce){.vt-k{transition:none}}`;
+
+// ──── 00g-details.js
+// Copie de commun/js/details.js : modifier l’original, puis node commun/copier.mjs
+// Petits détails réalistes communs aux cinq jeux : herbe qui se couche sous les pas et les roues, ombre de contact au pied des choses.
+// Aucune dépendance : les jeux branchent les uniforms et collent les morceaux de GLSL dans leurs matériaux.
+
+// ── le passage du joueur : une dizaine de points au sol (x, y, z, force), le premier sous lui ; la force s'éteint en quelques secondes et l'herbe se relève
+const COUCHE_N = 10;
+function creerPassage(rayon = 0.55, duree = 4.5) {
+  const v = new Float32Array(COUCHE_N * 4), b = new Float32Array(4), L = []; b[3] = rayon;
+  const uniforms = { uPas: { value: v }, uPasB: { value: b } };
+  // pose : le joueur touche le sol ; v : sa vitesse, plus il va vite plus les points sont espacés
+  function maj(dt, x, y, z, pose, vit = 0) {
+    for (const q of L) q.a += dt; while (L.length && L[L.length - 1].a > duree) L.pop();
+    const q = L[0]; if (pose) { const pas = Math.max(0.45, vit * duree / (COUCHE_N - 2)); if (q && Math.hypot(q.x - x, q.z - z) > 25) L.length = 0; if (!L.length || !L[0].vif) L.unshift({ x, y, z, a: 0, vif: true, seul: true }); const t = L[0], p = L[1]; t.x = x; t.y = y; t.z = z; t.a = 0; if (t.seul || !p || Math.hypot(p.x - x, p.z - z) > pas) { if (t.seul) { t.seul = false; L.splice(1, 0, { x, y, z, a: 0, fin: true }); } else L.splice(1, 0, { x, y, z, a: 0 }); } } else if (q && q.vif) q.vif = false;
+    if (L.length > COUCHE_N) L.length = COUCHE_N;
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; v.fill(0); L.forEach((p, i) => { const f = 1 - p.a / duree; v[i * 4] = p.x; v[i * 4 + 1] = p.y; v[i * 4 + 2] = p.z; v[i * 4 + 3] = Math.max(0.001, f * f * (3 - 2 * f)) * (p.fin ? -1 : 1); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); });   // force négative : fin d'un tronçon (saut, départ)
+    if (L.length) { b[0] = (x0 + x1) / 2; b[1] = (z0 + z1) / 2; b[2] = Math.hypot(x1 - x0, z1 - z0) / 2 + rayon + 0.2; } else b[2] = 0;
+  }
+  return { uniforms, maj, vider() { L.length = 0; } };
+}
+// à coller en tête du vertex shader, puis COUCHE_CORPS après le vent : la touffe se couche en s'écartant du passage
+const COUCHE_TETE = /* glsl */`uniform vec4 uPas[${COUCHE_N}]; uniform vec4 uPasB;
+vec3 couchee(vec3 r){ vec3 o = vec3(0.); if (uPasB.z <= 0. || distance(r.xz, uPasB.xy) > uPasB.z) return o;
+  for (int i = 0; i < ${COUCHE_N - 1}; i++) { vec4 a = uPas[i], b = uPas[i + 1]; if (a.w <= 0. || b.w == 0.) continue; vec2 ab = b.xz - a.xz; float t = clamp(dot(r.xz - a.xz, ab)/max(dot(ab, ab), 1e-4), 0., 1.); vec2 d = r.xz - a.xz - ab*t; float q = length(d);
+    float k = (1. - smoothstep(uPasB.w*0.45, uPasB.w, q))*mix(a.w, abs(b.w), t)*smoothstep(1.4, 0.7, abs(r.y - mix(a.y, b.y, t))); if (k > o.z) o = vec3((d - ab/max(length(ab), 0.01)*0.12)/max(q, 0.12), k); }
+  return o; }
+`;
+const COUCHE_CORPS = /* glsl */`
+#ifdef USE_INSTANCING
+{ vec3 cr = (modelMatrix*vec4(instanceMatrix[3].xyz, 1.)).xyz, ck = couchee(cr);
+  if (ck.z > 0.) { mat3 cm = mat3(modelMatrix)*mat3(instanceMatrix); vec3 cv = cm*transformed; float ch = max(cv.y, 0.); cv.xz += ck.xy*ch*ck.z*0.8; cv.y -= ch*ck.z*0.74; transformed = inverse(cm)*cv; } }
+#endif
+`;
+// ── ombre de contact : là où deux surfaces se rejoignent en creux (pied d'un rocher, d'un mur, d'une chaussure), la lumière du ciel entre moins.
+// La profondeur brute est affine sur un plan : la moyenne de deux points opposés moins le centre ne voit donc que les creux ; on la divise par la pente pour ne pas grossir ceux d'un sol vu en rasant.
+// uCreux : x = rayon en part de hauteur d'image à 1 m, y = force (0 : coupé), z = distance où elle s'éteint
+const CREUX_TETE = /* glsl */`uniform vec3 uCreux;
+float creux(sampler2D tP, vec2 uv, vec2 ech, float n, float f){
+  float d0 = texture2D(tP, uv).r; if (uCreux.y <= 0. || d0 >= 0.99999) return 1.; float z = 2.*n*f/(f + n - (d0*2. - 1.)*(f - n)); if (z > uCreux.z) return 1.;
+  float r = min(uCreux.x/z, 0.06), m = z*z*(f - n)/(n*f), s = 0.; vec2 e = vec2(r*ech.y/ech.x, r); if (r*ech.y < 1.2) return 1.; float ja = fract(52.9829189*fract(dot(floor(uv*ech), vec2(0.06711056, 0.00583715)))), jr = fract(ja*7.31 + 0.37);   // tournée et étirée au hasard d'un pixel à l'autre : pas de silhouettes en double
+  for (int i = 0; i < 4; i++) { float a = (float(i) + ja)*0.7854; float l = mix(0.35, 1., fract(jr + float(i)*0.382)); vec2 o = vec2(cos(a), sin(a))*e*l; float da = texture2D(tP, uv + o).r, db = texture2D(tP, uv - o).r, sl = (da - db)*0.5*m/(l*0.42*r*z/uCreux.x), c = (d0 - 0.5*(da + db))*m; s += smoothstep(0.05, 0.3, c/sqrt(1. + sl*sl))*smoothstep(0.75, 0.35, c); }
+  return 1. - uCreux.y*s*0.25*smoothstep(uCreux.z, uCreux.z*0.5, z); }
+`;
+const creuxUniform = () => ({ value: [0, 0, 60] });
+// à chaque image : le rayon suit le champ de la caméra
+const reglerCreux = (u, fov, force, rayon = 0.42, loin = 60) => { u.value[0] = rayon * 0.5 / Math.tan(fov * Math.PI / 360); u.value[1] = force; u.value[2] = loin; };
+
+// ──── 00h-cadre.js
+// Copie de commun/js/cadre.js : modifier l’original, puis node commun/copier.mjs
+// Cadrage quand l'écran est plus haut que large (téléphone droit) : on ouvre l'angle vertical pour garder assez de paysage sur les côtés, sans dépasser environ 72°.
+// k : part de la largeur perdue que l'on rattrape (0 : rien, 1 : toute)
+const demi = Math.PI / 360;
+const angleVertical = (fov, aspect, k = 0.75) => { if (aspect >= 1) return fov; const t = Math.tan(fov * demi); return Math.atan(Math.max(t, Math.min(0.72, t * Math.pow(aspect, -k)))) / demi; };
 
 // ──── 01-monde.js
 // ════════════════════════════════════════════════════════════════════
@@ -1013,7 +1069,7 @@ function findSpot(x, z, hMin, hMax, rad) {
 //  (Calanquière, l'île Émeraude, Port-Cros, l'île grecque).
 //  • Îles fixes et fonds : toujours les mêmes (GEO, la graine du relief, ne change jamais).
 //  • Îles de passage : quelques îles placées dans les vides (ISLE_PLAN + une grande île à biome), tirées avec SEED,
-//    qui change à chaque visite. ?graine=1234 garde les mêmes. Voir placerIles().
+//    gardée d'une visite à l'autre avec la position (13j). ?graine=1234 en impose une, « Hasard » (Réglages) en tire une autre. Voir placerIles().
 //  • Fonds : profondeur de fond qui ondule à grande échelle, puis des « provinces » qui se mélangent :
 //    dorsales rocheuses, canyons, terrasses en gradins, champs de dunes, récifs, pitons isolés qui montent
 //    presque à la surface, hauts-fonds.
@@ -1021,7 +1077,7 @@ function findSpot(x, z, hMin, hMax, rad) {
 // ════════════════════════════════════════════════════════════════════
 // ⟦ouvrier
 const GEO = 1937;   // graine du relief : fonds, pitons, île grecque (ne pas changer : lieux et histoire en dépendent)
-const SEED = (() => { const g = new URLSearchParams(location.search).get('graine'); const n = parseInt(g, 10); return Number.isFinite(n) ? n : Math.floor(Math.random() * 99999); })();   // îles de passage
+const SEED = (() => { const g = new URLSearchParams(location.search).get('graine'); const n = parseInt(g, 10); if (Number.isFinite(n)) return n; try { const s = JSON.parse(localStorage.getItem('escale.position')).s; if (Number.isFinite(s)) return s; } catch (e) {} return Math.floor(Math.random() * 99999); })();   // îles de passage : celles de la dernière visite (13j), sinon au hasard
 // les bords du monde : au-delà, le fond plonge et un courant ramène (retenirAuLarge, 10-joueur)
 const MONDE = { x0: -3300, x1: 4000, z0: -2350, z1: 3450 };
 const horsMonde = (x, z) => Math.hypot(Math.max(MONDE.x0 - x, 0, x - MONDE.x1), Math.max(MONDE.z0 - z, 0, z - MONDE.z1));   // distance au-delà du bord (0 dedans)
@@ -1908,14 +1964,16 @@ function depthMat(map, alphaTest, amp, flutter) {
   m.customProgramCacheKey = () => `d${amp}${flutter}`;
   return m;
 }
+// l'herbe se couche sous les pas puis se relève (voir 00g)
+const passage = creerPassage(0.6); Object.assign(U, passage.uniforms);
 function patch(mat, o = {}) {
-  const { wind = 0, sway = 0, fish = 0, caus = true, vary = 0, lw = 0, flutter = false, fakeNormal = false } = o;
+  const { wind = 0, sway = 0, fish = 0, caus = true, vary = 0, lw = 0, flutter = false, fakeNormal = false, couche = false } = o;
   mat.fog = true;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     if (caus) sh.defines = { ...(sh.defines || {}), WCAUS: 1 };
-    sh.vertexShader = 'uniform float wfTime, wfWindK; uniform vec2 wfWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      ${lw ? lwGLSL(lw, flutter) : ''}
+    sh.vertexShader = (couche ? COUCHE_TETE : '') + 'uniform float wfTime, wfWindK; uniform vec2 wfWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${lw ? lwGLSL(lw, flutter) : ''}${couche ? COUCHE_CORPS : ''}
       { vec3 ip = vec3(0.); float iph = 0.;
         #ifdef USE_INSTANCING
           ip = instanceMatrix[3].xyz; iph = fract(sin(dot(ip.xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.283;
@@ -1947,10 +2005,27 @@ function patch(mat, o = {}) {
       { vec3 wp = vFogWP; float v = vn(wp.xz * 0.7 + wp.y * 0.5) * 0.6 + vn(wp.xz * 2.3 - wp.y) * 0.4;
         diffuseColor.rgb *= 1. + (v - 0.5) * ${vary.toFixed(2)}; }`);
   };
-  mat.customProgramCacheKey = () => `p${wind}|${sway}|${fish}|${caus}|${vary}|${lw}|${flutter}|${fakeNormal}`;
+  mat.customProgramCacheKey = () => `p${wind}|${sway}|${fish}|${caus}|${vary}|${lw}|${flutter}|${fakeNormal}|${couche}`;
   return mat;
 }
 const lam = (o = {}, p = {}) => patch(new THREE.MeshLambertMaterial(o), p);
+// ── tissu mouillé (joueur) : plus sombre, un peu luisant au ciel et au soleil ; k = part de la matière (la peau fonce à peine)
+//    uMouil : x = corps entier, y = jambes trempées en pataugeant, z = hauteur (monde) jusqu'où l'eau est montée
+U.uMouil = { value: new THREE.Vector3() };
+function mouillable(mat, k) {
+  const obc = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (sh, r) => { obc.call(mat, sh, r); sh.fragmentShader = 'uniform vec3 uMouil;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float mw = max(uMouil.x, uMouil.y * smoothstep(0.06, -0.06, vFogWP.y - uMouil.z)); if (mw > 0.01) {
+        diffuseColor.rgb *= 1. - ${(0.5 * k).toFixed(2)} * mw; vec3 mv = normalize(vViewPosition);
+        #if NUM_HEMI_LIGHTS > 0
+          totalEmissiveRadiance += hemisphereLights[0].skyColor * pow(1. - max(dot(normal, mv), 0.), 3.) * 0.1 * mw;
+        #endif
+        #if NUM_DIR_LIGHTS > 0
+          totalEmissiveRadiance += directionalLights[0].color * pow(max(dot(normal, normalize(directionalLights[0].direction + mv)), 0.), 36.) * 0.07 * mw;
+        #endif
+      } }`); };
+  mat.customProgramCacheKey = () => key + '|m' + k; return mat;
+}
 const propMat = lam({ vertexColors: true }, { vary: 0.16 });
 const flatMat = lam({ vertexColors: true, flatShading: true }, { vary: 0.12 });
 
@@ -2458,7 +2533,7 @@ const LM = {
   needles: lam({ map: needleTex, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.008, flutter: true, fakeNormal: true }),
   bush: lam({ map: leafTex, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.03, flutter: true, fakeNormal: true }),
   bark: lam({ vertexColors: true }, { lw: 0.011 }),
-  grass: lam({ map: grassTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.12, fakeNormal: true }),
+  grass: lam({ map: grassTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.12, fakeNormal: true, couche: true }),
   stone: lam({ vertexColors: true }, {}),
   coral: lam({ vertexColors: true }, {}),
   algae: lam({ vertexColors: true, side: THREE.DoubleSide }, { sway: 0.07, fakeNormal: true }),
@@ -2489,7 +2564,7 @@ Object.assign(BARK, { fir: { c0: '#24180f', c1: '#56402e', ridges: 8, ridgeAmp: 
 Object.assign(LM, {
   palm: lam({ map: palmTex, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.012, flutter: true, fakeNormal: true }),
   fernTree: lam({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.03, flutter: true, fakeNormal: true }),
-  fern: lam({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.06, fakeNormal: true }),
+  fern: lam({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.06, fakeNormal: true, couche: true }),
 });
 LM.palmLoin = lam({ map: palmTex, alphaTest: 0.14, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.012, flutter: true, fakeNormal: true });   // palmes de loin : la texture réduite devient trop transparente pour le seuil normal
 LM.palm.shadowSide = LM.fernTree.shadowSide = THREE.DoubleSide;
@@ -12597,12 +12672,13 @@ function shipLeaveHelm() {
   for (const s of [-1, 1]) { const q = shWorld(s * 3, SHD.L1 - 2); splash(q.x, q.z, 1.2); }
   toast('Ancre jetée · on peut explorer le navire');
 }
+// construit le navire là où on l'a laissé à la dernière visite (SHIP.garde, 13j), sinon à son quai
+function shipPret() { SHIP.home = shipHome(); const q = SHIP.garde || SHIP.home; Object.assign(SHIP, { x: q.x, z: q.z, yaw: q.yaw }); buildShip(); }
 const _shK = { up: false, down: false }; let _shCarry = null;
 function updateShip(dt, t) {
   if (!SHIP.built) {
-    const d = Math.hypot(P.x - GRECE.x, P.z - GRECE.z);
-    if (d < 2600) { SHIP.home = shipHome(); Object.assign(SHIP, { x: SHIP.home.x, z: SHIP.home.z, yaw: SHIP.home.yaw }); buildShip(); }
-    else return;
+    const q = SHIP.garde, d = Math.min(Math.hypot(P.x - GRECE.x, P.z - GRECE.z), q ? Math.hypot(P.x - q.x, P.z - q.z) : 1e9);
+    if (d < 2600) shipPret(); else return;
   }
   _shCarry = null;
   if (P.mode === 'walk' && !P.air && shipFloorAt(P.x, P.z, P.gY + 0.5) > -50 && Math.abs(shipFloorAt(P.x, P.z, P.gY + 0.5) - P.gY) < 0.7) { const [lx, lz] = shLocal(P.x, P.z); _shCarry = { lx, lz, dy: P.gY - SHIP.y, yaw: SHIP.yaw }; }
@@ -12881,6 +12957,17 @@ function updateFleet(dt, t) {
 //     sous 25 % la vision se resserre ; à 0 → syncope, on est remonté (jamais plonger seul !)
 // ════════════════════════════════════════════════════════════════════
 const diver = makeDiver(); scene.add(diver.root);
+{ const vus = new Set(); diver.root.traverse(o => { const m = o.material; if (!m || vus.has(m) || !m.isMeshLambertMaterial || m.emissive.r + m.emissive.g + m.emissive.b > 0.01 || m.transparent) return; vus.add(m); mouillable(m, m.color.getHex() === 0xf0c3a0 ? 0.3 : 1); }); }
+// trempé dès qu'on nage ; au sec, une grosse minute au soleil, bien plus la nuit ou sous la pluie
+const MOUIL = { corps: 0, jambes: 0, h: 0 };
+function majMouille(dt) {
+  const M = MOUIL, eau = P.mode === 'swim' || P.mode === 'dive' || P.mode === 'black', sec = dt / 75 * (1 - 0.6 * LIGHT.night) * (1 - 0.85 * Math.min(1, METEO.c.rain * 2));
+  if (eau) { M.corps = Math.min(1, M.corps + dt * 2.5); M.jambes = 0; }
+  else { M.corps = Math.max(0, M.corps - sec);
+    const prof = P.mode === 'walk' ? waterH(P.x, P.z) - P.y : -1;   // on patauge : seulement jusqu'où l'eau arrive
+    if (prof > 0.04) { const h = Math.min(prof + 0.08, 0.9); M.h = M.jambes > 0.02 ? Math.max(M.h, h) : h; M.jambes = Math.min(1, M.jambes + dt * 2.5); } else M.jambes = Math.max(0, M.jambes - sec); }
+  const k = v => v * v * (3 - 2 * v); U.uMouil.value.set(k(M.corps), k(M.jambes), P.y + M.h);
+}
 const P = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, mode: 'walk', gY: 0, o2: 1, dive: null, last: null, maxDepth: 0, black: 0, jump: 0 };
 const BREATH = { k: 1 };   // multiplicateur de souffle (réglages)
 const keys = new Set(), camKeys = new Set();
@@ -13297,7 +13384,7 @@ function retenirAuLarge(dt) {
 }
 function updatePlayer(dt) {
   retenirAuLarge(dt);
-  updateMoveMark(dt); updateScubaTissues(dt);
+  majMouille(dt); updateMoveMark(dt); updateScubaTissues(dt);
   if (P.wake > 0) P.wake -= dt;
   if (P.mode === 'walk') updateWalk(dt);
   else if (P.mode === 'swim') updateSwim(dt);
@@ -13430,6 +13517,7 @@ function updateSteps(dt) {
   if (d > 20) clearPrints();   // téléportation
   steps.mv = lerp(steps.mv, dt > 0 ? d / dt : 0, Math.min(1, dt * 8));
   updatePrints(dt);
+  passage.maj(dt, P.x, P.y, P.z, P.mode === 'walk' && (P.jump || 0) < 0.05, steps.mv);
   if (P.mode !== 'walk' || (P.jump || 0) > 0.02) { steps.idx = null; return; }
   const idx = Math.floor(diver.st.walkPh / Math.PI);
   if (steps.idx === null || steps.mv < 0.3) { steps.idx = idx; return; }
@@ -13953,7 +14041,7 @@ function leaveTitle() {
   if (!TITLE.on) return;
   TITLE.on = false; TITLE.fly = 0;
   TITLE.from = { tg: camTarget.clone(), yaw: camYaw, pitch: camPitch, dist: camDist };
-  camYawT = P.yaw + Math.PI - 0.5; camPitchT = 0.5; camDistT = 30;
+  camYawT = PLACE.cam ?? P.yaw + Math.PI - 0.5; camPitchT = 0.5; camDistT = 30;
 }
 function placeCamera(dt, snap = false) {
   const k = snap ? 1 : 1 - Math.pow(0.0015, dt);
@@ -14360,12 +14448,13 @@ const raysMat = new THREE.ShaderMaterial({
 });
 const gradeMat = new THREE.ShaderMaterial({
   uniforms: {
-    tCol: { value: null }, tDepth: { value: null }, tRays: { value: null }, res: { value: new THREE.Vector2() }, near: { value: 0.3 }, far: { value: 1400 },
+    uCreux: creuxUniform(), tCol: { value: null }, tDepth: { value: null }, tRays: { value: null }, res: { value: new THREE.Vector2() }, near: { value: 0.3 }, far: { value: 1400 },
     exposure: { value: 1 }, sat: { value: 1.08 }, outline: { value: 0.35 }, rays: { value: 0.9 }, rayCol: { value: new THREE.Color() }, tint: { value: new THREE.Color() },
     under: U.wfUnder, hyp: { value: 0 }, black: { value: 0 }, blur: { value: 0 }, lid: { value: 1 }, uTime: U.wfTime,
   },
   vertexShader: VS, depthTest: false, depthWrite: false,
   fragmentShader: /* glsl */`
+    ${CREUX_TETE}
     uniform sampler2D tCol, tDepth, tRays; uniform vec2 res; uniform float near, far, exposure, sat, outline, rays, under, hyp, black, blur, lid, uTime; uniform vec3 rayCol, tint;
     varying vec2 vUv;
     float lin(float d){ float z = d * 2. - 1.; return 2. * near * far / (far + near - z * (far - near)); }
@@ -14384,6 +14473,7 @@ const gradeMat = new THREE.ShaderMaterial({
           acc += texture2D(tCol, vUv + vec2(cos(a), sin(a)) * rr * px + (mod(fi, 2.) < 1. ? dbl : -dbl)).rgb; wsum += 1.; }
         c = acc / wsum;
       }
+      if (uCreux.y > 0.) c *= mix(creux(tDepth, vUv, res, near, far), 1., isWater*(1. - under));   // ombre de contact (00g), pas au travers de l'eau
       // contours : là où la profondeur saute (pas sur l'eau vue d'au-dessus)
       if (outline > 0.) {
         float d = lin(texture2D(tDepth, vUv).r), e = 0.;
@@ -14466,7 +14556,7 @@ function renderFrame(W = innerWidth, H = innerHeight) {
   frameN++;
   const sc = S.quality / S.pixel;
   const lw = Math.max(64, Math.round(W * sc)), lh = Math.max(64, Math.round(H * sc)), T = targets(lw, lh);
-  camera.aspect = W / H; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); packFish(lh); packSeabed(lh);
+  camera.aspect = W / H; camera.zoom = Math.tan(camera.fov * Math.PI / 360) / Math.tan(angleVertical(camera.fov, camera.aspect, 0.4) * Math.PI / 360); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); packFish(lh); packSeabed(lh);
   // ombres : une image sur deux, ou quand le soleil a bougé
   if (frameN % (qualMode === 'auto' ? (S.quality < 0.85 ? 4 : 2) : QUAL[qualMode].sh) === 0 || shadowPos.distanceToSquared(sun.position) > 0.5)   // qualité réduite : ombres recalculées moins souvent
   { renderer.shadowMap.needsUpdate = true; shadowPos.copy(sun.position); }
@@ -14489,7 +14579,7 @@ function renderFrame(W = innerWidth, H = innerHeight) {
   // étalonnage
   const Gu = gradeMat.uniforms;
   Gu.tCol.value = T.water.texture; Gu.tDepth.value = T.scene.depthTexture; Gu.tRays.value = T.r.texture; Gu.res.value.set(lw, lh);
-  Gu.near.value = camera.near; Gu.far.value = camera.far; Gu.outline.value = S.outline; Gu.sat.value = S.sat * METEO.c.sat; Gu.rays.value = S.rays * (U.wfUnder.value > 0.5 ? S.raysU : 1);
+  Gu.near.value = camera.near; Gu.far.value = camera.far; reglerCreux(Gu.uCreux, camera.fov, S.quality < 0.75 ? 0 : 0.65); Gu.outline.value = S.outline; Gu.sat.value = S.sat * METEO.c.sat; Gu.rays.value = S.rays * (U.wfUnder.value > 0.5 ? S.raysU : 1);
   Gu.exposure.value = LIGHT.exp * (U.wfUnder.value > 0.5 ? 0.95 + Math.min(U.wfCamLvl.value - camera.position.y, 30) * 0.045 : 1);   // l'œil s'habitue
   Gu.tint.value.copy(LIGHT.tint);
   Gu.rayCol.value.copy(U.wfUnder.value > 0.5 ? _lc.set('#bfefff') : sun.color).multiplyScalar(sun.intensity * (1 - LIGHT.night * 0.85));
@@ -14736,7 +14826,7 @@ function drawPlaceNames(g, S, w2m, chart) {
     sym(k, mx, mz);   // icônes seules, sans nom
   }
 }
-const autresIles = () => { const u = new URL(location.href); u.searchParams.delete('graine'); u.hash = ''; if (u.href === location.href) location.reload(); else location.href = u.href; };
+const autresIles = () => { const u = new URL(location.href); u.searchParams.set('graine', Math.floor(Math.random() * 99999)); u.hash = ''; location.href = u.href; };
 const ouvrePlan = () => {   // appelé par l'onglet Plan
   MAPS.big = MAPS.bigNext = null; FMAP.sel = null; fmapSize(); FMAP.x = P.x; FMAP.z = P.z; FMAP.k = Math.min($('bigcv').width, $('bigcv').height) / (2 * BIGMAP_HALF); fmapBorne(); fmapJob(true); ficheRendu(); fmapRedraw();
 };
@@ -14799,7 +14889,9 @@ function dessineBatis(g, ox, oz, k, chart) {
   g.fill(BATIS.path); g.restore();
 }
 let toastT = null;
-function toast(msg, sec = 4) { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), sec * 1000); }
+// au doigt, on retire les rappels de touches : les boutons sont à l'écran
+const sansTouches = msg => { const p = msg.split(' · '), q = p.filter(x => !/^(Entrée|Espace|[A-Z]\s:|←→|↑↓|flèches)/.test(x)); if (p.some(x => x.startsWith('←→'))) q.push('glisse à gauche pour barrer'); return q.join(' · '); };
+function toast(msg, sec = 4) { const el = $('toast'); el.textContent = document.body.classList.contains('touch') ? sansTouches(msg) : msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), sec * 1000); }
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function showDiveSummary(d, xp) { if (!d || d.t < 2) return;
   const base = `Plongée : −${d.max.toFixed(1).replace('.', ',')} m · ${fmtT(d.t)}`;
@@ -14837,7 +14929,7 @@ function setupUI() {
   bind('sVol', () => audio.vol, v => audio.setVol(v), v => Math.round(v * 100) + ' %');
   // ambiances : un curseur chacune (retenu) ; « Réglages par défaut » les remet à 100 %
   for (const k in audio.MIX0) { bind('sMix_' + k, () => audio.mix[k], v => audio.setMix(k, v), v => Math.round(v * 100) + ' %'); UIDEF[UIDEF.length - 1].v = String(audio.MIX0[k]); }
-  // graine des îles de passage : on recharge la page avec ?graine=… (sans graine : d'autres îles à chaque visite)
+  // graine des îles de passage : on recharge la page avec ?graine=… (sans graine : les îles de la dernière visite)
   $('sSeed').value = SEED;
   const go = v => { const u = new URL(location.href); u.searchParams.set('graine', v); location.href = u.toString(); };
   $('sSeed').addEventListener('change', e => { const v = parseInt(e.target.value, 10); if (Number.isFinite(v)) go(v); });
@@ -14934,7 +15026,7 @@ function startFromTitle() {
   if (!TITLE.on) return;
   storyStart(STORY.mode); leaveTitle(); document.body.classList.replace('titre', 'arrivee');
   let first = false; try { first = !localStorage.getItem('escale.intro'); localStorage.setItem('escale.intro', '1'); } catch (e) {}
-  setTimeout(() => { if (first && !PAN.o) panneau('commandes'); else if (!STORY.on) toast('Bienvenue dans la crique. Le voilier attend au bout du ponton.', 6); }, 3500);
+  setTimeout(() => { if (first && !PAN.o) panneau('commandes'); else if (PLACE.reprise) { if (P.mode === 'boat' || P.mode === 'moto') toast('À bord, au mouillage · R : lever l’ancre · Entrée : se mettre à l’eau', 6); } else if (!STORY.on) toast('Bienvenue dans la crique. Le voilier attend au bout du ponton.', 6); }, 3500);
 }
 function updateHUD(dt) {
   const m = P.mode;
@@ -15261,7 +15353,7 @@ function renderLog() {
   if (logTab === 'decouv') return renderDiscoveries($('carnet'));   // 13d
   const box = $('plongees'), sc = logTab === 'scuba', L = LOG.filter(e => (e.kind === 'scuba') === sc), nS = LOG.filter(e => e.kind === 'scuba').length;
   let h = `<div class="seg"><button data-t="apnee" class="${sc ? '' : 'on'}">Apnée${LOG.length - nS ? ' · ' + (LOG.length - nS) : ''}</button><button data-t="scuba" class="${sc ? 'on' : ''}">Bouteille${nS ? ' · ' + nS : ''}</button></div>`;
-  if (!L.length) { box.innerHTML = h + (sc ? '<p class="vide">Pas encore de plongée en bouteille. Au mouillage, <kbd>B</kbd> pour s’équiper, puis <kbd>Entrée</kbd> pour la bascule arrière.</p>' : '<p class="vide">Pas encore de plongée. Nage, puis <kbd>Espace</kbd> pour faire un canard.</p>'); return; }
+  if (!L.length) { box.innerHTML = h + (sc ? '<p class="vide">Pas encore de plongée en bouteille. Au mouillage, <span class="keys"><kbd>B</kbd> pour s’équiper, puis <kbd>Entrée</kbd> pour la bascule arrière.</span><span class="touchonly">touche « S’équiper », puis le bouton de bascule arrière.</span></p>' : '<p class="vide">Pas encore de plongée. Nage, puis <span class="keys"><kbd>Espace</kbd></span><span class="touchonly">▼</span> pour faire un canard.</p>'); return; }
   const best = L.reduce((a, e) => Math.max(a, e.max), 0), longest = L.reduce((a, e) => Math.max(a, e.t), 0), total = L.reduce((a, e) => a + e.t, 0);
   h += `<div class="rec"><div><b>${L.length}</b><span>${L.length > 1 ? 'plongées' : 'plongée'}</span></div><div><b>−${fmtM(best)}<small>m</small></b><span>record</span></div>`
     + `<div><b>${fmtT(longest)}</b><span>la plus longue</span></div><div><b>${total >= 3600 ? (total / 3600).toFixed(1).replace('.', ',') + '<small>h</small>' : Math.round(total / 60) + '<small>min</small>'}</b><span>sous l’eau</span></div></div>`;
@@ -16703,8 +16795,39 @@ function setupDame() {
 //  • Exporter / Importer (Réglages) : un fichier .json avec toutes les clés escale.* ; l'import remplace
 //    la progression actuelle (après confirmation) et recharge la page. Seul vrai filet contre l'effacement
 //    de Safari après 7 jours sans visite, et moyen de passer d'un appareil à l'autre.
+//  • Reprise (escale.position) : le joueur, les trois bateaux et la graine des îles de passage, notés toutes les 2 s
+//    et quand on quitte la page. On revient au même endroit ; à la barre, on revient à bord, au mouillage.
 // ════════════════════════════════════════════════════════════════════
 const SAVE_PREFIX = 'escale.';
+const PLACE = { cle: 'escale.position', t: 0, fige: false, reprise: false, cam: undefined };
+function placeNote(dt) {
+  if (dt !== undefined && (PLACE.t += dt) < 2) return; PLACE.t = 0;
+  if (ASSETS || PLACE.fige || !ready || TITLE.on || P.mode === 'black') return;
+  const n = (...v) => v.map(x => +x.toFixed(2)), m = P.mode, a = B => B.anchored ? [B.anchorX, B.anchorZ] : [B.x - Math.sin(B.yaw) * 4, B.z - Math.cos(B.yaw) * 4], o = { s: SEED, m, p: n(P.x, m === 'walk' ? P.gY : P.y, P.z, P.yaw, camYawT), b: n(BOAT.x, BOAT.z, BOAT.yaw, BOAT.moored ? 1 : 0, ...a(BOAT)), mo: n(MOTO.x, MOTO.z, MOTO.yaw, MOTO.moored ? 1 : 0, ...a(MOTO), MOTO.fuel) };
+  if (SHIP.built) {
+    o.sh = n(SHIP.x, SHIP.z, SHIP.yaw);
+    const g = m === 'walk' ? shipFloorAt(P.x, P.z, P.gY + 0.5) : -99;   // debout sur le navire : la place se compte depuis le pont
+    if (m === 'ship') o.pont = n(SHD.WHEEL.x, SHD.WHEEL.z - 0.9, SHD.POOP); else if (g > -50 && Math.abs(g - P.gY) < 0.7) o.pont = n(...shLocal(P.x, P.z), P.gY - SHIP.y);
+  } else if (SHIP.garde) o.sh = n(SHIP.garde.x, SHIP.garde.z, SHIP.garde.yaw);
+  try { localStorage.setItem(PLACE.cle, JSON.stringify(o)); } catch (e) {}
+}
+// au chargement, une fois les bateaux construits ; rend false si rien n'est gardé ou si les îles ont changé (autre graine)
+function placeReprendre() {
+  let o = null; try { o = JSON.parse(localStorage.getItem(PLACE.cle)); } catch (e) {}
+  const ok = (a, k) => Array.isArray(a) && a.length >= k && a.every(Number.isFinite);
+  if (ASSETS || !o || o.s !== SEED || !ok(o.p, 5)) return false;
+  const pose = (B, a) => Object.assign(B, { x: a[0], z: a[1], yaw: a[2], anchored: true, moored: !!a[3], anchorX: a[4], anchorZ: a[5], vx: 0, vz: 0, rot: 0 });
+  if (ok(o.b, 6)) { pose(BOAT, o.b); updateBoatPose(0, 0); }
+  if (ok(o.mo, 7)) { pose(MOTO, o.mo); if (o.mo[3]) MOTO.mooredYaw = o.mo[2]; MOTO.fuel = clamp(o.mo[6]); }
+  if (ok(o.sh, 3)) SHIP.garde = { x: o.sh[0], z: o.sh[1], yaw: o.sh[2] };
+  const [x, y, z, yaw, cam] = o.p; updateChunks(x, z, 1e9, 3);
+  if (o.m === 'boat') { P.x = x; P.z = z; P.y = y; P.mode = 'boat'; boatG.add(diver.root); diver.setGear(false); BOAT.hike = 1; camDistT = Math.max(camDistT, 26); }
+  else if (o.m === 'moto' && motoAvail()) { P.x = x; P.z = z; P.y = y; P.mode = 'moto'; motoG.add(diver.root); diver.setGear(false); camDistT = Math.max(camDistT, 24); }
+  else if (ok(o.pont, 3) && SHIP.garde) { shipPret(); const w = shWorld(o.pont[0], o.pont[1]); P.x = w.x; P.z = w.z; P.y = P.gY = SHIP.y + o.pont[2]; P.mode = 'walk'; }
+  else { const g = o.m === 'walk' ? groundAt(x, z, y + 0.4) : -99; if (Math.abs(g - y) < 1.2) { P.x = x; P.z = z; P.y = P.gY = g; P.mode = 'walk'; } else teleport(x, z); }   // sous l'eau : on revient à la surface, au-dessus
+  P.yaw = yaw; PLACE.cam = camYaw = camYawT = cam; _tc0.set(P.x, Math.max(4, P.y), P.z); return PLACE.reprise = true;
+}
+addEventListener('pagehide', () => placeNote()); document.addEventListener('visibilitychange', () => { if (document.hidden) placeNote(); });
 const saveKeys = () => { const ks = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(SAVE_PREFIX)) ks.push(k); } } catch (e) {} return ks; };
 function saveExport() {
   const data = {}; for (const k of saveKeys()) data[k] = localStorage.getItem(k);
@@ -16722,6 +16845,7 @@ function saveImport(file) {
     const n = Object.keys(o.data).filter(k => k.startsWith(SAVE_PREFIX)).length;
     const when = o.date ? new Date(o.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '?';
     if (!confirm(`Importer la sauvegarde du ${when} ? Elle remplace la progression actuelle de ce navigateur.`)) return;
+    PLACE.fige = true;   // la position importée ne doit pas être remplacée par l'actuelle au rechargement
     try {
       for (const k of saveKeys()) localStorage.removeItem(k);
       for (const [k, v] of Object.entries(o.data)) if (k.startsWith(SAVE_PREFIX) && typeof v === 'string') localStorage.setItem(k, v);
@@ -17060,9 +17184,9 @@ async function generate() {
   await step('les poissons…'); buildFauna(); buildCritters(); buildOctopus(); buildBottomLife(); buildBoat(); buildPointu(); buildFleet(); buildWreck(); buildStoryProps(); buildNpcs(); buildAct3Static(); flushBatches();
   // départ : sur la plage de la crique, le bateau au ponton
   const b = SITE.beach; teleport(b.x + (SITE.jetty.a.x - b.x) * 0.5, b.z + (SITE.jetty.a.z - b.z) * 0.5);
-  await step('le monde autour…'); updateChunks(P.x, P.z, 1e9, 3);
   P.yaw = Math.atan2(-(COVE.x - P.x), -(COVE.z - P.z));
   camYawT = camYaw = P.yaw + Math.PI - 0.5;
+  await step('le monde autour…'); placeReprendre(); updateChunks(P.x, P.z, 1e9, 3);   // ou là où l'on s'était arrêté (13j)
   updateLight(0); placeCamera(0, true);
   if (ASSETS) { setupAssets(); chg.fin(); ready = true; return; }
   await step('fin'); setupUI(); resize();
@@ -17083,7 +17207,7 @@ function frame() {
     updateBuildings(); updateLighthouse();
     updateLight(dt); placeCamera(dt);
     updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateDiscoveries(dt); updateStory(dt); updateNpcs(dt); updateAct2(dt); updateAct3(dt); updateDame(dt); updateDefis(dt); updateRare(dt, t); updateFleet(dt, t); updateCampfire(t); updateBuoys(t); updateIsles(dt, t);
-    updateHUD(dt); audio.update(dt);
+    updateHUD(dt); placeNote(dt); audio.update(dt);
     updateMaps();
     updateChunks(camTarget.x, camTarget.z, 4);
     if (winDirty) { tWorld.needsUpdate = true; winDirty = false; }

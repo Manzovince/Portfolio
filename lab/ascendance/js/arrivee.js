@@ -13,3 +13,5 @@ export function cameraArrivee({ duree = 4.4, loin = 400, haut = 0.5, tour = 0.9 
 }
 // Le navigateur n'autorise le son et le plein écran qu'après un geste : on attend le premier toucher ou la première touche
 export function premierGeste(f) { const g = () => { removeEventListener('pointerup', g, true); removeEventListener('keydown', g, true); f(); }; addEventListener('pointerup', g, true); addEventListener('keydown', g, true); }
+// Demande au navigateur de ne pas effacer la sauvegarde quand il manque de place (à appeler au premier geste ; Safari ne garantit rien)
+export function garder() { const s = navigator.storage; if (s?.persisted && s.persist) s.persisted().then(p => p || s.persist()).catch(() => {}); }

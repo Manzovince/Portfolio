@@ -113,6 +113,7 @@ h2 { font-size:17px; font-weight:600; margin:22px 0 8px; } .o h2:first-child { m
   .rg { flex-wrap:wrap; gap:6px 16px; } .seg { justify-content:flex-start; } .dc { grid-template-columns:repeat(2,1fr); } .dv { grid-template-columns:62px 1fr; gap:4px 10px; } .dv .dmax b { font-size:23px; } .dv header span { margin-left:0; } .actes { grid-template-columns:repeat(2,1fr); }
   .touch #act { flex-direction:column; align-items:center; } .touch[data-mode=swim] #act, .touch[data-mode=dive] #act { bottom:calc(var(--b) + 146px); } .touch #toast { bottom:calc(var(--b) + 250px); } .touch #talk { bottom:calc(var(--b) + 146px); }
 }
+@media (max-width:430px) { [data-mode=boat] #gauche, [data-mode=moto] #gauche { max-width:calc(100vw - 186px); } }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 /* ── panneau de pause : copie de commun/panneau.css, à modifier là-bas ── */
 /* Trois formes : téléphone couché, colonne d'icônes à gauche ; téléphone droit, barre d'onglets sous le pouce ; grand écran, colonne avec les noms à côté. */

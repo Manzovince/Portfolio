@@ -57,8 +57,6 @@ h2 { font-size:17px; font-weight:600; margin:18px 0 8px; } .o h2:first-child { m
 #fin { position:absolute; left:50%; top:var(--h); z-index:3; transform:translateX(-50%); display:flex; align-items:center; gap:13px; background:var(--creme); color:var(--nuit); border-radius:6px; padding:8px 10px 8px 14px; box-shadow:0 3px 0 var(--nuit); pointer-events:none; animation:descend .25s; max-width:min(440px,54vw); } #fin[hidden], .menu #fin, .titre #fin, .lift #fin { display:none; } @keyframes descend { from { transform:translate(-50%,-30px); opacity:0; } }
 #fin h3 { margin:0; font-size:13px; font-weight:600; } #fin .val { display:block; font:400 27px/1.05 var(--fc); font-variant-numeric:tabular-nums; } #fin p { margin:1px 0 0; color:var(--gris); font-size:12px; line-height:1.25; } #fin p span { display:block; } #fin .med { width:44px; height:44px; flex:none; } #fin .med svg { width:26px; height:26px; } #fin .rond { position:static; flex:none; pointer-events:auto; }
 #defi { animation:descend .22s; }
-#tourner { display:none; position:absolute; inset:0; z-index:9; background:var(--nuit); color:var(--creme); place-content:center; justify-items:center; text-align:center; font-size:18px; } #tourner svg { width:76px; }
-@media (orientation:portrait) and (pointer:coarse) { #tourner { display:grid; } }
 @media (prefers-reduced-motion:reduce) { #invite, #fin, #defi { animation:none; } }
 #invite .med { flex:none; }
 /* commandes : clavier et souris, ou doigts sur un écran tactile */
@@ -107,3 +105,16 @@ kbd { display:inline-block; font:600 12px/1 var(--f); padding:4px 7px; border-ra
 /* arrivée : rien par-dessus le paysage tant que la caméra descend */
 #hud { transition:opacity .7s; } .arrivee #hud, .arrivee #astuce, .arrivee #invite, .arrivee #toast { opacity:0 !important; }
 /* ── fin du panneau ── */
+/* ── téléphone droit : copie de commun/vertical.css, à modifier là-bas ── */
+/* Téléphone droit : la boussole passe sous la première ligne, les cartons prennent la largeur, le plan est au-dessus de sa fiche. */
+@media (orientation:portrait) and (max-width:760px) {
+  #haut { top:calc(var(--h) + 56px); width:136px; min-width:0; } #flocons, #etoiles { right:calc(var(--d) + 108px); padding:0 12px 0 9px; }
+  #defi { top:calc(var(--h) + 92px); max-width:calc(100vw - 28px); } #annonce { top:calc(var(--h) + 168px); width:calc(100vw - 28px); } #astuce { top:calc(var(--h) + 98px); width:max-content; max-width:calc(100vw - 28px); white-space:normal; text-align:center; text-wrap:balance; }
+  body:has(#defi:not([hidden])) #astuce { top:calc(var(--h) + 186px); } body:has(#defi:not([hidden])) #annonce { top:calc(var(--h) + 252px); }
+  #invite { width:calc(100vw - 28px); max-width:460px; justify-content:space-between; gap:12px; } #fin { top:calc(var(--h) + 56px); width:max-content; max-width:calc(100vw - 28px); }
+  #fig { width:calc(100vw - 28px); bottom:24%; } #combo { bottom:calc(24% - 34px); } #compte { font-size:104px; }
+  #plan.on { flex-direction:column; } #carte { width:100%; height:auto; min-height:0; } #panneau #fiche { width:auto; height:auto; max-height:42%; flex:none; border-left:0; border-top:2px solid var(--nuit); padding:12px var(--d) 14px var(--g); }
+  #panneau #fiche > ul { display:grid; grid-template-columns:1fr 1fr; gap:2px 12px; }
+  .rg { flex-wrap:wrap; gap:6px 16px; } .seg { justify-content:flex-start; }
+}
+/* ── fin du téléphone droit ── */

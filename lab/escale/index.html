@@ -8,7 +8,7 @@
 <title>Escale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&display=swap">
-<link rel="stylesheet" href="style.css?v=my7ltxpk">
+<link rel="stylesheet" href="style.css?v=my7rfhlt">
 <link rel="icon" href="icon-192.png?v=2" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
@@ -76,16 +76,16 @@
     <h2>Image</h2>
     <div class="rg"><span>Qualité<small id="pQualN"></small></span><div id="segQual"></div></div>
     <h2>Monde</h2>
-    <div class="rg"><span>Graine<small>Quelques îles changent à chaque visite. Entre une graine pour retrouver les mêmes. La page se recharge.</small></span><div class="sd"><input id="pSeed" type="number" min="0" max="99999" inputmode="numeric" aria-label="Graine"><button class="bt" id="pSeedGo">Aller</button><button class="bt sec" id="pSeedRnd">Hasard</button></div></div>
+    <div class="rg"><span>Graine<small>Elle place quelques îles, gardées d’une visite à l’autre. Entre-en une, ou tire au hasard, pour en avoir d’autres. La page se recharge.</small></span><div class="sd"><input id="pSeed" type="number" min="0" max="99999" inputmode="numeric" aria-label="Graine"><button class="bt" id="pSeedGo">Aller</button><button class="bt sec" id="pSeedRnd">Hasard</button></div></div>
     <div class="rg"><span>Sauvegarde<small id="pSaveN"></small></span><div class="sd"><button class="bt sec" id="pSaveEx">Exporter</button><button class="bt sec" id="pSaveIm">Importer</button><input id="pSaveF" type="file" accept=".json,application/json" hidden></div></div>
   </div>
   <div id="commandes" class="o">
   <div class="grid">
     <section><b>À pied</b><p><span class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> marcher, puis courir · <kbd>Maj</kbd> courir tout de suite · <kbd>Espace</kbd> sauter<br>clic sur le sol : y aller</span><span class="touchonly">glisser à gauche de l’écran : marcher, puis courir<br>toucher le sol : y aller · toucher deux fois : sauter</span><br>on entre dans la maison et la chapelle par la porte</p></section>
     <section><b>Dans l’eau</b><p><span class="keys">flèches : nager · <kbd>Espace</kbd> : plonger, descendre<br><kbd>Maj</kbd> : remonter</span><span class="touchonly">glisser à gauche : nager · ▼ plonger · ▲ remonter</span><br>on flotte jusqu’à ~12 m, on coule au-delà : surveille l’oxygène</p></section>
-    <section><b>En dériveur</b><p><span class="keys"><kbd>Entrée</kbd> près du bateau : monter à bord<br><kbd>←</kbd><kbd>→</kbd> barrer · <kbd>↑</kbd><kbd>↓</kbd> border, choquer · <kbd>C</kbd> écoute auto</span><span class="touchonly">bouton d’action : monter à bord · glisser à gauche : barrer et régler l’écoute</span><br><kbd>Entrée</kbd> mouiller, puis se mettre à l’eau · <kbd>R</kbd> lever l’ancre</p></section>
+    <section><b>En dériveur</b><p><span class="keys"><kbd>Entrée</kbd> près du bateau : monter à bord<br><kbd>←</kbd><kbd>→</kbd> barrer · <kbd>↑</kbd><kbd>↓</kbd> border, choquer · <kbd>C</kbd> écoute auto</span><span class="touchonly">bouton d’action : monter à bord · glisser à gauche : barrer et régler l’écoute</span><br><span class="keys"><kbd>Entrée</kbd> mouiller, puis se mettre à l’eau · <kbd>R</kbd> lever l’ancre</span><span class="touchonly">boutons du bas : mouiller, se mettre à l’eau, lever l’ancre</span></p></section>
     <section><b>Au pointu</b><p><span class="keys"><kbd>Entrée</kbd> au ponton : prendre le pointu<br><kbd>←</kbd><kbd>→</kbd> barrer · <kbd>↑</kbd><kbd>↓</kbd> gaz, point mort, arrière</span><span class="touchonly">glisser à gauche : barrer et doser les gaz</span><br>le réservoir s’épuise : le plein se fait au ponton ; à sec, on rentre à la rame</p></section>
-    <section><b>En bouteille</b><p>au mouillage, <span class="keys"><kbd>B</kbd></span><span class="touchonly">le bouton</span> « S’équiper », puis <span class="keys"><kbd>Entrée</kbd></span> : bascule arrière<br><span class="keys"><kbd>G</kbd> gonfler la stab · <kbd>V</kbd> purger</span><span class="touchonly">＋ gonfler la stab · − purger</span><br>surveille le bloc, le NDL et les paliers ; on se déséquipe à bord</p></section>
+    <section><b>En bouteille</b><p>au mouillage, <span class="keys"><kbd>B</kbd></span><span class="touchonly">le bouton</span> « S’équiper », puis <span class="keys"><kbd>Entrée</kbd></span><span class="touchonly">l’autre bouton</span> : bascule arrière<br><span class="keys"><kbd>G</kbd> gonfler la stab · <kbd>V</kbd> purger</span><span class="touchonly">＋ gonfler la stab · − purger</span><br>surveille le bloc, le NDL et les paliers ; on se déséquipe à bord</p></section>
     <section><b>Caméra et outils</b><p><span class="keys">glisser : tourner · molette : zoom · <kbd>Z</kbd><kbd>S</kbd> incliner<br><kbd>M</kbd> plan · <kbd>L</kbd> carnet · <kbd>O</kbd> réglages<br><kbd>Échap</kbd> pause · <kbd>H</kbd> ces commandes</span><span class="touchonly">glisser à droite : tourner · pincer : zoom · toucher la petite carte : le plan</span></p></section>
   </div>
   <p class="tip">Le voilier attend au bout du ponton de la crique. Plus loin, d’autres îles.</p></div>
@@ -168,6 +168,6 @@
 <div id="fade"></div>
 <div id="toast" role="status"></div>
 <div id="loading"><b>Escale</b><span id="loadmsg">…</span><i id="loadbar"></i></div>
-<script type="module" src="main.js?v=my7ltxpk"></script>
+<script type="module" src="main.js?v=my7rfhlt"></script>
 </body>
 </html>
