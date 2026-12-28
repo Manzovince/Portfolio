@@ -80,7 +80,7 @@ kbd { display:inline-block; font:600 12px/1 var(--f); padding:4px 7px; border-ra
 .clar { display:flex; flex-wrap:wrap; gap:4px; max-width:520px; } .clar i { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; color:rgba(42,84,64,.32); background:var(--creme2); } .clar i.on { background:var(--or); color:var(--nuit); } .clar svg { width:22px; } .pt { margin:8px 0 0; font-size:13.5px; color:var(--gris); max-width:520px; }
 /* ── panneau de pause : copie de commun/panneau.css, à modifier là-bas ── */
 /* Couleurs du cadre (colonne, barres, chargement) : --fond, --sur (texte), --on et --suron (onglet choisi), --trait (filet). Sans elles : --nuit et --creme. */
-/* Trois formes : téléphone couché, colonne d'icônes à gauche ; téléphone droit, barre d'onglets sous le pouce ; grand écran, colonne avec les noms à côté. */
+/* Trois formes : téléphone couché, colonne d'icônes à gauche ; téléphone droit, barre d'onglets sous le pouce ; grand écran, barre d'onglets horizontale en haut. */
 #panneau { flex-direction:row; } #panneau .o { --g:20px; min-width:0; }
 #panneau nav { display:flex; flex-direction:column; align-items:stretch; gap:6px; flex:none; width:calc(92px + env(safe-area-inset-left)); padding:max(8px,env(safe-area-inset-top)) 6px max(8px,env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left)); background:var(--fond,var(--nuit)); color:var(--sur,var(--creme)); border-right:var(--trait,0 solid); }
 #onglets { display:flex; flex-direction:column; gap:3px; flex:1; min-height:0; min-width:0; overflow:hidden auto; scrollbar-width:none; } #onglets::-webkit-scrollbar { display:none; } #onglets [hidden] { display:none !important; }
@@ -91,8 +91,9 @@ kbd { display:inline-block; font:600 12px/1 var(--f); padding:4px 7px; border-ra
 @media (hover:hover) { #panneau nav #onglets button:not(.on):hover { opacity:1; background:color-mix(in srgb,currentColor 12%,transparent); } }
 .cote #panneau { justify-content:space-between; } .cote #panneau .o.on { flex:none; width:min(400px,60vw); align-self:stretch; } .cote #gauche { top:var(--h); left:calc(104px + env(safe-area-inset-left)); }
 @media (min-width:1000px) and (min-height:560px) {
-  #panneau nav { width:216px; padding:20px 14px; gap:10px; } #panneau nav #onglets button { flex-direction:row; justify-content:flex-start; gap:13px; flex:0 0 48px; padding:0 14px; font-size:16px; } #onglets svg { width:23px; height:23px; }
-  #panneau nav #reprendre { height:48px; font-size:16px; } #pied { gap:10px; } #panneau nav #autres { height:42px; font-size:15px; } .cote #gauche { left:232px; } .cote #panneau .o.on { width:400px; }
+  #panneau { flex-direction:column; } #panneau nav { flex-direction:row; align-items:center; width:auto; padding:10px 20px; gap:20px; border-right:0; border-bottom:var(--trait,0 solid); } #onglets { flex-direction:row; gap:4px; overflow:auto hidden; } #panneau nav #onglets button { flex-direction:row; gap:10px; flex:0 0 auto; min-height:46px; padding:0 16px; font-size:16px; }
+  #pied { flex-direction:row; align-items:center; gap:8px; } #panneau nav #reprendre, #panneau nav #autres { height:44px; padding:0 16px; font-size:15px; } #panneau .o.on { flex:1 1 0; min-height:0; width:auto; }
+  .cote #panneau { justify-content:flex-start; } .cote #panneau .o.on { flex:1 1 0; width:400px; align-self:flex-end; } .cote #gauche { top:84px; left:20px; }
   #panneau .o:not(#plan,#assets,#admin) { padding:26px 36px 36px; } #panneau .o { font-size:16px; } #panneau #fiche { width:320px; padding:22px 22px 22px 20px; }
   #reglages.on { columns:2 400px; column-gap:52px; } #reglages > * { break-inside:avoid; } #reglages > h2 { break-after:avoid; } #reglages > h2:first-child { margin-top:0; }
 }
