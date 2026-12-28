@@ -9882,7 +9882,7 @@ function updatePlayer(dt) {
     const ang = Math.atan2(-dx, -dz);
     let da = ang - player.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));
     player.rotation.y += da * Math.min(1, dt * 12);
-    walkT += dt * lerp(10, 17, smooth(4.2, 9.8, sp / Math.max(dt, 1e-4))) * Math.max(0.55, slow * Math.sqrt(poids));
+    walkT += dt * (stroll ? clamp(RND.v / 3.2, 0.75, 1) : 1) * lerp(10, 17, smooth(4.2, 9.8, sp / Math.max(dt, 1e-4))) * Math.max(0.55, slow * Math.sqrt(poids));
   } else { walkT *= 0.9; if (stroll) RND.v *= Math.max(0, 1 - dt * 4); }
   { const px = player.position.x, pz = player.position.z, hm = homeAt(px, pz), g0 = Math.max(height(px, pz), swimY(px, pz)), by = onBridge(px, pz);
     const gh = !hm ? g0 : hm.y !== null ? hm.y : Math.max(g0, lerp(g0, hm.fy, hm.ramp)), gy0 = player.userData.gy ?? gh;   // plancher du chalet, marches du seuil
@@ -13683,7 +13683,7 @@ function randoCap(dt) {
   return [q[0] - p.x, q[1] - p.z];
 }
 const randoCourt = () => RND.allure === 'trail';
-function randoVitesse(dt) { const v = randoCourt() && !homeAt(player.position.x, player.position.z) ? 7 : RND.allure === 'explo' ? 3.8 : 3.2; RND.v += (v - RND.v) * Math.min(1, dt * (v > RND.v ? 0.9 : 3)); return Math.max(1.2, RND.v); }   // on s'élance doucement
+function randoVitesse(dt) { const v = randoCourt() && !homeAt(player.position.x, player.position.z) ? 7 : RND.allure === 'explo' ? 2.9 : 2.5; RND.v += (v - RND.v) * Math.min(1, dt * (v > RND.v ? 0.9 : 3)); return Math.max(1.2, RND.v); }   // on s'élance doucement
 function randoPause() { return RND.allure === 'rando' && !RND.but; }   // les pauses au hasard : seulement en randonnée ; ailleurs, les haltes viennent des lieux
 // trail : la caméra revient derrière le coureur et reste basse, comme quand on suit quelqu'un
 function trailCamera(dt, dir) { let d = Math.atan2(-dir[0], -dir[1]) + Math.sin(performance.now() / 9000) * 0.35 - camYawT; d = Math.atan2(Math.sin(d), Math.cos(d)); camYawT += d * Math.min(1, dt * 0.7); }
