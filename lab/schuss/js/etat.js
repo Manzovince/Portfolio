@@ -1,7 +1,7 @@
 // Sauvegarde : médailles, records, faune observée, lieux et secrets, réglages
-import { ADM } from './adm.js?v=11';
-import { DEFIS, REMONTEES } from './domaine.js?v=11';
-import { LIEUX, BONSHOMMES } from './lieux.js?v=11';
+import { ADM } from './adm.js?v=12';
+import { DEFIS, REMONTEES } from './domaine.js?v=12';
+import { LIEUX, BONSHOMMES } from './lieux.js?v=12';
 const CLE = 'schuss.1'; const neuf = () => ({ defis: {}, vus: [], lieux: [], trouves: [], bonshommes: [], rec: { v: 0, air: 0, combo: 0, chutes: 0, dist: 0 }, prises: [], pos: [], reg: { son: true, cam: 1, vue: 'derriere', qual: 'auto', tenue: 0, tilt: true, temps: 'auto', heure: 'defile' }, tuto: 0, joue: false });
 export const E = neuf(); try { const s = JSON.parse(localStorage.getItem(CLE)); if (s) for (const k in E) if (s[k] !== undefined) E[k] = typeof E[k] === 'object' && !Array.isArray(E[k]) ? { ...E[k], ...s[k] } : s[k]; } catch {}
 export const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(E)); } catch {} }; export const effacer = () => { const r = { ...E.reg }; Object.assign(E, neuf()); E.reg = r; sauver(); };

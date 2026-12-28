@@ -14783,8 +14783,8 @@ function drawMap(cv, big) {
     g.restore(); }
   if (full) {   // échelle : une longueur ronde, à toute échelle de vue
     const u = FMAP.dpr, m = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].reduce((a, b) => Math.abs(b * k / u - 110) < Math.abs(a * k / u - 110) ? b : a), w = m * k, x0 = 14 * u, y0 = H - 16 * u;
-    g.lineWidth = 2 * u; g.lineCap = 'butt'; g.strokeStyle = '#0b5560'; g.beginPath(); g.moveTo(x0, y0 - 6 * u); g.lineTo(x0, y0); g.lineTo(x0 + w, y0); g.lineTo(x0 + w, y0 - 6 * u); g.stroke();
-    g.font = `600 ${13 * u}px Futura, 'Trebuchet MS', sans-serif`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#0b5560'; g.fillText(m >= 1000 ? m / 1000 + ' km' : m + ' m', x0 + 6 * u, y0 - 6 * u);
+    g.lineWidth = 2 * u; g.lineCap = 'butt'; g.strokeStyle = '#0c528c'; g.beginPath(); g.moveTo(x0, y0 - 6 * u); g.lineTo(x0, y0); g.lineTo(x0 + w, y0); g.lineTo(x0 + w, y0 - 6 * u); g.stroke();
+    g.font = `600 ${13 * u}px Futura, 'Trebuchet MS', sans-serif`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#0c528c'; g.fillText(m >= 1000 ? m / 1000 + ' km' : m + ' m', x0 + 6 * u, y0 - 6 * u);
   }
   if (big) storyMapMarks(g, S, w2m, k, M.chart);
   const [px, pz] = w2m(P.x, P.z);
