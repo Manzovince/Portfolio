@@ -1,6 +1,6 @@
 // Relief de la chaîne : crêtes dessinées à la main, bruit, lacs, village, pistes damées taillées dans la pente
-import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=9';
-import { CRETES, LACS, PISTES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=9';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=10';
+import { CRETES, LACS, PISTES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=10';
 
 export const TAILLE = 1536, PAS = 2, N = TAILLE / PAS + 1;     // grille de hauteur : un point tous les 2 m
 export const H = new Float32Array(N * N);                       // hauteur (m)
@@ -93,7 +93,7 @@ function tailler(p) {
   }
   pistes.push({ ...p, pts, len: pts.len });
 }
-function normales() {
+export function normales() {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const i0 = Math.max(0, i - 1), i1 = Math.min(N - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(N - 1, j + 1);
     const dx = (H[j * N + i1] - H[j * N + i0]) / ((i1 - i0) * PAS), dz = (H[j1 * N + i] - H[j0 * N + i]) / ((j1 - j0) * PAS), l = 1 / Math.hypot(dx, 1, dz);

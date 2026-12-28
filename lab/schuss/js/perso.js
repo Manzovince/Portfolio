@@ -1,7 +1,7 @@
 // Skieurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde (joueur et figurants)
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=9';
-import { scene, lam } from './gl.js?v=9';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=9';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=10';
+import { scene, lam } from './gl.js?v=10';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=10';
 
 const cyl = (r0, r1, c, s = 7) => teinte(new THREE.CylinderGeometry(r1, r0, 1, s).translate(0, 0.5, 0), c), ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 const GEO = {
@@ -24,7 +24,7 @@ function met(k, m, c) { const i = nb[k]++; if (i >= P[k].instanceMatrix.count) r
 const mm = new THREE.Matrix4(); const os = (k, a, b, c) => { tv.copy(b).sub(a); const L = tv.length(); q.setFromUnitVectors(YY, tv.divideScalar(L || 1)); met(k, mm.compose(a, q, sv.set(1, L, 1)), c); }, pose = (k, p, rx, ry, rz, c) => met(k, mm.compose(p, q.setFromEuler(eu.set(rx, ry, rz, 'YXZ')), un), c);
 function coude(a, b, l1, l2, vers) { const d = b.clone().sub(a); let L = d.length(); const mx = l1 + l2 - 0.005; if (L > mx) { b.copy(a).addScaledVector(d.normalize(), mx); L = mx; d.multiplyScalar(L); } const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), u = d.normalize(), n = vers.clone().addScaledVector(u, -vers.dot(u)).normalize(); return a.clone().addScaledVector(u, x).addScaledVector(n, h); }
 const BL = col('#ffffff'), GANT = col('#2a3038'), BOTTE = col('#39424c');
-export const TENUES = [['#d8402f', '#23405c', '#f2b632', '#f2b632', '#23405c'], ['#2f7fb8', '#39424c', '#f0ede2', '#d8402f', null], ['#f2b632', '#4a3b52', '#2f7fb8', '#2a3038', null], ['#3f9a6c', '#2f3b46', '#d8402f', '#f0ede2', '#7a4a34'], ['#8e4f9e', '#e8e4da', '#f2b632', '#3f9a6c', null], ['#e8743b', '#28536e', '#e8e4da', '#28536e', '#c9382c'], ['#f0ede2', '#b3423a', '#23405c', '#b3423a', null], ['#24506e', '#c98a2e', '#c9382c', '#e8e4da', '#3c3f45']].map(t => t.map(c => c && col(c)));
+export const TENUES = [['#d8402f', '#23405c', '#f2b632', '#f2b632', '#23405c'], ['#2f7fb8', '#39424c', '#f0ede2', '#d8402f', null], ['#f2b632', '#4a3b52', '#2f7fb8', '#2a3038', null], ['#3f9a6c', '#2f3b46', '#d8402f', '#f0ede2', '#7a4a34'], ['#8e4f9e', '#e8e4da', '#f2b632', '#3f9a6c', null], ['#e8743b', '#28536e', '#e8e4da', '#28536e', '#c9382c'], ['#f0ede2', '#b3423a', '#23405c', '#b3423a', null], ['#24506e', '#c98a2e', '#c9382c', '#e8e4da', '#3c3f45'], ['#eef4fa', '#c9d8e8', '#7f9fc0', '#8fb0cf', '#e9f0f7'], ['#f4f8fd', '#eef3fa', '#20242b', '#e87722', '#c9342a']].map(t => t.map(c => c && col(c)));
 const f3 = V(), r3 = V(), u3 = V(), bas = new THREE.Matrix4();
 // S : état du skieur (voir ski.js) ; A : { tenue, anim (mémoire), t, ech }
 export function dessiner(S, A, dt, t) {

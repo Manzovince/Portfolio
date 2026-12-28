@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, eau, forêts et rochers instanciés, tapis d'herbe et de fleurs, chalets, remontées, modules
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=10';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=11';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=10';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=10';
-import * as R from './relief.js?v=10';
-import * as M from './monde.js?v=10';
-import { ALT0 } from './relief.js?v=10';
-import * as O from './ouvrages.js?v=10'; import { COUL, LACS, VILLAGE } from './domaine.js?v=10';
+import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=11';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=11';
+import * as R from './relief.js?v=11';
+import { nu } from './lieux.js?v=11'; import * as M from './monde.js?v=11';
+import { ALT0 } from './relief.js?v=11';
+import * as O from './ouvrages.js?v=11'; import { COUL, LACS, VILLAGE } from './domaine.js?v=11';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -80,7 +80,7 @@ function creerTapis() { const mk = (g, m, n) => { const i = new THREE.InstancedM
   mk(touffe(), lam(o(brins), { vent: 0.05, tapis: 1, brin: 1, fnorm: 1 }), 15000); for (let k = 0; k < 4; k++) mk(touffe(3), lam(o(texFleur(k)), { vent: 0.05, tapis: 1, fnorm: 1 }), 1100); mk(fougere(), lam(o(texFougere), { vent: 0.03, tapis: 1, fnorm: 1 }), 1100); }
 const mT = new THREE.Matrix4(), qT = new THREE.Quaternion(), vT = V(), sT = V(), nT = {}, upT = V(0, 1, 0), wT = V(), qT2 = new THREE.Quaternion();
 function carre(i, j) { const k = i * 1000 + j; let c = carres.get(k); if (c) return c; if (carres.size > 500) carres.clear(); c = tap.map(() => []); const r = mulberry32(k * 31 + 7), p = 0.74, n = CT / p | 0;
-  for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const x = (i + (a + r()) / n) * CT, z = (j + (b + r()) / n) * CT, u = r(), v = r(), w = r(); if (x < 3 || z < 3 || x > R.TAILLE - 3 || z > R.TAILLE - 3) continue; const se = R.sentier(x, z); if (se > 0.14 || R.eau(x, z) > -0.25) continue; const pe = R.pente(x, z); if (pe > 0.88) continue; const h = R.sol(x, z), bo = R.bois(x, z); if (M.hSaut(x, z) > 0) continue;
+  for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const x = (i + (a + r()) / n) * CT, z = (j + (b + r()) / n) * CT, u = r(), v = r(), w = r(); if (x < 3 || z < 3 || x > R.TAILLE - 3 || z > R.TAILLE - 3) continue; const se = R.sentier(x, z); if (se > 0.14 || R.eau(x, z) > -0.25) continue; const pe = R.pente(x, z); if (pe > 0.88) continue; const h = R.sol(x, z), bo = R.bois(x, z); if (M.hSaut(x, z) > 0 || nu(x, z)) continue;
     let t = 0, s = 0.62 + u * 0.6; const dens = smooth(335, 235, h) * smooth(0.75, 0.25, bo); if (bo > 0.32 && h < 170 && noise(x * 0.09, z * 0.09) > 0.02) { if (v > 0.16) continue; t = 5; s = 0.7 + u * 0.6; } else { if (v > dens * (0.72 + 0.4 * noise(x * 0.13, z * 0.13))) continue; const fl = noise(x * 0.055 + 31, z * 0.055); if (w < 0.03 + Math.max(0, fl) * 0.42 && bo < 0.4) { const g = noise(x * 0.028 + 7, z * 0.028 - 5); t = h > 130 ? (g > 0.08 ? 3 : g > -0.12 ? 1 : 2) : g > 0.2 ? 4 : g > -0.02 ? 1 : g > -0.2 ? 2 : 3; s *= 0.95; } s *= lerp(1, 0.8, smooth(120, 240, h)); }
     if (u * 53 % 1 < (t === 0 ? 0.6 : t === 5 ? 0.3 : 0)) continue;   // herbe et fougères éclaircies, les fleurs restent toutes
     R.normale(x, z, nT); qT.setFromUnitVectors(upT, vT.set(nT.x * 0.6, nT.y, nT.z * 0.6).normalize()).multiply(qT2.setFromAxisAngle(upT, w * 77)); mT.compose(wT.set(x, h - 0.03, z), qT, sT.set(s, s * (0.8 + 0.5 * v), s)); c[t].push(...mT.elements); }
@@ -125,7 +125,7 @@ function chalet(c) {
 }
 export const fumees = [];
 // modules : terre modelée (table, double) ou bois (drop, pont, rampe)
-function module(k) {
+export function module(k) {
   const w = k.w / 2, an = Math.atan2(k.dx, k.dz), sc = (a, v) => [k.x + k.dx * a - k.dz * v, k.z + k.dz * a + k.dx * v], rot = new THREE.Matrix4().makeRotationY(an);
   if (k.bois) { const n = Math.round(k.T / 0.3), haut = a => { const [x, z] = sc(a, 0); return k.t === 'pont' ? Math.max(lerp(k.y0, k.y1, a / k.T), R.sol(x, z)) : R.sol(x, z) + M.profil(k, a); };
     for (let i = 0; i < n; i++) { const a = (i + 0.5) * k.T / n, [x, z] = sc(a, 0), y = haut(a), p = (haut(Math.min(k.T, a + 0.4)) - haut(Math.max(0, a - 0.4))) / 0.8; ajoute('planches', boite(k.w, 0.07, k.T / n * 0.92, ['#b08a60', '#a07a52', '#bb9468'][(i * 7) % 3], 0, -0.02, 0, 0.015 * Math.sin(i * 2.7), -Math.atan(p)), rot.clone().setPosition(x, y, z)); }

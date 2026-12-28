@@ -1,6 +1,6 @@
 // Relief du massif : crêtes dessinées à la main, bruit, lacs, torrents, sentiers taillés dans la pente avec leurs virages relevés et leurs bosses
-import { noise, fbm, ridged, lerp, clamp, smooth, spline, wrap, mulberry32 } from './util.js?v=10';
-import { CRETES, LACS, TORRENTS, PISTES, MODULES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=10';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline, wrap, mulberry32 } from './util.js?v=11';
+import { CRETES, LACS, TORRENTS, PISTES, MODULES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=11';
 
 export const TAILLE = 1152, PAS = 1, N = TAILLE / PAS + 1, NN = N * N;   // un point tous les mètres : assez fin pour les virages relevés
 const F = v => { const a = new Float32Array(NN); if (v) a.fill(v); return a; };
@@ -95,7 +95,7 @@ function creuser(t) {
   for (const k of T) { const d = dmin[k], w = dms[k], s = SENT[k]; dmin[k] = 1e9; if (EAU[k] > 0) continue; const fond = cib[k] - lerp(0.42 * smooth(w + 0.3, 0, d), 0.14, s); H[k] = lerp(H[k], Math.min(H[k], fond + Math.max(0, d - w) * lerp(0.3, 0.05, s)), smooth(w + lerp(5, 9, s), w + 0.4, d)); if (d < w + 1.2) EAU[k] = Math.max(EAU[k], cib[k] - H[k]); }
   torrents.push({ ...t, pts, len: pts.len });
 }
-function normales() { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const i0 = Math.max(0, i - 1), i1 = Math.min(N - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(N - 1, j + 1), dx = (H[j * N + i1] - H[j * N + i0]) / ((i1 - i0) * PAS), dz = (H[j1 * N + i] - H[j0 * N + i]) / ((j1 - j0) * PAS), l = 1 / Math.hypot(dx, 1, dz); NX[j * N + i] = -dx * l; NZ[j * N + i] = -dz * l; } }
+export function normales() { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const i0 = Math.max(0, i - 1), i1 = Math.min(N - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(N - 1, j + 1), dx = (H[j * N + i1] - H[j * N + i0]) / ((i1 - i0) * PAS), dz = (H[j1 * N + i] - H[j0 * N + i]) / ((j1 - j0) * PAS), l = 1 / Math.hypot(dx, 1, dz); NX[j * N + i] = -dx * l; NZ[j * N + i] = -dz * l; } }
 // ── lectures : même triangulation que le maillage affiché, normales interpolées
 export const bil = (A, x, z) => { x = clamp(x / PAS, 0, N - 1.001); z = clamp(z / PAS, 0, N - 1.001); const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * N + i; return lerp(lerp(A[k], A[k + 1], u), lerp(A[k + N], A[k + N + 1], u), v); };
 export function sol(x, z) { x = clamp(x / PAS, 0, N - 1.001); z = clamp(z / PAS, 0, N - 1.001); const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * N + i, a = H[k], b = H[k + 1], c = H[k + N], d = H[k + N + 1]; return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); }

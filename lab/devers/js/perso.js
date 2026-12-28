@@ -1,7 +1,7 @@
 // Pilotes, vélos et randonneurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=10';
-import { scene, lam, camera } from './gl.js?v=10'; import * as O from './ouvrages.js?v=10';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=10';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=11';
+import { scene, lam, camera } from './gl.js?v=11'; import * as O from './ouvrages.js?v=11';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=11';
 const ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 // membre le long de +y, hauteur 1 : N = [[y, rayon, couleur?]…]
 const membre = (N, c = '#ffffff', s = 9) => profil(N.map(([y, r, k]) => [y, 0, r, r, 0, k]), c, s), D = O.doux;
@@ -41,7 +41,7 @@ const os = (k, a, b, c) => { tv.copy(b).sub(a); const L = tv.length(); q.setFrom
 function coude(a, b, l1, l2, vers) { const d = b.clone().sub(a); let L = d.length(); const mx = l1 + l2 - 0.005; if (L > mx) { b.copy(a).addScaledVector(d.normalize(), mx); L = mx; d.multiplyScalar(L); } const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), u = d.normalize(), n = vers.clone().addScaledVector(u, -vers.dot(u)).normalize(); return a.clone().addScaledVector(u, x).addScaledVector(n, h); }
 const BL = col('#ffffff'), GANT = col('#2a3038'), PEAU = [col('#e0a882'), col('#8a5a3e'), col('#c98f68')], NOIR = col('#2b3036');
 // maillot, short, casque, cadre du vélo, sac, chaussures
-export const TENUES = [['#e8622a', '#2f4a3a', '#f4efe2', '#f2b632', '#2f4a3a', '#f4efe2'], ['#2f7fb8', '#39424c', '#f0ede2', '#d8402f', null, '#39424c'], ['#f2b632', '#4a3b52', '#2f7fb8', '#3a8a8a', null, '#f0ede2'], ['#3f9a6c', '#2f3b46', '#d8402f', '#f0ede2', '#7a4a34', '#2f3b46'], ['#8e4f9e', '#d8d2c4', '#f2b632', '#3f9a6c', null, '#8e4f9e'], ['#d8447a', '#28536e', '#e8e4da', '#28536e', '#c9382c', '#e8e4da'], ['#f0ede2', '#8a4a34', '#23405c', '#b3423a', null, '#23405c'], ['#24506e', '#c98a2e', '#c9382c', '#8bbf4a', '#3c3f45', '#e8e4da']].map(t => t.map(c => c && col(c)));
+export const TENUES = [['#e8622a', '#2f4a3a', '#f4efe2', '#f2b632', '#2f4a3a', '#f4efe2'], ['#2f7fb8', '#39424c', '#f0ede2', '#d8402f', null, '#39424c'], ['#f2b632', '#4a3b52', '#2f7fb8', '#3a8a8a', null, '#f0ede2'], ['#3f9a6c', '#2f3b46', '#d8402f', '#f0ede2', '#7a4a34', '#2f3b46'], ['#8e4f9e', '#d8d2c4', '#f2b632', '#3f9a6c', null, '#8e4f9e'], ['#d8447a', '#28536e', '#e8e4da', '#28536e', '#c9382c', '#e8e4da'], ['#f0ede2', '#8a4a34', '#23405c', '#b3423a', null, '#23405c'], ['#24506e', '#c98a2e', '#c9382c', '#8bbf4a', '#3c3f45', '#e8e4da'], ['#1f2a4a', '#1f2a4a', '#f2c94c', '#f2c94c', '#f2c94c', '#f0ede2']].map(t => t.map(c => c && col(c)));
 const f3 = V(), r3 = V(), u3 = V(), bas = new THREE.Matrix4(), AX = V(0, 0.63, -0.22).normalize(), PA = V(0, 0.99, 0.4);
 const autourDirection = a => m5.makeRotationAxis(AX, a).setPosition(0, 0, 0).premultiply(new THREE.Matrix4().makeTranslation(PA.x, PA.y, PA.z)).multiply(new THREE.Matrix4().makeTranslation(-PA.x, -PA.y, -PA.z)).clone();
 const AXB = V(), mr = new THREE.Matrix4();

@@ -1,11 +1,12 @@
 // Ce qui est posé sur le relief : forêts, rochers, tremplins, rails, portes. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth, spline } from './util.js?v=9';
-import * as R from './relief.js?v=9';
-import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=9';
+import { mulberry32, noise, fbm, lerp, clamp, smooth, spline } from './util.js?v=10';
+import * as R from './relief.js?v=10';
+import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=10';
+import { amenager } from './lieux.js?v=10';
 
 export const arbres = [], rochers = [], sauts = [], rails = [], poteaux = [], chalets = [], defis = [], remontees = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
-const poser = (o) => { const i = o.x / CEL | 0, j = o.z / CEL | 0, k = cle(i, j); let g = grille.get(k); if (!g) grille.set(k, g = []); g.push(o); };
+const poser = (o) => { const i = o.x / CEL | 0, j = o.z / CEL | 0, k = cle(i, j); let g = grille.get(k); if (!g) grille.set(k, g = []); g.push(o); }, retirer = o => { const g = grille.get(cle(o.x / CEL | 0, o.z / CEL | 0)), i = g ? g.indexOf(o) : -1; if (i >= 0) g.splice(i, 1); };
 export function* voisins(x, z, r = CEL) { const i0 = (x - r) / CEL | 0, i1 = (x + r) / CEL | 0, j0 = (z - r) / CEL | 0, j1 = (z + r) / CEL | 0; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const g = grille.get(cle(i, j)); if (g) yield* g; } }
 export const piste = id => R.pistes.find(p => p.id === id);
 export function surPiste(p, s, d = 0) { const f = clamp(s / 4, 0, p.pts.length - 1.001), i = f | 0, t = f - i, a = p.pts[i], b = p.pts[i + 1], dx = lerp(a.dx, b.dx, t), dz = lerp(a.dz, b.dz, t), l = Math.hypot(dx, dz); return { x: lerp(a.x, b.x, t) - dz / l * d, z: lerp(a.z, b.z, t) + dx / l * d, dx: dx / l, dz: dz / l, w: a.w, s, d }; }
@@ -99,4 +100,6 @@ export function construireMonde() {
     if (D.pas) { let c = 1; const n = Math.round((D.b - D.a - D.pas) / D.pas), pas = (D.b - D.a - D.pas * 0.6) / n; for (let i = 1; i <= n; i++) { const s = D.a + i * pas - (i === n ? pas * 0.2 : 0); if (s > D.b - 10) break; c = -c; const q = surPiste(p, s, c * D.amp); o.portes.push({ x: q.x, z: q.z, dx: q.dx, dz: q.dz, l: D.lp, c, s }); } }
     defis.push(o);
   }
+  // lieux spéciaux, en dernier : le terrain y est remodelé et la forêt éclaircie sans déplacer le reste
+  amenager({ arbres, rochers, retirer, poser, rails, saut: k => { sauts.push(k); for (let j = (k.z - 16) / 16 | 0; j <= (k.z + 16) / 16; j++) for (let i = (k.x - 16) / 16 | 0; i <= (k.x + 16) / 16; i++) { const c = cle(i, j); if (!HG.has(c)) HG.set(c, []); HG.get(c).push(k); } } });
 }

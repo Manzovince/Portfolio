@@ -1,6 +1,6 @@
 // Outils de construction : tôles arrondies, tuyaux, treillis, lettrage, arches gonflables. Fichier partagé : l’original est dans commun/js/, les jeux n’en ont qu’une copie
-import { THREE, V, teinte, col, tube, toile, mergeGeometries, fusion } from './geo.js?v=10';
-import { lerp, clamp } from './util.js?v=10';
+import { THREE, V, teinte, col, tube, toile, mergeGeometries, fusion } from './geo.js?v=11';
+import { lerp, clamp } from './util.js?v=11';
 // boîte aux arêtes adoucies ; c : une couleur, ou [bas, haut]
 function doux(w, h, d, b, c, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) {
   const g = new THREE.BoxGeometry(1, 1, 1, 3, 3, 3), p = g.attributes.position, n = g.attributes.normal, H = [w / 2, h / 2, d / 2], v = V(); b = Math.min(b, H[0], H[1], H[2]);
@@ -28,7 +28,7 @@ function treillis(a, b, e, c, pas = 0.8, r = 0.032) {
 const TX = [];
 let atlas = null, mes = null;
 const POL = 'Futura, "Jost", "Avenir Next", "Century Gothic", sans-serif', large = t => { mes ||= document.createElement('canvas').getContext('2d'); mes.font = `700 38px ${POL}`; return Math.min(1000, mes.measureText(t).width + 16); };
-const LG = 48, HL = 48;
+const LG = 84, HL = 48; // 84 lignes de texte au plus (texture de 4032 px)
 const ligne = t => { let i = TX.indexOf(t); if (i < 0) i = TX.push(t) - 1; return i; };
 function texture() { if (atlas) return atlas; return atlas = toile(1024, LG * HL, (g, w) => { g.clearRect(0, 0, w, LG * HL); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; TX.forEach((t, i) => { let s = 38; const police = () => { g.font = `700 ${s}px ${POL}`; }; police(); while (g.measureText(t).width > w - 24) { s -= 2; police(); } g.fillText(t, w / 2, i * HL + 26); }); }); }
 function ecriteau(t, h, x, y, z, ry = 0, c = '#ffffff', larg = 0) { const i = ligne(t), px = large(t); if (larg) h = Math.min(h, larg * HL / px); const W = h * px / HL, k = px / 1024, g = teinte(new THREE.PlaneGeometry(W, h), c), u = g.attributes.uv; for (let j = 0; j < u.count; j++) u.setXY(j, 0.5 + (u.getX(j) - 0.5) * k, 1 - (i + 1 - u.getY(j)) / LG); return g.rotateY(ry).translate(x, y, z); }

@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, forêts et rochers instanciés, chalets, remontées, tremplins, portes
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=9';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=10';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer } from './gl.js?v=9';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=9';
-import * as R from './relief.js?v=9';
-import * as M from './monde.js?v=9';
-import { ALT0 } from './relief.js?v=9';
-import * as O from './ouvrages.js?v=9';
+import { scene, camera, patch, lam, U, renderer } from './gl.js?v=10';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=10';
+import * as R from './relief.js?v=10';
+import * as M from './monde.js?v=10';
+import { ALT0 } from './relief.js?v=10';
+import * as O from './ouvrages.js?v=10';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;

@@ -1,11 +1,12 @@
 // Ce qui est posé sur le relief : modules en bois et en terre, ponts, forêts, rochers, remontées, défis, clarines cachées. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=10';
-import * as R from './relief.js?v=10';
-import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=10';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=11';
+import * as R from './relief.js?v=11';
+import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=11';
+import { amenager } from './lieux.js?v=11';
 
 export const arbres = [], buissons = [], rochers = [], cailloux = [], racines = [], sauts = [], rails = [], poteaux = [], chalets = [], defis = [], remontees = [], clarines = [], cairns = [], ponts = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
-const poser = o => { const k = cle(o.x / CEL | 0, o.z / CEL | 0); let g = grille.get(k); if (!g) grille.set(k, g = []); g.push(o); };
+const poser = o => { const k = cle(o.x / CEL | 0, o.z / CEL | 0); let g = grille.get(k); if (!g) grille.set(k, g = []); g.push(o); }, retirer = o => { const g = grille.get(cle(o.x / CEL | 0, o.z / CEL | 0)), i = g ? g.indexOf(o) : -1; if (i >= 0) g.splice(i, 1); };
 export function* voisins(x, z, r = CEL) { const i0 = (x - r) / CEL | 0, i1 = (x + r) / CEL | 0, j0 = (z - r) / CEL | 0, j1 = (z + r) / CEL | 0; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const g = grille.get(cle(i, j)); if (g) yield* g; } }
 export const piste = id => R.pistes.find(p => p.id === id);
 // point d'un sentier à la distance s, décalé de d sur le côté
@@ -109,4 +110,6 @@ export function construireMonde() {
   }
   // clarines perdues : à l'écart des sentiers, réparties sur tout le massif
   const rc = mulberry32(912); for (let k = 0; k < 9000 && clarines.length < 24; k++) { const x = 60 + rc() * (R.TAILLE - 120), z = 130 + rc() * 960, h = R.sol(x, z), q = proche(x, z, 90); if (!q || q.d < 16 || q.d > 62 || R.pente(x, z) > 0.42 || eauPres(x, z) || clarines.some(c => Math.hypot(c.x - x, c.z - z) < 125) || presRem(x, z, 6) || presCh(x, z, 2)) continue; let pris = false; for (const o of voisins(x, z, 4)) if (Math.hypot(o.x - x, o.z - z) < o.r + 1.3) pris = true; if (pris) continue; clarines.push({ x, z, y: h, id: clarines.length }); }
+  // lieux spéciaux, en dernier : le terrain y est remodelé et la forêt éclaircie sans déplacer le reste
+  amenager({ arbres, buissons, rochers, clarines, retirer, poser, saut: inscrire });
 }
