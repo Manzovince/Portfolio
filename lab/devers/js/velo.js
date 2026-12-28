@@ -1,5 +1,5 @@
 // Physique du VTT : roule, appuis, pompage, sauts, figures, passerelles, chutes. Sans dépendance graphique (voir tools/sim.mjs).
-import { clamp, smooth, damp, wrap, lerp } from './util.js?v=12'; import * as R from './relief.js?v=12'; import { hauteur, hSaut, normaleSol, voisins, rails, proche } from './monde.js?v=12'; import { ADM } from './adm.js?v=12';
+import { clamp, smooth, damp, wrap, lerp } from './util.js?v=13'; import * as R from './relief.js?v=13'; import { hauteur, hSaut, normaleSol, voisins, rails, proche } from './monde.js?v=13'; import { ADM } from './adm.js?v=13';
 export const PI = Math.PI, TAU = 2 * PI, MET = { mouille: 0 }; let G = 9.81; const n = { x: 0, y: 1, z: 0 }, DEG = 180 / PI;
 // ped : pédalage, air : résistance, grip : adhérence, susp : encaisse, rot : rotations en l'air, pop : détente
 export const VELOS = {
@@ -39,8 +39,8 @@ export class Pilote {
       this.vx = this.vy = this.vz = 0; this.y = hauteur(this.x, this.z); this.derape = 0; this.fen = 0; if (iy > 0.2 || Math.abs(ix) > 0.75 && iy > -0.3 && (this._tq = (this._tq || 0) + dt) > 0.9) { this.arret = false; this._tq = 0; } else { if (Math.abs(ix) < 0.3) this._tq = 0; if (this.sautAv && !I.saut && !I.annule) this.sauter(); return; } }
     let vf = this.vx * fx + this.vy * fy + this.vz * fz, vs = this.vx * sx + this.vy * sy + this.vz * sz; const gf = -G * fy, sw = Math.sign(-w) || 1;
     // adhérence : le virage relevé (sol penché vers l'intérieur) l'augmente, le dévers la retire
-    const inc = clamp((n.x * Math.sin(this.cap + sw * PI / 2) + n.z * Math.cos(this.cap + sw * PI / 2)), -0.6, 0.7), dem = Math.abs(w) * sp, mu = lerp(0.66, 0.98, se) * (1 + 0.3 * el * se) * V.grip * (1 - 0.32 * mo) * (1 - 0.25 * this.frein * Math.min(1, Math.abs(this.carre) * 2)); this.releve = inc;
-    const amax = Math.max(1.6, mu * (G * n.y + dem * Math.max(0, inc)) + G * inc * 0.9), v1 = Math.sign(vs) * Math.max(0, Math.abs(vs) - (amax + 1.5) * dt); vf = (vf < 0 ? -1 : 1) * Math.sqrt(vf * vf + (vs * vs - v1 * v1) * 0.965); vs = v1; if (Math.abs(vs) > 0.4) vf -= Math.sign(vf) * Math.min(Math.abs(vf), Math.abs(vs) * 0.9 * dt);
+    const inc = clamp((n.x * Math.sin(this.cap + sw * PI / 2) + n.z * Math.cos(this.cap + sw * PI / 2)), -0.6, 0.7), dem = Math.abs(w) * sp, mu = lerp(0.74, 1.08, se) * (1 + 0.3 * el * se) * V.grip * (1 - 0.32 * mo) * (1 - 0.25 * this.frein * Math.min(1, Math.abs(this.carre) * 2)); this.releve = inc;
+    const amax = Math.max(1.6, mu * (G * n.y + dem * Math.max(0, inc)) + G * inc * 0.9), v1 = Math.sign(vs) * Math.max(0, Math.abs(vs) - (amax + 2.6) * dt); vf = (vf < 0 ? -1 : 1) * Math.sqrt(vf * vf + (vs * vs - v1 * v1) * 0.965); vs = v1; if (Math.abs(vs) > 0.4) vf -= Math.sign(vf) * Math.min(Math.abs(vf), Math.abs(vs) * 0.9 * dt);
     const roul = lerp(0.05, 0.015, se) + mo * 0.011 + ru * 0.022 / V.susp + (pr > 0.02 ? 0.07 + pr * 0.5 : 0), kd = lerp(0.0125, 0.0071, se) * V.air * (1 - 0.13 * this.schuss) * (1 - 0.3 * el); vf += gf * dt; const fr = (roul * G * n.y + kd * vf * vf) * dt; vf = Math.abs(vf) <= fr ? 0 : vf - Math.sign(vf) * fr;
     if (this.frein > 0.05) { const b = this.frein * lerp(5.6, 8.4, se) * (1 - 0.3 * mo) * dt, l = Math.hypot(vf, vs), k = Math.max(0, l - b) / (l || 1); vf *= k; vs *= k; this.pedale = 0; }
     else { // pédalage : puissance limitée, on n'est jamais bloqué
