@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière. Le sol d'été (herbe, terre, forêt, roche) est peint par le shader du terrain
 import * as THREE from 'three';
-import { clamp } from './util.js?v=8';
+import { clamp } from './util.js?v=9';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;

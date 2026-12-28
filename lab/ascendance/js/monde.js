@@ -1,7 +1,7 @@
 // Ce qui est posé sur le relief : forêts, rochers, chalets, remontées, décollages, balises des défis, cerfs-volants égarés. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=8';
-import * as R from './relief.js?v=8';
-import { REMONTEES, DEFIS, VILLAGE, LACS, DECOS, ATTERROS, LIEUX } from './domaine.js?v=8'; import { CURIO, CACHETTES, PAGES, COFFRE, ANNEAUX, CLOISONS } from './decouvertes.js?v=8';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=9';
+import * as R from './relief.js?v=9';
+import { REMONTEES, DEFIS, VILLAGE, LACS, DECOS, ATTERROS, LIEUX } from './domaine.js?v=9'; import { CURIO, CACHETTES, PAGES, COFFRE, ANNEAUX, CLOISONS } from './decouvertes.js?v=9';
 
 export const arbres = [], buissons = [], rochers = [], cailloux = [], chalets = [], defis = [], remontees = [], cerfs = [], manches = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
@@ -54,16 +54,17 @@ export function construireMonde() {
      P.forEach((q, i) => { const a = i ? P[i - 1] : s0, b = P[i + 1] || o.cible && { x: o.cible.x, z: o.cible.z } || q, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; o.portes.push({ ...q, dx: dx / l, dz: dz / l, r: D.t === 'proxi' ? 13 : 20 }); }); }
     defis.push(o);
   }
-  // forêt : feuillus en bas, sapins, puis mélèzes à la limite
+  // forêt : feuillus en bas, sapins, puis mélèzes à la limite. Semée entière, puis éclaircie à la fin (`mince`) : le reste du décor garde sa place
+  const re = mulberry32(4021), mince = new Set();
   const pas = 6.6, nx = T / pas, eauPres = (x, z) => R.eau(x, z) > -0.5 || LACS.some(L => R.dLac(L, x, z) < 1.12);
   for (let j = 0; j < nx; j++) for (let i = 0; i < nx; i++) {
     const x = (i + r() * 0.95) * pas, z = (j + r() * 0.95) * pas, a = r(), b = r(), c = r(); if (x < 6 || z < 6 || x > T - 6 || z > T - 6) continue; const H = R.sol(x, z); if (H > R.LIMITE_ARBRES) continue; const pt = R.pente(x, z); if (pt > 1.15) continue; const h = H * R.KY;
     let d = smooth(-0.12, 0.2, fbm(x * 0.0046 + 9, z * 0.0046, 3) + smooth(0.12, 0.5, pt) * 0.16 - smooth(60, 20, H) * 0.12) * 0.92 + 0.025; d *= smooth(178, 112, h + noise(x * 0.01, z * 0.01) * 40);
     if (a > d || eauPres(x, z) || R.sentier(x, z) > 0.05 || couloir(x, z, 5) || degage(x, z, 34) || presRem(x, z, 9) || presCh(x, z, 4)) continue; const dv = Math.hypot(x - vx, z - vz); if (dv < vr + 12 && !(dv > vr - 20 && b < 0.12)) continue;
     const feu = smooth(62, 18, h + noise(x * 0.015, z * 0.015) * 26) * 0.75, mel = smooth(95, 150, h + noise(x * 0.012 + 7, z * 0.012) * 34); let v; if (c < feu) v = b < 0.42 ? 6 : 7; else if (c < feu + (1 - feu) * mel * 0.8) v = b < 0.5 ? 4 : 8; else v = b < 0.12 ? 5 : r() * 4 | 0;
-    const s = lerp(0.95, 1.6, r()) * lerp(1, 0.6, smooth(110, 178, h)), o = { x, z, y: H, s, a: r() * 6.283, v, r: 0.5 * s, t: 'arbre', top: H + (v === 7 ? 6 : 8.6) * s }; arbres.push(o); poser(o);
+    const s = lerp(0.95, 1.6, r()) * lerp(1, 0.6, smooth(110, 178, h)), o = { x, z, y: H, s, a: r() * 6.283, v, r: 0.5 * s, t: 'arbre', top: H + (v === 7 ? 6 : 8.6) * s }; arbres.push(o); poser(o); if (re() > lerp(0.3, 0.82, smooth(-0.25, 0.3, noise(x * 0.011 + 31, z * 0.011)))) mince.add(o);
   }
-  for (const a of arbres) for (let j = Math.max(0, Math.ceil((a.z - 9) / R.PAS)); j <= Math.min(R.N - 1, (a.z + 9) / R.PAS); j++) for (let i = Math.max(0, Math.ceil((a.x - 9) / R.PAS)); i <= Math.min(R.N - 1, (a.x + 9) / R.PAS); i++) { const d = Math.hypot(i * R.PAS - a.x, j * R.PAS - a.z) / 9; if (d < 1) { const k = j * R.N + i; R.BOIS[k] = Math.min(1, R.BOIS[k] + (1 - d) * 0.46); } }
+  for (const a of arbres) if (!mince.has(a)) for (let j = Math.max(0, Math.ceil((a.z - 9) / R.PAS)); j <= Math.min(R.N - 1, (a.z + 9) / R.PAS); j++) for (let i = Math.max(0, Math.ceil((a.x - 9) / R.PAS)); i <= Math.min(R.N - 1, (a.x + 9) / R.PAS); i++) { const d = Math.hypot(i * R.PAS - a.x, j * R.PAS - a.z) / 9; if (d < 1) { const k = j * R.N + i; R.BOIS[k] = Math.min(1, R.BOIS[k] + (1 - d) * 0.46); } }
   for (let k = 0; k < 24000 && buissons.length < 4200; k++) { const x = 8 + r() * (T - 16), z = 8 + r() * (T - 16), a = r(), H = R.sol(x, z), h = H * R.KY; if (a > smooth(0.02, 0.4, fbm(x * 0.012 + 40, z * 0.012, 3)) || h > 235 || R.pente(x, z) > 1.05 || eauPres(x, z) || Math.hypot(x - vx, z - vz) < vr + 4 || R.sentier(x, z) > 0.02 || couloir(x, z) || degage(x, z, 4) || presRem(x, z, 4) || presCh(x, z, 2)) continue; buissons.push({ x, z, y: H, s: 0.7 + r() * 0.9, a: r() * 6.28, v: h > 100 ? (r() < 0.75 ? 0 : 1) : r() < 0.15 ? 0 : 1 }); }
   // rochers : pentes raides, crêtes, quelques blocs erratiques
   for (let k = 0; k < 26000; k++) {
@@ -73,7 +74,7 @@ export function construireMonde() {
   }
   // cerfs-volants égarés : accrochés dans l'air près du relief, à attraper en vol
   const rc = mulberry32(915); for (let k = 0; k < 20000 && cerfs.length < 24; k++) { const x = 140 + rc() * (T - 280), z = 260 + rc() * (T - 420), u = rc(), v = rc(), H = R.sol(x, z), pt = R.pente(x, z); if (H > 720 || cerfs.some(c => Math.hypot(c.x - x, c.z - z) < 285)) continue; const h = pt > 0.6 ? 16 + u * 26 : 26 + u * 70; if (pt < 0.25 && v < 0.6) continue; let haut = 0; for (const o of voisins(x, z, 14)) haut = Math.max(haut, o.top - H); if (h < haut + 9) continue; cerfs.push({ x, z, y: H + h, id: cerfs.length, h }); }
-  decouvrir();
+  decouvrir(); mince.delete(accroc.arbre); const reste = o => !mince.has(o); garder(arbres, reste); for (const [k, g] of grille) if (!g.every(reste)) grille.set(k, g.filter(reste));
 }
 // Découvertes : posées à la toute fin, pour ne rien changer au tirage des forêts et des cerfs-volants
 export const marmottes = [], pages = [], arche = {}, coffre = {}, coupole = {}, accroc = {}, haies = [];

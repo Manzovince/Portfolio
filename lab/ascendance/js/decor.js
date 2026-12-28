@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, eau, forêts et rochers instanciés, tapis d'herbe et de fleurs, chalets, remontées, modules
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=8';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=9';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=8';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=8';
-import * as R from './relief.js?v=8';
-import * as M from './monde.js?v=8';
-import { ALT0 } from './relief.js?v=8';
-import * as O from './ouvrages.js?v=8'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=8';
+import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=9';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=9';
+import * as R from './relief.js?v=9';
+import * as M from './monde.js?v=9';
+import { ALT0 } from './relief.js?v=9';
+import * as O from './ouvrages.js?v=9'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=9';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -76,7 +76,7 @@ const der = V(1e9, 0, 0), derP = V(1e9, 0, 0), derQ = new THREE.Quaternion();
 let mV = null, tH = 1, tV = 1; const dansChamp = (x, y, z, r) => { const e = mV, a = -(e[2] * x + e[6] * y + e[10] * z + e[14]); if (a < -r) return false; const m = r + 0.12 * Math.abs(a); return Math.abs(e[0] * x + e[4] * y + e[8] * z + e[12]) < a * tH + m && Math.abs(e[1] * x + e[5] * y + e[9] * z + e[13]) < a * tV + m; };
 const envoyer = (m, n) => { m.count = n; m.visible = n > 0; const A = m.instanceMatrix; A.clearUpdateRanges?.(); A.addUpdateRange?.(0, n * 16); A.needsUpdate = true; };
 export function majForet(c, force) {   // c : le pilote, d'où se mesurent toutes les distances
-    // seulement les arbres dans le champ (élargi) : la forêt entière compte 45 000 arbres
+    // seulement les arbres dans le champ (élargi) : la forêt entière compte 24 000 arbres
   const cam = camera.position, pi = U.uPied.value.copy(c); if (!force && cam.distanceTo(der) < 6 && pi.distanceTo(derP) < 6 && camera.quaternion.angleTo(derQ) < 0.07) { if (attente) majTapis(); return; } der.copy(cam); derP.copy(pi); derQ.copy(camera.quaternion); mV = camera.matrixWorldInverse.elements; tV = Math.tan(camera.fov * Math.PI / 360) * 1.06; tH = tV * camera.aspect; plages.arbres(); majTapis(force);
   const n = essences.map(() => [0, 0, 0]), cx = pi.x, cy = pi.y, cz = pi.z, A0 = LOD[0] * densite.lod * 0.78 - FE, A1 = LOD[0] * densite.lod + FE, B0 = LOD[1] * densite.lod * 0.8 - FE, B1 = LOD[1] * densite.lod + FE, D = LOD[2];
   const pose = (a, q) => { const E = essences[a.v].n[q], k = n[a.v][q]; if (k >= E[0].instanceMatrix.count) return; for (const m of E) m.instanceMatrix.array.set(a.m, k * 16); n[a.v][q]++; };
