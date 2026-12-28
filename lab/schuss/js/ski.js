@@ -1,10 +1,11 @@
 // Physique du skieur : glisse, carres, sauts, figures, rails, chutes. Sans dépendance graphique (voir tools/sim.mjs).
-import { clamp, smooth, damp, wrap, lerp } from './util.js?v=8';
-import * as R from './relief.js?v=8';
-import { hauteur, hSaut, normaleSol, voisins, rails } from './monde.js?v=8';
+import { clamp, smooth, damp, wrap, lerp } from './util.js?v=9';
+import * as R from './relief.js?v=9';
+import { hauteur, hSaut, normaleSol, voisins, rails } from './monde.js?v=9';
 
-import { ADM } from './adm.js?v=8';
+import { ADM } from './adm.js?v=9';
 export const PI = Math.PI; let G = 9.81;   // G : allégée en l'air par l'option admin
+const PATIN = 0.5;   // m/s gagnés par changement de côté bien rythmé, à basse vitesse
 const n = { x: 0, y: 1, z: 0 }, DEG = 180 / PI;
 export const GRABS = { '': 'Safety', haut: 'Mute', bas: 'Tail', gauche: 'Japan', droite: 'Lead' };
 
@@ -13,13 +14,13 @@ export class Skieur {
   // sin(cap), cos(cap) = direction ; cap 0 = plein sud
   placer(x, z, cap) {
     Object.assign(this, { x, z, y: hauteur(x, z), vx: 0, vy: 0, vz: 0, cap, etat: 'sol', arret: true, carre: 0, fl: 0, sw: false, lacet: 0, salto: 0, wy: 0, wp: 0, tair: 0, tpred: 0, libre: false, nx: false, ny: false,
-      grab: null, tgrab: 0, grabs: {}, rail: null, u: 0, tchute: 0, grace: 1, sautAv: false, coyote: 9, frein: 0, schuss: 0, v: 0, sol: 1, combo: [], tcombo: 0, tsw: 0, hmax: 0, roulis: 0, tourne: 0, hors: 0, imm: 0 });
+      grab: null, tgrab: 0, grabs: {}, rail: null, u: 0, tchute: 0, grace: 1, sautAv: false, coyote: 9, frein: 0, schuss: 0, v: 0, sol: 1, combo: [], tcombo: 0, tsw: 0, hmax: 0, roulis: 0, tourne: 0, hors: 0, imm: 0, memo: 0, cote: 0, tcote: 9, patin: 0 });
     normaleSol(x, z, n); this.n = { ...n }; return this;
   }
   emit(t, d = {}) { this.ev.push({ t, ...d }); }
   step(dt, I) { G = this.etat === 'air' && !this.fantome ? 9.81 * ADM.grav : 9.81;
     this.tix = Math.abs(I.x || 0) > 0.3 ? (this.tix || 0) + dt : 0; this.tiy = Math.abs(I.y || 0) > 0.35 ? (this.tiy || 0) + dt : 0;   // depuis quand la direction est tenue
-    this.grace = Math.max(0, this.grace - dt); this.coyote += dt;
+    this.grace = Math.max(0, this.grace - dt); this.coyote += dt; this.memo -= dt; this.tcote += dt;
     const e = this.etat; this.v = Math.hypot(this.vx, this.vy, this.vz);
     if (e === 'sol') this.auSol(dt, I); else if (e === 'air') this.enAir(dt, I); else if (e === 'rail') this.surRail(dt, I); else if (e === 'chute') this.enChute(dt, I);
     if (this.etat !== 'chute' && this.etat !== 'rail') this.obstacles();
@@ -33,8 +34,9 @@ export class Skieur {
     const ix = clamp(I.x || 0, -1, 1), iy = clamp(I.y || 0, -1, 1);
     normaleSol(this.x, this.z, n); const N = this.n; const kn = 1 - Math.exp(-16 * dt); N.x += (n.x - N.x) * kn; N.y += (n.y - N.y) * kn; N.z += (n.z - N.z) * kn;
     const da = R.dame(this.x, this.z), gl = R.glace(this.x, this.z);
-    this.carre = damp(this.carre, ix, 8, dt); this.frein = damp(this.frein, Math.max(0, -iy), 9, dt); this.schuss = damp(this.schuss, Math.max(0, iy), 7, dt);
+    this.carre = damp(this.carre, ix, 17, dt); this.frein = damp(this.frein, Math.max(0, -iy), 9, dt); this.schuss = damp(this.schuss, Math.max(0, iy), 7, dt);
     this.fl = damp(this.fl, I.saut ? 1 : 0, I.saut ? 9 : 14, dt);
+    if (this.memo > 0 || I.tape) { this.memo = 0; if (!I.annule) { this.fl = Math.max(this.fl, 0.6); this.sauter(I); return; } }   // saut tactile, ou demandé juste avant de toucher le sol
     let sp = Math.hypot(this.vx, this.vy, this.vz);
     // rotation des skis : vive à basse vitesse, ample à haute vitesse
     const w = this.carre * lerp(2.5, 1.18, smooth(4, 27, sp)) * (1 + this.frein * 0.45) * (gl > 0.5 ? 0.7 : 1);
@@ -57,11 +59,14 @@ export class Skieur {
       this.pousse = vf < lim - 0.4 && vf > -0.5 && gf < 1.4;
     }
     if (I.coup && (this.tcoup || 0) <= 0) { this.tcoup = 0.75; this.emit('coup'); } this.tcoup = Math.max(0, (this.tcoup || 0) - dt); if (this.tcoup > 0.4) { vf += 5.5 * dt * clamp((19 - vf) / 8); this.pousse = true; }   // coup de bâton : une poussée brève, sans effet à grande vitesse
+    // pas de patineur : changer franchement de côté en rythme donne une petite poussée. Rien si on martèle, rien à grande vitesse
+    if (Math.abs(ix) > 0.5 && Math.sign(ix) !== this.cote) { const T = this.tcote, k = this.cote ? smooth(0.3, 0.5, T) * (1 - smooth(1, 1.6, T)) * (1 - smooth(6, 15, vf)) : 0; this.cote = Math.sign(ix); this.tcote = 0; this.patin = vf > 0.5 ? k : 0; if (this.patin > 0.3) this.emit('coup'); }
+    if (this.patin > 0 && this.tcote < 0.25 && this.frein < 0.05) { vf += this.patin * PATIN / 0.25 * dt; this.pousse = true; }
     if (this.frein > 0.05) this.pousse = false;
     if (vf < -0.3) { const a = Math.atan2(-n.x * -1, n.z); this.cap = wrap(this.cap + clamp(wrap(a - this.cap), -1, 1) * 2.6 * dt); }
     if (this.frein > 0.5 && Math.hypot(vf, vs) < 0.5) { this.arret = true; this.emit('arret'); return; }
     this.vx = fx * vf + sx * vs; this.vy = fy * vf + sy * vs; this.vz = fz * vf + sz * vs; sp = Math.hypot(this.vx, this.vy, this.vz);
-    this.derape = Math.abs(vs) + this.frein * sp * 0.6; this.roulis = damp(this.roulis, clamp(this.tourne * sp / 24, -0.75, 0.75), 9, dt);
+    this.derape = Math.abs(vs) + this.frein * sp * 0.6; this.roulis = damp(this.roulis, clamp(this.tourne * sp / 24, -0.75, 0.75), 15, dt);
     if (this.sw) { this.tsw += dt; if (this.frein > 0.4 || this.tsw > 6) { this.sw = false; } }
     if (this.sautAv && !I.saut && !I.annule) { this.sauter(I); return; }
     const sautAvant = hSaut(this.x, this.z), x2 = this.x + this.vx * dt, z2 = this.z + this.vz * dt, yb = this.y + this.vy * dt - 0.5 * G * dt * dt, h2 = hauteur(x2, z2);
@@ -84,7 +89,8 @@ export class Skieur {
   prevoir() { let x = this.x, y = this.y, z = this.z, vy = this.vy, t = 0; const d = 0.05; for (; t < 5; t += d) { x += this.vx * d; z += this.vz * d; y += vy * d - 0.5 * G * d * d; vy -= G * d; if (y <= hauteur(x, z)) break; } return t; }
   enAir(dt, I) {
     this.tair += dt; const ix = clamp(I.x || 0, -1, 1), iy = clamp(I.y || 0, -1, 1);
-    if (this.sautAv && !I.saut && this.coyote < 0.16) { this.coyote = 9; this.vy += 2 + 2.4 * this.fl; this.tpred = this.prevoir(); this.libre = this.voulu = this.nx = true; this.emit('pop'); }
+    const veut = this.sautAv && !I.saut && !I.annule || I.tape; if (veut && this.coyote < 0.16) { this.coyote = 9; this.vy += 2 + 2.4 * this.fl; this.tpred = this.prevoir(); this.libre = this.voulu = this.nx = true; this.emit('pop'); }
+    else if (veut) this.memo = 0.12;
     this.fl = damp(this.fl, 0, 6, dt); this.carre = damp(this.carre, 0, 5, dt); this.roulis = damp(this.roulis, 0, 5, dt); this.frein = damp(this.frein, 0, 8, dt); this.schuss = damp(this.schuss, 0, 5, dt);
     this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt - 0.5 * G * dt * dt; this.vy -= G * dt; const dr = 1 - 0.012 * dt * this.v * 0.1; this.vx *= dr; this.vz *= dr;
     if ((this.tprev -= dt) < 0) { this.tprev = 0.08; this.tpred = this.tair + this.prevoir(); if (this.tpred > 0.35) this.libre = true; }   // réestimé en vol : le relief sous le saut change
@@ -156,7 +162,7 @@ export class Skieur {
     const r = this.rail; this.trail += dt; this.vr += (G * (r.y - r.y2) / r.L - 0.35) * dt; this.vr = Math.max(3, this.vr); this.u += this.vr * dt; this.fl = damp(this.fl, I.saut ? 1 : 0.25, 9, dt);
     const ix = Math.abs(I.x || 0) > Math.abs(I.rx || 0) ? I.x : I.rx || 0; this.travers = damp(this.travers, Math.abs(ix) > 0.35 ? -Math.sign(ix) : 0, 9, dt); this.lacet = this.travers * PI / 2; if (Math.abs(this.travers) > 0.7) this.tslide = (this.tslide || 0) + dt;
     const t = clamp(this.u / r.L); this.x = r.x + r.dx * this.u; this.z = r.z + r.dz * this.u; this.y = lerp(r.y, r.y2, t); this.vx = r.dx * this.vr; this.vz = r.dz * this.vr; this.vy = (r.y2 - r.y) / r.L * this.vr; this.carre = damp(this.carre, 0, 5, dt); this.roulis = damp(this.roulis, 0, 6, dt);
-    const saute = this.sautAv && !I.saut; if (this.u < r.L && !saute) return;
+    const saute = this.sautAv && !I.saut && !I.annule || I.tape; if (this.u < r.L && !saute) return;
     const slide = (this.tslide || 0) > 0.25; this.tslide = 0; const la = this.lacet; this.ajouter((slide ? 'Slide ' : '50-50 ') + ({ rail: 'rail', box: 'box', tronc: 'tronc' }[r.t]), 60 + this.trail * 190 * (slide ? 1.5 : 1)); this.rail = null;
     this.vy = Math.max(this.vy, 0) + (saute ? 3.2 + 2 * this.fl : 1.4); this.y += 0.05; this.decoller(I, saute); this.lacet = la; if (!saute) this.libre = this.libre && this.tpred > 0.75;
   }

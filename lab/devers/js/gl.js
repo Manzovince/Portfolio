@@ -1,10 +1,10 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière. Le sol d'été (herbe, terre, forêt, roche) est peint par le shader du terrain
 import * as THREE from 'three';
-import { clamp } from './util.js?v=9';
+import { clamp } from './util.js?v=10';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
-export const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 2, 1.5, 1500);
+export const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 2, 1.5, 2600);
 export const hemi = new THREE.HemisphereLight(0x9ec8ff, 0x8a9a60, 1.2); scene.add(hemi);
 export const sun = new THREE.DirectionalLight(0xfff1d0, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 let SH = 62, loin = false; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
@@ -68,7 +68,6 @@ export function patch(mat, o = {}) {
       { vec2 dq = gl_FragCoord.xy - uJoueur.xy; dq.y *= 0.82; float q = length(dq), k = 0., pr = max(uJoueur.z*0.52, 0.02);
         ${o.rev === 2 ? '' : 'if (q < uRev && vD < uJoueur.z - 0.35) k = smoothstep(1., 0.5, q/uRev);'}   // 2 : seulement tout près de la caméra
         k = max(k, ${arb ? '1. - min(smoothstep(pr*0.3, pr*0.5, vD), smoothstep(pr*0.78, pr*1.08, vArb))' : '1. - smoothstep(pr*0.68, pr, vD)'});   // tout près de la caméra : s'efface, sinon une branche ou un pylône traversé remplit l'écran
-        ${o.fnorm ? 'k = max(k, smoothstep(585., 630., distance(vW.xz, uCam.xz)));' : ''}   // forêt au loin : apparaît en fondu
         if (k > 0.) { float b = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (b < k*1.01) discard; } }`);
     if (o.brin) f = f.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = herbe(vRac.xz, vRac.y)*mix(0.9, 1.85, vMapUv.y)*diffuseColor.r;').replace('void main() {', HERBE + '\nvarying vec3 vRac;\nvoid main() {');
     if (o.fnorm) f = f.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');

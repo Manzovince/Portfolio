@@ -1,5 +1,5 @@
 // Physique du VTT : roule, appuis, pompage, sauts, figures, passerelles, chutes. Sans dépendance graphique (voir tools/sim.mjs).
-import { clamp, smooth, damp, wrap, lerp } from './util.js?v=9'; import * as R from './relief.js?v=9'; import { hauteur, hSaut, normaleSol, voisins, rails, proche } from './monde.js?v=9'; import { ADM } from './adm.js?v=9';
+import { clamp, smooth, damp, wrap, lerp } from './util.js?v=10'; import * as R from './relief.js?v=10'; import { hauteur, hSaut, normaleSol, voisins, rails, proche } from './monde.js?v=10'; import { ADM } from './adm.js?v=10';
 export const PI = Math.PI, TAU = 2 * PI, MET = { mouille: 0 }; let G = 9.81; const n = { x: 0, y: 1, z: 0 }, DEG = 180 / PI;
 // ped : pédalage, air : résistance, grip : adhérence, susp : encaisse, rot : rotations en l'air, pop : détente
 export const VELOS = {
@@ -118,14 +118,14 @@ export class Pilote {
   }
   surRail(dt, I) {
     const r = this.rail; this.trail += dt; this.vr += (G * (r.y - r.y2) / r.L - 0.2) * dt; this.vr = Math.max(3, this.vr); this.u += this.vr * dt; this.fl = damp(this.fl, I.saut ? 1 : 0.2, 9, dt); this.roulis = damp(this.roulis, Math.sin(this.trail * 5) * 0.05, 6, dt); this.carre = damp(this.carre, 0, 6, dt); this.frein = damp(this.frein, 0, 6, dt); this.sent = 1; this.rug = 0; this.prof = 0;
-    const t = clamp(this.u / r.L); this.x = r.x + r.dx * this.u; this.z = r.z + r.dz * this.u; this.y = lerp(r.y, r.y2, t); this.vx = r.dx * this.vr; this.vz = r.dz * this.vr; this.vy = (r.y2 - r.y) / r.L * this.vr; this.n = { x: 0, y: 1, z: 0 }; const saute = this.sautAv && !I.saut; if (this.u < r.L && !saute) return;
+    const t = clamp(this.u / r.L); this.x = r.x + r.dx * this.u; this.z = r.z + r.dz * this.u; this.y = lerp(r.y, r.y2, t); this.vx = r.dx * this.vr; this.vz = r.dz * this.vr; this.vy = (r.y2 - r.y) / r.L * this.vr; this.n = { x: 0, y: 1, z: 0 }; const saute = this.sautAv && !I.saut || !!I.bond; if (I.bond) this.fl = Math.max(this.fl, 0.85); if (this.u < r.L && !saute) return;
     this.ajouter(r.t === 'tronc' ? 'Tronc' : 'Passerelle', 60 + this.trail * 130); this.rail = null; this.vy = Math.max(this.vy, 0) + (saute ? 2.4 + 1.8 * this.fl : 0.7); this.y += 0.05; this.decoller(I, saute);
   }
   tomber(raison) { if (this.etat === 'chute' || ADM.inv && !this.ia && raison !== 'eau') return; this.cv = this.v; this.etat = 'chute'; this.tchute = 0; this.raison = raison; this.rail = null; this.grab = null; this.serie = 0; this.imp = 0; this.elan = 0; this.fen = 0; this.equil = 1; this.derape = 0; const p = this.combo.length ? this.total() : 0; this.combo = []; this.emit('chute', { raison, v: this.v, perdu: p }); if (this.vy > 2) this.vy = 2; }
   enChute(dt, I) {
     this.tchute += dt; const sp = Math.hypot(this.vx, this.vz); normaleSol(this.x, this.z, n); const eau = R.eau(this.x, this.z) > 0.6, a = Math.max(0, sp - (6 + sp * (eau ? 3 : 1)) * dt) / (sp || 1); this.vx = this.vx * a + n.x * G * 0.2 * dt; this.vz = this.vz * a + n.z * G * 0.2 * dt; this.x += this.vx * dt; this.z += this.vz * dt; const h = hauteur(this.x, this.z); this.vy -= G * dt; this.y += this.vy * dt; if (this.y < h) { this.y = h; this.vy = Math.max(0, -this.vy * 0.25); if (this.vy < 1) this.vy = 0; }
     for (const o of voisins(this.x, this.z, 3)) { const dx = this.x - o.x, dz = this.z - o.z, d = Math.hypot(dx, dz), m = o.r + 0.5; if (d < m) { this.x = o.x + dx / (d || 1) * m; this.z = o.z + dz / (d || 1) * m; this.vx *= 0.3; this.vz *= 0.3; } }
-    const tot = 1.35 + clamp(this.cv / 18) * 0.5; if (this.raison !== 'eau' && (this.tchute > tot || this.tchute > 0.65 && I.saut && !this.sautAv)) this.relever();
+    const tot = 1.35 + clamp(this.cv / 18) * 0.5; if (this.raison !== 'eau' && (this.tchute > tot || this.tchute > 0.65 && (I.saut && !this.sautAv || I.leve))) this.relever();
   }
   relever() { const q = proche(this.x, this.z, 9); normaleSol(this.x, this.z, n); this.n = { ...n }; this.vx = this.vy = this.vz = 0; this.etat = 'sol'; this.arret = !this.ia; this.grace = 1.6; this.roulis = this.carre = this.frein = this.lacet = this.salto = 0; if (q) this.cap = Math.atan2(q.q.dx, q.q.dz); else if (Math.hypot(n.x, n.z) > 0.05) this.cap = Math.atan2(n.x, n.z); this.emit('releve'); }
   obstacles() {

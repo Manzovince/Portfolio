@@ -177,7 +177,7 @@ function climateWeights(x, z, out) {
 let _mt = 0;
 // ── Caches par tronçon de 48 m : poids des biomes (1 m) et altitude (0,5 m), calculés à la demande
 const CHK = 48, BGc = CHK + 1, HRc = 2, HGc = CHK * HRc + 1, BS = NB + 1;
-const bCaches = new Map(), hCaches = new Map(), B_LIMIT = 260, H_LIMIT = 320;
+const bCaches = new Map(), hCaches = new Map(), B_LIMIT = 460, H_LIMIT = 520;   // l'anneau demandé à l'avance (IMP.R + 1 = 9) compte 361 tronçons : il doit tenir en entier
 const cacheCenter = [0, 0];   // tronçon du joueur : quand un cache déborde, on oublie le tronçon le plus lointain
 function cacheSet(map, k, v, limit) {
   map.set(k, v); if (map.size <= limit) return;

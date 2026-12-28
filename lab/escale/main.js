@@ -210,11 +210,11 @@ function marcheTactile(o) {   // o : vue(dx, dy), pince(k), toucher(x, y), saut(
   M.doigts = () => [...D].map(([id, d]) => ({ id, x: d.x, y: d.y, r: d.r }));
   return M;
 }
-// Élan : on part en marchant, puis on accélère jusqu'à courir. Rend 0 (marche) à 1 (course) ; vite : courir tout de suite (Maj) ; max : plafond (intérieurs, pontons)
-function elan(e, dt, marche, vite = false, max = 1) {
-  e.t = marche ? Math.min(3, (e.t || 0) + dt) : Math.max(0, (e.t || 0) - dt * 8);
-  const u = Math.max(0, Math.min(1, (e.t - 0.5) / 1.7)), but = !marche ? 0 : vite ? 1 : u * u * (3 - 2 * u) * max;
-  return e.k = (e.k || 0) + (but - (e.k || 0)) * Math.min(1, dt * 7);
+// Élan : on part en marchant, puis on accélère jusqu'à courir. Rend 0 (marche) à 1 (course) ; vite : courir tout de suite (Maj) ; max : plafond (intérieurs, pontons) ; duree : secondes pour passer de la marche à la course
+function elan(e, dt, marche, vite = false, max = 1, duree = 1.7) {
+  e.t = marche ? Math.min(1.3 + duree, (e.t || 0) + dt) : Math.max(0, (e.t || 0) - dt * 8);
+  const u = Math.max(0, Math.min(1, (e.t - 0.5) / duree)), but = !marche ? 0 : vite ? 1 : u * u * (3 - 2 * u) * max;
+  return e.k = (e.k || 0) + (but - (e.k || 0)) * Math.min(1, dt * (but > (e.k || 0) ? 7 * 1.7 / duree : 7));
 }
 
 // ──── 00c-charge.js
@@ -13695,11 +13695,11 @@ function setupApnee() {
 //  une plateforme flottante au-dessus du vide, une potence,
 //  une bouée, une ligne graduée (repère tous les 5 m, rouge tous les 10 m), un plateau d'étiquettes réglé à la
 //  profondeur du défi et un lest en dessous.
-//  • Sur la plateforme, Entrée : choisir la profondeur (poids constant, sans bouteille). Les profondeurs s'ouvrent
-//    avec le niveau d'entraînement (10d), de 10–15 m au niveau 1 jusqu'à 100 m au 12, 120 m au 13 et 140 m au 14 (DF_REQ).
+//  • Sur la plateforme, Entrée : choisir la profondeur (poids constant, sans bouteille). Toutes les
+//    profondeurs sont ouvertes d'emblée ; DF_REQ donne le niveau conseillé (10d), de 10–15 m au niveau 1 à 140 m au 14.
 //  • Souffle préparé : pendant un défi, la ventilation faite sur la plateforme ralentit la consommation d'oxygène.
 //    Le facteur est calculé avec la même physique de nage (dfPrep) pour que le défi le plus profond du niveau
-//    se fasse en palmant franchement avec ~20 % de marge ; en dessous de ce niveau, il ne passe pas.
+//    se fasse en palmant franchement avec ~20 % de marge ; au-delà, il est calculé pour la profondeur choisie (dfPrepD).
 //  • On se met à l'eau, on plonge le long de la ligne, on prend une étiquette sur le plateau, on remonte.
 //    Réussi : bonus d'entraînement (profondeur × 5 la première fois, × 1 ensuite), record gardé (escale.defis).
 //  • Syncope près de la plateforme : on se réveille dessus (et non sur une plage).
@@ -13724,7 +13724,9 @@ function dfPrep(lv) {
   const top = Math.max(...DF_DEPTHS.filter(d => dfReq(d) <= lv)), K = 1 + (lv - 1) * 0.06;
   return (_dfPrep[lv] = Math.max(1, dfO2Need(top) / (K * 0.8)));
 }
-const defiPrep = () => DF.run ? dfPrep(APNEE.lv) : 1;
+// au-delà de son niveau, le souffle est préparé pour la profondeur choisie, avec la même marge : aucun défi n'est impossible
+const _dfNeed = {}, dfPrepD = d => Math.max(dfPrep(APNEE.lv), (_dfNeed[d] ??= dfO2Need(d)) / (apneeK() * 0.8));
+const defiPrep = () => DF.run ? dfPrepD(DF.run.d) : 1;
 const DF = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(DF_KEY) || '{}') || {}; } catch (e) {} return { done: new Set(o.done || []), built: false, target: 0, plateY: -10, run: null }; })();
 const dfSave = () => { try { localStorage.setItem(DF_KEY, JSON.stringify({ done: [...DF.done] })); } catch (e) {} };
 const dfBest = () => Math.max(0, ...DF.done);
@@ -13798,9 +13800,8 @@ function buildDefis() {
   DF.plate = defiPlateModel(); DF.plate.position.set(DF.line.x, DF.plateY, DF.line.z); scene.add(DF.plate);
   defiTarget(DF.target || defiDefault(), true);
 }
-const defiOpen = d => APNEE.lv >= dfReq(d);
-// par défaut : le plus profond déjà ouvert et pas encore réussi, sinon le plus profond ouvert
-function defiDefault() { const open = DF_DEPTHS.filter(defiOpen); return open.find(d => !DF.done.has(d)) || open[open.length - 1]; }
+// par défaut : le premier pas encore réussi, sinon le plus profond
+function defiDefault() { return DF_DEPTHS.find(d => !DF.done.has(d)) || DF_DEPTHS[DF_DEPTHS.length - 1]; }
 function defiTarget(d, quiet) {
   DF.target = d; DF.run = null;
   if (DF.plate) for (const t of DF.plate.userData.tags) t.visible = true;
@@ -13870,13 +13871,13 @@ function defiAction() {
 function openDefis() {
   const box = $('dfOpts'); box.innerHTML = '';
   for (const d of DF_DEPTHS) {
-    const b = document.createElement('button'), open = defiOpen(d), ok = DF.done.has(d);
-    b.className = (d === DF.target ? 'cur ' : '') + (ok ? 'ok' : ''); b.disabled = !open;
-    b.innerHTML = `<span>${d} m</span><small>${!open ? '🔒 niveau ' + dfReq(d) : ok ? '✓ réussi' : 'à tenter'}</small>`;
+    const b = document.createElement('button'), ok = DF.done.has(d);
+    b.className = (d === DF.target ? 'cur ' : '') + (ok ? 'ok' : '');
+    b.innerHTML = `<span>${d} m</span><small>${ok ? '✓ réussi' : dfReq(d) > APNEE.lv ? 'conseillé niv. ' + dfReq(d) : 'à tenter'}</small>`;
     b.addEventListener('click', () => { closeDefis(); defiTarget(d); });
     box.appendChild(b);
   }
-  $('dfSub').textContent = `Souffle : ${apneeLabel()} · préparé ×${dfPrep(APNEE.lv).toFixed(1).replace('.', ',')} pendant le défi · record ${dfBest() ? dfBest() + ' m' : '—'}`;
+  $('dfSub').textContent = `Souffle : ${apneeLabel()} · préparé selon la profondeur choisie · record ${dfBest() ? dfBest() + ' m' : '—'}`;
   $('defis').classList.add('on');
 }
 function closeDefis() { $('defis').classList.remove('on'); }

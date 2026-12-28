@@ -41,9 +41,9 @@ export function marcheTactile(o) {   // o : vue(dx, dy), pince(k), toucher(x, y)
   M.doigts = () => [...D].map(([id, d]) => ({ id, x: d.x, y: d.y, r: d.r }));
   return M;
 }
-// Élan : on part en marchant, puis on accélère jusqu'à courir. Rend 0 (marche) à 1 (course) ; vite : courir tout de suite (Maj) ; max : plafond (intérieurs, pontons)
-export function elan(e, dt, marche, vite = false, max = 1) {
-  e.t = marche ? Math.min(3, (e.t || 0) + dt) : Math.max(0, (e.t || 0) - dt * 8);
-  const u = Math.max(0, Math.min(1, (e.t - 0.5) / 1.7)), but = !marche ? 0 : vite ? 1 : u * u * (3 - 2 * u) * max;
-  return e.k = (e.k || 0) + (but - (e.k || 0)) * Math.min(1, dt * 7);
+// Élan : on part en marchant, puis on accélère jusqu'à courir. Rend 0 (marche) à 1 (course) ; vite : courir tout de suite (Maj) ; max : plafond (intérieurs, pontons) ; duree : secondes pour passer de la marche à la course
+export function elan(e, dt, marche, vite = false, max = 1, duree = 1.7) {
+  e.t = marche ? Math.min(1.3 + duree, (e.t || 0) + dt) : Math.max(0, (e.t || 0) - dt * 8);
+  const u = Math.max(0, Math.min(1, (e.t - 0.5) / duree)), but = !marche ? 0 : vite ? 1 : u * u * (3 - 2 * u) * max;
+  return e.k = (e.k || 0) + (but - (e.k || 0)) * Math.min(1, dt * (but > (e.k || 0) ? 7 * 1.7 / duree : 7));
 }

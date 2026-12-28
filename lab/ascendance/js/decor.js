@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, eau, forêts et rochers instanciés, tapis d'herbe et de fleurs, chalets, remontées, modules
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=7';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=8';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=7';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=7';
-import * as R from './relief.js?v=7';
-import * as M from './monde.js?v=7';
-import { ALT0 } from './relief.js?v=7';
-import * as O from './ouvrages.js?v=7'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=7';
+import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=8';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=8';
+import * as R from './relief.js?v=8';
+import * as M from './monde.js?v=8';
+import { ALT0 } from './relief.js?v=8';
+import * as O from './ouvrages.js?v=8'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=8';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -113,7 +113,7 @@ const eauMat = cour => new THREE.ShaderMaterial({ transparent: true, depthWrite:
   fragmentShader: `uniform float uT, uMonde, uNuit, uPluie; uniform sampler2D tA, tOmbre; uniform vec3 uSoleil, uSoleilC, uCiel, uCam; varying vec3 vW, vA; ${BRUIT}
   void main(){ vec2 wu = (vW.xz + 1.)/uMonde; float pr = texture2D(tA, wu).b, om = texture2D(tOmbre, wu).r; vec3 vv = normalize(uCam - vW); float al, foam = 0.; vec3 c; vec2 g;
     #ifdef COURANT
-      float st = vA.z, ax = abs(vA.x), v = vA.y - uT*mix(1.6, 4.6, st); vec2 q = vec2(vA.x*mix(2.2, 1.3, st), v*mix(1.1, 0.6, st)); float n = vn(q*vec2(1., 1.6))*0.55 + vn(q*vec2(2.3, 3.9) + 5.)*0.3 + vn(q*vec2(5., 8.) - 3.)*0.15;
+      float st = vA.z, ax = abs(vA.x), v = vA.y - uT*mix(1.6, 4.6, st); vec2 q = vec2(vA.x*mix(3.6, 6., st), v*mix(0.42, 0.2, st)); float n = vn(q*vec2(1., 1.6))*0.55 + vn(q*vec2(2.3, 3.9) + 5.)*0.3 + vn(q*vec2(5., 8.) - 3.)*0.15;
       c = mix(vec3(0.03, 0.1, 0.1), vec3(0.13, 0.29, 0.27), n); foam = clamp(st*1.2, 0., 0.8)*smoothstep(0.42 - st*0.14, 0.7, n); foam = max(foam, smoothstep(0.72, 0.86, vn(q*3.1 + 11.))*0.45); foam = max(foam, smoothstep(0.14, 0.02, pr)*smoothstep(0.35, 0.6, n)*0.7); al = smoothstep(-0.05, 0.12, pr + (vn(vW.xz*2.1) - 0.5)*0.14)*0.85*smoothstep(1., 0.8, ax); foam *= smoothstep(1., 0.75, ax); g = vec2(n - 0.5, vn(q*3.) - 0.5)*0.35;
     #else
       if (pr < -0.02) discard; float a1 = vn(vW.xz*0.9 + uT*0.35), a2 = vn(vW.xz*2.3 - uT*0.5), a3 = vn(vW.xz*0.12 + uT*0.05); g = vec2(a1 - 0.5, a2 - 0.5)*(0.05 + 0.1*a3) + (vec2(vn(vW.xz*7. + uT*4.), vn(vW.zx*7. - uT*4.)) - 0.5)*0.25*uPluie; c = mix(vec3(0.10, 0.28, 0.25), vec3(0.012, 0.075, 0.095), smoothstep(0.1, 2.7, pr)); al = mix(0.35, 0.93, smoothstep(0., 1.7, pr))*smoothstep(-0.02, 0.05, pr);

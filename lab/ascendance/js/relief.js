@@ -1,6 +1,6 @@
 // Relief du massif : crêtes dessinées à la main, falaises en paliers, lacs, rivière, chemins, pentes de décollage et prés d'atterrissage
-import { noise, fbm, ridged, lerp, clamp, smooth, spline, mulberry32 } from './util.js?v=7';
-import { CRETES, FALAISES, LACS, TORRENTS, PISTES, REMONTEES, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=7'; import { TRACES } from './traces.js?v=7';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline, mulberry32 } from './util.js?v=8';
+import { CRETES, FALAISES, LACS, TORRENTS, PISTES, REMONTEES, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=8'; import { TRACES } from './traces.js?v=8';
 
 export const TAILLE = 2560, PAS = 2, N = TAILLE / PAS + 1, NN = N * N;   // un point tous les 2 m
 const F = v => { const a = new Float32Array(NN); if (v) a.fill(v); return a; };
@@ -91,8 +91,9 @@ export function tailler(p, g0, trace = TRACES[p.id]) {
 }
 // un torrent : lit toujours descendant
 function creuser(t) {
-  const pts = spline(t.pts, 3), n = pts.length; for (const q of pts) { const f = smooth(0, 24, q.s) * smooth(0, 24, pts.len - q.s), o = (Math.sin(q.s * 0.035) * 6 + noise(q.s * 0.02, t.l) * 12) * f; q.x = clamp(q.x - q.dz * o, 0, TAILLE); q.z += q.dx * o; }
-  let y = pts.map(q => hauteurBrute(q.x, q.z)); for (let i = 1; i < n; i++) y[i] = Math.min(y[i], y[i - 1] - 0.01); y = y.map((_, i) => { let s = 0; for (let k = -4; k <= 4; k++) s += y[clamp(i + k, 0, n - 1)]; return s / 9; }); for (let i = 1; i < n; i++) y[i] = Math.min(y[i], y[i - 1] - 0.006);
+  const pts = spline(t.pts, 3), n = pts.length; for (const q of pts) { const f = smooth(t.droit || 0, (t.droit || 0) + 24, q.s) * smooth(0, 24, pts.len - q.s), o = (Math.sin(q.s * 0.035) * 6 + noise(q.s * 0.02, t.l) * 12) * f; q.x = clamp(q.x - q.dz * o, 0, TAILLE); q.z += q.dx * o; }
+  pts.forEach((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; q.dx = (b.x - a.x) / l; q.dz = (b.z - a.z) / l; });   // le sens du courant suit les méandres, sinon l'eau est posée de travers
+  let y = pts.map(q => hauteurBrute(q.x, q.z)); for (let i = 1; i < n; i++) y[i] = Math.min(y[i], y[i - 1] - 0.01); const brut = y; y = y.map((_, i) => { let s = 0; for (let k = -4; k <= 4; k++) s += y[clamp(i + k, 0, n - 1)]; return t.droit && pts[i].s < t.droit ? Math.min(s / 9, brut[i]) : s / 9; }); for (let i = 1; i < n; i++) y[i] = Math.min(y[i], y[i - 1] - 0.006);
   const bas = LACS.find(L => Math.hypot(pts[n - 1].x - L.x, pts[n - 1].z - L.z) < L.r * 1.5); const T = [];
   for (let i = 0; i < n; i++) { const q = pts[i]; q.y = y[i] - 0.8; if (bas) q.y = Math.max(q.y, bas.y - 0.05); q.w = t.l / 2 * (1 + 0.25 * Math.sin(q.s * 0.05)); autour(q.x, q.z, q.w + 16, (k, x, z) => { const d = Math.hypot(x - q.x, z - q.z); if (d >= dmin[k]) return; if (dmin[k] === 1e9) T.push(k); dmin[k] = d; cib[k] = q.y; lat[k] = q.w; }); }
   for (const k of T) { const d = dmin[k], w = lat[k], s = SENT[k]; dmin[k] = 1e9; if (EAU[k] > 0.6) continue; const fond = cib[k] - 0.8 * smooth(w + 1, 0, d); H[k] = lerp(H[k], Math.min(H[k], fond + Math.max(0, d - w - 0.5) * 0.35), smooth(w + 14, w + 2, d) * (1 - s * 0.6)); if (d < w + 2.4) EAU[k] = Math.max(EAU[k], cib[k] - H[k]); }

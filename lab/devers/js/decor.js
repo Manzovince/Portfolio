@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, eau, forêts et rochers instanciés, tapis d'herbe et de fleurs, chalets, remontées, modules
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=9';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=10';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=9';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=9';
-import * as R from './relief.js?v=9';
-import * as M from './monde.js?v=9';
-import { ALT0 } from './relief.js?v=9';
-import * as O from './ouvrages.js?v=9'; import { COUL, LACS, VILLAGE } from './domaine.js?v=9';
+import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=10';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=10';
+import * as R from './relief.js?v=10';
+import * as M from './monde.js?v=10';
+import { ALT0 } from './relief.js?v=10';
+import * as O from './ouvrages.js?v=10'; import { COUL, LACS, VILLAGE } from './domaine.js?v=10';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -40,7 +40,7 @@ export function toutCharger(c) { for (let k = 0; k < 40; k++) majTerrain(c); }
 
 // ── forêts et rochers : un InstancedMesh par variante et niveau de détail, rempli autour du joueur
 const essences = [], MAXI = [320, 620, 2600];
-const LOD = [55, 150, 640]; export const densite = { lod: 1 };
+const LOD = [55, 150]; export const densite = { lod: 1 };
 export function creerForet() {
   const mf = (map, vent) => { const m = lam({ map, alphaTest: 0.4, side: THREE.DoubleSide }, { vent, fnorm: 1, rev: 1 }), d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.4, side: THREE.DoubleSide }); m.shadowSide = THREE.DoubleSide; m.prof = d; return m; }, aig = mf(aiguilles, 0.006), feu = mf(feuilles, 0.011), tronc = lam({}, { vent: 0.006, rev: 1 }), mz = ['#3e5222', '#6e8a30', '#b8c45a'].map((c, i) => 'c' + i), larch = { c0: '#3e5222', c1: '#6e8a30', c2: '#b8c45a', l: 0.84, t: -2 };
   const V0 = [{}, { l: 0.85, H: 12 }, { l: 1.12, H: 8.6 }, { c1: '#416e4a', c2: '#8cae60' }, { ...larch, H: 10.5 }, { l: 1.2, H: 7, c0: '#33552f', c1: '#587f42', c2: '#aac468' }, 'bouleau', 'chene', { ...larch, H: 8.8, c1: '#7f9a38', c2: '#cbd06a' }]; void mz;
@@ -61,11 +61,15 @@ export function creerForet() {
 }
 const rocMat = lam({}, { rev: 1, mousse: 1, proc: 'roche' }), rocs = [], buis = [], cail = []; let racM = null;
 const der = V(1e9, 0, 0), dv = V(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(V(), 8); let derY = 0;
-export function majForet(c, force) {   // seulement les arbres dans le champ (élargi) : la forêt entière compte plus de 8 000 arbres
-  camera.getWorldDirection(dv); const yaw = Math.atan2(dv.x, dv.z); if (!force && Math.hypot(c.x - der.x, c.z - der.z) < 5 && Math.abs(yaw - derY) < 0.06 && Math.abs(c.y - der.y) < 8) return; der.copy(c); derY = yaw; majTapis();
-  const cam = camera.position, n = essences.map(() => [0, 0, 0]), A = LOD[0] * densite.lod, B = LOD[1] * densite.lod, D = LOD[2]; const cx = cam.x, cz = cam.z, hy = Math.max(0, cam.y - c.y) * 0.5;
-  for (const a of M.arbres) { const dx = a.x - cx, dz = a.z - cz, d0 = Math.sqrt(dx * dx + dz * dz); if (d0 > D) continue; const pr = Math.hypot(a.x - c.x, a.z - c.z); if (d0 > 30 && pr > 45 && (dx * dv.x + dz * dv.z) < d0 * 0.45 * Math.hypot(dv.x, dv.z) - 14) continue; const d = d0 + hy, q = d < A ? 0 : d < B ? 1 : 2; const E = essences[a.v].n[q], k = n[a.v][q]; if (k >= E[0].instanceMatrix.count) continue; for (const m of E) m.instanceMatrix.array.set(a.m, k * 16); n[a.v][q]++; }
-  essences.forEach((E, v) => E.n.forEach((L, q) => L.forEach(m => { m.count = n[v][q]; m.visible = m.count > 0; m.instanceMatrix.clearUpdateRanges?.(); m.instanceMatrix.needsUpdate = true; })));
+// la forêt entière (plus de 8 000 arbres) est dessinée jusqu'au bout du domaine avec les vrais modèles (70 triangles au loin), mais seulement dans le champ. Rangée par blocs de 128 m pour écarter vite ce qui est hors champ
+const BL = 128, blocs = []; const ranger = () => { const o = {}; for (const a of M.arbres) { const i = Math.floor(a.x / BL), j = Math.floor(a.z / BL), b = o[i + '_' + j] ||= { x: (i + 0.5) * BL, z: (j + 0.5) * BL, A: [], mn: 1e9, mx: -1e9 }; b.A.push(a); b.mn = Math.min(b.mn, a.y); b.mx = Math.max(b.mx, a.y + 14); } for (const b of Object.values(o)) { b.y = (b.mn + b.mx) / 2; b.r = Math.hypot(BL * 0.71, (b.mx - b.mn) / 2); blocs.push(b); } };
+// dans le champ, élargi de ce que la caméra peut tourner ou avancer avant la prochaine mise à jour
+let mV = null, tH = 1, tV = 1; const derQ = new THREE.Quaternion(), dansChamp = (x, y, z, r) => { const e = mV, a = -(e[2] * x + e[6] * y + e[10] * z + e[14]); if (a < -r) return false; const m = r + 0.12 * Math.abs(a); return Math.abs(e[0] * x + e[4] * y + e[8] * z + e[12]) < a * tH + m && Math.abs(e[1] * x + e[5] * y + e[9] * z + e[13]) < a * tV + m; };
+export function majForet(c, force) {
+  camera.getWorldDirection(dv); const yaw = Math.atan2(dv.x, dv.z); if (!force && Math.hypot(c.x - der.x, c.z - der.z) < 5 && Math.abs(yaw - derY) < 0.06 && Math.abs(c.y - der.y) < 8 && camera.quaternion.angleTo(derQ) < 0.07) return; der.copy(c); derY = yaw; derQ.copy(camera.quaternion); majTapis(); if (!blocs.length) ranger(); mV = camera.matrixWorldInverse.elements; tV = Math.tan(camera.fov * Math.PI / 360) * 1.06; tH = tV * camera.aspect;
+  const cam = camera.position, n = essences.map(() => [0, 0, 0]), A = LOD[0] * densite.lod, B = LOD[1] * densite.lod; const cx = cam.x, cz = cam.z, hy = Math.max(0, cam.y - c.y) * 0.5;
+  for (const b of blocs) { const loin = Math.hypot(b.x - cx, b.z - cz) > 300; if (loin && !dansChamp(b.x, b.y, b.z, b.r)) continue; for (const a of b.A) { const dx = a.x - cx, dz = a.z - cz, d0 = Math.sqrt(dx * dx + dz * dz); if (loin && !dansChamp(a.x, a.y + 5, a.z, 20)) continue; const pr = Math.hypot(a.x - c.x, a.z - c.z); if (d0 > 30 && pr > 45 && (dx * dv.x + dz * dv.z) < d0 * 0.45 * Math.hypot(dv.x, dv.z) - 14) continue; const d = d0 + hy, q = d < A ? 0 : d < B ? 1 : 2; const E = essences[a.v].n[q], k = n[a.v][q]; if (k >= E[0].instanceMatrix.count) continue; for (const m of E) m.instanceMatrix.array.set(a.m, k * 16); n[a.v][q]++; } }
+  essences.forEach((E, v) => E.n.forEach((L, q) => L.forEach(m => { m.count = n[v][q]; m.visible = m.count > 0; m.instanceMatrix.clearUpdateRanges?.(); m.instanceMatrix.addUpdateRange?.(0, m.count * 16); m.instanceMatrix.needsUpdate = true; })));
   const nr = rocs.map(() => [0, 0]); for (const r of M.rochers) { const d = Math.hypot(r.x - cx, r.z - cz) + hy; if (d > 420 || d > 160 && r.s < 1) continue; const q = d < 26 + 16 * r.s * densite.lod ? 0 : 1, m = rocs[r.v][q], k = nr[r.v]; if (k[q] >= 420) continue; m.instanceMatrix.array.set(r.m, k[q] * 16); m.instanceColor.array.set(r.c, k[q]++ * 3); } rocs.forEach((L, i) => L.forEach((m, q) => { m.count = nr[i][q]; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }));
   const nb = [[0, 0], [0, 0]]; for (const b of M.buissons) { const d = Math.hypot(b.x - cx, b.z - cz) + hy; if (d > 260) continue; const q = d < 42 * densite.lod ? 0 : 1; if (nb[b.v][q] >= 700) continue; buis[b.v][q].instanceMatrix.array.set(b.m, nb[b.v][q]++ * 16); } buis.forEach((L, i) => L.forEach((m, q) => { m.count = nb[i][q]; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }));
   const nc = [0, 0, 0]; for (const k of M.cailloux) { const d = Math.hypot(k.x - c.x, k.z - c.z); if (d > 26 + k.s * 210) continue; const v = k.v % 3; if (nc[v] < 520) cail[v].instanceMatrix.array.set(k.m, nc[v]++ * 16); } cail.forEach((m, i) => { m.count = nc[i]; m.instanceMatrix.needsUpdate = true; });

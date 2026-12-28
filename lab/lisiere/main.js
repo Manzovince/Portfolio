@@ -45,11 +45,11 @@ function marcheTactile(o) {   // o : vue(dx, dy), pince(k), toucher(x, y), saut(
   M.doigts = () => [...D].map(([id, d]) => ({ id, x: d.x, y: d.y, r: d.r }));
   return M;
 }
-// Élan : on part en marchant, puis on accélère jusqu'à courir. Rend 0 (marche) à 1 (course) ; vite : courir tout de suite (Maj) ; max : plafond (intérieurs, pontons)
-function elan(e, dt, marche, vite = false, max = 1) {
-  e.t = marche ? Math.min(3, (e.t || 0) + dt) : Math.max(0, (e.t || 0) - dt * 8);
-  const u = Math.max(0, Math.min(1, (e.t - 0.5) / 1.7)), but = !marche ? 0 : vite ? 1 : u * u * (3 - 2 * u) * max;
-  return e.k = (e.k || 0) + (but - (e.k || 0)) * Math.min(1, dt * 7);
+// Élan : on part en marchant, puis on accélère jusqu'à courir. Rend 0 (marche) à 1 (course) ; vite : courir tout de suite (Maj) ; max : plafond (intérieurs, pontons) ; duree : secondes pour passer de la marche à la course
+function elan(e, dt, marche, vite = false, max = 1, duree = 1.7) {
+  e.t = marche ? Math.min(1.3 + duree, (e.t || 0) + dt) : Math.max(0, (e.t || 0) - dt * 8);
+  const u = Math.max(0, Math.min(1, (e.t - 0.5) / duree)), but = !marche ? 0 : vite ? 1 : u * u * (3 - 2 * u) * max;
+  return e.k = (e.k || 0) + (but - (e.k || 0)) * Math.min(1, dt * (but > (e.k || 0) ? 7 * 1.7 / duree : 7));
 }
 // Copie de commun/js/charge.js : modifier l’original, puis node commun/copier.mjs
 // Écran de chargement, le même dans les cinq jeux Grand Air : fond uni, nom du jeu, une phrase qui change, une barre fine. Puis le jeu apparaît en fondu.
@@ -443,7 +443,7 @@ function climateWeights(x, z, out) {
 let _mt = 0;
 // ── Caches par tronçon de 48 m : poids des biomes (1 m) et altitude (0,5 m), calculés à la demande
 const CHK = 48, BGc = CHK + 1, HRc = 2, HGc = CHK * HRc + 1, BS = NB + 1;
-const bCaches = new Map(), hCaches = new Map(), B_LIMIT = 260, H_LIMIT = 320;
+const bCaches = new Map(), hCaches = new Map(), B_LIMIT = 460, H_LIMIT = 520;   // l'anneau demandé à l'avance (IMP.R + 1 = 9) compte 361 tronçons : il doit tenir en entier
 const cacheCenter = [0, 0];   // tronçon du joueur : quand un cache déborde, on oublie le tronçon le plus lointain
 function cacheSet(map, k, v, limit) {
   map.set(k, v); if (map.size <= limit) return;
@@ -2683,7 +2683,7 @@ function updateFish(t) {
 }
 // ── sites déterministes, connus avant la génération du tronçon (et de ses voisins)
 const siteCache = new Map();
-function cachedSites(kind, cx, cz, f) { const k = kind + ckey(cx, cz); let v = siteCache.get(k); if (!v) { v = f(cx, cz); siteCache.set(k, v); if (siteCache.size > 900) siteCache.delete(siteCache.keys().next().value); } return v; }
+function cachedSites(kind, cx, cz, f) { const k = kind + ckey(cx, cz); let v = siteCache.get(k); if (!v) { v = f(cx, cz); siteCache.set(k, v); if (siteCache.size > 2400) siteCache.delete(siteCache.keys().next().value); } return v; }
 function chaletSites(cx, cz) {
   return cachedSites('c', cx, cz, (cx, cz) => {
     const out = [], r = crng(cx, cz, 3), z0 = cz * CHK, x0 = cx * CHK;
@@ -3285,7 +3285,7 @@ function* buildWaterDepth(ox, oz) {
 // ── terrain lointain : une grande nappe grossière (8 m) aux couleurs des biomes, pour l'horizon
 const farGround = { mesh: null, origin: null, job: null };
 function* buildFarGround(ox, oz) {
-  const SZ = 640, SEG = 80, geo = new THREE.PlaneGeometry(SZ, SZ, SEG, SEG); geo.rotateX(-Math.PI / 2);
+  const SZ = 928, SEG = 116, geo = new THREE.PlaneGeometry(SZ, SZ, SEG, SEG); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3), w = new Float32Array(NB), mc = BIOMES.map(b => new THREE.Color(b.map).multiplyScalar(0.78));
   for (let i = 0; i < pos.count; i++) {
     const x = ox + pos.getX(i), z = oz + pos.getZ(i), h = heightRaw(x, z, true);
@@ -3536,7 +3536,7 @@ setTimeout(() => { if (window.canopee) window.canopee.sw = SW; if (window.canope
 // ── Préparation des emplacements (lieux remarquables, chalets, arbres) des tronçons qui vont arriver.
 // Ces calculs sont d'un seul tenant (jusqu'à ~50 ms pour un lieu remarquable) : on les fait à l'avance, un
 // morceau par image, pour que la génération du tronçon ne les trouve plus qu'en cache.
-const SW = { done: new Set(), job: null, R: 5 };   // = IMP.R : les imposteurs lointains ont besoin des arbres tirés
+const SW = { done: new Set(), job: null, R: 8 };   // = IMP.R : les imposteurs lointains ont besoin des arbres tirés
 function* siteWarm(cx, cz) {
   for (const _ of riverWarm(cx, cz)) if (overBudget(1.5)) yield;   // rivières qui pourraient passer par ici : une source à la fois
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) while (!gwWantCaches(cx + i, cz + j)) { if (!GW.w) return; yield GW_WAIT; }
@@ -3565,7 +3565,7 @@ function warmSites(pcx, pcz, ms) {
       SW.cur = best[2]; SW.job = siteWarm(best[0], best[1]);
     }
     const gt = genT0; genT0 = performance.now(); const r = SW.job.next(); genT0 = gt;
-    if (r.done) { SW.done.add(SW.cur); SW.job = null; if (SW.done.size > 400) SW.done.delete(SW.done.values().next().value); }
+    if (r.done) { SW.done.add(SW.cur); SW.job = null; if (SW.done.size > 900) SW.done.delete(SW.done.values().next().value); }
     else if (r.value === GW_WAIT) return;
   }
 }
@@ -3578,7 +3578,7 @@ function warmSites(pcx, pcz, ms) {
 //  feuillage caduc prend les teintes de saison et tombe en hiver, la neige se dépose sur le dessus.
 //  Les emplacements sont ceux des vrais arbres (treeSites), donc la relève à l'approche est discrète.
 // ════════════════════════════════════════════════════════════════════
-const IMP = { R: 5, ATW: 2048, ATH: 1024, CELL: 128, PAD: 4, cells: null, rtC: null, rtN: null, mat: null, meshes: new Map(), quad: null, on: true };
+const IMP = { R: 8, ATW: 2048, ATH: 1024, CELL: 128, PAD: 4, cells: null, rtC: null, rtN: null, mat: null, meshes: new Map(), quad: null, on: true };
 function bakeImpostors() {
   if (ASSETS || !P) return;
   const { ATW, ATH, CELL, PAD } = IMP, NX = ATW / CELL;
@@ -3656,7 +3656,8 @@ function impMaterial() {
         vec3 R = normalize(vec3(uCamR.x, 0., uCamR.z)), Up = normalize(mix(vec3(0., 1., 0.), uCamU, 0.45));   // un peu penché vers la caméra quand elle regarde d'en haut
         vec3 wp = aPos + R * (position.x * aSz.x) + Up * (position.y * aSz.y);
         vUv = aUV.xy + vec2(position.x + 0.5, position.y) * aUV.zw;
-        vTint = aExt.rgb; vSeas = aExt.a; vDec = aDec; vR = R; vF = normalize(cross(R, vec3(0., 1., 0.)));   // vers la caméra vH = aPos.x * 0.37 + aPos.z * 0.71;
+        vTint = aExt.rgb; vSeas = aExt.a; vDec = aDec; vR = R; vF = normalize(cross(R, vec3(0., 1., 0.)));   // vers la caméra
+        vH = aPos.x * 0.37 + aPos.z * 0.71;
         vec4 mvPosition = viewMatrix * vec4(wp, 1.);
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
@@ -3713,7 +3714,10 @@ function buildImpChunk(cx, cz) {
   g.setAttribute('aPos', new THREE.InstancedBufferAttribute(aPos, 3)); g.setAttribute('aSz', new THREE.InstancedBufferAttribute(aSz, 2));
   g.setAttribute('aUV', new THREE.InstancedBufferAttribute(aUV, 4)); g.setAttribute('aExt', new THREE.InstancedBufferAttribute(aExt, 4)); g.setAttribute('aDec', new THREE.InstancedBufferAttribute(aDec, 1));
   g.instanceCount = n;
-  const m = new THREE.Mesh(g, impMaterial()); m.frustumCulled = false; m.castShadow = m.receiveShadow = false;
+  // volume du tronçon (panneaux compris) : ceux qui sont hors du champ ne sont pas dessinés
+  let y0 = 1e9, y1 = -1e9; for (const [t, c] of list) { y0 = Math.min(y0, t.h); y1 = Math.max(y1, t.h + c.h * t.s); }
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3((cx + 0.5) * CHK, n ? (y0 + y1) / 2 : 0, (cz + 0.5) * CHK), n ? Math.hypot(CHK * 0.71 + 10, (y1 - y0) / 2 + 4) : 0);
+  const m = new THREE.Mesh(g, impMaterial()); m.castShadow = m.receiveShadow = false;
   m.userData.cx = cx; m.userData.cz = cz;
   scene.add(m); return m;
 }
@@ -3892,14 +3896,14 @@ function makeMarin(tenue) {
     const mine = me === player.userData.char;
     if (mine) {   // vitesse réelle au sol (lissée) ; une téléportation ne compte pas
       const d = Math.hypot(player.position.x - st.px, player.position.z - st.pz) / dt; st.px = player.position.x; st.pz = player.position.z;
-      st.v += ((d < 24 ? Math.min(1, d / 7.8) : 0) - st.v) * Math.min(1, dt * 10);
+      st.v += ((d < 24 ? Math.min(1, d / 7.8) : 0) - st.v) * Math.min(1, dt * 10); st.vs = (st.vs || 0) + ((d < 24 ? d : 0) - (st.vs || 0)) * Math.min(1, dt * 10);
       st.air += ((jump.y > 0.02 ? 1 : 0) - st.air) * Math.min(1, dt * 12);
     }
     const { mode, v } = modeNow(me), L = (a, b, k) => a + (b - a) * Math.min(1, dt * k);
     if (w > st.w0) st.ph += Math.min(w - st.w0, 0.6); st.w0 = w;   // même phase que les bruits de pas et les empreintes
     let pitch = 0, headX = 0, hipX = [0, 0], knee = [0, 0], armX = [0, 0], armZ = [0.12, 0.12], elb = [0.08, 0.08], footX = [0, 0], bob = 0, twist = 0, roll = 0, by = MARIN_HIP;
     if (mode === 'walk' || mode === 'stand') {
-      const a = Math.min(1, v * 2.6), run = clamp((v - 0.6) / 0.35), A = (0.5 + run * 0.22) * a, ph = st.ph;
+      const a = Math.min(1, v * 2.6), run = mine && st.mv === null ? smooth(4.3, 10, st.vs || 0) : clamp((v - 0.6) / 0.35), A = (0.5 + run * 0.22) * a, ph = st.ph;
       for (let i = 0; i < 2; i++) {
         const p = ph + i * Math.PI, sw = Math.cos(p);   // sw > 0 : la jambe passe vers l'avant
         hipX[i] = Math.sin(p) * A;
@@ -8957,7 +8961,7 @@ function wxLabel(force) {
 // ════════════════════════════════════════════════════════════════════
 //  Caméra (snapping pixel-perfect) & ombres stables
 // ════════════════════════════════════════════════════════════════════
-let camYaw = 0.35, camYawT = 0.35, camDist = 34, camDistT = 34, camPitch = 0.78, camPitchT = 0.78;   // plus rasante, au ras du sol
+let camYaw = 0.35, camYawT = 0.35, camDist = 34, camDistT = 34, camPitch = 0.5, camPitchT = 0.5;   // vue basse, derrière le personnage
 let camFree = false;
 const camTarget = new THREE.Vector3(), camFocus = new THREE.Vector3();
 const _r = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -9069,10 +9073,10 @@ function renderView(p, x, y, w, h, t) {
   updateMotes(t, p, lh);
   const T = targets(lw, lh);
   const pk = povE();
-  camera.aspect = w / h; camera.fov = lerp(28, povFov, pk); camera.near = pk > 0 ? lerp(1, 0.08, Math.min(1, pk * 3)) : 1; camera.far = lerp(440, 300, pk); camera.updateProjectionMatrix();   // imposteurs : on voit plus loin
+  camera.aspect = w / h; camera.fov = lerp(28, povFov, pk); camera.near = pk > 0 ? lerp(1, 0.08, Math.min(1, pk * 3)) : 1; camera.far = lerp(580, 470, pk); camera.updateProjectionMatrix();   // imposteurs : on voit plus loin
   skyDome.visible = pk > 0 && !CAVE.active;
   if (pk > 0) {   // ciel dégradé, brume lointaine qui cache le bord du monde chargé
-    scene.fog.density = lerp(scene.fog.density, Math.max(scene.fog.density, IMP.on && IMP.cells ? 0.0075 : 0.0145), pk);   // imposteurs : brume plus légère, on voit plus loin
+    scene.fog.density = lerp(scene.fog.density, Math.max(scene.fog.density, IMP.on && IMP.cells ? 0.005 : 0.0145), pk);   // imposteurs : brume plus légère, on voit plus loin
   }
   updateNightSky(t);
   { // ciel dégradé : aussi utilisé par les reflets dans l'eau, même en vue de dessus
@@ -9409,6 +9413,7 @@ const keys = new Set();
 let moveTo = null, walkT = 0, stroll = false, strollDir = -1, avoidSide = 1, avoidT = 0, steerX = 0, steerZ = 0;
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());   // fenêtre quittée touche enfoncée : le relâchement n'arrive jamais
 canvas.addEventListener('wheel', e => { if (pov) { povFov = clamp(povFov * (1 + e.deltaY * 0.0008), 38, 85); e.preventDefault(); return; } camDistT = clamp(camDistT * (1 + e.deltaY * 0.001), 18, 75); e.preventDefault(); }, { passive: false });
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 // ── caméra : glisser = tourner autour du personnage (gauche/droite) et l'incliner (haut/bas) · pincer = zoom
@@ -9617,7 +9622,7 @@ function strollCamera(dt, dir) {
   // dérive lente : vitesse qui varie et change parfois de sens ; inclinaison qui respire entre rasant et plongeant
   // (le sens ne s'inverse que rarement et en douceur, la vitesse ne retombe jamais à zéro)
   camYawT += dt * Math.tanh(4 * Math.sin(T * 0.011 + 1.3)) * (0.04 + 0.012 * Math.sin(T * 0.037 + 0.4));
-  let base = 0.7 + 0.2 * Math.sin(T * 0.017) + 0.07 * Math.sin(T * 0.043 + 2);
+  let base = 0.5 + 0.14 * Math.sin(T * 0.017) + 0.05 * Math.sin(T * 0.043 + 2);
   // de temps en temps (≈ 1 min 15 toutes les 9 min), la caméra descend presque au ras du sol, si la vue reste dégagée
   const dip = smooth(0.5, 0.9, Math.sin(T * 0.021 + 0.7) * 0.75 + Math.sin(T * 0.0094 + 2.1) * 0.35);
   base = lerp(base, 0.2, dip);
@@ -9721,7 +9726,7 @@ function updatePlayer(dt) {
   }
   const L = Math.hypot(dx, dz);
   // on part en marchant, puis on accélère jusqu'à courir (Maj : tout de suite) ; sous un toit on reste au pas
-  elan(course, dt, L > 0 && !stroll && poids > 0.75, keys.has('ShiftLeft') || keys.has('ShiftRight'), homeAt(player.position.x, player.position.z) ? 0 : 1);
+  elan(course, dt, L > 0 && !stroll && poids > 0.75, keys.has('ShiftLeft') || keys.has('ShiftRight'), homeAt(player.position.x, player.position.z) ? 0 : 1, 4);
   if (L > 0) {
     dx /= L; dz /= L;
     // évitement : on regarde un peu devant ; si un tronc ou un rocher barre la route, on essaie des directions

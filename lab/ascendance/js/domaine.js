@@ -20,16 +20,16 @@ export const LACS = [
 ];
 export const TORRENTS = [
   { nom: 'L’Aurette', l: 7, pts: [[2559, 1330], [2380, 1390], [2200, 1420], [2010, 1470], [1840, 1540], [1660, 1590], [1500, 1625], [1330, 1640], [1160, 1625], [1010, 1650], [850, 1640]] },
-  { nom: 'Torrent du Miroir', l: 4, pts: [[1650, 880], [1630, 980], [1660, 1090], [1640, 1210], [1660, 1330], [1640, 1450], [1650, 1570]] },
+  { nom: 'Torrent du Miroir', l: 4, droit: 46, pts: [[1650, 880], [1630, 980], [1660, 1090], [1640, 1210], [1660, 1330], [1640, 1450], [1650, 1570]] },
   { nom: 'Ruisseau des Choucas', l: 3.4, pts: [[770, 700], [790, 840], [770, 980], [800, 1120], [760, 1260], [740, 1400], [720, 1450]] },
 ];
 // r : étoiles nécessaires, type : siège ou cabine
 export const REMONTEES = [
   { id: 'cretets', nom: 'Télésiège des Crêtets', type: 'siege', bas: [1230, 1390], haut: [1122, 925], r: 0 },
-  { id: 'dent', nom: 'Télécabine de la Dent', type: 'cabine', bas: [880, 1420], haut: [452, 712], r: 5 },
-  { id: 'miroir', nom: 'Télésiège du Miroir', type: 'siege', bas: [1760, 1400], haut: [1905, 870], r: 12 },
-  { id: 'corneilles', nom: 'Télécabine des Corneilles', type: 'cabine', bas: [1620, 1690], haut: [2110, 2010], r: 20 },
-  { id: 'aure', nom: 'Télécabine du Pic d’Aure', type: 'cabine', bas: [1380, 1330], haut: [1326, 352], r: 30 },
+  { id: 'dent', nom: 'Télécabine de la Dent', type: 'cabine', bas: [880, 1420], haut: [452, 712], r: 0 },
+  { id: 'miroir', nom: 'Télésiège du Miroir', type: 'siege', bas: [1760, 1400], haut: [1905, 870], r: 0 },
+  { id: 'corneilles', nom: 'Télécabine des Corneilles', type: 'cabine', bas: [1620, 1690], haut: [2110, 2010], r: 0 },
+  { id: 'aure', nom: 'Télécabine du Pic d’Aure', type: 'cabine', bas: [1380, 1330], haut: [1326, 352], r: 0 },
 ];
 // décollages : a = cap (0 : sud, +π/2 : est), l : longueur de la pente préparée
 export const DECOS = [
