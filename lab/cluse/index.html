@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#dbb67a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cluse">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css?v=1">
+<title>Cluse</title>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js"}}</script>
+</head>
+<body class="titre charge">
+<div id="loading"><b>Cluse</b><span id="loadmsg"></span><i id="loadbar"></i></div>
+<canvas id="c"></canvas>
+
+<div id="hud" aria-live="off">
+  <div id="vit"><div class="ciel"><i id="ico"></i><span id="hr"></span></div><div class="grand" hidden><b></b><span></span></div></div>
+  <div id="haut"><div class="bande"><canvas id="compas" aria-hidden="true"></canvas></div></div>
+  <div id="defi" hidden><span id="dnom"></span><b id="dval"></b><small id="dinfo"></small></div>
+  <pre id="infos" hidden></pre>
+  <div id="sorties"></div>
+  <div id="coins">
+    <button id="bcarte" class="rond" aria-label="Plan du massif"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13M15 6.5v13"/></svg></button>
+    <button id="bpause" class="rond" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></svg></button>
+  </div>
+  <button id="refaire" class="rond" aria-label="Recommencer le défi" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>
+  <div id="fleche" hidden><svg viewBox="0 0 24 24"><path d="M12 3 5 20l7-4 7 4z"/></svg><small></small></div>
+</div>
+<div id="invite" hidden></div>
+<div id="annonce"></div>
+<div id="astuce"></div>
+<div id="compte"></div>
+<div id="voile"></div>
+
+<section id="panneau" hidden>
+  <nav><div id="onglets"><button data-o="plan">Plan</button><button data-o="defis">Défis</button><button data-o="carnet">Carnet</button><button data-o="reglages">Réglages</button><button data-o="commandes">Commandes</button><button data-o="admin" hidden>Admin</button><button data-o="assets" hidden>Assets</button></div><div id="pied"><a id="autres" class="bt sec" href="../grand-air/" hidden>Grand Air</a><button id="reprendre" class="bt">Pagayer</button></div></nav>
+  <div id="plan" class="o"><canvas id="carte"></canvas><aside id="fiche"></aside></div>
+  <div id="defis" class="o"></div>
+  <div id="carnet" class="o"></div>
+  <div id="reglages" class="o"></div>
+  <div id="commandes" class="o">
+    <section class="touche"><h2>En kayak</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Un coup de pagaie de ce côté. Garder appuyé : planter la pagaie et pivoter</dd><dt><kbd>↑</kbd></dt><dd>Garder appuyé : les coups s’enchaînent, un côté puis l’autre</dd><dt><kbd>↓</kbd></dt><dd>Coup de pagaie en arrière</dd><dt><kbd>←</kbd> + <kbd>→</kbd></dt><dd>Bateau retourné : se redresser. <kbd>Espace</kbd> aussi</dd></dl></section>
+    <section class="touche"><h2>À pied</h2><dl><dt><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>Marcher, puis courir</dd><dt><kbd>Maj</kbd></dt><dd>Courir tout de suite</dd><dt><kbd>Clic</kbd></dt><dd>Aller à cet endroit</dd><dt><kbd>Espace</kbd></dt><dd>Sauter</dd></dl></section>
+    <section class="touche"><h2>Vue et menus</h2><dl><dt><kbd>Entrée</kbd></dt><dd>Faire ce qui est proposé : descendre à pied, embarquer, prendre la navette, commencer un défi</dd><dt><kbd>Clic</kbd> + glisser</dt><dd>Tourner la vue. Molette pour zoomer</dd><dt><kbd>R</kbd></dt><dd>Recommencer le défi, ou revenir au milieu de l’eau</dd><dt><kbd>M</kbd></dt><dd>Plan</dd><dt><kbd>Échap</kbd></dt><dd>Pause</dd></dl></section>
+    <section class="doigt"><h2>En kayak</h2><ul><li>Un appui à gauche ou à droite : un coup de pagaie de ce côté</li><li>Garder les deux côtés : les coups s’enchaînent</li><li>Garder un seul côté : la pagaie se plante et le bateau pivote</li><li>Glisser vers le bas : coup de pagaie en arrière</li><li>Bateau retourné : appuyer des deux côtés pour se redresser</li></ul></section>
+    <section class="doigt"><h2>À pied</h2><ul><li>Près d’une berge douce, ralentis : un bouton propose de descendre</li><li>Glisser à gauche de l’écran : marcher, puis courir</li><li>Glisser à droite : tourner la vue. À deux doigts : zoomer</li><li>Toucher le sol : y aller. Toucher deux fois : sauter</li></ul></section>
+    <section class="doigt"><h2>Vue</h2><ul><li>En kayak, glisser dans le haut de l’écran : tourner la vue. Pincer au même endroit : zoomer</li></ul></section>
+    <section class="manette"><h2>Manette</h2><dl><dt><b>LB / RB</b></dt><dd>Coup de pagaie à gauche, à droite. Les deux : enchaîner</dd><dt><b>X</b></dt><dd>Coup de pagaie en arrière</dd><dt><b>A</b></dt><dd>Faire ce qui est proposé</dd><dt><b>Sticks</b></dt><dd>Marcher, tourner la vue</dd></dl></section>
+  </div>
+  <div id="admin" class="o"></div>
+  <div id="assets" class="o"></div>
+</section>
+<section id="fin" hidden></section>
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>

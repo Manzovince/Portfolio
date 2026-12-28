@@ -1,0 +1,76 @@
+// Physique du kayak : cinq points de coque poussés par l'eau, coups de pagaie, gîte, dessalage. Sans affichage.
+import { clamp, damp, smooth, wrap } from './util.js?v=1';
+import { lit, surface, lire, vitesse } from './riviere.js?v=1';
+const POINTS = [-1.25, -0.65, 0, 0.65, 1.25], G = 9.81, COUP = 0.4;   // COUP : durée d'un coup de pagaie, en secondes
+// force : poussée d'un coup ; vire : rotation d'un coup, multipliée selon l'enchaînement (alterne : après un coup de l'autre côté, seul : après une pause, repete : même côté)
+export const REG = { force: 2.4, vire: 2.8, alterne: 0.5, seul: 0.75, repete: 1.05, plante: 2.6, gite: 0.54, seuil: 0.98, secours: 4, cadence: 0.46 };   // cadence : temps entre deux coups quand on tient les deux côtés
+const GA = 0, DR = 1, sens = c => c === GA ? 1 : -1;   // côté gauche = +1 (x positifs quand on descend)
+export class Kayak {
+  constructor() { this.bruit = []; this.reset(); }
+  reset(x = 0, z = 0, cap = 0) {
+    Object.assign(this, { x, z, y: surface(x, z, 0), vy: 0, cap, vx: lire(x, z, 0), vz: lire(x, z, 1), r: 0, gite: 0, vg: 0, tang: 0, vt: 0, tenu: [false, false], auto: false, depuis: [0, 0], coup: null, suivant: null, dernier: 1, tCoup: -9, t: 0,
+      etat: 'droit', tE: 0, abri: 0, coince: 0, pousse: 0, px: 0, pz: 0, touche: 0, rel: 0, relav: 0, ecume: 0, choc: 0, coups: 0, dessalages: 0, esquimautages: 0 }); this.eau = { u: 0, v: 0 }; }
+  // ── gestes : appuyer donne un coup tout de suite ; rester appuyé d'un côté laisse la pagaie plantée, des deux côtés (ou auto, la flèche du haut) enchaîne les coups gauche-droite ; glisser vers le bas pendant le coup le transforme en coup arrière
+  appui(c, type = 1) {
+    this.tenu[c] = true; this.depuis[c] = this.t; if (this.etat !== 'droit') return;
+    if (this.coup && this.coup.t < COUP * 0.72) { this.suivant = { c, type }; return; } this.frappe(c, type);
+  }
+  relache(c) { this.tenu[c] = false; this.depuis[1 - c] = this.t; }   // l'autre pagaie ne se plante pas aussitôt
+  alterne() { return this.etat === 'droit' && (this.auto || (this.tenu[0] && this.tenu[1])); }
+  arriere(c) { if (this.coup && this.coup.c === c && this.coup.t < 0.3) { this.coup.type = -1; this.coup.tour = 0.9; this.coup.t = Math.min(this.coup.t, 0.06); } else if (this.suivant && this.suivant.c === c) this.suivant.type = -1; }
+  frappe(c, type) { this.coup = { c, t: 0, type, rend: c === this.dernier && type > 0 && this.t - this.tCoup < 1.1 ? 0.88 : 1, tour: type < 0 ? 0.9 : this.t - this.tCoup > 1.1 ? REG.seul : c === this.dernier ? REG.repete : REG.alterne }; this.tCoup = this.t; this.dernier = c; this.coups++; this.suivant = null; this.bruit.push({ n: 'pagaie', c, f: 1 }); }
+  plantee(c) { return this.etat === 'droit' && !this.alterne() && this.tenu[c] && this.t - this.depuis[c] > COUP && !(this.coup && this.coup.c === c); }
+  pas(dt, t) { let n = Math.max(1, Math.ceil(dt * 120)); for (const h = dt / n; n--; t += h) this.sous(h, t); }
+  sous(dt, t) {
+    this.t += dt; this.tE += dt; this.abri = Math.max(0, this.abri - dt); this.choc = Math.max(0, this.choc - dt * 2); this.touche = Math.max(0, this.touche - dt);
+    const sx = Math.sin(this.cap), cz = Math.cos(this.cap), gx = cz, gz = -sx;   // avant (sx, cz) ; gauche du bateau (gx, gz)
+    let ax = 0, az = 0, cr = 0, rl = 0, ra = 0, hs = 0, hav = 0, har = 0; const w = this.eau, droit = this.etat === 'droit';
+    const H = [];
+    for (const s of POINTS) {
+      const px = this.x + sx * s, pz = this.z + cz * s; vitesse(px, pz, w);
+      const du = w.u - (this.vx + gx * this.r * s), dv = w.v - (this.vz + gz * this.r * s), av = du * sx + dv * cz, la = du * gx + dv * gz;
+      const fa = av * (droit ? 0.42 + 0.16 * Math.abs(av) : 1.4), fl = la * (1.5 + 0.55 * Math.abs(la)) * (droit ? 1 : 0.8);
+      ax += (sx * fa + gx * fl) / 5; az += (cz * fa + gz * fl) / 5; cr += fl * s / 5; rl += la / 5; ra += av / 5;
+      let h = surface(px, pz, t); if (h < -50) h = this.y - 0.05; H.push(h); hs += h / 5; if (s > 1) hav = h; if (s < -1) har = h;
+    }
+    this.rel = rl; this.relav = -ra;   // relav : vitesse du bateau par rapport à l'eau, vers l'avant
+    // pente de l'eau : on glisse vers le bas
+    const pa = (hav - har) / 2.5, hg = surface(this.x + gx * 0.5, this.z + gz * 0.5, t), hd = surface(this.x - gx * 0.5, this.z - gz * 0.5, t), pl = hg < -50 || hd < -50 ? 0 : clamp(hg - hd, -0.7, 0.7);
+    const g1 = -G * clamp(pa, -0.35, 0.35) * 0.8, g2 = -G * clamp(pl, -0.3, 0.3) * 0.5; ax += sx * g1 + gx * g2; az += cz * g1 + gz * g2;
+    this.ecume = lire(this.x, this.z, 3);
+    // pagaie
+    const prise = 1 - 0.3 * smooth(0.5, 1, this.ecume); let appuiG = 0;
+    if (this.coup) { const c = this.coup; c.t += dt; const e = Math.sin(Math.PI * clamp(c.t / COUP)) * Math.PI / 2 * prise * c.rend, f = REG.force * e * (c.type > 0 ? 1 : -0.85); ax += sx * f; az += cz * f; cr += -sens(c.c) * REG.vire * e * c.type * c.tour; appuiG += sens(c.c) * 0.5;
+      if (c.t >= COUP) { this.coup = null; if (this.suivant) this.frappe(this.suivant.c, this.suivant.type); } }
+    if (this.alterne() && !this.coup && !this.suivant && this.t - this.tCoup >= REG.cadence) this.frappe(1 - this.dernier, 1);
+    const P = [this.plantee(GA), this.plantee(DR)];
+    if (P[0] || P[1]) { const f = -this.relav * 0.55, s = P[0] ? 1 : -1; ax += sx * f; az += cz * f; cr += s * REG.plante * (0.55 + 0.5 * Math.min(2.4, Math.abs(this.relav))); appuiG += s; }
+    this.vx += ax * dt; this.vz += az * dt; this.r += (cr * 1.25 - this.r * (droit ? 1.5 : 1.1)) * dt; this.r = clamp(this.r, -3.2, 3.2);
+    this.x += this.vx * dt; this.z += this.vz * dt; this.cap = wrap(this.cap + this.r * dt);
+    // berges et rochers : chaque point de coque qui manque d'eau est repoussé vers l'eau profonde
+    for (let k = 0; k < 5; k++) { const s = POINTS[k], px = this.x + sx * s, pz = this.z + cz * s, f = (a, b) => H[k] - lit(a, b), p = 0.2 - f(px, pz); if (p <= 0) continue; this.touche = 0.4;
+      let nx = f(px + 0.25, pz) - f(px - 0.25, pz), nz = f(px, pz + 0.25) - f(px, pz - 0.25), n = Math.hypot(nx, nz); if (n < 1e-4) continue; nx /= n; nz /= n;
+      const e = Math.min(p / (n * 2), 0.12); this.x += nx * e; this.z += nz * e; const vn = (this.vx + gx * this.r * s) * nx + (this.vz + gz * this.r * s) * nz;
+      if (vn < 0) { const j = -vn * 1.25 * 0.6, l = nx * gx + nz * gz; this.vx += nx * j; this.vz += nz * j; this.r += l * s * j * 0.55; if (vn < -0.8) { this.vg += -l * Math.min(1.6, -vn * 0.5); if (this.choc < 0.2) this.bruit.push({ n: 'choc', f: clamp(-vn / 4) }); this.choc = 1; } }
+      const fr = Math.exp(-dt * 1.2); this.vx *= fr; this.vz *= fr; }
+    if (droit) this.degager(dt, sx, cz);
+    this.x = clamp(this.x, 4, 1148); this.z = clamp(this.z, 4, 1148);
+    // hauteur et assiette : le bateau flotte, retombe après une bosse
+    this.vy += ((hs - this.y) * (this.y < hs ? 95 : 42) - this.vy * 9) * dt; this.y += this.vy * dt;
+    this.vt += ((Math.atan(pa) - this.tang) * 70 - this.vt * 11) * dt; this.tang += this.vt * dt;
+    // gîte : l'eau qui arrive par le côté mord la coque et fait pencher vers elle ; le pagayeur compense, la pagaie posée du bon côté aide
+    if (droit) {
+      const c = REG.gite * -rl * (0.75 + 0.18 * Math.abs(rl)) * (this.abri > 0 ? 0.4 : 1), aide = appuiG * c > 0 ? 0.68 : 1, but = c * aide - Math.atan(pl) * 0.75;
+      this.vg += ((but - this.gite) * 26 - this.vg * 5) * dt; this.gite += this.vg * dt;
+      if (Math.abs(this.gite) > REG.seuil) { this.etat = 'retourne'; this.tE = 0; this.dessalages++; this.sensG = Math.sign(this.gite); this.coup = this.suivant = null; this.bruit.push({ n: 'plouf', f: 1 }); }
+    } else if (this.etat === 'retourne') { this.gite = damp(this.gite, this.sensG * Math.PI, 7, dt); this.vg = 0; if (this.tE > 0.7 && this.tenu[0] && this.tenu[1] || this.tE > REG.secours) { if (this.tE <= REG.secours) this.esquimautages++; this.etat = 'releve'; this.tE = 0; this.bruit.push({ n: 'releve', f: 1 }); } }
+    else { const u = clamp(this.tE / 0.75); this.gite = this.sensG * Math.PI * (1 - u * u * (3 - 2 * u)); if (u >= 1) { this.etat = 'droit'; this.gite = this.vg = 0; this.abri = 2; this.tenu = [false, false]; } }
+  }  // collé contre un rocher ou la pointe d'une île par le courant : après trois secondes sans bouger, le pagayeur se repousse vers le côté où l'eau passe
+  degager(dt, sx, cz) {
+    if (this.pousse > 0) { this.pousse -= dt; this.vx += this.px * 3.4 * dt; this.vz += this.pz * 3.4 * dt; return; }
+    const fort = Math.hypot(this.eau.u, this.eau.v) > 0.45 || Math.hypot(lire(this.x + sx, this.z + cz, 0), lire(this.x + sx, this.z + cz, 1)) > 0.45;
+    this.coince = this.touche > 0 && fort && Math.hypot(this.vx, this.vz) < 0.45 ? this.coince + dt : Math.max(0, this.coince - dt * 2); if (this.coince < 3) return;
+    let m = -1; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, X = Math.sin(a), Z = Math.cos(a); let n = 0, ok = 0; for (const r of [1.2, 2.2, 3.4, 5]) { const x = this.x + X * r, z = this.z + Z * r, p = surface(x, z, 0) - lit(x, z); if (p > 0.25) { ok++; n += Math.hypot(lire(x, z, 0), lire(x, z, 1)) + 0.35 * (lire(x, z, 0) * X + lire(x, z, 1) * Z); } else n -= 1; } if (ok > 1 && n > m) { m = n; this.px = X; this.pz = Z; } }
+    this.coince = 0; if (m > -1) { this.pousse = 1.5; this.r += (this.px * cz - this.pz * sx) > 0 ? 0.8 : -0.8; this.abri = 2; }
+  }
+}

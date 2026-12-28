@@ -1,0 +1,99 @@
+// Ce qui est posé sur le relief : sentiers à pied, lieux, forêts, rochers, bois flotté, roseaux, ruisseaux, ponts, défis. Sans dépendance graphique.
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=1';
+import * as R from './relief.js?v=1';
+import { LACS, VILLAGE, HALTES, LIEUX, DEFIS } from './domaine.js?v=1';
+import { COURS, BLOCS, ARRETS, REPERES, TRONCS, sur, val } from './cours.js?v=1';
+export { COURS, BLOCS, ARRETS, REPERES, TRONCS, sur, val };
+export const arbres = [], buissons = [], rochers = [], cailloux = [], racines = [], chalets = [], defis = [], lieux = [], flottes = [], roseaux = [], ruisseaux = [], ponts = [], arches = [];
+const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
+export const poser = o => { const k = cle(o.x / CEL | 0, o.z / CEL | 0); let g = grille.get(k); if (!g) grille.set(k, g = []); g.push(o); };
+export function* voisins(x, z, r = CEL) { const i0 = (x - r) / CEL | 0, i1 = (x + r) / CEL | 0, j0 = (z - r) / CEL | 0, j1 = (z + r) / CEL | 0; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const g = grille.get(cle(i, j)); if (g) yield* g; } }
+// tabliers : ponts, pontons, planchers des belvédères. { x, z, dx, dz, L, w, y(u) }
+export const tabliers = [];
+const surTablier = (k, x, z) => { const ex = x - k.x, ez = z - k.z, u = ex * k.dx + ez * k.dz, v = Math.abs(-ex * k.dz + ez * k.dx); return u < 0 || u > k.L || v > k.w / 2 ? -99 : k.y(u); };
+export function hauteur(x, z, y = 1e9) { let h = R.sol(x, z); for (const k of tabliers) { if (Math.abs(x - k.x) > k.L + k.w || Math.abs(z - k.z) > k.L + k.w) continue; const p = surTablier(k, x, z); if (p > h && p < y + 1.2) h = p; } return h; }
+export const hSaut = () => 0;
+
+// chemin à pied : le moins raide, par cases de 3 m, sans toucher l'eau. Le but est choisi par la fonction note (la plus petite gagne)
+function chemin(x0, z0, r, note) {
+  const E = 3, n = Math.ceil(r / E) + 2, W = 2 * n + 1, D = new Float32Array(W * W).fill(1e9), P = new Int32Array(W * W).fill(-1), F = [[0, n * W + n]], X = k => x0 + (k % W - n) * E, Z = k => z0 + ((k / W | 0) - n) * E, y = new Float32Array(W * W), ok = new Uint8Array(W * W); D[n * W + n] = 0;
+  for (let k = 0; k < W * W; k++) { const x = X(k), z = Z(k); if (x < 8 || z < 8 || x > R.TAILLE - 8 || z > R.TAILLE - 8) continue; y[k] = R.sol(x, z); ok[k] = R.rive(x, z) > 1.1 ? 1 : 0; } ok[n * W + n] = 1; let but = -1, m = 1e9;
+  while (F.length) { let b = 0; for (let i = 1; i < F.length; i++) if (F[i][0] < F[b][0]) b = i; const [d, k] = F[b]; F[b] = F[F.length - 1]; F.pop(); if (d > D[k]) continue; const v = note(X(k), Z(k), Math.hypot(X(k) - x0, Z(k) - z0), y[k], d); if (v < m) { m = v; but = k; }
+    for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) { if (!a && !c) continue; const i = k % W + a, j = (k / W | 0) + c, q = j * W + i; if (i < 0 || j < 0 || i >= W || j >= W || !ok[q]) continue; const l = Math.hypot(a, c) * E, p = Math.abs(y[q] - y[k]) / l; if (p > 1.15) continue; const e = d + l * (1 + Math.pow(p / 0.32, 2)); if (e < D[q]) { D[q] = e; P[q] = k; F.push([e, q]); } } }
+  if (but < 0) return null; const L = []; for (let k = but; k >= 0; k = P[k]) L.push([X(k), Z(k)]); return L.reverse();
+}
+const pente5 = (x, z) => Math.hypot(R.sol(x + 4, z) - R.sol(x - 4, z), R.sol(x, z + 4) - R.sol(x, z - 4)) / 8;
+function placerLieux() {
+  for (const L of LIEUX) {
+    let x0, z0, bord; if (L.m) { const q = REPERES[L.m], C = COURS[q.r], w = L.cote > 0 ? val(C, 'gau', q.s) : val(C, 'dro', q.s), p = sur(C, q.s, L.cote * (w + 2.4)); x0 = p.x; z0 = p.z; bord = sur(C, q.s, L.cote * (w - 1.6)); }
+    else { const K = LACS.find(k => k.id === L.lac); let r = K.r; const p = r => [K.x + Math.cos(L.a) * r * K.ax, K.z + Math.sin(L.a) * r * K.az]; while (R.dLac(K, ...p(r)) < 1.05 && r < 200) r += 0.5; [x0, z0] = p(r + 1.5); const b = p(r - 5); bord = { x: b[0], z: b[1] }; }
+    const [r0, r1] = L.r, y0 = R.sol(x0, z0), note = (x, z, d, y, cout) => { if (d < r0 || d > r1) return 1e6 + Math.abs(d - r0) * 10 + (d > r1 ? 1e5 : 0); const p = pente5(x, z), rv = R.rive(x, z); return cout * 0.25 + (L.t === 'moulin' ? Math.abs(rv - 5) * 6 : L.t === 'castors' ? Math.abs(rv - 4) * 4 : L.t === 'ponton' ? 0 : Math.max(0, 14 - rv) * 4) + (L.vise === 'haut' ? p * 40 - (y - y0) * 5 : L.vise === 'paroi' ? -Math.min(1.6, pente5(x + (x - x0) / d * 9, z + (z - z0) / d * 9)) * 60 + p * 30 : p * 120); };
+    const P = chemin(x0, z0, r1 + 4, note) || [[x0, z0]]; const f = P[P.length - 1], avant = P[Math.max(0, P.length - 3)]; if (P.length > 2) R.sentierPieton(P, 0.75);
+    const o = { ...L, x: f[0], z: f[1], y: R.sol(...f), bord, cap: Math.atan2(avant[0] - f[0], avant[1] - f[1]), dep: { x: x0, z: z0 }, P }; lieux.push(o);
+  }
+}
+// ruisseaux : descendent la plus grande pente jusqu'à l'eau
+function ruisseau(x, z, w = 0.7) {
+  const P = []; let dx = 0, dz = 0; for (let k = 0; k < 260; k++) { const y = R.sol(x, z); P.push({ x, z, y }); if (R.rive(x, z) < -0.6 || R.eau(x, z) > 0.15) break; const e = 1.6; let gx = R.sol(x - e, z) - R.sol(x + e, z), gz = R.sol(x, z - e) - R.sol(x, z + e); const l = Math.hypot(gx, gz) || 1; gx /= l; gz /= l; dx = lerp(dx, gx, 0.45); dz = lerp(dz, gz, 0.45); const m = Math.hypot(dx, dz) || 1; x += dx / m * 1.1; z += dz / m * 1.1; if (x < 4 || z < 4 || x > R.TAILLE - 4 || z > R.TAILLE - 4) return null; }
+  const f = P[P.length - 1]; if (P.length < 8 || R.rive(f.x, f.z) > 0.5) return null; let y = 1e9, s = 0; P.forEach((p, i) => { y = p.y = Math.min(y, p.y + 0.06); if (i) s += Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z, p.y - P[i - 1].y); p.s = s; p.w = w * (0.75 + 0.5 * clamp(i / 30)) * (1 + 0.25 * noise(i * 0.4, x)); }); const r = { P, w }; ruisseaux.push(r); return r;
+}
+const presRuisseau = (x, z, m) => ruisseaux.some(r => r.P.some((p, i) => i % 3 === 0 && Math.abs(p.x - x) < m + 2 && Math.hypot(p.x - x, p.z - z) < m + 1));
+
+export function construireMonde() {
+  R.construireRelief(); const r = mulberry32(5317), [vx, vz, vr] = VILLAGE;
+  for (const p of R.ponts) { const L = Math.hypot(p.b.x - p.a.x, p.b.z - p.a.z), dx = (p.b.x - p.a.x) / L, dz = (p.b.z - p.a.z) / L, m = R.niveau((p.a.x + p.b.x) / 2, (p.a.z + p.b.z) / 2), arc = Math.max(0.5, m + 3.1 - (p.y0 + p.y1) / 2), k = { t: 'route', x: p.a.x, z: p.a.z, dx, dz, L, w: p.w * 2, y: u => lerp(p.y0, p.y1, u / L) + arc * Math.pow(Math.sin(Math.PI * clamp(u / L)), 0.6) }; ponts.push(k); tabliers.push(k); }
+  { const q = REPERES.pontsusp, C = COURS[q.r], g = val(C, 'gau', q.s) + 7, d = val(C, 'dro', q.s) + 7, a = sur(C, q.s, g), b = sur(C, q.s, -d), L = Math.hypot(b.x - a.x, b.z - a.z), n = R.niveau(sur(C, q.s).x, sur(C, q.s).z), y0 = Math.max(R.sol(a.x, a.z), n + 3.6), y1 = Math.max(R.sol(b.x, b.z), n + 3.6), k = { t: 'susp', x: a.x, z: a.z, dx: (b.x - a.x) / L, dz: (b.z - a.z) / L, L, w: 1.5, y: u => lerp(y0, y1, u / L) - 0.75 * Math.sin(Math.PI * clamp(u / L)) }; ponts.push(k); tabliers.push(k); }
+  placerLieux();
+  for (const L of lieux) { const D = { belvedere: 0.5, castors: 3.4, chapelle: 5.5, cairn: 2.6, perchee: 4.6, glace: 8, chene: 3.2 }[L.t] || 0, a = L.cap + Math.PI; L.sx = L.x + Math.sin(a) * D; L.sz = L.z + Math.cos(a) * D; L.sy = R.sol(L.sx, L.sz); const loc = (u, v) => [L.sx + Math.cos(L.cap) * u + Math.sin(L.cap) * v, L.sz - Math.sin(L.cap) * u + Math.cos(L.cap) * v], mur = (u, v, r) => { const [x, z] = loc(u, v); poser({ x, z, r, t: 'mur' }); };
+    if (L.t === 'ponton') { const K = LACS.find(k => k.id === L.lac), dx = K.x - L.x, dz = K.z - L.z, l = Math.hypot(dx, dz); L.px = L.x; L.pz = L.z; const k = L.pont = { t: 'ponton', x: L.x, z: L.z, dx: dx / l, dz: dz / l, L: 11, w: 2, y: u => lerp(Math.max(L.y + 0.1, K.y + 0.45), K.y + 0.45, clamp(u / 3)) }; tabliers.push(k); L.x += k.dx * 9; L.z += k.dz * 9; L.y = K.y + 0.45; }
+    if (L.t === 'belvedere') { const dx = Math.sin(a), dz = Math.cos(a), y = L.y + 0.35; L.pont = { t: 'belvedere', x: L.x - dx * 0.5, z: L.z - dz * 0.5, dx, dz, L: 5.5, w: 4.2, y: () => y }; tabliers.push(L.pont); }
+    if (L.t === 'castors') mur(0, 0, 2.3); if (L.t === 'cairn') mur(0, 0, 1); if (L.t === 'chene') mur(0, 0, 0.75); if (L.t === 'chapelle') for (const v of [-2.4, 0, 2.4]) for (const u of [-1.1, 1.1]) mur(u, v, 1.3); if (L.t === 'perchee') for (const u of [-1.7, 1.7]) for (const v of [-1.7, 1.7]) mur(u, v, 0.25); if (L.t === 'glace') for (const s of [-1, 1]) for (let v = -7; v <= 5; v += 1.6) mur(s * 4.4, v, 1); }
+  // ruisseaux : la cascade du Voile, puis des affluents dans les gorges et les versants alpins
+  const V = lieux.find(l => l.id === 'voile'); { let b = null, m = -1e9; const ex = V.x - V.dep.x, ez = V.z - V.dep.z, l = Math.hypot(ex, ez) || 1; for (let a = -0.9; a <= 0.9; a += 0.15) for (let d = 8; d < 34; d += 2) { const ux = (ex * Math.cos(a) - ez * Math.sin(a)) / l, uz = (ex * Math.sin(a) + ez * Math.cos(a)) / l, x = V.x + ux * d, z = V.z + uz * d, h = R.sol(x, z) - V.y - d * 0.35; if (h > m) { m = h; b = [x, z]; } } const c = ruisseau(b[0], b[1], 1.1); if (c) c.voile = 1; }
+  for (const id in COURS) { const C = COURS[id]; let der = -99; for (let s = 40; s < C.n - 40; s += 7) { const i = s | 0; if (s - der < 78 || C.dec[2][i] + C.dec[0][i] * 0.8 < 0.5) continue; const c = r() < 0.5 ? 1 : -1, w = c > 0 ? C.gau[i] : C.dro[i], q = sur(C, s, c * (w + 26 + r() * 12)); if (R.sentier(q.x, q.z) > 0.05 || R.sol(q.x, q.z) - C.niv[i] < 9) continue; if (ruisseau(q.x, q.z, 0.55 + r() * 0.4)) der = s; } }
+  // la grande arche au-dessus de la Cluse, la grotte au ras de l'eau
+  { const q = REPERES.arche, C = COURS[q.r], s = q.s + 24; arches.push({ C, s, g: sur(C, s, val(C, 'gau', s) + 5), d: sur(C, s, -val(C, 'dro', s) - 5), y: C.niv[s | 0] + 9.5 }); }
+  // village et refuges
+  [[-34, 2, 1.9], [-30, -18, 1.3], [-8, -22, 0.2], [14, -22, -0.3], [34, -16, -1.2], [-14, 14, 2.8], [42, 6, -1.7]].forEach(([x, z, a], i) => { const X = vx + x, Z = vz + z; if (R.eau(X, Z) > -0.6) return; chalets.push({ x: X, z: Z, a: a + r() * 0.3 - 0.15, y: R.sol(X, Z), s: 1.1 + r() * 0.35, v: i, hotel: i === 2 }); });
+  for (const L of lieux) if (L.t === 'refuge' || L.t === 'bergerie' || L.t === 'moulin') { const d = L.t === 'moulin' ? 5.4 : 6.5, a = L.t === 'moulin' ? Math.atan2(L.x - L.bord.x, L.z - L.bord.z) : L.cap + Math.PI, x = L.x + Math.sin(a) * d, z = L.z + Math.cos(a) * d; L.maison = { x, z, a: Math.atan2(L.x - x, L.z - z), y: R.sol(x, z), s: L.t === 'bergerie' ? 1.25 : 1, v: chalets.length, refuge: true, pierre: L.t === 'refuge' }; chalets.push(L.maison); }
+  { const h = HALTES; h.forEach(H => { H.y = R.sol(H.x, H.z); const K = LACS.find(l => l.id === H.lac); H.cap = Math.atan2(K.x - H.x, K.z - H.z); let d = 0; while (d < 60 && R.dLac(K, H.x + Math.sin(H.cap) * d, H.z + Math.cos(H.cap) * d) > 0.985) d += 0.5; H.rx = H.x + Math.sin(H.cap) * (d - 1.6); H.rz = H.z + Math.cos(H.cap) * (d - 1.6); H.bx = H.x + Math.sin(H.cap) * (d + 5); H.bz = H.z + Math.cos(H.cap) * (d + 5); }); }
+  for (const c of chalets) { const ca = Math.cos(c.a), sa = Math.sin(c.a); for (const [u, v] of [[-1.3, -1.6], [1.3, -1.6], [-1.3, 0], [1.3, 0], [-1.3, 1.6], [1.3, 1.6]]) poser({ x: c.x + (u * ca + v * sa) * c.s, z: c.z + (-u * sa + v * ca) * c.s, r: 1.45 * c.s, t: 'mur' }); }
+  const presCh = (x, z, m) => chalets.some(c => Math.hypot(c.x - x, c.z - z) < m + 5 * c.s), presLieu = (x, z, m) => lieux.some(l => Math.hypot(l.x - x, l.z - z) < m) || HALTES.some(h => Math.hypot(h.x - x, h.z - z) < m + 4);
+  R.eclairer([...chalets.map(c => [c.x + Math.sin(c.a) * 6, c.z + Math.cos(c.a) * 6, 15]), ...HALTES.map(h => [h.x, h.z, 14])]);
+  const ax = {}, pres = (x, z) => { const e = R.rive(x, z); if (e > 32) return null; R.axe(x, z, ax); return ax.C ? ax : null; }, dec = (o, k) => o.C.dec[k][clamp(o.s | 0, 0, o.C.n - 1)];
+  // forêt : dense le long des rivières de forêt, clairsemée en prairie, quelques arbres accrochés aux replats des gorges
+  const pas = 4.7, nx = R.TAILLE / pas; for (let j = 0; j < nx; j++) for (let i = 0; i < nx; i++) {
+    const x = (i + r() * 0.95) * pas, z = (j + r() * 0.95) * pas, a = r(), b = r(), c = r(), g = r(); if (x < 5 || z < 5 || x > R.TAILLE - 5 || z > R.TAILLE - 5) continue; const h = R.sol(x, z), pt = R.pente(x, z), rv = R.rive(x, z); if (h > R.LIMITE_ARBRES || pt > 1.12 || rv < 1.9) continue;
+    let d = smooth(-0.12, 0.26, fbm(x * 0.0095 + 9, z * 0.0095, 3)) * 0.62 + 0.03; d *= smooth(R.LIMITE_ARBRES, 88, h + noise(x * 0.02, z * 0.02) * 30); const o = pres(x, z); let al = 0, gg = 0, pr = 0; if (o) { al = dec(o, 0); pr = dec(o, 3); gg = dec(o, 2); const f = dec(o, 1); d = lerp(d, Math.max(d, 0.6), f * smooth(32, 8, rv)); d *= 1 - pr * 0.72; d *= 1 - al * 0.5; if (gg > 0.5) d = pt < 0.75 ? Math.max(d, 0.5) : 0.12; if (rv < 3.4 && a > 0.12) continue; }
+    if (a > d || R.sentier(x, z) > 0.03 || presCh(x, z, 3.5) || presLieu(x, z, 8) || presRuisseau(x, z, 1)) continue; const dv = Math.hypot(x - vx, z - vz); if (dv < vr + 14 && !(dv > vr - 6 && b < 0.12)) continue;
+    const feu = (1 - al) * smooth(58, 12, h + noise(x * 0.03, z * 0.03) * 34) * 0.72, mel = Math.max(al * 0.8, smooth(70, 112, h + noise(x * 0.025 + 7, z * 0.025) * 34)); let v; if (c < feu) v = b < 0.42 ? 6 : 7; else if (c < feu + (1 - feu) * mel * 0.8) v = b < 0.5 ? 4 : 8; else v = b < 0.12 ? 5 : g * 4 | 0;
+    const s = lerp(0.7, 1.25, r()) * lerp(1, 0.68, smooth(80, 122, h)) * (gg > 0.5 && pt > 0.75 ? 0.6 : 1), q = { x, z, y: h, s, a: r() * 6.283, v, r: (v === 6 ? 0.24 : 0.36) * s, t: 'arbre' }; arbres.push(q); poser(q);
+  }
+  { const L = lieux.find(l => l.t === 'chene'); arbres.push({ x: L.sx, z: L.sz, y: L.sy, s: 2.1, a: 1, v: 7, r: 0.7, t: 'arbre' }); }
+  for (const a of arbres) for (let j = Math.max(0, a.z - 6 | 0); j < Math.min(R.N, a.z + 7); j++) for (let i = Math.max(0, a.x - 6 | 0); i < Math.min(R.N, a.x + 7); i++) { const d = Math.hypot(i - a.x, j - a.z) / 6; if (d < 1) { const k = j * R.N + i; R.BOIS[k] = Math.min(1, R.BOIS[k] + (1 - d) * 0.42); } }
+  // le long des rivières : buissons, blocs, galets, bois flotté, roseaux ; semé en longeant chaque berge
+  const buisson = (x, z, v, s) => buissons.push({ x, z, y: R.sol(x, z), s, a: r() * 6.28, v }), roc = (x, z, s, k, y = R.sol(x, z)) => { const o = { x, z, y, s, a: r() * 6.283, v: r() * 6 | 0, r: 0.85 * s, t: 'roc', h: 0.75 * s, k }; rochers.push(o); poser(o); };
+  for (const id in COURS) { const C = COURS[id]; for (const c of [1, -1]) for (let s = 6; s < C.n - 6; s += 0.55) {
+    const i = s | 0, w = c > 0 ? C.gau[i] : C.dro[i], pl = c > 0 ? C.plG[i] : C.plD[i], [al, fo, go, pr, da] = C.dec.map(D => D[i]), u = r(), e = r() * r() * 9, q = sur(C, s, c * (w + e)); if (R.rive(q.x, q.z) < e - 1.2 || R.sentier(q.x, q.z) > 0.12) continue; const pt = R.pente(q.x, q.z), teinte = go > 0.4 ? 2 : al > 0.4 ? 0 : da > 0.4 ? 3 : 1;
+    if (u < al * 0.3 + fo * 0.14 + go * (e < 1.8 ? 0.34 : 0.03) + pr * 0.04 + da * 0.05) { if (pl < 0.3 || r() < 0.25) roc(q.x, q.z, 0.25 + Math.pow(r(), 2.4) * (al > 0.5 ? 1.9 : go > 0.5 ? 1.5 : 1), teinte); }
+    else if (u < 0.52 && e > 1.3 && pt < 0.95 && pl < 0.4 && r() < al * 0.28 + fo * 0.42 + go * 0.5 + pr * 0.34 + da * 0.25) buisson(q.x, q.z, al > 0.5 && r() < 0.7 ? 0 : 1, 0.5 + r() * 0.75);
+    for (let k = 0; k < 2; k++) if (r() < 0.38 + pl * 0.6) { const g = sur(C, s + r() * 0.5, c * (w - 0.5 + r() * r() * (1.8 + pl * 6))); cailloux.push({ x: g.x, z: g.z, s: 0.07 + Math.pow(r(), 2.6) * 0.34, a: r() * 6.28, v: r() * 6 | 0, k: teinte }); }
+    if (r() < 0.006 + pl * 0.05 + (C.tre[i] > 0.3 ? 0.03 : 0)) { const g = sur(C, s, c * (w + 0.6 + r() * 3)); if (R.pente(g.x, g.z) < 0.6) flottes.push({ x: g.x, z: g.z, y: R.sol(g.x, g.z), a: r() * 6.28, L: 1.6 + r() * 3.4, e: 0.1 + r() * 0.13, v: r() * 3 | 0 }); }
+    if (pr > 0.4 && r() < 0.34 && pl < 0.4 && noise(s * 0.06, c * 9 + C.ir) > -0.05) { const g = sur(C, s, c * (w - 0.7 + r() * 1.7)), y = R.sol(g.x, g.z), n = C.niv[i]; if (y > n - 0.6 && y < n + 0.5) roseaux.push({ x: g.x, z: g.z, y, a: r() * 6.28, s: 0.8 + r() * 0.6 }); } } }
+  for (const L of LACS) { const n = L.r * 14; for (let k = 0; k < n; k++) { const a = r() * 6.283; let d = L.r * 0.75; const p = m => [L.x + Math.cos(a) * m * L.ax, L.z + Math.sin(a) * m * L.az]; while (R.dLac(L, ...p(d)) < 1 && d < 160) d += 0.4; const e = (r() - 0.3) * 3, [x, z] = p(d + e), h = R.sol(x, z); if (R.sentier(x, z) > 0.1 || HALTES.some(H => Math.hypot(H.rx - x, H.rz - z) < 9) || presLieu(x, z, 5)) continue; const u = r();
+    if (L.y < 40 && u < 0.62 && fbm(a * 3 + L.x, 1, 2) > -0.02) { if (h > L.y - 0.75 && h < L.y + 0.35 && R.rive(x, z) < 3) roseaux.push({ x, z, y: h, a: r() * 6.28, s: 0.9 + r() * 0.7 }); } else if (u < 0.86) cailloux.push({ x, z, s: 0.08 + Math.pow(r(), 2.4) * 0.36, a: r() * 6.28, v: r() * 6 | 0, k: L.y > 40 ? 0 : 1 }); else if (u < 0.91) roc(x, z, 0.3 + Math.pow(r(), 2) * 1.3, L.y > 40 ? 0 : 1); } }
+  for (const c of ruisseaux) c.P.forEach((p, i) => { if (i % 2) return; const q = c.P[Math.min(c.P.length - 1, i + 1)], dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1, s = r() < 0.5 ? 1 : -1, w = p.w + 0.1 + r() * 0.5; cailloux.push({ x: p.x - dz / l * w * s, z: p.z + dx / l * w * s, s: 0.12 + r() * r() * 0.5, a: r() * 6, v: r() * 6 | 0, k: p.y > 40 ? 0 : 1 }); });
+  // au large : buissons et rochers du massif
+  for (let k = 0; k < 9000 && buissons.length < 5200; k++) { const x = 8 + r() * (R.TAILLE - 16), z = 8 + r() * (R.TAILLE - 16), h = R.sol(x, z); if (r() > smooth(0.05, 0.4, fbm(x * 0.021 + 40, z * 0.021, 3)) || h > 215 || R.pente(x, z) > 0.95 || R.rive(x, z) < 8 || R.sentier(x, z) > 0.03 || Math.hypot(x - vx, z - vz) < vr + 4 || presCh(x, z, 2) || presLieu(x, z, 5)) continue; buisson(x, z, h > 80 ? (r() < 0.75 ? 0 : 1) : r() < 0.12 ? 0 : 1, 0.6 + r() * 0.7); }
+  for (let k = 0; k < 9000; k++) { const x = 8 + r() * (R.TAILLE - 16), z = 8 + r() * (R.TAILLE - 16), h = R.sol(x, z), pt = R.pente(x, z), a = r(), s = 0.45 + Math.pow(r(), 2.2) * 2.4; if (a > 0.018 + smooth(0.55, 1, pt) * 0.3 + smooth(120, 230, h) * 0.16 || R.rive(x, z) < 8 || R.sentier(x, z) > 0.02 || Math.hypot(x - vx, z - vz) < vr + 8 || presCh(x, z, 5) || presLieu(x, z, 6)) continue; roc(x, z, s, R.gorge(x, z) > 0.4 ? 2 : h > 60 ? 0 : 1); }
+  // sous-bois des rivières : racines près de l'eau
+  for (const id of ['sombre', 'vagabonde']) { const C = COURS[id]; for (let s = 20; s < C.n - 20; s += 5) if (C.dec[1][s] > 0.5 && r() < 0.6) { const c = r() < 0.5 ? 1 : -1, q = sur(C, s, c * ((c > 0 ? C.gau[s] : C.dro[s]) + 0.5 + r() * 1.6)); racines.push({ x: q.x, z: q.z, a: r() * 6.28, L: 1.6 + r() * 1.8, e: 0.06 + r() * 0.07, g: r() }); } }
+  for (const [L, m] of [[cailloux, 0.8], [rochers, 1.15]]) { const G = L.filter(c => R.pente(c.x, c.z) < m || c.s > 1.1); L.length = 0; L.push(...G); }   // rien ne tient collé à une paroi
+  for (const D of DEFIS) {
+    const C = COURS[D.r], a = D.a * C.n, b = D.b * C.n, o = { ...D, C, a, b, nr: C.nom, coul: C.c, dep: sur(C, a, val(C, 'ligne', a)), arr: sur(C, b, val(C, 'ligne', b)), portes: [], arrets: [] };
+    if (D.t === 'portes') for (let i = 1; i <= D.n; i++) { let s = a + (b - a) * i / (D.n + 1); for (const q of C.seuils) if (Math.abs(q.s - s) < 4) s = q.s + 9; const l = val(C, 'ligne', s); o.portes.push({ ...sur(C, s, l + (i % 2 ? 0.5 : -0.5)), s, l: 1.9, c: i % 2 }); }
+    if (D.t === 'arrets') { const L = ARRETS.concat((D.plus || []).map(([s, c]) => ({ r: D.r, s, d: c * ((c > 0 ? val(C, 'gau', s) : val(C, 'dro', s)) - 1.8), ra: 3 }))).filter(q => q.r === D.r && q.s > a + 8 && q.s < b).sort((p, q) => p.s - q.s); for (let i = 0; i < Math.min(D.n, L.length); i++) { const q = L[Math.round(i * (L.length - 1) / Math.max(1, D.n - 1))]; o.arrets.push({ ...sur(C, q.s, q.d), s: q.s, r: q.ra }); } }
+    defis.push(o); }
+}
+// point d'un repère local : u vers la droite, v vers l'avant
+export const local = (o, a, u, v) => [o.x + Math.cos(a) * u + Math.sin(a) * v, o.z - Math.sin(a) * u + Math.cos(a) * v];
