@@ -1075,8 +1075,17 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1d0, 3.4);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-const SH = 30;
+let SH = 30, crOmb = 0, ombreNeuve = false;
 Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 160 });
+// la zone d'ombres s'élargit avec le recul de la caméra, par petits crans et avec du jeu (une largeur qui change à chaque image ferait scintiller les ombres)
+const CRANS_OMB = [30, 38, 48, 60], SEUIL_OMB = [0, 37, 47, 59];
+function porteeOmbres(d) {
+  let n = crOmb; while (n < 3 && d > SEUIL_OMB[n + 1]) n++; while (n && d < SEUIL_OMB[n] * 0.88) n--;
+  if (n === crOmb) return;
+  crOmb = n; SH = CRANS_OMB[n]; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, far: 100 + SH * 2 }); sun.shadow.camera.updateProjectionMatrix(); ombreNeuve = true;
+}
+// les ombres s'estompent au bord de leur zone au lieu de s'arrêter net
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/return shadow;(?=\s*\}[\s\S]*vec2 cubeToUV)/, 'vec2 bo = abs(shadowCoord.xy - 0.5)*2.; return mix(shadow, 1., smoothstep(0.78, 1., max(bo.x, bo.y)));');
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.03;
 sun.shadow.radius = 2;
@@ -3166,7 +3175,27 @@ function* populateDetail(ch) {
   }
   spawnFauna(ch, g);
   hvDetailReady(ch);
-  ch.detail = g; ch.group.add(g);
+  g.traverse(o => { if (o.isInstancedMesh && POUSSE.has(o.material) && o.count > 24) { o.userData.n0 = o.count; o.count = 0; } });
+  ch.detail = g; ch.dk = 0; ch.group.add(g);
+}
+// la petite végétation pousse en une seconde au lieu d'apparaître d'un coup, et se retire de même. Les brins sont tirés au hasard : en dessiner moins l'éclaircit partout pareil
+const POUSSE = new Set([M.grass, M.fern, M.flora, M.dand, M.mush, M.coral, M.algae]); const _frD = new THREE.Frustum(), _pmD = new THREE.Matrix4(), _spD = new THREE.Sphere(new THREE.Vector3(), CHK * 0.71 + 6);
+const anneau = (ch, pcx, pcz) => Math.max(Math.abs(ch.cx - pcx), Math.abs(ch.cz - pcz));
+function majDetails(dt) {
+  const pcx = Math.floor(camTarget.x / CHK), pcz = Math.floor(camTarget.z / CHK);
+  for (const ch of chunks.values()) {
+    if (!ch.detail) continue;
+    const d = anneau(ch, pcx, pcz), but = d > DETAIL_R + 1 ? 0 : d > DETAIL_R ? 0.6 : 1;
+    if (ch.dk === but) { if (!but) { ch.group.remove(ch.detail); disposeGroup(ch.detail); ch.detail = null; } continue; }
+    ch.dk = ch.dk < but ? Math.min(but, ch.dk + dt * 0.9) : Math.max(but, ch.dk - dt * 0.9);
+    ch.detail.traverse(o => { if (o.userData.n0) o.count = Math.ceil(o.userData.n0 * ch.dk); });
+  }
+}
+// caméra reculée : on voit bien au-delà des neuf tronçons du joueur, surtout entre lui et la caméra. Ceux qui sont dans le champ reçoivent aussi leur végétation
+function detailVu(cx, cz) {
+  if (camDist < 38 || povK > 0.5) return false;
+  const x = (cx + 0.5) * CHK, z = (cz + 0.5) * CHK; if (Math.hypot(x - camera.position.x, z - camera.position.z) > 125) return false;
+  _spD.center.set(x, camTarget.y, z); return _frD.intersectsSphere(_spD);
 }
 function disposeGroup(g) { g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.isMesh && !o.isInstancedMesh && o.geometry && !o.userData.shared) o.geometry.dispose(); if (o.material && o.material.map && o.userData.ownTex) { o.material.map.dispose(); } }); }
 function unloadChunk(ch) {
@@ -3195,15 +3224,15 @@ function streamWorld(budgetMs) {
   for (const ch of [...chunks.values()]) {
     const d = Math.max(Math.abs(ch.cx - pcx), Math.abs(ch.cz - pcz));
     if (d > KEEP_R && ch !== jobCh) { if (unloaded++ < 1 || budgetMs > 50) unloadChunk(ch); }
-    else if (ch.detail && d > DETAIL_R + 1) { ch.group.remove(ch.detail); disposeGroup(ch.detail); ch.detail = null; }
   }
+  _frD.setFromProjectionMatrix(_pmD.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   while (performance.now() - t0 < budgetMs) {
     if (!job) {   // prochaine tâche : le tronçon manquant (ou sans détails) le plus proche
       let best = null, bd = 1e9, kind = '';
       for (let i = -LOAD_R; i <= LOAD_R; i++) for (let j = -LOAD_R; j <= LOAD_R; j++) {
         const cx = pcx + i, cz = pcz + j, d = Math.hypot(i, j), ch = chunks.get(ckey(cx, cz));
         if (!ch && d < bd) { bd = d; best = { cx, cz }; kind = 'base'; }
-        else if (ch && ch.state === 'ready' && !ch.detail && Math.max(Math.abs(i), Math.abs(j)) <= DETAIL_R && d + 0.5 < bd) { bd = d + 0.5; best = ch; kind = 'detail'; }
+        else if (ch && ch.state === 'ready' && !ch.detail && d + 0.5 < bd && (Math.max(Math.abs(i), Math.abs(j)) <= DETAIL_R || detailVu(cx, cz))) { bd = d + 0.5; best = ch; kind = 'detail'; }
       }
       if (!best) break;
       if (kind === 'base') {
@@ -9144,6 +9173,7 @@ function setPov(on) {
   const b = document.getElementById('pov'); if (b) b.classList.toggle('on', on);
 }
 function placeCamera(lh) {
+  porteeOmbres(povK > 0.5 || ASSETS ? 0 : camDist);
   const off = V(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch)).multiplyScalar(camDist);
   camera.position.copy(camTarget).add(off); if (!ASSETS) camera.position.y = Math.max(camera.position.y, height(camera.position.x, camera.position.z) + 1.2); camera.lookAt(camTarget); camera.updateMatrixWorld();
   if (povK > 0) {
@@ -9158,7 +9188,7 @@ function placeCamera(lh) {
     const lr = V(0, 1, 0).cross(sunDir).normalize(), lu = sunDir.clone().cross(lr).normalize();
     const a = tgt.dot(lr), b = tgt.dot(lu), c = tgt.dot(sunDir);
     tgt.copy(lr).multiplyScalar(Math.round(a / texel) * texel).addScaledVector(lu, Math.round(b / texel) * texel).addScaledVector(sunDir, c);
-    sun.target.position.copy(tgt); sun.position.copy(tgt).addScaledVector(sunDir, 70);
+    sun.target.position.copy(tgt); sun.position.copy(tgt).addScaledVector(sunDir, 40 + SH);
     sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
     return [0, 0];
   }
@@ -9174,7 +9204,7 @@ function placeCamera(lh) {
   const lr = V(0, 1, 0).cross(sunDir).normalize(), lu = sunDir.clone().cross(lr).normalize();
   const a = tgt.dot(lr), b = tgt.dot(lu), c = tgt.dot(sunDir);
   tgt.copy(lr).multiplyScalar(Math.round(a / texel) * texel).addScaledVector(lu, Math.round(b / texel) * texel).addScaledVector(sunDir, c);
-  sun.target.position.copy(tgt); sun.position.copy(tgt).addScaledVector(sunDir, 70);
+  sun.target.position.copy(tgt); sun.position.copy(tgt).addScaledVector(sunDir, 40 + SH);
   sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
   return [(pr - sr) / wpp, (pu - su) / wpp];
 }
@@ -9212,7 +9242,8 @@ function renderView(p, x, y, w, h, t) {
   // la shadow map coûte cher : on la recalcule une image sur deux, sauf si le soleil ou le cadrage ont bougé
   // en marchant aussi le cadrage bouge sans cesse : une image sur deux suffit (décalage invisible), sauf saut de plus d'un mètre (téléportation)
   const moved = _lastSun.distanceToSquared(sunDir) > 1e-7 || _lastTgt.distanceToSquared(sun.target.position) > 1;
-  renderer.shadowMap.needsUpdate = planche || forceShadow || (moved && pk < 0.5) || (frameNo & 1) === 0;
+  renderer.shadowMap.needsUpdate = planche || forceShadow || ombreNeuve || (moved && pk < 0.5) || (frameNo & 1) === 0;
+  ombreNeuve = false;
   _lastSun.copy(sunDir); _lastTgt.copy(sun.target.position);
   renderReflection(lw, lh, t);   // avant la scène : l'eau lit ce reflet (et la shadow map se met à jour ici)
   renderer.setRenderTarget(T.scene); renderer.render(scene, camera);
@@ -14056,7 +14087,7 @@ function frameBody(now) {
       if (ok && wOrigin && !waterJob) { worldReady = true; randoArrivee(); chg.fin(ARR.partir); player.position.y = height(px, pz); camTarget.copy(player.position); }
       return;
     }
-    if (!CAVE.active) { streamWorld(6); updateFarHole(); updateWater(); updateFarGround(); updateImpostors(); }   // sous terre : le dehors est en pause
+    if (!CAVE.active) { streamWorld(6); majDetails(dt); updateFarHole(); updateWater(); updateFarGround(); updateImpostors(); }   // sous terre : le dehors est en pause
   }
   if (!ASSETS) manette.maj(dt);
   if (PAN.o && PAN.o !== 'admin') {   // panneau ouvert : le monde attend, seul le panneau vit

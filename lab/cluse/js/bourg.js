@@ -1,7 +1,7 @@
 // Le plan du bourg de Port-Sauge : maisons, place, rue du port, quai, pontons, lampes, habitants. Sans dépendance graphique (utilisable dans Node) ; les volumes sont dans village.js.
 // Il est posé en dernier, avec ses propres tirages : le reste du monde ne change pas quand on y touche
-import { clamp, lerp, smooth } from './util.js?v=4';
-import * as R from './relief.js?v=4';
+import { clamp, lerp, smooth } from './util.js?v=5';
+import * as R from './relief.js?v=5';
 export const PLACE = { x: 514, z: 986, rx: 11.6, rz: 9.2 }, NIV = 2.7;   // NIV : dessus du quai (le lac est à 2)
 // a : cap de la façade ; W, D : largeur et profondeur ; e : niveaux ; rez, haut : matières ; faite : 'z' pignon en façade, 'x' long pan en façade
 export const MAISONS = [

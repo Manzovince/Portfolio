@@ -1,17 +1,17 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière. Le sol d'été (herbe, terre, forêt, roche) est peint par le shader du terrain
 import * as THREE from 'three';
-import { clamp } from './util.js?v=13';
+import { clamp } from './util.js?v=14';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
 export const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 2, 0.6, 6500);
 export const hemi = new THREE.HemisphereLight(0x9ec8ff, 0x8a9a60, 1.2); scene.add(hemi);
 export const sun = new THREE.DirectionalLight(0xfff1d0, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-let SH = 74, loin = false; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
+let SH = 74, cran = 0; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
 export const sunDir = new THREE.Vector3(0, 1, 0);
 
 const px = (a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; };
-import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=13'; import { creerReflets } from './reflets.js?v=13'; import { LACS } from './domaine.js?v=13';
+import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=14'; import { creerReflets } from './reflets.js?v=14'; import { LACS } from './domaine.js?v=14';
 export const passage = creerPassage(1.05);   // l'herbe couchée par le joueur (voir commun/js/details.js)
 export const U = { uT: { value: 0 }, uVent: { value: 1 }, uNuage: { value: 0.2 }, uNuit: { value: 0 }, uMouille: { value: 0 }, uPluie: { value: 0 }, uSoleil: { value: new THREE.Vector3(0, 1, 0) }, uSoleilC: { value: new THREE.Color() }, uCiel: { value: new THREE.Color() },
   tGlyphe: { value: px([0, 0, 0, 0]) }, uGlyphe: { value: new THREE.Vector3(0, 0, 1) }, tA: { value: px([0, 0, 0, 0]) }, tN: { value: px([0, 0, 0, 0]) }, tOmbre: { value: px([255, 255, 255, 255]) }, uMonde: { value: 2562 }, uJoueur: { value: new THREE.Vector3(-999, -999, 0) }, uRev: { value: 60 }, uCam: { value: new THREE.Vector3() }, uPied: { value: new THREE.Vector3() }, uPhare: { value: new THREE.Vector3(0, -999, 0) }, uPhareD: { value: new THREE.Vector3(0, 0, 1) }, uPhareI: { value: 0 }, uTapis: { value: 1 }, uFondu: { value: new THREE.Vector2(500, 560) } };
@@ -215,10 +215,12 @@ export function rendre() {
   FIN.t.value = RT.a.texture; FIN.b.value = RT.c.texture; FIN.tilt.value = Q.tilt; passe(fin, null);
 }
 // vue de loin : les ombres couvrent une zone plus large
-export function porteeOmbres(l) { if (l === loin) return; loin = l; SH = l ? 125 : 74; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, far: l ? 420 : 260 }); sun.shadow.camera.updateProjectionMatrix(); }
+// portée des ombres selon le recul de la caméra (m), par petits crans et avec du jeu : l'ancien passage d'un coup de 74 à 125 m se voyait sur tous les arbres
+const CRANS = [74, 90, 108, 125], SEUIL = [0, 50, 64, 82];
+export function porteeOmbres(d) { let n = cran; while (n < 3 && d > SEUIL[n + 1]) n++; while (n && d < SEUIL[n] * 0.86) n--; if (n === cran) return; cran = n; SH = CRANS[n]; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, far: SH * 1.9 + 145 }); sun.shadow.camera.updateProjectionMatrix(); }
 // ombres calées sur la grille de la shadow map : pas de scintillement quand la caméra avance
 const lr = new THREE.Vector3(), lu = new THREE.Vector3(), tg = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 export function calerOmbres(c) {
   const tx = 2 * SH / sun.shadow.mapSize.x; lr.crossVectors(UP, sunDir).normalize(); lu.crossVectors(sunDir, lr).normalize(); const a = Math.round(c.dot(lr) / tx) * tx, b = Math.round(c.dot(lu) / tx) * tx, d = c.dot(sunDir);
-  tg.copy(lr).multiplyScalar(a).addScaledVector(lu, b).addScaledVector(sunDir, d); sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(sunDir, loin ? 210 : 130); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true;
+  tg.copy(lr).multiplyScalar(a).addScaledVector(lu, b).addScaledVector(sunDir, d); sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(sunDir, SH + 72); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true;
 }

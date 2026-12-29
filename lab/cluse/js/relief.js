@@ -1,8 +1,8 @@
 // Relief du massif : crêtes et bruit, vallées tirées vers les rivières, lacs, lits et berges, route. La carte fait 1152 m d'ouest en est et 2304 m du nord au sud. Une grille de 1 m, plus un calcul exact au bord de l'eau.
-import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=4';
-import { CRETES, CRETES_SUD, LACS, ROUTES, VILLAGE, HALTES } from './domaine.js?v=4';
-import { bordMer, falaise, ilot, MERY } from './cote.js?v=4';
-import { construireCours, COURS, BLOCS, REPERES, sur, val } from './cours.js?v=4';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=5';
+import { CRETES, CRETES_SUD, LACS, ROUTES, VILLAGE, HALTES } from './domaine.js?v=5';
+import { bordMer, falaise, ilot, MERY } from './cote.js?v=5';
+import { construireCours, COURS, BLOCS, REPERES, sur, val } from './cours.js?v=5';
 export const TAILLE = 1152, LONG = 2304, PAS = 1, N = TAILLE + 1, NL = LONG + 1, NN = N * NL, ALT0 = 14, LIMITE_ARBRES = 122;
 const F = v => { const a = new Float32Array(NN); if (v) a.fill(v); return a; };
 export const H = F(), HB = F(), NX = F(), NZ = F(), LAT = F(40), SENT = F(), EAU = F(-9), LAMPE = F(), BOIS = F();   // H : sol ; HB : terrain large, avant les berges ; EAU : profondeur, négative = hauteur au-dessus de l'eau

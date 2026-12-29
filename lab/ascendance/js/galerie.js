@@ -1,6 +1,6 @@
 // Onglet Assets (mode admin) des trois jeux de montagne : fabrique et rend les éléments ; la page elle-même est dans vitrine.js. Fichier partagé : l'original est dans commun/js/, les jeux n'en ont qu'une copie
 // Chaque jeu donne sa liste dans assets.js. Le rendu passe par un second moteur, avec les vrais matériaux du jeu : rien n'est touché dans la partie en pause derrière le panneau.
-import * as THREE from 'three'; import { vitrine } from './vitrine.js?v=13';
+import * as THREE from 'three'; import { vitrine } from './vitrine.js?v=14';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), I4 = new THREE.Matrix4();
 const px = (...a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; };
 
@@ -21,7 +21,7 @@ let st = null; function studio(J) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), d = c.createRadialGradient(64, 64, 0, 64, 64, 64); d.addColorStop(0, '#fff'); d.addColorStop(0.35, '#fff'); d.addColorStop(1, '#000'); c.fillStyle = d; c.fillRect(0, 0, 128, 128);
   const sol = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: J.sol, alphaMap: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); sol.receiveShadow = true; s.add(sol);
   // valeurs neutres des réglages partagés du jeu (heure, pluie, ombres du relief, position du joueur), le temps d'une image
-  const N = { uMouille: 0, uPluie: 0, uNuit: 0, uNuage: 0, uVent: 0.7, uPhareI: 0, tA: px(0, 0, 0, 0), tN: px(0, 0, 0, 0), tOmbre: px(255, 255, 255, 255), uJoueur: V(-999, -999, 0), uCam: V(), uPied: V(), uSoleil: V(0, 1, 0), uSoleilC: new THREE.Color('#fff0d4').multiplyScalar(1.5), uCiel: new THREE.Color('#cfe2ff').multiplyScalar(0.9), uT: 0 };
+  const N = { uMouille: 0, uPluie: 0, uNuit: 0, uNuage: 0, uVent: 0.7, uPhareI: 0, tA: px(0, 0, 0, 0), tN: px(0, 0, 0, 0), tOmbre: px(255, 255, 255, 255), uJoueur: V(-999, -999, 0), uCam: V(), uPied: V(), uHerbe: 1, uSoleil: V(0, 1, 0), uSoleilC: new THREE.Color('#fff0d4').multiplyScalar(1.5), uCiel: new THREE.Color('#cfe2ff').multiplyScalar(0.9), uT: 0 };
   return st = { r, s, cam, sun, sol, N, hemi, fond: new THREE.Color(J.fond), w: 0, h: 0 };
 }
 // heure de la lumière : à 13 h, le studio tel qu'il a été réglé ; vers 5 h et 21 h, un soleil bas et chaud sous un ciel sombre

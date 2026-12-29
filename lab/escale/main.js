@@ -269,6 +269,7 @@ function boussole(cv, cap, L = []) {   // cap : le haut de la vue, en degrés ; 
 const ONG = {
   plan: 'M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13', defis: 'M6 21V4M6 4.5h12l-3 4 3 4H6', objectifs: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', histoire: 'M4 5c3-1 6-.5 8 1.5 2-2 5-2.5 8-1.5v13c-3-1-6-.5-8 1.5-2-2-5-2.5-8-1.5zM12 6.5v13',
   plongees: 'M3 7h18v6a4 4 0 0 1-4 4c-2.5 0-3-2.5-5-2.5S9.5 17 7 17a4 4 0 0 1-4-4z', sac: 'M6 9a6 6 0 0 1 12 0v11H6zM9.5 3.5h5M9 14h6v6M9 14v6', carnet: 'M6 3h12v18H6zM9 3v18M12 8h3M12 12h3', voile: 'M3 11c2-8 16-8 18 0-3-2-5-2-6 0-1.5-1.5-4.5-1.5-6 0-1-2-3-2-6 0zM4 11.5l8 9 8-9', velo: 'M6 18a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18 18a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM6 14.5 9.5 8h6l2.5 6.5M9.5 8l3 6.5 3-6.5M8 6.5h3M14.5 5.5h2.5',
+  bateau: 'M2 13c5 1.200 15 1.200 20 0-1.500 4-5 5.500-10 5.500S3.500 17 2 13zM9 13.500c0-2.500 6-2.500 6 0M5 4l14 6M4 3l2.500 2M18 9.500l3 1.500',
   reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', commandes: 'M7 7h10a4 4 0 0 1 4 4v3a3 3 0 0 1-5.5 1.5h-7A3 3 0 0 1 3 14v-3a4 4 0 0 1 4-4zM8 9.5v3M6.5 11h3M15.5 11h.01M17.5 11h.01', admin: 'M14 6a4.5 4.5 0 0 1 6-1l-3 3 .5 2 2 .5 1-1.5a4.5 4.5 0 0 1-6 4.5L8 20l-4-4 6.5-6.5A4.5 4.5 0 0 1 14 6z', assets: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
 };
 function onglets() {
@@ -1952,10 +1953,19 @@ const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.3, 14
 const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x9c8a6a, 1.2); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1d6, 3.0);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-const SH = 46;
+let SH = 46, crOmb = 0;
 Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 260 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2;
 scene.add(sun, sun.target);
+// la zone d'ombres s'élargit avec le recul de la caméra, par crans et avec du jeu (une largeur qui change à chaque image ferait scintiller les ombres)
+const CRANS_OMB = [46, 62, 84, 112, 160], SEUIL_OMB = [0, 42, 56, 76, 125];
+function porteeOmbres(d) {
+  let n = crOmb; while (n < 4 && d > SEUIL_OMB[n + 1]) n++; while (n && d < SEUIL_OMB[n] * 0.88) n--;
+  if (n === crOmb) return;
+  crOmb = n; SH = CRANS_OMB[n]; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, far: 168 + SH * 2 }); sun.shadow.camera.updateProjectionMatrix();
+}
+// les ombres s'estompent au bord de leur zone au lieu de s'arrêter net
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/return shadow;(?=\s*\}[\s\S]*vec2 cubeToUV)/, 'vec2 bo = abs(shadowCoord.xy - 0.5)*2.; return mix(shadow, 1., smoothstep(0.78, 1., max(bo.x, bo.y)));');
 const sunDir = U.wfSun.value;
 
 const NOISE_GLSL = /* glsl */`
@@ -9950,7 +9960,7 @@ function updateCritters(dt, t) {
     for (const a of G.list) {
       if (!a.use) continue;
       const m = a.m, dx = px - a.x, dz = pz - a.z, dP = Math.hypot(dx, dz), fleeing = sp.flee && dP < sp.flee && Math.abs(py - a.y) < 2.5;
-      m.g.visible = dP < 45;
+      m.g.visible = dP < Math.max(45, Math.min(70, camDist));
       if (!m.g.visible) continue;
       a.t -= dt;
       const kind = sp.kind;
@@ -10254,7 +10264,7 @@ function updateOctopus(dt, t, who) {
   const night = TIME.h < 6.5 || TIME.h > 19.5;
   for (const o of OCTO) {
     const g = o.m.g, dC = Math.hypot(o.x - camera.position.x, o.z - camera.position.z);
-    g.visible = dC < 70; if (!g.visible && o.st === 'den') continue;
+    g.visible = dC < Math.max(70, Math.min(140, camDist + 35)); if (!g.visible && o.st === 'den') continue;
     const dD = who ? Math.hypot(o.x - who.x, o.y + 0.1 - who.y, o.z - who.z) : 99, den = o.den;
     const toW = who ? Math.atan2(who.x - o.x, who.z - o.z) : o.yaw;
     let pose = OC_POSE.den, sink = 0.07, beta = 0.7, turnTo = null, turnK = 1;
@@ -10577,7 +10587,7 @@ function updateBottomLife(dt, t, who) {
   const cx = camera.position.x, cz = camera.position.z;
   // rascasses : immobiles ; bond si on les frôle
   for (const r of RASC) {
-    const g = r.m.g; g.visible = Math.hypot(r.x - cx, r.z - cz) < 60; if (!g.visible) continue;
+    const g = r.m.g; g.visible = Math.hypot(r.x - cx, r.z - cz) < Math.max(60, Math.min(130, camDist + 30)); if (!g.visible) continue;
     r.cool -= dt;
     const dD = who ? Math.hypot(r.x - who.x, r.y + 0.05 - who.y, r.z - who.z) : 99;
     if (!r.hop && dD < 0.9 && r.cool < 0) {
@@ -10599,7 +10609,7 @@ function updateBottomLife(dt, t, who) {
   }
   // murènes
   for (const u of MUREN) {
-    const g = u.m.g; g.visible = Math.hypot(u.x - cx, u.z - cz) < 60; if (!g.visible) continue;
+    const g = u.m.g; g.visible = Math.hypot(u.x - cx, u.z - cz) < Math.max(60, Math.min(130, camDist + 30)); if (!g.visible) continue;
     const dD = who ? Math.hypot(u.x - who.x, u.y + 0.2 - who.y, u.z - who.z) : 99, toW = who ? Math.atan2(who.x - u.x, who.z - u.z) : u.yaw;
     let outT = Math.sin(t * 0.13 + u.sp) > 0.6 ? 0.12 : 0, mouth = 0.18 + 0.22 * Math.max(0, Math.sin(t * 2.4 + u.sp)), lookT = Math.sin(t * 0.4 + u.sp) * 0.35;
     if (dD < 1.3) { outT = -0.5; u.cool = 4; }
@@ -14123,11 +14133,12 @@ function placeCamera(dt, snap = false) {
   if (waterMesh) waterMesh.visible = !(inLk && under);   // sous un lac, la mer (bien plus bas) ne se dessine pas
   updateWaterCenter(camTarget.x, camTarget.z);
   // la zone d'ombre suit le personnage, calée sur les texels (pas de scintillement)
+  porteeOmbres(dist);
   const tg = camTarget.clone(), texel = 2 * SH / sun.shadow.mapSize.x;
   const lr = V(0, 1, 0).cross(sunDir).normalize(), lu = sunDir.clone().cross(lr).normalize();
   const a = tg.dot(lr), b = tg.dot(lu), c = tg.dot(sunDir);
   tg.copy(lr).multiplyScalar(Math.round(a / texel) * texel).addScaledVector(lu, Math.round(b / texel) * texel).addScaledVector(sunDir, c);
-  sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(sunDir, 120);
+  sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(sunDir, SH + 74);
 }
 // ── molette, glisser (tourner / incliner), pincer (zoom), clic court (aller)
 canvas.addEventListener('wheel', e => { camDistT = clamp(camDistT * (1 + e.deltaY * 0.001), CAMLIM.min, CAMLIM.max); e.preventDefault(); }, { passive: false });
@@ -17241,7 +17252,7 @@ function frame(ms = performance.now()) {
     updateFauna(dt, t, P.mode === 'dive' ? diver.root.position : null); updateGulls(dt, t); updateCritters(dt, t); updateOctopus(dt, t, P.mode === 'dive' ? diver.root.position : P); updateBottomLife(dt, t, P.mode === 'dive' ? diver.root.position : P); updateTropics(dt, t); updateBigFauna(dt, t, P.mode === 'dive' ? diver.root.position : P); updateSteps(dt); updateDiscoveries(dt); updateStory(dt); updateNpcs(dt); updateAct2(dt); updateAct3(dt); updateDame(dt); updateDefis(dt); updateRare(dt, t); updateFleet(dt, t); updateCampfire(t); updateBuoys(t); updateIsles(dt, t);
     updateHUD(dt); placeNote(dt); audio.update(dt);
     updateMaps();
-    updateChunks(camTarget.x, camTarget.z, 4);
+    updateChunks(camTarget.x, camTarget.z, camDist > 50 ? 6 : 4);
     if (winDirty) { tWorld.needsUpdate = true; winDirty = false; }
     if (DBG.stats) renderer.info.reset();
     renderFrame();
@@ -17494,7 +17505,7 @@ function shotCam(s) {
   updateWaterCenter(t.x, t.z);
   const lr = V(0, 1, 0).cross(sunDir).normalize(), lu = sunDir.clone().cross(lr).normalize(), texel = 2 * SH / sun.shadow.mapSize.x;
   const tg = V().copy(lr).multiplyScalar(Math.round(t.dot(lr) / texel) * texel).addScaledVector(lu, Math.round(t.dot(lu) / texel) * texel).addScaledVector(sunDir, t.dot(sunDir));
-  sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(sunDir, 120); sun.target.updateMatrixWorld();
+  sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(sunDir, SH + 74); sun.target.updateMatrixWorld();
 }
 // ── prépare une vue : le groupe du studio, la cible et la distance
 function prepShot(s, i) {

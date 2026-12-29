@@ -1,7 +1,7 @@
 // Formes de base : couleurs, boîtes, tubes, volumes par sections, textures dessinées. Fichier partagé : l’original est dans commun/js/, les jeux n’en ont qu’une copie
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { smooth, mulberry32 } from './util.js?v=4';
+import { smooth, mulberry32 } from './util.js?v=5';
 let rnd = mulberry32(77);
 const graine = s => { rnd = mulberry32(s); };
 const Rn = (a = 0, b = 1) => a + (b - a) * rnd();

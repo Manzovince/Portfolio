@@ -1,7 +1,7 @@
 // Ouvrages du domaine : télésièges, télécabine, téléphérique, pylônes, gares, arches, portes. Géométrie seule, posée par decor.js et main.js
-import { C, pince } from './remontees.js?v=4'; export { siege, benne, pylone, pyloneTreillis, pyloneLoin, gare, poulie, cabane, archeFixe, portique, pancarte, banc } from './remontees.js?v=4';
-import { doux, degrade, tuyau, roue, coque, HL } from './structures.js?v=4'; export { doux, tuyau, coque, treillis, ligne, texture, ecriteau, reunir, arche, oriflammes, fanion, ballon } from './structures.js?v=4';
-import { THREE, V, col, teinte, fusion, boite, tube, profil } from './geo.js?v=4'; import { lerp } from './util.js?v=4';
+import { C, pince } from './remontees.js?v=5'; export { siege, benne, pylone, pyloneTreillis, pyloneLoin, gare, poulie, cabane, archeFixe, portique, pancarte, banc } from './remontees.js?v=5';
+import { doux, degrade, tuyau, roue, coque, HL } from './structures.js?v=5'; export { doux, tuyau, coque, treillis, ligne, texture, ecriteau, reunir, arche, oriflammes, fanion, ballon } from './structures.js?v=5';
+import { THREE, V, col, teinte, fusion, boite, tube, profil } from './geo.js?v=5'; import { lerp } from './util.js?v=5';
 export const COULEURS = C;
 
 // ── vélo tout suspendu : pièces séparées (cadre, direction, roue, pédalier), avant = +z, sol à y = 0

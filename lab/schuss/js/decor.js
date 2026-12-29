@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, forêts et rochers instanciés, chalets, remontées, tremplins, portes
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=15';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=16';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer } from './gl.js?v=15';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=15';
-import * as R from './relief.js?v=15';
-import * as M from './monde.js?v=15';
-import { ALT0 } from './relief.js?v=15';
-import * as O from './ouvrages.js?v=15'; import { creerBourg, devanture } from './bourg.js?v=15'; import { creerParc, dessinerRail } from './parc.js?v=15';
+import { scene, camera, patch, lam, U, renderer } from './gl.js?v=16';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=16';
+import * as R from './relief.js?v=16';
+import * as M from './monde.js?v=16';
+import { ALT0 } from './relief.js?v=16';
+import * as O from './ouvrages.js?v=16'; import { creerBourg, devanture } from './bourg.js?v=16'; import { creerParc, dessinerRail } from './parc.js?v=16';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -38,30 +38,35 @@ export function majTerrain(c) { budget = 3; for (const t of tuiles) { const d = 
 export function toutCharger(c) { for (let k = 0; k < 40; k++) majTerrain(c); }
 
 // ── forêts et rochers : un InstancedMesh par variante et niveau de détail, rempli autour du joueur
-const essences = [], MAXI = [520, 900, 5200];
-const LOD = [55, 150]; export const densite = { lod: 1 };
+const essences = [], MAXI = [900, 2600, 1e6];
+const LOD = [60, 150], FE = 10; export const densite = { lod: 1 };
+// un matériau par niveau de détail : chacun a sa plage de distances, et deux niveaux voisins se fondent l'un dans l'autre (les arbres de la zone commune sont dessinés dans les deux)
+const plage = () => ({ value: new THREE.Vector4(0, 0, 1e6, 2e6) }), PL = [0, 1, 2].map(plage), PR = [0, 1].map(plage), PB = [0, 1].map(plage), BU = 210; PR[0].value.set(0, 0, 42, 54); PR[1].value.set(42, 54, 1e6, 2e6);
+const parNiveau = (f, L) => L.map((p, q) => { const m = f(q); m.plage = p; return m; });
+const reglerPlages = () => { const A = LOD[0] * densite.lod, B = LOD[1] * densite.lod, C = 48 * densite.lod; PL[0].value.set(0, 0, A * 0.78, A); PL[1].value.set(A * 0.78, A, B * 0.8, B); PL[2].value.set(B * 0.8, B, 1e6, 2e6); PB[0].value.set(0, 0, C * 0.78, C); PB[1].value.set(C * 0.78, C, BU * 0.72, BU); return [A, B, C]; };
 export function creerForet() {
-  const mf = o => { const m = lam({ map: aiguilles, alphaTest: 0.4, side: THREE.DoubleSide }, { vent: 0.006, fnorm: 1, rev: 1, neige: [0.72, 1.25] }); m.shadowSide = THREE.DoubleSide; return m; }, feuille = mf(), tronc = lam({}, { vent: 0.006, rev: 1 }), sec = lam({}, { vent: 0.008, rev: 1 }), pmat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: aiguilles, alphaTest: 0.4, side: THREE.DoubleSide });
+  const mf = o => { const m = lam({ map: aiguilles, alphaTest: 0.4, side: THREE.DoubleSide }, { vent: 0.006, fnorm: 1, rev: 1, neige: [0.72, 1.25], lod: 1 }); m.shadowSide = THREE.DoubleSide; return m; }, feuilles = parNiveau(mf, PL), troncs = parNiveau(() => lam({}, { vent: 0.006, rev: 1, lod: 1 }), PL), secs = parNiveau(() => lam({}, { vent: 0.008, rev: 1, lod: 1 }), PL), pmat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: aiguilles, alphaTest: 0.4, side: THREE.DoubleSide });
   const V0 = [{ neige: 0.62 }, { neige: 0.5, l: 0.85, H: 12 }, { neige: 0.72, l: 1.12, H: 8.6 }, { neige: 0.4, c1: '#26493a', c2: '#547a58' }, null, { neige: 0.35, l: 1.2, H: 7, c0: '#1c2f1c', c1: '#35512c', c2: '#6c8648' }];
-  V0.forEach((o, v) => { const E = { n: [] }; for (let q = 0; q < 3; q++) { const L = []; if (!o) { if (q < 2) { const g = melezeNu(q); L.push([g, sec]); } else L.push([sapin(3, 2, { neige: 0.9, l: 0.5, H: 8, c0: '#5a4a40', c1: '#6b5a4e', c2: '#8a7a6a' }).f, feuille]); } else { const s = sapin(v, q, o); L.push([s.f, feuille]); if (q < 2) L.push([s.tr, tronc]); }
-      const cap = Math.round(MAXI[q] * (v > 3 ? 0.4 : 1)); E.n.push(L.map(([g, m]) => { const i = new THREE.InstancedMesh(g, m, cap); i.castShadow = q < 2 && m !== tronc; i.customDepthMaterial = m === feuille ? pmat : undefined; i.receiveShadow = q === 0; i.frustumCulled = false; i.count = 0; i.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(i); return i; })); } essences.push(E); });
+  V0.forEach((o, v) => { const E = { n: [] }; for (let q = 0; q < 3; q++) { const L = [], feuille = feuilles[q], tronc = troncs[q], sec = secs[q]; if (!o) { if (q < 2) { const g = melezeNu(q); L.push([g, sec]); } else L.push([sapin(3, 2, { neige: 0.9, l: 0.5, H: 8, c0: '#5a4a40', c1: '#6b5a4e', c2: '#8a7a6a' }).f, feuille]); } else { const s = sapin(v, q, o); L.push([s.f, feuille]); if (q < 2) L.push([s.tr, tronc]); }
+      const cap = Math.max(1, Math.min(MAXI[q], M.arbres.filter(a => a.v === v).length)); E.n.push(L.map(([g, m]) => { const i = new THREE.InstancedMesh(g, m, cap); i.castShadow = q < 2 && m !== tronc; i.customDepthMaterial = m === feuille ? pmat : undefined; i.receiveShadow = q === 0; i.frustumCulled = false; i.count = 0; i.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(i); return i; })); } essences.push(E); });
   for (const a of M.arbres) a.m = new THREE.Matrix4().compose(V(a.x, a.y - 0.15, a.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(noise(a.x, a.z) * 0.09, a.a, noise(a.z, a.x) * 0.09)), V(a.s, a.s * (0.92 + 0.2 * (a.a % 1)), a.s)).elements;
-  for (let i = 0; i < 6; i++) rocs.push([7, 2].map(dt => { const m = new THREE.InstancedMesh(rocher(i, ['bloc', 'bloc', 'dalle', 'aiguille', 'dalle', 'bloc'][i], dt), rocMat, 420); m.setColorAt(0, col('#fff')); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); return m; }));
+  for (let i = 0; i < 6; i++) rocs.push([7, 2].map((dt, q) => { const m = new THREE.InstancedMesh(rocher(i, ['bloc', 'bloc', 'dalle', 'aiguille', 'dalle', 'bloc'][i], dt), rocM[q], Math.max(1, M.rochers.filter(r => r.v === i).length)); m.setColorAt(0, col('#fff')); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; scene.add(m); return m; }));
   const nr = {}, up = V(0, 1, 0), nq = new THREE.Quaternion(); for (const r of M.rochers) { R.normale(r.x, r.z, nr); const f = k => Math.abs(Math.sin(r.x * 12.9 + r.z * 78.2 + k) * 43758.5) % 1; nq.setFromUnitVectors(up, V(nr.x, nr.y, nr.z).lerp(up, 0.35).normalize());
     r.m = new THREE.Matrix4().compose(V(r.x, r.y + 0.02 * r.s, r.z), nq.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(f(1) * 0.2 - 0.1, r.a, f(2) * 0.2 - 0.1))), V(r.s * (0.92 + 0.2 * f(3)), r.s * (0.88 + 0.3 * f(4)), r.s * (0.92 + 0.2 * f(5)))).elements; const l = 0.88 + 0.24 * f(6), c = f(7) * 0.1 - 0.05; r.c = [l * (1 + c), l, l * (1 - c)]; }
 }
-const rocMat = lam({}, { rev: 1, neige: [0.8, 0.97], proc: 'roche' }), rocs = [];
+const rocMat = lam({}, { rev: 1, neige: [0.8, 0.97], proc: 'roche' }), rocM = parNiveau(() => lam({}, { rev: 1, neige: [0.8, 0.97], proc: 'roche', lod: 1, retrait: [70, 230, 620] }), PR), rocs = [];
 const der = V(1e9, 0, 0), dv = V(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(V(), 8); let derY = 0;
 // la forêt entière (15 000 arbres) est dessinée jusqu'au bout du domaine avec les vrais modèles (70 triangles au loin), mais seulement dans le champ. Rangée par blocs de 128 m pour écarter vite ce qui est hors champ
 const BL = 128, blocs = []; const ranger = () => { const o = {}; for (const a of M.arbres) { const i = Math.floor(a.x / BL), j = Math.floor(a.z / BL), b = o[i + '_' + j] ||= { x: (i + 0.5) * BL, z: (j + 0.5) * BL, A: [], mn: 1e9, mx: -1e9 }; b.A.push(a); b.mn = Math.min(b.mn, a.y); b.mx = Math.max(b.mx, a.y + 14); } for (const b of Object.values(o)) { b.y = (b.mn + b.mx) / 2; b.r = Math.hypot(BL * 0.71, (b.mx - b.mn) / 2); blocs.push(b); } };
 // dans le champ, élargi de ce que la caméra peut tourner ou avancer avant la prochaine mise à jour
-let mV = null, tH = 1, tV = 1; const derQ = new THREE.Quaternion(), dansChamp = (x, y, z, r) => { const e = mV, a = -(e[2] * x + e[6] * y + e[10] * z + e[14]); if (a < -r) return false; const m = r + 0.12 * Math.abs(a); return Math.abs(e[0] * x + e[4] * y + e[8] * z + e[12]) < a * tH + m && Math.abs(e[1] * x + e[5] * y + e[9] * z + e[13]) < a * tV + m; };
+const derC = V(1e9, 0, 0); let derA = 0, mV = null, tH = 1, tV = 1; const derQ = new THREE.Quaternion(), dansChamp = (x, y, z, r) => { const e = mV, a = -(e[2] * x + e[6] * y + e[10] * z + e[14]); if (a < -r) return false; const m = r + 0.12 * Math.abs(a); return Math.abs(e[0] * x + e[4] * y + e[8] * z + e[12]) < a * tH + m && Math.abs(e[1] * x + e[5] * y + e[9] * z + e[13]) < a * tV + m; };
 export function majForet(c, force) {
-  camera.getWorldDirection(dv); const yaw = Math.atan2(dv.x, dv.z); if (!force && Math.hypot(c.x - der.x, c.z - der.z) < 5 && Math.abs(yaw - derY) < 0.06 && Math.abs(c.y - der.y) < 8 && camera.quaternion.angleTo(derQ) < 0.07) return; der.copy(c); derY = yaw; derQ.copy(camera.quaternion); if (!blocs.length) ranger(); mV = camera.matrixWorldInverse.elements; tV = Math.tan(camera.fov * Math.PI / 360) * 1.06; tH = tV * camera.aspect;
-  const cam = camera.position, n = essences.map(() => [0, 0, 0]), A = LOD[0] * densite.lod, B = LOD[1] * densite.lod; const cx = cam.x, cz = cam.z, hy = Math.max(0, cam.y - c.y) * 0.5;
-  for (const b of blocs) { const loin = Math.hypot(b.x - cx, b.z - cz) > 300; if (loin && !dansChamp(b.x, b.y, b.z, b.r)) continue; for (const a of b.A) { const dx = a.x - cx, dz = a.z - cz, d0 = Math.sqrt(dx * dx + dz * dz); if (loin && !dansChamp(a.x, a.y + 5, a.z, 20)) continue; const pr = Math.hypot(a.x - c.x, a.z - c.z); if (d0 > 30 && pr > 45 && (dx * dv.x + dz * dv.z) < d0 * 0.45 * Math.hypot(dv.x, dv.z) - 14) continue; const d = d0 + hy, q = d < A ? 0 : d < B ? 1 : 2; const E = essences[a.v].n[q], k = n[a.v][q]; if (k >= E[0].instanceMatrix.count) continue; for (const m of E) m.instanceMatrix.array.set(a.m, k * 16); n[a.v][q]++; } }
+  camera.getWorldDirection(dv); const yaw = Math.atan2(dv.x, dv.z); U.uPied.value.copy(c); if (!force && der.distanceTo(c) < 5 && camera.position.distanceTo(derC) < 6 && Math.abs(yaw - derY) < 0.06 && camera.quaternion.angleTo(derQ) < 0.07 && camera.aspect === derA) return; der.copy(c); derC.copy(camera.position); derA = camera.aspect; derY = yaw; derQ.copy(camera.quaternion); if (!blocs.length) ranger(); mV = camera.matrixWorldInverse.elements; tV = Math.tan(camera.fov * Math.PI / 360) * 1.06; tH = tV * camera.aspect;
+  const cam = camera.position, n = essences.map(() => [0, 0, 0]), [A, B, C] = reglerPlages(), A0 = A * 0.78 - FE, A1 = A + FE, B0 = B * 0.8 - FE, B1 = B + FE, cx = cam.x, cz = cam.z, pres = (x, y, z) => Math.min(Math.hypot(x - c.x, y - c.y, z - c.z), Math.hypot(x - cx, y - cam.y, z - cz));   // au plus près du joueur ou de la caméra, comme dans le shader
+  const pose = (a, q) => { const E = essences[a.v].n[q], k = n[a.v][q]; if (k >= E[0].instanceMatrix.count) return; for (const m of E) m.instanceMatrix.array.set(a.m, k * 16); n[a.v][q]++; };
+  for (const b of blocs) { const loin = Math.hypot(b.x - cx, b.z - cz) > 300; if (loin && !dansChamp(b.x, b.y, b.z, b.r)) continue; for (const a of b.A) { const pr = Math.hypot(a.x - c.x, a.z - c.z); if (pr > 45 && !dansChamp(a.x, a.y + 5, a.z, loin ? 20 : 36)) continue; const d = pres(a.x, a.y, a.z); if (d < A1) pose(a, 0); if (d > A0 && d < B1) pose(a, 1); if (d > B0) pose(a, 2); } }
   essences.forEach((E, v) => E.n.forEach((L, q) => L.forEach(m => { m.count = n[v][q]; m.visible = m.count > 0; m.instanceMatrix.clearUpdateRanges?.(); m.instanceMatrix.addUpdateRange?.(0, m.count * 16); m.instanceMatrix.needsUpdate = true; })));
-  const nr = rocs.map(() => [0, 0]); for (const r of M.rochers) { const d = Math.hypot(r.x - cx, r.z - cz) + hy; if (d > 420 || d > 160 && r.s < 1) continue; const q = d < 26 + 16 * r.s * densite.lod ? 0 : 1, m = rocs[r.v][q], k = nr[r.v]; if (k[q] >= 420) continue; m.instanceMatrix.array.set(r.m, k[q] * 16); m.instanceColor.array.set(r.c, k[q]++ * 3); } rocs.forEach((L, i) => L.forEach((m, q) => { m.count = nr[i][q]; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }));
+  const nr = rocs.map(() => [0, 0]); for (const r of M.rochers) { const d = pres(r.x, r.y, r.z); if (d > Math.min(70 + 258 * r.s, 620) + FE || (d > 45 && !dansChamp(r.x, r.y, r.z, 30))) continue; for (const q of [0, 1]) { if (q ? d < 42 - FE : d > 54 + FE) continue; const m = rocs[r.v][q], k = nr[r.v]; m.instanceMatrix.array.set(r.m, k[q] * 16); m.instanceColor.array.set(r.c, k[q]++ * 3); } } rocs.forEach((L, i) => L.forEach((m, q) => { m.count = nr[i][q]; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }));
 }
 
 // ── constructions : tout est fusionné par matériau (quelques appels de dessin pour tout le village)
