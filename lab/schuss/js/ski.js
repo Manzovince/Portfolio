@@ -1,10 +1,10 @@
 // Physique du skieur : glisse, carres, sauts, figures, rails, chutes. Sans dépendance graphique (voir tools/sim.mjs).
-import { clamp, smooth, damp, wrap, lerp } from './util.js?v=18';
-import * as R from './relief.js?v=18';
-import { hauteur, hSaut, normaleSol, voisins, rails, niveau, yRail } from './monde.js?v=18';
-import { tube, AXE } from './freestyle.js?v=18';
+import { clamp, smooth, damp, wrap, lerp } from './util.js?v=19';
+import * as R from './relief.js?v=19';
+import { hauteur, hSaut, normaleSol, voisins, rails, niveau, yRail } from './monde.js?v=19';
+import { tube, AXE } from './freestyle.js?v=19';
 
-import { ADM } from './adm.js?v=18';
+import { ADM } from './adm.js?v=19';
 export const PI = Math.PI; let G = 9.81;   // G : allégée en l'air par l'option admin
 const PATIN = 0.5;   // m/s gagnés par changement de côté bien rythmé, à basse vitesse
 const n = { x: 0, y: 1, z: 0 }, DEG = 180 / PI;
@@ -14,6 +14,8 @@ export const GRABS = { '': 'Safety', haut: 'Mute', bas: 'Tail', gauche: 'Japan',
 // Les chronos sont réglés sur les skis polyvalents
 const SKI = { rot: 1, carre: 17, grip: 1, kd: 0.0049, poudre: 0.0066, pousse: 1, patin: 1, pop: 1, vrille: 1, grabs: GRABS, forme: [1, 1] };
 const SNOW = { snow: 1, rot: 0.93, carre: 11, grip: 1.12, kd: 0.0053, poudre: 0.0054, pousse: 0.75, patin: 0, pop: 1.12, vrille: 1.1, grabs: { '': 'Indy', haut: 'Nose', bas: 'Tail', gauche: 'Melon', droite: 'Mute' }, forme: [1, 1] };
+// luge : on dirige en se penchant et en posant un pied, donc virages amples et peu d'accroche. geo : modèle 3D (luges.js) ; repos : à quel point on roule couché sans accélérer
+const LUGE = { luge: 1, rot: 0.86, carre: 8.5, grip: 0.95, kd: 0.0049, poudre: 0.0062, pousse: 0.8, patin: 0, pop: 0.88, vrille: 0.92, grabs: { '': 'Sans les mains', haut: 'Nose', bas: 'Tail', gauche: 'Rodéo', droite: 'Étoile' }, forme: [1, 1], geo: 'lugebois', repos: 0.25 };
 export const MATERIEL = {
   skis: { ...SKI, n: 'Polyvalents', d: 'À l’aise partout, sans point faible.' },
   slalom: { ...SKI, n: 'Slalom', d: 'Courts et nerveux, pour les portes serrées. Ils peinent en poudreuse.', rot: 1.12, carre: 22, grip: 1.25, kd: 0.0052, poudre: 0.0073, pousse: 1.1, pop: 0.95, vrille: 0.95, forme: [0.9, 0.9], c: '#d8402f' },
@@ -24,6 +26,9 @@ export const MATERIEL = {
   park: { ...SNOW, n: 'Freestyle', d: 'Courte et souple, la meilleure pour les figures. Lente en ligne droite.', rot: 1, carre: 13, grip: 0.98, kd: 0.0057, poudre: 0.0058, pop: 1.24, vrille: 1.24, forme: [1, 0.93], c: '#e8743b' },
   alpin: { ...SNOW, n: 'Carving', d: 'Étroite et rigide : elle accroche fort et file sur neige damée.', rot: 0.84, carre: 14, grip: 1.42, kd: 0.0045, poudre: 0.0066, pop: 0.95, vrille: 0.92, forme: [0.85, 1.07], c: '#d8402f' },
   surf: { ...SNOW, n: 'Poudreuse', d: 'Large et longue, elle surfe sur la neige fraîche. Paresseuse sur piste.', rot: 0.88, carre: 9, grip: 0.98, kd: 0.0057, poudre: 0.0047, pop: 1.1, vrille: 1.02, forme: [1.14, 1.08], c: '#3f9a6c' },
+  luge: { ...LUGE, n: 'Bois', d: 'La luge de toujours. Elle va partout, en larges virages.' },
+  course: { ...LUGE, n: 'Course', d: 'Couché au ras de la neige, sur deux patins d’acier. Très rapide sur piste, elle s’enlise en poudreuse.', geo: 'lugecourse', repos: 0.8, rot: 0.78, carre: 9.5, grip: 1.3, kd: 0.0041, poudre: 0.0074, pop: 0.82, vrille: 0.82, c: '#2f7fb8' },
+  bob: { ...LUGE, n: 'Bob', d: 'Un baquet en plastique, léger et joueur. Il flotte en poudreuse et dérape sur neige damée.', geo: 'lugebob', repos: 0.1, rot: 0.98, carre: 11, grip: 0.76, kd: 0.0058, poudre: 0.0053, pop: 1.08, vrille: 1.12, c: '#f2b632' },
 };
 // jauges de l'onglet Matériel, tirées des réglages ci-dessus
 const j01 = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -194,7 +199,7 @@ export class Skieur {
     const ix = Math.abs(I.x || 0) > Math.abs(I.rx || 0) ? I.x : I.rx || 0; this.travers = damp(this.travers, Math.abs(ix) > 0.35 ? -Math.sign(ix) : 0, 9, dt); this.lacet = this.travers * PI / 2; if (Math.abs(this.travers) > 0.7) this.tslide = (this.tslide || 0) + dt;
     const t = clamp(this.u / r.L); this.x = r.x + r.dx * this.u; this.z = r.z + r.dz * this.u; this.y = yRail(r, this.u); this.vx = r.dx * this.vr; this.vz = r.dz * this.vr; this.vy = pr * this.vr; this.carre = damp(this.carre, 0, 5, dt); this.roulis = damp(this.roulis, 0, 6, dt);
     const saute = this.sautAv && !I.saut && !I.annule || I.tape; if (this.u < r.L && !saute) return;
-    const slide = (this.tslide || 0) > 0.25; this.tslide = 0; const la = this.lacet; this.ajouter((slide ? (this.mat.patin ? 'Slide ' : 'Boardslide ') : '50-50 ') + ({ rail: 'rail', box: 'box', tronc: 'tronc', tuyau: 'tuyau' }[r.t]) + (r.f === 'arc' ? ' arc-en-ciel' : ''), 60 + this.trail * 190 * (slide ? 1.5 : 1)); this.rail = null;
+    const slide = (this.tslide || 0) > 0.25; this.tslide = 0; const la = this.lacet; this.ajouter((slide ? (this.mat.snow ? 'Boardslide ' : 'Slide ') : this.mat.luge ? 'Glisse ' : '50-50 ') + ({ rail: 'rail', box: 'box', tronc: 'tronc', tuyau: 'tuyau' }[r.t]) + (r.f === 'arc' ? ' arc-en-ciel' : ''), 60 + this.trail * 190 * (slide ? 1.5 : 1)); this.rail = null;
     this.vy = Math.max(this.vy, 0) + (saute ? 3.2 + 2 * this.fl : 1.4); this.y += 0.05; this.decoller(I, saute); this.lacet = la; if (!saute) this.libre = this.libre && this.tpred > 0.75;
   }
   tomber(raison) { if (this.etat === 'chute' || ADM.inv) return; this.etat = 'chute'; this.tchute = 0; this.rail = null; this.grab = null; const p = this.combo.length ? this.total() : 0; this.combo = []; this.emit('chute', { raison, v: this.v, perdu: p }); this.cv = this.v; this.dirc = Math.atan2(this.vx, this.vz); }
