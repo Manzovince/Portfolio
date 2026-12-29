@@ -1,6 +1,6 @@
 // Géométrie des rivières : à partir des sections de domaine.js, un point tous les mètres avec le lit, la largeur, le passage, le décor ; et les blocs. Sans affichage.
-import { clamp, lerp, smooth, mulberry32, noise, spline } from './util.js?v=6';
-import { RIVIERES, LACS } from './domaine.js?v=6';
+import { clamp, lerp, smooth, mulberry32, noise, spline } from './util.js?v=7';
+import { RIVIERES, LACS } from './domaine.js?v=7';
 export const DEC = ['a', 'f', 'g', 'p', 's'];   // alpin, forêt, gorge, prairie, dalles
 export const COURS = {}, BLOCS = [], ARRETS = [], REPERES = {}, TRONCS = [];
 const PENTE = { calme: 0.007, rapide: 0.035, chicane: 0.035, seuil: 0.008, marches: 0.01, chute: 0.008, toboggan: 0.16, vagues: 0.028, ile: 0.022, tresses: 0.014, arbre: 0.012, anse: 0.014, plage: 0.009 };

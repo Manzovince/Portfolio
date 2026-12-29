@@ -1,8 +1,8 @@
 // Relief du massif : crêtes et bruit, vallées tirées vers les rivières, lacs, lits et berges, route. La carte fait 1152 m d'ouest en est et 2304 m du nord au sud. Une grille de 1 m, plus un calcul exact au bord de l'eau.
-import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=6';
-import { CRETES, CRETES_SUD, LACS, ROUTES, VILLAGE, HALTES } from './domaine.js?v=6';
-import { bordMer, falaise, ilot, MERY } from './cote.js?v=6';
-import { construireCours, COURS, BLOCS, REPERES, sur, val } from './cours.js?v=6';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=7';
+import { CRETES, CRETES_SUD, LACS, ROUTES, VILLAGE, HALTES } from './domaine.js?v=7';
+import { bordMer, falaise, ilot, MERY } from './cote.js?v=7';
+import { construireCours, COURS, BLOCS, REPERES, sur, val } from './cours.js?v=7';
 export const TAILLE = 1152, LONG = 2304, PAS = 1, N = TAILLE + 1, NL = LONG + 1, NN = N * NL, ALT0 = 14, LIMITE_ARBRES = 122;
 const F = v => { const a = new Float32Array(NN); if (v) a.fill(v); return a; };
 export const H = F(), HB = F(), NX = F(), NZ = F(), LAT = F(40), SENT = F(), EAU = F(-9), LAMPE = F(), BOIS = F();   // H : sol ; HB : terrain large, avant les berges ; EAU : profondeur, négative = hauteur au-dessus de l'eau
@@ -27,7 +27,7 @@ function brutNord(x, z) {
   const alt = smooth(90, 220, h); return h + (ridged(x * 0.0105, z * 0.0105, 3) - 0.45) * (4 + 26 * alt) + fbm(x * 0.024, z * 0.024, 2) * (2 + 3 * alt);
 }
 export const dLac = (L, x, z) => { if (L.mer) return 1 + bordMer(x, z) / 60; const dx = (x - L.x) / L.ax, dz = (z - L.z) / L.az, a = Math.atan2(dz, dx); return Math.hypot(dx, dz) / (L.r * (1 + 0.1 * Math.sin(a * 2 + L.x) + 0.055 * Math.sin(a * 5 + L.z) + 0.035 * Math.sin(a * 9))); };
-const bordLac = (L, x, z) => { if (L.mer) return bordMer(x, z); const d = dLac(L, x, z); return (d - 1) * L.r * Math.min(L.ax, L.az); };   // mètres jusqu'à la rive, environ
+export const bordLac = (L, x, z) => { if (L.mer) return bordMer(x, z); const d = dLac(L, x, z); return (d - 1) * L.r * Math.min(L.ax, L.az); };   // mètres jusqu'à la rive, environ
 // enveloppes du terrain à la distance e de la berge, par décor [a, f, g, p, s]
 const BAS = [e => 0.9 + 0.12 * e, e => 0.8 + 0.07 * e, e => 14.5 * smooth(1, 6, e) + 0.12 * e, e => 0.7 + 0.012 * e, e => 0.7 + 0.08 * e];
 const HAUT = [e => 1.6 + 0.5 * e, e => 1.3 + 0.34 * e, e => 17 + 0.55 * e, e => 1 + 0.03 * e + Math.pow(Math.max(0, e - 22), 1.25) * 0.24, e => 1.2 + 0.26 * e];

@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière. Le sol d'été (herbe, terre, forêt, roche) est peint par le shader du terrain
 import * as THREE from 'three';
-import { clamp } from './util.js?v=6';
+import { clamp } from './util.js?v=7';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -11,7 +11,7 @@ let SH = 62, cran = 0; Object.assign(sun.shadow.camera, { left: -SH, right: SH, 
 export const sunDir = new THREE.Vector3(0, 1, 0);
 
 const px = (a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; };
-import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=6'; import { creerReflets } from './reflets.js?v=6'; import { bordMer } from './cote.js?v=6'; import { LACS } from './domaine.js?v=6';
+import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=7'; import { creerReflets } from './reflets.js?v=7'; import { bordMer } from './cote.js?v=7'; import { LACS } from './domaine.js?v=7';
 export const passage = creerPassage(1.05);   // l'herbe couchée par le joueur (voir commun/js/details.js)
 export const U = { uT: { value: 0 }, uVent: { value: 1 }, uNuage: { value: 0.2 }, uNuit: { value: 0 }, uMouille: { value: 0 }, uPluie: { value: 0 }, uSoleil: { value: new THREE.Vector3(0, 1, 0) }, uSoleilC: { value: new THREE.Color() }, uCiel: { value: new THREE.Color() },
   tA: { value: px([0, 0, 0, 0]) }, tN: { value: px([0, 0, 0, 0]) }, tOmbre: { value: px([255, 255, 255, 255]) }, tG: { value: px([0, 255, 0, 0]) }, uMonde: { value: new THREE.Vector2(1153, 2305) }, uJoueur: { value: new THREE.Vector3(-999, -999, 0) }, uRev: { value: 60 }, uCam: { value: new THREE.Vector3() }, uPied: { value: new THREE.Vector3() }, uHerbe: { value: 1 }, uPhare: { value: new THREE.Vector3(0, -999, 0) }, uPhareD: { value: new THREE.Vector3(0, 0, 1) }, uPhareI: { value: 0 }, uTapis: { value: new THREE.Vector3(0, 0, 40) } };
@@ -113,8 +113,11 @@ export function patch(mat, o = {}) {
 // ── terrain : herbe, sentier de terre, sous-bois, roche, fond des lacs ; la normale vient d'une texture (indépendante du niveau de détail)
 function solGLSL(f) {
   return f.replace('void main() {', `${HERBE}
-    vec3 glint = vec3(0.); vec4 gA, gN, gG; float gRoc, gTer, gEau, gBoi, gMur, gPar;
+    vec3 glint = vec3(0.); vec4 gA, gN, gG; float gRoc, gTer, gEau, gBoi, gMur, gPar, gHum; vec2 gGal = vec2(0.);
     float crev(vec2 p){ vec2 i = floor(p), g = fract(p); float d1 = 8., d2 = 8.; for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++){ vec2 o = vec2(x,y), c = o + vec2(h21(i+o), h21(i+o+7.7)) - g; float d = dot(c,c); if (d<d1){d2=d1;d1=d;} else if (d<d2) d2=d; } return sqrt(d2)-sqrt(d1); }
+    // une couche de galets par-dessus la précédente : k par mètre, part des cases occupées ; n reçoit la pente du galet
+    vec3 galets(vec2 p, float k, float part, vec3 fond, inout vec2 n){ p *= k; vec2 i = floor(p), g = p - i; float m = 9., id = 0.; vec2 v = vec2(0.); for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++){ vec2 o = vec2(x,y), q = i + o; vec4 r = fract(sin(dot(q, vec2(127.1, 311.7)) + vec4(0., 1.7, 3.1, 4.9))*43758.5453); if (r.w > part) continue; float a = r.z; vec2 c = o + .22 + .56*r.xy - g; float t = a*6.28, ct = cos(t), st = sin(t); c = vec2(c.x*ct + c.y*st, (c.y*ct - c.x*st)*(1.1 + a*.7))/(.62 + .42*fract(a*37.7)); float d = dot(c, c); if (d < m){ m = d; id = a; c.y /= 1.1 + a*.7; v = vec2(c.x*ct - c.y*st, c.x*st + c.y*ct); } }
+      float b = smoothstep(.36, .29, m), h = 1. - m*2.6; vec3 c = mix(vec3(.17, .17, .155), vec3(.52, .49, .41), fract(id*7.3)); c = mix(c, c*vec3(1.16, .88, .72), step(.78, id)); c = mix(c, vec3(.66, .64, .58), step(.95, id)); n = mix(n, -v*1.5, b); return mix(fond*mix(1., .55, smoothstep(.75, .3, m)), c*(.62 + .46*h), b); }
     // sur une paroi, le bruit se lit dans le plan vertical, sinon il s'étire de haut en bas
     float mur(float s, float k){ return mix(vn(vec2(vW.x, vW.y)*s + k), vn(vec2(vW.z, vW.y)*s + k + 5.), gMur); }
     float mur3(vec3 p){ vec2 a = mix(p.xy, p.zy, step(.5, gMur)); float f = vn(a*vec2(.55, .32) + 9.), j = abs(vn(a*vec2(.9, .22) + 3.) - .5), b = vn(vec2(p.y*1.5 + vn(p.xz*.11)*3., .5)), c = vn(vec2(p.y*4.2 + vn(p.xz*.2)*3., 7.)); return f*.5 + smoothstep(0., .09, j)*.24 + smoothstep(.35, .6, b)*.34 + c*.12 + vn(a*2.6)*.16; }
@@ -141,8 +144,18 @@ function solGLSL(f) {
         roc = mix(roc, cal, gG.r); vec3 gr = mix(vec3(0.2122, 0.2232, 0.2346), vec3(0.4564, 0.4621, 0.4342), n2*0.5 + n4*0.35)*(0.75 + 0.45*n5); gr = mix(gr, vec3(0.3763, 0.2747, 0.1500), smoothstep(0.7, 0.85, n2)*0.4); roc = mix(roc, gr, gG.b); vec3 da = mix(vec3(0.3968, 0.3613, 0.2961), vec3(0.6240, 0.5647, 0.4452), vn(vW.xz*0.22 + 3.)*0.7 + n4*0.3); da *= 1. - 0.42*smoothstep(0.12, 0.02, abs(vn(vW.xz*vec2(0.3, 0.12)) - 0.5)); roc = mix(roc, da, gG.a); }
       float nev = smoothstep(0.5, 0.56, vn(vW.xz*0.035 + 60.)*0.6 + vn(vW.xz*0.12)*0.2 + smoothstep(255., 345., vW.y)*0.22 + clamp(gN.b, -0.2, 0.6)*0.35 - nB.z*0.22)*smoothstep(238., 262., vW.y)*(1. - gTer);   // névés dans les creux au nord
       diffuseColor.rgb = mix(mix(pre, ter, gTer), roc, gRoc); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.84, 0.9)*(0.92 + 0.1*n4), nev);
-      float ber = 1. - max(gG.a*0.85, gRoc*0.8), riv = smoothstep(-0.62, -0.12, gEau + (n4 - 0.5)*0.3 + (n2 - 0.5)*0.35); vec3 gal = vec3(0.); { vec2 p3 = vW.xz*2.6, i3 = floor(p3); float a1 = 9., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(x, y), c = o + 0.2 + 0.6*vec2(h21(i3 + o), h21(i3 + o + 7.7)) - (p3 - i3); float dd = dot(c, c); if (dd < a1) { a1 = dd; id = h21(i3 + o + 3.3); } } gal = mix(vec3(0.2016, 0.1946, 0.1620), vec3(0.5841, 0.5395, 0.4342), id)*(1.08 - a1*1.5); gal = mix(gal, gal*vec3(1.1, 0.86, 0.7), step(0.8, id)); }   // galets
-      vec3 gra = mix(${lin('#8f8672')}, ${lin('#6a6252')}, n4)*(0.75 + 0.5*n5); gra = mix(gra, gal, det*0.85); diffuseColor.rgb = mix(diffuseColor.rgb, gra, riv*ber); diffuseColor.rgb *= 1. - 0.42*smoothstep(-0.3 - n2*0.25, -0.02, gEau); diffuseColor.rgb = mix(diffuseColor.rgb, ${lin('#1f4038')}*0.7, smoothstep(0.7, 4., gEau));
+      // bord de l'eau : par endroits l'herbe descend jusqu'à l'eau, ailleurs une grève de galets de trois tailles ; terre nue à la limite de l'herbe, mousse en haut, pierre sombre et luisante en bas
+      float ber = 1. - max(gG.a*0.85, gRoc*0.8), gre = smoothstep(0.36, 0.66, vn(vW.xz*0.055 + 40.)*0.7 + n1*0.3), lim = mix(0.0, 0.52, gre), riv = smoothstep(-lim - 0.16, -lim + 0.14, gEau + (n4 - 0.5)*0.26 + (n2 - 0.5)*0.34 + (n5 - 0.5)*0.12);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(0.66, 0.86, 0.6), smoothstep(5., 0.6, gG.g + n2*2.)*(1. - gTer)*(1. - gRoc)*(1. - riv)*0.8);   // herbe plus grasse près de l'eau
+      if (riv > 0.004) {
+        vec3 sab = mix(${lin('#a0937a')}, ${lin('#6f6350')}, n4*0.6 + n2*0.4)*(0.8 + 0.4*n5), gal = sab; float mel = vn(vW.xz*0.42 + 9.)*0.65 + n4*0.35;
+        if (det > 0.02 && gEau < 1.3) { vec2 ny = vec2(0.); gal = sab*0.9; if (vD < 42. && gEau < .7) gal = mix(gal, galets(vW.xz, 7.5, 0.95, sab, ny), smoothstep(42., 26., vD)); gal = galets(vW.xz + 31., 3.1, 0.8, gal, ny); float pg = smoothstep(0.42, 0.62, mel)*0.62; if (pg > .01) gal = galets(vW.xz + 77., 1.45, pg, gal, ny); gGal = ny*det*riv*ber; }
+        vec3 gra = mix(sab*0.92, gal, det*(0.35 + 0.65*smoothstep(0.24, 0.42, mel)));
+        gra = mix(gra, mix(${lin('#4d5c26')}, ${lin('#7d8a3a')}, n5), smoothstep(0.5, 0.68, n2*0.55 + n4*0.45)*smoothstep(-0.12, -0.4, gEau)*0.7);   // mousse
+        float lis = smoothstep(0.35, 0.75, riv); vec3 hum = mix(${lin('#5a4730')}, ${lin('#3f3524')}, n4)*(0.8 + 0.4*n5);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(hum, gra, lis), smoothstep(0.02, 0.4, riv)*ber);
+      }
+      gHum = smoothstep(-0.13 - n2*0.16 - n4*0.06, -0.03, gEau); diffuseColor.rgb = mix(diffuseColor.rgb, pow(diffuseColor.rgb, vec3(1.12))*0.56, gHum); diffuseColor.rgb = mix(diffuseColor.rgb, ${lin('#1f4038')}*0.7, smoothstep(0.7, 4., gEau));
       float fla = uMouille*smoothstep(0.55, 0.72, vn(vW.xz*0.55 + 30.)*0.7 + n4*0.15 + clamp(gN.b, -0.3, 0.5)*0.5 + (1. - smoothstep(0.02, 0.2, pen))*0.12)*gTer;   // flaques
       diffuseColor.rgb *= 1. - uMouille*mix(0.2, 0.46, gTer); diffuseColor.rgb = mix(diffuseColor.rgb, ${lin('#4a3a28')}, fla*0.7);
       vec3 vv = normalize(uCam - vW); float fr = pow(1. - max(dot(vv, nB), 0.), 3.);`)
@@ -150,10 +163,10 @@ function solGLSL(f) {
       float faceDirection = 1.; vec3 nW = nB;
       { float e = 0.12 + vD*0.004, h0 = hSol(vW.xz, det); vec2 g2 = vec2(hSol(vW.xz + vec2(e, 0.), det) - h0, hSol(vW.xz + vec2(0., e), det) - h0)/e * (1. - smoothstep(60., 260., vD)*0.8)*(1. - nev*0.7)*(1. - fla);
         if (gRoc > 0.) { float r0 = vn(vW.xz*0.9 + vW.y) + crev(vW.xz*0.35)*0.6; g2 += gRoc*vec2(vn((vW.xz + vec2(e,0.))*0.9 + vW.y) + crev((vW.xz + vec2(e,0.))*0.35)*0.6 - r0, vn((vW.xz + vec2(0.,e))*0.9 + vW.y) + crev((vW.xz + vec2(0.,e))*0.35)*0.6 - r0)/e*0.9; }
-        nW = normalize(vec3(nB.x - g2.x*(1. - gPar), nB.y, nB.z - g2.y*(1. - gPar)));
+        g2 += gGal; nW = normalize(vec3(nB.x - g2.x*(1. - gPar), nB.y, nB.z - g2.y*(1. - gPar)));
         float pa = gPar*gRoc*(1. - smoothstep(70., 200., vD)); if (pa > .01) { vec2 th = vec2(-nB.z, nB.x)/max(1e-3, length(nB.xz)); float ee = .07 + vD*.004, a0 = mur3(vW), ah = mur3(vW + vec3(th.x, 0., th.y)*ee) - a0, av = mur3(vW + vec3(0., ee, 0.)) - a0; nW = normalize(nW - (vec3(th.x, 0., th.y)*ah + vec3(0., 1., 0.)*av)/ee*.55*pa); diffuseColor.rgb *= mix(1., .62 + .62*a0, pa*.8); } }
       vec3 normal = normalize((viewMatrix*vec4(nW, 0.)).xyz); vec3 nonPerturbedNormal = normal;
-      { vec3 hv = normalize(vv + uSoleil); float sp = max(dot(nW, hv), 0.); glint = vec3(pow(sp, 40.)*0.09*uMouille*(0.4 + gTer) + pow(sp, 160.)*0.5*fla + pow(sp, 14.)*0.03*nev); }`)
+      { vec3 hv = normalize(vv + uSoleil); float sp = max(dot(nW, hv), 0.); glint = vec3(pow(sp, 40.)*0.09*uMouille*(0.4 + gTer) + pow(sp, 160.)*0.5*fla + pow(sp, 14.)*0.03*nev + (pow(sp, 30.)*0.10 + pow(sp, 120.)*0.22)*gHum*(1. - smoothstep(0., .12, gEau))*det); }`)
     .replace('#include <normal_fragment_maps>', '')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uCiel*(fr*0.5 + 0.12)*fla;');
 }

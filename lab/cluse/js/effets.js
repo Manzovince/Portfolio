@@ -1,5 +1,5 @@
 // Traces de pneus, poussière, boue, feuilles et éclaboussures, pluie, fumées
-import { THREE, V, col } from './geo.js?v=6'; import { scene, U, BRUIT } from './gl.js?v=6'; import * as R from './relief.js?v=6'; import { hauteur } from './monde.js?v=6';
+import { THREE, V, col } from './geo.js?v=7'; import { scene, U, BRUIT } from './gl.js?v=7'; import * as R from './relief.js?v=7'; import { hauteur } from './monde.js?v=7';
 export const lum = { value: new THREE.Color(1, 1, 1) };
 // ── traces : rubans en tampon circulaire, posés sur le relief
 const matT = new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, uniforms: { lum, uMouille: U.uMouille }, vertexShader: 'varying vec2 vU; varying vec3 vW; void main(){ vU = uv; vW = position; gl_Position = projectionMatrix*viewMatrix*vec4(position, 1.); }',

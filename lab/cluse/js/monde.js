@@ -1,10 +1,10 @@
 // Ce qui est posé sur le relief : sentiers à pied, lieux, forêts, rochers, bois flotté, roseaux, ruisseaux, ponts, défis. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=6';
-import * as R from './relief.js?v=6';
-import { LACS, VILLAGE, HALTES, LIEUX, DEFIS } from './domaine.js?v=6'; import { bordMer, falaise, ilot } from './cote.js?v=6';
-import { COURS, BLOCS, ARRETS, REPERES, TRONCS, sur, val } from './cours.js?v=6'; import * as BOURG from './bourg.js?v=6'; import * as FJORD from './fjord.js?v=6';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=7';
+import * as R from './relief.js?v=7';
+import { LACS, VILLAGE, HALTES, LIEUX, DEFIS } from './domaine.js?v=7'; import { bordMer, falaise, ilot, nue } from './cote.js?v=7';
+import { COURS, BLOCS, ARRETS, REPERES, TRONCS, sur, val } from './cours.js?v=7'; import * as BOURG from './bourg.js?v=7'; import * as FJORD from './fjord.js?v=7';
 export { COURS, BLOCS, ARRETS, REPERES, TRONCS, sur, val };
-export const arbres = [], buissons = [], rochers = [], cailloux = [], racines = [], chalets = [], defis = [], lieux = [], flottes = [], roseaux = [], ruisseaux = [], ponts = [], arches = [];
+export const arbres = [], buissons = [], rochers = [], cailloux = [], racines = [], chalets = [], defis = [], lieux = [], flottes = [], roseaux = [], rivage = [], ruisseaux = [], ponts = [], arches = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
 export const poser = o => { const k = cle(o.x / CEL | 0, o.z / CEL | 0); let g = grille.get(k); if (!g) grille.set(k, g = []); g.push(o); };
 export const retirer = o => { const g = grille.get(cle(o.x / CEL | 0, o.z / CEL | 0)), i = g ? g.indexOf(o) : -1; if (i >= 0) g.splice(i, 1); };
@@ -118,6 +118,11 @@ export function construireMonde() {
     if (D.t === 'arrets') { const L = ARRETS.concat((D.plus || []).map(([s, c]) => ({ r: D.r, s, d: c * ((c > 0 ? val(C, 'gau', s) : val(C, 'dro', s)) - 1.8), ra: 3 }))).filter(q => q.r === D.r && q.s > a + 8 && q.s < b).sort((p, q) => p.s - q.s); for (let i = 0; i < Math.min(D.n, L.length); i++) { const q = L[Math.round(i * (L.length - 1) / Math.max(1, D.n - 1))]; o.arrets.push({ ...sur(C, q.s, q.d), s: q.s, r: q.ra }); } }
     defis.push(o); }
   for (let i = chalets.length; i--;) if (chalets[i].vieux) chalets.splice(i, 1); { const m = { poser, retirer, tabliers, arbres, buissons, rochers, cailloux, roseaux, flottes, racines, lieux }; BOURG.poserBourg(m); FJORD.poserFjord(m); }
+  // plantes de rive : laîches en rideau, puis par taches populages, iris, salicaires, reines-des-prés. Semées en dernier, sans arrêt ni collision : le reste du monde ne bouge pas
+  reprendre(731942); const plante = (x, z, k, s) => { if (R.sentier(x, z) > 0.06 || nue(x, z) > 0.1 || surQuai(x, z) || tabliers.some(t => Math.abs(x - t.x) < t.L + t.w && Math.abs(z - t.z) < t.L + t.w && surTablier(t, x, z) > -50) || HALTES.some(h => Math.hypot(h.x - x, h.z - z) < 5 || Math.hypot(h.rx - x, h.rz - z) < 5)) return; const e = R.eau(x, z); if (e > 0.12 || e < -1.5 || R.pente(x, z) > 1.15) return; for (const o of voisins(x, z, 3)) if (Math.hypot(o.x - x, o.z - z) < o.r * 0.85) return; rivage.push({ x, z, y: R.sol(x, z) - 0.04, k, s, a: r() * 6.28 }); };
+  const fleurie = (u, p, l) => { const f = noise(u * 0.045 + 5, p), g = noise(u * 0.021 + 60, p); return l < 0.55 && f > 0.12 ? 1 : f > 0.02 && r() < 0.55 ? (g > 0.12 ? 2 : g > -0.12 ? 3 : 4) : 0; };
+  for (const C of Object.values(COURS)) for (const c of [1, -1]) for (let s = 3; s < C.n - 3; s += 0.27) { const i = s | 0, w = c > 0 ? C.gau[i] : C.dro[i], pl = c > 0 ? C.plG[i] : C.plD[i], go = C.dec[2][i], dens = noise(s * 0.07 + 3, c * 5 + C.ir) * 0.9 + 0.6 - go * 0.8 - C.dec[4][i] * 0.35 - pl * 0.3, u = r(), v = r(); if (u > dens) continue; const l = v * v * 2.1, q = sur(C, s + r() * 0.4, c * (w + 0.1 + l)); if (R.rive(q.x, q.z) < l - 0.6) continue; plante(q.x, q.z, fleurie(s, c * 4 + C.ir * 3, l), 0.85 + r() * 0.6); }
+  for (const L of LACS) if (!L.mer) { const n = L.r * 14 | 0; for (let k = 0; k < n; k++) { const a = r() * 6.2832, t = noise(Math.cos(a) * L.r * 0.07 + L.x, Math.sin(a) * L.r * 0.07); if (r() > t + 0.45) continue; const cx = Math.cos(a) * L.ax, cz = Math.sin(a) * L.az; let d = L.r * 0.7; while (R.bordLac(L, L.x + cx * d, L.z + cz * d) < 0 && d < L.r * 1.5) d += 0.3; const l = r() * r() * 2.4; plante(L.x + cx * (d + l), L.z + cz * (d + l), fleurie(a * L.r, L.z, l), 0.85 + r() * 0.6); } }
 }
 export { BOURG, FJORD };
 export const surQuai = (x, z) => BOURG.surQuai(x, z) || FJORD.surQuai(x, z);

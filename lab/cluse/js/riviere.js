@@ -1,8 +1,8 @@
 // L'eau du massif : lecture du courant calculé d'avance (courant.bin, par tuiles de 16 m) et des lacs. Sans affichage (utilisable dans Node).
-import { clamp, lerp } from './util.js?v=6';
-import { LACS } from './domaine.js?v=6';
-import * as R from './relief.js?v=6';
-import { COURS, val } from './cours.js?v=6'; import { houle, retour } from './cote.js?v=6';
+import { clamp, lerp, smooth } from './util.js?v=7';
+import { LACS } from './domaine.js?v=7';
+import * as R from './relief.js?v=7';
+import { COURS, val } from './cours.js?v=7'; import { houle, retour } from './cote.js?v=7';
 export const PAS = 0.4, NC = 40, NB = 42, CC = NB * NB, NT = 72, NTZ = 144, TT = PAS * NC;   // case, cases par tuile, avec le bord, tuiles d'ouest en est et du nord au sud, mètres par tuile
 export const TUILES = [], IDX = new Int16Array(NT * NTZ).fill(-1);
 export function charger(tampon) {
@@ -21,6 +21,11 @@ export function lire(x, z, c) {
   let S = 0, W = 0; const p = [(1 - s) * (1 - t), s * (1 - t), (1 - s) * t, s * t], q = [k, k + 1, k + NB, k + NB + 1]; for (let n = 0; n < 4; n++) { const h = A[q[n]]; if (h === 65535) continue; const w = p[n] + 1e-4; S += h * w; W += w; }
   if (W > 2e-3) return T.m + S / W / 2000; const L = lacEn(x, z); return L ? L.y : -99;
 }
+// distance (16 m au plus) à la limite où la nappe de la rivière laisse la place à celle du lac
+export function loinLac(x, z, L) { const I = Math.floor(x / TT), J = Math.floor(z / TT); let m = 16; for (let j = J - 1; j <= J + 1; j++) for (let i = I - 1; i <= I + 1; i++) { if (i < 0 || j < 0 || i >= NT || j >= NTZ || IDX[j * NT + i] >= 0) continue; const a = clamp(x, i * TT, i * TT + TT), b = clamp(z, j * TT, j * TT + TT), d = Math.hypot(a - x, b - z); if (d < m && R.dLac(L, a, b) < 1.03) m = d; } return m; }
+// en entrant dans un lac, les vagues et l'écume s'éteignent peu à peu au lieu de s'arrêter net ; la physique et le dessin lisent les mêmes cartes
+export function apaiser() { for (const T of TUILES) for (const L of LACS) { if (L.mer || Math.abs((T.I + 0.5) * TT - L.x) > L.r * L.ax + 30 || Math.abs((T.J + 0.5) * TT - L.z) > L.r * L.az + 30) continue;
+  for (let j = 0; j < NB; j++) for (let i = 0; i < NB; i++) { const k = j * NB + i; if (!T.w[k] && !T.e[k]) continue; const x = (T.I * NC + i - 0.5) * PAS, z = (T.J * NC + j - 0.5) * PAS, f = smooth(-18, 7, R.bordLac(L, x, z)) * smooth(1, 14, loinLac(x, z, L)); if (f < 1) { T.w[k] *= f; T.e[k] *= lerp(0.3, 1, f); } } } }
 export const vitesse = (x, z, o = {}) => { o.u = lire(x, z, 0); o.v = lire(x, z, 1); return o; };
 // vagues fixes : leur longueur suit la vitesse de l'eau, la phase s'accumule le long de chaque rivière
 const onde = C => { if (C.ph) return C.ph; const P = C.ph = new Float32Array(C.n + 1); let s = 0; for (let i = 0; i <= C.n; i++) { P[i] = s; const q = C.pts[Math.min(C.n - 1, i)]; let m = 0; for (let l = -2; l <= 2; l++) m += Math.hypot(lire(q.x + q.dz * l, q.z - q.dx * l, 0), lire(q.x + q.dz * l, q.z - q.dx * l, 1)) / 5; const U = clamp(m, 1.9, 3.6); s += 9.81 / (U * U); } return P; };
