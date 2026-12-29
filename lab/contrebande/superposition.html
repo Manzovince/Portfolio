@@ -41,7 +41,10 @@ main{position:relative;background:#1b4a5a;overflow:hidden;height:100dvh}#etat{po
 <div class="lots"><div class="film"><h2>Pouvoirs : film transparent</h2><p>3 feuilles A4 de film pour imprimante, 21 pouvoirs. Choisis la qualité maximale : le noir doit être bien opaque.</p><button data-lot="film">Imprimer les films</button><a class="pdf" data-nom="films" download>Télécharger le PDF des films</a></div>
 <div class="papier"><h2>Objets : papier épais opaque</h2><p>4 feuilles A4 recto verso, 36 cartes. Retourne sur le bord long. Le papier doit être assez épais pour cacher l'objet.</p><button data-lot="papier">Imprimer les cartes</button><a class="pdf" data-nom="cartes" download>Télécharger le PDF des cartes</a></div>
 <div class="inter"><h2>Interrogatoire : papier épais opaque</h2><p>1 feuille A4 recto verso, 7 cartes. Retourne sur le bord long.</p><button data-lot="inter">Imprimer l'interrogatoire</button><a class="pdf" data-nom="interrogatoire" download>Télécharger le PDF de l'interrogatoire</a></div></div>
-<p><b>Échelle 100 %</b>, sans « ajuster à la page » : la carte et le film doivent avoir exactement la même taille. Une carte imprimée doit mesurer 6,3 × 8,8 cm.</p><p id="sansPdf" hidden>Les PDF existent seulement pour des veines de 0,8 mm. Avec ton réglage, utilise les boutons Imprimer.</p><a class="pdf" href="impression/regles-et-tableau.pdf" download>Télécharger le PDF des règles et du tableau récap (1 feuille A4)</a></div>
+<p><b>Échelle 100 %</b>, sans « ajuster à la page » : la carte et le film doivent avoir exactement la même taille. Une carte imprimée doit mesurer 6,3 × 8,8 cm.</p><p id="sansPdf" hidden>Les PDF existent seulement pour des veines de 0,8 mm. Avec ton réglage, utilise les boutons Imprimer.</p><h2>Tests sur une feuille</h2><p>À faire avant d'imprimer tout le jeu : une feuille A4 ordinaire, en noir seul, à découper puis à superposer devant une lumière.</p>
+<div class="lots"><div><h2>Largeur des veines</h2><p>6 largeurs, de 0,4 à 1,5 mm. Une seule coupe au milieu, puis pose B sur A.</p><button data-test="une">Imprimer le test des largeurs</button><a class="pdf" href="impression/test-veines-une-feuille.pdf" download>Télécharger le PDF du test des largeurs</a></div>
+<div><h2>Largeurs et superpositions</h2><p>4 bandes à découper : A et B pour les largeurs, C et D pour les films simples et doubles.</p><button data-test="quatre">Imprimer le test en 4 bandes</button><a class="pdf" href="impression/test-veines-4-bandes.pdf" download>Télécharger le PDF du test en 4 bandes</a></div></div>
+<a class="pdf" href="impression/regles-et-tableau.pdf" download>Télécharger le PDF des règles et du tableau récap (1 feuille A4)</a></div>
 <div id="feuilles"></div></div>
 <script>window.process={argv:[]}</script><script src="engine.js"></script><script src="icons.js"></script>
 <script type="module">
@@ -205,6 +208,7 @@ $('#versImpression').onclick = () => { feuilles(); document.body.classList.add('
 document.querySelectorAll('#styles button').forEach(b => b.onclick = () => { S.eco = b.value === 'eco'; feuilles(); });
 $('#retour').onclick = () => { document.body.classList.remove('apercu'); $('#feuilles').innerHTML = ''; taille(); $('#versImpression').focus(); };
 document.querySelectorAll('[data-lot]').forEach(b => b.onclick = () => { document.body.dataset.lot = b.dataset.lot; print(); });
+document.querySelectorAll('[data-test]').forEach(b => b.onclick = () => open(`test-veines.html?feuille=${b.dataset.test}`, '_blank'));
 addEventListener('afterprint', () => { delete document.body.dataset.lot; });
 addEventListener('resize', () => { if (!document.body.classList.contains('apercu')) taille(); }); taille();
 </script></html>
