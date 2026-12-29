@@ -98,8 +98,9 @@
   // ---------- Déjà envoyés ----------
   // Aucun des deux appareils n'a de commande de lecture : on retient ce que ce navigateur lui a envoyé.
   // seq : séquentiel (26 places, les plus anciens partent) ; seul : manuel ou automatique ; flou : mode jamais choisi ici.
+  // Clés « boucle » : ancien nom de l’app, gardé pour ne pas perdre l’historique ni les fichiers
   const CLE_ENVOIS = SIM ? 'boucle-envois-sim' : 'boucle-envois';
-  const GROUPES = { seq: 'En séquentiel, dans l’ordre du bouton', seul: 'En manuel ou automatique', flou: 'Mode non choisi dans Boucle' };
+  const GROUPES = { seq: 'En séquentiel, dans l’ordre du bouton', seul: 'En manuel ou automatique', flou: 'Mode non choisi ici' };
   function lireEnvois() {
     let e; try { e = JSON.parse(localStorage.getItem(CLE_ENVOIS)); } catch {}
     return { seq: [], seul: [], flou: [], ...e };
