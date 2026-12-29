@@ -8,22 +8,21 @@
 <meta name="description" content="Envoyer des amiibo .bin sur un AmiiboLink ou un AmiLoop en Bluetooth.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <script>try { const t = localStorage.getItem('amiibo-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
-<link rel="stylesheet" href="vendor/socle.css?v=6">
-<link rel="stylesheet" href="css/app.css?v=6">
-<script src="vendor/socle.js?v=6" defer></script>
-<script src="js/noms.js?v=6" defer></script>
-<script src="js/catalogue.js?v=6" defer></script>
-<script src="js/amiloop.js?v=6" defer></script>
-<script src="js/app.js?v=6" defer></script>
+<link rel="stylesheet" href="vendor/socle.css?v=7">
+<link rel="stylesheet" href="css/app.css?v=7">
+<script src="vendor/socle.js?v=7" defer></script>
+<script src="js/noms.js?v=7" defer></script>
+<script src="js/catalogue.js?v=7" defer></script>
+<script src="js/amiloop.js?v=7" defer></script>
+<script src="js/app.js?v=7" defer></script>
 </head>
 <body>
 
 <header class="topbar">
   <h1 class="marque">amiibo</h1>
   <p class="etat" id="etat" role="status">Appareil non connecté</p>
-  <button class="btn btn-ghost tone-neutral" type="button" id="ouvrir-param" aria-label="Paramètres">
+  <button class="btn btn-icon btn-ghost tone-neutral" type="button" id="ouvrir-param" aria-label="Paramètres" title="Paramètres">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>
-    <span class="mot">Paramètres</span>
   </button>
   <button class="btn" type="button" id="connecter">Connecter</button>
 </header>
