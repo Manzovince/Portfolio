@@ -1,6 +1,6 @@
 // Tout ce qui est bâti : chalets, ponts, lieux à découvrir, haltes et navette. Fusionné par matériau (quelques appels de dessin pour tout)
-import { THREE, V, col, teinte, fusion, boite, tube, rocher } from './geo.js?v=7'; import { scene, lam } from './gl.js?v=7'; import { clamp, lerp, noise, mulberry32 } from './util.js?v=7';
-import * as R from './relief.js?v=7'; import * as M from './monde.js?v=7'; import { HALTES, COUL } from './domaine.js?v=7'; import * as S from './structures.js?v=7'; import { banc, pancarte } from './remontees.js?v=7'; import { rocMat } from './decor.js?v=7'; import { creerVillage, majVillage } from './village.js?v=7'; import { creerHavre, majHavre, LIEUX as FJORD } from './havre.js?v=7';
+import { THREE, V, col, teinte, fusion, boite, tube, rocher } from './geo.js?v=8'; import { scene, lam } from './gl.js?v=8'; import { clamp, lerp, noise, mulberry32 } from './util.js?v=8';
+import * as R from './relief.js?v=8'; import * as M from './monde.js?v=8'; import { HALTES, COUL } from './domaine.js?v=8'; import * as S from './structures.js?v=8'; import { banc, pancarte } from './remontees.js?v=8'; import { rocMat } from './decor.js?v=8'; import { creerVillage, majVillage } from './village.js?v=8'; import { creerHavre, majHavre, LIEUX as FJORD } from './havre.js?v=8';
 const fab = { rondins: [], planches: [], pierre: [], bardeaux: [], terre: [], roche: [], uni: [], verre: [], metal: [] }, textes = [], mats = {};
 const ajoute = (t, g, X) => { if (Array.isArray(g)) { g.forEach(q => ajoute(t, q, X)); return; } if (X) g.applyMatrix4(X); fab[t].push(g.index ? g.toNonIndexed() : g); };
 export const fenetres = lam({ emissive: 0xffc070, emissiveIntensity: 0 }, { rev: 1 });
