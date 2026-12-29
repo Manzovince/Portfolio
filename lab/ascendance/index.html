@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <title>Ascendance</title>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js"}}</script>
 </head>
@@ -53,22 +53,22 @@
   <div id="commandes" class="o">
     <section class="touche"><h2>Au sol</h2><dl><dt><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>Marcher, puis courir</dd><dt><kbd>Maj</kbd></dt><dd>Courir tout de suite</dd><dt><kbd>Clic</kbd></dt><dd>Aller à cet endroit</dd><dt><kbd>Entrée</kbd></dt><dd>Décoller, ou faire ce qui est proposé à l’écran</dd><dt><kbd>Espace</kbd></dt><dd>Sauter. Au bord d’une falaise, se jeter dans le vide</dd></dl></section>
     <section class="touche"><h2>En vol</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Freiner d’un côté pour tourner</dd><dt><kbd>↓</kbd></dt><dd>Freiner des deux côtés : ralentir. À fond juste avant de toucher le sol</dd><dt><kbd>↑</kbd></dt><dd>Accélérer, en descendant plus</dd><dt><kbd>Maj</kbd></dt><dd>Avec une flèche : freiner à moitié</dd></dl></section>
-    <section class="touche"><h2>Saut de falaise</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Tourner</dd><dt><kbd>↑</kbd></dt><dd>Piquer</dd><dt><kbd>↓</kbd></dt><dd>Cabrer</dd><dt><kbd>Entrée</kbd></dt><dd>Déplier la voile</dd></dl></section>
+    <section class="touche"><h2>Saut de falaise</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Tourner</dd><dt><kbd>↑</kbd></dt><dd>Piquer</dd><dt><kbd>↓</kbd></dt><dd>Cabrer</dd><dt><kbd>←</kbd><kbd>←</kbd></dt><dd>Ou deux fois à droite : vrille. En tenant <kbd>↑</kbd> : salto avant. En tenant <kbd>↓</kbd> : salto arrière</dd><dt><kbd>Entrée</kbd></dt><dd>Déplier la voile</dd></dl></section>
     <section class="touche"><h2>Highline</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Ramener le corps de ce côté. On avance tout seul</dd><dt><kbd>↓</kbd></dt><dd>S’arrêter et se stabiliser</dd><dt><kbd>↑</kbd></dt><dd>Presser le pas</dd><dt><kbd>Entrée</kbd></dt><dd>Après une chute : remonter sur la sangle</dd></dl></section>
     <section class="touche"><h2>Voltige</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>En alternance : wing-over</dd><dt><kbd>←</kbd> + <kbd>↓</kbd></dt><dd>En spirale rapide : SAT</dd><dt><kbd>↓</kbd></dt><dd>Longtemps : décrochage</dd><dt><kbd>↓</kbd> puis <kbd>←</kbd></dt><dd>Une fois très lent : hélico</dd></dl></section>
     <section class="touche"><h2>Vue et menus</h2><dl><dt><kbd>Souris</kbd></dt><dd>Tourner la vue, molette pour zoomer</dd><dt><kbd>C</kbd></dt><dd>Changer de vue</dd><dt><kbd>Entrée</kbd></dt><dd>Sur une remontée : aller plus vite</dd><dt><kbd>R</kbd></dt><dd>Recommencer le défi, ou revenir au dernier décollage</dd><dt><kbd>X</kbd></dt><dd>Quitter le défi</dd><dt><kbd>M</kbd></dt><dd>Plan</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>Échap</kbd></dt><dd>Pause</dd></dl></section>
     <section class="doigt"><h2>Au sol</h2><ul><li>Glisser à gauche de l’écran : marcher, puis courir</li><li>Glisser à droite : tourner la vue. À deux doigts : zoomer</li><li>Toucher le sol : y aller</li><li>Toucher deux fois : sauter. Au bord d’une falaise, se jeter dans le vide</li><li>Les boutons du bas proposent de décoller, de sauter ou de prendre une remontée</li></ul></section>
     <section class="doigt"><h2>En vol</h2><ul><li>Un pouce vers le bas : freiner de ce côté pour tourner</li><li>Les deux vers le bas : ralentir. À fond juste avant de toucher le sol</li><li>Les deux vers le haut : accélérer, en descendant plus</li></ul></section>
-    <section class="doigt"><h2>Saut de falaise</h2><ul><li>Un pouce vers le bas : tourner</li><li>Les deux vers le bas : cabrer</li><li>Les deux vers le haut : piquer</li></ul></section>
+    <section class="doigt"><h2>Saut de falaise</h2><ul><li>Un pouce vers le bas : tourner</li><li>Les deux vers le bas : cabrer</li><li>Les deux vers le haut : piquer</li><li>Toucher deux fois d’un côté : vrille de ce côté</li><li>La même chose avec l’autre pouce vers le haut : salto avant. Vers le bas : salto arrière</li></ul></section>
     <section class="doigt"><h2>Highline</h2><ul><li>Un pouce vers le bas : ramener le corps de ce côté. On avance tout seul</li><li>Les deux vers le bas : s’arrêter et se stabiliser</li><li>Les deux vers le haut : presser le pas</li><li>Après une chute, la longe te retient : remonte, ou lâche-toi et ouvre ta voile</li></ul></section>
     <section class="doigt"><h2>Voltige</h2><ul><li>Un côté puis l’autre, en rythme : wing-over</li><li>En spirale rapide, l’autre pouce à moitié : SAT</li><li>Les deux à fond longtemps : décrochage</li><li>Les deux à fond, puis en relâcher un une fois très lent : hélico</li></ul></section>
     <section class="doigt"><h2>Vue</h2><ul><li>En vol, glisser dans le haut de l’écran : tourner la vue. Pincer au même endroit : zoomer</li><li>Sur une remontée : glisser pour regarder, rester appuyé pour aller plus vite</li></ul></section>
-    <section class="manette"><h2>Manette</h2><dl><dt><b>Stick gauche</b></dt><dd>Marcher, ou piloter</dd><dt><b>LT / RT</b></dt><dd>Frein gauche, frein droit</dd><dt><b>A</b></dt><dd>Sauter d’une falaise, ou faire ce qui est proposé</dd><dt><b>Stick droit</b></dt><dd>Tourner la vue</dd></dl></section>
+    <section class="manette"><h2>Manette</h2><dl><dt><b>Stick gauche</b></dt><dd>Marcher, ou piloter</dd><dt><b>LT / RT</b></dt><dd>Frein gauche, frein droit</dd><dt><b>A</b></dt><dd>Sauter d’une falaise, ou faire ce qui est proposé</dd><dt><b>LB / RB</b></dt><dd>En saut de falaise : vrille, ou salto en poussant ou tirant le stick</dd><dt><b>Stick droit</b></dt><dd>Tourner la vue</dd></dl></section>
   </div>
   <div id="admin" class="o"></div>
   <div id="assets" class="o"></div>
 </section>
 <section id="fin" hidden></section>
-<script type="module" src="js/main.js?v=18"></script>
+<script type="module" src="js/main.js?v=19"></script>
 </body>
 </html>

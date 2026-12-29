@@ -1,5 +1,5 @@
 // Page Réglages de Schuss, Dévers, Ascendance et Cluse : six sections, dans le même ordre que Lisière et Escale (leurs index.html). Chaque jeu donne ses vues, ses distances et ce qui lui est propre.
-import { htmlSauvegarde, brancherSauvegarde } from './sauvegarde.js?v=18';
+import { htmlSauvegarde, brancherSauvegarde } from './sauvegarde.js?v=19';
 export const QUAL_TXT = { auto: 'S’ajuste toute seule si l’image saccade', haute: 'Image nette, ombres fines', moyenne: 'Image un peu plus douce', basse: 'Pour les téléphones et les vieux portables' };
 export const seg = (k, L) => `<div class="seg" data-k="${k}">${L.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('')}</div>`, rang = (n, c, aide = '') => `<div class="rg"><span>${n}${aide ? `<small>${aide}</small>` : ''}</span>${c}</div>`;
 export const OUI = [[true, 'Activé'], [false, 'Coupé']];

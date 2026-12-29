@@ -1,7 +1,7 @@
 // Pilotes de parapente et randonneurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=18';
-import { scene, lam, camera } from './gl.js?v=18'; import * as O from './ouvrages.js?v=18'; import * as VO from './voile.js?v=18'; import * as R from './relief.js?v=18';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=18';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=19';
+import { scene, lam, camera } from './gl.js?v=19'; import * as O from './ouvrages.js?v=19'; import * as VO from './voile.js?v=19'; import * as R from './relief.js?v=19';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=19';
 const ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 // membre le long de +y, hauteur 1 : N = [[y, rayon, couleur?]…]
 const membre = (N, c = '#ffffff', s = 9) => profil(N.map(([y, r, k]) => [y, 0, r, r, 0, k]), c, s), D = O.doux;
@@ -95,13 +95,14 @@ export function dessiner(S, A, dt, t, pov) {   // pov non donné : un autre pilo
 const dir3 = (o, th, S) => o.set(Math.sin(S.cap) * Math.cos(th), Math.sin(th), Math.cos(S.cap) * Math.cos(th)), oS = V(), dS = V();
 function plonge(S, a, A, dt, t, T, peau, W, P0, e, pov) {
   const wing = S.combi === 'wing', k = clamp(S.ouv / 1.5), pr = smooth(0.12, 0.95, S.tsaut) * (1 - smooth(0.05, 0.5, k)), bm = Math.min(S.fg, S.fd), dif = S.fd - S.fg, g0 = clamp((S.gam || 0) * 0.62 + 0.1 + bm * 0.34 - S.acc * 0.16, -0.95, 0.5); if (S.tsaut < 0.1) { a.el = 0.1; a.di = 0; } a.el = damp(a.el ?? 0, g0, 4, dt); a.di = damp(a.di || 0, dif, 6, dt);
-  const th = lerp(Math.PI / 2, a.el, pr) + 0.4 * Math.sin(Math.PI * smooth(0.1, 1, k)), ro = (S.phi || 0) * pr; dir3(u3, th, S); dir3(dS, th + Math.PI / 2, S); r3.set(-Math.cos(S.cap), 0, Math.sin(S.cap)); f3.copy(dS).multiplyScalar(-Math.cos(ro)).addScaledVector(r3, -Math.sin(ro)); r3.crossVectors(u3, f3).normalize(); f3.crossVectors(r3, u3);
+  const th = lerp(Math.PI / 2, a.el, pr) + 0.4 * Math.sin(Math.PI * smooth(0.1, 1, k)), ro = (S.phi || 0) * pr + (S.froul || 0), tn = th - (S.ftang || 0), F = S.fig, gr = a.gr = damp(a.gr || 0, F && F.p < 0.72 ? 1 : 0, F ? 13 : 8, dt), sal = a.sal = F ? F.k === 'vrille' ? 0 : 1 : a.sal || 0, tuck = gr * sal * (wing ? 0.1 : 1), ser = gr * (1 - sal) * (F?.c || a.sc || 1); if (F) a.sc = F.c; dir3(u3, tn, S); dir3(dS, tn + Math.PI / 2, S); r3.set(-Math.cos(S.cap), 0, Math.sin(S.cap)); f3.copy(dS).multiplyScalar(-Math.cos(ro)).addScaledVector(r3, -Math.sin(ro)); r3.crossVectors(u3, f3).normalize(); f3.crossVectors(r3, u3);
   oS.set(S.x, S.y + lerp(HC, 0.55, pr), S.z); bas.makeBasis(r3, u3, f3); q2.setFromRotationMatrix(bas); RP.compose(oS, q2, V(e, e, e)); ROOT = RP;
   if (k > 0) { const c = lerp(Math.PI + (S.gam || 0), Math.PI / 2, smooth(0.15, 0.85, k)); dir3(u3, c, S); dir3(f3, c - Math.PI / 2, S); r3.crossVectors(u3, f3); bas.makeBasis(r3, u3, f3); const gv = S.gonfle, n = lerp(0.25, 1, smooth(0, 0.6, k)); MV.compose(oS, q.setFromRotationMatrix(bas), sv.set(n * lerp(0.4, 1, gv), lerp(0.55, 1, smooth(0, 0.35, k)), n)); VO.poser(MV, W, [0.1 * (1 - k), 0.1 * (1 - k), lerp(0.35, 1, gv), 0.7 * (1 - gv)], P0[0], P0[1]); sv.set(1, 1, 1); ROOT = RP; }
   const vb = Math.min(1, (S.va || 0) / 30) * pr, tr = Math.sin(t * 31) * 0.008 * vb, hip = V(0, -0.34, 0), C = tronc(hip, 0, 0, T, peau, [-0.95 * pr + 0.15 * (1 - pr), -a.di * 0.35], 0, !pov); met('parac', mm.compose(C.at(0, 0.27, -0.2), C.tors, un), T[3]); if (k > 0.6) met('sellette', mm.compose(V(0, 0, 0), q.identity(), un), T[3]);
-  const ec = pr * smooth(0.3, 1.1, S.tsaut); if (wing && ec > 0.05) met('combi', mm.compose(hip, C.tors, V(ec, 1, 1)), T[2]);
-  for (const s of [-1, 1]) { const inc = -s * a.di * 0.09 * pr, m = wing ? C.at(s * lerp(0.3, 0.7, ec), lerp(0.05, 0.3, ec), lerp(0.12, -0.03, ec) + inc + tr) : C.at(s * lerp(0.3, 0.56, ec), lerp(0.05, 0.2 - bm * -0.25 - S.acc * 0.3, ec), lerp(0.12, -0.16, ec) + inc + tr); if (k > 0) m.lerp(V(s * 0.3, 0.42, 0.06), smooth(0.35, 0.8, k)); bras(s, C, m, T, V(s * 0.4, -0.6, -0.5));
-    const p = V(s * lerp(0.1, wing ? 0.33 : 0.2, ec), lerp(-1.27, -1.3, ec), lerp(0.02, -0.1 - (wing ? 0 : 0.12), ec) + tr); if (k > 0) p.lerp(V(s * 0.12, -1.1, 0.35), smooth(0.2, 0.7, k)); jambe(s, hip, p, lerp(0, 1.05, ec) * (1 - smooth(0.1, 0.5, k)), T, V(s * 0.1, 0, 1)); }
+  const ec = pr * smooth(0.3, 1.1, S.tsaut) * (1 - gr * (wing ? 0.55 : 0.75)); if (wing && ec > 0.05) met('combi', mm.compose(hip, C.tors, V(ec, 1, 1)), T[2]);
+  for (const s of [-1, 1]) { const inc = -s * a.di * 0.09 * pr, m = wing ? C.at(s * lerp(0.3, 0.7, ec), lerp(0.05, 0.3, ec), lerp(0.12, -0.03, ec) + inc + tr) : C.at(s * lerp(0.3, 0.56, ec), lerp(0.05, 0.2 - bm * -0.25 - S.acc * 0.3, ec), lerp(0.12, -0.16, ec) + inc + tr); if (k > 0) m.lerp(V(s * 0.3, 0.42, 0.06), smooth(0.35, 0.8, k)); // vrille : un bras ramené sur la poitrine, l'autre le long du corps ; salto : genoux tirés contre soi, mains sur les tibias, ou corps tendu en wingsuit
+    if (tuck > 0.01) m.lerp(C.at(s * 0.2, 0.02, 0.46), tuck); if (ser) m.lerp(s * ser > 0 ? C.at(-s * 0.05, 0.3, 0.26) : C.at(s * 0.27, -0.1, 0.05), Math.abs(ser) * 0.9); bras(s, C, m, T, V(s * 0.4, -0.6, -0.5));
+    const p = V(s * lerp(0.1, wing ? 0.33 : 0.2, ec), lerp(-1.27, -1.3, ec), lerp(0.02, -0.1 - (wing ? 0 : 0.12), ec) + tr); if (k > 0) p.lerp(V(s * 0.12, -1.1, 0.35), smooth(0.2, 0.7, k)); if (tuck > 0.01) p.lerp(V(s * 0.12, -0.52, 0.3), tuck); jambe(s, hip, p, lerp(0, 1.05, ec) * (1 - smooth(0.1, 0.5, k)), T, V(s * 0.1, tuck * 0.9, 1)); }
 }
 // highline : debout sur la sangle, bras en balancier ; pendu sous la longe ; puis on se hisse dessus
 const CORDE = col('#e8b23a'), oH = V();
