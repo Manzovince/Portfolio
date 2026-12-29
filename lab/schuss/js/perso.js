@@ -1,7 +1,7 @@
 // Skieurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde (joueur et figurants)
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=19';
-import { scene, lam } from './gl.js?v=19';
-import { GEO_LUGE, posture } from './luges.js?v=19'; import { clamp, lerp, smooth, damp, wrap } from './util.js?v=19';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=20';
+import { scene, lam } from './gl.js?v=20';
+import { GEO_LUGE, posture } from './luges.js?v=20'; import { clamp, lerp, smooth, damp, wrap } from './util.js?v=20';
 
 const cyl = (r0, r1, c, s = 7) => teinte(new THREE.CylinderGeometry(r1, r0, 1, s).translate(0, 0.5, 0), c), ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 const GEO = {

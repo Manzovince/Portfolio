@@ -1,7 +1,7 @@
 // La Voltige : piste freestyle entre le Lièvre blanc et le télésiège du Stade. Tracé, terrain sculpté, modules. Sans dépendance graphique (modèles : parc.js)
 // Toute la partie basse suit un axe plein sud posé sur la grille du relief : les lèvres et les tables gardent des arêtes nettes.
-import { lerp, clamp, smooth } from './util.js?v=19';
-import * as R from './relief.js?v=19'; import { BONSHOMMES } from './lieux.js?v=19';
+import { lerp, clamp, smooth } from './util.js?v=20';
+import * as R from './relief.js?v=20'; import { BONSHOMMES } from './lieux.js?v=20';
 export const AXE = 790, Z0 = 896, Z1 = 1156;
 export const VOLTIGE = { id: 'voltige', nom: 'La Voltige', c: 'parc', l: 34, niveaux: [[0, 98.9], [48, 94.3], [100, 90], [132, 85.4], [160, 79.6]], pts: [[832, 782], [800, 786], [774, 806], [765, 838], [774, 872], [788, 896], [790, 930], [790, 980], [790, 1030], [790, 1080], [790, 1130], [794, 1158], [806, 1182]] };
 const PROFIL = [[896, 78.6], [906, 76.4], [950, 65.8], [990, 55.8], [1042, 42.6], [1146, 21.6], [1156, 19.2]];

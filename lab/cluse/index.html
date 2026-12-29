@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <title>Cluse</title>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js"}}</script>
 </head>
@@ -31,6 +31,7 @@
     <button id="bpause" class="rond" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></svg></button>
   </div>
   <button id="refaire" class="rond" aria-label="Recommencer le défi" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>
+  <button id="quitter" class="rond" aria-label="Quitter le défi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <div id="fleche" hidden><svg viewBox="0 0 24 24"><path d="M12 3 5 20l7-4 7 4z"/></svg><small></small></div>
 </div>
 <div id="invite" hidden></div>
@@ -49,7 +50,7 @@
   <div id="commandes" class="o">
     <section class="touche"><h2>En kayak</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Un coup de pagaie de ce côté. Garder appuyé : planter la pagaie et pivoter</dd><dt><kbd>↑</kbd></dt><dd>Garder appuyé : les coups s’enchaînent, un côté puis l’autre</dd><dt><kbd>↓</kbd></dt><dd>Coup de pagaie en arrière</dd><dt><kbd>←</kbd> + <kbd>→</kbd></dt><dd>Bateau retourné : se redresser. <kbd>Espace</kbd> aussi</dd></dl></section>
     <section class="touche"><h2>À pied</h2><dl><dt><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>Marcher, puis courir</dd><dt><kbd>Maj</kbd></dt><dd>Courir tout de suite</dd><dt><kbd>Clic</kbd></dt><dd>Aller à cet endroit</dd><dt><kbd>Espace</kbd></dt><dd>Sauter</dd></dl></section>
-    <section class="touche"><h2>Vue et menus</h2><dl><dt><kbd>Entrée</kbd></dt><dd>Faire ce qui est proposé : descendre à pied, embarquer, prendre la navette, commencer un défi</dd><dt><kbd>Clic</kbd> + glisser</dt><dd>Tourner la vue. Molette pour zoomer</dd><dt><kbd>R</kbd></dt><dd>Recommencer le défi, ou revenir au milieu de l’eau</dd><dt><kbd>M</kbd></dt><dd>Plan</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt>Bateau</dt><dd>Onglet pour changer de kayak, hors défi. Le packraft se plie et se porte à pied</dd><dt><kbd>Échap</kbd></dt><dd>Pause</dd></dl></section>
+    <section class="touche"><h2>Vue et menus</h2><dl><dt><kbd>Entrée</kbd></dt><dd>Faire ce qui est proposé : descendre à pied, embarquer, prendre la navette, commencer un défi</dd><dt><kbd>Clic</kbd> + glisser</dt><dd>Tourner la vue. Molette pour zoomer</dd><dt><kbd>R</kbd></dt><dd>Recommencer le défi, ou revenir au milieu de l’eau</dd><dt><kbd>X</kbd></dt><dd>Quitter le défi</dd><dt><kbd>M</kbd></dt><dd>Plan</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt>Bateau</dt><dd>Onglet pour changer de kayak, hors défi. Le packraft se plie et se porte à pied</dd><dt><kbd>Échap</kbd></dt><dd>Pause</dd></dl></section>
     <section class="doigt"><h2>En kayak</h2><ul><li>Un appui à gauche ou à droite : un coup de pagaie de ce côté (ou de l’autre, avec « Côtés inversés » dans Réglages)</li><li>Garder les deux côtés : les coups s’enchaînent</li><li>Garder un seul côté : la pagaie se plante et le bateau pivote</li><li>Glisser vers le bas : coup de pagaie en arrière</li><li>Bateau retourné : appuyer des deux côtés pour se redresser</li><li>Onglet Bateau : changer de kayak, hors défi. Le packraft se plie et se porte à pied</li></ul></section>
     <section class="doigt"><h2>À pied</h2><ul><li>Près d’une berge douce, ralentis : un bouton propose de descendre</li><li>Glisser à gauche de l’écran : marcher, puis courir</li><li>Glisser à droite : tourner la vue. À deux doigts : zoomer</li><li>Toucher le sol : y aller. Toucher deux fois : sauter</li></ul></section>
     <section class="doigt"><h2>Vue</h2><ul><li>En kayak, glisser dans le haut de l’écran : tourner la vue. Pincer au même endroit : zoomer</li></ul></section>
@@ -59,6 +60,6 @@
   <div id="assets" class="o"></div>
 </section>
 <section id="fin" hidden></section>
-<script type="module" src="js/main.js?v=8"></script>
+<script type="module" src="js/main.js?v=9"></script>
 </body>
 </html>

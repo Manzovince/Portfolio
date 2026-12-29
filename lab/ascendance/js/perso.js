@@ -1,7 +1,7 @@
 // Pilotes de parapente et randonneurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=17';
-import { scene, lam, camera } from './gl.js?v=17'; import * as O from './ouvrages.js?v=17'; import * as VO from './voile.js?v=17'; import * as R from './relief.js?v=17';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=17';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=18';
+import { scene, lam, camera } from './gl.js?v=18'; import * as O from './ouvrages.js?v=18'; import * as VO from './voile.js?v=18'; import * as R from './relief.js?v=18';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=18';
 const ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 // membre le long de +y, hauteur 1 : N = [[y, rayon, couleur?]…]
 const membre = (N, c = '#ffffff', s = 9) => profil(N.map(([y, r, k]) => [y, 0, r, r, 0, k]), c, s), D = O.doux;

@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 <title>Schuss</title>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js"}}</script>
 </head>
@@ -34,6 +34,7 @@
   <div id="flocons"><svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3 10.2l3.4-.9-.9-3.4M21 13.8l-3.4.9.9 3.4M3 13.8l3.4.9-.9 3.4M21 10.2l-3.4-.9.9-3.4"/></svg><b>0</b></div>
   <i id="zg" class="zone"></i><i id="zd" class="zone"></i>
   <button id="refaire" class="rond" aria-label="Recommencer le défi" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>
+  <button id="quitter" class="rond" aria-label="Quitter le défi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <div id="fleche" hidden><svg viewBox="0 0 24 24"><path d="M12 3 5 20l7-4 7 4z"/></svg><small></small></div>
 </div>
 <div id="invite" hidden></div>
@@ -53,7 +54,7 @@
     <section class="touche"><h2>Sur la neige</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Tourner</dd><dt><kbd>↑</kbd></dt><dd>Prendre de la vitesse</dd><dt><kbd>↓</kbd></dt><dd>Freiner</dd><dt><kbd>←</kbd><kbd>←</kbd></dt><dd>Deux fois vite, ou <kbd>→</kbd><kbd>→</kbd> : faire tomber le skieur d’à côté</dd><dt><kbd>Espace</kbd></dt><dd>Maintenir, puis relâcher pour sauter. Après une chute : se relever</dd></dl></section>
     <section class="touche"><h2>En l’air</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Vrille. Sur un rail : se mettre en travers. En half-pipe : le demi-tour se fait tout seul</dd><dt><kbd>↑</kbd></dt><dd>Frontflip</dd><dt><kbd>↓</kbd></dt><dd>Backflip</dd><dt><kbd>G</kbd></dt><dd>Grab Safety (Indy en snowboard, sans les mains en luge)</dd><dt><kbd>H</kbd></dt><dd>Grab Mute (Nose)</dd><dt><kbd>J</kbd></dt><dd>Grab Japan (Melon, Rodéo)</dd><dt><kbd>K</kbd></dt><dd>Grab Tail</dd><dt><kbd>L</kbd></dt><dd>Grab Lead (Mute, Étoile)</dd></dl></section>
     <section class="touche"><h2>Traîneau à chiens</h2><dl><dt><kbd>Entrée</kbd></dt><dd>Le prendre, au chenil des Arolles. À l’arrêt : en descendre</dd><dt><kbd>↑</kbd></dt><dd>Lancer les chiens, puis galoper</dd><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Tourner. Sans rien toucher, les chiens suivent le sentier ou la rivière</dd><dt><kbd>↓</kbd></dt><dd>Freiner, jusqu’à l’arrêt</dd></dl></section>
-    <section class="touche"><h2>Vue et menus</h2><dl><dt><kbd>Souris</kbd></dt><dd>Tourner la vue, molette pour zoomer</dd><dt><kbd>C</kbd></dt><dd>Recentrer la vue</dd><dt><kbd>Entrée</kbd></dt><dd>Faire ce qui est proposé à l’écran. Sur une remontée : aller plus vite</dd><dt><kbd>R</kbd></dt><dd>Recommencer le défi</dd><dt><kbd>M</kbd></dt><dd>Plan</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>Échap</kbd></dt><dd>Pause</dd></dl></section>
+    <section class="touche"><h2>Vue et menus</h2><dl><dt><kbd>Souris</kbd></dt><dd>Tourner la vue, molette pour zoomer</dd><dt><kbd>C</kbd></dt><dd>Recentrer la vue</dd><dt><kbd>Entrée</kbd></dt><dd>Faire ce qui est proposé à l’écran. Sur une remontée : aller plus vite</dd><dt><kbd>R</kbd></dt><dd>Recommencer le défi</dd><dt><kbd>X</kbd></dt><dd>Quitter le défi</dd><dt><kbd>M</kbd></dt><dd>Plan</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>Échap</kbd></dt><dd>Pause</dd></dl></section>
     <section class="doigt"><h2>Sur la neige</h2><ul><li>Un côté de l’écran : tourner</li><li>Les deux côtés : prendre de la vitesse</li><li>Glisser les deux pouces vers le haut : sauter</li><li>Glisser vers le bas : freiner. D’un seul côté : déraper de ce côté</li><li>Taper deux fois d’un côté, près d’un autre skieur : le faire tomber</li></ul></section>
     <section class="doigt"><h2>En l’air</h2><ul><li>Un côté : vrille</li><li>Glisser vers le haut ou le bas : frontflip ou backflip</li><li>Glisser en biais : vrille et flip ensemble</li><li>Les deux côtés : grab. Glisser le second doigt sur le côté pour en changer</li></ul></section>
     <section class="doigt"><h2>Traîneau à chiens</h2><ul><li>Au chenil des Arolles, touche « Prendre le traîneau »</li><li>Les deux côtés : lancer les chiens, puis galoper</li><li>Un côté : tourner. Sans rien toucher, les chiens suivent le sentier ou la rivière</li><li>Glisser vers le bas : freiner, puis « Descendre » à l’arrêt</li></ul></section>
@@ -64,6 +65,6 @@
   <div id="assets" class="o"></div>
 </section>
 <section id="fin" hidden></section>
-<script type="module" src="js/main.js?v=19"></script>
+<script type="module" src="js/main.js?v=20"></script>
 </body>
 </html>

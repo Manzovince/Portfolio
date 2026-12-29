@@ -1,6 +1,6 @@
 // Highline : tenir l'équilibre sur une sangle tendue au-dessus du vide, tomber, rester pendu à la longe, remonter. Sans affichage, testable avec Node (tools/highlines.mjs robots)
 // Le corps est un pendule à l'envers : il s'écarte tout seul, de plus en plus vite, et chaque main le ramène de son côté. th : inclinaison, de -1 (gauche) à 1 (droite) ; au-delà, on tombe
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=17'; import { air } from './air.js?v=17';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=18'; import { air } from './air.js?v=18';
 export const LONGE = 1.35, HANCHE = 1.04, HAUT = 0.95;   // longueur de la longe sous la sangle, hanches au-dessus des pieds, hauteur du chevalet (m)
 const PLI = 0.012, CHARGE = 0.03, PI = Math.PI;   // creux de la sangle à vide, et creux ajouté par le marcheur au milieu, en part de la longueur
 export function tendre(H, sol) {   // A et B : pieds des deux chevalets

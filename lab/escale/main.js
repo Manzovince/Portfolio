@@ -270,6 +270,7 @@ const ONG = {
   plan: 'M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13', defis: 'M6 21V4M6 4.5h12l-3 4 3 4H6', objectifs: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', histoire: 'M4 5c3-1 6-.5 8 1.5 2-2 5-2.5 8-1.5v13c-3-1-6-.5-8 1.5-2-2-5-2.5-8-1.5zM12 6.5v13',
   plongees: 'M3 7h18v6a4 4 0 0 1-4 4c-2.5 0-3-2.5-5-2.5S9.5 17 7 17a4 4 0 0 1-4-4z', sac: 'M6 9a6 6 0 0 1 12 0v11H6zM9.5 3.5h5M9 14h6v6M9 14v6', carnet: 'M6 3h12v18H6zM9 3v18M12 8h3M12 12h3', voile: 'M3 11c2-8 16-8 18 0-3-2-5-2-6 0-1.5-1.5-4.5-1.5-6 0-1-2-3-2-6 0zM4 11.5l8 9 8-9', velo: 'M6 18a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18 18a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM6 14.5 9.5 8h6l2.5 6.5M9.5 8l3 6.5 3-6.5M8 6.5h3M14.5 5.5h2.5',
   bateau: 'M2 13c5 1.200 15 1.200 20 0-1.500 4-5 5.500-10 5.500S3.500 17 2 13zM9 13.500c0-2.500 6-2.500 6 0M5 4l14 6M4 3l2.500 2M18 9.500l3 1.500',
+  materiel: 'M8 21V6c0-2 .6-3 1.500-3S11 4 11 6v15zM8 12h3M15 21c-1.200 0-2-.8-2-2V5c0-1.200.8-2 2-2h2c1.200 0 2 .8 2 2v14c0 1.200-.8 2-2 2zM13 9h6M13 15h6',
   reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', commandes: 'M7 7h10a4 4 0 0 1 4 4v3a3 3 0 0 1-5.5 1.5h-7A3 3 0 0 1 3 14v-3a4 4 0 0 1 4-4zM8 9.5v3M6.5 11h3M15.5 11h.01M17.5 11h.01', admin: 'M14 6a4.5 4.5 0 0 1 6-1l-3 3 .5 2 2 .5 1-1.5a4.5 4.5 0 0 1-6 4.5L8 20l-4-4 6.5-6.5A4.5 4.5 0 0 1 14 6z', assets: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
 };
 function onglets() {
@@ -13988,6 +13989,7 @@ function defiLine() { if (!DF.built) return; for (const k of DF.marks) k.m.visib
 const _dfD = V();
 function updateDefis(dt) {
   if (ASSETS) return;
+  { const h = !(DF.run && !DF.run.quit && P.mode === 'dive'); if ($('quitter').hidden !== h) $('quitter').hidden = h; }
   if (!DF.built) { buildDefis(); return; }
   // le plateau glisse jusqu'à sa profondeur (on le voit descendre depuis la plateforme)
   const ty = -DF.target; if (Math.abs(DF.plateY - ty) > 0.01) { DF.plateY += clamp(ty - DF.plateY, -dt * 12, dt * 12); DF.plate.position.y = DF.plateY; defiLine(); }
@@ -14000,7 +14002,7 @@ function updateDefis(dt) {
     if (SCUBA.on) { if (!P.dive.dfWarn) { P.dive.dfWarn = true; toast('Les défis se font en apnée : sans bouteille.', 4); } return; }
     DF.run = { d: DF.target, at: P.dive.at, tag: false };
   }
-  if (!DF.run || DF.run.at !== P.dive.at) return;
+  if (!DF.run || DF.run.at !== P.dive.at || DF.run.quit) return;
   // l'étiquette : la main sur le plateau
   if (!DF.run.tag && _dfD.copy(D).sub(DF.plate.position).length() < 1.7) {
     DF.run.tag = true; audio.secret();
@@ -14012,11 +14014,14 @@ function updateDefis(dt) {
 function defiSurface(d) {
   const r = DF.run; if (!r || !d || r.at !== d.at) return null;
   DF.run = null; for (const t of DF.plate.userData.tags) t.visible = true;
+  if (r.quit) return null;
   if (!r.tag) return `Défi manqué : demi-tour à ${d.max.toFixed(1).replace('.', ',')} m sur ${r.d}. Le plateau attend toujours.`;
   const first = !DF.done.has(r.d), bonus = r.d * (first ? 5 : 1); d.xp = (d.xp || 0) + bonus;
   const best0 = dfBest(); DF.done.add(r.d); dfSave(); defiShow();
   return `Défi réussi : ${r.d} m en poids constant, en ${fmtT(d.t)}. ${first ? 'Premier passage : ' : ''}+${bonus} d’entraînement.` + (r.d > best0 ? ` Nouveau record !` : '');
 }
+// quitter en pleine descente : la plongée continue librement, avec le souffle préparé (sinon on se noierait au fond)
+function defiQuitter() { if (!DF.run || DF.run.quit) return; DF.run.quit = true; toast('Défi quitté. La plongée continue.', 3); }
 // syncope : défi manqué ; on se réveille sur la plateforme si elle est proche (sinon null : la plage, comme avant)
 function defiBlack() { if (DF.run) { DF.run = null; for (const t of DF.plate.userData.tags) t.visible = true; } }
 function defiWake(x, z) {
@@ -14026,7 +14031,7 @@ function defiWake(x, z) {
 // pour l'ordinateur d'apnée (13-interface)
 function defiHud() {
   if (!DF.built) return '';
-  if (DF.run && P.mode === 'dive') return `défi ${DF.run.d} m · ${DF.run.tag ? 'étiquette ✓' : 'plateau ↓'}`;
+  if (DF.run && !DF.run.quit && P.mode === 'dive') return `défi ${DF.run.d} m · ${DF.run.tag ? 'étiquette ✓' : 'plateau ↓'}`;
   if (P.mode === 'swim' && Math.hypot(P.x - DF.line.x, P.z - DF.line.z) < 12) return `défi ${DF.target} m · prêt`;
   return '';
 }
@@ -14058,7 +14063,7 @@ function closeDefis() { $('defis').classList.remove('on'); }
 const defisOn = () => $('defis').classList.contains('on');
 function defiShow() { const el = $('dfRec'); if (el) el.textContent = dfBest() ? `record ${dfBest()} m · ${DF.done.size}/${DF_DEPTHS.length}` : 'aucun'; }
 function setupDefis() {
-  defiShow();
+  defiShow(); $('quitter').addEventListener('click', () => { defiQuitter(); $('quitter').blur(); });
   $('defis').addEventListener('click', e => { if (e.target.id === 'defis' || e.target.closest('.cancel')) closeDefis(); });
   addEventListener('keydown', e => { if (defisOn() && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeDefis(); } }, true);
   const B = $('apBtns'); if (B) { const b = document.createElement('button'); b.textContent = 'Effacer les défis'; b.addEventListener('click', () => { DF.done.clear(); dfSave(); defiShow(); }); B.appendChild(b); }

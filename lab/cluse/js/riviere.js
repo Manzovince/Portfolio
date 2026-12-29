@@ -1,8 +1,8 @@
 // L'eau du massif : lecture du courant calculé d'avance (courant.bin, par tuiles de 16 m) et des lacs. Sans affichage (utilisable dans Node).
-import { clamp, lerp, smooth } from './util.js?v=8';
-import { LACS } from './domaine.js?v=8';
-import * as R from './relief.js?v=8';
-import { COURS, val } from './cours.js?v=8'; import { houle, retour } from './cote.js?v=8';
+import { clamp, lerp, smooth } from './util.js?v=9';
+import { LACS } from './domaine.js?v=9';
+import * as R from './relief.js?v=9';
+import { COURS, val } from './cours.js?v=9'; import { houle, retour } from './cote.js?v=9';
 export const PAS = 0.4, NC = 40, NB = 42, CC = NB * NB, NT = 72, NTZ = 144, TT = PAS * NC;   // case, cases par tuile, avec le bord, tuiles d'ouest en est et du nord au sud, mètres par tuile
 export const TUILES = [], IDX = new Int16Array(NT * NTZ).fill(-1);
 export function charger(tampon) {

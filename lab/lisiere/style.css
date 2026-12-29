@@ -137,3 +137,11 @@ figure.manque { background:var(--creme2); opacity:.72; } figure.manque .im > * {
 .fiches svg text { font:600 19px var(--fc,sans-serif); fill:var(--nuit); } .fiches svg.tr polyline { fill:none; stroke:var(--rouge); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; } .fiches svg.tr circle { fill:var(--nuit); } .fiches svg.tr circle.fin { fill:var(--or); }
 @media (max-width:520px) { .fiches { grid-template-columns:repeat(2,1fr); } }
 /* ── fin du panneau ── */
+/* ── boutons en haut à droite : copie de commun/coins.css, à modifier là-bas ── */
+/* Boutons en haut à droite : 38 px à l'œil, 46 px sous le doigt. Pendant un défi, « quitter » et « recommencer » se rangent dessous. */
+#coins { gap:8px; } #coins .rond, #refaire, #quitter { width:38px; height:38px; } #coins .rond { position:relative; } #coins .rond svg, #refaire svg, #quitter svg { width:19px; height:19px; }
+#coins .rond::after, #refaire::after, #quitter::after { content:''; position:absolute; inset:-4px; border-radius:50%; }
+#refaire, #quitter { position:absolute; top:calc(var(--h) + 46px); right:var(--d); } #refaire ~ #quitter { right:calc(var(--d) + 46px); } #refaire[hidden] ~ #quitter { display:none; } #droite #quitter { top:46px; right:0; }
+#flocons, #etoiles { right:calc(var(--d) + 92px); height:38px; border-radius:19px; padding:0 12px 0 9px; } #flocons svg, #etoiles svg { width:17px; } #flocons b, #etoiles b { font-size:18px; }
+#coins #btnCarnet { height:38px; border-radius:19px; padding:0 12px 0 9px; } #btnCarnet svg { width:19px; height:19px; } #btnCarnet b { font-size:18px; } #coins #bagBtn svg { width:27px; height:27px; }
+/* ── fin des boutons ── */

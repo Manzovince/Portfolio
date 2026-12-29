@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, forêts et rochers instanciés, chalets, remontées, tremplins, portes
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=19';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=20';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer } from './gl.js?v=19';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=19';
-import * as R from './relief.js?v=19';
-import * as M from './monde.js?v=19';
-import { ALT0 } from './relief.js?v=19';
-import * as O from './ouvrages.js?v=19'; import { creerBourg, devanture } from './bourg.js?v=19'; import { creerParc, dessinerRail } from './parc.js?v=19';
+import { scene, camera, patch, lam, U, renderer } from './gl.js?v=20';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=20';
+import * as R from './relief.js?v=20';
+import * as M from './monde.js?v=20';
+import { ALT0 } from './relief.js?v=20';
+import * as O from './ouvrages.js?v=20'; import { creerBourg, devanture } from './bourg.js?v=20'; import { creerParc, dessinerRail } from './parc.js?v=20';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;

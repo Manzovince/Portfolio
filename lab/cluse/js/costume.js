@@ -1,6 +1,6 @@
 // Le kayak, la pagaie et la tenue du kayakiste : les mêmes pièces servent dans le bateau et à pied
 import * as THREE from 'three';
-import { V, col, teinte, fusion, boite, tube } from './formes.js?v=8'; import { profil } from './nature.js?v=8'; import { doux, tuyau } from './structures.js?v=8'; import { lerp, smooth } from './util.js?v=8'; import { BATEAUX, demiLargeur } from './flotte.js?v=8';
+import { V, col, teinte, fusion, boite, tube } from './formes.js?v=9'; import { profil } from './nature.js?v=9'; import { doux, tuyau } from './structures.js?v=9'; import { lerp, smooth } from './util.js?v=9'; import { BATEAUX, demiLargeur } from './flotte.js?v=9';
 export const TEINTE = { coque: '#f3ead6', pont: '#ee5f28', fonce: '#c9421a', bande: '#f8d9a0', petrole: '#1f5f68', gilet: '#f0b62f', noir: '#252b31', gris: '#3c444c', pagaie: '#f6cf3c', peau: '#e2ab86', cheveux: '#5a3a26' };
 const T = TEINTE, ico = (x, y, z, c, d = 2) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 export const peint = (g, h) => { const c = col(h), a = g.attributes.color.array; for (let i = 0; i < a.length; i += 3) { a[i] *= c.r; a[i + 1] *= c.g; a[i + 2] *= c.b; } return g; };

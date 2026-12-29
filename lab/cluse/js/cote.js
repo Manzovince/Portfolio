@@ -1,5 +1,5 @@
 // La côte : forme de la mer (un bras de fjord, puis le large semé d'îlots), falaises et plages, houle. Sans affichage.
-import { noise, lerp, clamp, smooth } from './util.js?v=8';
+import { noise, lerp, clamp, smooth } from './util.js?v=9';
 export const MERY = -14;
 // bras du fjord : [x, z, demi-largeur]
 const BRAS = [[557, 1722, 34], [548, 1768, 52], [560, 1832, 60], [588, 1900, 66], [574, 1976, 74], [562, 2070, 100]];

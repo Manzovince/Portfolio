@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <title>Ascendance</title>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js"}}</script>
 </head>
@@ -34,6 +34,7 @@
   <div id="etoiles"><svg viewBox="0 0 24 24"><path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200-5.600-3.100-5.600 3.100 1.200-6.200L3 9.500l6.300-.8z"/></svg><b>0</b></div>
   <i id="zg" class="zone"><u></u></i><i id="zd" class="zone"><u></u></i>
   <button id="refaire" class="rond" aria-label="Recommencer le défi" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>
+  <button id="quitter" class="rond" aria-label="Quitter le défi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <div id="fleche" hidden><svg viewBox="0 0 24 24"><path d="M12 3 5 20l7-4 7 4z"/></svg><small></small></div>
 </div>
 <div id="invite" hidden></div>
@@ -55,7 +56,7 @@
     <section class="touche"><h2>Saut de falaise</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Tourner</dd><dt><kbd>↑</kbd></dt><dd>Piquer</dd><dt><kbd>↓</kbd></dt><dd>Cabrer</dd><dt><kbd>Entrée</kbd></dt><dd>Déplier la voile</dd></dl></section>
     <section class="touche"><h2>Highline</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Ramener le corps de ce côté. On avance tout seul</dd><dt><kbd>↓</kbd></dt><dd>S’arrêter et se stabiliser</dd><dt><kbd>↑</kbd></dt><dd>Presser le pas</dd><dt><kbd>Entrée</kbd></dt><dd>Après une chute : remonter sur la sangle</dd></dl></section>
     <section class="touche"><h2>Voltige</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>En alternance : wing-over</dd><dt><kbd>←</kbd> + <kbd>↓</kbd></dt><dd>En spirale rapide : SAT</dd><dt><kbd>↓</kbd></dt><dd>Longtemps : décrochage</dd><dt><kbd>↓</kbd> puis <kbd>←</kbd></dt><dd>Une fois très lent : hélico</dd></dl></section>
-    <section class="touche"><h2>Vue et menus</h2><dl><dt><kbd>Souris</kbd></dt><dd>Tourner la vue, molette pour zoomer</dd><dt><kbd>C</kbd></dt><dd>Changer de vue</dd><dt><kbd>Entrée</kbd></dt><dd>Sur une remontée : aller plus vite</dd><dt><kbd>R</kbd></dt><dd>Recommencer le défi, ou revenir au dernier décollage</dd><dt><kbd>M</kbd></dt><dd>Plan</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>Échap</kbd></dt><dd>Pause</dd></dl></section>
+    <section class="touche"><h2>Vue et menus</h2><dl><dt><kbd>Souris</kbd></dt><dd>Tourner la vue, molette pour zoomer</dd><dt><kbd>C</kbd></dt><dd>Changer de vue</dd><dt><kbd>Entrée</kbd></dt><dd>Sur une remontée : aller plus vite</dd><dt><kbd>R</kbd></dt><dd>Recommencer le défi, ou revenir au dernier décollage</dd><dt><kbd>X</kbd></dt><dd>Quitter le défi</dd><dt><kbd>M</kbd></dt><dd>Plan</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>Échap</kbd></dt><dd>Pause</dd></dl></section>
     <section class="doigt"><h2>Au sol</h2><ul><li>Glisser à gauche de l’écran : marcher, puis courir</li><li>Glisser à droite : tourner la vue. À deux doigts : zoomer</li><li>Toucher le sol : y aller</li><li>Toucher deux fois : sauter. Au bord d’une falaise, se jeter dans le vide</li><li>Les boutons du bas proposent de décoller, de sauter ou de prendre une remontée</li></ul></section>
     <section class="doigt"><h2>En vol</h2><ul><li>Un pouce vers le bas : freiner de ce côté pour tourner</li><li>Les deux vers le bas : ralentir. À fond juste avant de toucher le sol</li><li>Les deux vers le haut : accélérer, en descendant plus</li></ul></section>
     <section class="doigt"><h2>Saut de falaise</h2><ul><li>Un pouce vers le bas : tourner</li><li>Les deux vers le bas : cabrer</li><li>Les deux vers le haut : piquer</li></ul></section>
@@ -68,6 +69,6 @@
   <div id="assets" class="o"></div>
 </section>
 <section id="fin" hidden></section>
-<script type="module" src="js/main.js?v=17"></script>
+<script type="module" src="js/main.js?v=18"></script>
 </body>
 </html>
