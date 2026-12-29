@@ -42,7 +42,7 @@ body.depot .liste { background: var(--color-bg-hover); }
 .lien.danger { margin-left: var(--space-04); color: var(--color-danger-text); }
 
 .jeux { display: flex; flex-wrap: wrap; gap: var(--space-02); margin-top: var(--space-04); }
-.jeux label { position: relative; display: flex; align-items: center; gap: var(--space-02); min-height: 40px; padding: 0 var(--space-03); border: 1px solid var(--color-border-default); border-radius: var(--radius-full); font-size: var(--font-size-sm); cursor: pointer; }
+.jeux label { position: relative; display: flex; align-items: center; gap: var(--space-02); min-height: 40px; padding: 0 var(--space-05); border: 1px solid var(--color-border-default); border-radius: var(--radius-full); font-size: var(--font-size-sm); cursor: pointer; }
 .jeux input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .jeux label:hover { background: var(--color-bg-hover); }
 .jeux label:has(:checked) { background: var(--color-accent-solid); border-color: transparent; color: var(--color-accent-on-solid); }
