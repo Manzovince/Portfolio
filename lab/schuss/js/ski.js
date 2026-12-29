@@ -1,10 +1,10 @@
 // Physique du skieur : glisse, carres, sauts, figures, rails, chutes. Sans dépendance graphique (voir tools/sim.mjs).
-import { clamp, smooth, damp, wrap, lerp } from './util.js?v=16';
-import * as R from './relief.js?v=16';
-import { hauteur, hSaut, normaleSol, voisins, rails, niveau, yRail } from './monde.js?v=16';
-import { tube, AXE } from './freestyle.js?v=16';
+import { clamp, smooth, damp, wrap, lerp } from './util.js?v=17';
+import * as R from './relief.js?v=17';
+import { hauteur, hSaut, normaleSol, voisins, rails, niveau, yRail } from './monde.js?v=17';
+import { tube, AXE } from './freestyle.js?v=17';
 
-import { ADM } from './adm.js?v=16';
+import { ADM } from './adm.js?v=17';
 export const PI = Math.PI; let G = 9.81;   // G : allégée en l'air par l'option admin
 const PATIN = 0.5;   // m/s gagnés par changement de côté bien rythmé, à basse vitesse
 const n = { x: 0, y: 1, z: 0 }, DEG = 180 / PI;

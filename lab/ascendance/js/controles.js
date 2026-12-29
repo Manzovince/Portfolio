@@ -1,9 +1,9 @@
 // Commandes. En vol : chaque pouce tire son frein en glissant vers le bas, vers le haut c'est l'accélérateur. Au sol : marche.js (gauche : marcher, droite : regarder, toucher : y aller, deux fois : sauter). Clavier, manette, souris pour la vue.
-import { marcheTactile } from './marche.js?v=14';
+import { marcheTactile } from './marche.js?v=15';
 const $ = id => document.getElementById(id), lim = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const I = { g: 0, d: 0, acc: 0, mx: 0, my: 0, cours: false }, glisse = { dx: 0, dy: 0, pince: 0, tenu: 0, vite: false }; const vues = new Set(); let ecart0 = 0;
 const T = new Map(), K = new Set(), doigts = new Set(), COURSE = 115, zones = [$('zg'), $('zd')], c = $('c');
-export const actions = { carte() {}, pause() {}, refaire() {}, vue() {}, valider() {}, sauter: () => false, toucher() {}, touche() {}, libre: () => true, vol: () => false, lift: () => false };
+export const actions = { carte() {}, reglages() {}, pause() {}, refaire() {}, vue() {}, valider() {}, sauter: () => false, toucher() {}, touche() {}, libre: () => true, vol: () => false, lift: () => false };
 let vol0 = false;
 const M = marcheTactile({ vue: (dx, dy) => { glisse.dx += dx; glisse.dy += dy; }, pince: k => { glisse.pince += k - 1; }, toucher: (x, y) => { actions.touche(); actions.toucher(x, y); }, saut: () => actions.sauter(true) });
 const tenir = () => { glisse.tenu = vues.size + M.vues; };
@@ -21,7 +21,7 @@ c.addEventListener('pointermove', e => { if (M.glisse(e)) return; const o = T.ge
 c.addEventListener('contextmenu', e => e.preventDefault()); c.addEventListener('wheel', e => { glisse.pince += e.deltaY * 0.001; }, { passive: true }); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (e.target === c || e.target.id === 'carte') e.preventDefault(); }, { passive: false });
 export function relacher() { T.clear(); K.clear(); vues.clear(); doigts.clear(); M.vider(); glisse.tenu = 0; glisse.vite = false; Object.assign(I, { g: 0, d: 0, acc: 0, mx: 0, my: 0, cours: false }); }
 const h = (...k) => k.some(x => K.has(x));
-addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey) { if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); return; } document.body.classList.add('clavier'); fige = true; pad = false; const k = e.code, l = e.key.toLowerCase(), bt = e.target instanceof HTMLButtonElement; if (k.startsWith('Arrow') || k === 'Space' && !bt) e.preventDefault(); K.add(k); K.add('=' + l); if (k === 'Enter' && actions.lift()) { e.preventDefault(); return; } if (l === 'm') actions.carte(); if (k === 'Escape') actions.pause(); if (l === 'r') actions.refaire(); if (l === 'c') actions.vue(); if (k === 'Space' && !bt && actions.sauter()) return; if ((k === 'Enter' || k === 'Space') && !bt) actions.valider(); });
+addEventListener('keydown', e => { if (e.target.type === 'range' && e.code !== 'Escape') return; if (e.repeat || e.metaKey || e.ctrlKey) { if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); return; } document.body.classList.add('clavier'); fige = true; pad = false; const k = e.code, l = e.key.toLowerCase(), bt = e.target instanceof HTMLButtonElement; if (k.startsWith('Arrow') || k === 'Space' && !bt) e.preventDefault(); K.add(k); K.add('=' + l); if (k === 'Enter' && actions.lift()) { e.preventDefault(); return; } if (l === 'm') actions.carte(); if (l === 'o') actions.reglages(); if (k === 'Escape') actions.pause(); if (l === 'r') actions.refaire(); if (l === 'c') actions.vue(); if (k === 'Space' && !bt && actions.sauter()) return; if ((k === 'Enter' || k === 'Space') && !bt) actions.valider(); });
 addEventListener('keyup', e => { K.delete(e.code); K.delete('=' + e.key.toLowerCase()); }); addEventListener('blur', relacher);
 let pad = false, pv = false, fige = false; const repos = [0, 0];   // repos : position du stick quand le clavier a pris la main (un stick usé ne revient pas à zéro)
 export function majCommandes(dt) {

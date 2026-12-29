@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lisière</title>
-<link rel="stylesheet" href="style.css?v=75">
+<link rel="stylesheet" href="style.css?v=76">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -43,33 +43,39 @@
   <div id="objectifs" class="o"></div>
   <div id="sac" class="o"></div>
   <div id="carnet" class="o"></div>
-  <div id="reglages" class="o">
+  <div id="reglages" class="o"><div class="rgs"><!-- six sections, dans le même ordre que les autres jeux de Grand Air (commun/js/reglages.js) -->
     <h2>Temps</h2>
-    <div class="rg"><span>Heure</span><div class="hr"><b id="dayHv"></b><input id="dayH" type="range" min="0" max="23.99" step="0.05" value="9" aria-label="Heure"></div></div>
-    <div class="rg"><span>Le temps</span><div id="segTemps"></div></div>
-    <div class="rg"><span>Durée d’un jour</span><div class="hr"><span id="dayMv">20 min</span><input id="dayM" type="range" min="1" max="40" step="1" value="20" aria-label="Durée d’un jour"></div></div>
+    <div class="rg"><span>Heure</span><div id="segTemps"></div></div>
+    <div class="rg"><span>Heure précise<small>Le temps s’arrête à cette heure</small></span><div class="hr"><input id="dayH" type="range" min="0" max="23.75" step="0.25" aria-label="Heure précise"><span id="dayHv"></span></div></div>
+    <div class="rg"><span>Durée d’un jour</span><div class="hr"><input id="dayM" type="range" min="1" max="60" step="1" aria-label="Durée d’un jour"><span id="dayMv"></span></div></div>
+    <div class="rg"><span>Météo</span><select id="wxSel"><option value="auto">Changeante</option><option value="clair">Grand soleil</option><option value="voile">Éclaircies</option><option value="nuageux">Nuageux</option><option value="pluie">Pluie</option><option value="orage">Orage</option><option value="neige">Neige</option><option value="brouillard">Brouillard</option></select></div>
     <div class="rg"><span>Saison</span><select id="seasSel"><option value="auto">Selon la date</option><option value="defile">Au fil des jours</option><option value="0">Printemps</option><option value="1">Été</option><option value="2">Automne</option><option value="3">Hiver</option></select></div>
-    <div class="rg"><span>Météo</span><select id="wxSel"><option value="auto">Changeante</option><option value="clair">Clair</option><option value="voile">Voilé</option><option value="nuageux">Nuageux</option><option value="pluie">Pluie</option><option value="orage">Orage</option><option value="neige">Neige</option><option value="brouillard">Brouillard</option></select></div>
-    <h2>Style d’image</h2>
-    <div id="presets"></div>
-    <h2>Promenade</h2>
+    <h2>Vue</h2>
     <div class="rg"><span>Vue<small>Touche V</small></span><div id="segVue"></div></div>
+    <div class="rg"><span>Distance<small>Aussi à deux doigts ou à la molette</small></span><div id="segDist"></div></div>
+    <h2>Son</h2>
+    <div class="rg"><span>Son</span><div id="segSon"></div></div>
+    <div class="rg"><span>Volume</span><div class="hr"><input id="vol" type="range" min="0" max="1" step="0.05" aria-label="Volume"><span id="volv"></span></div></div>
+    <div class="rg"><span>Ambiance</span><div class="hr"><input id="volAmb" type="range" min="0" max="1" step="0.05" aria-label="Ambiance"><span id="volAmbv"></span></div></div>
+    <div class="rg"><span>Vent</span><div class="hr"><input id="volWind" type="range" min="0" max="1" step="0.05" aria-label="Vent"><span id="volWindv"></span></div></div>
+    <div class="rg"><span>Pas</span><div class="hr"><input id="volStep" type="range" min="0" max="1" step="0.05" aria-label="Pas"><span id="volStepv"></span></div></div>
+    <div class="rg"><span>Musique</span><div class="hr"><input id="volMus" type="range" min="0" max="1" step="0.05" aria-label="Musique"><span id="volMusv"></span></div></div>
+    <h2>Image</h2>
+    <div class="rg"><span>Flou maquette</span><div id="segFlou"></div></div>
+    <div class="rg"><span>Qualité<small id="qualN"></small></span><select id="qualSel"><option value="auto">Automatique</option><option value="haute">Haute</option><option value="moyenne">Moyenne</option><option value="basse">Basse</option></select></div>
+    <h2>Le jeu</h2>
+    <div id="presets"></div>
+    <div class="rg"><span>Lumière<small>Suivre l’heure, ou garder celle du style</small></span><div id="segLum"></div></div>
     <div class="rg"><span>Balade automatique<small>Touche B</small></span><div id="segBalade"></div></div>
     <div class="rg"><span>Allure<small>Touche N</small></span><div id="segAllure"></div></div>
     <div class="rg"><span>Personnage</span><select id="charSel"></select></div>
     <div class="rg"><span>Paysage seul<small>Touche H</small></span><button id="zenBtn" class="bt sec">Masquer l’affichage</button></div>
-    <h2>Son</h2>
-    <div class="rg"><span>Son<small>Touche M</small></span><div id="segSon"></div></div>
-    <div class="rg"><span>Ambiance</span><div class="hr"><input id="volAmb" type="range" min="0" max="1" step="0.05" value="0.15" aria-label="Ambiance"><span id="volAmbv"></span></div></div>
-    <div class="rg"><span>Vent</span><div class="hr"><input id="volWind" type="range" min="0" max="1" step="0.05" value="0.25" aria-label="Vent"><span id="volWindv"></span></div></div>
-    <div class="rg"><span>Pas</span><div class="hr"><input id="volStep" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Pas"><span id="volStepv"></span></div></div>
-    <div class="rg"><span>Musique</span><div class="hr"><input id="volMus" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="Musique"><span id="volMusv"></span></div></div>
-    <h2>Monde</h2>
-    <div class="rg"><span>Qualité</span><select id="qualSel"><option value="auto">Automatique</option><option value="haute">Haute</option><option value="moyenne">Moyenne</option><option value="basse">Basse</option></select></div>
     <div class="rg"><span>Partager cet endroit<small>L’adresse garde le lieu, l’heure, le style et la météo</small></span><button id="share" class="bt sec">Copier le lien</button></div>
     <div class="rg"><span><span id="graine"></span><small>Un autre pays à explorer</small></span><button id="world" class="bt sec">Nouveau monde</button></div>
-  </div>
-  <div id="commandes" class="o"><dl class="touches"><dt><kbd>Flèches</kbd></dt><dd>Marcher, puis courir</dd><dt><kbd>Maj</kbd></dt><dd>Courir tout de suite</dd><dt><kbd>Espace</kbd></dt><dd>Sauter</dd><dt><kbd>Clic</kbd></dt><dd>Aller à cet endroit</dd><dt><kbd>Glisser</kbd></dt><dd>Tourner et incliner la caméra</dd><dt><kbd>Q</kbd><kbd>D</kbd></dt><dd>Tourner la caméra</dd><dt><kbd>Z</kbd><kbd>S</kbd></dt><dd>Incliner la caméra</dd><dt><kbd>A</kbd><kbd>E</kbd></dt><dd>Zoomer, comme la molette</dd><dt><kbd>Entrée</kbd></dt><dd>Ouvrir, dormir, monter en bateau</dd><dt><kbd>C</kbd></dt><dd>Récolter</dd><dt><kbd>I</kbd></dt><dd>Sac</dd><dt><kbd>K</kbd></dt><dd>Plan</dd><dt><kbd>J</kbd></dt><dd>Carnet</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>V</kbd></dt><dd>Vue à hauteur d’yeux</dd><dt><kbd>B</kbd></dt><dd>Balade automatique</dd><dt><kbd>N</kbd></dt><dd>Randonnée, trail ou exploration</dd><dt><kbd>H</kbd></dt><dd>Paysage seul</dd><dt><kbd>M</kbd></dt><dd>Son</dd><dt>Manette</dt><dd>Stick gauche : marcher · droit : caméra · A sauter · X agir · RT courir</dd></dl><ul id="doigts"><li>Glisser à gauche de l’écran : marcher, puis courir</li><li>Glisser à droite : tourner et incliner la caméra</li><li>Toucher le sol : y aller</li><li>Toucher deux fois : sauter</li><li>Pincer : zoomer</li><li>Les boutons du bas proposent ce qu’on peut faire ici</li></ul></div>
+    <h2>Sauvegarde</h2>
+    <div id="sauve"></div>
+  </div></div>
+  <div id="commandes" class="o"><dl class="touches"><dt><kbd>Flèches</kbd></dt><dd>Marcher, puis courir</dd><dt><kbd>Maj</kbd></dt><dd>Courir tout de suite</dd><dt><kbd>Espace</kbd></dt><dd>Sauter</dd><dt><kbd>Clic</kbd></dt><dd>Aller à cet endroit</dd><dt><kbd>Glisser</kbd></dt><dd>Tourner et incliner la caméra</dd><dt><kbd>Q</kbd><kbd>D</kbd></dt><dd>Tourner la caméra</dd><dt><kbd>Z</kbd><kbd>S</kbd></dt><dd>Incliner la caméra</dd><dt><kbd>A</kbd><kbd>E</kbd></dt><dd>Zoomer, comme la molette</dd><dt><kbd>Entrée</kbd></dt><dd>Ouvrir, dormir, monter en bateau</dd><dt><kbd>C</kbd></dt><dd>Récolter</dd><dt><kbd>I</kbd></dt><dd>Sac</dd><dt><kbd>M</kbd></dt><dd>Plan</dd><dt><kbd>J</kbd></dt><dd>Carnet</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>V</kbd></dt><dd>Vue à hauteur d’yeux</dd><dt><kbd>B</kbd></dt><dd>Balade automatique</dd><dt><kbd>N</kbd></dt><dd>Randonnée, trail ou exploration</dd><dt><kbd>H</kbd></dt><dd>Paysage seul</dd><dt>Manette</dt><dd>Stick gauche : marcher · droit : caméra · A sauter · X agir · RT courir</dd></dl><ul id="doigts"><li>Glisser à gauche de l’écran : marcher, puis courir</li><li>Glisser à droite : tourner et incliner la caméra</li><li>Toucher le sol : y aller</li><li>Toucher deux fois : sauter</li><li>Pincer : zoomer</li><li>Les boutons du bas proposent ce qu’on peut faire ici</li></ul></div>
   <div id="assets" class="o"></div>
   <div id="admin" class="o">
     <h2>Se déplacer</h2>
@@ -92,6 +98,6 @@
 <div id="fps"></div>
 <button id="zenExit" class="rond" title="Quitter le paysage seul (Échap)"></button>
 <div id="loading"><b>Lisière</b><span id="loadmsg"></span><i id="loadbar"></i></div>
-<script type="module" src="main.js?v=75"></script>
+<script type="module" src="main.js?v=76"></script>
 </body>
 </html>

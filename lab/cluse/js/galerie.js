@@ -1,6 +1,6 @@
 // Onglet Assets (mode admin) des trois jeux de montagne : fabrique et rend les éléments ; la page elle-même est dans vitrine.js. Fichier partagé : l'original est dans commun/js/, les jeux n'en ont qu'une copie
 // Chaque jeu donne sa liste dans assets.js. Le rendu passe par un second moteur, avec les vrais matériaux du jeu : rien n'est touché dans la partie en pause derrière le panneau.
-import * as THREE from 'three'; import { vitrine } from './vitrine.js?v=5';
+import * as THREE from 'three'; import { vitrine } from './vitrine.js?v=6';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), I4 = new THREE.Matrix4();
 const px = (...a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; };
 
@@ -40,6 +40,9 @@ function rendre(J, it, o, w, h, vue, t) {
   return S.r.domElement;
 }
 function charger(it, loin) { const k = loin ? 'oL' : 'o'; if (it[k] === undefined) { try { const o = (loin ? it.loin : it.f)(); o.mes = mesurer(o, it); it[k] = o; } catch (e) { console.error('Assets :', it.n, e); it[k] = null; } } return it[k]; }
+
+// une image seule, pour le carnet (commun/outils/vignettes-page.js)
+export const vignette = (J, it, w, h) => { const o = charger(it); return o && rendre(J, it, o, w, h, { a: it.a ?? 0.6, p: it.p ?? 0.24, z: 1.1 }, 0.6); };
 
 // ── page
 const taille = v => v < 1 ? `${Math.round(v * 100)} cm` : `${v.toFixed(1).replace('.', ',')} m`;

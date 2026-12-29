@@ -1,8 +1,10 @@
 // Sauvegarde : médailles, records, cerfs-volants, lieux, faune observée, réglages
-import { ADM } from './adm.js?v=14';
-import { DEFIS, REMONTEES } from './domaine.js?v=14';
-const CLE = 'ascendance.1'; const neuf = () => ({ defis: {}, vus: [], cerfs: [], lieux: [], rec: { alt: 0, gain: 0, dist: 0, duree: 0, combo: 0, vols: 0, total: 0, v: 0, sauts: 0, svit: 0, slong: 0 }, prises: [], pos: [], cur: [], sec: [], mar: [], page: 0, reg: { son: true, vario: true, aide: true, zone: false, cam: 1, vue: 'derriere', qual: 'auto', tenue: 0, voile: 0, aile: 'ecole', combi: 'wing', tilt: true, temps: 'auto', heure: 'defile' }, tuto: 0, joue: false });
+import { ADM } from './adm.js?v=15';
+import { DEFIS, REMONTEES } from './domaine.js?v=15';
+const CLE = 'ascendance.1'; const neuf = () => ({ defis: {}, vus: [], cerfs: [], lieux: [], rec: { alt: 0, gain: 0, dist: 0, duree: 0, combo: 0, vols: 0, total: 0, v: 0, sauts: 0, svit: 0, slong: 0 }, prises: [], pos: [], cur: [], sec: [], mar: [], page: 0, reg: { son: true, vol: 0.7, duree: 34, vario: true, aide: true, zone: false, cam: 1.6, cadre: 0, vue: 'derriere', qual: 'auto', tenue: 0, voile: 0, aile: 'ecole', combi: 'wing', tilt: true, temps: 'auto', heure: 'defile' }, tuto: 0, joue: false });
 export const E = neuf(); try { const s = JSON.parse(localStorage.getItem(CLE)); if (s) for (const k in E) if (s[k] !== undefined) E[k] = typeof E[k] === 'object' && !Array.isArray(E[k]) ? { ...E[k], ...s[k] } : s[k]; } catch {}
+if (E.reg.qual === 'eco') E.reg.qual = 'moyenne';   // ancien nom
+if (!E.reg.cadre) { E.reg.cadre = 1; E.reg.cam = { 1: 1.6, 1.35: 1.6, 2.1: 2.5 }[E.reg.cam] || E.reg.cam; }   // décembre 2026 : tous les jeux commencent de loin ; l'ancien cadrage de départ (1) passe à « Loin », une fois
 export const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(E)); } catch {} }; export const effacer = () => { const r = { ...E.reg, voile: 0 }; Object.assign(E, neuf()); E.reg = r; sauver(); };
 export const etoiles = () => DEFIS.reduce((a, d) => a + (E.defis[d.id]?.m || 0), 0), ouverte = L => ADM.tout || etoiles() >= L.r, lift = id => REMONTEES.find(L => L.id === id);
 export const PALIERS = [6, 12, 18, 24], GAINS = [['10 curiosités', () => E.cur.length >= 10], ['6 secrets', () => E.sec.length >= 6], ['Trésor de l’aéronaute', () => E.page >= 6]], voileOk = i => i < 4 || ADM.tout || (i < 8 ? E.cerfs.length >= PALIERS[i - 4] : GAINS[i - 8][1]()), prixVoile = i => i < 8 ? `${PALIERS[i - 4]} cerfs-volants` : GAINS[i - 8][0], tenueOk = i => i < 8 || ADM.tout || E.mar.length >= 12;   // quatre couleurs de voile à gagner avec les cerfs-volants

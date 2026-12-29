@@ -1,6 +1,6 @@
 // Nature d’été : sapins, feuillus, buissons, herbes, fleurs, fougères, rochers. Fichier partagé : l’original est dans commun/js/, les jeux n’en ont qu’une copie
-import { toile, graine, GB, Rn, col, V, rnd, carte, teinte, tube, boite, fusion } from './formes.js?v=5';
-import { mulberry32, clamp, lerp, noise, smooth } from './util.js?v=5';
+import { toile, graine, GB, Rn, col, V, rnd, carte, teinte, tube, boite, fusion } from './formes.js?v=6';
+import { mulberry32, clamp, lerp, noise, smooth } from './util.js?v=6';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 const aiguilles = toile(256, 256, (g, w) => { const r = mulberry32(51); g.lineCap = 'round'; // rameaux : tige et aiguilles fines serrées

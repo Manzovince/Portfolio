@@ -1,5 +1,5 @@
 // Heure du jour et temps qu'il fait : images-clés de lumière d'été, puis assombries, voilées ou noyées selon la météo. La pluie mouille le sol, qui sèche ensuite.
-import { THREE } from './geo.js?v=17'; import { sun, hemi, sunDir, U, G } from './gl.js?v=17'; import { clamp, lerp, smooth, damp } from './util.js?v=17'; import { PL, lum } from './effets.js?v=17'; import { fenetres } from './decor.js?v=17'; import { MET } from './velo.js?v=17';
+import { THREE } from './geo.js?v=18'; import { sun, hemi, sunDir, U, G } from './gl.js?v=18'; import { clamp, lerp, smooth, damp } from './util.js?v=18'; import { PL, lum } from './effets.js?v=18'; import { fenetres } from './decor.js?v=18'; import { MET } from './velo.js?v=18';
 const J = [ // h, soleil (couleur, force), ciel de l'hémisphère (couleur, force), zénith, horizon, brume, densité, exposition, teinte des ombres / hautes lumières
   { h: 0, sc: '#9db4ff', si: 0.6, hc: '#5f78b4', hi: 0.62, z: '#0a1330', o: '#22345e', b: '#1b2a4e', d: 0.001, e: 1.14, to: [0, 0.01, 0.05], th: [0, 0, 0.03], n: 1 },
   { h: 5, sc: '#9db4ff', si: 0.4, hc: '#5f74ac', hi: 0.62, z: '#121d42', o: '#43507e', b: '#303c64', d: 0.0011, e: 1.14, to: [0, 0.01, 0.05], th: [0.01, 0, 0.02], n: 1 },
@@ -15,7 +15,7 @@ const J = [ // h, soleil (couleur, force), ciel de l'hémisphère (couleur, forc
 export const TEMPS = { // couv : ciel couvert, pluie, brume, nappe : mer de nuages (altitude, force), foudre
   clair: { n: 'Grand soleil', couv: 0, pluie: 0, brume: 0, nuage: 0.16, vent: 0.4, nappe: 0, foudre: 0 }, voile: { n: 'Éclaircies', couv: 0.22, pluie: 0, brume: 0.03, nuage: 0.45, vent: 0.7, nappe: 0, foudre: 0 },
   averse: { n: 'Averse', couv: 0.75, pluie: 0.6, brume: 0.28, nuage: 0, vent: 1, nappe: 0, foudre: 0 }, orage: { n: 'Orage', couv: 1, pluie: 1, brume: 0.5, nuage: 0, vent: 2.2, nappe: 0, foudre: 1 },
-  nappe: { n: 'Mer de nuages', couv: 0.05, pluie: 0, brume: 0.04, nuage: 0.05, vent: 0.3, nappe: 1, foudre: 0 }, brume: { n: 'Brume', couv: 0.5, pluie: 0, brume: 1.05, nuage: 0, vent: 0.2, nappe: 0, foudre: 0 } };
+  nappe: { n: 'Mer de nuages', couv: 0.05, pluie: 0, brume: 0.04, nuage: 0.05, vent: 0.3, nappe: 1, foudre: 0 }, brume: { n: 'Brouillard', couv: 0.5, pluie: 0, brume: 1.05, nuage: 0, vent: 0.2, nappe: 0, foudre: 0 } };
 const K = ['couv', 'pluie', 'brume', 'nuage', 'vent', 'nappe', 'foudre'];
 export const ciel = { heure: 9.4, duree: 26, type: 'clair', auto: true, defile: true, reste: 170, w: { ...TEMPS.clair }, nuit: 0, mouille: 0, eclair: 0, tE: 6, tonnerre: null };   // duree : minutes réelles pour 24 h
 const SUITE = { clair: ['voile', 'voile', 'clair', 'averse'], voile: ['clair', 'clair', 'averse', 'orage'], averse: ['voile', 'orage', 'brume', 'clair'], orage: ['averse', 'voile'], nappe: ['clair', 'clair', 'voile'], brume: ['voile', 'nappe', 'clair'] };

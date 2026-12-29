@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=75">
+<link rel="stylesheet" href="style.css?v=76">
 <style>
   /* la page (barre, catégories, vignettes, grande vue) vient de commun/js/vitrine.js */
   #c { position:fixed; left:-9999px; top:0; width:10px; height:10px; }
@@ -36,7 +36,7 @@
   <button id="world" class="bt sec">Tirer d’autres variantes</button>
   <details data-k="temps"><summary>Saison et météo <em id="sumWx"></em></summary>
     <label class="field"><span>Saison</span><select id="seasSel"><option value="0">Printemps</option><option value="1">Été</option><option value="2">Automne</option><option value="3">Hiver</option><option value="auto">Selon la date</option><option value="defile">Au fil des jours</option></select></label>
-    <label class="field"><span>Météo</span><select id="wxSel"><option value="clair">Clair</option><option value="voile">Voilé</option><option value="nuageux">Nuageux</option><option value="pluie">Pluie</option><option value="orage">Orage</option><option value="neige">Neige</option><option value="brouillard">Brouillard</option><option value="auto">Changeante</option></select></label>
+    <label class="field"><span>Météo</span><select id="wxSel"><option value="clair">Grand soleil</option><option value="voile">Éclaircies</option><option value="nuageux">Nuageux</option><option value="pluie">Pluie</option><option value="orage">Orage</option><option value="neige">Neige</option><option value="brouillard">Brouillard</option><option value="auto">Changeante</option></select></label>
   </details>
   <details data-k="heure"><summary>Heure <em id="sumTime"></em></summary>
     <div class="tools" style="margin-top:0"><button id="dayOn">Lumière selon l’heure</button><button id="dayRun"></button><button id="dayReal">Heure réelle</button></div>
@@ -49,6 +49,6 @@
 <!-- éléments que main.js attend dans la page du jeu, sans usage ici -->
 <div hidden><input id="dayH" type="range" min="0" max="23.99" step="0.05"><span id="dayHv"></span><button id="stroll"></button><button id="planche"></button><button id="follow"></button><button id="boatBtn"></button><select id="charSel"></select><select id="goBiome"></select><canvas id="minimap" width="170" height="170"></canvas><div id="bigmap"><canvas id="bigcv" width="640" height="640"></canvas><p></p></div><div id="biome"></div><div id="labels"></div><div id="fps"></div></div>
 <div id="loading"><b>Lisière</b><span id="loadmsg"></span><i id="loadbar"></i></div>
-<script type="module" src="main.js?v=75"></script>
+<script type="module" src="main.js?v=76"></script>
 </body>
 </html>

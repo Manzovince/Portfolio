@@ -522,6 +522,55 @@ function creerManette(o, boutons) {
   return M;
 }
 
+// ──── 00k-sauvegarde.js
+// Copie de commun/js/sauvegarde.js : modifier l’original, puis node commun/copier.mjs
+// Sauvegarde dans un fichier, la même dans les six jeux : toutes les clés « jeu. » du localStorage, avec les réglages. Importer remplace tout, puis recharge la page.
+const clesSauvegarde = jeu => { const L = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(jeu + '.')) L.push(k); } } catch {} return L; };
+// plus rien ne s'écrit jusqu'au rechargement : sinon le jeu, en partant, remettrait l'ancienne partie. L'adresse perd ses paramètres (graine, lieu), sauf ?admin.
+function rechargerSauvegarde(ms = 900) { try { Storage.prototype.setItem = () => {}; } catch {} setTimeout(() => location.replace(location.pathname + (/[?&]admin\b/.test(location.search) ? '?admin' : '')), ms); }
+function exporterSauvegarde(jeu) {
+  const data = {}; for (const k of clesSauvegarde(jeu)) data[k] = localStorage.getItem(k);
+  const d = new Date(), jour = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ jeu, v: 1, date: d.toISOString(), data }, null, 1)], { type: 'application/json' })); a.download = `${jeu}-sauvegarde-${jour}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function importerSauvegarde(jeu, nom, fichier, dire) {
+  fichier.text().then(t => {
+    let o = null; try { o = JSON.parse(t); } catch {} const L = o?.jeu === jeu && o.data && typeof o.data === 'object' ? Object.entries(o.data).filter(([k, v]) => k.startsWith(jeu + '.') && typeof v === 'string') : [];
+    if (!L.length) return dire(`Ce fichier n’est pas une sauvegarde ${/^[AEIOUÉ]/.test(nom) ? 'd’' : 'de '}${nom}`);
+    const j = o.date ? new Date(o.date) : null, quand = j && !isNaN(j) ? ' du ' + j.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    if (!confirm(`Importer la sauvegarde${quand} ? Elle remplace la progression et les réglages de ce navigateur.`)) return;
+    const avant = clesSauvegarde(jeu).map(k => [k, localStorage.getItem(k)]);
+    try { for (const [k] of avant) localStorage.removeItem(k); for (const [k, v] of L) localStorage.setItem(k, v); }
+    catch { try { for (const k of clesSauvegarde(jeu)) localStorage.removeItem(k); for (const [k, v] of avant) localStorage.setItem(k, v); } catch {} return dire('Import impossible : le navigateur refuse d’écrire'); }
+    dire('Sauvegarde importée, la page se recharge'); rechargerSauvegarde();
+  }).catch(() => dire('Ce fichier ne peut pas être lu'));
+}
+// tout effacer, sauf les réglages : garde rend vrai pour une clé à garder (sans le préfixe du jeu)
+function effacerSauvegarde(jeu, garde, dire) { for (const k of clesSauvegarde(jeu)) if (!garde(k.slice(jeu.length + 1))) try { localStorage.removeItem(k); } catch {} dire('Progression effacée, la page se recharge'); rechargerSauvegarde(); }
+// les trois boutons de la section Sauvegarde ; effacer demande un deuxième appui
+const htmlSauvegarde = '<div class="rg"><span>Fichier<small>Pour garder une copie, ou changer d’appareil</small></span><div class="sd"><button class="bt sec" data-sv="ex">Exporter</button><button class="bt sec" data-sv="im">Importer</button><input type="file" accept=".json,application/json" hidden></div></div><div class="rg"><span>Progression<small>Les réglages sont gardés</small></span><button class="bt sec" data-sv="raz">Tout effacer</button></div>';
+function brancherSauvegarde(el, jeu, nom, dire, raz) {
+  const b = k => el.querySelector(`[data-sv=${k}]`), f = el.querySelector('input[type=file]'); let t = 0;
+  b('ex').onclick = () => { exporterSauvegarde(jeu); dire('Sauvegarde exportée'); }; b('im').onclick = () => f.click(); f.onchange = () => { if (f.files[0]) importerSauvegarde(jeu, nom, f.files[0], dire); f.value = ''; };
+  b('raz').onclick = e => { const c = e.currentTarget; clearTimeout(t); if (c.dataset.s) { delete c.dataset.s; c.textContent = 'Tout effacer'; raz(); } else { c.dataset.s = 1; c.textContent = 'Confirmer l’effacement'; t = setTimeout(() => { delete c.dataset.s; c.textContent = 'Tout effacer'; }, 5000); } };
+}
+
+// ──── 00l-carnet.js
+// Copie de commun/js/carnet.js : modifier l’original, puis node commun/copier.mjs
+// Les fiches du carnet, les mêmes dans les six jeux : une petite image, un nom, une ligne. Fichier partagé : l'original est dans commun/js/, les jeux n'en ont qu'une copie
+// Les images sont des fichiers, carnet/<nom>.jpg dans chaque jeu : voir commun/outils/vignettes.mjs pour les refaire quand un modèle change.
+// Une entrée : { vu, n: nom, t: texte, img: nom du fichier ou tracé [[x, z], …], n0: titre tant qu'on ne l'a pas vue, t0: indice }
+const rienCarnet = '<svg viewBox="0 0 60 40"><text x="30" y="21" text-anchor="middle" dominant-baseline="central">?</text></svg>';
+function traceCarnet(P) {
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, z] of P) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, z); d = Math.max(d, z); }
+  const k = Math.min(46 / (c - a || 1), 28 / (d - b || 1)), X = x => (30 + (x - (a + c) / 2) * k).toFixed(1), Y = z => (20 + (z - (b + d) / 2) * k).toFixed(1), n = P.length - 1;
+  return `<svg class="tr" viewBox="0 0 60 40"><polyline points="${P.map(([x, z]) => X(x) + ',' + Y(z)).join(' ')}"/><circle cx="${X(P[0][0])}" cy="${Y(P[0][1])}" r="1.8"/><circle class="fin" cx="${X(P[n][0])}" cy="${Y(P[n][1])}" r="1.8"/></svg>`;
+}
+const fichesCarnet = L => `<div class="fiches">${[...L].sort((a, b) => !!b.vu - !!a.vu).map(e => `<figure class="${e.vu ? 'vu' : 'manque'}"><div class="im photo">${!e.vu || !e.img ? rienCarnet : typeof e.img === 'string' ? `<img src="carnet/${e.img}.jpg" alt="" loading="lazy" decoding="async">` : traceCarnet(e.img)}</div><figcaption><b>${e.vu ? e.n : e.n0 || 'Pas encore vu'}</b><span>${(e.vu ? e.t : e.t0 ?? e.t) || ''}</span></figcaption></figure>`).join('')}</div>`;
+// une image qui manque laisse la place au « ? » (l'erreur d'une image ne remonte pas : on l'écoute en descendant)
+document.addEventListener('error', e => { const i = e.target; if (i?.matches?.('.fiches img')) i.outerHTML = rienCarnet; }, true);
+
 // ──── 01-monde.js
 // ════════════════════════════════════════════════════════════════════
 //  Le monde : une grande île calcaire (calanques au sud, crique de sable au nord-est),
@@ -14022,7 +14071,11 @@ function setupDefis() {
 // ════════════════════════════════════════════════════════════════════
 // sous l'eau, la caméra tourne dans tous les sens : on peut passer sous le perso et regarder vers la surface
 const camPitchMin = () => (DBG.free ? false : P.mode === 'dive' || P.mode === 'black') ? -1.4 : 0.05;
-let camYaw = 0.6, camYawT = camYaw, camPitch = 0.5, camPitchT = camPitch, camDist = 30, camDistT = 30, camUnder = 0;
+let camYaw = 0.6, camYawT = camYaw, camPitch = 0.42, camPitchT = camPitch, camUnder = 0;
+// distance : la même échelle que les autres jeux de Grand Air ; on commence de loin
+let camLoin = 1.35; try { camLoin = clamp(+localStorage.getItem('escale.distance') || 1.35, 0.5, 2.1); } catch (e) {}
+let camDist = 30 * camLoin, camDistT = camDist;
+function setDistance(v) { camLoin = v; camDistT = 30 * v; for (const o of [bldCam, LH.cam]) if (o) o.d = camDistT; try { localStorage.setItem('escale.distance', v); } catch (e) {} }
 const camTarget = V();
 const _lakeTint = new THREE.Color();
 // ── lampe frontale du plongeur : s'allume en descendant (dès la surface la nuit), éclaire devant le plongeur, là où il regarde.
@@ -14054,32 +14107,31 @@ function updateHeadlamp(dt) {
 }
 const CAMLIM = { min: 10, max: 90 };   // zoom (le panneau peut lever la limite)
 const _ct = V();
-// arrivée : vue haute de l'île de départ derrière l'écran de chargement, puis descente jusqu'au personnage (fly 0 → 1)
-const TITLE = { on: !ASSETS && !SKIP, fly: 1, t: 0, yaw: 0.9, from: null };
-const _tc = V(), _tc0 = V(10, 4, 10);
+// arrivée, la même que dans les autres jeux (00e) : la caméra part de très loin et descend jusqu'au personnage par un chemin que le relief ne coupe pas
+const TITLE = { on: !ASSETS && !SKIP }, ARR = cameraArrivee({ loin: 380, haut: 0.42, tour: 0.6 });
 function titleCam(dt) {
-  if (!TITLE.on && TITLE.fly >= 1) return false;
-  TITLE.t += dt;
-  const oy = TITLE.yaw + TITLE.t * 0.035, od = 380, op = 0.5;
-  if (TITLE.on) { camTarget.copy(_tc0); camYaw = oy; camPitch = op + Math.sin(TITLE.t * 0.05) * 0.03; camDist = od; }
-  else {
-    TITLE.fly = Math.min(1, TITLE.fly + dt / 3.4);
-    if (TITLE.fly > 0.82) document.body.classList.remove('arrivee');
-    const u = TITLE.fly, e = u * u * (3 - 2 * u), F = TITLE.from;
-    _tc.set(P.x, P.y + 0.8, P.z); camTarget.copy(F.tg).lerp(_tc, e);
-    camYaw = F.yaw + angDiff(camYawT, F.yaw) * e; camPitch = lerp(F.pitch, camPitchT, e);
-    camDist = Math.exp(lerp(Math.log(F.dist), Math.log(camDistT), Math.pow(e, 0.8)));   // le zoom suit une courbe logarithmique : descente régulière
-    return true;
-  }
-  camYawT = camYaw; camPitchT = 0.5; camDistT = 30;
-  return true;
+  if (!TITLE.on && !ARR.on) return false;
+  if (!ARR.on) ARR.prete();
+  const n = { yaw: camYawT, pitch: camPitchT, dist: camDistT };
+  camTarget.set(P.x, P.y + 0.8, P.z); ARR.pas(dt); ARR.degager(n, camTarget, terrainH);
+  const v = ARR.vue(n); camYaw = v.yaw; camPitch = v.pitch; camDist = v.dist; return true;
+}
+// à pied, la visite commence dans la direction la plus proche d'où l'on voit bien le personnage de dos : aucun arbre ni mur entre la caméra et lui
+function departDegage() {
+  if (P.mode !== 'walk') return; const L = [], sans = new Set(); diver.root.traverse(o => sans.add(o));
+  scene.updateMatrixWorld(); scene.traverseVisible(o => { if (o.isMesh && !sans.has(o) && o !== skyDome && o !== waterMesh && o.material?.side !== THREE.BackSide && !o.isSkinnedMesh) L.push(o); });
+  const rc = new THREE.Raycaster(), d = 30 * camLoin, nul = L.filter(o => o.isInstancedMesh && !o.boundingSphere), A = V(), B = V(); let mieux = P.yaw, min = 9;
+  for (const e of [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.15, -1.15, 1.5, -1.5]) { let n = 0; const y = P.yaw + e;
+    for (const h of [0.5, 1, 1.6]) { A.set(P.x + Math.sin(y) * Math.cos(0.42) * d, P.y + 0.8 + Math.sin(0.42) * d, P.z + Math.cos(y) * Math.cos(0.42) * d); B.set(P.x, P.y + h, P.z).sub(A); const l = B.length(); rc.set(A, B.normalize()); rc.far = l - 0.7; if (rc.intersectObjects(L, false).length) n++; }
+    if (n < min) { min = n; mieux = y; } if (!n) break; }
+  for (const o of nul) o.boundingSphere = null; P.yaw = mieux; vueDepart();
 }
 function leaveTitle() {
   if (!TITLE.on) return;
-  TITLE.on = false; TITLE.fly = 0;
-  TITLE.from = { tg: camTarget.clone(), yaw: camYaw, pitch: camPitch, dist: camDist };
-  camYawT = PLACE.cam ?? P.yaw + Math.PI - 0.5; camPitchT = 0.5; camDistT = 30;
+  TITLE.on = false; vueDepart(); ARR.prete(); ARR.partir();
 }
+// derrière le personnage, de loin, comme dans les autres jeux
+function vueDepart() { camYawT = P.mode === 'boat' ? BOAT.yaw : P.mode === 'moto' ? MOTO.yaw : P.yaw; camPitchT = 0.42; camDistT = 30 * camLoin; }
 function placeCamera(dt, snap = false) {
   const k = snap ? 1 : 1 - Math.pow(0.0015, dt);
   // option : la caméra se replace peu à peu derrière le perso (ou le voilier) quand il avance, toujours en vue 3e personne
@@ -14205,7 +14257,10 @@ function updateCamKeys(dt) {
 // ════════════════════════════════════════════════════════════════════
 //  Heure du jour → soleil, ciel, eau, brume, étalonnage
 // ════════════════════════════════════════════════════════════════════
-const TIME = { h: 10.5, run: false, speed: 1 / 60 };   // 1 heure de jeu par minute quand le temps défile
+// le temps défile au départ, 1 heure de jeu par minute ; l'heure, la durée du jour et la météo sont gardées d'une visite à l'autre (escale.temps)
+const TIME = { h: 10.5, run: !ASSETS, speed: 1 / 60, duree: 24, wx: null };
+if (!ASSETS) try { const o = JSON.parse(localStorage.getItem('escale.temps')); if (o && Number.isFinite(o.h)) { TIME.h = ((o.h % 24) + 24) % 24; TIME.run = o.run !== false; TIME.duree = clamp(+o.duree || 24, 1, 60); TIME.speed = 24 / (TIME.duree * 60); TIME.wx = o.wx || null; } } catch (e) {}
+function tempsNote() { if (!ASSETS && !PLACE.fige) try { localStorage.setItem('escale.temps', JSON.stringify({ h: +TIME.h.toFixed(2), run: TIME.run, duree: TIME.duree, wx: { k: METEO.k, auto: METEO.auto } })); } catch (e) {} }
 const LK = [
   { e: -14, top: '#050b1d', hor: '#142038', low: '#0a1222', sun: '#7088c4', si: 0.35, hs: '#2c3d66', hg: '#10141c', hi: 0.55, fog: '#141f36', fd: 0.0026, scat: '#021524', deep: '#010a12', exp: 1.35, cloud: '#1c2740', tint: '#28325a' },
   { e: -4, top: '#273a6c', hor: '#c98c84', low: '#383853', sun: '#ff8456', si: 0.35, hs: '#6a72a6', hg: '#352c32', hi: 0.8, fog: '#8b7d90', fd: 0.0024, scat: '#072e46', deep: '#03192a', exp: 1.15, cloud: '#8a6c80', tint: '#5a4a6a' },
@@ -14240,7 +14295,7 @@ function updateLight(dt) {
   if (elev > -5) sunDir.copy(sd).setY(Math.max(sd.y, 0.05)).normalize(); else sunDir.copy(moon);
   const kL = elev > -5 ? kSun : kMoon;
   sun.color.copy(LC.sun); sun.intensity = si * kL; hemi.color.copy(LC.hs); hemi.groundColor.copy(LC.hg); hemi.intensity = hi;
-  scene.fog.color.copy(LC.fog); scene.fog.density = fd * lerp(1, 0.5, TITLE.on ? 1 : 1 - smooth(0, 1, TITLE.fly));   // écran titre : air plus clair, l'île se voit en entier
+  scene.fog.color.copy(LC.fog); scene.fog.density = fd * lerp(1, 0.5, TITLE.on ? 1 : ARR.on ? 1 - ARR.e : 0);   // écran titre : air plus clair, l'île se voit en entier
   skyU.top.value.copy(LC.top); skyU.hor.value.copy(LC.hor); skyU.low.value.copy(LC.low); skyU.sunC.value.copy(LC.sun).multiplyScalar(lerp(0.25, 1, smooth(-12, -4, elev))); skyU.cloud.value.copy(LC.cloud); skyU.night.value = LIGHT.night;
   U.wfSunCol.value.copy(LC.sun).multiplyScalar(si * 0.32 * kL);
   waterU.uScat.value.copy(LC.scat).multiplyScalar(0.5 + si * 0.12);
@@ -14267,8 +14322,8 @@ function updateLight(dt) {
 // ════════════════════════════════════════════════════════════════════
 const WEATHERS = {
   //          nuages  gris  sombre  soleil  ciel   brume  satur.  pluie  éclairs  vent m/s  venant  houle
-  beau:    { n: 'Grand beau', cover: 0.1, grey: 0, dark: 0, sun: 1, hemi: 1, fog: 1, sat: 1, rain: 0, bolt: 0, wind: 5.5, from: null, sea: 0.7, dT: 0 },
-  voile:   { n: 'Voilé', cover: 0.38, grey: 0.25, dark: 0, sun: 0.72, hemi: 1.05, fog: 1.7, sat: 0.9, rain: 0, bolt: 0, wind: 4.5, from: null, sea: 0.6, dT: -1 },
+  beau:    { n: 'Grand soleil', cover: 0.1, grey: 0, dark: 0, sun: 1, hemi: 1, fog: 1, sat: 1, rain: 0, bolt: 0, wind: 5.5, from: null, sea: 0.7, dT: 0 },
+  voile:   { n: 'Éclaircies', cover: 0.38, grey: 0.25, dark: 0, sun: 0.72, hemi: 1.05, fog: 1.7, sat: 0.9, rain: 0, bolt: 0, wind: 4.5, from: null, sea: 0.6, dT: -1 },
   nuages:  { n: 'Nuageux', cover: 0.62, grey: 0.18, dark: 0.15, sun: 0.85, hemi: 1, fog: 1.2, sat: 0.95, rain: 0, bolt: 0, wind: 6.5, from: null, sea: 0.9, dT: -1 },
   couvert: { n: 'Couvert', cover: 1, grey: 0.8, dark: 0.2, sun: 0.22, hemi: 1.12, fog: 1.8, sat: 0.72, rain: 0, bolt: 0, wind: 5, from: null, sea: 0.8, dT: -2 },
   mistral: { n: 'Mistral', cover: 0.04, grey: 0, dark: 0, sun: 1.05, hemi: 1, fog: 0.45, sat: 1.12, rain: 0, bolt: 0, wind: 12, from: 320, sea: 1.75, dT: -4 },
@@ -14434,6 +14489,8 @@ function setQuality(m) {
   try { localStorage.setItem('escale.qualite', m); } catch (e) {}
 }
 setQuality(qualMode);
+const FLOU = { on: true }; try { FLOU.on = localStorage.getItem('escale.flou') !== '0'; } catch (e) {}   // flou maquette, choisi dans les réglages
+function setFlou(v) { FLOU.on = v; try { localStorage.setItem('escale.flou', v ? '1' : '0'); } catch (e) {} }
 const copyMat = new THREE.ShaderMaterial({
   uniforms: { tCol: { value: null }, tDepth: { value: null } }, vertexShader: VS, depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth,
   fragmentShader: `uniform sampler2D tCol, tDepth; varying vec2 vUv;
@@ -14634,7 +14691,7 @@ function renderFrame(W = innerWidth, H = innerHeight) {
   Gu.lid.value = !waking ? 1 : Wk < 0.9 ? lerp(0, 0.3, smooth(0, 0.9, Wk)) : Wk < 1.25 ? lerp(0.3, 0.04, smooth(0.9, 1.25, Wk)) : smooth(1.25, 2.9, Wk);
   quad.material = gradeMat; renderer.setRenderTarget(T.a); renderer.render(postScene, postCam);
   let src = T.a, dst = T.b; const swap = () => { const x = src; src = dst; dst = x; };
-  if (S.tilt > 0.02) {
+  if (S.tilt > 0.02 && (FLOU.on || ASSETS)) {
     _fp.copy(camTarget).project(camera);
     const B = blurMat.uniforms; B.tDepth.value = T.scene.depthTexture; B.res.value.set(lw, lh); B.maxR.value = 4.5 * S.tilt * sc * (U.wfUnder.value > 0.5 ? 0.6 : 1); B.band.value = 0.12 / Math.max(0.4, S.tilt); B.focus.value = clamp(_fp.y * 0.5 + 0.5, 0.2, 0.8);
     quad.material = blurMat;
@@ -14943,9 +15000,8 @@ function setupUI() {
   // chaque réglage retient sa valeur de départ (bouton « Réglages par défaut »)
   const bind = (id, get, set, fmt) => { const el = $(id), out = $(id + 'v'); el.value = get(); const upd = () => { set(+el.value); if (out) out.textContent = fmt(+el.value); }; el.addEventListener('input', upd); upd(); UIDEF.push({ el, v: el.value, upd }); return upd; };
   const check = (id, get, set) => { const el = $(id); el.checked = get(); const upd = () => set(el.checked); el.addEventListener('change', upd); UIDEF.push({ el, c: el.checked, upd }); return upd; };
-  bind('sHour', () => TIME.h, v => TIME.h = v, v => `${Math.floor(v)}h${String(Math.floor((v % 1) * 60)).padStart(2, '0')}`);
-  check('sRun', () => TIME.run, v => TIME.run = v);
-  bind('sTSpeed', () => TSPEEDS.indexOf(1), v => TIME.speed = TSPEEDS[v] / 60, v => TSPEEDS[v] < 1 ? `1 h / ${Math.round(1 / TSPEEDS[v])} min` : `${TSPEEDS[v]} h / min`);
+  bind('sHour', () => TIME.h, v => TIME.h = v, heureTxt);
+  bind('sDuree', () => TIME.duree, v => { TIME.duree = v; TIME.speed = 24 / (v * 60); }, v => v + ' min');
   setupWeatherUI();
   bind('sSea', () => SEA.level, v => { SEA.level = v; syncWaveUniforms(); }, v => ['calme', 'belle', 'peu agitée', 'agitée'][Math.min(3, Math.floor(v / 0.55))]);
   bind('sWind', () => WIND.base, v => WIND.base = v, v => `${Math.round(v * 1.94)} nds`);
@@ -15006,21 +15062,12 @@ function setupUI() {
     const off = () => { touchBtn[k] = false; }; b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
   }
 }
-// ── météo (admin) : un bouton par temps + « Auto » (évolue quand le temps passe)
+// ── météo : « Changeante » (elle évolue quand le temps passe), puis un bouton par temps
 function setupWeatherUI() {
-  const box = $('wxBtns'); if (!box) return;
-  for (const k of [...Object.keys(WEATHERS), 'auto']) {
-    const b = document.createElement('button'); b.dataset.w = k; b.textContent = k === 'auto' ? 'Auto' : WEATHERS[k].n;
-    b.title = k === 'auto' ? 'La météo change toute seule quand le temps passe (toutes les 4 h de jeu)' : '';
-    b.addEventListener('click', () => {
-      if (k === 'auto') { METEO.auto = !METEO.auto; METEO.slot = null; syncWeatherUI(); toast(METEO.auto ? 'Météo automatique (quand le temps passe)' : 'Météo figée'); return; }
-      setWeather(k, { auto: false }); toast(WEATHERS[k].n);
-    });
-    box.appendChild(b);
-  }
-  syncWeatherUI();
+  if (!$('wxBtns')) return; if (TIME.wx && WEATHERS[TIME.wx.k]) setWeather(TIME.wx.k, { auto: TIME.wx.auto !== false, now: true });   // celle de la dernière visite
+  seg('wxBtns', [['auto', 'Changeante'], ...Object.entries(WEATHERS).map(([k, w]) => [k, w.n])], () => METEO.auto ? 'auto' : METEO.k, k => { if (k === 'auto') { METEO.auto = true; METEO.slot = null; } else setWeather(k, { auto: false }); tempsNote(); });
 }
-function syncWeatherUI() { for (const b of document.querySelectorAll('#wxBtns button')) b.classList.toggle('on', b.dataset.w === 'auto' ? METEO.auto : b.dataset.w === METEO.k); }
+function syncWeatherUI() { SEGS.forEach(f => f()); }
 let lastMode = '', wxT = 0;
 // ── récapitulatif : date du jeu (part d'aujourd'hui, avance quand l'heure passe minuit), heure, ciel, vent, mer
 const WX = { day: 0, lastH: TIME.h, t0: (() => { const d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); })() };
@@ -15119,7 +15166,7 @@ function updateHUD(dt) {
 const DBG = { free: false, freeV: 1, zoom: false, o2: false, stats: false };
 const FREECAM = V();
 const UIDEF = [];                                   // réglages du panneau et leur valeur de départ
-const TSPEEDS = [0.25, 0.5, 1, 2, 5, 10, 30];       // heures de jeu par minute
+const heureTxt = v => `${Math.floor(v)} h ${String(Math.floor((v % 1) * 60)).padStart(2, '0')}`;
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 const compass = deg => COMPASS[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
 // le vent : WIND.a0 = direction VERS laquelle il souffle (plan xz, nord = −z) ; le panneau parle d'où il vient
@@ -15149,7 +15196,7 @@ function updateFreeCam(dt) {
 function updateAdmin(dt) {
   if (DBG.o2 && P.mode !== 'black') P.o2 = 1;
   // le curseur d'heure suit le temps qui passe (quand le panneau est ouvert)
-  if (TIME.run && (frameN & 7) === 0) { const el = $('sHour'); if (document.activeElement !== el && PAN.o === 'reglages') { el.value = TIME.h; $('sHourv').textContent = `${Math.floor(TIME.h)}h${String(Math.floor((TIME.h % 1) * 60)).padStart(2, '0')}`; } }
+  if (TIME.run && (frameN & 7) === 0) { const el = $('sHour'); if (document.activeElement !== el && PAN.o === 'reglages') { el.value = TIME.h; $('sHourv').textContent = heureTxt(TIME.h); } }
   $('bDive').disabled = P.mode !== 'swim'; $('bBoard').disabled = P.mode === 'boat';
 }
 let statT = 0, statN = 0, statFps = 0;
@@ -15525,18 +15572,17 @@ function updateDiscoveries(dt) {
   }
 }
 
-// ── l'onglet
+// ── l'onglet (images : dossier carnet/, fabriquées par AS.vignettes dans 16-assets.js)
+const nomImage = id => id.replace(/[^\w-]/g, '_');
 function renderDiscoveries(box) {
   if (!DISC.places) DISC.places = discPlaces();
   const nSp = DISC_SP.filter(s => DISC.sp.has(s.id)).length, nPl = DISC.places.filter(L => placeFound(L.id)).length;
   let h = `<div class="rec"><div><b>${nSp}/${DISC_SP.length}</b><span>espèces</span></div><div><b>${nPl}/${DISC.places.length}</b><span>lieux cachés</span></div></div>`;
   for (const [g, title] of DISC_GROUPS) {
     const L = DISC_SP.filter(s => s.g === g), n = L.filter(s => DISC.sp.has(s.id)).length;
-    h += `<h2>${title}<span>${n}/${L.length}</span></h2><ul class="dc">` + L.map(s => DISC.sp.has(s.id)
-      ? `<li class="on"><b>${s.n}</b><i>${s.l || '&nbsp;'}</i></li>` : `<li><b>${s.n}</b><i>Pas encore vu</i></li>`).join('') + '</ul>';
+    h += `<h2>${title}<span>${n}/${L.length}</span></h2>` + fichesCarnet(L.map(s => ({ vu: DISC.sp.has(s.id), n: s.n, t: s.l, img: 'bete-' + s.id, n0: s.n, t0: 'Pas encore vu' })));
   }
-  h += `<h2>Lieux cachés<span>${nPl}/${DISC.places.length}</span></h2><ul class="dc">` + DISC.places.map(L => placeFound(L.id)
-    ? `<li class="on"><b>${L.n}</b><i>${L.w}</i></li>` : `<li><b>???</b><i>${L.w}</i></li>`).join('') + '</ul>';
+  h += `<h2>Lieux cachés<span>${nPl}/${DISC.places.length}</span></h2>` + fichesCarnet(DISC.places.map(L => ({ vu: placeFound(L.id), n: L.n, t: L.w, img: 'lieu-' + nomImage(L.id), n0: 'Pas encore trouvé' })));
   box.innerHTML = h + basCarnet('decouv', 'Oublier les découvertes');
 }
 function clearDiscoveries() {
@@ -16833,17 +16879,15 @@ function setupDame() {
 //  Sauvegarde : toute la progression vit dans le localStorage (clés escale.*).
 //  • Stockage persistant : au premier geste du joueur, on demande au navigateur de ne pas effacer ces données
 //    (Chrome l'accorde souvent sans rien demander, Firefox pose la question, Safari ne garantit rien).
-//  • Exporter / Importer (Réglages) : un fichier .json avec toutes les clés escale.* ; l'import remplace
-//    la progression actuelle (après confirmation) et recharge la page. Seul vrai filet contre l'effacement
-//    de Safari après 7 jours sans visite, et moyen de passer d'un appareil à l'autre.
+//  • Exporter / Importer / Tout effacer (Réglages) : partagés avec les autres jeux, voir commun/js/sauvegarde.js.
+//    Seul vrai filet contre l'effacement de Safari après 7 jours sans visite.
 //  • Reprise (escale.position) : le joueur, les trois bateaux et la graine des îles de passage, notés toutes les 2 s
 //    et quand on quitte la page. On revient au même endroit ; à la barre, on revient à bord, au mouillage.
 // ════════════════════════════════════════════════════════════════════
-const SAVE_PREFIX = 'escale.';
-const PLACE = { cle: 'escale.position', t: 0, fige: false, reprise: false, cam: undefined };
+const PLACE = { cle: 'escale.position', t: 0, fige: false, reprise: false };
 function placeNote(dt) {
   if (dt !== undefined && (PLACE.t += dt) < 2) return; PLACE.t = 0;
-  if (ASSETS || PLACE.fige || !ready || TITLE.on || P.mode === 'black') return;
+  if (ASSETS || PLACE.fige || !ready || TITLE.on || P.mode === 'black') return; tempsNote();
   const n = (...v) => v.map(x => +x.toFixed(2)), m = P.mode, a = B => B.anchored ? [B.anchorX, B.anchorZ] : [B.x - Math.sin(B.yaw) * 4, B.z - Math.cos(B.yaw) * 4], o = { s: SEED, m, p: n(P.x, m === 'walk' ? P.gY : P.y, P.z, P.yaw, camYawT), b: n(BOAT.x, BOAT.z, BOAT.yaw, BOAT.moored ? 1 : 0, ...a(BOAT)), mo: n(MOTO.x, MOTO.z, MOTO.yaw, MOTO.moored ? 1 : 0, ...a(MOTO), MOTO.fuel) };
   if (SHIP.built) {
     o.sh = n(SHIP.x, SHIP.z, SHIP.yaw);
@@ -16866,51 +16910,18 @@ function placeReprendre() {
   else if (o.m === 'moto' && motoAvail()) { P.x = x; P.z = z; P.y = y; P.mode = 'moto'; motoG.add(diver.root); diver.setGear(false); camDistT = Math.max(camDistT, 24); }
   else if (ok(o.pont, 3) && SHIP.garde) { shipPret(); const w = shWorld(o.pont[0], o.pont[1]); P.x = w.x; P.z = w.z; P.y = P.gY = SHIP.y + o.pont[2]; P.mode = 'walk'; }
   else { const g = o.m === 'walk' ? groundAt(x, z, y + 0.4) : -99; if (Math.abs(g - y) < 1.2) { P.x = x; P.z = z; P.y = P.gY = g; P.mode = 'walk'; } else teleport(x, z); }   // sous l'eau : on revient à la surface, au-dessus
-  P.yaw = yaw; PLACE.cam = camYaw = camYawT = cam; _tc0.set(P.x, Math.max(4, P.y), P.z); return PLACE.reprise = true;
+  P.yaw = yaw; camYaw = camYawT = yaw; return PLACE.reprise = true;
 }
 addEventListener('pagehide', () => placeNote()); document.addEventListener('visibilitychange', () => { if (document.hidden) placeNote(); });
-const saveKeys = () => { const ks = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(SAVE_PREFIX)) ks.push(k); } } catch (e) {} return ks; };
-function saveExport() {
-  const data = {}; for (const k of saveKeys()) data[k] = localStorage.getItem(k);
-  const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const blob = new Blob([JSON.stringify({ jeu: 'escale', v: 1, date: d.toISOString(), data }, null, 1)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `escale-sauvegarde-${day}.json`;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast('Sauvegarde exportée. Garde le fichier : il suffit de l’importer pour tout retrouver.', 6);
-}
-function saveImport(file) {
-  const rd = new FileReader();
-  rd.onload = () => {
-    let o = null; try { o = JSON.parse(rd.result); } catch (e) {}
-    if (!o || o.jeu !== 'escale' || !o.data || typeof o.data !== 'object') { toast('Ce fichier n’est pas une sauvegarde d’Escale.', 5); return; }
-    const n = Object.keys(o.data).filter(k => k.startsWith(SAVE_PREFIX)).length;
-    const when = o.date ? new Date(o.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '?';
-    if (!confirm(`Importer la sauvegarde du ${when} ? Elle remplace la progression actuelle de ce navigateur.`)) return;
-    PLACE.fige = true;   // la position importée ne doit pas être remplacée par l'actuelle au rechargement
-    try {
-      for (const k of saveKeys()) localStorage.removeItem(k);
-      for (const [k, v] of Object.entries(o.data)) if (k.startsWith(SAVE_PREFIX) && typeof v === 'string') localStorage.setItem(k, v);
-    } catch (e) { toast('Import impossible : le navigateur refuse d’écrire.', 5); return; }
-    toast(`Sauvegarde importée (${n} éléments). Rechargement…`, 3); setTimeout(() => location.reload(), 900);
-  };
-  rd.readAsText(file);
-}
-function saveNote() {
-  const el = $('pSaveN'); if (!el) return;
-  const st = navigator.storage;
-  if (!st || !st.persisted) { el.textContent = 'Exporte de temps en temps : le navigateur peut effacer la progression.'; return; }
-  st.persisted().then(p => { el.textContent = p ? 'Le navigateur garde la progression. Exporter sert à changer d’appareil.' : 'Exporte de temps en temps : le navigateur peut effacer la progression (Safari, après 7 jours sans visite).'; }).catch(() => {});
-}
 function setupSave() {
-  const ex = $('pSaveEx'), im = $('pSaveIm'), fi = $('pSaveF');
-  if (ex) ex.addEventListener('click', saveExport);
-  if (im && fi) { im.addEventListener('click', () => fi.click()); fi.addEventListener('change', () => { if (fi.files[0]) saveImport(fi.files[0]); fi.value = ''; }); }
+  // les boutons et leur travail sont partagés avec les autres jeux (00k) ; tout effacer garde les réglages
+  $('sauve').innerHTML = htmlSauvegarde;
+  brancherSauvegarde($('sauve'), 'escale', 'Escale', m => toast(m, 5), () => { PLACE.fige = true; effacerSauvegarde('escale', k => ['assets.sec', 'carte', 'distance', 'flou', 'mix', 'muet', 'qualite', 'raysU', 'sections', 'temps', 'vol'].includes(k), m => toast(m, 5)); });
   // stockage persistant : demandé une fois, au premier geste (Firefox affiche une question)
   const ask = () => { removeEventListener('pointerdown', ask, true); removeEventListener('keydown', ask, true);
     const st = navigator.storage; if (!st || !st.persist || !st.persisted) return;
-    st.persisted().then(p => p || st.persist()).then(saveNote).catch(() => {}); };
+    st.persisted().then(p => p || st.persist()).catch(() => {}); };
   addEventListener('pointerdown', ask, true); addEventListener('keydown', ask, true);
-  saveNote();
 }
 
 // ──── 13k-panneau.js
@@ -16922,7 +16933,7 @@ function setupSave() {
 const PAN = { o: null, dernier: 'plan' };
 const enPause = () => !!PAN.o && PAN.o !== 'admin';
 const PAN_ON = { plan: ouvrePlan, histoire: () => { logTab = 'histoire'; renderLog(); }, plongees: () => { logTab = SCUBA.on || (P.last && P.last.scuba) ? 'scuba' : logVu; renderLog(); }, carnet: () => { logTab = 'decouv'; renderLog(); },
-  reglages: () => { const v = TIME.h; $('sHour').value = v; $('sHourv').textContent = `${Math.floor(v)}h${pad2(Math.floor((v % 1) * 60))}`; $('pSeed').value = SEED; SEGS.forEach(f => f()); }, commandes() {}, admin() {}, assets: () => pageAssets() };
+  reglages: () => { const v = TIME.h; $('sHour').value = v; $('sHourv').textContent = heureTxt(v); $('pSeed').value = SEED; SEGS.forEach(f => f()); }, commandes() {}, admin() {}, assets: () => pageAssets() };
 // onglet Assets (admin) : la page assets du jeu, chargée à l'ouverture et retirée en partant, pour libérer la mémoire
 function pageAssets() {
   const f = document.createElement('iframe'); f.title = 'Tous les éléments du jeu'; f.src = 'assets.html'; $('assets').replaceChildren(f);
@@ -17006,7 +17017,10 @@ function setupPanneau() {
   $('btnCarnet').addEventListener('click', () => panneau($('btnCarnet').dataset.n ? 'histoire' : 'carnet')); $('btnCarte').addEventListener('click', () => panneau('plan')); $('btnRegl').addEventListener('click', () => panneau('reglages'));
   $('ficheLieu').addEventListener('click', e => { const f = e.target.dataset.f; if (!f) return; if (f === 'aller') return allerA(FMAP.sel.x, FMAP.sel.z);
     FMAP.sel = null; const c = f === 'voilier' ? BOAT : P; FMAP.x = c.x; FMAP.z = c.z; ficheRendu(); fmapRedraw(); });
-  seg('segTemps', [[true, 'Défile'], [false, 'Arrêté']], () => TIME.run, v => { $('sRun').checked = v; $('sRun').dispatchEvent(new Event('change')); });
+  const heure = () => { $('sHour').value = TIME.h; $('sHourv').textContent = heureTxt(TIME.h); tempsNote(); };
+  seg('segTemps', [['defile', 'Défile'], [9, 'Matin'], [13, 'Midi'], [18.5, 'Soir'], [22.5, 'Nuit']], () => TIME.run ? 'defile' : TIME.h, v => { TIME.run = v === 'defile'; if (!TIME.run) TIME.h = v; heure(); });
+  $('sHour').addEventListener('input', () => { TIME.run = false; tempsNote(); SEGS.forEach(f => f()); }); $('sDuree').addEventListener('input', tempsNote);
+  seg('segDist', [[0.78, 'Proche'], [1, 'Normale'], [1.35, 'Loin'], [2.1, 'Très loin']], () => camLoin, setDistance); seg('segFlou', [[true, 'Activé'], [false, 'Coupé']], () => FLOU.on, setFlou);
   seg('segSon', [[false, 'Activé'], [true, 'Coupé']], () => audio.muted, v => { audio.start(); audio.setMuted(v); });
   $('sVol').addEventListener('input', () => { if (audio.muted && +$('sVol').value > 0) { audio.start(); audio.setMuted(false); SEGS.forEach(f => f()); } });
   seg('segQual', [['auto', 'Automatique'], ['haute', 'Haute'], ['moyenne', 'Moyenne'], ['basse', 'Basse']], () => qualMode, setQuality); SEGS.push(() => { $('pQualN').textContent = QUAL_TXT[qualMode]; });
@@ -17023,7 +17037,7 @@ function setupPanneau() {
 const audio = (() => {
   let ctx = null, master, lp, rainG, rainF, surf, surfG, wind, windG, cic, cicG, cicLfo, under, underG, fallG, rivG, rivF, ok = false, hbT = 0, gullT = 6;
   const LS = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
-  const A = { vol: Math.min(1, Math.max(0, +LS('escale.vol', 0.6) || 0)), muted: LS('escale.muet', '1') === '1', start, setVol, setMuted, update, thunder, splash, breath, blackout, bubble, gull, whale, dolphin, blow, secret, regIn, regOut, alarm, gear };
+  const A = { vol: Math.min(1, Math.max(0, +LS('escale.vol', 0.7) || 0)), muted: LS('escale.muet', '0') === '1', start, setVol, setMuted, update, thunder, splash, breath, blackout, bubble, gull, whale, dolphin, blow, secret, regIn, regOut, alarm, gear };
   const gainNow = () => A.muted ? 0 : A.vol;
   // mixage des ambiances (1 = réglage d'origine)
   const MIX0 = { mer: 1, vent: 1, cigales: 1, pluie: 1, cascade: 1, sousleau: 1, gabians: 1, moteur: 1 };
@@ -17223,14 +17237,14 @@ async function generate() {
   await step('les rochers et les maisons…'); buildRocks(); buildHouse(); buildCabin(); buildCampfire(); buildJetty(); buildChapel(); buildChapelSign(); buildLighthouse(); buildArch(); buildGrottes(); buildCity(); buildNeptune(); buildAmphoras(); buildBuoys();
   await step('les pins et la posidonie…'); buildVegetation(); buildCliffs();
   await step('les poissons…'); buildFauna(); buildCritters(); buildOctopus(); buildBottomLife(); buildBoat(); buildPointu(); buildFleet(); buildWreck(); buildStoryProps(); buildNpcs(); buildAct3Static(); flushBatches();
-  // départ : sur la plage de la crique, le bateau au ponton
-  const b = SITE.beach; teleport(b.x + (SITE.jetty.a.x - b.x) * 0.5, b.z + (SITE.jetty.a.z - b.z) * 0.5);
-  P.yaw = Math.atan2(-(COVE.x - P.x), -(COVE.z - P.z));
-  camYawT = camYaw = P.yaw + Math.PI - 0.5;
+  // départ : sur le ponton, face à l'île ; derrière le personnage il n'y a que la mer, la caméra d'arrivée descend sans obstacle
+  const J = SITE.jetty; teleport(lerp(J.a.x, J.b.x, 0.4), lerp(J.a.z, J.b.z, 0.4));
+  P.yaw = Math.atan2(J.dir.x, J.dir.z);
+  camYawT = camYaw = P.yaw;
   await step('le monde autour…'); placeReprendre(); updateChunks(P.x, P.z, 1e9, 3);   // ou là où l'on s'était arrêté (13j)
   updateLight(0); placeCamera(0, true);
   if (ASSETS) { setupAssets(); chg.fin(); ready = true; return; }
-  await step('fin'); setupUI(); resize();
+  await step('fin'); setupUI(); resize(); { const t1 = performance.now(); try { departDegage(); } catch (e) { console.error('départ', e); } LOADT.push(['vue de départ', Math.round(performance.now() - t1)]); }
   console.log(`Escale : ${Math.round(performance.now() - t0)} ms`);
   ready = true; chg.fin(startFromTitle);
 }
@@ -17381,7 +17395,8 @@ function assetList() {
   const fish = (name, sp, n, r, desc, d) => studio('Faune', name, 'fond', g => {
     const s = SPECIES[sp], geo = s.geo(), list = n === 1 ? [one({ y: fy + 1.1, ry: 1.2 })] : scatterAround(n, r, (x, z) => one({ x, y: fy + 1.1 + R(-0.3, 0.3) * r * 0.4, z, ry: 1.2 + R(-0.25, 0.25), c: s.blue && rnd() < s.blue ? C('#3c7cff').multiplyScalar(2.2) : tone('#ffffff', 0.12) }));
     decoInst(g, geo, fishMat, list);
-  }, { desc, fish: true, d, pitch: 0.18 });
+  }, { desc, fish: true, sp, d, pitch: 0.18 });
+  fish('Sardines', 'sardine', 24, 0.7, 'En banc serré, au large', 2.2); fish('Bogues', 'bogue', 9, 0.6, 'En banc entre deux eaux', 2.2); fish('Loup', 'loup', 1, 0, 'Seul, près de la surface et des rochers', 2);
   fish('Saupes', 'saupe', 9, 0.7, 'En banc dans la crique', 2.6); fish('Castagnoles', 'castagnole', 18, 0.5, 'Petits poissons noirs, les jeunes sont bleu électrique', 1.8);
   fish('Sars', 'sar', 4, 0.5, 'Sur les roches', 2.2); fish('Barracudas', 'barracuda', 5, 1.2, 'Au large du phare', 4.2); fish('Girelles', 'girelle', 3, 0.3, 'Vives, près du fond', 1.3); fish('Mérou', 'merou', 1, 0, 'Solitaire, à l’arche et à l’épave', 2.8);
   fish('Corbs', 'corb', 5, 0.5, 'En petits groupes presque immobiles, sous l’arche et dans l’ombre des roches', 2.4); fish('Serran écriture', 'serran', 1, 0, 'Solitaire et curieux : il vient voir le plongeur', 1.2);
@@ -17556,6 +17571,33 @@ function renderShot(s, w, h, t, dt) {
   if (s.cut) setCut(s.cut(), false);
 }
 
+// ── images du carnet : une vignette par espèce et par lieu, envoyées à commun/outils/vignettes.mjs.
+//    Sur assets.html, dans la console : await escaleAssets.vignettes()
+const V_BETE = { poulpe: ['Poulpe'], rascasse: ['Rascasses', -0.25], rascasseR: ['Rascasses', 0.25], murene: ['Murène'], crabSea: ['Crabes'], crab: ['Crabes'], j_pelagie: ['Méduses', -0.55], j_cotylo: ['Méduses', 0], j_rhizo: ['Méduses', 0.6], clown: ['Poissons-clowns'], tortue: ['Tortue verte'], manta: ['Raie manta'], dauphin: ['Grands dauphins'], rorqual: ['Rorqual commun'], bosse: ['Baleine à bosse'],
+  r_merou: ['=merou'], r_tourbillon: ['=barracuda'], r_pastenague: ['Pastenague'], r_aigle: ['Aigle de mer'], r_hippocampe: ['Hippocampe'], gabian: ['Gabian', 0, 1.7], lizard: ['Lézards'], cicada: ['Cigales', 0, 1.4], butterfly: ['Papillons'], dragonfly: ['Libellules'] };
+async function vignettesCarnet(seul) {
+  const W = 360, H = 240, cv = document.createElement('canvas'), x = cv.getContext('2d'), rate = []; cv.width = W; cv.height = H;
+  const envoie = async (s, nom) => {
+    if (seul && !nom.includes(seul)) return;
+    for (let k = 0; k < 3; k++) { renderShot(s, W * 2, H * 2, 3 + k, 1 / 60); if (k < 2) await new Promise(r => setTimeout(r, s.kind === 'site' ? 150 : 5)); }
+    x.drawImage(renderer.domElement, 0, 0, W, H); const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8)); await fetch(`http://127.0.0.1:9599/escale/${nom}`, { method: 'POST', body: b });
+  };
+  TIME.h = 11; updateLight(0);
+  for (const { id } of DISC_SP) {
+    const [n, dx, kd = 0.5] = V_BETE[id] || ['=' + id], s = AS.shots.find(q => n[0] === '=' ? q.sp === n.slice(1) : q.cat === 'Faune' && q.name === n); if (!s) { rate.push(id); continue; }
+    const t = s.target.clone(), d = s.dist; if (dx !== undefined) { s.target.x += dx; s.dist *= kd; } s.dist *= 0.85; AS.dry = s.env === 'fond'; await envoie(s, 'bete-' + id); s.target.copy(t); s.dist = d;
+  }
+  AS.dry = false; const S = secretSpots(); if (!TROPA.built) { TROPA.built = true; buildStreams(); buildCamp(); buildStele(); } if (!SECRETS.built) buildSecrets(); AS.pc ||= buildIsle(PC);
+  const [gx, gz] = tW(T_POOL.u, tValleyW(T_POOL.u)), X = { cite: { x: CITY.x, z: CITY.z, d: 60 }, camp: TROPA.plank && { ...TROPA.plank, d: 11 }, grotteCascade: { x: gx, z: gz, d: 52, p: 0.95 } };
+  for (const L of discPlaces()) {
+    const q = L.id.startsWith('sec:') ? S[L.id.slice(4)] : L.x !== undefined ? L : X[L.id]; if (!q) { rate.push(L.id); continue; }
+    const haut = /[Tt]rou|abime|fosse/.test(L.id), y = haut ? 0 : q.y ?? terrainH(q.x, q.z), eau = y < -1.5, pt = !haut && (!L.r || L.id.startsWith('sec:'));   // gouffres : vus du ciel
+    const s = { kind: 'site', env: eau ? 'eau' : 'air', at: () => ({ x: q.x, y: y + (pt ? 0.6 : 2), z: q.z }), dist: haut ? (L.id === 'trouBleu' ? L.r * 5 : 110) : q.d || (pt ? 7 : clamp(L.r * 1.1, 14, 45)), pitch: q.p || (haut ? 1.05 : eau ? 0.35 : 0.45), yaw: L.id === 'pc:village' ? -1.3 : L.id.startsWith('pc:fort') ? 0.5 : undefined };
+    prepShot(s, 0); await envoie(s, 'lieu-' + nomImage(L.id));
+  }
+  return rate;
+}
+
 // ── la page
 function setupAssets() {
   diver.root.visible = false;
@@ -17563,7 +17605,7 @@ function setupAssets() {
   buildStudio();
   AS.shots = assetList();
   AS.shots.forEach(prepShot);
-  window.escaleAssets = AS;
+  window.escaleAssets = AS; AS.vignettes = vignettesCarnet;
   updateLight(0);
   const seul = window === parent;   // sinon, affichée dans l'onglet Assets du jeu
   AS.page = vitrine($('vitrine'), {

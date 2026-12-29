@@ -371,6 +371,38 @@ function creerManette(o, boutons) {
   };
   return M;
 }
+// Copie de commun/js/sauvegarde.js : modifier l’original, puis node commun/copier.mjs
+// Sauvegarde dans un fichier, la même dans les six jeux : toutes les clés « jeu. » du localStorage, avec les réglages. Importer remplace tout, puis recharge la page.
+const clesSauvegarde = jeu => { const L = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith(jeu + '.')) L.push(k); } } catch {} return L; };
+// plus rien ne s'écrit jusqu'au rechargement : sinon le jeu, en partant, remettrait l'ancienne partie. L'adresse perd ses paramètres (graine, lieu), sauf ?admin.
+function rechargerSauvegarde(ms = 900) { try { Storage.prototype.setItem = () => {}; } catch {} setTimeout(() => location.replace(location.pathname + (/[?&]admin\b/.test(location.search) ? '?admin' : '')), ms); }
+function exporterSauvegarde(jeu) {
+  const data = {}; for (const k of clesSauvegarde(jeu)) data[k] = localStorage.getItem(k);
+  const d = new Date(), jour = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ jeu, v: 1, date: d.toISOString(), data }, null, 1)], { type: 'application/json' })); a.download = `${jeu}-sauvegarde-${jour}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function importerSauvegarde(jeu, nom, fichier, dire) {
+  fichier.text().then(t => {
+    let o = null; try { o = JSON.parse(t); } catch {} const L = o?.jeu === jeu && o.data && typeof o.data === 'object' ? Object.entries(o.data).filter(([k, v]) => k.startsWith(jeu + '.') && typeof v === 'string') : [];
+    if (!L.length) return dire(`Ce fichier n’est pas une sauvegarde ${/^[AEIOUÉ]/.test(nom) ? 'd’' : 'de '}${nom}`);
+    const j = o.date ? new Date(o.date) : null, quand = j && !isNaN(j) ? ' du ' + j.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    if (!confirm(`Importer la sauvegarde${quand} ? Elle remplace la progression et les réglages de ce navigateur.`)) return;
+    const avant = clesSauvegarde(jeu).map(k => [k, localStorage.getItem(k)]);
+    try { for (const [k] of avant) localStorage.removeItem(k); for (const [k, v] of L) localStorage.setItem(k, v); }
+    catch { try { for (const k of clesSauvegarde(jeu)) localStorage.removeItem(k); for (const [k, v] of avant) localStorage.setItem(k, v); } catch {} return dire('Import impossible : le navigateur refuse d’écrire'); }
+    dire('Sauvegarde importée, la page se recharge'); rechargerSauvegarde();
+  }).catch(() => dire('Ce fichier ne peut pas être lu'));
+}
+// tout effacer, sauf les réglages : garde rend vrai pour une clé à garder (sans le préfixe du jeu)
+function effacerSauvegarde(jeu, garde, dire) { for (const k of clesSauvegarde(jeu)) if (!garde(k.slice(jeu.length + 1))) try { localStorage.removeItem(k); } catch {} dire('Progression effacée, la page se recharge'); rechargerSauvegarde(); }
+// les trois boutons de la section Sauvegarde ; effacer demande un deuxième appui
+const htmlSauvegarde = '<div class="rg"><span>Fichier<small>Pour garder une copie, ou changer d’appareil</small></span><div class="sd"><button class="bt sec" data-sv="ex">Exporter</button><button class="bt sec" data-sv="im">Importer</button><input type="file" accept=".json,application/json" hidden></div></div><div class="rg"><span>Progression<small>Les réglages sont gardés</small></span><button class="bt sec" data-sv="raz">Tout effacer</button></div>';
+function brancherSauvegarde(el, jeu, nom, dire, raz) {
+  const b = k => el.querySelector(`[data-sv=${k}]`), f = el.querySelector('input[type=file]'); let t = 0;
+  b('ex').onclick = () => { exporterSauvegarde(jeu); dire('Sauvegarde exportée'); }; b('im').onclick = () => f.click(); f.onchange = () => { if (f.files[0]) importerSauvegarde(jeu, nom, f.files[0], dire); f.value = ''; };
+  b('raz').onclick = e => { const c = e.currentTarget; clearTimeout(t); if (c.dataset.s) { delete c.dataset.s; c.textContent = 'Tout effacer'; raz(); } else { c.dataset.s = 1; c.textContent = 'Confirmer l’effacement'; t = setTimeout(() => { delete c.dataset.s; c.textContent = 'Tout effacer'; }, 5000); } };
+}
 // ════════════════════════════════════════════════════════════════════
 //  Bruit & aléatoire
 // ════════════════════════════════════════════════════════════════════
@@ -3412,7 +3444,8 @@ function* buildWaterDepth(ox, oz) {
         if (rk > 0) { const [fx, fz] = riverFlow(x, z); kind[k] = rk * 255; kind[k + 1] = (fx * 0.5 + 0.5) * 255; kind[k + 2] = (fz * 0.5 + 0.5) * 255; }
         kind[k + 3] = smooth(0.2, 0.55, biomeW(x, z)[BI.marais] + biomeW(x, z)[BI.mangrove] * 0.6) * 255;
       }
-      const lit = biomeW(x, z)[BI.littoral] + biomeW(x, z)[BI.mangrove] * 0.5, sd = lit > 0.02 || d > 0 ? seaDist(x, z) : -999;
+      const lit = biomeW(x, z)[BI.littoral] + biomeW(x, z)[BI.mangrove] * 0.5 * smooth(0.9, 2.4, d),   // mangrove : eau calme et brune sur la vase, la houle ne commence qu'au large
+        sd = lit > 0.02 || d > 0 ? seaDist(x, z) : -999;
       data[k] = clamp((d + 0.5) / 9) * 255;   // profondeur codée sur 9 m (fosses du large)
       data[k + 1] = smooth(0.15, 0.4, lit) * 255; data[k + 2] = sd > 6 ? reefK(x, z, sd) * 255 : 0;
       data[k + 3] = seasonAt(x, z, WL - d) * 255;   // saisonnalité (teintes, neige)
@@ -3580,7 +3613,7 @@ function goToBiome(bi) {
   }
   teleport(bx, bz);
 }
-window.canopee = { renderCell: i => renderCell(i, performance.now() / 1000), markFind: (id, x, z) => MARKS[MI[id]].find(x, z), cw: (x, z) => Array.from(cwR(x, z)), get cells() { return cells; }, get homes() { return homes; }, get sleepS() { return sleepS; }, homeAt: (x, z) => homeAt(x, z), startSleep: (h, to) => startSleep(h, to), redraw: i => PAGE?.redessine(cells[i]?.it), simFauna: (n = 100, dt = 0.05) => { let t = performance.now() / 1000; for (let i = 0; i < n; i++) { t += dt; updateFauna(dt, t); } return animals.length; }, spawnHere: (id) => { const g = new THREE.Group(); worldRoot.add(g); const p = player.position; for (let k = 0; k < 40; k++) { const x = p.x + R(-12, 12), z = p.z + R(-12, 12); if (habitatOk(FAUNA[id], x, z)) return spawnAnimal(id, x, z, g, 0).id; } return null; }, get animals() { return animals; }, get FAUNA() { return FAUNA; }, biomeAt: (x, z) => Object.fromEntries(BIOMES.map((b, i) => [b.id, +biomeW(x, z)[i].toFixed(2)])), get snd() { return SND; }, get vox() { return VOX; }, voxTest: id => VOX[id](SND.ctx.currentTime + 0.05, 0), get mus() { return M2; }, musDiscover: () => musDiscover(), musTest: (id, pad) => { const P = { ...MUS[id], id }; const t = SND.ctx.currentTime + 0.05; if (pad && P.pad) padChord([0, 2, 4].map(k => degToMidi(P, k, -12)), t, 8, 0.12 * P.pad); if (P.drone) droneOn(P.root - 24, t, 8, 0.5); return musPhrase(P, t) - t; }, startActivity: k => { const w = waterAround(player.position.x, player.position.z); const p = player.position; let pier = null, bd = 1e9; for (const br of bridges) if (br.pier) { const d = Math.hypot(br.a.x - p.x, br.a.z - p.z); if (d < bd) { bd = d; pier = br; } } startActivity(k, { water: w, pier: k === 'ponton' ? pier : null }); }, get act() { return act; }, blocked: (x, z) => blocked(x, z), goToFeature: k => goToFeature(k), isletK: (x, z) => isletK(x, z), reefK: (x, z) => reefK(x, z), get fish() { return fishSchools; }, teleport: (x, z) => teleport(x, z), get marks() { return [...markCache.values()].filter(Boolean); }, get markSeen() { return markSeen; }, marksAround: (x, z) => marksAround(x, z), get camera() { return camera; }, get sail() { return sail; }, get boatMakers() { return BOAT_MAKERS; }, addBoat: b => { scene.add(b); boats.push(b); }, goToBiome, height: (x, z) => height(x, z), heightRaw: (x, z) => heightRaw(x, z, true), riverAt: (x, z) => riverAt(x, z), get bridges() { return bridges; }, renderer, scene, U, sun, get player() { return player; }, pathX: z => pathX(z), get PRESETS() { return PRESETS; }, setPlanche: on => setPlanche(on), get cur() { return cur; }, get chunks() { return chunks; },
+window.canopee = { marksIn: (cx, cz) => marksInChunk(cx, cz), chaletsIn: (cx, cz) => chaletSites(cx, cz), renderCell: i => renderCell(i, performance.now() / 1000), markFind: (id, x, z) => MARKS[MI[id]].find(x, z), cw: (x, z) => Array.from(cwR(x, z)), get cells() { return cells; }, get homes() { return homes; }, get sleepS() { return sleepS; }, homeAt: (x, z) => homeAt(x, z), startSleep: (h, to) => startSleep(h, to), redraw: i => PAGE?.redessine(cells[i]?.it), simFauna: (n = 100, dt = 0.05) => { let t = performance.now() / 1000; for (let i = 0; i < n; i++) { t += dt; updateFauna(dt, t); } return animals.length; }, spawnHere: (id) => { const g = new THREE.Group(); worldRoot.add(g); const p = player.position; for (let k = 0; k < 40; k++) { const x = p.x + R(-12, 12), z = p.z + R(-12, 12); if (habitatOk(FAUNA[id], x, z)) return spawnAnimal(id, x, z, g, 0).id; } return null; }, get animals() { return animals; }, get FAUNA() { return FAUNA; }, biomeAt: (x, z) => Object.fromEntries(BIOMES.map((b, i) => [b.id, +biomeW(x, z)[i].toFixed(2)])), get snd() { return SND; }, get vox() { return VOX; }, voxTest: id => VOX[id](SND.ctx.currentTime + 0.05, 0), get mus() { return M2; }, musDiscover: () => musDiscover(), musTest: (id, pad) => { const P = { ...MUS[id], id }; const t = SND.ctx.currentTime + 0.05; if (pad && P.pad) padChord([0, 2, 4].map(k => degToMidi(P, k, -12)), t, 8, 0.12 * P.pad); if (P.drone) droneOn(P.root - 24, t, 8, 0.5); return musPhrase(P, t) - t; }, startActivity: k => { const w = waterAround(player.position.x, player.position.z); const p = player.position; let pier = null, bd = 1e9; for (const br of bridges) if (br.pier) { const d = Math.hypot(br.a.x - p.x, br.a.z - p.z); if (d < bd) { bd = d; pier = br; } } startActivity(k, { water: w, pier: k === 'ponton' ? pier : null }); }, get act() { return act; }, blocked: (x, z) => blocked(x, z), goToFeature: k => goToFeature(k), isletK: (x, z) => isletK(x, z), reefK: (x, z) => reefK(x, z), get fish() { return fishSchools; }, teleport: (x, z) => teleport(x, z), get marks() { return [...markCache.values()].filter(Boolean); }, get markSeen() { return markSeen; }, marksAround: (x, z) => marksAround(x, z), get camera() { return camera; }, get sail() { return sail; }, get boatMakers() { return BOAT_MAKERS; }, addBoat: b => { scene.add(b); boats.push(b); }, goToBiome, height: (x, z) => height(x, z), heightRaw: (x, z) => heightRaw(x, z, true), riverAt: (x, z) => riverAt(x, z), get bridges() { return bridges; }, renderer, scene, U, sun, get player() { return player; }, pathX: z => pathX(z), get PRESETS() { return PRESETS; }, setPlanche: on => setPlanche(on), get cur() { return cur; }, get chunks() { return chunks; },
   stats() { let n = 0, inst = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.isInstancedMesh) { inst += o.count; } } }); return { meshes: n, instances: inst, chunks: chunks.size }; } };
 // (grande carte : voir 18h-carte.js)
 function drawMinimap(now) {
@@ -6040,12 +6073,12 @@ function markSite(ki, sx, sz) {
 }
 const SMALL_MARKS = new Set(['feu', 'tente', 'cairn', 'rucher']);   // s'effacent devant un village
 function markConflict(x, z, upto, sep) {   // distance minimale avec les types prioritaires (déjà placés)
-  const vil = MARKS[upto] && MARKS[upto].id === 'village';
+  const vil = MARKS[upto] && MARKS[upto].id === 'village', bord = 48;   // un village s'étend à 38 m de son centre : rien d'autre ne s'y pose
   for (let ki = 0; ki < upto; ki++) {
     if (vil && SMALL_MARKS.has(MARKS[ki].id)) continue;
-    const S = MARKS[ki].G * CHK, R2 = sep + 14;
+    const S = MARKS[ki].G * CHK, v2 = vil || MARKS[ki].id === 'village', mini = Math.max(sep, MARKS[ki].sep, v2 ? bord + (vil ? MARKS[ki].cr : MARKS[upto]?.cr ?? 6) : 0), R2 = Math.max(sep + 14, mini);
     for (let sx = Math.floor((x - R2) / S); sx <= Math.floor((x + R2) / S); sx++) for (let sz = Math.floor((z - R2) / S); sz <= Math.floor((z + R2) / S); sz++) {
-      const s = markSite(ki, sx, sz); if (s && Math.hypot(s.x - x, s.z - z) < Math.max(sep, MARKS[ki].sep)) return true;
+      const s = markSite(ki, sx, sz); if (s && Math.hypot(s.x - x, s.z - z) < mini) return true;
     }
   }
   return false;
@@ -6059,7 +6092,7 @@ function marksInChunk(cx, cz) {
     if (out.some(m => SMALL_MARKS.has(m.kind))) {
       const kv = MI.village, G = MARKS[kv].G, vs = [];
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const v = markSite(kv, Math.floor(cx / G) + i, Math.floor(cz / G) + j); if (v) vs.push(v); }
-      return out.filter(m => !SMALL_MARKS.has(m.kind) || !vs.some(v => Math.hypot(m.x - v.x, m.z - v.z) < v.cr + 6));
+      return out.filter(m => !SMALL_MARKS.has(m.kind) || !vs.some(v => Math.hypot(m.x - v.x, m.z - v.z) < v.cr + 11));
     }
     return out;
   });
@@ -7556,7 +7589,11 @@ function villageSite(m, r) {
   { const [tx, tz] = side(z + 8, sg0, 1); lanes.push([lvx, lvz, tx, tz]); }
   for (let dz = -36; dz <= 36; dz += 11) for (const sg of [-1, 1]) {
     if (Math.abs(dz) < 9 && (sg === -sg0 || dz > -4)) continue;                                         // la place et la chapelle
-    const zz = z + dz + (r() - 0.5) * 3, d = 8 + r() * 1.5, [hx, hz] = side(zz, sg, d);
+    const zz = z + dz + (r() - 0.5) * 3, d0 = 8 + r() * 1.5;
+    // dans l'intérieur d'un virage, deux voisines se rapprochent : la seconde recule un peu, ou n'est pas construite
+    const libre = d => { const [x, z] = side(zz, sg, d); return solid.every(([a, b, q], i) => i === 0 || Math.hypot(x - a, z - b) > q + (i === 1 ? 5 : i === 2 ? 4.5 : 5.9)); };
+    const d = [d0, d0 + 2.5, d0 + 5].find(libre); if (!d) continue;
+    const [hx, hz] = side(zz, sg, d);
     const rg = ring(hx, hz, 3.3, 10); if (rg.mx - rg.mn > 1.0 || rg.mn < WL + 1 || nearRiver(hx, hz, 8) || r() < 0.2) continue;
     const [tx, tz] = side(zz, sg, 0.8), ux = (tx - hx) / d, uz = (tz - hz) / d, dx = hx + ux * 3.2, ddz = hz + uz * 3.2;
     houses.push({ x: hx, z: hz, y: rg.avg, ry: facing(hx, hz, tx, tz), side: 0, vi: (r() * 3) | 0, vil: [dx, ddz, tx, tz] });
@@ -8866,8 +8903,8 @@ function updateSeason(dt) {
 const seasonIdx = () => season.w.indexOf(Math.max(...season.w));
 
 const WX = {
-  clair:      { n: 'Clair', i: '☀️', cloud: 0.15, over: 0, prec: 0, fog: 0, wind: 0.1, storm: 0 },
-  voile:      { n: 'Voilé', i: '🌤', cloud: 0.4, over: 0.3, prec: 0, fog: 0, wind: 0.3, storm: 0 },
+  clair:      { n: 'Grand soleil', i: '☀️', cloud: 0.15, over: 0, prec: 0, fog: 0, wind: 0.1, storm: 0 },
+  voile:      { n: 'Éclaircies', i: '🌤', cloud: 0.4, over: 0.3, prec: 0, fog: 0, wind: 0.3, storm: 0 },
   nuageux:    { n: 'Nuageux', i: '☁️', cloud: 0.7, over: 0.7, prec: 0, fog: 0.1, wind: 0.5, storm: 0 },
   pluie:      { n: 'Pluie', i: '🌧', cloud: 0.8, over: 0.85, prec: 0.6, fog: 0.05, wind: 0.5, storm: 0 },
   orage:      { n: 'Orage', i: '⛈', cloud: 0.9, over: 1, prec: 1, fog: 0.1, wind: 1, storm: 1 },
@@ -9107,7 +9144,13 @@ function wxLabel(force) {
 // ════════════════════════════════════════════════════════════════════
 //  Caméra (snapping pixel-perfect) & ombres stables
 // ════════════════════════════════════════════════════════════════════
-let camYaw = 0.35, camYawT = 0.35, camDist = 34, camDistT = 34, camPitch = 0.5, camPitchT = 0.5;   // vue basse, derrière le personnage
+let camYaw = 0.35, camYawT = 0.35, camPitch = 0.42, camPitchT = 0.42;   // vue basse, derrière le personnage
+// distance : la même échelle que les autres jeux de Grand Air ; on commence de loin
+let camLoin = 1.35; try { camLoin = clamp(+localStorage.getItem('lisiere.distance') || 1.35, 0.5, 2.1); } catch (e) {}
+let camDist = 34 * camLoin, camDistT = camDist;
+function setDistance(v) { camLoin = v; camDistT = 34 * v; if (homeCam) homeCam.d = camDistT; try { localStorage.setItem('lisiere.distance', v); } catch (e) {} }
+const FLOU = { on: true }; try { FLOU.on = localStorage.getItem('lisiere.flou') !== '0'; } catch (e) {}   // flou maquette, choisi dans les réglages
+function setFlou(v) { FLOU.on = v; try { localStorage.setItem('lisiere.flou', v ? '1' : '0'); } catch (e) {} }
 let camFree = false;
 const camTarget = new THREE.Vector3(), camFocus = new THREE.Vector3();
 const _r = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -9267,7 +9310,7 @@ function renderView(p, x, y, w, h, t) {
   }
   quad.material = gradeMat; renderer.setRenderTarget(T.a); renderer.render(postScene, postCam);
   let src = T.a;
-  const tilt = p.tilt * (1 - pk);
+  const tilt = FLOU.on || ASSETS ? p.tilt * (1 - pk) : 0;
   if (tilt > 0.02) {
     const B = blurMat.uniforms; B.res.value.set(lw, lh); B.maxR.value = 4.5 * tilt * 3 / p.pixel * qk; B.band.value = 0.2 / Math.max(0.6, tilt);
     quad.material = blurMat;
@@ -10521,8 +10564,8 @@ function animateActivity(dt, a = act, owner = player, wy = WL - player.position.
 //  cigales dans les pays chauds, grillons / grenouilles / chouette le soir, crépitement près d'un feu.
 // ════════════════════════════════════════════════════════════════════
 const WIND_K = 0.3;   // curseur Vent à 100 % = deux fois l'ancien niveau ; 25 % par défaut = moitié de l'ancien
-const SND = { ctx: null, master: null, on: true, vAmb: 0.15, vMus: 0.6, vWind: 0.25, L: {}, gust: 0.5, gustT: 0, wave: 0, env: null, envT: 0, crk: 0, birdT: 1, ev: {} };
-try { SND.on = localStorage.getItem('lisiere.sound') === '1'; const va = localStorage.getItem('lisiere.vAmb'), vm = localStorage.getItem('lisiere.vMus'); if (va !== null) SND.vAmb = +va; if (vm !== null) SND.vMus = +vm; const vw = localStorage.getItem('lisiere.vWind'); if (vw !== null) SND.vWind = +vw; } catch (e) {}
+const SND = { ctx: null, master: null, on: true, vol: 0.7, vAmb: 0.15, vMus: 0.6, vWind: 0.25, L: {}, gust: 0.5, gustT: 0, wave: 0, env: null, envT: 0, crk: 0, birdT: 1, ev: {} };
+try { SND.on = localStorage.getItem('lisiere.sound') !== '0'; { const v = localStorage.getItem('lisiere.vol'); if (v !== null) SND.vol = clamp(+v || 0); } const va = localStorage.getItem('lisiere.vAmb'), vm = localStorage.getItem('lisiere.vMus'); if (va !== null) SND.vAmb = +va; if (vm !== null) SND.vMus = +vm; const vw = localStorage.getItem('lisiere.vWind'); if (vw !== null) SND.vWind = +vw; } catch (e) {}
 function sndInit(force) {
   if (SND.ctx || (ASSETS && !force)) return;
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -10564,14 +10607,16 @@ function sndInit(force) {
   // réverbération propre à l'ambiance (cris lointains : chouette, loup, coucou…), même réponse que la musique
   SND.ambRevIn = ctx.createGain(); const arv = ctx.createConvolver(); arv.buffer = SND.rev.buffer; const arg = ctx.createGain(); arg.gain.value = 0.7;
   SND.ambRevIn.connect(arv); arv.connect(arg); arg.connect(SND.amb);
-  SND.master.gain.setTargetAtTime(SND.on ? 0.85 : 0, ctx.currentTime, 1.5);
+  SND.master.gain.setTargetAtTime(sndGain(), ctx.currentTime, 1.5);
 }
 function sndResume() { if (!SND.on || ASSETS) return; sndInit(); if (SND.ctx && SND.ctx.state === 'suspended') SND.ctx.resume(); }
+const sndGain = () => SND.on ? SND.vol * 0.85 / 0.7 : 0;   // 0,7 : le volume de départ, le même que dans les autres jeux
+function setVolume(v) { SND.vol = v; try { localStorage.setItem('lisiere.vol', v); } catch (e) {} if (!SND.on && v > 0) setSound(true); else if (SND.ctx) SND.master.gain.setTargetAtTime(sndGain(), SND.ctx.currentTime, 0.1); }
 function setSound(on) {
   SND.on = on; try { localStorage.setItem('lisiere.sound', on ? '1' : '0'); } catch (e) {}
   const b = document.getElementById('mute'); if (b) { b.innerHTML = picto(on ? 'son' : 'muet') + (b.dataset.t || ''); b.classList.toggle('on', on); }
   if (on) sndResume();
-  if (SND.ctx) SND.master.gain.setTargetAtTime(on ? 0.85 : 0, SND.ctx.currentTime, 0.4);
+  if (SND.ctx) SND.master.gain.setTargetAtTime(sndGain(), SND.ctx.currentTime, 0.4);
 }
 // ── petits sons ponctuels
 const panNode = (ctx, p) => { const pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (pn) { pn.pan.value = p; pn.connect(SND.fx); return pn; } return SND.fx; };
@@ -12120,12 +12165,12 @@ function setStroll(on) {
   stroll = on; $('stroll').classList.toggle('on', on); if (!on) endActivity();
   if (on) { moveTo = null; strollDir = Math.cos(camYaw) > 0 ? -1 : 1; }   // part dans la direction où regarde la caméra
 }
-if (!ASSETS) {   // son : démarre au premier geste (règle des navigateurs) ; bouton 🔊 / touche M
+if (!ASSETS) {   // son : démarre au premier geste (règle des navigateurs) ; bouton du haut ou réglages
   const kick = () => sndResume();
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, kick, { passive: true }));
   $('mute').onclick = () => setSound(!SND.on);
-  addEventListener('keydown', e => { if (e.code === 'KeyM' && e.target.tagName !== 'INPUT') setSound(!SND.on); });
-  setSound(SND.on);
+  { const b = $('mute'); b.innerHTML = picto(SND.on ? 'son' : 'muet') + (b.dataset.t || ''); b.classList.toggle('on', SND.on); }   // sans rien enregistrer : tant qu'on n'y touche pas, le son est activé
+  { const el = $('vol'), dit = () => { el.value = SND.vol; $('volv').textContent = Math.round(SND.vol * 100) + ' %'; }; dit(); el.oninput = () => { setVolume(+el.value); dit(); SEGS.forEach(f => f()); }; }
   const vol = (id, key, apply) => { const el = $(id); if (!el) return; el.value = SND[key]; $(id + 'v').textContent = Math.round(SND[key] * 100) + ' %';
     el.oninput = () => { SND[key] = +el.value; $(id + 'v').textContent = Math.round(SND[key] * 100) + ' %'; try { localStorage.setItem('lisiere.' + key, el.value); } catch (e) {} apply(); }; };
   vol('volAmb', 'vAmb', () => { if (SND.amb) SND.amb.gain.setTargetAtTime(SND.vAmb, SND.ctx.currentTime, 0.1); });
@@ -12137,7 +12182,7 @@ if (!ASSETS) {   // son : démarre au premier geste (règle des navigateurs) ; b
 // la balade automatique commence dès l'arrivée (18i2) ; B, « Reprendre » ou les réglages la lancent et l'arrêtent
 addEventListener('keydown', e => { if (e.code === 'KeyB' && e.target.tagName !== 'INPUT') setBalade(!stroll); });
 BIOMES.forEach((b, i) => { const o = document.createElement('option'); o.value = i; o.textContent = b.name; $('goBiome').appendChild(o); });
-if (!ASSETS) $('dayMv').textContent = cycle.minutes + ' min';
+if (!ASSETS) { try { cycle.minutes = clamp(+localStorage.getItem('lisiere.duree') || 20, 1, 60); } catch (e) {} $('dayM').value = cycle.minutes; $('dayMv').textContent = cycle.minutes + ' min'; }
 CHARS.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; $('charSel').appendChild(o); });
 $('charSel').value = charId;
 $('charSel').onchange = () => setCharacter($('charSel').value);
@@ -12166,7 +12211,7 @@ function syncDay(force) {
   const now = performance.now(); if (!force && now - dayLabelT < 200) return; dayLabelT = now;
   $('dayOn').classList.toggle('on', cycle.on); $('dayRun').textContent = cycle.run ? 'Arrêter le temps' : 'Laisser filer le temps'; $('dayReal').classList.toggle('on', cycle.real);
   $('sumTime').textContent = cycle.on ? fmtH(cycle.hour) + (cycle.real ? ' (réelle)' : cycle.run ? ' ▸' : '') : 'style';
-  $('dayH').value = cycle.hour; $('dayHv').textContent = fmtH(cycle.hour);
+  $('dayH').value = cycle.hour; $('dayHv').textContent = fmtH(cycle.hour).replace(/^0/, '').replace(':', ' h ');
   if (ASSETS) $('ui').classList.toggle('cycling', cycle.on);
 }
 $('dayOn').onclick = () => { cycle.on = !cycle.on; if (!cycle.on) setReal(false); syncDay(true); };
@@ -12177,8 +12222,8 @@ function setReal(on) {   // heure réelle : l'horloge suit celle de l'appareil (
 }
 $('dayReal').onclick = () => setReal(!cycle.real);
 $('dayRun').onclick = () => { cycle.run = !cycle.run; cycle.on = true; cycle.real = false; syncDay(true); };
-$('dayH').oninput = () => { cycle.hour = +$('dayH').value; cycle.on = true; if (cycle.real) setReal(false); syncDay(true); };
-$('dayM').oninput = () => { cycle.minutes = +$('dayM').value; $('dayMv').textContent = cycle.minutes + ' min'; };
+$('dayH').oninput = () => { cycle.hour = +$('dayH').value; cycle.on = true; if (cycle.real) setReal(false); if (!ASSETS) cycle.run = false; syncDay(true); };
+$('dayM').oninput = () => { cycle.minutes = +$('dayM').value; $('dayMv').textContent = cycle.minutes + ' min'; if (!ASSETS) try { localStorage.setItem('lisiere.duree', cycle.minutes); } catch (e) {} };
 if (!ASSETS) $('world').onclick = () => { chg.montrer(); ARR.prete(); panneau(null); setTimeout(() => { seed = (Math.random() * 1e6) | 0; initWorld(seed); }, 30); };
 addEventListener('resize', () => { if (!ASSETS) tailleToile(); });
 // ?style=doree&planche — sans paramètres, on reprend la dernière visite (adresse mémorisée, voir 18e)
@@ -13660,6 +13705,12 @@ function setAllure(a) {
 }
 function setBalade(on) { RND.auto = on; try { localStorage.setItem('lisiere.auto', on ? '1' : '0'); } catch (e) {} setStroll(on); }   // le choix du joueur ; marcher soi-même ne le change pas
 function randoArrivee() { if (RND.seed === worldSeed) return; RND.seed = worldSeed; RND.vus.clear(); randoOublie(); RND.d = RND.up = RND.km = RND.t = 0; RND.ref = null; if (RND.auto && !homeAt(player.position.x, player.position.z)) setStroll(true); }   // la balade commence dès l'arrivée
+// chaque visite commence comme dans les autres jeux : de loin, derrière le personnage, qui regarde là où il va partir
+function vueDepart() {
+  if (!ARR.on) return; const p = player.position; let y = camYawT;
+  if (stroll && Math.abs(p.x - pathX(p.z)) < 14) { const z = p.z + strollDir * 6; y = faceAngle(pathX(z) - p.x, strollDir * 6); }
+  player.rotation.y = camYaw = camYawT = y; camPitch = camPitchT = 0.42; if (!homeAt(p.x, p.z)) camDist = camDistT = 34 * camLoin;
+}
 function randoOublie() { RND.but = RND.route = RND.job = RND.bloc = null; RND.i = 0; }
 
 // ── itinéraire : le chemin le plus commode jusqu'à un point (A* sur une grille), cherché un peu à chaque image.
@@ -13800,21 +13851,27 @@ function carnetFrame(dt, now) {   // appelé à chaque image, juste après le re
 }
 if (!ASSETS) {
   $('btnCarnet').innerHTML = picto('carnet', 22) + '<b></b>'; $('btnCarte').innerHTML = picto('carte', 24); $('btnRegl').innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8.500 5v14M15.500 5v14"/></svg>';
-  for (const [id, n, k, o] of [['btnCarnet', 'Carnet', 'J', 'carnet'], ['btnCarte', 'Plan', 'K', 'plan'], ['btnRegl', 'Pause', 'Échap', 'reglages']]) { const b = $(id); b.title = `${n} (${k})`; b.ariaLabel = n; b.onclick = () => panneau(o); }
+  for (const [id, n, k, o] of [['btnCarnet', 'Carnet', 'J', 'carnet'], ['btnCarte', 'Plan', 'M', 'plan'], ['btnRegl', 'Pause', 'Échap', 'reglages']]) { const b = $(id); b.title = `${n} (${k})`; b.ariaLabel = n; b.onclick = () => panneau(o); }
   bagBtn.ariaLabel = 'Sac à dos';
   $('zenExit').innerHTML = picto('croix', 20); $('zPlus').innerHTML = picto('plus', 20); $('zMoins').innerHTML = picto('moins', 20); $('zCentre').innerHTML = picto('centre', 20);
   actLabel($('follow'), 'centre', 'Revenir au personnage', 'Espace');
   // réglages en rangées de choix
   const oui = [[true, 'Activé'], [false, 'Coupé']];
-  seg('segTemps', [['defile', 'Défile'], ['arret', 'Arrêté'], ['reel', 'Heure réelle'], ['style', 'Selon le style']], () => cycle.real ? 'reel' : !cycle.on ? 'style' : cycle.run ? 'defile' : 'arret',
-    v => { if (v === 'reel') return setReal(true); setReal(false); cycle.on = v !== 'style'; cycle.run = v === 'defile'; syncDay(true); });
+  seg('segTemps', [['defile', 'Défile'], [9, 'Matin'], [13, 'Midi'], [18.5, 'Soir'], [22.5, 'Nuit']], () => !cycle.on || cycle.real ? '' : cycle.run ? 'defile' : cycle.hour,
+    v => { if (cycle.real) setReal(false); cycle.on = true; cycle.run = v === 'defile'; if (!cycle.run) cycle.hour = v; syncDay(true); });
+  seg('segLum', [['heure', 'Selon l’heure'], ['reel', 'Heure réelle'], ['style', 'Selon le style']], () => cycle.real ? 'reel' : cycle.on ? 'heure' : 'style', v => { setReal(v === 'reel'); cycle.on = v !== 'style'; if (v !== 'style') cycle.run = true; syncDay(true); });
+  seg('segDist', [[0.78, 'Proche'], [1, 'Normale'], [1.35, 'Loin'], [2.1, 'Très loin']], () => camLoin, setDistance); seg('segFlou', oui, () => FLOU.on, setFlou);
   $('dayH').addEventListener('input', () => SEGS.forEach(f => f()));
   segSelect('seasSel'); segSelect('wxSel'); segSelect('charSel'); segSelect('qualSel');
   seg('segVue', [[false, 'De haut'], [true, 'À hauteur d’yeux']], () => pov, setPov);
   seg('segBalade', [[true, 'Activée'], [false, 'Coupée']], () => stroll, setBalade); seg('segAllure', ALLURES, () => RND.allure, setAllure);
   seg('segSon', oui, () => SND.on, setSound);
+  SEGS.push(() => { $('qualN').textContent = { auto: 'S’ajuste toute seule si l’image saccade', haute: 'Image nette, ombres fines', moyenne: 'Image un peu plus douce', basse: 'Pour les téléphones et les vieux portables' }[$('qualSel').value]; });
+  $('sauve').innerHTML = htmlSauvegarde;   // tout effacer garde les réglages ; l'adresse mémorisée ne garde que le style et la météo
+  brancherSauvegarde($('sauve'), 'lisiere', 'Lisière', hvToast, () => { try { const q = new URLSearchParams(localStorage.getItem('lisiere.save') || ''); for (const k of [...q.keys()]) if (!['style', 'saison', 'meteo'].includes(k)) q.delete(k); lastSave = ''; localStorage.setItem('lisiere.save', q.toString()); } catch (e) {}
+    effacerSauvegarde('lisiere', k => ['allure', 'auto', 'distance', 'duree', 'flou', 'meteo', 'perso', 'qualite', 'realtime', 'saison', 'save', 'sound', 'ui.open', 'vol', 'vAmb', 'vMus', 'vStep', 'vWind'].includes(k), hvToast); });
   // clavier : raccourcis du panneau, et rien d'autre tant qu'il est ouvert ou que l'écran titre est là
-  const TOUCHES = { KeyJ: 'carnet', KeyK: 'plan', KeyO: 'reglages', KeyI: 'sac', Tab: 'sac' };
+  const TOUCHES = { KeyJ: 'carnet', KeyM: 'plan', KeyK: 'plan', KeyO: 'reglages', KeyI: 'sac', Tab: 'sac' };
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return; const champ = e.target.tagName === 'INPUT' && e.target.type === 'text', bouton = e.target.closest?.('button, a, input, select');
     if (PAN.o) {
@@ -14084,7 +14141,7 @@ function frameBody(now) {
       const px = player.position.x, pz = player.position.z;
       let nb = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (chunkReadyAt(px + i * CHK, pz + j * CHK)) nb++;
       const ok = nb === 9; chg.avance(0.1 + nb * 0.09);
-      if (ok && wOrigin && !waterJob) { worldReady = true; randoArrivee(); chg.fin(ARR.partir); player.position.y = height(px, pz); camTarget.copy(player.position); }
+      if (ok && wOrigin && !waterJob) { worldReady = true; randoArrivee(); vueDepart(); chg.fin(ARR.partir); player.position.y = height(px, pz); camTarget.copy(player.position); }
       return;
     }
     if (!CAVE.active) { streamWorld(6); majDetails(dt); updateFarHole(); updateWater(); updateFarGround(); updateImpostors(); }   // sous terre : le dehors est en pause

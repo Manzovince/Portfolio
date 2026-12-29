@@ -1,7 +1,7 @@
 // Le village des Arolles en volumes : église, marché, grand sapin, ponts, patinoire, chenil et mobilier de la place. Plan et obstacles : village.js
-import { THREE, V, col, teinte, boite, tube, sapin } from './geo.js?v=16';
-import * as R from './relief.js?v=16'; import * as O from './ouvrages.js?v=16'; import { lerp, noise, mulberry32, spline } from './util.js?v=16';
-import { PONTS, EGLISE, GRANGE, MAZOTS, NICHES, ETALS, FONTAINE, SAPIN, KIOSQUE, LAMPES, BANCS, CLOTURES, PATINOIRE, ETANG, CHENIL, sente, SENTE, tablier } from './village.js?v=16';
+import { THREE, V, col, teinte, boite, tube, sapin } from './geo.js?v=17';
+import * as R from './relief.js?v=17'; import * as O from './ouvrages.js?v=17'; import { lerp, noise, mulberry32, spline } from './util.js?v=17';
+import { PONTS, EGLISE, GRANGE, MAZOTS, NICHES, ETALS, FONTAINE, SAPIN, KIOSQUE, LAMPES, BANCS, CLOTURES, PATINOIRE, ETANG, CHENIL, sente, SENTE, tablier } from './village.js?v=17';
 const PI = Math.PI, NEIGE = '#e8eef7', PIERRE = '#8f8a86', BOIS = '#8a5a38', CLAIR = '#c69258', SOMBRE = '#4b3324', FER = '#2a2f36', DORE = '#d9a63a', LUEUR = '#ffe2a8';
 const X4 = (x, y, z, a = 0, s = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a), V(s, s, s)), ico = (r, c, x, y, z, sy = 1, d = 1) => teinte(new THREE.IcosahedronGeometry(r, d).scale(1, sy, 1).translate(x, y, z), c), cyl = (r1, r0, h, c, x, y, z, n = 10) => teinte(new THREE.CylinderGeometry(r1, r0, h, n).translate(x, y, z), c);
 // neige posée sur une surface plane : bords arrondis, dessus un peu irrégulier

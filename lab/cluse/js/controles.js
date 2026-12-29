@@ -1,8 +1,8 @@
 // Commandes. Dans le kayak : un appui à gauche ou à droite donne un coup de pagaie, les deux côtés tenus enchaînent les coups, glisser vers le bas les donne en arrière. À pied : marche.js. Clavier, manette, souris.
-import { marcheTactile } from './marche.js?v=5';
+import { marcheTactile } from './marche.js?v=6';
 const c = document.getElementById('c');
 export const I = { mx: 0, my: 0, cours: false }, glisse = { dx: 0, dy: 0, pince: 0, tenu: 0 };
-export const actions = { carte() {}, pause() {}, refaire() {}, valider() {}, sauter() {}, toucher() {}, touche() {}, libre: () => true, kayak: () => false, appui() {}, relache() {}, arriere() {}, auto() {}, roule() {}, passer() {} };
+export const actions = { carte() {}, reglages() {}, pause() {}, refaire() {}, valider() {}, sauter() {}, toucher() {}, touche() {}, libre: () => true, kayak: () => false, appui() {}, relache() {}, arriere() {}, auto() {}, roule() {}, passer() {} };
 const T = new Map(), K = new Set(), vues = new Set(); let ecart = 0, kay0 = false;
 const M = marcheTactile({ vue: (dx, dy) => { glisse.dx += dx; glisse.dy += dy; }, pince: k => { glisse.pince += k - 1; }, toucher: (x, y) => { actions.touche(); actions.toucher(x, y); }, saut: () => actions.sauter(true) });
 const tenir = () => { glisse.tenu = vues.size + M.vues; }, encore = s => [...T.values()].some(o => o.c === s);
@@ -25,10 +25,10 @@ c.addEventListener('pointerdown', e => { e.preventDefault(); debut(e); }); c.add
 c.addEventListener('contextmenu', e => e.preventDefault()); c.addEventListener('wheel', e => { glisse.pince += e.deltaY * 0.001; }, { passive: true }); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (e.target === c || e.target.id === 'carte') e.preventDefault(); }, { passive: false });
 export function relacher() { T.clear(); K.clear(); vues.clear(); document.body.classList.remove('tourne'); M.vider(); glisse.tenu = 0; I.mx = I.my = 0; I.cours = false; actions.relache(0); actions.relache(1); actions.auto(false); actions.roule(false); }
 const COTE = { ArrowLeft: 0, KeyA: 0, ArrowRight: 1, KeyD: 1 }, HAUT = new Set(['ArrowUp', 'KeyW']), BAS = new Set(['ArrowDown', 'KeyS']), h = (...k) => k.some(x => K.has(x));
-addEventListener('keydown', e => {
+addEventListener('keydown', e => { if (e.target.type === 'range' && e.code !== 'Escape') return;
   const k = e.code, bt = e.target instanceof HTMLButtonElement; if (e.metaKey || e.ctrlKey || e.target.tagName === 'INPUT') return; if (k.startsWith('Arrow') || k === 'Space' && !bt) e.preventDefault(); if (e.repeat) return;
   document.body.classList.add('clavier'); K.add(k); const l = e.key.toLowerCase();
-  if (l === 'm') return actions.carte(); if (k === 'Escape') return actions.pause(); if (l === 'r') return actions.refaire(); if (k === 'Enter' && !bt) return actions.libre() ? actions.valider() : actions.passer(); if (!actions.libre()) return;
+  if (l === 'm') return actions.carte(); if (l === 'o') return actions.reglages(); if (k === 'Escape') return actions.pause(); if (l === 'r') return actions.refaire(); if (k === 'Enter' && !bt) return actions.libre() ? actions.valider() : actions.passer(); if (!actions.libre()) return;
   if (!actions.kayak()) { if (k === 'Space' && !bt) actions.sauter(); return; }
   if (k in COTE) actions.appui(COTE[k], 1); else if (HAUT.has(k)) actions.auto(true); else if (BAS.has(k)) actions.appui(-1, -1); else if (k === 'Space' && !bt) actions.roule(true);
 });

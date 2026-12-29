@@ -102,7 +102,7 @@ body:has(#defi:not([hidden])) #astuce { top:calc(var(--h) + 104px); } body:has(#
   #pied { flex-direction:row; align-items:center; gap:8px; } #panneau nav #reprendre, #panneau nav #autres { height:44px; padding:0 16px; font-size:15px; } #panneau .o.on { flex:1 1 0; min-height:0; width:auto; }
   .cote #panneau { justify-content:flex-start; } .cote #panneau .o.on { flex:1 1 0; width:400px; align-self:flex-end; } .cote #gauche { top:84px; left:20px; }
   #panneau .o:not(#plan,#assets,#admin) { padding:26px 36px 36px; } #panneau .o { font-size:16px; } #panneau #fiche { width:320px; padding:22px 22px 22px 20px; }
-  #reglages.on { columns:2 400px; column-gap:52px; } #reglages > * { break-inside:avoid; } #reglages > h2 { break-after:avoid; } #reglages > h2:first-child { margin-top:0; }
+  #reglages .rgs { columns:2 400px; column-gap:52px; } #reglages .rgs > * { break-inside:avoid; } #reglages h2 { break-after:avoid; } #reglages h2:first-child { margin-top:0; }
 }
 @media (orientation:portrait) and (max-width:760px) {
   #panneau { display:grid; grid-template:auto minmax(0,1fr) auto / minmax(0,1fr); } #panneau[hidden] { display:none; } #panneau::before { content:attr(data-titre); grid-area:1 / 1; padding:max(12px,env(safe-area-inset-top)) 16px 12px; line-height:38px; font-size:19px; white-space:nowrap; font-weight:600; background:var(--fond,var(--nuit)); color:var(--sur,var(--creme)); border-bottom:var(--trait,0 solid); }
@@ -113,6 +113,14 @@ body:has(#defi:not([hidden])) #astuce { top:calc(var(--h) + 104px); } body:has(#
 }
 /* arrivée : rien par-dessus le paysage tant que la caméra descend */
 #hud { transition:opacity .7s; } .arrivee #hud, .arrivee #astuce, .arrivee #invite, .arrivee #toast { opacity:0 !important; }
+/* réglages : curseurs et boutons de sauvegarde, les mêmes partout */
+#reglages .hr { display:flex; align-items:center; gap:12px; font-variant-numeric:tabular-nums; } #reglages .hr span { min-width:62px; text-align:right; font-weight:600; white-space:nowrap; } #reglages input[type=range] { width:min(230px,38vw); accent-color:var(--rouge); margin:0; height:28px; }
+#reglages .sd { display:flex; gap:7px; flex-wrap:wrap; justify-content:flex-end; } #reglages .sd .bt { padding:9px 15px; } #reglages .rg > span { flex:0 1 auto; max-width:46%; }
+/* carnet : les fiches (commun/js/carnet.js) */
+.fiches { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; } figure { margin:0; background:var(--carte); border-radius:6px; overflow:hidden; display:flex; flex-direction:column; } figure .im { aspect-ratio:3/2; display:grid; place-items:center; overflow:hidden; background:var(--creme2); } figure .im > * { width:100%; height:100%; object-fit:contain; display:block; } figure .im.photo > * { object-fit:cover; } figure .im.encre { background:#f3ead3; } figure .im.encre > * { mix-blend-mode:multiply; }
+figure.manque { background:var(--creme2); opacity:.72; } figure.manque .im > * { opacity:.22; } figcaption { padding:7px 10px 9px; line-height:1.2; } figcaption b { display:block; font-size:14px; font-weight:600; } figcaption span { font-size:12px; color:var(--gris); }
+.fiches svg text { font:600 19px var(--fc,sans-serif); fill:var(--nuit); } .fiches svg.tr polyline { fill:none; stroke:var(--rouge); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; } .fiches svg.tr circle { fill:var(--nuit); } .fiches svg.tr circle.fin { fill:var(--or); }
+@media (max-width:520px) { .fiches { grid-template-columns:repeat(2,1fr); } }
 /* ── fin du panneau ── */
 /* ── téléphone droit : copie de commun/vertical.css, à modifier là-bas ── */
 /* Téléphone droit : la boussole passe sous la première ligne, les cartons prennent la largeur, le plan est au-dessus de sa fiche. */
