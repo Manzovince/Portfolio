@@ -10315,7 +10315,7 @@ const ACTS = {
   ricochets: '🪨 Ricochets', peinture: '🎨 Peint le paysage', lecture: '📖 Lecture', contemple: '🌄 Contemple',
   sieste: '💤 Sieste', photo: '📷 Photo', musique: '🎶 Joue de la musique', abri: '🌳 À l’abri sous un arbre', piquenique: '🧺 Pique-nique', ponton: '🛶 Au bout du ponton',
 };
-let act = null, actCool = 18, strollRet = null;   // secondes de marche avant la prochaine pause
+let act = null, actCool = 180, strollRet = null;   // secondes de marche avant la prochaine pause : la première après 3 min, puis toutes les 4 à 7 min
 const pm = hex => charMat(hex);
 const meshAt = (m, x, y, z) => { m.position.set(x, y, z); return m; };
 const rodBetween = (a, b, r, m) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), 5); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); const me = new THREE.Mesh(g, m); me.position.copy(a.clone().add(b).multiplyScalar(0.5)); return me; };
@@ -10464,7 +10464,7 @@ function disposeActivity(a, owner = player) {
 function endActivity() {
   if (!act) return; strollStuck = null;
   if (act.retTo && stroll) strollRet = { p: act.retTo, t: 0 };
-  disposeActivity(act); act = null; actCool = R(30, 70); lastBiome = null;
+  disposeActivity(act); act = null; actCool = R(240, 420); lastBiome = null;
 }
 // appelé à chaque image par updatePlayer quand la balade est active (renvoie la direction de marche, ou null pour rester sur place)
 function updateActivity(dt) {
