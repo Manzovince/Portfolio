@@ -1,5 +1,5 @@
 // Pagayeur automatique : suit le passage d'une rivière. Sert aux essais (tools/sim.mjs) et au pilote de l'admin
-import { wrap } from './util.js?v=1'; import { COURS, sur, val } from './cours.js?v=1'; import { surface, lit } from './riviere.js?v=1';
+import { wrap } from './util.js?v=2'; import { COURS, sur, val } from './cours.js?v=2'; import { surface, lit } from './riviere.js?v=2';
 export class Robot {
   constructor({ id = 'laiteuse', cadence = 0.44, passif = false, vise = 7 } = {}) { Object.assign(this, { id, cadence, passif, vise, t: 0, n: 0, s: 0 }); this.C = COURS[id]; }
   // avancement le long de la rivière : cherche autour du dernier point connu

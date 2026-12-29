@@ -1,7 +1,7 @@
 // Marcheurs : le kayakiste à pied et les randonneurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=1';
-import { scene, lam, camera } from './gl.js?v=1'; import * as O from './ouvrages.js?v=1'; import * as R from './relief.js?v=1';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=1'; import * as K from './costume.js?v=1';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=2';
+import { scene, lam, camera } from './gl.js?v=2'; import * as O from './ouvrages.js?v=2'; import * as R from './relief.js?v=2';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=2'; import * as K from './costume.js?v=2';
 const ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 // membre le long de +y, hauteur 1 : N = [[y, rayon, couleur?]…]
 const membre = (N, c = '#ffffff', s = 9) => profil(N.map(([y, r, k]) => [y, 0, r, r, 0, k]), c, s), D = O.doux;
@@ -15,6 +15,7 @@ export const GEO = {
   cou: () => membre([[-0.3, 0.07], [0, 0.066], [0.5, 0.058], [1, 0.054]], '#ece4de'),
   // le kayakiste : même casque et même gilet que dans le bateau, jupe de néoprène qui pend à la taille
   casque: () => fusion([K.casque(), K.cheveux(K.TEINTE.cheveux)]), gilet: () => K.gilet(),
+  paquet: () => K.paquet(),
   jupe: () => profil([[-0.27, 0, 0.255, 0.225, 0, '#1f5f68'], [-0.25, 0, 0.252, 0.222, 0, '#1f5f68'], [-0.249, 0, 0.25, 0.22, 0, '#2b333a'], [-0.12, 0, 0.225, 0.195, 0, '#333d45'], [0.02, 0, 0.196, 0.166, 0, '#2b333a'], [0.1, 0.004, 0.19, 0.15, 0, '#2b333a']], '#ffffff', 18, false),
   chapeau: () => fusion([teinte(new THREE.CylinderGeometry(0.105, 0.14, 0.13, 14).translate(0, 0.14, 0), '#ffffff'), teinte(new THREE.SphereGeometry(0.105, 14, 4, 0, 6.2832, 0, 1.57).scale(1, 0.3, 1).translate(0, 0.205, 0), '#ffffff'), teinte(new THREE.CylinderGeometry(0.25, 0.26, 0.018, 18).translate(0, 0.08, 0), '#e6e0d0'), teinte(new THREE.CylinderGeometry(0.143, 0.143, 0.035, 14).translate(0, 0.1, 0), '#6a4a34')]),
   bras: () => membre([[-0.17, 0.034], [-0.1, 0.06], [0, 0.074], [0.25, 0.07], [0.7, 0.058], [1, 0.054], [1.1, 0.044]]), avbras: () => membre([[-0.12, 0.034], [0, 0.053], [0.25, 0.056], [0.7, 0.045], [0.94, 0.039], [1, 0.038]]),
@@ -29,7 +30,7 @@ export const GEO = {
 };
 const FIN = new Set(['poignee', 'masque', 'bande', 'cou', 'chaussette', 'gant']);   // petits détails : sans ombre portée, et omis au-delà de 55 m
 let loin = false; const MAXS = 34, P = {}, nb = {}, PAR = { bras: 2, avbras: 2, chaussette: 2, gant: 2, cuisse: 2, tibia: 2, genou: 2, pied: 2, baton: 2, poignee: 2 };
-const UTILES = ['bassin', 'torse', 'bande', 'sac', 'tete', 'chapeau', 'casque', 'gilet', 'jupe', 'cou', 'pied', 'cuisse', 'tibia', 'chaussette', 'bras', 'avbras', 'gant', 'baton'];
+const UTILES = ['bassin', 'torse', 'bande', 'sac', 'paquet', 'tete', 'chapeau', 'casque', 'gilet', 'jupe', 'cou', 'pied', 'cuisse', 'tibia', 'chaussette', 'bras', 'avbras', 'gant', 'baton'];
 export function creerPersos() { const mat = lam({}, { rev: 2 }); for (const k of UTILES) { const n = MAXS * (PAR[k] || 1), m = new THREE.InstancedMesh(GEO[k](), mat, n); m.castShadow = !FIN.has(k); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); scene.add(m); P[k] = m; nb[k] = 0; } }
 export const debut = () => { for (const k in nb) nb[k] = 0; };
 export const finir = () => { for (const k in P) { P[k].count = nb[k]; P[k].visible = nb[k] > 0; P[k].instanceMatrix.needsUpdate = true; P[k].instanceColor.needsUpdate = true; } };
@@ -43,7 +44,7 @@ export const TENUES = [['#e8622a', '#34506a', '#f4efe2', '#2f7f8a', '#2f4a3a', '
 export function dessinerMarcheur(o, A, dt, t) {
   loin = Math.hypot(o.x - camera.position.x, o.z - camera.position.z) > 55;
   const T = A.tenue, e = 1.12, peau = PEAU[A.peau || 0]; RP.compose(V(o.x, o.y + 0.02, o.z), q.setFromAxisAngle(YY, o.cap), V(e, e, e)); ROOT = RP; const w = clamp(o.v / 1.1), c = o.ph, hip = V(0, 0.9 + Math.abs(Math.sin(c)) * 0.03 * w, 0), tors = q.setFromEuler(eu.set(0.12 * w + 0.03, Math.sin(c) * 0.08 * w, 0, 'YXZ')).clone(), at = (x, y, z) => V(x, y, z).applyQuaternion(tors).add(hip);
-  met('bassin', mm.compose(hip, tors, un), T[1]); met('torse', mm.compose(at(0, 0.03, 0), tors, un), T[0]); if (A.casque) { met('gilet', mm.compose(at(0, 0.03, 0), tors, un), BL); met('jupe', mm.compose(at(0, 0.03, 0), tors, un), BL); } else met('sac', mm.compose(at(0, 0.32, -0.2), tors, un), T[4] || T[3]); const cou = at(0, 0.69, 0.02), qt = q.setFromEuler(eu.set(0, o.regard || 0, 0)).clone(); met('tete', mm.compose(cou, qt, un), peau); met(A.casque ? 'casque' : 'chapeau', mm.compose(cou, qt, un), A.casque ? BL : T[2]); os('cou', at(0, 0.57, 0), V(0, -0.07, -0.02).applyQuaternion(qt).add(cou), peau);
+  met('bassin', mm.compose(hip, tors, un), T[1]); met('torse', mm.compose(at(0, 0.03, 0), tors, un), T[0]); if (A.casque) { met('gilet', mm.compose(at(0, 0.03, 0), tors, un), BL); met('jupe', mm.compose(at(0, 0.03, 0), tors, un), BL); if (A.porte) met('paquet', mm.compose(at(0, 0.31, -0.25), tors, un), BL); } else met('sac', mm.compose(at(0, 0.32, -0.2), tors, un), T[4] || T[3]); const cou = at(0, 0.69, 0.02), qt = q.setFromEuler(eu.set(0, o.regard || 0, 0)).clone(); met('tete', mm.compose(cou, qt, un), peau); met(A.casque ? 'casque' : 'chapeau', mm.compose(cou, qt, un), A.casque ? BL : T[2]); os('cou', at(0, 0.57, 0), V(0, -0.07, -0.02).applyQuaternion(qt).add(cou), peau);
   for (const s of [-1, 1]) { const f = Math.sin(c + (s > 0 ? 0 : Math.PI)), p = V(s * 0.1, 0.02 + Math.max(0, Math.cos(c + (s > 0 ? 0 : Math.PI))) * 0.1 * w, f * 0.27 * w); pose('pied', p, -f * 0.25 * w, 0, 0, NOIR); const ch = p.clone().add(V(0, 0.12, -0.02)), han = V(s * 0.09, hip.y - 0.03, 0), g = coude(han, ch, 0.45, 0.45, V(0, 0.1, 1)); os('cuisse', han, g, T[1]); os('tibia', g, ch, peau); os('chaussette', g.clone().lerp(ch, 0.62), ch, T[2]); const ep = at(s * 0.21, 0.47, 0); let m = at(s * 0.27, 0.1, 0.24 - f * 0.2 * w); if (s < 0 && o.salut) m = at(-0.36, 0.86 + 0.02 * Math.sin(t * 9), 0.1 + 0.08 * Math.sin(t * 9)); const cd = coude(ep, m, 0.3, 0.3, V(s * 0.5, -0.4, -0.8)); os('bras', ep, cd, T[0]); os('avbras', cd, m, A.casque ? T[0] : peau); met('gant', mm.compose(m, tors, un), peau); if (!A.casque) pose('baton', m, s < 0 && o.salut ? 1.2 : 0.2 + f * 0.3 * w, 0, 0, BL); }
 }
 export { P as pools };

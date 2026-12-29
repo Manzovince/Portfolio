@@ -1,6 +1,6 @@
 // Faune de l'eau : canards et canetons, cygnes, héron, cincle, loutre, castor, truites, libellules. Modèles repris de Lisière (18c-faune.js), refaits à facettes et instanciés.
-import { THREE, V, teinte, fusion, facettes, tube, loft, toile, col } from './geo.js?v=1'; import { el, cone, oiseau } from './betes.js?v=1'; import { scene, lam } from './gl.js?v=1';
-import { mulberry32, clamp, lerp, damp, smooth, wrap } from './util.js?v=1'; import * as R from './relief.js?v=1'; import * as M from './monde.js?v=1'; import * as W from './riviere.js?v=1'; import { LACS } from './domaine.js?v=1'; import { gerbe, explosion, lum } from './effets.js?v=1'; import { ESP, vus } from './faune.js?v=1'; import { ciel } from './meteo.js?v=1'; import * as SON from './son.js?v=1';
+import { THREE, V, teinte, fusion, facettes, tube, loft, toile, col } from './geo.js?v=2'; import { el, cone, oiseau } from './betes.js?v=2'; import { scene, lam } from './gl.js?v=2';
+import { mulberry32, clamp, lerp, damp, smooth, wrap } from './util.js?v=2'; import * as R from './relief.js?v=2'; import * as M from './monde.js?v=2'; import * as W from './riviere.js?v=2'; import { LACS } from './domaine.js?v=2'; import { gerbe, explosion, lum } from './effets.js?v=2'; import { ESP, vus } from './faune.js?v=2'; import { ciel } from './meteo.js?v=2'; import * as SON from './son.js?v=2';
 const F = P => fusion(P.map(facettes)), corps = (A, n, c, cb) => loft(A.map(([z, w, h, y, k, kb]) => ({ z, w, h, y, ct: k, cb: kb || k })), n, c, cb).rotateY(Math.PI);   // sections de l'avant (z négatif) vers l'arrière, puis tourné face à +z
 const yeux = (P, r, x, y, z) => { for (const s of [-1, 1]) P.push(el(r, r, r, '#141210', s * x, y, z)); };
 function canard(male) {

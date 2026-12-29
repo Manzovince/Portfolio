@@ -1,8 +1,9 @@
 // Le kayak, le pagayeur et sa pagaie : le geste suit la physique (coup, pagaie plantée, repos)
-import * as THREE from 'three'; import { clamp, lerp, damp } from './util.js?v=1'; import { V, teinte, fusion } from './formes.js?v=1'; import { TEINTE as T, peint, coque, accastillage, jupe, gilet, casque, cheveux, main, pagaie as formePagaie } from './costume.js?v=1'; import { GEO } from './perso.js?v=1'; import { scene, lam } from './gl.js?v=1'; import { surface } from './riviere.js?v=1';
+import * as THREE from 'three'; import { clamp, lerp, damp } from './util.js?v=2'; import { V, teinte, fusion } from './formes.js?v=2'; import { TEINTE as T, peint, coque, accastillage, jupe, gilet, casque, cheveux, main, pagaie as formePagaie } from './costume.js?v=2'; import { GEO } from './perso.js?v=2'; import { scene, lam } from './gl.js?v=2'; import { surface } from './riviere.js?v=2'; import { BATEAUX } from './flotte.js?v=2';
 const mat = lam({ side: THREE.DoubleSide }, { rev: 2 }), mesh = (g, p) => { const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; p.add(m); return m; };
 export const corps = new THREE.Group(); corps.rotation.order = 'YXZ'; scene.add(corps); export const buste = new THREE.Group(); corps.add(buste); buste.position.set(0, 0.16, -0.12);
-mesh(coque(), corps); mesh(accastillage(), corps); const jup = mesh(jupe(), corps);
+const formes = {}, forme = m => formes[m.n] ||= [coque(m), accastillage(m)], hull = mesh(forme(BATEAUX.riviere)[0], corps), garni = mesh(forme(BATEAUX.riviere)[1], corps); let vu = BATEAUX.riviere, gonfle = 1; const jup = mesh(jupe(), corps);
+export const gonfler = () => { gonfle = 0.25; };   // le packraft se déplie quand on le remet à l'eau
 mesh(fusion([peint(GEO.torse(), T.petrole), gilet(), peint(GEO.cou().scale(1, 0.12, 1).translate(0, 0.58, 0.006), T.peau)]), buste);
 const tete = new THREE.Group(); buste.add(tete); tete.position.set(0, 0.7, 0.02); mesh(fusion([peint(GEO.tete(), T.peau), casque(), cheveux(T.cheveux)]), tete);
 const B = [0, 1].map(() => ({ haut: mesh(peint(GEO.bras(), T.petrole), buste), bas: mesh(fusion([peint(GEO.avbras(), T.petrole), teinte(new THREE.CylinderGeometry(0.043, 0.047, 0.1, 10).translate(0, 0.9, 0), T.noir)]), buste), main: mesh(main(T.peau), buste) }));
@@ -13,8 +14,9 @@ const C = V(0, 0.32, 0.42), D = V(1, 0.05, 0.05), cc = V(), dd = V(); let tor = 
 function vise(c, lon, fond) { const s = c === 0 ? 1 : -1, bx = 0.62 * s, by = -0.17 + fond, bz = lon; const hx = -0.24 * s, hy = 0.62, hz = 0.44 + lon * 0.12; dd.set(bx - hx, by - hy, bz - hz).normalize(); cc.set(bx, by, bz).addScaledVector(dd, -1.02); dd.multiplyScalar(s); }
 let leve = 0;
 export function majBateau(k, dt, t) {
+  if (vu !== k.m) { vu = k.m; [hull.geometry, garni.geometry] = forme(vu); } gonfle = damp(gonfle, 1, 5, dt); for (const m of [hull, garni, jup]) m.scale.set(0.5 + gonfle / 2, gonfle, 0.3 + gonfle * 0.7);
   // sur le rebord d'une chute, la coque enjambe l'arête : on la soulève pour que l'eau ne la recouvre pas
-  let sou = 0; if (Math.cos(k.gite) > 0.5) for (const u of [-0.95, -0.6, -0.3, 0.3, 0.6]) { const y = surface(k.x + Math.sin(k.cap) * u, k.z + Math.cos(k.cap) * u, t); if (y > -50) sou = Math.max(sou, y - (k.y + Math.sin(k.tang) * u) - 0.05); }
+  let sou = 0; if (Math.cos(k.gite) > 0.5) for (const u0 of [-0.95, -0.6, -0.3, 0.3, 0.6]) { const u = u0 * k.m.long; const y = surface(k.x + Math.sin(k.cap) * u, k.z + Math.cos(k.cap) * u, t); if (y > -50) sou = Math.max(sou, y - (k.y + Math.sin(k.tang) * u) - 0.05); }
   leve = damp(leve, Math.min(sou, 0.7), sou > leve ? 22 : 7, dt);
   corps.position.set(k.x, k.y + leve - 0.1 + 0.11 * (1 - Math.cos(k.gite)), k.z); corps.rotation.set(-k.tang, k.cap, -k.gite); let v = 9, to = 0;
   if (k.coup) { const u = clamp(k.coup.t / 0.4), a = k.coup.type > 0 ? u : 1 - u; vise(k.coup.c, lerp(0.98, -0.3, a), 0.05 + 0.25 * Math.pow(Math.abs(u * 2 - 1), 5)); v = 30; to = (k.coup.c === 0 ? 1 : -1) * lerp(-0.42, 0.42, a); }

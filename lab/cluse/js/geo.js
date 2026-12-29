@@ -1,9 +1,9 @@
 // Constructeurs de géométries (cartes de feuillage, sapins, rochers, animaux par sections) — repris et allégés de Lisière
-export { aiguilles, sapin, feuilles, brins, PAL, feuillu, buisson, touffe, texFleur, texFougere, fougere, rocher, profil } from './nature.js?v=1';
-export { rnd, graine, Rn, col, V, GB, teinte, fusion, facettes, boite, tube, toile, loft } from './formes.js?v=1';
+export { aiguilles, sapin, feuilles, brins, PAL, feuillu, buisson, touffe, texFleur, texFougere, fougere, rocher, profil } from './nature.js?v=2';
+export { rnd, graine, Rn, col, V, GB, teinte, fusion, facettes, boite, tube, toile, loft } from './formes.js?v=2';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { lerp } from './util.js?v=1';
+import { lerp } from './util.js?v=2';
 
 
 export { THREE, mergeGeometries, lerp };

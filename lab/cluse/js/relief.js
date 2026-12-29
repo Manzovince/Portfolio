@@ -1,7 +1,7 @@
 // Relief du massif : crêtes et bruit, vallées tirées vers les rivières, lacs, lits et berges, route. Une grille de 1 m, plus un calcul exact au bord de l'eau.
-import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=1';
-import { CRETES, LACS, ROUTES, VILLAGE, HALTES } from './domaine.js?v=1';
-import { construireCours, COURS, BLOCS, REPERES, sur, val } from './cours.js?v=1';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=2';
+import { CRETES, LACS, ROUTES, VILLAGE, HALTES } from './domaine.js?v=2';
+import { construireCours, COURS, BLOCS, REPERES, sur, val } from './cours.js?v=2';
 export const TAILLE = 1152, PAS = 1, N = TAILLE + 1, NN = N * N, ALT0 = 1180, LIMITE_ARBRES = 122;
 const F = v => { const a = new Float32Array(NN); if (v) a.fill(v); return a; };
 export const H = F(), HB = F(), NX = F(), NZ = F(), LAT = F(40), SENT = F(), EAU = F(-9), LAMPE = F(), BOIS = F();   // H : sol ; HB : terrain large, avant les berges ; EAU : profondeur, négative = hauteur au-dessus de l'eau

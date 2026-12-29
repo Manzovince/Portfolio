@@ -1,4 +1,4 @@
 // Sauvegarde : médailles, descentes, lieux, faune observée, position, réglages
-const CLE = 'cluse.1'; const neuf = () => ({ defis: {}, vus: [], lieux: [], riv: {}, tutoPied: 0, rec: { v: 0, eau: 0, pied: 0, bains: 0, esq: 0 }, pos: null, reg: { son: true, cam: 1, qual: 'auto', tilt: true, temps: 'auto', heure: 'defile' }, tuto: 0, joue: false });
+const CLE = 'cluse.1'; const neuf = () => ({ defis: {}, vus: [], lieux: [], riv: {}, tutoPied: 0, rec: { v: 0, eau: 0, pied: 0, bains: 0, esq: 0 }, pos: null, reg: { son: true, cam: 1, qual: 'auto', tilt: true, temps: 'auto', heure: 'defile', bateau: 'riviere' }, tuto: 0, joue: false });
 export const E = neuf(); try { const s = JSON.parse(localStorage.getItem(CLE)); if (s) for (const k in E) if (s[k] !== undefined && s[k] !== null) E[k] = typeof E[k] === 'object' && E[k] && !Array.isArray(E[k]) ? { ...E[k], ...s[k] } : s[k]; } catch {}
 export const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(E)); } catch {} }; export const effacer = () => { const r = E.reg, p = E.pos; Object.assign(E, neuf()); E.reg = r; E.pos = p; sauver(); };

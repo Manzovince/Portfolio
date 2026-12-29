@@ -121,3 +121,9 @@ body:has(#defi:not([hidden])) #astuce { top:calc(var(--h) + 104px); } body:has(#
 @media (max-height:460px) { #invite.multi .ch { padding:5px 11px 6px; } }
 
 #c { cursor:grab; } body.tourne #c { cursor:grabbing; }
+/* choix du bateau, comme les vélos de Dévers */
+.bateaux { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px; max-width:960px; } .bateaux button { text-align:left; background:#fffaf0; border-radius:6px; padding:12px 14px; display:flex; flex-direction:column; gap:4px; box-shadow:inset 0 0 0 1px rgba(18,63,60,.16); } .bateaux button.on { box-shadow:inset 0 0 0 3px var(--nuit); } .bateaux h4 { margin:0; font-size:18px; font-weight:600; } .bateaux p { margin:0 0 6px; font-size:13px; color:var(--gris); flex:1; }
+.bateaux svg { width:100%; max-width:230px; height:auto; margin:2px 0 4px; }
+.ja { display:grid; grid-template-columns:86px 1fr; align-items:center; font-size:12.5px; } .ja em { font-style:normal; } .ja i { height:6px; border-radius:3px; background:linear-gradient(90deg,var(--nuit) calc(8% + var(--p)*92%),var(--creme2) 0); }
+/* invite à deux boutons au téléphone : le texte au-dessus, les boutons côte à côte */
+@media (orientation:portrait) and (max-width:760px) { #invite:not(.multi):has(.bt + .bt) { flex-wrap:wrap; gap:9px; } #invite:not(.multi):has(.bt + .bt) > :first-child { flex:1 1 100%; max-width:none; } #invite:not(.multi):has(.bt + .bt) .bt { flex:1 1 40%; } }
