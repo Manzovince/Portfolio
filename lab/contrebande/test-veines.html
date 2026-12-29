@@ -6,7 +6,7 @@ h1{font-size:4.500mm;font-weight:400}p{margin:1.5mm 0}.grille{display:grid;grid-
 .solution{transform:rotate(180deg);text-align:center;margin-top:6mm;font-size:3mm}
 @page{size:A4;margin:0}@media print{body{background:none}.feuille{margin:0;break-after:page;overflow:hidden}.feuille:last-of-type{break-after:auto}}
 #une,#quatre{padding:0}#une svg,#quatre svg{width:210mm;height:297mm}
-#quatre path[clip-path]{fill:#808080}.feuille{-webkit-print-color-adjust:exact;print-color-adjust:exact} /* 4 bandes : motifs en gris, repères et textes en noir */
+#quatre path[clip-path]{fill:#808080}.feuille{-webkit-print-color-adjust:exact;print-color-adjust:exact} /* test complet : motifs en gris, repères et textes en noir */
 </style>
 <section class="feuille"><h1>1. PAPIER</h1><p>Imprime à 100 %, sans « ajuster à la page ». Une case doit mesurer 6,3 × 8,8 cm.</p><div class="grille" id="papier"></div><p class="solution" id="solution"></p></section>
 <section class="feuille"><h1>2. FILM TRANSPARENT</h1><p>Imprime à 100 %, en noir seul, qualité normale. Découpe, puis pose chaque film sur la case de même largeur.</p><div class="grille" id="film"></div></section>
@@ -48,20 +48,19 @@ une.innerHTML = `<svg viewBox="0 0 210 297"><g font-family="-apple-system,Arial,
   ${bande(0, 'A', (d, oui) => chemin(d, (l, c) => l.b === dansSigne(oui, c.x + d, l.y + c.h / 2), 0))}${bande(148.5, 'B', d => chemin(d, l => l.b, .05))}
   <path d="M0 148.500H210" stroke="#000" stroke-width=".2" stroke-dasharray="2 2"/><text transform="translate(105 125) rotate(180)" font-size="3" text-anchor="middle">Solution : ${texte}</text></g></svg>`;
 solution.textContent = 'Solution : ' + texte;
-// Quatre bandes de 74,25 mm : A et B pour la largeur des veines, C (cartes) et D (films) pour les superpositions. Croix tous les 31,5 mm : la bande D glisse d'une case à l'autre.
-// Économie d'encre : le motif rétrécit avec la largeur des veines, et chaque carte et chaque film n'est imprimé qu'une fois.
-const H = 74.25, D0 = .8, TD = .55, taille = d => .35 + .32 * (d - .4), CARTES = [[true, false], [false, false]], FILMS = [[0], [1], [0, 1]]; // carte : signe du film 1, signe du film 2
-const ligne = (n, lettre, cases) => `<g transform="translate(0 ${n * H})">${[10, 60].flatMap(v => [...Array(7)].map((_, k) => `<path d="M${10.5 + 31.5 * k - 2.5} ${v}h5M${10.5 + 31.5 * k} ${v - 2.5}v5" stroke="#000" stroke-width=".15"/>`)).join('')}<text x="5.500" y="${n % 2 ? 40 : 34}" font-size="4.500" text-anchor="middle">${lettre}</text>${cases.map(([k, nom, t, trace]) => { const l = 20 * t, h = 22.86 * t, id = `f${n}${k}`; return `<g transform="translate(${31.5 * k - 5.25} -9)"><clipPath id="${id}"><path d="M${XM - l} ${YM - h}h${2 * l}v${2 * h}h${-2 * l}Z"/></clipPath><text x="31.500" y="${n === 3 ? YM + h + 5 : YM - h - 2}" font-size="3.400" text-anchor="middle">${nom}</text><path clip-path="url(#${id})" d="${trace}"/></g>`; }).join('')}</g>`;
-const note = (n, t, sol) => `<text x="10.500" y="${n * H + 67.5}" font-size="3">${t}</text><text transform="translate(199.500 ${n * H + 70}) rotate(180)" font-size="2.600">${sol}</text>`;
-const signe = (a, b) => a === b ? (a ? '✓' : '✗') : '✓ et ✗';
+// Test complet, une seule coupe : cartes sur la moitié du haut, films à la même place sur celle du bas. Rangée 1 : largeurs des veines. Rangée 2 : 2 cartes et 3 films, on glisse d'une case (31,5 mm) pour changer de film.
+// Économie d'encre : le motif rétrécit avec la largeur des veines, rien n'est imprimé deux fois, et il n'y a que les croix utiles (au moins deux par superposition). Mode d'emploi et solution : superposition.html.
+const D0 = .8, TD = .55, R1 = 45, R2 = 100, taille = d => .35 + .32 * (d - .4), CARTES = [[true, false], [false, false]], FILMS = [[0], [1], [0, 1]]; // carte : signe du film 1, signe du film 2
+const croix = (y, ks) => `<path d="${ks.map(k => `M${10.5 + 31.5 * k - 1.25} ${y}h2.500M${10.5 + 31.5 * k} ${y - 1.25}v2.500`).join('')}" stroke="#000" stroke-width=".15"/>`;
+const motif = (id, k, y, t, trace, nom, dessous) => { const l = 20 * t, h = 21 * t; return `<g transform="translate(${31.5 * k - 5.25} ${y - YM})"><clipPath id="${id}"><path d="M${XM - l} ${YM - h}h${2 * l}v${2 * h}h${-2 * l}Z"/></clipPath>${nom ? `<text x="31.500" y="${dessous ? YM + h + 4 : YM - h - 1.5}" font-size="3" text-anchor="middle">${nom}</text>` : ''}<path clip-path="url(#${id})" d="${trace}"/></g>`; };
 quatre.innerHTML = `<svg viewBox="0 0 210 297"><g font-family="-apple-system,Arial,sans-serif">
-  ${ligne(0, 'A', TESTS.map(([d, oui], k) => [k, mm(d), taille(d), chemin(d, (l, c) => l.b === dansSigne(oui, c.x + d, l.y + c.h / 2, taille(d)), 0)]))}
-  ${ligne(1, 'B', TESTS.map(([d], k) => [k, mm(d), taille(d), chemin(d, l => l.b, .05)]))}
-  ${ligne(2, 'C', CARTES.map((s, i) => [i + 2, 'carte ' + (i + 1), TD, chemin(D0, (l, c) => l.b === dansSigne(s[l.z], c.x + D0, l.y + c.h / 2, TD), 0)]))}
-  ${ligne(3, 'D', FILMS.map((f, i) => [i + 1, 'film ' + f.map(z => z + 1).join(' + '), TD, chemin(D0, l => f.includes(l.z) ? l.b : 2, .05)]))}
-  ${note(0, 'Largeur des veines : pose B sur A. À 100 %, 18,9 cm de la première à la dernière croix.', texte)}
-  ${note(2, 'Superpositions : pose D sur C, puis fais glisser D d’une case pour changer de film.', CARTES.map((s, i) => `carte ${i + 1} : ` + FILMS.map(f => signe(s[f[0]], s[f.at(-1)])).join(', ')).join('  |  '))}
-  ${[1, 2, 3].map(n => `<path d="M0 ${n * H}H210" stroke="#000" stroke-width=".2" stroke-dasharray="2 2"/>`).join('')}</g></svg>`;
+  <g>${croix(R1, [0, 6])}${croix(R2, [2, 3, 4])}
+  ${TESTS.map(([d, oui], k) => motif('a' + k, k, R1, taille(d), chemin(d, (l, c) => l.b === dansSigne(oui, c.x + d, l.y + c.h / 2, taille(d)), 0), String(d).replace('.', ','))).join('')}
+  ${CARTES.map((s, i) => motif('c' + i, i + 2, R2, TD, chemin(D0, (l, c) => l.b === dansSigne(s[l.z], c.x + D0, l.y + c.h / 2, TD), 0), 'carte ' + (i + 1))).join('')}</g>
+  <g transform="translate(0 148.500)">${croix(R1, [0, 6])}${croix(R2, [1, 2, 3, 4])}
+  ${TESTS.map(([d], k) => motif('b' + k, k, R1, taille(d), chemin(d, l => l.b, .05))).join('')}
+  ${FILMS.map((f, i) => motif('d' + i, i + 1, R2, TD, chemin(D0, l => f.includes(l.z) ? l.b : 2, .05), 'film ' + f.map(z => z + 1).join('+'), true)).join('')}</g>
+  <path d="M0 148.500H210" stroke="#000" stroke-width=".35" stroke-dasharray="5 3"/></g></svg>`;
 // ?feuille=une ou ?feuille=quatre : ne garde que cette feuille et ouvre l'impression (boutons de superposition.html)
 const seule = new URLSearchParams(location.search).get('feuille');
 if (['une', 'quatre'].includes(seule)) {
