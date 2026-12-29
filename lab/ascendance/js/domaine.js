@@ -47,6 +47,12 @@ export const SAUTS = [
   { id: 'corneilles', nom: 'Le Nid des Corneilles', x: 1982, z: 1978, a: 4.32, lift: 'corneilles', base: 1, d: 'Le plus grand vide du massif' },
   { id: 'aure', nom: 'La Marche du Géant', x: 1202, z: 472, a: 0.79, lift: 'aure', base: 1, d: 'Le plus haut, pour les plus longues lignes' },
 ];
+// highlines : sangles tendues au-dessus du vide, trouvées avec tools/highlines.mjs. A, B : pieds des chevalets ; v : pas (m/s) ; k : vitesse à laquelle on bascule ; trouble : petits déséquilibres ; vent, rafales : prise au vent ; plat : [x, z, rayon, hauteur ôtée], pointe rabotée pour y tenir debout
+export const HIGHLINES = [
+  { id: 'aure', nom: 'La Passerelle', A: [1214, 314], B: [1248, 348], coul: '#2fb3a8', v: 1.25, k: 1.35, trouble: 0.55, vent: 0.5, rafales: 0, d: 'La plus courte, à deux pas du décollage du Pic d’Aure. Pour apprendre' },
+  { id: 'miroir', nom: 'Le Grand Écart', A: [1882, 526], B: [1950, 615], coul: '#e0457a', v: 1.6, k: 1.6, trouble: 0.7, vent: 1, rafales: 1, d: 'D’un bord à l’autre de la grande faille. Le vent y souffle par rafales' },
+  { id: 'aiguille', nom: 'Le Fil de l’Aiguille', A: [2190, 1948], B: [2302.3, 1887], plat: [2304.4, 1886, 3.6, 5], coul: '#f2b21f', v: 1.7, k: 1.65, trouble: 0.72, vent: 1.1, rafales: 1.15, d: 'Du Roc de Vesse à la pointe de l’aiguille, où l’on tient tout juste. Pour en repartir : la sangle, ou le vide' },
+];
 // atterrissages : grands prés plats, avec leur cible
 export const ATTERROS = [
   { id: 'village', nom: 'Pré du village', x: 1130, z: 1480, r: 62 },
@@ -84,7 +90,7 @@ export const PISTES = [
   { id: 'aure', nom: 'Voie du Pic', l: 2.8, via: [[1262, 370], [1425, 945]] },
 ];
 
-// ── défis. t : cible | balises | course | voltige | proxi | altitude | distance ; deco : décollage (ou largage en l'air)
+// ── défis. t : cible | balises | course | voltige | proxi | altitude | distance | highline (hl : laquelle) ; deco : décollage (ou largage en l'air)
 // b : balises [x, z, hauteur au-dessus du sol (ou altitude si alt)], c : atterrissage visé, m : [bronze, argent, or], réglés avec tools/sim.mjs
 export const DEFIS = [
   { id: 'c1', t: 'cible', nom: 'Premier vol', deco: 'cretets', c: 'village', m: [25, 12, 4] },
@@ -107,6 +113,9 @@ export const DEFIS = [
   { id: 'p3', t: 'proxi', nom: 'Le flanc des Corneilles', largue: [2075, 1875, 19, 4.71], b: [[1996, 1881, 77], [1927, 1944, 62], [1848, 1998, 20], [1757, 2028, 38], [1670, 2070, 20], [1591, 2125, 23], [1515, 2181, 18], [1423, 2205, 28]], m: [450, 750, 1100] },
   { id: 'd2', t: 'distance', nom: 'Traverser le massif', deco: 'aure', tmax: 420, m: [1300, 1900, 2200] },
   { id: 'r3', t: 'course', nom: 'Finale des Hautes Brises', deco: 'aure', c: 'village', b: [[1300, 580], [1530, 660], [1620, 880], [1440, 1040], [1180, 1100], [980, 900], [900, 1150], [1120, 1320]], riv: [0.9, 0.97, 1.03, 1.06], m: [3, 2, 1] },
+  { id: 'h1', t: 'highline', nom: 'Premiers pas dans le vide', hl: 'aure', m: [75, 52, 36] },
+  { id: 'h2', t: 'highline', nom: 'Le Grand Écart d’une traite', hl: 'miroir', m: [180, 110, 70] },
+  { id: 'h3', t: 'highline', nom: 'Jusqu’à la pointe', hl: 'aiguille', m: [210, 125, 78] },
 ];
 export const COUL = { deco: '#d8572a', atterro: '#2f7fb8', chemin: '#a8743f' };
 export const TYPES = {
@@ -116,4 +125,5 @@ export const TYPES = {
   voltige: { n: 'Voltige', r: 'Largage en montgolfière. Enchaîne les figures avant la fin du temps. Rien ne compte sous 60 m.' },
   proxi: { n: 'Rase-mottes', r: 'Plus tu voles près du relief et vite, plus tu marques. Les portes donnent un bonus. Toucher arrête tout.' },
   altitude: { n: 'Altitude', r: 'Gagne le plus de hauteur au-dessus du décollage. Cherche les nuages, les rapaces et les pentes au vent.' },
-  distance: { n: 'Distance', r: 'Pose-toi le plus loin possible du décollage. Garde de la finesse, évite l’air qui descend.' } };
+  distance: { n: 'Distance', r: 'Pose-toi le plus loin possible du décollage. Garde de la finesse, évite l’air qui descend.' },
+  highline: { n: 'Highline', r: 'Traverse la sangle le plus vite possible. Chaque chute à la longe coûte 10 s, en plus du temps pour remonter.' } };

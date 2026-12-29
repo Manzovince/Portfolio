@@ -1,9 +1,9 @@
 // Ce qui est posé sur le relief : forêts, rochers, chalets, remontées, décollages, balises des défis, cerfs-volants égarés. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=16';
-import * as R from './relief.js?v=16';
-import { REMONTEES, DEFIS, VILLAGE, LACS, DECOS, ATTERROS, LIEUX } from './domaine.js?v=16'; import { CURIO, CACHETTES, PAGES, COFFRE, ANNEAUX, CLOISONS } from './decouvertes.js?v=16';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=17';
+import * as R from './relief.js?v=17';
+import { REMONTEES, DEFIS, VILLAGE, LACS, DECOS, ATTERROS, LIEUX, HIGHLINES } from './domaine.js?v=17'; import { tendre } from './sangle.js?v=17'; import { CURIO, CACHETTES, PAGES, COFFRE, ANNEAUX, CLOISONS } from './decouvertes.js?v=17';
 
-export const arbres = [], buissons = [], rochers = [], cailloux = [], chalets = [], defis = [], remontees = [], cerfs = [], manches = [];
+export const arbres = [], buissons = [], rochers = [], cailloux = [], chalets = [], defis = [], remontees = [], cerfs = [], manches = [], highlines = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
 const poser = o => { const k = cle(o.x / CEL | 0, o.z / CEL | 0); let g = grille.get(k); if (!g) grille.set(k, g = []); g.push(o); };
 export function* voisins(x, z, r = CEL) { const i0 = (x - r) / CEL | 0, i1 = (x + r) / CEL | 0, j0 = (z - r) / CEL | 0, j1 = (z + r) / CEL | 0; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const g = grille.get(cle(i, j)); if (g) yield* g; } }
@@ -47,7 +47,9 @@ export function construireMonde() {
   // manches à air : une par décollage et par atterrissage
   for (const D of DECOS) manches.push({ x: D.x + Math.cos(D.a) * 17 - Math.sin(D.a) * 6, z: D.z - Math.sin(D.a) * 17 - Math.cos(D.a) * 6 }); for (const A of ATTERROS) manches.push({ x: A.x + A.r * 0.55, z: A.z - A.r * 0.55 }); for (const m of manches) m.y = R.sol(m.x, m.z);
   // défis : fanion de départ, sur le replat du décollage, de part et d'autre du pilote (derrière, le terrain penche), anneaux orientés vers le suivant
+  for (const H of HIGHLINES) highlines.push(tendre(H, R.sol));
   const rang = {}; for (const D of DEFIS) {
+    if (D.hl) { const L = highlines.find(q => q.id === D.hl), b = L.bout(0, 5), l = 3.2; defis.push({ ...D, L, portes: [], ax: b.x - L.dz * l, az: b.z + L.dx * l, aa: L.cap }); continue; }
     const d = D.deco && deco(D.deco), o = { ...D, portes: [], cible: D.c && atterro(D.c) }; if (d) { const k = rang[D.deco] = (rang[D.deco] || 0) + 1, l = (k % 2 ? 1 : -1) * (5.5 + (k - 1 >> 1) * 5.5); Object.assign(o, { ax: d.x + Math.cos(d.a) * l, az: d.z - Math.sin(d.a) * l, aa: d.a, dep: d }); }
     else { const [x, z, h, a = Math.atan2(1280 - x, 1280 - z)] = D.largue, y = R.sol(x, z) + h; const A = ATTERROS.map(q => [Math.hypot(q.x - x, q.z - z), q]).sort((u, v) => u[0] - v[0])[0][1], l = rang[A.id] = (rang[A.id] || 0) + 1; Object.assign(o, { ax: A.x - A.r * 0.8 + l * 5, az: A.z + A.r * 0.5 + l * 4, aa: 2.4, largue: { x, z, y, a } }); }
     if (D.b) { const s0 = d || o.largue; let px = s0.x, pz = s0.z, lg = 0; const P = D.b.map(([x, z, h]) => { lg += Math.hypot(x - px, z - pz); px = x; pz = z; return { x, z, y: h ? R.sol(x, z) + h : R.sol(s0.x, s0.z) - lg / (D.f || 6.6) }; });   // sans hauteur donnée : sur la ligne de plané
@@ -92,5 +94,6 @@ function decouvrir() {
     for (const [r, T] of ANNEAUX) { haies.push([]); const e = 2.6 / r, n = Math.floor((6.2832 - 2 * e) * r / 1.3); for (let i = 0; i <= n; i++) t(T[0] + e + (6.2832 - 2 * e) * i / n, r); } for (const [a, b, g] of CLOISONS) { haies.push([]); const n = Math.round((b - a) / 1.2); for (let i = 0; i <= n; i++) t(g, a + (b - a) * i / n); } }
   { const o = c('accroc'); let m = 1e9; for (const a of arbres) { const d = Math.hypot(a.x - o.x, a.z - o.z) + (a.s < 1 ? 12 : 0) + (a.v < 4 ? 0 : 20); if (d < m) { m = d; accroc.arbre = a; } } const a = accroc.arbre; o.x = a.x; o.z = a.z; o.y = a.y; }
   { const l = LIEUX.find(q => q.id === 'observatoire'); Object.assign(coupole, caser([l.x, l.z, 19, 4.4], 4)); obst(coupole.x, coupole.z, 3.6, 7); }
+  for (const L of highlines) for (const [x, z] of [L.A, L.B]) obst(x, z, 0.4, 1.1, 'mur');
   for (const p of PAGES) pages.push(caser([p.x, p.z, p.l, p.a], 1)); Object.assign(coffre, caser([COFFRE.x, COFFRE.z, COFFRE.l, COFFRE.a], 1)); for (const p of CACHETTES) marmottes.push(caser(p, 1));
 }

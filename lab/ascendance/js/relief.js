@@ -1,6 +1,6 @@
 // Relief du massif : crêtes dessinées à la main, falaises en paliers, lacs, rivière, chemins, pentes de décollage et prés d'atterrissage
-import { noise, fbm, ridged, lerp, clamp, smooth, spline, mulberry32 } from './util.js?v=16';
-import { CRETES, FALAISES, LACS, TORRENTS, PISTES, REMONTEES, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=16'; import { TRACES } from './traces.js?v=16';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline, mulberry32 } from './util.js?v=17';
+import { CRETES, FALAISES, LACS, TORRENTS, PISTES, REMONTEES, VILLAGE, DECOS, ATTERROS, LIEUX, HIGHLINES } from './domaine.js?v=17'; import { TRACES } from './traces.js?v=17';
 
 export const TAILLE = 2560, PAS = 2, N = TAILLE / PAS + 1, NN = N * N;   // un point tous les 2 m
 const F = v => { const a = new Float32Array(NN); if (v) a.fill(v); return a; };
@@ -49,6 +49,7 @@ export function socle() {
   const [vx, vz, vr] = VILLAGE; plat(vx, vz, vr, 90, hauteurBrute(vx, vz));
   for (const L of REMONTEES) for (const [P, r] of [[L.bas, 15], [L.haut, 13]]) plat(P[0], P[1], r, 30, hauteurBrute(...P));
   for (const A of ATTERROS) { let y = 0; for (let a = 0; a < 12; a++) y += hauteurBrute(A.x + Math.cos(a * 0.5236) * A.r * 0.6, A.z + Math.sin(a * 0.5236) * A.r * 0.6) / 12; plat(A.x, A.z, A.r, 70, y, 0.5); }
+  for (const { plat: p } of HIGHLINES) if (p) plat(p[0], p[1], p[2], 1.4, hauteurBrute(p[0], p[1]) - p[3]);
   for (const o of LIEUX) if (o.plat) plat(o.x, o.z, o.plat, o.plat * 1.6, hauteurBrute(o.x, o.z) - (o.plat < 10 ? 2 : 0));
   DECOS.forEach(envol);
 }

@@ -1,7 +1,7 @@
 // Sauvegarde : médailles, records, cerfs-volants, lieux, faune observée, réglages
-import { ADM } from './adm.js?v=16';
-import { DEFIS, REMONTEES } from './domaine.js?v=16';
-const CLE = 'ascendance.1'; const neuf = () => ({ defis: {}, vus: [], cerfs: [], lieux: [], rec: { alt: 0, gain: 0, dist: 0, duree: 0, combo: 0, vols: 0, total: 0, v: 0, sauts: 0, svit: 0, slong: 0 }, prises: [], pos: [], cur: [], sec: [], mar: [], page: 0, reg: { son: true, vol: 0.7, duree: 34, vario: true, aide: true, zone: false, cam: 1.6, cadre: 0, vue: 'derriere', qual: 'auto', tenue: 0, voile: 0, aile: 'ecole', combi: 'wing', tilt: true, temps: 'auto', heure: 'defile' }, tuto: 0, joue: false });
+import { ADM } from './adm.js?v=17';
+import { DEFIS, REMONTEES } from './domaine.js?v=17';
+const CLE = 'ascendance.1'; const neuf = () => ({ defis: {}, vus: [], cerfs: [], lieux: [], rec: { alt: 0, gain: 0, dist: 0, duree: 0, combo: 0, vols: 0, total: 0, v: 0, sauts: 0, svit: 0, slong: 0, htrav: 0, hsans: 0 }, prises: [], pos: [], cur: [], sec: [], high: [], mar: [], page: 0, reg: { son: true, vol: 0.7, duree: 34, vario: true, aide: true, zone: false, cam: 1.6, cadre: 0, vue: 'derriere', qual: 'auto', tenue: 0, voile: 0, aile: 'ecole', combi: 'wing', tilt: true, temps: 'auto', heure: 'defile' }, tuto: 0, joue: false });
 export const E = neuf(); try { const s = JSON.parse(localStorage.getItem(CLE)); if (s) for (const k in E) if (s[k] !== undefined) E[k] = typeof E[k] === 'object' && !Array.isArray(E[k]) ? { ...E[k], ...s[k] } : s[k]; } catch {}
 if (E.reg.qual === 'eco') E.reg.qual = 'moyenne';   // ancien nom
 if (!E.reg.cadre) { E.reg.cadre = 1; E.reg.cam = { 1: 1.6, 1.35: 1.6, 2.1: 2.5 }[E.reg.cam] || E.reg.cam; }   // décembre 2026 : tous les jeux commencent de loin ; l'ancien cadrage de départ (1) passe à « Loin », une fois

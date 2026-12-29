@@ -1,7 +1,7 @@
 // Pilotes de parapente et randonneurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=16';
-import { scene, lam, camera } from './gl.js?v=16'; import * as O from './ouvrages.js?v=16'; import * as VO from './voile.js?v=16'; import * as R from './relief.js?v=16';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=16';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=17';
+import { scene, lam, camera } from './gl.js?v=17'; import * as O from './ouvrages.js?v=17'; import * as VO from './voile.js?v=17'; import * as R from './relief.js?v=17';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=17';
 const ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 // membre le long de +y, hauteur 1 : N = [[y, rayon, couleur?]…]
 const membre = (N, c = '#ffffff', s = 9) => profil(N.map(([y, r, k]) => [y, 0, r, r, 0, k]), c, s), D = O.doux;
@@ -38,10 +38,11 @@ const GEO = {
   genou: () => fusion([ico(0.08, 0.1, 0.082, '#ffffff', 2), D(0.09, 0.12, 0.05, 0.022, '#d5d5d5', 0, -0.005, 0.062)]),
   pied: () => fusion([profil([[0.105, -0.095, 0.03, 0.02], [0.085, -0.088, 0.047, 0.045], [0.08, -0.02, 0.05, 0.052], [0.066, 0.06, 0.053, 0.04], [0.053, 0.13, 0.054, 0.028], [0.046, 0.175, 0.042, 0.02], [0.044, 0.192, 0.02, 0.01]], '#ffffff', 10), membre([[0.08, 0.048], [0.13, 0.052], [0.15, 0.047]], '#d8d2c6', 9).translate(0, 0, -0.03), D(0.112, 0.028, 0.29, 0.012, '#77726a', 0, 0.014, 0.048), ...[0.02, 0.055, 0.09].map(z => D(0.066, 0.01, 0.014, 0.004, '#5a5650', 0, 0.121 - (z - 0.02) * 0.36, z, 0, 0.35))]),
   sac: () => { const P = [D(0.27, 0.35, 0.13, 0.045, '#ffffff', 0, 0, -0.01), D(0.21, 0.15, 0.06, 0.025, '#d2cec4', 0, -0.075, -0.08), D(0.2, 0.06, 0.05, 0.02, '#e6e2d8', 0, 0.09, -0.075), boite(0.17, 0.008, 0.01, '#3a3a38', 0, -0.012, -0.112), D(0.014, 0.05, 0.02, 0.006, '#3a3a38', 0, 0.19, 0)]; for (const x of [-1, 1]) P.push(O.tuyau([[x * 0.09, 0.14, 0.03], [x * 0.115, 0.205, 0.15], [x * 0.125, 0.14, 0.28], [x * 0.125, 0.02, 0.318], [x * 0.145, -0.1, 0.292], [x * 0.185, -0.15, 0.19]], 0.014, '#4a4a46', 12, 5)); return fusion(P); },
+  corde: () => membre([[0, 0.012], [1, 0.012]], '#ffffff', 5), bague: () => fusion([teinte(new THREE.TorusGeometry(0.06, 0.012, 6, 14).rotateY(0), '#c9ced4')]),
   baton: () => fusion([teinte(new THREE.CylinderGeometry(0.012, 0.012, 1.12, 5).translate(0, -0.46, 0), '#c9ced4'), teinte(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 5).translate(0, 0.04, 0), '#20262e')]),
 };
-const FIN = new Set(['poignee', 'masque', 'bande', 'cou', 'chaussette', 'gant']);   // petits détails : sans ombre portée, et omis au-delà de 55 m
-let loin = false; const MAXS = 34, P = {}, nb = {}, PAR = { bras: 2, avbras: 2, chaussette: 2, gant: 2, cuisse: 2, tibia: 2, genou: 2, pied: 2, baton: 2, poignee: 2 };
+const FIN = new Set(['poignee', 'masque', 'bande', 'cou', 'chaussette', 'gant', 'corde', 'bague']);   // petits détails : sans ombre portée, et omis au-delà de 55 m
+let loin = false; const MAXS = 34, P = {}, nb = {}, PAR = { bras: 2, avbras: 2, chaussette: 2, gant: 2, cuisse: 2, tibia: 2, genou: 2, pied: 2, baton: 2, poignee: 2, corde: 6 };
 export function creerPersos() { const mat = lam({}, { rev: 2 }); for (const k in GEO) { const n = MAXS * (PAR[k] || 1), m = new THREE.InstancedMesh(GEO[k](), mat, n); m.castShadow = !FIN.has(k); m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); scene.add(m); P[k] = m; nb[k] = 0; } }
 export const debut = () => { for (const k in nb) nb[k] = 0; };
 export const finir = () => { for (const k in P) { P[k].count = nb[k]; P[k].visible = nb[k] > 0; P[k].instanceMatrix.needsUpdate = true; P[k].instanceColor.needsUpdate = true; } };
@@ -57,7 +58,7 @@ export const VOILES = [['#e8622a', '#f4efe2', '#8f2f22', 'Braise'], ['#2f8fc4', 
 const f3 = V(), r3 = V(), u3 = V(), bas = new THREE.Matrix4(), MV = new THREE.Matrix4(), RX = new THREE.Matrix4(); export const HC = 1.42;   // hauteur des mousquetons au-dessus des pieds
 const PROP = { ecole: [1.0, 1], cross: [1.06, 1.13], voltige: [0.88, 1.02], mini: [0.7, 0.96] };
 // corps commun : bassin, torse, tête ; renvoie de quoi placer les membres
-function tronc(hip, av, rl, T, peau, regard, sac, tete = true) { const tors = q.setFromEuler(eu.set(av, 0, rl, 'YXZ')).clone(), at = (x, y, z) => V(x, y, z).applyQuaternion(tors).add(hip); met('bassin', mm.compose(hip, tors, un), T[1]); met('torse', mm.compose(at(0, 0.03, 0), tors, un), T[0]); met('bande', mm, T[2]); if (sac) met('sac', mm.compose(at(0, 0.32, -0.19), tors, un), T[4] || T[3]);
+function tronc(hip, av, rl, T, peau, regard, sac, tete = true, lac = 0) { const tors = q.setFromEuler(eu.set(av, lac, rl, 'YXZ')).clone(), at = (x, y, z) => V(x, y, z).applyQuaternion(tors).add(hip); met('bassin', mm.compose(hip, tors, un), T[1]); met('torse', mm.compose(at(0, 0.03, 0), tors, un), T[0]); met('bande', mm, T[2]); if (sac) met('sac', mm.compose(at(0, 0.32, -0.19), tors, un), T[4] || T[3]);
   if (tete) { const cou = at(0, 0.69, 0.02), qt = q.setFromEuler(eu.set(regard[0], regard[1], rl * 0.4, 'YXZ')).clone(); met('tete', mm.compose(cou, qt, un), peau); met('casque', mm.compose(cou, qt, un), T[2]); met('masque', mm, BL); os('cou', at(0, 0.57, 0), V(0, -0.07, -0.02).applyQuaternion(qt).add(cou), peau); } return { tors, at }; }
 function jambe(s, hip, p, rx, T, vers, dev = 0.1) { pose('pied', p, rx, s * -0.12 * 0, 0, T[5]); const ch = p.clone().add(V(0, 0.12, -0.02).applyEuler(eu.set(rx, 0, 0))), han = V(hip.x + s * 0.09, hip.y - 0.03, hip.z), g = coude(han, ch, 0.45, 0.45, vers || V(s * dev, 0.2, 1)); os('cuisse', han, g, T[1]); os('tibia', g, ch, T[1]); }
 function bras(s, C, m, T, vers) { const ep = C.at(s * 0.2, 0.47, 0), c = coude(ep, m, 0.3, 0.3, vers); os('bras', ep, c, T[0]); os('avbras', c, m, T[0]); met('gant', mm.compose(m, C.tors, un), GANT); }
@@ -69,6 +70,7 @@ export function dessiner(S, A, dt, t, pov) {   // pov non donné : un autre pilo
   // tangage : la voile plonge quand on relâche, recule quand on freine
   a.bm = damp(a.bm, bm, 2.2, dt); a.tg = damp(a.tg, clamp((a.bm - bm) * 0.55 + S.acc * 0.12, -0.5, 0.5), 6, dt); a.deb = damp(a.deb, !vol ? 1 : S.h < 7 && !S.sat && !S.hel ? 1 : 0, 3, dt); const mou = S.dec ? 0.75 : S.etat === 'arbre' ? 0.9 : S.etat === 'chute' || S.etat === 'eau' ? 1 : 0; a.mou = damp(a.mou || 0, mou, 7, dt);
   if (vol) { u3.set(S.U.x, S.U.y, S.U.z); f3.set(S.F.x, S.F.y, S.F.z); if (!S.boucle && !S.cab) { f3.y *= 0.6; f3.addScaledVector(u3, -f3.dot(u3)).normalize(); } r3.crossVectors(u3, f3).normalize(); f3.crossVectors(r3, u3); } else { u3.set(0, 1, 0); f3.set(Math.sin(S.cap), 0, Math.cos(S.cap)); r3.crossVectors(u3, f3); }
+  if (S.etat === 'highline') { funambule(S, a, dt, t, T, peau, e, pov); return; }
   if (S.etat === 'saut') { plonge(S, a, A, dt, t, T, peau, W, P0, e, pov); return; }
   const o = V(S.x, S.y + HC, S.z); bas.makeBasis(r3, u3, f3); q2.setFromRotationMatrix(bas); RP.compose(o, q2, V(e, e, e)); ROOT = RP;
   // aile : au-dessus en vol ; au sol elle part de derrière, posée sur la pente, et monte avec le gonflage
@@ -100,6 +102,31 @@ function plonge(S, a, A, dt, t, T, peau, W, P0, e, pov) {
   const ec = pr * smooth(0.3, 1.1, S.tsaut); if (wing && ec > 0.05) met('combi', mm.compose(hip, C.tors, V(ec, 1, 1)), T[2]);
   for (const s of [-1, 1]) { const inc = -s * a.di * 0.09 * pr, m = wing ? C.at(s * lerp(0.3, 0.7, ec), lerp(0.05, 0.3, ec), lerp(0.12, -0.03, ec) + inc + tr) : C.at(s * lerp(0.3, 0.56, ec), lerp(0.05, 0.2 - bm * -0.25 - S.acc * 0.3, ec), lerp(0.12, -0.16, ec) + inc + tr); if (k > 0) m.lerp(V(s * 0.3, 0.42, 0.06), smooth(0.35, 0.8, k)); bras(s, C, m, T, V(s * 0.4, -0.6, -0.5));
     const p = V(s * lerp(0.1, wing ? 0.33 : 0.2, ec), lerp(-1.27, -1.3, ec), lerp(0.02, -0.1 - (wing ? 0 : 0.12), ec) + tr); if (k > 0) p.lerp(V(s * 0.12, -1.1, 0.35), smooth(0.2, 0.7, k)); jambe(s, hip, p, lerp(0, 1.05, ec) * (1 - smooth(0.1, 0.5, k)), T, V(s * 0.1, 0, 1)); }
+}
+// highline : debout sur la sangle, bras en balancier ; pendu sous la longe ; puis on se hisse dessus
+const CORDE = col('#e8b23a'), oH = V();
+// un membre a du poids : il part en retard, dépasse et revient. o[k] : [position, vitesse]
+const elastique = (o, k, but, raideur, frein, dt) => { const v = o[k] ||= [but, 0]; dt = Math.min(dt, 0.034) / 2; for (let i = 0; i < 2; i++) { v[1] += ((but - v[0]) * raideur - v[1] * frein) * dt; v[0] += v[1] * dt; } return v[0]; };
+function funambule(S, a, dt, t, T, peau, e, pov) {
+  const h = S.hl, m = h.ph === 'monte' ? h.m : 0, debout = h.ph === 'marche' || m > 0.5, bas0 = -HC / e; f3.set(Math.sin(S.cap), 0, Math.cos(S.cap)); r3.set(Math.cos(S.cap), 0, -Math.sin(S.cap));   // r3 : la gauche
+  a.fo = 0; a.pa = S.pas; if (debout) { // th > 0 : il bascule à droite. Les hanches partent de ce côté, le buste se rejette de l'autre, les bras compensent avec un temps de retard, et la jambe libre sort en contrepoids
+    if (a.eqh !== h) { a.eqh = h; a.eq = {}; } const E = a.eq, th = h.th, om = h.om, p = Math.abs(th), rel = m ? 1 - smooth(0.5, 1, m) : 0, acc = Math.max(rel, Math.min(S.fg, S.fd) * 0.6), pan = smooth(0.42, 0.95, p), al = th * 0.5, sa = Math.sin(al), ca = Math.cos(al), w = E.w = damp(E.w || 0, smooth(0.08, 0.7, S.v), 6, dt), u = S.pas / 1.24, dif = S.fg - S.fd;
+    u3.set(-r3.x * sa, ca, -r3.z * sa); oH.set(S.x, S.y, S.z).addScaledVector(u3, HC); r3.multiplyScalar(ca); r3.y = sa; bas.makeBasis(r3, u3, f3); q2.setFromRotationMatrix(bas); RP.compose(oH, q2, V(e, e, e)); ROOT = RP;
+    const rl = elastique(E, 'buste', clamp(-th * 0.85 - dif * 0.16 - om * 0.1, -0.75, 0.75), 75, 9, dt), hx = elastique(E, 'hanche', clamp(-th * 0.15 - om * 0.035, -0.2, 0.2), 95, 10, dt), pli = elastique(E, 'genoux', 0.05 + p * 0.15 + acc * 0.4 + Math.min(0.1, Math.abs(om) * 0.05) + clamp(-h.ve * 0.05, -0.05, 0.08), 130, 13, dt);
+    const hip = V(hx + 0.012 * p * Math.sin(t * 17), bas0 + 0.89 - pli - 0.018 * w * Math.cos(12.566 * (u - 0.05)), -0.03 - pli * 0.28), C = tronc(hip, 0.05 + pli * 0.95, rl, T, peau, [elastique(E, 'tete', 0.14 + pan * 0.22 - acc * 0.05, 40, 10, dt), 0.05 * Math.sin(t * 0.6) + rl * 0.15], 0, !pov, -0.13 * w * Math.sin(6.283 * u)); met('parac', mm.compose(C.at(0, 0.27, -0.2), C.tors, un), T[3]);
+    for (const s of [-1, 1]) {
+      // pas : le pied posé reste à sa place sur la sangle, l'autre la contourne par l'extérieur et se repose devant, pointe d'abord
+      let k = (u + (s > 0 ? 0 : 0.5)) % 1; const vol = k < 0.6 ? 0 : (k - 0.6) / 0.4, av = vol ? lerp(-0.33, 0.33, vol * vol * (3 - 2 * vol)) : 0.33 - k / 0.6 * 0.66, arc = Math.sin(vol * Math.PI) * w, li = elastique(E, 'jambe' + s, s === Math.sign(th) ? pan : 0, 60, 9, dt), pied = V(s * (0.01 + arc * 0.13), bas0 + 0.02 + arc * 0.09, av).lerp(V(s * (0.5 + 0.06 * Math.sin(t * 6)), bas0 + 0.32, -0.12 + 0.08 * Math.sin(t * 7.3)), clamp(li, -0.05, 1.1));
+      jambe(s, hip, pied, arc * 0.4 + clamp(li) * 0.35, T, V(s * lerp(0.3, 0.75, clamp(acc + p * 0.5)), 0.1, 1));
+      // bras : ouverts et souples ; du côté du pouce tiré il descend, l'autre monte ; quand ça part vraiment, ils moulinent
+      const b = s > 0 ? S.fg : S.fd, au = s > 0 ? S.fd : S.fg, h0 = elastique(E, 'bras' + s, clamp(0.3 - b * 1.05 + au * 0.6 + s * om * 0.3 + 0.1 * Math.sin(t * 1.35 + s * 1.1) + 0.05 * Math.sin(t * 2.9 + s * 2), -0.95, 1.15), 62, 6.2, dt) + pan * 0.5 * Math.sin(t * 10.5 + s * 0.7), z = elastique(E, 'avant' + s, 0.1 + 0.07 * Math.sin(t * 0.9 + s * 2) - s * 0.1 * w * Math.sin(6.283 * u) - Math.abs(om) * 0.05, 45, 7, dt) + pan * 0.24 * Math.cos(t * 10.5 + s * 0.7), l = 0.52 + b * 0.05 + pan * 0.05;
+      const mn = C.at(s * (0.2 + l * Math.cos(h0) * Math.cos(z)), 0.47 + l * Math.sin(h0), l * Math.sin(z)); if (m) mn.lerp(V(s * 0.1, bas0 + 0.06, 0.3), 1 - smooth(0.55, 0.85, m)); bras(s, C, mn, T, V(s * 0.25, -1, -0.45)); }
+    const att = V(0, hip.y + 0.04, -0.14), an = V(0, bas0 + 0.02, -0.72); let av = att; for (let i = 1; i <= 4; i++) { const k = i / 4, n = V(0.05 * Math.sin(k * 3.14), 0, 0).add(att.clone().lerp(an, k)); n.y -= Math.sin(k * 3.14) * 0.16; os('corde', av, n, CORDE); av = n; } pose('bague', an, 0, 0, 0, BL); return; }
+  // pendu : le corps s'aligne sur la longe tendue ; origine aux hanches
+  const tendu = smooth(-0.5, -1.1, h.q), k = m ? smooth(0, 0.5, m) : 0, dy = -h.q, l = Math.hypot(h.lx, dy) || 1, sa = clamp(h.lx / l * tendu, -0.9, 0.9), ca = Math.sqrt(1 - sa * sa); u3.set(r3.x * sa, ca, r3.z * sa); oH.set(S.x, h.y + h.q, S.z); r3.multiplyScalar(ca); r3.y = -sa; bas.makeBasis(r3, u3, f3); q2.setFromRotationMatrix(bas); RP.compose(oH, q2, V(e, e, e)); ROOT = RP;
+  const R0 = l / e * (h.q > 0 ? -1 : 1), hip = V(0, 0, -0.08), libre = 1 - tendu, bal = Math.sin(t * 1.9) * 0.05, C = tronc(hip, lerp(-0.42, 0.25, Math.max(k, libre * 0.6)), 0, T, peau, [lerp(-0.45, 0.2, libre), 0.25 * Math.sin(t * 0.7) * tendu], 0, !pov); met('parac', mm.compose(C.at(0, 0.27, -0.2), C.tors, un), T[3]);
+  for (const s of [-1, 1]) { const p = V(s * 0.15, -0.72 + bal * s, 0.3 + bal).lerp(V(s * 0.3, -0.75, -0.2 + 0.25 * s * Math.sin(t * 9)), libre * (1 - k)); jambe(s, hip, p, 0.35, T, V(s * 0.2, 0.3, 1)); const haut = V(s * 0.03, Math.min(0.66 + s * 0.07, R0 - 0.02), 0.13), mn = haut.lerp(V(s * 0.12, R0 + 0.03, 0.05), k).lerp(C.at(s * 0.6, 0.72 + 0.1 * Math.sin(t * 14 + s), 0.1), libre * (1 - k)); bras(s, C, mn, T, V(s, -0.6, -0.2)); }
+  const an = V(0, R0, 0); os('corde', V(0, 0.05, 0.1), tendu > 0.6 ? an : an.clone().multiplyScalar(0.98), CORDE); pose('bague', an, 0, Math.PI / 2, 0, BL);
 }
 function assis(a, T, peau, t, W) { const hip = V(0, 0.62, -0.25), C = tronc(hip, -0.05, 0, T, peau, [0, 0.35 * Math.sin(t * 0.3 + a.ph)], 0); if (W) met('boule', mm.compose(V(0, 0.92, 0.12), q.setFromEuler(eu.set(0.2, 0.4, 0)), sv.set(0.86, 0.8, 0.72)), W[0]); for (const s of [-1, 1]) { const p = V(s * 0.14, 0.02 + Math.sin(t * 1.4 + s) * 0.02, 0.24 + Math.sin(t * 1.1 + s * 2) * 0.03); jambe(s, hip, p, 0.12, T); bras(s, C, C.at(s * 0.3, 0.2, 0.42), T, V(s * 0.8, -0.5, -0.6)); } }
 // randonneur : marche avec bâtons et sac à dos ; o : { x, y, z, cap, v, ph, salut }

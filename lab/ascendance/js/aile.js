@@ -1,6 +1,6 @@
 // Physique du parapente, sans affichage : marche, course d'envol, vol (masse ponctuelle portée par une aile qui s'incline et se balance), figures, posé
 // La portance est toujours perpendiculaire au vent relatif : arrondi, ressource, spirale, wing-over et looping en découlent. SAT, hélico et décrochage sont des états à part.
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=16'; import * as R from './relief.js?v=16'; import { voisins, remontees } from './monde.js?v=16'; import { air, secousse, AIR } from './air.js?v=16'; import { ADM } from './adm.js?v=16';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=17'; import * as R from './relief.js?v=17'; import { voisins, remontees, highlines } from './monde.js?v=17'; import { surSangle } from './sangle.js?v=17'; import { air, secousse, AIR } from './air.js?v=17'; import { ADM } from './adm.js?v=17';
 export const PI = Math.PI, TAU = 2 * PI, G = 9.81, SUSP = 7.2;   // SUSP : hauteur de l'aile au-dessus des pieds
 // v0 : vitesse bras hauts (m/s), fin : finesse, vir : inclinaison obtenue, viv : vivacité, dec : tolérance au décrochage (s), acc : accélérateur
 export const AILES = {
@@ -13,14 +13,14 @@ const n = { x: 0, y: 1, z: 0 }, w = { x: 0, y: 0, z: 0, th: 0, dyn: 0 }, dot = (
 export const COMBIS = {
   wing: { n: 'Wingsuit', d: 'Des ailes entre les bras et les jambes. Plane à près de 3 pour 1, pour suivre les pentes.', v0: 33, fin: 2.9, inc: 1.05, viv: 2.8, ex: 1.15 },
   base: { n: 'Base jump', d: 'Sans ailes : une vraie chute, bras écartés pour s’éloigner de la paroi. Il faut ouvrir tôt.', v0: 44, fin: 1.15, inc: 0.8, viv: 3.4, ex: 1.5 } };
-const OUV = 1.5, PROFIL = {};   // OUV : durée d'ouverture de la voile (s), environ 35 m de chute
+const ELAN = 0.6, OUV = 1.5, PROFIL = {};   // OUV : durée d'ouverture de la voile (s), environ 35 m de chute
 export const FLOTTE = 1.4;   // hauteur du corps sous l'eau quand on nage
 export const HMIN = 60;   // hauteur sous laquelle les figures ne comptent plus
 
 export class Volant {
   constructor(o = {}) { this.aile = AILES[o.aile] || AILES.ecole; this.ia = !!o.ia; this.fant = !!o.fant;   // fant : traverse arbres et câbles (figurants)
     this.F = { x: 0, y: 0, z: 1 }; this.U = { x: 0, y: 1, z: 0 }; this.n = { x: 0, y: 1, z: 0 }; this.ev = []; this.combo = []; this.vent = { x: 0, y: 0, z: 0, th: 0, dyn: 0 }; this.placer(o.x || 0, o.z || 0, o.cap || 0); }
-  placer(x, z, cap) { Object.assign(this, { x, z, y: R.sol(x, z), cap, vx: 0, vy: 0, vz: 0, etat: 'sol', gonfle: 0, fg: 0, fd: 0, acc: 0, p: 0, phi: 0, v: 0, va: 0, vario: 0, h: 0, t: 0, tvol: 0, tdec: 0, dec: 0, sat: 0, hel: 0, boucle: 0, tcombo: 0, pas: 0, envol: 0, ouv: 0, tsaut: 0, assis: false, prox: 99, tprox: 0, ch: 0, choc: 0, bond: 0, vb: 0 }); this.ini(); this.combo = []; this.finVol(); }
+  placer(x, z, cap) { Object.assign(this, { x, z, y: R.sol(x, z), cap, vx: 0, vy: 0, vz: 0, etat: 'sol', gonfle: 0, fg: 0, fd: 0, acc: 0, p: 0, phi: 0, v: 0, va: 0, vario: 0, h: 0, t: 0, tvol: 0, tdec: 0, dec: 0, sat: 0, hel: 0, boucle: 0, tcombo: 0, pas: 0, envol: 0, ouv: 0, tsaut: 0, assis: false, prox: 99, tprox: 0, ch: 0, choc: 0, bond: 0, vb: 0, hl: null, lache: false }); this.ini(); this.combo = []; this.finVol(); }
   ini() { this.F = { x: Math.sin(this.cap), y: 0, z: Math.cos(this.cap) }; this.U = { x: 0, y: 1, z: 0 }; }
   finVol() { this.tr = { a: 0, s: 0, n: 0, pic: 0, sg: 0, avant: 0, lp: 0, t: 0 }; }
   larguer(x, y, z, cap) { this.placer(x, z, cap); this.y = y; this.etat = 'vol'; this.gonfle = 1; this.tvol = 0; const v = this.aile.v0; this.vx = Math.sin(cap) * v; this.vz = Math.cos(cap) * v; this.vy = -1.5; this.F = { x: Math.sin(cap), y: -0.12, z: Math.cos(cap) }; }
@@ -39,7 +39,7 @@ export class Volant {
     this.t += dt; if (this.assis) return;
     // suspentes : la main tire vite, l'aile répond avec un léger retard
     const g = clamp(I.g || 0), d = clamp(I.d || 0); this.fg = damp(this.fg, g, g > this.fg ? 7 : 9, dt); this.fd = damp(this.fd, d, d > this.fd ? 7 : 9, dt); this.acc = damp(this.acc, clamp(I.acc || 0) * (this.fg + this.fd < 0.5 ? 1 : 0), 3.5, dt);
-    if (this.etat === 'vol') this.voler(dt); else if (this.etat === 'course') this.courser(dt, I); else if (this.etat === 'sol') this.marcher(dt, I); else if (this.etat === 'saut') this.chuter(dt); else this.tomber(dt);
+    if (this.etat === 'vol') this.voler(dt); else if (this.etat === 'course') this.courser(dt, I); else if (this.etat === 'sol') this.marcher(dt, I); else if (this.etat === 'saut') this.chuter(dt); else if (this.etat === 'highline') surSangle(this, dt, I, R.sol); else this.tomber(dt);
   }
   // ── au sol ; I.cours : de 0 (marche) à 1 (course)
   bondir() { if (this.etat === 'sol' && !this.bond && !this.vb) this.vb = 5; }
@@ -62,7 +62,9 @@ export class Volant {
     if (this.v < 0.7 && !this.courir) { this.etat = 'sol'; this.ev.push({ t: 'arrete' }); }
   }
   // ── saut : chute libre, puis plané dès que l'air porte ; la voile se déplie quand on veut
-  sauter(combi = 'wing', cap = this.cap) { if (this.etat !== 'sol') return false; this.combi = COMBIS[combi] ? combi : 'wing'; this.cap = cap; this.etat = 'saut'; this.ouv = 0; this.tsaut = 0; this.gonfle = 0; this.phi = this.p = 0; this.sat = this.hel = this.dec = this.boucle = 0; this.vx = Math.sin(cap) * 8; this.vz = Math.cos(cap) * 8; this.vy = 2.6; this.y += 0.3; this.h = 0.3; this.ini(); this.finVol(); this.saut0 = { x: this.x, y: this.y, z: this.z }; this.ev.push({ t: 'saute' }); return true; }
+  sauter(combi = 'wing', cap = this.cap) { if (this.etat !== 'sol') return false; this.combi = COMBIS[combi] ? combi : 'wing'; this.cap = cap; this.etat = 'saut'; this.lache = false; this.ouv = 0; this.tsaut = 0; this.gonfle = 0; this.phi = this.p = 0; this.sat = this.hel = this.dec = this.boucle = 0; this.vx = Math.sin(cap) * 8; this.vz = Math.cos(cap) * 8; this.vy = 2.6; this.y += 0.3; this.h = 0.3; this.ini(); this.finVol(); this.saut0 = { x: this.x, y: this.y, z: this.z }; this.ev.push({ t: 'saute' }); return true; }
+  // pendu sous une highline : un élan, on défait la longe, et c'est un saut ordinaire
+  lacher(combi = 'wing', cap = this.cap) { if (!this.hl) return false; this.hl = null; this.etat = 'sol'; this.sauter(combi, cap); this.y -= 0.3; this.vx *= ELAN; this.vz *= ELAN; this.vy = 0; this.lache = true; return true; }
   deplier() { if (this.etat !== 'saut' || this.ouv || this.tsaut < 0.6) return false; this.ouv = 1e-3; this.ev.push({ t: 'deplie', h: this.h }); return true; }
   chuter(dt) {
     const C = COMBIS[this.combi], { F, U } = this; this.tsaut += dt; air(this.x, this.y + 2, this.z, this.vent); const W = this.vent, rx = this.vx - W.x * 0.6, ry = this.vy - W.y * 0.5, rz = this.vz - W.z * 0.6, va = Math.hypot(rx, ry, rz) || 0.01; F.x = rx / va; F.y = ry / va; F.z = rz / va; this.va = va; const c0 = this.cap; if (Math.hypot(F.x, F.z) > 0.12) this.cap = Math.atan2(F.x, F.z); this.lacet = wrap(this.cap - c0);
@@ -77,6 +79,10 @@ export class Volant {
     this.bord(dt); this.x = clamp(this.x + this.vx * dt, 3, R.TAILLE - 3); this.y += this.vy * dt; this.z = clamp(this.z + this.vz * dt, 3, R.TAILLE - 3); this.sol(dt);
   }
   // peut-on sauter d'ici ? on suit la chute type dans seize directions, au plus près du cap ; renvoie { cap, vide } ou null
+  // sous une highline le vide est moins profond qu'au bord d'une falaise : on essaie vraiment chaque direction, voile sortie tôt (0,8 s) puis tard (2 s), et on garde celle qui laisse le plus de marge
+  largage(combi) {
+    let m = null; for (let i = 0; i < 16; i++) { const cap = i / 16 * TAU; let marge = 1e9; for (const att of [2, 0.8]) { const S = new Volant({ combi }); S.aile = this.aile; S.x = this.x; S.y = this.y; S.z = this.z; S.hl = {}; S.lacher(combi, cap); let tv = 0; for (let t = 0; t < 9 && tv < 4; t += 1 / 30) { if (t > att && !S.ouv && S.etat === 'saut') S.deplier(); S.step(1 / 30, {}); if (S.etat === 'vol') tv += 1 / 30; else if (S.etat !== 'saut') { marge = -1; break; } if (S.ev.some(e => e.t === 'accident')) { marge = -1; break; } if (S.ouv || tv) marge = Math.min(marge, S.y - R.sol(S.x, S.z)); } if (marge < 9) break; } if (marge >= 9 && (!m || marge > m.marge)) m = { cap, marge }; } return m;
+  }
   falaise(combi) {
     const P = PROFIL[combi] ||= profil(combi); let m = null, s = -9; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, sc = Math.cos(wrap(a - this.cap)); if (sc <= s) continue; const x = Math.sin(a), z = Math.cos(a); let ok = true, haut = 0, vide = 0; for (const [t, d, b] of P) { const px = this.x + x * d, pz = this.z + z * d; if (px < 60 || pz < 60 || px > R.TAILLE - 60 || pz > R.TAILLE - 60) { ok = false; break; } const g = R.sol(px, pz), c = this.y - b - g; if (c < Math.min(4, t * 1.6 - 0.5)) { ok = false; break; } haut = Math.max(haut, c); if (d < 45) vide = this.y - g; if (haut > 46) { ok = true; break; } if (c < 30) for (const o of voisins(px, pz, 6)) if (o.top > this.y - b - 2 && Math.hypot(o.x - px, o.z - pz) < o.r + 2.2) { ok = false; break; } if (!ok) break; } if (ok && haut > 46) { s = sc; m = { cap: a, vide, haut }; } } return m;
   }
@@ -125,6 +131,7 @@ export class Volant {
     if (ADM.inv) { if (this.h < 0) { this.y = y; this.vy = Math.max(this.vy, 0); } return; }
     if (this.h < 40 && !this.fant) for (const o of voisins(this.x, this.z, 6)) { const d = Math.hypot(o.x - this.x, o.z - this.z), ar = o.t === 'arbre'; if (this.y > o.top - (ar ? 1.6 : 0) || d > (ar ? clamp((o.top - this.y) * 0.24, 0.5, 2) : o.r + 0.35)) continue; if (ar && this.h > 2.5 && !sa) { this.accident('arbre', o); return; } this.accident('choc'); return; }
     if (this.h < 70 && !this.fant) for (const L of remontees) { const ex = this.x - L.bas[0], ez = this.z - L.bas[1], s = ex * L.dx + ez * L.dz, l = -ex * L.dz + ez * L.dx; if (s < 6 || s > L.len - 6 || Math.abs(Math.abs(l) - (L.larg || 2.4)) > 0.9) continue; const c = L.cable(s, 0).y; if (sa ? Math.abs(c - this.y - 0.4) < 1.3 : c > this.y + 0.3 && c < this.y + 6.5) { this.accident('cable'); return; } }
+    if (this.h < 90 && !this.fant && !(this.lache && this.tsaut < 3)) for (const L of highlines) { const ex = this.x - L.ax, ez = this.z - L.az, s = ex * L.dx + ez * L.dz; if (s < 1 || s > L.len - 1 || Math.abs(-ex * L.dz + ez * L.dx) > 0.7) continue; const c = L.vide0(s); if (sa ? Math.abs(c - this.y - 0.4) < 1.3 : c > this.y + 0.3 && c < this.y + 6.5) { this.accident('cable'); return; } }
     if (this.y > y) return; if (sa) { if (this.tsaut < 0.7) { this.y = y; this.etat = 'sol'; this.v = 3; return; } this.accident(R.eau(this.x, this.z) > 0.55 ? 'eau' : 'sol'); return; } R.normale(this.x, this.z, n); const vn = -(this.vx * n.x + this.vy * n.y + this.vz * n.z), choc = vn + Math.max(0, Math.abs(this.phi) - 0.6) * 5 + ((this.dec > 0.3 || this.sat || this.hel) ? 4 : 0) + Math.max(0, this.v - 13.5) * 0.35, pt = R.pente(this.x, this.z);
     this.choc = choc; if (R.eau(this.x, this.z) > 0.55) { this.accident('eau'); return; } this.y = y; if (choc > 6.4 || pt > 1.35 && vn > 2.2) { this.accident('sol'); return; }
     this.perdu = this.perdre(); this.etat = 'course'; this.courir = false; this.n = { ...n }; this.ini(); this.v = Math.min(this.v, 14); this.ev.push({ t: 'pose', choc, v: this.v, tvol: this.tvol, perdu: this.perdu }); this.sat = this.hel = this.dec = this.boucle = 0; this.acc = 0;

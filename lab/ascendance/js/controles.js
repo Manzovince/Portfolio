@@ -1,9 +1,9 @@
 // Commandes. En vol : chaque pouce tire son frein en glissant vers le bas, vers le haut c'est l'accélérateur. Au sol : marche.js (gauche : marcher, droite : regarder, toucher : y aller, deux fois : sauter). Clavier, manette, souris pour la vue.
-import { marcheTactile } from './marche.js?v=16';
+import { marcheTactile } from './marche.js?v=17';
 const $ = id => document.getElementById(id), lim = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const I = { g: 0, d: 0, acc: 0, mx: 0, my: 0, cours: false }, glisse = { dx: 0, dy: 0, pince: 0, tenu: 0, vite: false }; const vues = new Set(); let ecart0 = 0;
 const T = new Map(), K = new Set(), doigts = new Set(), COURSE = 115, zones = [$('zg'), $('zd')], c = $('c');
-export const actions = { carte() {}, reglages() {}, pause() {}, refaire() {}, vue() {}, valider() {}, sauter: () => false, toucher() {}, touche() {}, libre: () => true, vol: () => false, lift: () => false };
+export const actions = { carte() {}, reglages() {}, pause() {}, refaire() {}, vue() {}, valider() {}, sauter: () => false, toucher() {}, touche() {}, libre: () => true, vol: () => false, sangle: () => false, lift: () => false };
 let vol0 = false;
 const M = marcheTactile({ vue: (dx, dy) => { glisse.dx += dx; glisse.dy += dy; }, pince: k => { glisse.pince += k - 1; }, toucher: (x, y) => { actions.touche(); actions.toucher(x, y); }, saut: () => actions.sauter(true) });
 const tenir = () => { glisse.tenu = vues.size + M.vues; };
@@ -36,8 +36,8 @@ export function majCommandes(dt) {
   if (!vol && M.l) { I.g = I.d = I.acc = 0; I.mx = M.x; I.my = -M.y; return; }
   const g = [...(navigator.getGamepads?.() || [])].find(Boolean), ax = i => { const v = g.axes[i] || 0; return Math.abs(v) < 0.14 ? 0 : v; }; if (fige) { fige = false; repos[0] = g?.axes[0] || 0; repos[1] = g?.axes[1] || 0; } if (g && (pad || g.buttons.some(b => b.pressed) || Math.hypot(g.axes[0] - repos[0], g.axes[1] - repos[1]) > 0.25)) { pad = true; document.body.classList.add('clavier'); const x = ax(0), y = ax(1), b = i => g.buttons[i]?.value || 0; if (vol) { I.g = lim(Math.max(b(6), -x, y)); I.d = lim(Math.max(b(7), x, y)); I.acc = lim(-y); } else { I.mx = x; I.my = -y; } glisse.dx += ax(2) * 420 * dt; glisse.dy += ax(3) * 300 * dt; const v = g.buttons[0]?.pressed; if (v && !pv && !actions.sauter()) actions.valider(); pv = v; if (actions.lift()) glisse.vite = v; if (!g.buttons.some(z => z.pressed) && Math.hypot(...g.axes) < 0.1) pad = false; return; }
   const G = h('ArrowLeft', '=q', '=a'), D = h('ArrowRight', '=d'), B = h('ArrowDown', '=s'), H = h('ArrowUp', '=z', '=w');
-  if (vol) { // une flèche : son côté ; bas : les deux ; côté + bas : l'intérieur au fond, l'extérieur aux deux tiers (SAT) ; majuscule : à moitié
-    const m = h('ShiftLeft', 'ShiftRight') ? 0.45 : 1, cg = (B ? G ? 1 : D ? 0.62 : 1 : G ? 1 : 0) * m, cd = (B ? D ? 1 : G ? 0.62 : 1 : D ? 1 : 0) * m, va = (v, t) => t > v ? Math.min(t, v + dt * (v < 0.35 ? 2.6 : 1.7)) : Math.max(t, v - dt * 3.4); I.g = va(I.g, cg); I.d = va(I.d, cd); I.acc = va(I.acc, H && !B ? 1 : 0); I.mx = I.my = 0; }
+  if (vol) { // une flèche : son côté ; bas : les deux ; côté + bas : l'intérieur au fond, l'extérieur aux deux tiers (SAT) ; majuscule : à moitié ; sur une highline, une touche tire toujours à moitié
+    const m = (h('ShiftLeft', 'ShiftRight') ? 0.45 : 1) * (actions.sangle() ? 0.55 : 1), cg = (B ? G ? 1 : D ? 0.62 : 1 : G ? 1 : 0) * m, cd = (B ? D ? 1 : G ? 0.62 : 1 : D ? 1 : 0) * m, va = (v, t) => t > v ? Math.min(t, v + dt * (v < 0.35 ? 2.6 : 1.7)) : Math.max(t, v - dt * 3.4); I.g = va(I.g, cg); I.d = va(I.d, cd); I.acc = va(I.acc, H && !B ? 1 : 0); I.mx = I.my = 0; }
   else { const x = (D ? 1 : 0) - (G ? 1 : 0), y = (H ? 1 : 0) - (B ? 1 : 0), l = Math.hypot(x, y) || 1; I.g = I.d = I.acc = 0; I.mx = x / l; I.my = y / l; }
 }
 export const tactile = () => !document.body.classList.contains('clavier');
