@@ -1,6 +1,6 @@
 // Relief du massif : crêtes dessinées à la main, bruit, lacs, torrents, sentiers taillés dans la pente avec leurs virages relevés et leurs bosses
-import { noise, fbm, ridged, lerp, clamp, smooth, spline, wrap, mulberry32 } from './util.js?v=20';
-import { CRETES, LACS, TORRENTS, PISTES, MODULES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=20';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline, wrap, mulberry32 } from './util.js?v=21';
+import { CRETES, LACS, TORRENTS, PISTES, MODULES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=21';
 
 export const TAILLE = 1152, PAS = 1, N = TAILLE / PAS + 1, NN = N * N;   // un point tous les mètres : assez fin pour les virages relevés
 const F = v => { const a = new Float32Array(NN); if (v) a.fill(v); return a; };
@@ -11,6 +11,8 @@ export const EAU = F(-9);                   // profondeur d'eau (négative hors 
 export const LAMPE = F();                   // éclairage de nuit
 export const RUG = F();                     // racines et pierriers
 export const BOS = F();                     // hauteur des bosses à pomper
+export const TIRET = F();                   // ligne blanche en pointillé au milieu de la route
+export const ROUTE = F();                   // goudron (0 … 1), rampe d'un mètre au bord
 export const BOIS = F();                    // densité de forêt (remplie par monde.js)
 export const ALT0 = 1240, LIMITE_ARBRES = 178, PP = 2;   // PP : pas des points de sentier
 
@@ -65,13 +67,13 @@ export function tailler(p, g0) {
   for (let i = 0; i < n; i++) { let k = 0, w = 0; for (let j = -3; j <= 3; j++) { const a = clamp(i + j - 1, 0, n - 1), b = clamp(i + j + 1, 0, n - 1); if (a < b) { k += wrap(cap[b] - cap[a]) / ((b - a) * PP); w++; } } pts[i].k = k / w; }
   const passe = r => { y = y.map((_, i) => { let s = 0, w = 0; for (let k = -r; k <= r; k++) { const j = clamp(i + k, 0, n - 1), g = 1 - Math.abs(k) / (r + 1); s += y[j] * g; w += g; } return s / w; }); };
   const y0 = y[0], y1 = y[n - 1], min = (p.pmin ?? 0.03) * PP, max = (p.pmax ?? (p.g === 'tech' ? 0.46 : 0.36)) * PP; passe(p.g === 'tech' ? 8 : 13); y[0] = y0;
-  for (let i = 1; i < n; i++) y[i] = clamp(y[i], y[i - 1] - max, y[i - 1] - min); const ec = y[n - 1] - y1; for (let i = 0; i < n; i++) y[i] -= ec * Math.pow(i / (n - 1), 1.4); passe(6); y[0] = y0; y[n - 1] = y1; passe(1);
+  for (let i = 1; i < n; i++) y[i] = clamp(y[i], y[i - 1] - max, y[i - 1] - min); const ec = y[n - 1] - y1; for (let i = 0; i < n; i++) y[i] -= ec * Math.pow(i / (n - 1), 1.4); passe(6); y[0] = y0; y[n - 1] = y1; passe(1); if (p.profil) y = p.profil(pts);
   // bosses, racines et pierriers le long du profil
   const by = new Float32Array(n), ru = new Float32Array(n);
   let fin = -14; for (const m of MODULES.filter(m => m.p === p.id).sort((a, b) => a.s - b.s)) { if (m.ici !== undefined) m.s = Math.max(m.ici, m.R || m.t === 'drop' ? fin + 20 : 6); else m.s = recaler(pts, m.s * pts.len / p.n, m.L + (m.G || 0) + (m.R || 0) * 0.5 + (m.t === 'drop' ? 14 : m.R ? 15 : 0), m.t === 'bosses' ? 10 : 24, m.R || m.t === 'drop' ? fin + 20 : 6); fin = m.s + m.L + (m.G || 0) + (m.R || 0); for (let i = 0; i < n; i++) { const u = i * PP - m.s; if (m.t === 'bosses' && u > 0 && u < m.L) by[i] = m.h * (0.5 - 0.5 * Math.cos(u / m.e * 6.2832)); if (m.t === 'racines' || m.t === 'pierrier') ru[i] = Math.max(ru[i], smooth(-2, 1.5, u) * smooth(m.L + 2, m.L - 1.5, u)); } }
   const w2 = p.l / 2, T = [];
   for (let i = 0; i < n; i++) {
-    const q = pts[i]; q.w = w2 * (1 + 0.12 * Math.sin(q.s * 0.05 + p.l)); q.b = (p.b || 0) * smooth(0.022, 0.085, Math.abs(q.k)) * smooth(8, 26, q.s) * smooth(8, 26, pts.len - q.s); const R = q.w + LARGE, se = Math.sign(q.k);
+    const q = pts[i]; q.w = p.g === 'route' ? w2 : w2 * (1 + 0.12 * Math.sin(q.s * 0.05 + p.l)); q.b = (p.b || 0) * smooth(0.022, 0.085, Math.abs(q.k)) * smooth(8, 26, q.s) * smooth(8, 26, pts.len - q.s); const R = q.w + LARGE, se = Math.sign(q.k);
     for (let b = Math.max(0, Math.floor(q.z - R)); b <= Math.min(N - 1, q.z + R); b++) for (let a = Math.max(0, Math.floor(q.x - R)); a <= Math.min(N - 1, q.x + R); a++) {
       const ex = a - q.x, ez = b - q.z, al = ex * q.dx + ez * q.dz, l = -ex * q.dz + ez * q.dx, d = Math.hypot(ex, ez), k = b * N + a; if (d > R) continue; { const g = 1 / (1 + d * d), g2 = g * g; pds[k] += g2; moy[k] += g2 * y[i]; } if (d >= dmin[k]) continue; if (dmin[k] === 1e9) T.push(k); dmin[k] = d; lat[k] = l;
       const j = clamp(i + Math.sign(al), 0, n - 1), t = clamp(Math.abs(al) / PP), o = l * se, u = (o + q.w * 0.75) / (q.w * 1.75 + 1.25);   // virage relevé : le bord extérieur monte en courbe puis retombe
@@ -100,7 +102,7 @@ export function normales() { for (let j = 0; j < N; j++) for (let i = 0; i < N; 
 export const bil = (A, x, z) => { x = clamp(x / PAS, 0, N - 1.001); z = clamp(z / PAS, 0, N - 1.001); const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * N + i; return lerp(lerp(A[k], A[k + 1], u), lerp(A[k + N], A[k + N + 1], u), v); };
 export function sol(x, z) { x = clamp(x / PAS, 0, N - 1.001); z = clamp(z / PAS, 0, N - 1.001); const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * N + i, a = H[k], b = H[k + 1], c = H[k + N], d = H[k + N + 1]; return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); }
 export function normale(x, z, o) { const nx = bil(NX, x, z), nz = bil(NZ, x, z); o.x = nx; o.z = nz; o.y = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); return o; }
-export const sentier = (x, z) => bil(SENT, x, z), eau = (x, z) => bil(EAU, x, z), lateral = (x, z) => bil(LAT, x, z), rugosite = (x, z) => bil(RUG, x, z), bosse = (x, z) => bil(BOS, x, z), bois = (x, z) => bil(BOIS, x, z);
+export const sentier = (x, z) => bil(SENT, x, z), eau = (x, z) => bil(EAU, x, z), lateral = (x, z) => bil(LAT, x, z), rugosite = (x, z) => bil(RUG, x, z), bosse = (x, z) => bil(BOS, x, z), bois = (x, z) => bil(BOIS, x, z), route = (x, z) => bil(ROUTE, x, z);
 export const pente = (x, z) => { const nx = bil(NX, x, z), nz = bil(NZ, x, z), s = Math.min(0.99, Math.hypot(nx, nz)); return s / Math.sqrt(1 - s * s); };   // tangente
 export const rocheux = (x, z) => smooth(0.82, 1.1, pente(x, z) + noise(x * 0.05, z * 0.05) * 0.25 + smooth(225, 320, sol(x, z)) * 0.3);
 export function eclairer(P) { for (const [x, z, r] of P) for (let j = Math.max(0, z - r | 0); j <= Math.min(N - 1, z + r); j++) for (let i = Math.max(0, x - r | 0); i <= Math.min(N - 1, x + r); i++) { const d = Math.hypot(i - x, j - z) / r; if (d < 1) LAMPE[j * N + i] = Math.min(1.3, LAMPE[j * N + i] + (1 - d) * (1 - d) * 1.1); } }

@@ -1,8 +1,8 @@
 // Ce qui est posé sur le relief : modules en bois et en terre, ponts, forêts, rochers, remontées, défis, clarines cachées. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=20';
-import * as R from './relief.js?v=20';
-import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=20';
-import { amenager } from './lieux.js?v=20'; import { tracerFreestyle } from './freestyle.js?v=20'; import { relier } from './liaisons.js?v=20';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=21';
+import * as R from './relief.js?v=21';
+import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=21';
+import { amenager } from './lieux.js?v=21'; import { tracerFreestyle } from './freestyle.js?v=21'; import { relier } from './liaisons.js?v=21'; import { tracerRoutes } from './routes.js?v=21';
 
 export const arbres = [], buissons = [], rochers = [], cailloux = [], racines = [], sauts = [], rails = [], poteaux = [], chalets = [], defis = [], remontees = [], clarines = [], cairns = [], ponts = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
@@ -83,8 +83,9 @@ export function construireMonde() {
   const presCh = (x, z, m) => chalets.some(c => Math.hypot(c.x - x, c.z - z) < m + 5 * c.s);
   R.eclairer([...chalets.map(c => [c.x + Math.sin(c.a) * 6, c.z + Math.cos(c.a) * 6, 15]), ...remontees.flatMap(L => [[...L.bas, 18], [...L.haut, 16]])]);
   // défis : départ, portes, arrivée
+  const remonter = p => ({ ...p, mods: null, pts: p.pts.map(q => ({ ...q, dx: -q.dx, dz: -q.dz, k: -q.k, s: p.len - q.s })).reverse() });   // la même route, prise en montant
   const preparer = D => {
-    const p = piste(D.p), e = p.ech, a = D.a * e, b = Math.min(D.b * e, p.len - 6), o = { ...D, a, b, piste: p, portes: [], dep: surPiste(p, a), arr: surPiste(p, b) }; o.ax = o.dep.x; o.az = o.dep.z; o.aa = Math.atan2(o.dep.dx, o.dep.dz);
+    const p = D.sens === -1 ? remonter(piste(D.p)) : piste(D.p), e = p.ech || 1, a = D.a * e, b = Math.min(D.b * e, p.len - 6), o = { ...D, a, b, piste: p, portes: [], dep: surPiste(p, a), arr: surPiste(p, b) }; o.ax = o.dep.x; o.az = o.dep.z; o.aa = Math.atan2(o.dep.dx, o.dep.dz);
     if (D.saut) { const M = MODULES.filter(m => m.p === D.p && m.o && m.t !== 'drop').sort((u, v) => Math.abs(u.s - D.saut * e) - Math.abs(v.s - D.saut * e))[0]; o.saut = M.s; o.mod = M.o; }
     if (D.pas) { const n = Math.round((b - a) / D.pas); for (let i = 1; i < n; i++) { let s = a + i * (b - a) / n; const mod = MODULES.find(m => m.p === D.p && m.o && s > m.s - 3 && s < m.s + m.o.T + 1); if (mod) s = mod.s - 4; const q = surPiste(p, s); o.portes.push({ ...q, s, l: p.l + 1.5, c: i % 2 ? 1 : -1 }); } }
     defis.push(o);
@@ -114,6 +115,7 @@ export function construireMonde() {
   const rc = mulberry32(912); for (let k = 0; k < 9000 && clarines.length < 24; k++) { const x = 60 + rc() * (R.TAILLE - 120), z = 130 + rc() * 960, h = R.sol(x, z), q = proche(x, z, 90); if (!q || q.d < 16 || q.d > 62 || R.pente(x, z) > 0.42 || eauPres(x, z) || clarines.some(c => Math.hypot(c.x - x, c.z - z) < 125) || presRem(x, z, 6) || presCh(x, z, 2)) continue; let pris = false; for (const o of voisins(x, z, 4)) if (Math.hypot(o.x - x, o.z - z) < o.r + 1.3) pris = true; if (pris) continue; clarines.push({ x, z, y: h, id: clarines.length }); }
   // lieux spéciaux, en dernier : le terrain y est remodelé et la forêt éclaircie sans déplacer le reste
   amenager({ arbres, buissons, rochers, clarines, retirer, poser, saut: inscrire });
-  tracerFreestyle({ arbres, buissons, rochers, clarines, retirer, poser, inscrire, rails, poteaux, surPiste, quadriller, lever }); for (const D of DEFIS) if (!defis.some(d => d.id === D.id)) preparer(D);
+  tracerFreestyle({ arbres, buissons, rochers, clarines, retirer, poser, inscrire, rails, poteaux, surPiste, quadriller, lever });
+  tracerRoutes({ arbres, buissons, rochers, cailloux, racines, clarines, remontees, chalets, sauts, retirer, poser, surPiste, quadriller }); for (const D of DEFIS) if (!defis.some(d => d.id === D.id)) preparer(D);
   relier({ arbres, buissons, rochers, remontees, voisins, retirer, poser });
 }

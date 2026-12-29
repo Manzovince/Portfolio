@@ -102,11 +102,20 @@ export const DEFIS = [
   { id: 'd20', t: 'course', nom: 'Finale du Roc', p: 'vertigineuse', a: 60, b: 520, riv: [0.96, 1.02, 1.07, 1.12], m: [3, 2, 1] },
   { id: 'd21', t: 'slopestyle', nom: 'La Cabriole', p: 'cabriole', a: 26, b: 428, m: [1000, 3500, 7500] },
   { id: 'd22', t: 'halfpipe', nom: 'Half-pipe du Vallon', p: 'cabriole', a: 210, b: 336, m: [300, 1200, 3000] },
+  // sur le goudron, au vélo de route (velo : pris d'office au départ). sens -1 : la route est prise en montant, a et b comptés depuis le bas
+  { id: 'd23', t: 'descente', nom: 'La descente du Grand Adret', p: 'grandadret', velo: 'route', a: 84, b: 1544, pas: 130, m: [131, 110, 96.5] },
+  { id: 'd24', t: 'course', nom: 'Course des Lacets', p: 'lacets', velo: 'route', a: 26, b: 925, riv: [0.72, 0.8, 0.88, 0.95], m: [3, 2, 1] },
+  { id: 'd25', t: 'descente', nom: 'Contre-la-montre du lac', p: 'tourlac', velo: 'route', a: 88, b: 928, pas: 120, m: [69, 58, 52.5] },
+  { id: 'd26', t: 'propre', nom: 'Les épingles sans une faute', p: 'lacets', velo: 'route', a: 210, b: 670, m: [60, 78, 92] },
+  { id: 'd27', t: 'descente', nom: 'La montée du Vallon', p: 'lacets', velo: 'route', sens: -1, a: 60, b: 700, pas: 90, m: [78, 66, 58] },
+  { id: 'd28', t: 'course', nom: 'Critérium des Aulnes', p: 'tourlac', velo: 'route', a: 208, b: 918, riv: [0.54, 0.62, 0.7, 0.78], m: [3, 2, 1] },
 ];
 
 // remontée qui dessert chaque sentier
-export const ACCES = { marmottes: 'village', clarines: 'village', mousses: 'village', s2: 'village', bucheron: 'bois', racines: 'bois', scierie: 'bois', balcon: 'alpage', adret: 'alpage', moutons: 'alpage', s1: 'alpage', gentiane: 'gentianes', lac: 'gentianes', couloir: 'gentianes', s3: 'gentianes', roc: 'roc', vertigineuse: 'roc', retour: 'roc', s4: 'roc', cabriole: 'vallon' };
-export const COUL = { verte: '#3b8f4e', bleue: '#2b72c4', rouge: '#d0382c', noire: '#24252a', parc: '#e8821c', secret: '#8b4fb0' };
+export const ACCES = { marmottes: 'village', clarines: 'village', mousses: 'village', s2: 'village', bucheron: 'bois', racines: 'bois', scierie: 'bois', balcon: 'alpage', adret: 'alpage', moutons: 'alpage', s1: 'alpage', gentiane: 'gentianes', lac: 'gentianes', couloir: 'gentianes', s3: 'gentianes', roc: 'roc', vertigineuse: 'roc', retour: 'roc', s4: 'roc', cabriole: 'vallon', grandadret: 'routes', lacets: 'routes', tourlac: 'routes', gare: 'routes' };
+// les routes n'ont pas de remontée : elles sont ouvertes dès le début
+export const ROUTIER = { id: 'routes', nom: 'Routes', r: 0 };
+export const COUL = { verte: '#3b8f4e', bleue: '#2b72c4', rouge: '#d0382c', noire: '#24252a', parc: '#e8821c', route: '#6d7178', secret: '#8b4fb0' };
 export const TYPES = {
   descente: { n: 'Chrono', r: 'Passe toutes les portes le plus vite possible. Porte manquée : 3 s de pénalité.' }, bigair: { n: 'Big air', r: 'Un seul saut compte : la figure la mieux notée possible, bien posée.' },
   slopestyle: { n: 'Slopestyle', r: 'Enchaîne les figures jusqu’en bas. Une chute fait perdre le combo en cours.' }, halfpipe: { n: 'Half-pipe', r: 'D’un mur à l’autre : monte jusqu’à la lèvre, décolle, retombe dans la courbe.' }, course: { n: 'Course', r: 'Départ groupé. Termine sur le podium, premier pour l’or.' }, propre: { n: 'Sans poser le pied', r: 'Ni chute, ni arrêt. Chaque dérapage, secousse ou sortie du sentier coûte des points.' } };

@@ -1,19 +1,19 @@
 // Tout le décor : terrain en tuiles, eau, forêts et rochers instanciés, tapis d'herbe et de fleurs, chalets, remontées, modules
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=20';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=21';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=20';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=20';
-import * as R from './relief.js?v=20';
-import { nu } from './lieux.js?v=20'; import * as M from './monde.js?v=20';
-import { ALT0 } from './relief.js?v=20';
-import { REFLET, REFLET_TETE } from './reflets.js?v=20'; import * as O from './ouvrages.js?v=20'; import * as PC from './parc.js?v=20'; import { COUL, LACS, VILLAGE } from './domaine.js?v=20';
+import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=21';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=21';
+import * as R from './relief.js?v=21';
+import { nu } from './lieux.js?v=21'; import * as M from './monde.js?v=21';
+import { ALT0 } from './relief.js?v=21';
+import { REFLET, REFLET_TETE } from './reflets.js?v=21'; import * as O from './ouvrages.js?v=21'; import * as PC from './parc.js?v=21'; import * as CH from './chaussee.js?v=21'; import { COUL, LACS, VILLAGE } from './domaine.js?v=21';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
 export function texturesMonde() {
   const N = R.N, n = N * N, A = new Uint16Array(n * 4), B = new Uint16Array(n * 4);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, o = k * 4;
-    A[o] = hf(R.LAT[k]); A[o + 1] = hf(R.SENT[k]); A[o + 2] = hf(clamp(R.EAU[k], -2, 5)); A[o + 3] = hf(R.LAMPE[k]);
+    A[o] = hf(R.LAT[k]); A[o + 1] = hf(R.SENT[k] + R.ROUTE[k] + R.TIRET[k]); A[o + 2] = hf(clamp(R.EAU[k], -2, 5)); A[o + 3] = hf(R.LAMPE[k]);
     const h = R.H[k], e = 5, cv = (R.H[j * N + Math.max(0, i - e)] + R.H[j * N + Math.min(N - 1, i + e)] + R.H[Math.max(0, j - e) * N + i] + R.H[Math.min(N - 1, j + e) * N + i]) / 4 - h;
     B[o] = hf(R.NX[k]); B[o + 1] = hf(R.NZ[k]); B[o + 2] = hf(clamp(cv * 0.7, -1, 1.5)); B[o + 3] = hf(R.BOIS[k]); }
   // hors sentier, la distance latérale garde le signe du bord le plus proche (sinon un faux axe apparaît à l'interpolation)
@@ -166,21 +166,21 @@ export function creerBatiments() {
   M.sauts.forEach(module);
   for (const r of M.rails) { if (r.t === 'box' || r.t === 'rail') { PC.dessinerRail(r, ajoute); continue; } const a = V(r.x, r.y, r.z), b = V(r.x2, r.y2, r.z2), an = Math.atan2(r.dx, r.dz), D = Math.hypot(r.L, a.y - b.y), X = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.atan2(a.y - b.y, r.L), an, 0, 'YXZ')).setPosition(a.clone().add(b).multiplyScalar(0.5)); O.module(r.t, D, (t, g) => ajoute(t, g, X));
     for (let i = 0; i <= 4; i++) { const q = a.clone().lerp(b, 0.06 + 0.88 * i / 4), y = R.sol(q.x, q.z), Y = new THREE.Matrix4().makeRotationY(an).setPosition(q.x, y, q.z), H = q.y - y; O.pied(r.t, H).forEach(g => ajoute('planches', g, Y)); } }
-  PC.creerParc({ ajoute, textes });
+  PC.creerParc({ ajoute, textes }); textesRoute = CH.creerChaussee({ ajoute });
   // place du village, panneaux de départ, cairns des lignes secrètes
   const poseA = (P, x, z, a, t = 'uni') => { const X = new THREE.Matrix4().makeRotationY(a).setPosition(x, R.sol(x, z), z); (Array.isArray(P) ? P : [P]).forEach(g => ajoute(t, g, X)); }, [vx, vz] = VILLAGE;
   poseA([teinte(new THREE.CylinderGeometry(1.5, 1.6, 1.1, 16).translate(0, 0.25, 0), '#a39c92'), teinte(new THREE.CylinderGeometry(0.28, 0.36, 2.1, 10).translate(0, 1, 0), '#a39c92')], vx, vz + 6, 0, 'pierre'); poseA([teinte(new THREE.CylinderGeometry(1.32, 1.32, 0.04, 16).translate(0, 0.74, 0), '#4f8f92'), ...[0, 1].map(k => tube(V(0, 1.75, 0), V(k ? 0.75 : -0.75, 1.62, 0), 0.05, 0.04, '#6a747c'))], vx, vz + 6, 0.4);
   for (const [x, z, a] of [[-5, 10, 2.4], [5, 10, -2.4], [-7, -2, 1.3], [24, 24, -2.7]]) poseA(O.banc(), vx + x, vz + z, a); poseA(O.ratelier(5), vx + 18, vz + 12, 0.5); poseA(O.ratelier(4), vx - 20, vz + 16, -0.6); for (const c of M.chalets) if (c.refuge) { poseA(O.ratelier(3), c.x + Math.sin(c.a + 0.6) * 8, c.z + Math.cos(c.a + 0.6) * 8, c.a); poseA(O.banc(), c.x + Math.sin(c.a - 0.45) * 7, c.z + Math.cos(c.a - 0.45) * 7, c.a); }
-  for (const p of R.pistes) { if (p.c === 'secret') continue; const q = M.surPiste(p, 9, (p.l / 2 + 2.1) * (p.id.length % 2 ? 1 : -1)), a = Math.atan2(q.dx, q.dz) + Math.PI, X = new THREE.Matrix4().makeRotationY(a).setPosition(q.x, R.sol(q.x, q.z), q.z); ajoute('planches', O.pancarte(COUL[p.c]), X); for (const k of [0, 1]) textes.push(O.ecriteau(p.nom.toUpperCase(), 0.36, 0, 1.62, k ? -0.04 : 0.04, k ? Math.PI : 0, '#ffffff', 1.8).applyMatrix4(X)); }
+  for (const p of R.pistes) { if (p.c === 'secret' || p.g === 'route') continue; const q = M.surPiste(p, 9, (p.l / 2 + 2.1) * (p.id.length % 2 ? 1 : -1)), a = Math.atan2(q.dx, q.dz) + Math.PI, X = new THREE.Matrix4().makeRotationY(a).setPosition(q.x, R.sol(q.x, q.z), q.z); ajoute('planches', O.pancarte(COUL[p.c]), X); for (const k of [0, 1]) textes.push(O.ecriteau(p.nom.toUpperCase(), 0.36, 0, 1.62, k ? -0.04 : 0.04, k ? Math.PI : 0, '#ffffff', 1.8).applyMatrix4(X)); }
   for (const c of M.cairns) { let y = R.sol(c.x, c.z) - 0.05; for (let k = 0; k < 5; k++) { const e = 0.34 - k * 0.055, g = rocher(k + 1, 'dalle', 2).scale(e, e * 0.8, e).rotateY(k * 1.7 + c.x); ajoute('roche', g.translate(c.x + Math.sin(k * 2.1) * 0.03, y + e * 0.22, c.z)); y += e * 0.62; } }
   Object.assign(mats, { rondins: lam({}, { rev: 1, proc: 'rondins' }), planches: lam({}, { rev: 1, proc: 'planches' }), pierre: lam({}, { rev: 1, proc: 'pierre' }), bardeaux: lam({}, { rev: 1, proc: 'bardeaux' }), terre: lam({}, { proc: 'terre' }), roche: rocMat, uni: lam({}, { rev: 1 }), metal: lam({}, { rev: 1 }), verre: fenetres });
   for (const p of pylones) { p.m = p.g.map(g => { const m = new THREE.Mesh(g, mats.metal); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); return m; }); }
   for (const t in fab) { if (!fab[t].length) continue; const g = fusion(fab[t]), m = new THREE.Mesh(g, mats[t]); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
 }
-export const lettres = () => matTexte ||= lam({ map: O.texture(), alphaTest: 0.45 }, { rev: 1, lum: 0.25 }); let matTexte = null; export function creerTextes() { const m = new THREE.Mesh(O.reunir(textes), lettres()); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+export const lettres = () => matTexte ||= lam({ map: O.texture(), alphaTest: 0.45 }, { rev: 1, lum: 0.25 }); let matTexte = null, textesRoute = []; export const encreRoute = () => CH.encre(lam); export function creerTextes() { const r = new THREE.Mesh(O.reunir(textesRoute), encreRoute()); r.receiveShadow = true; r.frustumCulled = false; scene.add(r); const m = new THREE.Mesh(O.reunir(textes), lettres()); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
 // ── balises en bois au bord des sentiers, peintes à la couleur du niveau
 export function creerJalons() {
-  const g = O.jalon(), L = []; for (const p of R.pistes) { if (p.c === 'secret') continue; for (let s = 32, k = 0; s < p.len - 14; s += 46, k++) { const q = M.surPiste(p, s, (k % 2 ? 1 : -1) * (p.l / 2 + 0.75)); if (R.sentier(q.x, q.z) > 0.4 || M.hSaut(q.x, q.z) > 0 || R.eau(q.x, q.z) > -0.3) continue; L.push([q, p.c]); } }
+  const g = O.jalon(), L = []; for (const p of R.pistes) { if (p.c === 'secret' || p.g === 'route') continue; for (let s = 32, k = 0; s < p.len - 14; s += 46, k++) { const q = M.surPiste(p, s, (k % 2 ? 1 : -1) * (p.l / 2 + 0.75)); if (R.sentier(q.x, q.z) > 0.4 || M.hSaut(q.x, q.z) > 0 || R.eau(q.x, q.z) > -0.3) continue; L.push([q, p.c]); } }
   const im = new THREE.InstancedMesh(g, lam({}, {}), L.length); const m = new THREE.Matrix4(); L.forEach(([q, c], i) => { m.makeRotationY(Math.atan2(q.dx, q.dz)).setPosition(q.x, R.sol(q.x, q.z) - 0.05, q.z); im.setMatrixAt(i, m); im.setColorAt(i, col(COUL[c]).lerp(col('#ffffff'), 0.15)); }); im.castShadow = true; im.frustumCulled = false; scene.add(im);
 }
 // position d'un véhicule sur la boucle : montée, demi-tour autour de la poulie, descente

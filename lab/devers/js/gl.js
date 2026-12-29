@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière. Le sol d'été (herbe, terre, forêt, roche) est peint par le shader du terrain
 import * as THREE from 'three';
-import { clamp } from './util.js?v=20';
+import { clamp } from './util.js?v=21';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -11,7 +11,7 @@ let SH = 62, cran = 0; Object.assign(sun.shadow.camera, { left: -SH, right: SH, 
 export const sunDir = new THREE.Vector3(0, 1, 0);
 
 const px = (a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; };
-import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=20'; import { creerReflets } from './reflets.js?v=20'; import { LACS } from './domaine.js?v=20';
+import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=21'; import { creerReflets } from './reflets.js?v=21'; import { LACS } from './domaine.js?v=21';
 export const passage = creerPassage(1.05);   // l'herbe couchée par le joueur (voir commun/js/details.js)
 export const U = { uT: { value: 0 }, uVent: { value: 1 }, uNuage: { value: 0.2 }, uNuit: { value: 0 }, uMouille: { value: 0 }, uPluie: { value: 0 }, uSoleil: { value: new THREE.Vector3(0, 1, 0) }, uSoleilC: { value: new THREE.Color() }, uCiel: { value: new THREE.Color() },
   tA: { value: px([0, 0, 0, 0]) }, tN: { value: px([0, 0, 0, 0]) }, tOmbre: { value: px([255, 255, 255, 255]) }, uMonde: { value: 1153 }, uJoueur: { value: new THREE.Vector3(-999, -999, 0) }, uRev: { value: 60 }, uCam: { value: new THREE.Vector3() }, uPied: { value: new THREE.Vector3() }, uHerbe: { value: 1 }, uPhare: { value: new THREE.Vector3(0, -999, 0) }, uPhareD: { value: new THREE.Vector3(0, 0, 1) }, uPhareI: { value: 0 }, uTapis: { value: new THREE.Vector3(0, 0, 40) } };
@@ -110,11 +110,11 @@ export function patch(mat, o = {}) {
 // ── terrain : herbe, sentier de terre, sous-bois, roche, fond des lacs ; la normale vient d'une texture (indépendante du niveau de détail)
 function solGLSL(f) {
   return f.replace('void main() {', `${HERBE}
-    vec3 glint = vec3(0.); vec4 gA, gN; float gRoc, gTer, gEau, gBoi;
+    vec3 glint = vec3(0.); vec4 gA, gN; float gRoc, gTer, gEau, gBoi, gGou;
     float crev(vec2 p){ vec2 i = floor(p), g = fract(p); float d1 = 8., d2 = 8.; for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++){ vec2 o = vec2(x,y), c = o + vec2(h21(i+o), h21(i+o+7.7)) - g; float d = dot(c,c); if (d<d1){d2=d1;d1=d;} else if (d<d2) d2=d; } return sqrt(d2)-sqrt(d1); }
     float hSol(vec2 p, float det){   // micro-relief : mottes d'herbe, terre tassée au milieu du sentier, plus rugueuse sur les bords
-      float r = (1. - gTer)*(vn(p*1.7)*0.09 + vn(p*5.1)*0.05*det); if (gTer > 0.01) { float l = texture2D(tA, (p + .5)/uMonde).r; r += gTer*(vn(p*1.1)*0.04 + vn(p*6.3)*0.03*det*(0.5 + smoothstep(0.2, 1.2, abs(l))) - 0.05*exp(-l*l*5.)); } return r; }
-    void main() { gA = texture2D(tA, (vW.xz + .5)/uMonde); gN = texture2D(tN, (vW.xz + .5)/uMonde); gBoi = gN.a; { float nb = vn(vW.xz*1.9)*0.6 + vn(vW.xz*5.7)*0.4; gTer = smoothstep(0.3, 0.62, gA.g + (nb - 0.5)*0.42); gEau = gA.b; }`)
+      float r = (1. - gTer)*(vn(p*1.7)*0.09 + vn(p*5.1)*0.05*det); if (gTer > 0.01) { float l = texture2D(tA, (p + .5)/uMonde).r; r += gTer*(vn(p*1.1)*0.04 + vn(p*6.3)*0.03*det*(0.5 + smoothstep(0.2, 1.2, abs(l))) - 0.05*exp(-l*l*5.)); } return gGou > 0. ? mix(r, vn(p*9.)*0.006*det, gGou) : r; }
+    void main() { gA = texture2D(tA, (vW.xz + .5)/uMonde); gN = texture2D(tN, (vW.xz + .5)/uMonde); gBoi = gN.a; { float nb = vn(vW.xz*1.9)*0.6 + vn(vW.xz*5.7)*0.4; gTer = smoothstep(0.3, 0.62, gA.g + (nb - 0.5)*0.42); gEau = gA.b; float gr = gA.g - 1.; gGou = max(smoothstep(0.94, 0.995, gr), smoothstep(0.03, -0.03, abs(gA.r) + (vn(vW.xz*2.1) - 0.5)*0.16 - 2.86)*smoothstep(0.25, 0.4, gr)); }`)
     .replace('#include <map_fragment>', `
       vec3 nB; nB.xz = gN.rg; nB.y = sqrt(max(0.05, 1. - dot(gN.rg, gN.rg)));
       float pen = length(gN.rg)/nB.y, det = 1. - smoothstep(35., 90., vD);
@@ -132,9 +132,15 @@ function solGLSL(f) {
       float str = vn(vec2(vW.y*1.7 + n1*4., (vW.x - vW.z)*0.07)); vec3 roc = mix(${lin('#6b6560')}, ${lin('#a39a8c')}, str*0.6 + n2*0.4); roc *= 0.78 + 0.45*vn(vW.xz*3.1 + vW.y*2.); roc = mix(roc, ${lin('#8f8a4e')}, smoothstep(0.66, 0.8, vn(vW.xz*0.9 + vW.y))*0.4);
       float nev = smoothstep(0.5, 0.56, vn(vW.xz*0.035 + 60.)*0.6 + vn(vW.xz*0.12)*0.2 + smoothstep(255., 345., vW.y)*0.22 + clamp(gN.b, -0.2, 0.6)*0.35 - nB.z*0.22)*smoothstep(238., 262., vW.y)*(1. - gTer);   // névés dans les creux au nord
       diffuseColor.rgb = mix(mix(pre, ter, gTer), roc, gRoc); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.84, 0.9)*(0.92 + 0.1*n4), nev);
+      if (gGou > 0.) {   // goudron : grain, rustines, fissures, traces plus claires sous les roues ; lignes blanches usées
+        float l = abs(gA.r), aa = clamp(vD*0.0022, 0.02, 0.12), pi = smoothstep(0.62, 0.64, vn(vW.xz*0.16 + 9.)), us = 1. - smoothstep(0.5, 0.86, n4*0.5 + n5*0.5)*0.75*det;
+        vec3 tar = mix(${lin('#67696c')}, ${lin('#7d7c79')}, n2*0.5 + n1*0.5); tar = mix(tar, ${lin('#54575b')}, pi*0.55); tar *= 1. + 0.1*smoothstep(0.5, 0., abs(l - 1.35)); tar *= mix(1., 0.86 + 0.28*h21(floor(vW.xz*34.)), det*0.6)*(0.94 + 0.12*n4);
+        tar *= 1. - 0.36*det*smoothstep(0.02, 0.005, crev(vW.xz*0.42 + n4*0.25))*smoothstep(0.52, 0.66, n1*0.6 + n2*0.4);
+        float li = smoothstep(2.42 - aa, 2.42 + aa*0.3, l)*smoothstep(2.58 + aa, 2.58 - aa*0.3, l); li = max(li, smoothstep(0.07 + aa, 0.07 - aa*0.3, l)*smoothstep(2.62, 2.7, gA.g)); tar = mix(tar, ${lin('#e9e6dc')}, li*us*0.92);
+        diffuseColor.rgb = mix(diffuseColor.rgb, tar, gGou); }
       float riv = smoothstep(-0.42, -0.05, gEau + (n4 - 0.5)*0.25); vec3 gra = mix(${lin('#8f8672')}, ${lin('#6a6252')}, n4)*(0.75 + 0.5*n5); diffuseColor.rgb = mix(diffuseColor.rgb, gra, riv); diffuseColor.rgb *= 1. - 0.38*smoothstep(-0.16, 0.05, gEau); diffuseColor.rgb = mix(diffuseColor.rgb, ${lin('#1f4038')}*0.7, smoothstep(0.3, 2.6, gEau));
-      float fla = uMouille*smoothstep(0.55, 0.72, vn(vW.xz*0.55 + 30.)*0.7 + n4*0.15 + clamp(gN.b, -0.3, 0.5)*0.5 + (1. - smoothstep(0.02, 0.2, pen))*0.12)*gTer;   // flaques
-      diffuseColor.rgb *= 1. - uMouille*mix(0.2, 0.46, gTer); diffuseColor.rgb = mix(diffuseColor.rgb, ${lin('#4a3a28')}, fla*0.7);
+      float fla = uMouille*smoothstep(0.55, 0.72, vn(vW.xz*0.55 + 30.)*0.7 + n4*0.15 + clamp(gN.b, -0.3, 0.5)*0.5 + (1. - smoothstep(0.02, 0.2, pen))*0.12)*gTer*(1. - gGou);   // flaques
+      diffuseColor.rgb *= 1. - uMouille*mix(0.2, 0.46, gTer); float lui = uMouille*gGou*(0.55 + 0.45*smoothstep(0.35, 0.65, n2)); diffuseColor.rgb = mix(diffuseColor.rgb, ${lin('#4a3a28')}, fla*0.7);
       vec3 vv = normalize(uCam - vW); float fr = pow(1. - max(dot(vv, nB), 0.), 3.);`)
     .replace('#include <normal_fragment_begin>', `
       float faceDirection = 1.; vec3 nW = nB;
@@ -142,9 +148,9 @@ function solGLSL(f) {
         if (gRoc > 0.) { float r0 = vn(vW.xz*0.9 + vW.y) + crev(vW.xz*0.35)*0.6; g2 += gRoc*vec2(vn((vW.xz + vec2(e,0.))*0.9 + vW.y) + crev((vW.xz + vec2(e,0.))*0.35)*0.6 - r0, vn((vW.xz + vec2(0.,e))*0.9 + vW.y) + crev((vW.xz + vec2(0.,e))*0.35)*0.6 - r0)/e*0.9; }
         nW = normalize(vec3(nB.x - g2.x, nB.y, nB.z - g2.y)); }
       vec3 normal = normalize((viewMatrix*vec4(nW, 0.)).xyz); vec3 nonPerturbedNormal = normal;
-      { vec3 hv = normalize(vv + uSoleil); float sp = max(dot(nW, hv), 0.); glint = vec3(pow(sp, 40.)*0.09*uMouille*(0.4 + gTer) + pow(sp, 160.)*0.5*fla + pow(sp, 14.)*0.03*nev); }`)
+      { vec3 hv = normalize(vv + uSoleil); float sp = max(dot(nW, hv), 0.); glint = vec3(pow(sp, 40.)*0.09*uMouille*(0.4 + gTer) + pow(sp, 160.)*0.5*(fla + lui*0.6) + pow(sp, 14.)*0.03*nev); }`)
     .replace('#include <normal_fragment_maps>', '')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uCiel*(fr*0.5 + 0.12)*fla;');
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uCiel*((fr*0.5 + 0.12)*fla + (fr*0.55 + 0.05)*lui);');
 }
 export const lam = (o = {}, p = {}) => patch(new THREE.MeshLambertMaterial({ vertexColors: true, ...o }), p);
 

@@ -1,7 +1,7 @@
 // Fins de sentier : un chemin de terre prolonge chaque sentier jusqu'à la remontée la plus proche, de plus en plus étroit. Sans dépendance graphique.
 // Posé en tout dernier : le relief ne change pas, on ne retire que ce qui pousse sur le passage.
-import { lerp, clamp, smooth, noise } from './util.js?v=20';
-import * as R from './relief.js?v=20';
+import { lerp, clamp, smooth, noise } from './util.js?v=21';
+import * as R from './relief.js?v=21';
 export const liaisons = [], coins = [];
 // aire d'arrivée de La Cabriole : centre, rayon ; bottes de paille en arc au fond (x, z, angle)
 export const AIRE = { x: 1080, z: 1031, r: 10.5, p: 'cabriole', bottes: [] };
@@ -9,7 +9,7 @@ const peindre = (x, z, r, l, f) => { const { N, SENT, LAT, EAU } = R, i0 = Math.
 export function relier({ arbres, buissons, rochers, remontees, voisins, retirer, poser }) {
   const gares = remontees.flatMap(L => [{ L, x: L.bas[0], z: L.bas[1], dx: -L.dx, dz: -L.dz, bas: true }, { L, x: L.haut[0], z: L.haut[1], dx: L.dx, dz: L.dz }]);
   for (const p of R.pistes) {
-    if (p.c === 'secret') continue; const a = p.pts[p.pts.length - 1], g = gares.reduce((m, q) => Math.hypot(q.x - a.x, q.z - a.z) - (q.bas ? 12 : 0) < Math.hypot(m.x - a.x, m.z - a.z) - (m.bas ? 12 : 0) ? q : m);
+    if (p.c === 'secret' || p.g === 'route') continue; const a = p.pts[p.pts.length - 1], g = gares.reduce((m, q) => Math.hypot(q.x - a.x, q.z - a.z) - (q.bas ? 12 : 0) < Math.hypot(m.x - a.x, m.z - a.z) - (m.bas ? 12 : 0) ? q : m);
     // on arrive du côté dégagé de la gare, à l'opposé du câble ; parmi plusieurs courbes, celle qui passe le plus loin des murs
     const fx = g.x + g.dx * 3.5, fz = g.z + g.dz * 3.5, D = Math.hypot(fx - a.x, fz - a.z); let best = null;
     for (const t of [0.35, 0.55, 0.8]) for (const e of [0.15, 0.4, 0.7, 1.1]) for (const c of [0, -0.5, 0.5, -1.2, 1.2]) {

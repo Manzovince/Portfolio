@@ -1,7 +1,7 @@
 // Ouvrages du domaine : télésièges, télécabine, téléphérique, pylônes, gares, arches, portes. Géométrie seule, posée par decor.js et main.js
-import { C, pince } from './remontees.js?v=20'; export { siege, benne, pylone, pyloneTreillis, pyloneLoin, gare, poulie, cabane, archeFixe, portique, pancarte, banc } from './remontees.js?v=20';
-import { doux, degrade, tuyau, roue, coque, HL } from './structures.js?v=20'; export { doux, tuyau, coque, treillis, ligne, texture, ecriteau, reunir, arche, oriflammes, fanion, ballon } from './structures.js?v=20';
-import { THREE, V, col, teinte, fusion, boite, tube, profil } from './geo.js?v=20'; import { lerp } from './util.js?v=20';
+import { C, pince } from './remontees.js?v=21'; export { siege, benne, pylone, pyloneTreillis, pyloneLoin, gare, poulie, cabane, archeFixe, portique, pancarte, banc } from './remontees.js?v=21';
+import { doux, degrade, tuyau, roue, coque, HL } from './structures.js?v=21'; export { doux, tuyau, coque, treillis, ligne, texture, ecriteau, reunir, arche, oriflammes, fanion, ballon } from './structures.js?v=21';
+import { THREE, V, col, teinte, fusion, boite, tube, profil } from './geo.js?v=21'; import { lerp } from './util.js?v=21';
 export const COULEURS = C;
 
 // ── vélo tout suspendu : pièces séparées (cadre, direction, roue, pédalier), avant = +z, sol à y = 0
@@ -37,6 +37,28 @@ export function veloRoue(s = 26) {
   for (let i = 0; i < k; i++) { const a = i / k * 6.2832, b = a + 3.1416 / k; P.push(boite(0.026, 0.014, 0.03, '#191b1e', 0, 0.363, 0).rotateX(a)); for (const x of [-1, 1]) P.push(boite(0.02, 0.016, 0.026, '#191b1e', x * 0.0235, 0.354, 0, 0, 0, -x * 0.7).rotateX(b)); } return fusion(P);
 }
 export const veloPedalier = () => { const P = [tube(V(-0.078, 0, 0), V(0.078, 0, 0), 0.022, 0.022, '#3a4047', 8), roue(0.088, 0.008, '#5a6168', -0.056, 0, 0, 18), roue(0.062, 0.012, '#23282e', -0.056, 0, 0, 12)]; for (const s of [-1, 1]) P.push(profil([[0, -s * 0.02, 0.009, 0.022, s * 0.08], [0, s * 0.05, 0.009, 0.019, s * 0.083], [0, s * 0.18, 0.009, 0.015, s * 0.088]], '#2b3138', 7), doux(0.1, 0.02, 0.095, 0.007, '#e0962c', s * 0.146, 0, s * 0.17)); return fusion(P); };
+// ── vélo de route : tubes fins, cintre courbé, jantes hautes, pas de suspension ; mêmes pièces, autres repères
+export const VR = { ar: [0.342, -0.47], av: [0.342, 0.567], bb: [0.28, -0.06], ax: [0, 0.6, -0.165], pa: [0, 0.93, 0.36], main: [0.2, 0.985, 0.535], creux: [0.21, 0.845, 0.44] };
+export function routeCadre() {
+  const P = [profil([[0.9, 0.366, 0.025, 0.026], [0.84, 0.384, 0.027, 0.03], [0.745, 0.41, 0.028, 0.034], [0.715, 0.418, 0.026, 0.027]]), profil([[0.79, 0.395, 0.02, 0.034], [0.66, 0.27, 0.021, 0.034], [0.44, 0.075, 0.023, 0.037], [0.29, -0.055, 0.03, 0.036]], '#ffffff', 9), profil([[0.87, 0.372, 0.018, 0.024], [0.84, 0.2, 0.018, 0.02], [0.785, -0.19, 0.016, 0.02]], '#ffffff', 9), profil([[0.28, -0.06, 0.03, 0.036], [0.5, -0.125, 0.017, 0.028], [0.83, -0.217, 0.016, 0.024]], '#ffffff', 9), roue(0.036, 0.082, '#ffffff', 0, 0.28, -0.06, 12)];
+  for (const s of [-1, 1]) P.push(profil([[0.285, -0.08, 0.009, 0.02, s * 0.032], [0.3, -0.24, 0.008, 0.015, s * 0.046], [0.342, -0.47, 0.008, 0.013, s * 0.06]], '#ffffff', 6), profil([[0.7, -0.175, 0.008, 0.012, s * 0.02], [0.55, -0.3, 0.007, 0.012, s * 0.04], [0.342, -0.47, 0.008, 0.013, s * 0.06]], '#ffffff', 6)); return fusion(P);
+}
+export function routePieces() {
+  const N = C.noir, P = [profil([[0.83, -0.217, 0.0135, 0.018], [0.9, -0.236, 0.0135, 0.018]], '#1f2328', 8), profil([[0.912, -0.375, 0.026, 0.008], [0.916, -0.365, 0.062, 0.014], [0.914, -0.32, 0.066, 0.017], [0.91, -0.24, 0.038, 0.015], [0.908, -0.15, 0.018, 0.013], [0.905, -0.1, 0.01, 0.008]], N, 10),
+    ...[0.056, 0.047, 0.038, 0.029].map((r, i) => roue(r, 0.006, i % 2 ? '#8d949a' : '#a4abb1', -0.026 - i * 0.0075, 0.342, -0.47, 14)), tube(V(-0.05, 0.37, -0.07), V(-0.042, 0.39, -0.46), 0.005, 0.005, '#4a4f55', 4), tube(V(-0.05, 0.19, -0.07), V(-0.042, 0.215, -0.44), 0.005, 0.005, '#4a4f55', 4), doux(0.016, 0.1, 0.026, 0.008, '#20252b', -0.056, 0.255, -0.455, 0, 0.2),
+    profil([[0.62, 0.205, 0.034, 0.034], [0.55, 0.142, 0.036, 0.036], [0.5, 0.098, 0.036, 0.036]], '#f4efe2', 10).translate(0, 0.045, -0.042), profil([[0.665, 0.246, 0.018, 0.018], [0.625, 0.21, 0.03, 0.03]], '#2f7fb8', 9).translate(0, 0.045, -0.042)]; return fusion(P);   // bidon
+}
+export function routeAvant() {
+  const P = [], N = '#1d2126'; for (const s of [-1, 1]) P.push(profil([[0.7, 0.424, 0.016, 0.024, s * 0.022], [0.62, 0.45, 0.011, 0.024, s * 0.042], [0.48, 0.495, 0.009, 0.019, s * 0.052], [0.342, 0.567, 0.008, 0.013, s * 0.058]], N, 8));
+  P.push(roue(0.021, 0.05, N, 0, 0.705, 0.422, 9), doux(0.034, 0.034, 0.12, 0.01, N, 0, 0.93, 0.4, 0, 0.1), profil([[0.94, 0.353, 0.019, 0.019], [0.9, 0.366, 0.021, 0.021]], N, 8), tuyau([[-0.2, 0.945, 0.462], [-0.07, 0.94, 0.45], [0.07, 0.94, 0.45], [0.2, 0.945, 0.462]], 0.0125, '#1f2429', 10, 6));
+  for (const s of [-1, 1]) P.push(tuyau([[s * 0.13, 0.944, 0.456], [s * 0.19, 0.946, 0.462], [s * 0.2, 0.945, 0.525], [s * 0.203, 0.895, 0.565], [s * 0.207, 0.828, 0.52], [s * 0.21, 0.815, 0.445], [s * 0.212, 0.818, 0.385]], 0.0165, '#f0ede2', 20, 7, 0.5), doux(0.032, 0.046, 0.085, 0.013, N, s * 0.2, 0.968, 0.555, 0, -0.35), tuyau([[s * 0.201, 0.962, 0.59], [s * 0.206, 0.9, 0.6], [s * 0.214, 0.845, 0.575]], 0.0065, '#aeb5bb', 7, 4)); return fusion(P);
+}
+export function routeRoue() {
+  const T = (r, t, c, n, m) => teinte(new THREE.TorusGeometry(r, t, n, m).rotateY(Math.PI / 2), c), P = [T(0.329, 0.0135, '#22252a', 6, 32), roue(0.02, 0.09, '#3a4148', 0, 0, 0, 9)];
+  P.push(teinte(new THREE.TorusGeometry(0.298, 0.022, 6, 32).rotateY(Math.PI / 2).scale(0.5, 1, 1), '#2b3138')); for (const x of [-1, 1]) for (let i = 0; i < 3; i++) P.push(boite(0.002, 0.012, 0.13, '#f0ede2', x * 0.0125, 0.298, 0).rotateX(i * 2.0944));
+  for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832, x = i % 2 ? 1 : -1; P.push(tube(V(x * 0.03, Math.sin(a) * 0.018, Math.cos(a) * 0.018), V(0, Math.sin(a) * 0.282, Math.cos(a) * 0.282), 0.0022, 0.0022, '#aeb5bb', 3)); } return fusion(P);
+}
+export function routeSimple(c) { const g = routeCadre(), k = g.attributes.color, q = col(c); for (let i = 0; i < k.count; i++) if (k.getX(i) > 0.98 && k.getZ(i) > 0.98) k.setXYZ(i, q.r, q.g, q.b); return fusion([g, routePieces(), routeAvant(), veloPedalier().translate(0, VR.bb[0], VR.bb[1]), ...[VR.ar, VR.av].map(a => routeRoue().translate(0, a[0], a[1]))]); }
 export function veloSimple(c) { const g = veloCadre(), k = g.attributes.color, q = col(c); for (let i = 0; i < k.count; i++) if (k.getX(i) > 0.98 && k.getZ(i) > 0.98) k.setXYZ(i, q.r, q.g, q.b); return fusion([g, veloPieces(), veloAvant(), veloPedalier().translate(0, VL.bb[0], VL.bb[1]), ...[VL.ar, VL.av].map(a => veloRoue(12).translate(0, a[0], a[1]))]); }
 
 // ── véhicules, suspendus au câble (origine sur le câble, avant = +z, extérieur de la ligne = +x). q : 0 de près, 1 de loin
