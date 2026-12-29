@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr" data-accent="teal" data-neutral="sage">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Boucle</title>
+<meta name="description" content="Envoyer des amiibo .bin sur un AmiLoop en Bluetooth.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/socle.css?v=1">
+<link rel="stylesheet" href="css/app.css?v=1">
+<script src="vendor/socle.js?v=1" defer></script>
+<script src="js/noms.js?v=1" defer></script>
+<script src="js/catalogue.js?v=1" defer></script>
+<script src="js/amiloop.js?v=1" defer></script>
+<script src="js/app.js?v=1" defer></script>
+</head>
+<body>
+
+<header class="topbar">
+  <h1 class="marque">Boucle</h1>
+  <p class="etat" id="etat" role="status">AmiLoop non connecté</p>
+  <button class="btn btn-ghost tone-neutral" type="button" id="ouvrir-tuto">Tutoriel</button>
+  <button class="btn" type="button" id="connecter">Connecter</button>
+</header>
+
+<main>
+  <div class="alert tone-warning" id="incompatible" hidden>
+    <p id="autres">Ce navigateur ne sait pas parler aux appareils Bluetooth. Ouvre cette page dans Brave, Chrome ou Edge, sur Mac, PC ou Android.</p>
+    <p id="brave" hidden>Brave coupe le Bluetooth par défaut. Ouvre <code>brave://flags/#brave-web-bluetooth-api</code>, choisis Enabled, puis relance Brave.</p>
+  </div>
+  <p class="aide" id="autre-nom" hidden>L’AmiLoop n’était pas dans la liste ? Réveille-le avec son bouton, ferme l’app du téléphone, puis <button class="lien" type="button" id="tous">cherche parmi tous les appareils</button>.</p>
+
+  <section class="reglages" id="reglages" aria-label="Réglages de l’AmiLoop" hidden>
+    <div class="segmented size-sm" role="radiogroup" aria-label="Mode de l’AmiLoop">
+      <label><input type="radio" name="mode" value="1">Séquentiel</label>
+      <label><input type="radio" name="mode" value="0">Manuel</label>
+      <label><input type="radio" name="mode" value="2">Automatique</label>
+    </div>
+    <span class="firmware" id="firmware"></span>
+    <p class="aide" id="mode-texte">Choisis « Séquentiel » pour garder plusieurs amiibo sur l’AmiLoop.</p>
+  </section>
+
+  <form class="verrou" id="verrou" hidden>
+    <label for="mdp">Le catalogue est protégé. Mot de passe :</label>
+    <div class="outils"><input class="input" type="password" id="mdp" autocomplete="current-password" required><button class="btn" type="submit">Ouvrir</button></div>
+    <p class="aide" id="verrou-erreur" role="alert"></p>
+  </form>
+
+  <section id="biblio" aria-label="Amiibo">
+    <div class="outils">
+      <input class="input" type="search" id="recherche" placeholder="Nom français, anglais ou numéro" aria-label="Chercher un amiibo" autocomplete="off">
+      <select class="select" id="serie" aria-label="Série"></select>
+    </div>
+    <div class="compte">
+      <span id="compte" role="status"></span>
+      <span>Tes propres .bin : <button class="lien" type="button" data-ajout="fichiers">fichiers</button> ou <button class="lien" type="button" data-ajout="dossier">dossier</button></span>
+    </div>
+    <ul class="liste" id="liste"></ul>
+    <p class="aide" id="rien" hidden>Aucun amiibo ne correspond.</p>
+  </section>
+</main>
+
+<div class="barre" id="barre" hidden>
+  <strong id="choisis"></strong>
+  <button class="btn btn-ghost tone-danger" type="button" id="retirer">Retirer de la liste</button>
+  <button class="btn btn-ghost tone-neutral" type="button" id="annuler">Désélectionner</button>
+  <button class="btn" type="button" id="envoyer-tout">Envoyer à la suite</button>
+</div>
+
+<dialog class="modal" id="envoi" aria-labelledby="envoi-titre">
+  <h2 class="modal-title" id="envoi-titre"></h2>
+  <p id="envoi-texte" role="status"></p>
+  <progress class="progress" id="envoi-barre" max="1" value="0" aria-label="Progression"></progress>
+  <div class="modal-actions">
+    <button class="btn btn-ghost tone-neutral" type="button" id="envoi-stop">Arrêter</button>
+  </div>
+</dialog>
+
+<dialog class="modal modal-lg" id="tuto" aria-labelledby="tuto-titre">
+  <h2 class="modal-title" id="tuto-titre">Mettre des amiibo sur l’AmiLoop</h2>
+  <ol class="etapes">
+    <li><strong>Prépare le navigateur.</strong> Il faut Brave, Chrome ou Edge, sur ordinateur ou Android. Ni Safari ni l’iPhone ne marchent. Dans Brave, ouvre <code>brave://flags/#brave-web-bluetooth-api</code>, choisis Enabled et relance Brave.</li>
+    <li><strong>Réveille l’AmiLoop.</strong> Appuie sur son bouton et garde-le près de l’ordinateur. Ferme l’app AmiLoop du téléphone, sinon elle peut garder la connexion pour elle.</li>
+    <li><strong>Connecte-le.</strong> Clique sur « Connecter », choisis AmiLoop dans la fenêtre du navigateur, puis valide. La première fois, macOS peut demander d’autoriser le Bluetooth.</li>
+    <li><strong>Choisis le mode.</strong> « Séquentiel » garde 26 amiibo : c’est celui qu’il te faut pour en mettre plusieurs. En « Manuel » et en « Automatique », l’AmiLoop n’en garde qu’un, et chaque envoi remplace le précédent.</li>
+    <li><strong>Envoie.</strong> Clique sur « Envoyer » à côté d’un amiibo. Pour plusieurs, coche-les puis « Envoyer à la suite » : l’app passe alors l’AmiLoop en séquentiel. Au-delà de 26, les nouveaux remplacent les plus anciens.</li>
+    <li><strong>Utilise-le en jeu.</strong> En séquentiel, chaque appui sur le bouton passe à l’amiibo suivant, dans l’ordre d’envoi. Quand le jeu demande un amiibo, pose l’AmiLoop :
+      <ul>
+        <li>Switch : sur le stick du Joy-Con droit, ou sur le logo de la manette Pro ;</li>
+        <li>New 3DS et New 2DS XL : sur l’écran du bas ;</li>
+        <li>autres 3DS et 2DS : sur le lecteur NFC ;</li>
+        <li>Wii U : sur le logo NFC du GamePad.</li>
+      </ul>
+    </li>
+    <li><strong>Pour Zelda.</strong> Dans Breath of the Wild et Tears of the Kingdom, active d’abord les amiibo dans les options, puis choisis le pouvoir amiibo. Chaque amiibo sert une fois par jour.</li>
+  </ol>
+  <h3>Si ça ne marche pas</h3>
+  <ul class="etapes">
+    <li>AmiLoop absent de la liste : réveille-le encore, puis utilise le lien « cherche parmi tous les appareils » qui apparaît sous le titre.</li>
+    <li>Envoi interrompu : reconnecte-toi et renvoie le même amiibo.</li>
+    <li>Refusé par New Leaf : la série 5 est faite pour New Horizons, et les objets Happy Home Designer pour ce jeu-là.</li>
+  </ul>
+  <div class="modal-actions"><button class="btn" type="button" id="fermer-tuto">Compris</button></div>
+</dialog>
+
+<input type="file" id="choix-fichiers" accept=".bin" multiple hidden>
+<input type="file" id="choix-dossier" webkitdirectory hidden>
+</body>
+</html>
