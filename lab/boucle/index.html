@@ -7,13 +7,13 @@
 <title>Boucle</title>
 <meta name="description" content="Envoyer des amiibo .bin sur un AmiiboLink ou un AmiLoop en Bluetooth.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="vendor/socle.css?v=3">
-<link rel="stylesheet" href="css/app.css?v=3">
-<script src="vendor/socle.js?v=3" defer></script>
-<script src="js/noms.js?v=3" defer></script>
-<script src="js/catalogue.js?v=3" defer></script>
-<script src="js/amiloop.js?v=3" defer></script>
-<script src="js/app.js?v=3" defer></script>
+<link rel="stylesheet" href="vendor/socle.css?v=4">
+<link rel="stylesheet" href="css/app.css?v=4">
+<script src="vendor/socle.js?v=4" defer></script>
+<script src="js/noms.js?v=4" defer></script>
+<script src="js/catalogue.js?v=4" defer></script>
+<script src="js/amiloop.js?v=4" defer></script>
+<script src="js/app.js?v=4" defer></script>
 </head>
 <body>
 
@@ -40,7 +40,7 @@
     <span class="firmware" id="firmware"></span>
     <p class="aide" id="mode-texte">Choisis « Séquentiel » pour garder plusieurs amiibo sur l’appareil.</p>
   </section>
-  <p class="aide" id="envois" hidden><span id="envois-texte"></span> <button class="lien" type="button" id="voir-envois">Voir</button></p>
+  <p class="aide" id="envois" hidden><span id="envois-texte"></span> <button class="lien" type="button" id="voir-envois">Voir</button> <button class="lien danger" type="button" id="vider" hidden></button></p>
 
   <section id="biblio" aria-label="Amiibo">
     <div class="outils">
@@ -69,6 +69,15 @@
   <progress class="progress" id="envoi-barre" max="1" value="0" aria-label="Progression"></progress>
   <div class="modal-actions">
     <button class="btn btn-ghost tone-neutral" type="button" id="envoi-stop">Arrêter</button>
+  </div>
+</dialog>
+
+<dialog class="modal" id="confirmer" aria-labelledby="vider-titre" aria-describedby="vider-texte">
+  <h2 class="modal-title" id="vider-titre"></h2>
+  <p id="vider-texte">Tous les amiibo qu’il contient seront effacés, même ceux envoyés avec une autre app. C’est définitif. Tes fichiers .bin et le catalogue ne bougent pas.</p>
+  <div class="modal-actions">
+    <button class="btn btn-ghost tone-neutral" type="button" id="vider-non" autofocus>Annuler</button>
+    <button class="btn tone-danger" type="button" id="vider-oui">Tout effacer</button>
   </div>
 </dialog>
 

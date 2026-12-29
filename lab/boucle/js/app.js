@@ -111,7 +111,7 @@
   }
   function montrerEnvois() {
     const e = lireEnvois(), n = e.seq.length + e.seul.length + e.flou.length;
-    $('envois').hidden = !n && !loop; $('voir-envois').hidden = !n;
+    $('envois').hidden = !n && !loop; $('voir-envois').hidden = !n; $('vider').hidden = !loop; $('vider').textContent = `Vider l’${nomAppareil()}`;
     $('envois-texte').textContent = n ? `Déjà envoyé${n > 1 ? 's' : ''} sur l’appareil : ${pluriel(n, 'amiibo')}` : 'Aucun amiibo envoyé depuis ce navigateur.';
     $('envois-liste').replaceChildren(...Object.keys(GROUPES).filter(g => e[g].length).flatMap(g => {
       const h = document.createElement('h3'), ol = document.createElement('ol'); ol.className = 'envoyes';
@@ -143,7 +143,7 @@
     if (occupe) return false;
     occupe = true; $('connecter').setAttribute('aria-busy', 'true');
     try {
-      const appareil = SIM ? simulateur({ type: new URLSearchParams(location.search).get('sim') === 'loop' ? 'AmiLoop' : 'AmiiboLink' }) : await navigator.bluetooth.requestDevice(tous
+      const appareil = SIM ? simulateur({ videMuet: new URLSearchParams(location.search).has('muet'), type: new URLSearchParams(location.search).get('sim') === 'loop' ? 'AmiLoop' : 'AmiiboLink' }) : await navigator.bluetooth.requestDevice(tous
         ? { acceptAllDevices: true, optionalServices: [SERVICE] }
         : { filters: [...['amiibo', 'Amiibo', 'AMIIBO', 'AmiLoop', 'Amiloop', 'amiloop', 'AMILOOP'].map(namePrefix => ({ namePrefix })), { services: [SERVICE] }], optionalServices: [SERVICE] });
       if (SIM) window.appareilSimule = appareil;
@@ -185,6 +185,24 @@
       avis('Envoi interrompu', `${e.message} ${serie ? `${faits} sur ${liste.length} envoyés, les autres restent sélectionnés. ` : ''}Reconnecte l’appareil et recommence.`, 'danger');
     } finally { dlg.close(); occupe = false; afficher(); montrerEnvois(); }
   }
+
+  // ---------- Remise à zéro ----------
+  $('vider').onclick = () => { if (loop && !occupe) { $('vider-titre').textContent = `Vider l’${loop.nom} ?`; $('confirmer').showModal(); } };
+  $('vider-non').onclick = () => $('confirmer').close();
+  $('vider-oui').onclick = async () => {
+    if (!loop) { $('confirmer').close(); return avis('Rien n’a été vidé', 'L’appareil n’est plus connecté.', 'danger'); }
+    if (occupe) return;
+    occupe = true; $('vider-oui').setAttribute('aria-busy', 'true');
+    const nom = loop.nom;
+    try {
+      if (await loop.vider()) {
+        try { localStorage.removeItem(CLE_ENVOIS); } catch {}
+        avis(`${nom} vidé`, 'La liste des amiibo envoyés est vidée aussi.');
+      } else avis('Demande envoyée, sans confirmation', `L’${nom} n’a pas répondu. Vérifie en jeu qu’il est vide, puis vide la liste avec « Voir ».`, 'warning');
+      montrerMode(null); // la remise à zéro peut changer le mode
+    } catch (e) { avis('Rien n’a été confirmé', `${e.message} Reconnecte l’appareil et recommence.`, 'danger'); }
+    finally { occupe = false; $('vider-oui').removeAttribute('aria-busy'); $('confirmer').close(); afficher(); montrerEnvois(); }
+  };
 
   // ---------- Dépôt de fichiers et de dossiers ----------
   async function parcourir(entree) {

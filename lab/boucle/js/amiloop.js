@@ -116,6 +116,10 @@
         const r = hex(await dechiffrer(await a.demander(a.v2 ? await chiffrer(o) : Uint8Array.from(o))));
         if (!/^(a1b1|b1a1)/.test(r)) throw new Error('L’appareil n’a pas confirmé le changement de mode.');
       },
+      async vider(a) {
+        const o = [0xa3, 0xb3], r = await a.tenter(a.v2 ? await chiffrer(o) : Uint8Array.from(o));
+        return !!r && /^(a3b3|b3a3)/.test(hex(await dechiffrer(r)));
+      },
     },
     AmiLoop: {
       async identifier(a) {
@@ -133,6 +137,8 @@
         return net;
       },
       mode: (a, m) => a.demander(trame([0x8a, m])),
+      // Trame relevée telle quelle ; sa réponse n'est documentée nulle part, donc jamais tenue pour une confirmation
+      async vider(a) { await a.tenter(Uint8Array.from([0x12, 0x0d, 0x00, 0x02, 0x01, 0x8f, 0x8e, 0x03])); return false; },
     },
   };
 
@@ -142,7 +148,7 @@
     }
 
     async connecter(surPerte) {
-      this.surPerte = () => { this.lie = false; this.attente?.non(new Error('Connexion perdue.')); surPerte?.(); };
+      this.surPerte = () => { this.lie = false; this.attente?.non(Object.assign(new Error('Connexion perdue.'), { silence: true })); surPerte?.(); };
       try {
         await this.ouvrir();
         this.appareil.addEventListener('gattserverdisconnected', this.surPerte);
@@ -196,9 +202,9 @@
     demander(octets, delai = this.delai) {
       const p = this.file.then(() => new Promise((ok, ko) => {
         const fin = f => v => { clearTimeout(minuteur); this.attente = null; f(v); };
-        const minuteur = setTimeout(() => this.attente?.non(new Error('L’appareil ne répond pas.')), delai);
+        const minuteur = setTimeout(() => this.attente?.non(Object.assign(new Error('L’appareil ne répond pas.'), { silence: true })), delai);
         const non = fin(ko);
-        this.reste = null; this.link = octets[0] !== 0x02;
+        this.reste = null; this.link = ![0x02, 0x12].includes(octets[0]);
         this.attente = { oui: fin(ok), non: e => { try { e.etape = hex(octets.slice(0, 2)); } catch {} non(e); } };
         this.tx.writeValueWithResponse(octets).catch(e => this.attente?.non(e));
       }));
@@ -212,13 +218,21 @@
       catch (e) { if (!this.lie) throw e; }
     }
 
+    // Commande partie mais restée sans réponse : ne rend rien. Commande non partie : erreur.
+    async tenter(octets) {
+      try { return await this.demander(octets, this.essai); }
+      catch (e) { if (!e.silence) throw e; }
+    }
+
+    // Remise à zéro. Rend true si l'appareil l'a confirmée, false si on ne sait pas.
+    vider() { return this.pilote.vider(this); }
     // Rend true si chaque paquet a reçu l'accusé connu, false si une réponse était différente
     envoyer(tag, surProgres) { return this.pilote.envoyer(this, tag, surProgres); }
     mode(m) { return this.pilote.mode(this, m); }
   }
 
   // Faux appareils (?sim et tests) : vérifient les trames et reconstituent les tags reçus
-  function simulateur({ type = 'AmiiboLink', delai = 120, nom = 'AmiLoop_FW_V1.0-sim', v1 = false, max = Infinity, morceaux = Infinity, muetApres = Infinity } = {}) {
+  function simulateur({ type = 'AmiiboLink', delai = 120, nom = 'AmiLoop_FW_V1.0-sim', v1 = false, videMuet = false, max = Infinity, morceaux = Infinity, muetApres = Infinity } = {}) {
     const rx = new EventTarget(), appareil = new EventTarget();
     let blocs = [], recues = 0;
     appareil.tags = []; appareil.modes = []; appareil.trames = [];
@@ -228,6 +242,7 @@
     }, delai);
     const finir = () => { appareil.tags.push(Uint8Array.from(blocs.flatMap(b => [...b]))); blocs = []; };
     const boucle = t => {
+      if (hex(t) === '120d0002018f8e03') { appareil.tags.length = 0; return; }
       if (t[0] !== 0x02 || hex(trame(t.slice(2, -2))) !== hex(t)) return;
       if (t[2] === 0x89) return repondre(trame([0x89, ...new TextEncoder().encode(nom)]));
       if (t[2] === 0x8a) appareil.modes.push(t[3]);
@@ -240,7 +255,7 @@
     };
     const lien = async t => {
       const c = await dechiffrer(t), cmd = hex(c.slice(0, 2));
-      if (['a1b1', 'a2b2'].includes(cmd) && (c === t) !== v1) return; // mauvaise version : silence
+      if (['a1b1', 'a2b2', 'a3b3'].includes(cmd) && (c === t) !== v1) return; // mauvaise version : silence
       const rep = async o => {
         if (v1) return repondre(o);
         const cle = await cleLink(0, 0); let corps = [];
@@ -249,6 +264,7 @@
       };
       if (cmd === 'a2b2') { const v = [...new TextEncoder().encode(v1 ? '0.0.4' : '1.2.1.33-sim')]; return rep([0xb2, 0xa2, v.length, ...v, 1, 1, 4, 1, 2, 3, 4, 0]); }
       if (cmd === 'a1b1') { appareil.modes.push(c[2]); return rep([0xa1, 0xb1]); }
+      if (cmd === 'a3b3') { appareil.tags.length = 0; return videMuet ? undefined : rep([0xa3, 0xb3]); }
       if (cmd === 'a0b0') blocs = [];
       if (cmd === 'ddaa') { if (t[3] !== t.length - 6) throw new Error('longueur fausse'); blocs.push(t.slice(4, -2)); }
       if (cmd === 'bcbc') finir();
