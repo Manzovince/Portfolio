@@ -2821,7 +2821,7 @@ function treeSites(cx, cz) {
     const save = rnd; rnd = r;
     for (let gx = 0; gx < CHK; gx += cell) for (let gz = 0; gz < CHK; gz += cell) {
       const x = x0 + gx + r() * cell, z = z0 + gz + r() * cell, h = height(x, z), d = forestDensity(x, z, h);
-      if (r() > d * 0.64) continue;   // 0,8 jusqu'au 2026-11-30 : ~20 % d'arbres en moins (même tirage : les arbres restants ne bougent pas)
+      if (r() > d * 0.43) continue;   // 0,8 à l'origine, 0,64 depuis le 2026-11-30, 0,43 depuis le 2026-12-29 (un arbre sur trois en moins, pour la fluidité)
       const bi = pickBiome(x, z), bid = BIOMES[bi].id;
       let kind = rollKind(TREE_TABLE[bid]);
       if (kind === 'fir' && h > TREELINE - 0.9 + noise(x * 0.1, z * 0.1) * 0.6) kind = 'firSnow';
@@ -9207,8 +9207,8 @@ function renderView(p, x, y, w, h, t) {
     U.uRevealR.value = 2.1 / (2 * camDist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / lh);
   }
   // la shadow map coûte cher : on la recalcule une image sur deux, sauf si le soleil ou le cadrage ont bougé
-  const moved = _lastSun.distanceToSquared(sunDir) > 1e-7 || _lastTgt.distanceToSquared(sun.target.position) > 1e-6;
-  // en vue subjective le cadrage bouge sans cesse : la shadow map n'est refaite qu'une image sur deux (décalage invisible à la marche)
+  // en marchant aussi le cadrage bouge sans cesse : une image sur deux suffit (décalage invisible), sauf saut de plus d'un mètre (téléportation)
+  const moved = _lastSun.distanceToSquared(sunDir) > 1e-7 || _lastTgt.distanceToSquared(sun.target.position) > 1;
   renderer.shadowMap.needsUpdate = planche || forceShadow || (moved && pk < 0.5) || (frameNo & 1) === 0;
   _lastSun.copy(sunDir); _lastTgt.copy(sun.target.position);
   renderReflection(lw, lh, t);   // avant la scène : l'eau lit ce reflet (et la shadow map se met à jour ici)
