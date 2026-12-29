@@ -1,7 +1,7 @@
 // Skieurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde (joueur et figurants)
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=14';
-import { scene, lam } from './gl.js?v=14';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=14';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=15';
+import { scene, lam } from './gl.js?v=15';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=15';
 
 const cyl = (r0, r1, c, s = 7) => teinte(new THREE.CylinderGeometry(r1, r0, 1, s).translate(0, 0.5, 0), c), ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 const GEO = {
@@ -15,7 +15,7 @@ const GEO = {
   baton: () => fusion([teinte(new THREE.CylinderGeometry(0.012, 0.012, 1.12, 5).translate(0, -0.46, 0), '#c9ced4'), teinte(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 5).translate(0, 0.04, 0), '#20262e'), teinte(new THREE.CylinderGeometry(0.055, 0.055, 0.014, 8).translate(0, -0.93, 0), '#20262e')]),
   sac: () => fusion([boite(0.26, 0.34, 0.13, '#ffffff', 0, 0, 0), boite(0.2, 0.13, 0.05, '#e0ddd4', 0, -0.05, -0.08)]),
 };
-const MAXS = 26, P = {}, nb = {}, PAR = { torse: 1, bassin: 1, tete: 1, bonnet: 1, bras: 4, gant: 2, cuisse: 2, tibia: 2, botte: 2, ski: 2, baton: 2, sac: 1 };
+const MAXS = 46, P = {}, nb = {}, PAR = { torse: 1, bassin: 1, tete: 1, bonnet: 1, bras: 4, gant: 2, cuisse: 2, tibia: 2, botte: 2, ski: 2, baton: 2, sac: 1 };
 export function creerPersos() { const mat = lam({}, { depot: 1 }); for (const k in GEO) { const g = GEO[k](), m = new THREE.InstancedMesh(g, mat, MAXS * PAR[k]); g.setAttribute('aDep', m.dep = new THREE.InstancedBufferAttribute(new Float32Array(MAXS * PAR[k] * 2), 2)); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXS * PAR[k] * 3), 3); scene.add(m); P[k] = m; nb[k] = 0; } }
 export const debut = () => { for (const k in nb) nb[k] = 0; };
 export const finir = () => { for (const k in P) { P[k].count = nb[k]; P[k].instanceMatrix.needsUpdate = true; P[k].instanceColor.needsUpdate = P[k].dep.needsUpdate = true; } };
@@ -42,7 +42,7 @@ export function dessiner(S, A, dt, t) {
   const hock = a.br * 1.15 * (S.carre < 0 ? -1 : 1); const lev = chute ? 0.35 - cg * 0.6 * smooth(0, 0.4, S.tchute) + 0.35 : 0;
   q.setFromEuler(eu.set((S.salto || 0) + a.sal + tum, 0, chute ? tum * 0.4 : 0)); q2.multiply(q); q.setFromAxisAngle(YY, (S.lacet || 0) + a.sw - hock); q2.multiply(q);
   tv.set(0, cg, 0).multiplyScalar(e); const piv = V(S.x, S.y + 0.04, S.z).addScaledVector(u3, cg * e + lev), c2 = V(0, -cg * e, 0).applyQuaternion(q2); ROOT.compose(piv.add(c2), q2, sv.set(e, e, e));
-  const ro = clamp((S.roulis || 0) * (S.sw ? -1 : 1), -0.8, 0.8), k = a.fl, wd = 0.15 + a.air * 0.03, hy = assis ? 0.62 : lerp(0.9, 0.42, k), hx = ro * -0.62 * (1 - a.br * 0.7), hz = assis ? -0.25 : -0.12 * k - 0.05 * a.tk, hip = V(hx, hy - Math.abs(ro) * 0.12, hz), av = assis ? -0.05 : 0.2 + k * 0.55 + a.tk * 0.5 - a.br * 0.15 + a.sk * 0.25 * (0.5 + 0.5 * Math.sin(t * 7));
+  const debout = S.pied || S.musher; const ro = clamp((S.roulis || 0) * (S.sw ? -1 : 1), -0.8, 0.8), k = a.fl, wd = 0.15 + a.air * 0.03, hy = assis ? 0.62 : debout ? 1.0 - 0.05 * (S.marche || 0) - (S.musher ? 0.09 + 0.05 * Math.sin(t * 6) * Math.min(1, S.v * 0.1) + S.frein * 0.12 : 0) : lerp(0.9, 0.42, k), hx = ro * -0.62 * (1 - a.br * 0.7), hz = assis ? -0.25 : -0.12 * k - 0.05 * a.tk, hip = V(hx, hy - Math.abs(ro) * 0.12, hz), av = assis ? -0.05 : debout ? 0.05 + 0.1 * (S.marche || 0) + (S.musher ? 0.24 : 0) : 0.2 + k * 0.55 + a.tk * 0.5 - a.br * 0.15 + a.sk * 0.25 * (0.5 + 0.5 * Math.sin(t * 7));
   const tilt = ro * -0.35, ep = V(Math.sin(-tilt) * -0.52 * -1, Math.cos(av) * 0.5, Math.sin(av) * 0.5), tors = q.setFromEuler(eu.set(av, S.carre * -0.25, tilt, 'YXZ')).clone(), at = (x, y, z) => V(x, y, z).applyQuaternion(tors).add(hip);
   met('bassin', mm.compose(hip, tors, un), T[1]); met('torse', mm.compose(at(0, 0.03, 0), tors, un), T[0]); if (T[4]) met('sac', mm.compose(at(0, 0.33, -0.2), tors, un), T[4]);
   const cou = at(0, 0.7, 0.03), qt = q.setFromEuler(eu.set(av * 0.25 + (S.salto ? 0.25 : 0), S.carre * -0.5, tilt * 0.3, 'YXZ')).clone(); met('tete', mm.compose(cou, qt, un), BL); met('bonnet', mm.compose(cou, qt, un), T[2]);
@@ -50,16 +50,18 @@ export function dessiner(S, A, dt, t) {
   for (const s of [-1, 1]) {
     const tuck = a.air * k * 0.32 * (S.etat === 'air' ? 1 : 0), dz = a.sk * 0; let sx = s * wd, sy = tuck, sz = dz, ry = 0, rx = 0; const rz = ro * -0.85;   // les deux skis basculent sur la même carre
     if (assis) { sy = 0.02 + Math.sin(t * 1.4 + s) * 0.02; sz = 0.22; rx = 0.12; } sz -= s * 0.12 * W.droite; ry = s * -0.22 * W.haut; rx += 0.45 * W.gauche - 0.35 * W.bas; if (chute) { ry = s * 0.5; sy += 0.12 * s; rx = s * 0.4; } if (a.br > 0.02) { sz += s * 0.05; }
-    const pied = V(sx, sy + 0.02, sz); pose('ski', pied, rx, ry, rz, T[3]); pose('botte', pied.clone().add(V(0, 0.04, 0)), rx, ry, rz, BOTTE);
+    if (debout) { const f = S.pas + (s > 0 ? 0 : Math.PI), k = S.marche || 0; if (S.musher) { sx = s * 0.21; sy = 0.05; sz = -0.02 * s; } else { sx = s * 0.11 + (S.glisse ? s * 0.09 * Math.max(0, Math.sin(f)) : 0); sz = Math.sin(f) * 0.36 * k; sy = Math.max(0, Math.cos(f)) * (S.glisse ? 0.05 : 0.13) * k; rx = -Math.sin(f) * 0.35 * k; } ry = s * 0.12; }
+    const pied = V(sx, sy + 0.02, sz); if (!debout) pose('ski', pied, rx, ry, rz, T[3]); pose('botte', pied.clone().add(V(0, 0.04, 0)), rx, ry, rz, BOTTE);
     const chev = pied.clone().add(V(-rz * 0.16, 0.2, 0.02)), han = V(hip.x + s * 0.09, hip.y - 0.03, hip.z), gen = coude(han, chev, 0.44, 0.44, V(s * 0.15 - ro * 0.3, 0.1, 1)); os('cuisse', han, gen, T[1]); os('tibia', gen, chev, T[1]);
     const ep = at(s * 0.21, 0.47, 0); let m; const w = a.air * (1 - a.g);
     if (assis) m = at(s * 0.2, 0.12, 0.36); else { m = at(s * lerp(0.36, 0.12, a.tk), lerp(0.12, 0.22, a.tk), lerp(0.36, 0.44, a.tk)); m.lerp(at(s * (0.56 + 0.1 * Math.sin(t * 5 + s)), 0.42 + 0.14 * Math.sin(t * 6 + s * 2) * w, 0.16), w * 0.8); if (rail) m.lerp(at(s * 0.62, 0.46, 0.05), 0.85); m.y += Math.abs(ro) * (s * ro > 0 ? 0.12 : -0.1); m.lerp(at(s * 0.3, 0.3 - 0.35 * (0.5 - 0.5 * Math.sin(t * 7)), 0.42 - 0.5 * (0.5 - 0.5 * Math.sin(t * 7))), a.sk); }
     { let k = 0; const g = V(0, 0, 0), plus = (c, x, y, z) => { const w = W[c]; if (w > 0.01) { g.x += x * w; g.y += y * w; g.z += z * w; k += w; } };
       if (s > 0) { plus('haut', -s * 0.05, sy + 0.12, sz + 0.34); plus('gauche', sx * 1.5, sy + 0.1, sz + 0.2); } else { plus('', sx * 1.6, sy + 0.14, sz - 0.02); plus('bas', sx * 1.2, sy + 0.16, sz - 0.6); plus('droite', sx, sy + 0.1, sz + 0.4); }
       if (k) m.lerp(g.multiplyScalar(1 / k), Math.min(1, k)); }
+    if (debout) { const f = Math.sin(S.pas + (s > 0 ? Math.PI : 0)) * (S.marche || 0); if (S.musher) m = V(s * 0.2, 0.98, 0.33); else { m = at(s * 0.3, 0.02 + Math.abs(f) * 0.04, 0.1 + f * 0.24); if (S.geste === 'boire') m = s > 0 ? at(0.1, lerp(0.34, 0.6, smooth(0.2, 0.8, Math.sin(t * 0.9))), 0.3) : at(-0.24, 0.12, 0.2); if (S.geste === 'salut' && s > 0) m = at(0.38 + Math.sin(t * 7) * 0.09, 0.92, 0.12); if (S.geste === 'ailes') m = at(s * 0.62, 0.42, 0.08); } }
     if (chute) m = at(s * 0.6, 0.5 + 0.2 * Math.sin(tum * 2 + s), 0.1);
     const cd = coude(ep, m, 0.29, 0.29, V(s * 0.8, -0.5, -0.6)); os('bras', ep, cd, T[0]); os('bras', cd, m, T[0]); met('gant', mm.compose(m, tors, un), GANT);
-    const plante = a.sk * (0.5 + 0.5 * Math.sin(t * 7)); if (!chute || S.tchute < 0.3) pose('baton', m, assis ? 0.9 : lerp(lerp(0.85, 1.35, a.tk), 0.25, plante) + a.air * 0.25, s * 0.12, s * -0.15 * a.air, BL);
+    const plante = a.sk * (0.5 + 0.5 * Math.sin(t * 7)); if (!debout && (!chute || S.tchute < 0.3)) pose('baton', m, assis ? 0.9 : lerp(lerp(0.85, 1.35, a.tk), 0.25, plante) + a.air * 0.25, s * 0.12, s * -0.15 * a.air, BL);
   }
 }
 export const CHOIX = TENUES.length; export { smooth };

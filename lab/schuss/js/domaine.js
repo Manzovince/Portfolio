@@ -86,9 +86,12 @@ export const DEFIS = [
   { id: 'd16', t: 'descente', nom: 'L’Aiguille d’une traite', p: 'aiguille', a: 12, b: 575, pas: 60, amp: 7, lp: 9.5, m: [47, 36, 27.5] },
   { id: 'd17', t: 'slopestyle', nom: 'Freestyle des Chamois', p: 'chamois', a: 90, b: 560, m: [800, 2400, 4800] },
   { id: 'd18', t: 'slalom', nom: 'Slalom de l’Aiguille', p: 'aiguille', a: 300, b: 575, pas: 19, amp: 6, lp: 6, m: [38.5, 32.5, 28.5] },
+  // piste freestyle, tracée après les autres (voir freestyle.js)
+  { id: 'd19', t: 'slopestyle', nom: 'La Voltige', p: 'voltige', a: 34, b: 440, m: [1000, 3500, 7500] },
+  { id: 'd20', t: 'halfpipe', nom: 'Half-pipe des Arolles', p: 'voltige', a: 304, b: 422, m: [400, 1500, 3800] },
 ];
 
 // remontée qui dessert chaque piste
-export const ACCES = { perdrix: 'village', lievre: 'village', liaison: 'village', arolles: 'village', stade: 'stade', park: 'stade', retour: 'stade', lagopede: 'dome', edelweiss: 'dome', cirque: 'cirque', lac: 'cirque', bouquetin: 'pic', gypaete: 'pic', aiguille: 'aiguille', chamois: 'aiguille', aulnes: 'aiguille' };
+export const ACCES = { perdrix: 'village', lievre: 'village', liaison: 'village', arolles: 'village', stade: 'stade', park: 'stade', voltige: 'stade', retour: 'stade', lagopede: 'dome', edelweiss: 'dome', cirque: 'cirque', lac: 'cirque', bouquetin: 'pic', gypaete: 'pic', aiguille: 'aiguille', chamois: 'aiguille', aulnes: 'aiguille' };
 export const COUL = { verte: '#2f8f5b', bleue: '#2e6fc2', rouge: '#d23b32', noire: '#22252b', parc: '#e58a1f' };
-export const TYPES = { slalom: { n: 'Slalom', r: 'Passe entre les piquets. Porte manquée : 3 s de pénalité.' }, descente: { n: 'Descente', r: 'Franchis les larges portes le plus vite possible.' }, bigair: { n: 'Big air', r: 'Un seul saut, la plus belle figure, et on se pose.' }, slopestyle: { n: 'Slopestyle', r: 'Enchaîne sauts et rails jusqu’à l’arrivée. Une chute efface le combo en cours.' } };
+export const TYPES = { slalom: { n: 'Slalom', r: 'Passe entre les piquets. Porte manquée : 3 s de pénalité.' }, descente: { n: 'Descente', r: 'Franchis les larges portes le plus vite possible.' }, bigair: { n: 'Big air', r: 'Un seul saut, la plus belle figure, et on se pose.' }, slopestyle: { n: 'Slopestyle', r: 'Enchaîne sauts et rails jusqu’à l’arrivée. Une chute efface le combo en cours.' }, halfpipe: { n: 'Half-pipe', r: 'D’un mur à l’autre : monte jusqu’à la lèvre, décolle, retombe dans la courbe.' } };

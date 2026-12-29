@@ -1,8 +1,8 @@
 // Ce qui est posé sur le relief : forêts, rochers, tremplins, rails, portes. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth, spline } from './util.js?v=14';
-import * as R from './relief.js?v=14';
-import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=14';
-import { amenager } from './lieux.js?v=14';
+import { mulberry32, noise, fbm, lerp, clamp, smooth, spline } from './util.js?v=15';
+import * as R from './relief.js?v=15';
+import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=15';
+import { amenager } from './lieux.js?v=15'; import { batirVillage, tablier } from './village.js?v=15'; import { tracerFreestyle } from './freestyle.js?v=15';
 
 export const arbres = [], rochers = [], sauts = [], rails = [], poteaux = [], chalets = [], defis = [], remontees = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
@@ -13,15 +13,20 @@ export function surPiste(p, s, d = 0) { const f = clamp(s / 4, 0, p.pts.length -
 
 // ── tremplins : hauteur ajoutée au sol, lèvre franche
 const HG = new Map();   // grille des tremplins
+// un pont ne compte que pour ce qui est à sa hauteur : niveau.y est l'altitude de celui qui demande (dessous, on reste sur la rivière)
+export const niveau = { y: 1e9 }; const surPont = (p, x, z) => { const u = z - p.z; if (Math.abs(u) > p.L / 2 || Math.abs(x - p.x) > p.w / 2 + 0.1) return null; const y = tablier(p, u); return y > niveau.y + 0.95 || y < R.sol(x, z) ? null : y; };
 export function hSaut(x, z) {
   const g = HG.get(cle(x / 16 | 0, z / 16 | 0)); if (!g) return 0; let m = 0;
-  for (const k of g) { const ex = x - k.x, ez = z - k.z, u = ex * k.dx + ez * k.dz, v = Math.abs(-ex * k.dz + ez * k.dx); if (u < 0 || u > k.L || v > k.w / 2 + 0.7) continue; m = Math.max(m, k.h * Math.pow(u / k.L, 1.65) * smooth(k.w / 2 + 0.7, k.w / 2, v)); }
+  for (const k of g) { if (k.t === 'pont') { const y = surPont(k, x, z); if (y !== null) m = Math.max(m, y - R.sol(x, z)); continue; } const ex = x - k.x, ez = z - k.z, u = ex * k.dx + ez * k.dz, v = Math.abs(-ex * k.dz + ez * k.dx); if (u < 0 || u > k.L || v > k.w / 2 + 0.7) continue; m = Math.max(m, k.h * Math.pow(u / k.L, 1.65) * smooth(k.w / 2 + 0.7, k.w / 2, v)); }
   return m;
 }
+// hauteur d'un rail à u mètres du début : droit, arc-en-ciel ou coudé
+export const yRail = (r, u) => { const t = clamp(u / r.L); return lerp(r.y, r.y2, t) + (r.f === 'arc' ? r.a * Math.sin(Math.PI * t) : r.f === 'coude' ? r.a * (t < 0.33 ? t / 0.33 : t < 0.67 ? 1 - (t - 0.33) / 0.17 : (t - 1) / 0.33) : 0); };
 export const hauteur = (x, z) => R.sol(x, z) + hSaut(x, z);
 const nT = {};
 export function normaleSol(x, z, o) {
-  R.normale(x, z, o); if (!HG.has(cle(x / 16 | 0, z / 16 | 0))) return o;
+  R.normale(x, z, o); const G = HG.get(cle(x / 16 | 0, z / 16 | 0)); if (!G) return o;
+  for (const p of G) if (p.t === 'pont' && surPont(p, x, z) !== null) { const u = z - p.z, d = clamp((tablier(p, u + 0.4) - tablier(p, u - 0.4)) / 0.8, -0.5, 0.5); o.x = 0; o.y = 1 / Math.hypot(1, d); o.z = -d * o.y; return o; }
   const e = 0.35, h = hSaut(x, z); if (h <= 0) return o;
   let gx = -o.x / o.y, gz = -o.z / o.y;
   const hx = hSaut(x + e, z), hx2 = hSaut(x - e, z), hz = hSaut(x, z + e), hz2 = hSaut(x, z - e);
@@ -64,12 +69,12 @@ export function construireMonde() {
     remontees.push(o);
   }
   const presRem = (x, z, m) => remontees.some(L => { const ex = x - L.bas[0], ez = z - L.bas[1], u = clamp(ex * L.dx + ez * L.dz, 0, L.len), d = Math.hypot(ex - L.dx * u, ez - L.dz * u); return d < m || Math.hypot(ex, ez) < 24 || Math.hypot(x - L.haut[0], z - L.haut[1]) < 24; });
-  // village : chalets autour de la place, un refuge au lac
+  // refuges de la montagne ; le village est bâti à la fin
   const [vx, vz, vr] = VILLAGE; const lieux = [[-46, 6, 1.9], [-40, 34, 2.4], [-14, 44, 3.0], [14, 47, 3.3], [40, 36, -2.5], [52, 10, -1.7], [-62, 28, 2.0], [66, 34, -2.2], [0, 66, 3.14], [-34, 64, 2.8], [36, 66, -2.8], [-78, 2, 1.7], [-90, 34, 2.0], [92, 14, -1.8]];
-  lieux.forEach(([x, z, a], i) => { const X = vx + x, Z = vz + z; chalets.push({ x: X, z: Z, a: a + r() * 0.3 - 0.15, y: R.sol(X, Z), s: 1.2 + r() * 0.45, v: i, hotel: i === 3 }); });
-  for (const [x, z, a, s] of [[925, 700, 0.6, 1.25], [400, 330, 1.2, 1.1], [1155, 965, 2.4, 1.2], [672, 838, -1.2, 1.25]]) chalets.push({ x, z, a, y: R.sol(x, z), s, v: chalets.length, refuge: true });
+  lieux.forEach(([x, z], i) => { r(); lieux[i] = { x: vx + x, z: vz + z, s: 1.2 + r() * 0.45 }; });   // premier plan du village : il ne sert plus qu'à garder la forêt en place (voir village.js)
+  for (const [x, z, a, s] of [[925, 700, 0.6, 1.25], [400, 330, 1.2, 1.1], [1155, 965, 2.4, 1.2], [672, 838, -1.2, 1.25]]) chalets.push({ x, z, a, y: R.sol(x, z), s, v: 14 + chalets.length, refuge: true });
   for (const c of chalets) { const ca = Math.cos(c.a), sa = Math.sin(c.a); for (const [u, v] of [[-1.3, -1.6], [1.3, -1.6], [-1.3, 0], [1.3, 0], [-1.3, 1.6], [1.3, 1.6]]) poser({ x: c.x + (u * ca + v * sa) * c.s, z: c.z + (-u * sa + v * ca) * c.s, r: 1.55 * c.s, t: 'mur' }); }
-  const presCh = (x, z, m) => chalets.some(c => Math.hypot(c.x - x, c.z - z) < m + 5 * c.s);
+  const presCh = (x, z, m) => [...lieux, ...chalets].some(c => Math.hypot(c.x - x, c.z - z) < m + 5 * c.s);
   // lampadaires des pistes éclairées la nuit
   for (const id of ['perdrix', 'lievre', 'stade', 'park']) { const p = piste(id); for (let s = 16, k = 0; s < p.len; s += 38, k++) { const q = surPiste(p, s, (k % 2 ? 1 : -1) * (p.l / 2 + 3)); if (R.dame(q.x, q.z) < 0.3) { poteaux.push({ x: q.x, z: q.z, y: R.sol(q.x, q.z), dx: (k % 2 ? 1 : -1) * q.dz, dz: (k % 2 ? -1 : 1) * q.dx }); poser({ x: q.x, z: q.z, r: 0.3, t: 'poteau' }); } } }
   R.eclairer([...poteaux.map(p => [p.x + p.dx * 6, p.z + p.dz * 6, 26]), ...chalets.map(c => [c.x + Math.sin(c.a) * -6, c.z + Math.cos(c.a) * -6, 15]), ...remontees.flatMap(L => [[...L.bas, 18], [...L.haut, 16]])]);
@@ -94,12 +99,16 @@ export function construireMonde() {
     const s = 0.6 + Math.pow(r(), 2.2) * 2.6, o = { x, z, y: h, s, a: r() * 6.283, v: r() * 6 | 0, r: 0.85 * s, t: 'roc', h: 0.75 * s }; rochers.push(o); poser(o);
   }
   // défis : portes
-  for (const D of DEFIS) {
+  const poserDefi = D => {
     const p = piste(D.p), o = { ...D, piste: p, portes: [], dep: surPiste(p, D.a), arr: surPiste(p, Math.min(D.b, p.len - 2)) };
     { const l = p.l / 2 - 5.5, q = surPiste(p, D.a, defis.length % 2 ? l : -l); o.ax = q.x; o.az = q.z; o.aa = Math.atan2(q.dx, q.dz); }   // arche de départ, sur le côté de la piste
     if (D.pas) { let c = 1; const n = Math.round((D.b - D.a - D.pas) / D.pas), pas = (D.b - D.a - D.pas * 0.6) / n; for (let i = 1; i <= n; i++) { const s = D.a + i * pas - (i === n ? pas * 0.2 : 0); if (s > D.b - 10) break; c = -c; const q = surPiste(p, s, c * D.amp); o.portes.push({ x: q.x, z: q.z, dx: q.dx, dz: q.dz, l: D.lp, c, s }); } }
     defis.push(o);
-  }
+  };
+  for (const D of DEFIS) if (piste(D.p)) poserDefi(D);
   // lieux spéciaux, en dernier : le terrain y est remodelé et la forêt éclaircie sans déplacer le reste
-  amenager({ arbres, rochers, retirer, poser, rails, saut: k => { sauts.push(k); for (let j = (k.z - 16) / 16 | 0; j <= (k.z + 16) / 16; j++) for (let i = (k.x - 16) / 16 | 0; i <= (k.x + 16) / 16; i++) { const c = cle(i, j); if (!HG.has(c)) HG.set(c, []); HG.get(c).push(k); } } });
+  const saut = k => { sauts.push(k); for (let j = (k.z - 16) / 16 | 0; j <= (k.z + 16) / 16; j++) for (let i = (k.x - 16) / 16 | 0; i <= (k.x + 16) / 16; i++) { const c = cle(i, j); if (!HG.has(c)) HG.set(c, []); HG.get(c).push(k); } };
+  amenager({ arbres, rochers, retirer, poser, rails, saut });
+  tracerFreestyle({ arbres, rochers, retirer, poser, saut, rails, poteaux, surPiste }); for (const D of DEFIS) if (!defis.some(d => d.id === D.id)) poserDefi(D);
+  batirVillage({ arbres, rochers, retirer, poser, chalets, pont: p => { p.t = 'pont'; for (let j = (p.z - 16) / 16 | 0; j <= (p.z + 16) / 16; j++) for (let i = (p.x - 4) / 16 | 0; i <= (p.x + 4) / 16; i++) { const c = cle(i, j); if (!HG.has(c)) HG.set(c, []); HG.get(c).push(p); } } });
 }

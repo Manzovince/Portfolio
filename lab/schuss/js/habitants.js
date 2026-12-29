@@ -1,0 +1,16 @@
+// Les habitants des Arolles : au marché, sur les bancs, au chenil, en promenade et sur la patinoire
+import { dessiner, TENUES } from './perso.js?v=15'; import * as R from './relief.js?v=15'; import { hauteur } from './monde.js?v=15'; import { clamp, damp, wrap, TAU } from './util.js?v=15'; import { PATINOIRE } from './village.js?v=15'; import { ADM } from './adm.js?v=15';
+const L = [], H = (x, z, a, t, o = {}) => L.push({ x0: x, z0: z, cap: a, base: a, A: { tenue: TENUES[t], ech: o.ech || 1.2 }, n: { x: 0, y: 1, z: 0 }, pied: true, etat: 'sol', vx: 0, vy: 0, vz: 0, v: 0, fl: 0, schuss: 0, frein: 0, carre: 0, roulis: 0, marche: 0, pas: L.length, ex: 0, ez: 0, ph: L.length * 1.9, ...o });
+H(784.6, 1260.6, 1.2, 1, { geste: 'boire' }); H(784.4, 1262.6, 1.35, 3, { geste: 'boire' }); H(788.4, 1261.6, -1.95, 6); H(790.6, 1268.1, -1.65, 2); H(786.8, 1268.9, 1.4, 5); H(790, 1274.3, -1.4, 4); H(787, 1283.4, 1.2, 7, { ech: 0.8 }); H(786.2, 1279.4, -1.05, 5); H(696.6, 1268.4, 0.9, 6, { geste: 'salut' }); H(767.4, 1278.6, 0.4, 3, { ech: 0.78 }); H(768.6, 1279.6, -2.4, 2, { ech: 0.84, geste: 'salut' }); H(772, 1306, 3.0, 7);
+for (const [T, v, t] of [[[[752, 1259], [750, 1268], [756, 1286], [768, 1295], [782, 1290], [780, 1284], [768, 1286], [759, 1276]], 1.25, 1], [[[770, 1214], [770, 1224], [770, 1238], [770, 1251], [776, 1258], [779, 1262], [774, 1258], [769, 1251], [769.2, 1238], [769, 1224], [766, 1212]], 1.35, 4], [[[800, 1278], [818, 1281], [844, 1277], [860, 1276], [844, 1279], [818, 1283]], 1.15, 6]]) H(...T[0], 0, t, { T, k: 1, allure: v });
+for (let i = 0; i < 5; i++) H(PATINOIRE.x, PATINOIRE.z, 0, [2, 5, 3, 1, 7][i], { patin: i, ech: i === 1 ? 0.8 : 1.2 });
+export function majHabitants(dt, t, J) {
+  if (!ADM.pnj) return; for (const o of L) {
+    const dJ = Math.hypot(o.x0 - J.x, o.z0 - J.z); if (dJ > 150) continue;
+    if (o.T) { const c = o.T[o.k], dx = c[0] - o.x0, dz = c[1] - o.z0, d = Math.hypot(dx, dz); if (d < 0.4) o.k = (o.k + 1) % o.T.length; const v = dJ < 2.4 ? 0 : o.allure; o.v = damp(o.v, v, 5, dt); o.base = Math.atan2(dx, dz); o.x0 += dx / (d || 1) * o.v * dt; o.z0 += dz / (d || 1) * o.v * dt; o.marche = clamp(o.v); o.pas += o.v * dt * 3.3; }
+    else if (o.patin !== undefined) { const s = o.patin % 2 ? 1 : -1, a = t * (0.2 + o.patin * 0.022) * s + o.patin * 1.35, r = 0.62 + (o.patin % 3) * 0.17, x = PATINOIRE.x + Math.cos(a) * 9.5 * r * 1.25 * (1 + 0.1 * Math.sin(t * 0.3 + o.ph)), z = PATINOIRE.z + Math.sin(a) * 7.6 * r; const vx = (x - o.x0) / (dt || 1), vz = (z - o.z0) / (dt || 1); o.x0 = x; o.z0 = z; if (Math.hypot(vx, vz) > 0.2) o.base = Math.atan2(vx, vz); o.marche = 0.55; o.glisse = 1; o.pas = t * 2.3 + o.ph; o.roulis = damp(o.roulis, -s * 0.16 + Math.sin(o.pas) * 0.09, 6, dt); o.geste = Math.sin(t * 0.35 + o.ph) > 0.6 ? 'ailes' : null; }
+    // on s'écarte devant un skieur ou un attelage
+    const dx = o.x0 + o.ex - J.x, dz = o.z0 + o.ez - J.z, d = Math.hypot(dx, dz) || 1, f = d < 2.6 && J.v > 1.5 ? (2.6 - d) * 7 : 0; o.ex += (dx / d * f - o.ex * 1.4) * dt; o.ez += (dz / d * f - o.ez * 1.4) * dt; o.x = o.x0 + o.ex; o.z = o.z0 + o.ez; o.y = hauteur(o.x, o.z); if (Math.abs(o.y - J.y) < 3 && d < 4.5 && o.geste === 'salut') o.base = Math.atan2(-dx, -dz);
+    o.cap += clamp(wrap(o.base - o.cap), -1, 1) * Math.min(1, 6 * dt); dessiner(o, o.A, dt, t + o.ph);
+  }
+}

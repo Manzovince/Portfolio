@@ -1,9 +1,10 @@
 // Physique du skieur : glisse, carres, sauts, figures, rails, chutes. Sans dépendance graphique (voir tools/sim.mjs).
-import { clamp, smooth, damp, wrap, lerp } from './util.js?v=14';
-import * as R from './relief.js?v=14';
-import { hauteur, hSaut, normaleSol, voisins, rails } from './monde.js?v=14';
+import { clamp, smooth, damp, wrap, lerp } from './util.js?v=15';
+import * as R from './relief.js?v=15';
+import { hauteur, hSaut, normaleSol, voisins, rails, niveau, yRail } from './monde.js?v=15';
+import { tube, AXE } from './freestyle.js?v=15';
 
-import { ADM } from './adm.js?v=14';
+import { ADM } from './adm.js?v=15';
 export const PI = Math.PI; let G = 9.81;   // G : allégée en l'air par l'option admin
 const PATIN = 0.5;   // m/s gagnés par changement de côté bien rythmé, à basse vitesse
 const n = { x: 0, y: 1, z: 0 }, DEG = 180 / PI;
@@ -12,13 +13,14 @@ export const GRABS = { '': 'Safety', haut: 'Mute', bas: 'Tail', gauche: 'Japan',
 export class Skieur {
   constructor(o = {}) { this.fantome = !!o.fantome; this.ev = []; this.placer(o.x || 0, o.z || 0, o.cap || 0); }
   // sin(cap), cos(cap) = direction ; cap 0 = plein sud
-  placer(x, z, cap) {
+  placer(x, z, cap) { niveau.y = 1e9;
     Object.assign(this, { x, z, y: hauteur(x, z), vx: 0, vy: 0, vz: 0, cap, etat: 'sol', arret: true, carre: 0, fl: 0, sw: false, lacet: 0, salto: 0, wy: 0, wp: 0, tair: 0, tpred: 0, libre: false, nx: false, ny: false,
       grab: null, tgrab: 0, grabs: {}, rail: null, u: 0, tchute: 0, grace: 1, sautAv: false, coyote: 9, frein: 0, schuss: 0, v: 0, sol: 1, combo: [], tcombo: 0, tsw: 0, hmax: 0, roulis: 0, tourne: 0, hors: 0, imm: 0, memo: 0, cote: 0, tcote: 9, patin: 0 });
     normaleSol(x, z, n); this.n = { ...n }; return this;
   }
   emit(t, d = {}) { this.ev.push({ t, ...d }); }
-  step(dt, I) { G = this.etat === 'air' && !this.fantome ? 9.81 * ADM.grav : 9.81;
+  step(dt, I) { niveau.y = this.y; this.pas(dt, I); niveau.y = 1e9; }
+  pas(dt, I) { G = this.etat === 'air' && !this.fantome ? 9.81 * ADM.grav : 9.81;
     this.tix = Math.abs(I.x || 0) > 0.3 ? (this.tix || 0) + dt : 0; this.tiy = Math.abs(I.y || 0) > 0.35 ? (this.tiy || 0) + dt : 0;   // depuis quand la direction est tenue
     this.grace = Math.max(0, this.grace - dt); this.coyote += dt; this.memo -= dt; this.tcote += dt;
     const e = this.etat; this.v = Math.hypot(this.vx, this.vy, this.vz);
@@ -69,6 +71,7 @@ export class Skieur {
     this.derape = Math.abs(vs) + this.frein * sp * 0.6; this.roulis = damp(this.roulis, clamp(this.tourne * sp / 24, -0.75, 0.75), 15, dt);
     if (this.sw) { this.tsw += dt; if (this.frein > 0.4 || this.tsw > 6) { this.sw = false; } }
     if (this.sautAv && !I.saut && !I.annule) { this.sauter(I); return; }
+    if (this.levre(I)) return;
     const sautAvant = hSaut(this.x, this.z), x2 = this.x + this.vx * dt, z2 = this.z + this.vz * dt, yb = this.y + this.vy * dt - 0.5 * G * dt * dt, h2 = hauteur(x2, z2);
     let env = yb - h2 > 0.3;
     if (!env && sautAvant < 0.05) { const T = 0.24; env = this.y + this.vy * T - 0.5 * G * T * T - hauteur(this.x + this.vx * T, this.z + this.vz * T) > 0.34 + this.frein * 0.4; }
@@ -79,10 +82,16 @@ export class Skieur {
     const s2 = Math.hypot(this.vx, this.vy, this.vz); if (s2 > 0.01) { const k = lerp(1, sp / s2, clamp(1.25 - Math.abs(vn) / (sp * 0.5 + 1))); this.vx *= k; this.vy *= k; this.vz *= k; }
     this.chercherRail(I);
   }
+  // half-pipe et quarts : arrivé à la lèvre avec assez d'élan, on part à la verticale et on retombe dans la courbe
+  levre(I) {
+    const q = this.tube = this.fantome ? null : tube(this.x, this.z); if (!q || q.k < 0.45) return false; const c = Math.sign(q.d), a = Math.abs(q.d), va = this.vx * c; if (va < 1 || a < q.T.l - 0.75 || a > q.T.l + 0.6) return false;
+    const vm = Math.min(9.5, Math.hypot(va, this.vy) * 0.98); if (vm < 2.6) return false; const T = 2 * vm / G + 0.1; this.vx = -c * (a - q.T.l + 1.9) / T; this.vy = vm; this.x = AXE + c * Math.min(a, q.T.l - 0.2); this.y = Math.max(this.y, hauteur(this.x, this.z)) + 0.05;
+    this.decoller(I, false); this.libre = true; this.mur = Math.atan2(-c * vm * 0.45, Math.max(2, this.vz)); this.emit('levre', { v: vm }); return true;
+  }
   sauter(I) { const c = this.fl, p = 2.5 + 2.7 * c; this.arret = false; this.vx += this.n.x * p * 0.35; this.vz += this.n.z * p * 0.35; this.vy += p; this.y += 0.05; this.decoller(I, true); }
   decoller(I, voulu) {
     if (!this.fantome) G = 9.81 * ADM.grav;
-    this.etat = 'air'; this.tair = 0; this.lacet = this.salto = this.wy = this.wp = 0; this.grab = null; this.tgrab = 0; this.grabs = {}; this.coyote = voulu ? 9 : 0; this.swDep = this.sw; this.hmax = 0; this.voulu = voulu; this.y0 = this.y; this.butY = this.butP = null; this.tprev = 0.08;
+    this.etat = 'air'; this.mur = null; this.tair = 0; this.lacet = this.salto = this.wy = this.wp = 0; this.grab = null; this.tgrab = 0; this.grabs = {}; this.coyote = voulu ? 9 : 0; this.swDep = this.sw; this.hmax = 0; this.voulu = voulu; this.y0 = this.y; this.butY = this.butP = null; this.tprev = 0.08;
     this.ix0 = I.x || 0; this.iy0 = I.y || 0; this.nx = voulu || this.tix < 0.3; this.ny = voulu ? this.tiy < 0.3 : !this.tiy; if (voulu) this.wy = -this.tourne * 0.8;   // la rotation de la carre se prolonge en l'air
     this.tpred = this.prevoir(); this.libre = voulu || this.tpred > 0.35; this.emit('decolle', { voulu, tpred: this.tpred });
   }
@@ -94,6 +103,7 @@ export class Skieur {
     this.fl = damp(this.fl, 0, 6, dt); this.carre = damp(this.carre, 0, 5, dt); this.roulis = damp(this.roulis, 0, 5, dt); this.frein = damp(this.frein, 0, 8, dt); this.schuss = damp(this.schuss, 0, 5, dt);
     this.x += this.vx * dt; this.z += this.vz * dt; this.y += this.vy * dt - 0.5 * G * dt * dt; this.vy -= G * dt; const dr = 1 - 0.012 * dt * this.v * 0.1; this.vx *= dr; this.vz *= dr;
     if ((this.tprev -= dt) < 0) { this.tprev = 0.08; this.tpred = this.tair + this.prevoir(); if (this.tpred > 0.35) this.libre = true; }   // réestimé en vol : le relief sous le saut change
+    if (this.mur !== null && this.mur !== undefined) this.cap = wrap(this.cap + wrap(this.mur - this.cap) * (1 - Math.exp(-(2 + 3 / Math.max(0.4, this.tpred)) * dt)));   // le demi-tour naturel d'un mur à l'autre
     const tr = Math.max(0, this.tpred - this.tair); this.reste = tr; const h = hauteur(this.x, this.z); this.hmax = Math.max(this.hmax, this.y - h);
     // rotations : pouce droit, ou gauche. Seule une direction tenue depuis la piste sans intention de figure est ignorée, jusqu'à ce qu'elle change
     if (Math.abs(ix) < 0.3 || Math.abs(ix - this.ix0) > 0.4 || this.tair > 0.25 && this.tpred > 0.7 && Math.abs(ix) > 0.6) this.nx = true; if (Math.abs(iy) < 0.35 || Math.abs(iy - this.iy0) > 0.4) this.ny = true;
@@ -139,7 +149,7 @@ export class Skieur {
     if (tours && deg) pts *= 1.2; if (this.swDep) pts *= 1.2;
     let g = Object.entries(this.grabs).filter(e => e[1] > 0.22).sort((a, b) => b[1] - a[1]); if (g.length) { nom.push(g.map(e => GRABS[e[0]] || GRABS['']).join(' + ')); for (const [, t] of g) pts += 60 + t * 190; }
     if (limite) pts *= 0.5; if (parfait) pts *= 1.25;
-    if (!nom.length) { if (this.tair < 0.9) return null; nom.push(this.tair > 1.7 ? 'Grand saut' : 'Saut'); }
+    if (!nom.length) { if (this.tair < 0.9) return null; nom.push(this.mur != null ? 'Air' : this.tair > 1.7 ? 'Grand saut' : 'Saut'); } else if (this.mur != null) nom.push('en pipe');
     return this.ajouter(nom.join(' '), Math.round(pts / 5) * 5, parfait ? 'parfait' : limite ? 'limite' : '');
   }
   ajouter(nom, pts, q = '') { const deja = this.combo.filter(c => c.nom === nom).length; const f = { nom, pts: Math.round(pts * Math.pow(0.6, deja) / 5) * 5, q }; this.combo.push(f); this.tcombo = 2.6; this.emit('figure', f); return f; }
@@ -149,7 +159,7 @@ export class Skieur {
     if (this.v < 2.5 || this.fantome) return false;
     for (const r of rails) {
       const ex = this.x - r.x, ez = this.z - r.z; if (Math.abs(ex) > 20 || Math.abs(ez) > 20) continue; const u = ex * r.dx + ez * r.dz, l = -ex * r.dz + ez * r.dx; if (u < -0.5 || u > r.L - 1 || Math.abs(l) > (r.t === 'box' ? 0.95 : 0.75)) continue;
-      const y = lerp(r.y, r.y2, clamp(u / r.L)); if (this.y < y - 0.25 || this.y > y + (this.etat === 'air' ? 0.35 : 0.3) || this.vy > 2.5) continue;
+      const y = yRail(r, u); if (this.y < y - 0.25 || this.y > y + (this.etat === 'air' ? 0.35 : 0.3) || this.vy > 2.5) continue;
       const hv = Math.hypot(this.vx, this.vz); if ((this.vx * r.dx + this.vz * r.dz) / hv < 0.72) continue;
       if (!ADM.inv && this.etat === 'air' && this.tair > 0.7 && Math.abs(wrap2(this.salto, 2 * PI)) > 0.8) { this.tomber('rail'); return true; }
       if (this.etat === 'air' && this.libre && (Math.abs(this.lacet) > 2 || Math.abs(this.salto) > 4)) this.figure(Math.round(this.lacet / PI), false, false);
@@ -159,23 +169,23 @@ export class Skieur {
     return false;
   }
   surRail(dt, I) {
-    const r = this.rail; this.trail += dt; this.vr += (G * (r.y - r.y2) / r.L - 0.35) * dt; this.vr = Math.max(3, this.vr); this.u += this.vr * dt; this.fl = damp(this.fl, I.saut ? 1 : 0.25, 9, dt);
+    const r = this.rail; this.trail += dt; const pr = (yRail(r, this.u + 0.3) - yRail(r, this.u - 0.3)) / 0.6; this.vr += (-G * pr - 0.35) * dt; this.vr = Math.max(3, this.vr); this.u += this.vr * dt; this.fl = damp(this.fl, I.saut ? 1 : 0.25, 9, dt);
     const ix = Math.abs(I.x || 0) > Math.abs(I.rx || 0) ? I.x : I.rx || 0; this.travers = damp(this.travers, Math.abs(ix) > 0.35 ? -Math.sign(ix) : 0, 9, dt); this.lacet = this.travers * PI / 2; if (Math.abs(this.travers) > 0.7) this.tslide = (this.tslide || 0) + dt;
-    const t = clamp(this.u / r.L); this.x = r.x + r.dx * this.u; this.z = r.z + r.dz * this.u; this.y = lerp(r.y, r.y2, t); this.vx = r.dx * this.vr; this.vz = r.dz * this.vr; this.vy = (r.y2 - r.y) / r.L * this.vr; this.carre = damp(this.carre, 0, 5, dt); this.roulis = damp(this.roulis, 0, 6, dt);
+    const t = clamp(this.u / r.L); this.x = r.x + r.dx * this.u; this.z = r.z + r.dz * this.u; this.y = yRail(r, this.u); this.vx = r.dx * this.vr; this.vz = r.dz * this.vr; this.vy = pr * this.vr; this.carre = damp(this.carre, 0, 5, dt); this.roulis = damp(this.roulis, 0, 6, dt);
     const saute = this.sautAv && !I.saut && !I.annule || I.tape; if (this.u < r.L && !saute) return;
-    const slide = (this.tslide || 0) > 0.25; this.tslide = 0; const la = this.lacet; this.ajouter((slide ? 'Slide ' : '50-50 ') + ({ rail: 'rail', box: 'box', tronc: 'tronc' }[r.t]), 60 + this.trail * 190 * (slide ? 1.5 : 1)); this.rail = null;
+    const slide = (this.tslide || 0) > 0.25; this.tslide = 0; const la = this.lacet; this.ajouter((slide ? 'Slide ' : '50-50 ') + ({ rail: 'rail', box: 'box', tronc: 'tronc', tuyau: 'tuyau' }[r.t]) + (r.f === 'arc' ? ' arc-en-ciel' : ''), 60 + this.trail * 190 * (slide ? 1.5 : 1)); this.rail = null;
     this.vy = Math.max(this.vy, 0) + (saute ? 3.2 + 2 * this.fl : 1.4); this.y += 0.05; this.decoller(I, saute); this.lacet = la; if (!saute) this.libre = this.libre && this.tpred > 0.75;
   }
   tomber(raison) { if (this.etat === 'chute' || ADM.inv) return; this.etat = 'chute'; this.tchute = 0; this.rail = null; this.grab = null; const p = this.combo.length ? this.total() : 0; this.combo = []; this.emit('chute', { raison, v: this.v, perdu: p }); this.cv = this.v; this.dirc = Math.atan2(this.vx, this.vz); }
   enChute(dt, I) {
     this.tchute += dt; const sp = Math.hypot(this.vx, this.vz); normaleSol(this.x, this.z, n); const a = Math.max(0, sp - (5 + sp * 0.9) * dt) / (sp || 1); this.vx = this.vx * a + n.x * G * 0.25 * dt; this.vz = this.vz * a + n.z * G * 0.25 * dt;
     this.x += this.vx * dt; this.z += this.vz * dt; const h = hauteur(this.x, this.z); this.vy -= G * dt; this.y += this.vy * dt; if (this.y < h) { this.y = h; this.vy = Math.max(0, -this.vy * 0.3); if (this.vy < 1) this.vy = 0; }
-    for (const o of voisins(this.x, this.z, 3)) { const dx = this.x - o.x, dz = this.z - o.z, d = Math.hypot(dx, dz), m = o.r + 0.5; if (d < m) { this.x = o.x + dx / (d || 1) * m; this.z = o.z + dz / (d || 1) * m; this.vx *= 0.3; this.vz *= 0.3; } }
+    for (const o of voisins(this.x, this.z, 3)) { if (o.bas !== undefined && (this.y < o.bas || this.y > o.y + o.h)) continue; const dx = this.x - o.x, dz = this.z - o.z, d = Math.hypot(dx, dz), m = o.r + 0.5; if (d < m) { this.x = o.x + dx / (d || 1) * m; this.z = o.z + dz / (d || 1) * m; this.vx *= 0.3; this.vz *= 0.3; } }
     const tot = 1.5 + clamp(this.cv / 25) * 0.6; if (this.tchute > tot || this.tchute > 0.7 && (I.saut && !this.sautAv || I.tape) || this.tchute > 1 && (I.y || 0) > 0.3) { normaleSol(this.x, this.z, n); this.n = { ...n }; this.vx = this.vy = this.vz = 0; this.etat = 'sol'; this.sw = false; this.arret = true; this.grace = 1.2; this.lacet = this.salto = 0; this.fl = this.frein = this.carre = 0; if (Math.hypot(n.x, n.z) > 0.05) this.cap = Math.atan2(n.x, n.z); this.y = hauteur(this.x, this.z); this.emit('debout'); }
   }
   obstacles() {
     for (const o of voisins(this.x, this.z, 4)) {
-      const dx = this.x - o.x, dz = this.z - o.z, m = o.r + 0.32, d2 = dx * dx + dz * dz; if (d2 > m * m) continue; if (o.h !== undefined && this.y > o.y + o.h) continue; if (o.t === 'arbre' && this.y > o.y + 6 * o.s) continue;
+      const dx = this.x - o.x, dz = this.z - o.z, m = o.r + 0.32, d2 = dx * dx + dz * dz; if (d2 > m * m) continue; if (o.h !== undefined && this.y > o.y + o.h || o.bas !== undefined && this.y < o.bas) continue; if (o.t === 'arbre' && this.y > o.y + 6 * o.s) continue;
       const d = Math.sqrt(d2) || 0.01, nx = dx / d, nz = dz / d, v = -(this.vx * nx + this.vz * nz), sp = Math.hypot(this.vx, this.vz);
       this.x = o.x + nx * m; this.z = o.z + nz * m; if (v <= 0) continue;
       this.vx += nx * v * 1.15; this.vz += nz * v * 1.15; if (v > 5 && this.grace <= 0) { this.vx *= 0.35; this.vz *= 0.35; this.emit('choc', { o }); this.tomber('arbre'); return; }

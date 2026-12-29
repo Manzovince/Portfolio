@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <title>Schuss</title>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js"}}</script>
 </head>
@@ -50,17 +50,19 @@
   <div id="reglages" class="o"></div>
   <div id="commandes" class="o">
     <section class="touche"><h2>Sur la neige</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Tourner</dd><dt><kbd>↑</kbd></dt><dd>Prendre de la vitesse</dd><dt><kbd>↓</kbd></dt><dd>Freiner</dd><dt><kbd>Espace</kbd></dt><dd>Maintenir, puis relâcher pour sauter. Après une chute : se relever</dd></dl></section>
-    <section class="touche"><h2>En l’air</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Vrille. Sur un rail : se mettre en travers</dd><dt><kbd>↑</kbd></dt><dd>Frontflip</dd><dt><kbd>↓</kbd></dt><dd>Backflip</dd><dt><kbd>G</kbd></dt><dd>Grab Safety</dd><dt><kbd>H</kbd></dt><dd>Grab Mute</dd><dt><kbd>J</kbd></dt><dd>Grab Japan</dd><dt><kbd>K</kbd></dt><dd>Grab Tail</dd><dt><kbd>L</kbd></dt><dd>Grab Lead</dd></dl></section>
+    <section class="touche"><h2>En l’air</h2><dl><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Vrille. Sur un rail : se mettre en travers. En half-pipe : le demi-tour se fait tout seul</dd><dt><kbd>↑</kbd></dt><dd>Frontflip</dd><dt><kbd>↓</kbd></dt><dd>Backflip</dd><dt><kbd>G</kbd></dt><dd>Grab Safety</dd><dt><kbd>H</kbd></dt><dd>Grab Mute</dd><dt><kbd>J</kbd></dt><dd>Grab Japan</dd><dt><kbd>K</kbd></dt><dd>Grab Tail</dd><dt><kbd>L</kbd></dt><dd>Grab Lead</dd></dl></section>
+    <section class="touche"><h2>Traîneau à chiens</h2><dl><dt><kbd>Entrée</kbd></dt><dd>Le prendre, au chenil des Arolles. À l’arrêt : en descendre</dd><dt><kbd>↑</kbd></dt><dd>Lancer les chiens, puis galoper</dd><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Tourner. Sans rien toucher, les chiens suivent le sentier ou la rivière</dd><dt><kbd>↓</kbd></dt><dd>Freiner, jusqu’à l’arrêt</dd></dl></section>
     <section class="touche"><h2>Vue et menus</h2><dl><dt><kbd>Souris</kbd></dt><dd>Tourner la vue, molette pour zoomer</dd><dt><kbd>C</kbd></dt><dd>Recentrer la vue</dd><dt><kbd>Entrée</kbd></dt><dd>Faire ce qui est proposé à l’écran. Sur une remontée : aller plus vite</dd><dt><kbd>R</kbd></dt><dd>Recommencer le défi</dd><dt><kbd>M</kbd></dt><dd>Plan</dd><dt><kbd>Échap</kbd></dt><dd>Pause</dd></dl></section>
     <section class="doigt"><h2>Sur la neige</h2><ul><li>Un côté de l’écran : tourner</li><li>Les deux côtés : prendre de la vitesse</li><li>Glisser les deux pouces vers le haut : sauter</li><li>Glisser vers le bas : freiner</li></ul></section>
     <section class="doigt"><h2>En l’air</h2><ul><li>Un côté : vrille</li><li>Glisser vers le haut ou le bas : frontflip ou backflip</li><li>Glisser en biais : vrille et flip ensemble</li><li>Les deux côtés : grab. Glisser le second doigt sur le côté pour en changer</li></ul></section>
+    <section class="doigt"><h2>Traîneau à chiens</h2><ul><li>Au chenil des Arolles, touche « Prendre le traîneau »</li><li>Les deux côtés : lancer les chiens, puis galoper</li><li>Un côté : tourner. Sans rien toucher, les chiens suivent le sentier ou la rivière</li><li>Glisser vers le bas : freiner, puis « Descendre » à l’arrêt</li></ul></section>
     <section class="doigt"><h2>Vue</h2><ul><li>Glisser dans le haut de l’écran : tourner la vue. Pincer au même endroit : zoomer</li><li>Sur une remontée : glisser pour regarder, rester appuyé pour aller plus vite</li></ul></section>
-    <section class="manette"><h2>Manette</h2><dl><dt><b>Stick gauche</b></dt><dd>Tourner</dd><dt><b>RT / LT</b></dt><dd>Prendre de la vitesse, freiner</dd><dt><b>A</b></dt><dd>Maintenir, puis relâcher pour sauter</dd><dt><b>Stick droit</b></dt><dd>Vrille et flips</dd><dt><b>X Y B</b></dt><dd>Grabs</dd></dl></section>
+    <section class="manette"><h2>Manette</h2><dl><dt><b>Stick gauche</b></dt><dd>Tourner</dd><dt><b>RT / LT</b></dt><dd>Prendre de la vitesse, freiner</dd><dt><b>A</b></dt><dd>Maintenir, puis relâcher pour sauter</dd><dt><b>Stick droit</b></dt><dd>Vrille et flips</dd><dt><b>X Y B</b></dt><dd>Grabs</dd><dt><b>Traîneau</b></dt><dd>RT pour lancer les chiens et galoper, LT pour freiner</dd></dl></section>
   </div>
   <div id="admin" class="o"></div>
   <div id="assets" class="o"></div>
 </section>
 <section id="fin" hidden></section>
-<script type="module" src="js/main.js?v=14"></script>
+<script type="module" src="js/main.js?v=15"></script>
 </body>
 </html>

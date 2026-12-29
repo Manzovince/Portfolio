@@ -1,8 +1,8 @@
 // Constructeurs de géométries (cartes de feuillage, sapins, rochers, animaux par sections) — repris et allégés de Lisière
-import { V, GB, teinte, fusion, boite, tube, toile, carte, col, Rn, rnd, graine } from './formes.js?v=14'; export { rnd, graine, Rn, col, V, GB, teinte, fusion, facettes, boite, tube, toile, loft } from './formes.js?v=14';
+import { V, GB, teinte, fusion, boite, tube, toile, carte, col, Rn, rnd, graine } from './formes.js?v=15'; export { rnd, graine, Rn, col, V, GB, teinte, fusion, facettes, boite, tube, toile, loft } from './formes.js?v=15';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mulberry32, noise, clamp, lerp, smooth } from './util.js?v=14';
+import { mulberry32, noise, clamp, lerp, smooth } from './util.js?v=15';
 
 
 export const aiguilles = toile(128, 128, (g, w) => { const r = mulberry32(51); g.lineCap = 'round';

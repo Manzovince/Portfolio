@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, forêts et rochers instanciés, chalets, remontées, tremplins, portes
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=14';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=15';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer } from './gl.js?v=14';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=14';
-import * as R from './relief.js?v=14';
-import * as M from './monde.js?v=14';
-import { ALT0 } from './relief.js?v=14';
-import * as O from './ouvrages.js?v=14';
+import { scene, camera, patch, lam, U, renderer } from './gl.js?v=15';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=15';
+import * as R from './relief.js?v=15';
+import * as M from './monde.js?v=15';
+import { ALT0 } from './relief.js?v=15';
+import * as O from './ouvrages.js?v=15'; import { creerBourg, devanture } from './bourg.js?v=15'; import { creerParc, dessinerRail } from './parc.js?v=15';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -69,15 +69,15 @@ const fab = { rondins: [], planches: [], pierre: [], neige: [], uni: [], verre: 
 const ajoute = (t, g, X) => { if (X) g.applyMatrix4(X); fab[t].push(g.index ? g.toNonIndexed() : g); };
 export const fenetres = lam({ emissive: 0xffc070, emissiveIntensity: 0 }, {});
 function chalet(c) {
-  const X = new THREE.Matrix4().compose(V(c.x, c.y - 0.1, c.z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), c.a), V(c.s, c.s, c.s)), k = mulberry32(c.v * 31 + 5), W = c.hotel ? 7.4 : 4.4 + k() * 0.8, D = c.hotel ? 6.6 : 5 + k() * 0.8, B = 0.7, HM = c.hotel ? 5.2 : 2.6 + k() * 0.5, Rz = W * 0.27, Tt = B + HM, bois = ['#b07a46', '#8a5a38', '#c69258', '#74503a'][c.v % 4], vol = ['#3f7a5a', '#b3423a', '#2f5f8e', '#d0913a'][(c.v * 7) % 4], b = (t, w, h, d, cl, x, y, z, ry = 0, rz = 0) => ajoute(t, boite(w, h, d, cl, x, y, z, ry, 0, rz), X);
-  b('pierre', W + 0.35, 2.2, D + 0.35, '#8f8a86', 0, B - 1.1, 0); b('rondins', W, HM, D, bois, 0, B + HM / 2, 0);
+  const X = new THREE.Matrix4().compose(V(c.x, c.y - 0.1, c.z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), c.a), V(c.s, c.s, c.s)), k = mulberry32(c.v * 31 + 5), W = c.hotel ? 7.4 : c.g ? 6 + k() * 0.4 : 4.4 + k() * 0.8, D = c.hotel ? 6.6 : c.g ? 5.8 + k() * 0.4 : 5 + k() * 0.8, B = 0.7, HM = c.hotel ? 5.2 : c.g ? 4.9 : 2.6 + k() * 0.5, Rz = W * 0.27, Tt = B + HM, bois = ['#b07a46', '#8a5a38', '#c69258', '#74503a'][c.v % 4], vol = ['#3f7a5a', '#b3423a', '#2f5f8e', '#d0913a'][(c.v * 7) % 4], b = (t, w, h, d, cl, x, y, z, ry = 0, rz = 0) => ajoute(t, boite(w, h, d, cl, x, y, z, ry, 0, rz), X);
+  b('pierre', W + 0.35, 2.2, D + 0.35, '#8f8a86', 0, B - 1.1, 0); b('rondins', W, HM, D, bois, 0, B + HM / 2, 0); if (c.g || c.hotel) b('uni', W + 0.1, 2.35, D + 0.1, ['#efe7d8', '#e6d3b8', '#e9ded0'][c.v % 3], 0, B + 1.17, 0);   // rez-de-chaussée enduit
   const tri = new THREE.Shape(); tri.moveTo(-W / 2, 0); tri.lineTo(W / 2, 0); tri.lineTo(0, Rz); tri.closePath(); ajoute('planches', teinte(new THREE.ExtrudeGeometry(tri, { depth: D, bevelEnabled: false }).translate(0, Tt, -D / 2), bois), X);
   const a = Math.atan2(Rz, W / 2), hw = W / 2 + 1, L = hw / Math.cos(a), len = D + 2.2;
   for (const s of [-1, 1]) { const cx = s * (L / 2) * Math.cos(a), cy = Tt + Rz - (L / 2) * Math.sin(a); b('planches', L, 0.16, len, '#5a4030', cx, cy + 0.08, 0, 0, -s * a); const ng = new THREE.BoxGeometry(L + 0.1, 0.5, len + 0.12, 10, 1, 12), p = ng.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { const u = Math.abs(p.getX(i)) / (L / 2), v = Math.abs(p.getZ(i)) / (len / 2); p.setY(i, 0.25 * (1 - Math.pow(Math.max(u * 0.92, v), 6)) + noise(p.getX(i) * 0.9 + c.v, p.getZ(i) * 0.9) * 0.12); } ng.computeVertexNormals(); ajoute('neige', teinte(ng.rotateZ(-s * a).translate(cx, cy + 0.42, 0), '#e8eef7'), X); }
   const fen = (x, y, z, ry, w = 0.75, h = 0.85) => { const O = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), g = (t, gg) => ajoute(t, gg.applyMatrix4(O), X); g('uni', boite(w + 0.16, h + 0.16, 0.08, '#efe8da', 0, 0, 0.02)); g('verre', boite(w, h, 0.1, '#33424e', 0, 0, 0.03)); g('uni', boite(0.05, h, 0.12, '#efe8da', 0, 0, 0.03)); for (const s of [-1, 1]) g('uni', boite(w * 0.5, h + 0.12, 0.07, vol, s * (w * 0.75 + 0.1), 0, 0.03)); g('neige', boite(w + 0.25, 0.09, 0.2, '#e8eef7', 0, -h / 2 - 0.1, 0.08)); };
-  const et = c.hotel ? 2 : 1; for (let e = 0; e < et; e++) { const y = B + 1.45 + e * 2.4; for (const s of [-1, 1]) fen(s * W * 0.3, y, D / 2, 0); if (e) fen(0, y, D / 2, 0); for (const s of [-1, 1]) for (const z of [-D * 0.24, D * 0.24]) fen(s * W / 2, y, z, s * Math.PI / 2); for (const s of [-1, 1]) fen(s * W * 0.25, y, -D / 2, Math.PI); } fen(0, Tt + Rz * 0.4, D / 2, 0, 0.7, 0.7);
+  const et = c.hotel || c.g ? 2 : 1; for (let e = 0; e < et; e++) { const y = B + 1.45 + e * 2.4; for (const s of [-1, 1]) fen(s * W * 0.3, y, D / 2, 0); if (e) fen(0, y, D / 2, 0); for (const s of [-1, 1]) for (const z of [-D * 0.24, D * 0.24]) fen(s * W / 2, y, z, s * Math.PI / 2); for (const s of [-1, 1]) fen(s * W * 0.25, y, -D / 2, Math.PI); } fen(0, Tt + Rz * 0.4, D / 2, 0, 0.7, 0.7);
   b('planches', 1.1, 1.95, 0.12, '#4b3324', 0, B + 0.95, D / 2 + 0.03); b('pierre', 1.6, 0.3, 1.1, '#8f8a86', 0, B - 0.15, D / 2 + 0.5); b('planches', W * 0.86, 0.12, 1, '#5e4128', 0, Tt - 0.02, D / 2 + 0.5); b('planches', W * 0.86, 0.1, 0.09, '#5e4128', 0, Tt + 0.75, D / 2 + 0.95); for (let i = 0; i <= 10; i++) b('planches', 0.07, 0.72, 0.05, '#5e4128', -W * 0.42 + i * W * 0.084, Tt + 0.38, D / 2 + 0.95); b('neige', W * 0.86, 0.12, 0.2, '#e8eef7', 0, Tt + 0.85, D / 2 + 0.95);
-  const chx = W * 0.27, chy = Tt + Rz + 0.55; b('pierre', 0.62, 1.9, 0.62, '#8f8a86', chx, chy - 0.6, -D * 0.2); b('neige', 0.75, 0.18, 0.75, '#e8eef7', chx, chy + 0.42, -D * 0.2); fumees.push(V(chx, chy + 0.6, -D * 0.2).applyMatrix4(X));
+  const chx = W * 0.27, chy = Tt + Rz + 0.55; b('pierre', 0.62, 1.9, 0.62, '#8f8a86', chx, chy - 0.6, -D * 0.2); b('neige', 0.75, 0.18, 0.75, '#e8eef7', chx, chy + 0.42, -D * 0.2); fumees.push(V(chx, chy + 0.6, -D * 0.2).applyMatrix4(X)); if (c.ens) devanture(c, X, W, D, c.hotel || c.g ? B + 2.55 : Tt, ajoute, textes);
 }
 export const fumees = [];
 const cabMat = lam({}, {}), QUART = 3.77;   // un quart de tour de poulie, mesuré le long du câble
@@ -106,9 +106,9 @@ export function creerBatiments() {
     const trait = (a0, a1, v0, v1, n) => { const Q = [], J = []; for (let i = 0; i <= n; i++) { const t = i / n, a = lerp(a0, a1, t); if (Math.abs(a1 - a0) > Math.abs(v1 - v0)) Q.push(...pt(a, v0, 0.045), ...pt(a, v1, 0.045)); else { const v = lerp(v0, v1, t); Q.push(...pt(a0, v, 0.045), ...pt(a1, v, 0.045)); } if (i < n) { const b = i * 2; J.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); q.setIndex(J); q.computeVertexNormals(); const N = q.attributes.normal; if (N.getY(0) < 0) { q.setIndex(J.reverse()); q.computeVertexNormals(); } ajoute('uni', teinte(q, '#5b8cc0')); };
     trait(k.L - 0.38, k.L - 0.16, -w + 0.05, w - 0.05, 12); for (const s of [-1, 1]) trait(k.L * 0.22, k.L - 0.5, s * (w - 0.24), s * (w - 0.1), 12); trait(k.L * 0.22, k.L * 0.22 + 0.14, -w + 0.1, w - 0.1, 10);
     for (const [a, H] of [[-0.6, 1.7], [k.L - 0.3, 1.5]]) for (const s of [-1, 1]) { const [x, z] = sc(a, s * (w + 0.75)), X = new THREE.Matrix4().makeRotationY(an).setPosition(x, R.sol(x, z), z); O.fanion(H, s).forEach(q => ajoute('uni', q, X)); } }
-  for (const r of M.rails) { const a = V(r.x, r.y, r.z), b = V(r.x2, r.y2, r.z2), an = Math.atan2(r.dx, r.dz), D = Math.hypot(r.L, a.y - b.y), X = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.atan2(a.y - b.y, r.L), an, 0, 'YXZ')).setPosition(a.clone().add(b).multiplyScalar(0.5)); O.module(r.t, D, (t, g) => ajoute(t, g, X)); const n = r.t === 'box' ? 3 : 4;
+  for (const r of M.rails) { if (r.f || r.t === 'tuyau') { dessinerRail(r, ajoute); continue; } const a = V(r.x, r.y, r.z), b = V(r.x2, r.y2, r.z2), an = Math.atan2(r.dx, r.dz), D = Math.hypot(r.L, a.y - b.y), X = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.atan2(a.y - b.y, r.L), an, 0, 'YXZ')).setPosition(a.clone().add(b).multiplyScalar(0.5)); O.module(r.t, D, (t, g) => ajoute(t, g, X)); const n = r.t === 'box' ? 3 : 4;
     for (let i = 0; i <= n; i++) { const q = a.clone().lerp(b, 0.06 + 0.88 * i / n), y = R.sol(q.x, q.z), Y = new THREE.Matrix4().makeRotationY(an).setPosition(q.x, y, q.z), H = q.y - y; O.pied(r.t, H).forEach(g => ajoute(r.t === 'tronc' ? 'planches' : 'metal', g, Y)); } }
-  // sapin de Noël et panneau de la place
+  creerBourg({ ajoute, textes, fumees, essences, scene }); creerParc({ ajoute, textes });
   Object.assign(mats, { rondins: lam({}, { rev: 1, proc: 'rondins' }), planches: lam({}, { rev: 1, proc: 'planches' }), pierre: lam({}, { rev: 1, proc: 'pierre', neige: [0.6, 0.9] }), neige: lam({}, { rev: 1 }), uni: lam({}, { rev: 1 }), metal: lam({}, { rev: 1, neige: [0.82, 1.05] }), verre: fenetres });
   for (const p of pylones) { p.m = p.g.map(g => { const m = new THREE.Mesh(g, mats.metal); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); return m; }); }
   for (const t in fab) { if (!fab[t].length) continue; const g = fusion(fab[t]), m = new THREE.Mesh(g, mats[t]); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
@@ -136,4 +136,4 @@ export function majOmbres(dir, lignes = 8) { U.tOmbre.value = tO; if (lig === 0)
   if (lig >= NO) { lig = 0; tO.needsUpdate = true; } }
 export { ALT0, renderer, GB, mergeGeometries, lerp, smooth, graine, Rn };
 // ── onglet Assets : modèles déjà construits, et fabrication d'un bâtiment à part sans toucher au décor en place
-export const pieces = { essences, rocs, mats, chalet }; export function atelier(f) { const av = {}, nt = textes.length, nf = fumees.length, L = []; for (const t in fab) { av[t] = fab[t]; fab[t] = []; } try { f(ajoute); for (const t in fab) if (fab[t].length) L.push([fusion(fab[t]), mats[t]]); } finally { Object.assign(fab, av); textes.length = nt; fumees.length = nf; } return L; }
+export const pieces = { essences, rocs, mats, chalet, textes }; export function atelier(f) { const av = {}, nt = textes.length, nf = fumees.length, L = []; for (const t in fab) { av[t] = fab[t]; fab[t] = []; } try { f(ajoute); for (const t in fab) if (fab[t].length) L.push([fusion(fab[t]), mats[t]]); } finally { Object.assign(fab, av); textes.length = nt; fumees.length = nf; } return L; }

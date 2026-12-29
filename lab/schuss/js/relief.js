@@ -1,6 +1,6 @@
 // Relief de la chaîne : crêtes dessinées à la main, bruit, lacs, village, pistes damées taillées dans la pente
-import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=14';
-import { CRETES, LACS, PISTES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=14';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=15';
+import { CRETES, LACS, PISTES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=15';
 
 export const TAILLE = 1536, PAS = 2, N = TAILLE / PAS + 1;     // grille de hauteur : un point tous les 2 m
 export const H = new Float32Array(N * N);                       // hauteur (m)
@@ -62,7 +62,7 @@ export function construireRelief() {
   normales();
 }
 // une piste : profil en long lissé et toujours descendant, profil en travers aplani, raccord aux bords
-function tailler(p) {
+export function tailler(p) {
   const pts = spline(p.pts, 4), n = pts.length;
   let y = pts.map(q => hauteurBrute(q.x, q.z));
   const passe = (r) => { y = y.map((_, i) => { let s = 0, w = 0; for (let k = -r; k <= r; k++) { const j = clamp(i + k, 0, n - 1), g = 1 - Math.abs(k) / (r + 1); s += y[j] * g; w += g; } return s / w; }); };
@@ -72,6 +72,7 @@ function tailler(p) {
   y[0] = y0; for (let i = 1; i < n; i++) y[i] = clamp(y[i], y[i - 1] - max, y[i - 1] - min);
   const ec = y[n - 1] - y1; for (let i = 0; i < n; i++) y[i] -= ec * Math.pow(i / (n - 1), 1.5);   // arrive au bon niveau
   passe(4); y[0] = y0; y[n - 1] = y1; passe(1);
+  if (p.niveaux) { const K = p.niveaux; y = pts.map((q, i) => { let j = 0; while (j < K.length - 2 && K[j + 1][0] < q.s) j++; return q.s > K[K.length - 1][0] ? y[i] : lerp(K[j][1], K[j + 1][1], clamp((q.s - K[j][0]) / (K[j + 1][0] - K[j][0]))); }); passe(3); }   // profil imposé au départ
   const w2 = p.l / 2, bord = 20;
   const dmin = new Float32Array(N * N).fill(1e9), cib = new Float32Array(N * N), lat = new Float32Array(N * N), touche = [];
   for (let i = 0; i < n; i++) {
@@ -107,7 +108,7 @@ export function sol(x, z) {
   return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 export function normale(x, z, o) { const nx = bil(NX, x, z), nz = bil(NZ, x, z); o.x = nx; o.z = nz; o.y = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); return o; }
-export const dame = (x, z) => bil(DAME, x, z), glace = (x, z) => bil(GLACE, x, z), lateral = (x, z) => bil(LAT, x, z);
+export const dame = (x, z) => Math.min(1, bil(DAME, x, z)), glace = (x, z) => bil(GLACE, x, z), lateral = (x, z) => bil(LAT, x, z);
 export const pente = (x, z) => { const nx = bil(NX, x, z), nz = bil(NZ, x, z), s = Math.min(0.99, Math.hypot(nx, nz)); return s / Math.sqrt(1 - s * s); };   // tangente
 export const rocheux = (x, z) => smooth(0.82, 1.15, pente(x, z) + noise(x * 0.05, z * 0.05) * 0.25);
 // éclairage des pistes de nuit

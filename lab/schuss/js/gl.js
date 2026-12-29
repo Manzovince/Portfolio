@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière
 import * as THREE from 'three';
-import { clamp } from './util.js?v=14';
+import { clamp } from './util.js?v=15';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -11,7 +11,7 @@ let SH = 62, loin = false; Object.assign(sun.shadow.camera, { left: -SH, right: 
 export const sunDir = new THREE.Vector3(0, 1, 0);
 
 const px = (a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; };
-import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=14';
+import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=15';
 export const passage = creerPassage(0.6);   // l'herbe couchée par le joueur (voir commun/js/details.js)
 export const U = { uT: { value: 0 }, uVent: { value: 1 }, uNuage: { value: 0.2 }, uNuit: { value: 0 }, uNeige: { value: 0.35 }, uSoleil: { value: new THREE.Vector3(0, 1, 0) }, uSoleilC: { value: new THREE.Color() }, uCiel: { value: new THREE.Color() },
   tA: { value: px([0, 0, 0, 0]) }, tN: { value: px([0, 0, 0, 0]) }, tOmbre: { value: px([255, 255, 255, 255]) }, uMonde: { value: 1536 }, uJoueur: { value: new THREE.Vector3(-999, -999, 0) }, uRev: { value: 60 }, uCam: { value: new THREE.Vector3() } };
@@ -77,22 +77,22 @@ export function patch(mat, o = {}) {
 // ── terrain : neige poudreuse / damée, glace, rocher ; la normale vient d'une texture (indépendante du niveau de détail)
 function solGLSL(f) {
   return f.replace('void main() {', `
-    vec3 glint = vec3(0.); vec4 gA, gN; float gRoc, gGlace, gDame, gVel;
+    vec3 glint = vec3(0.); vec4 gA, gN; float gRoc, gGlace, gDame, gVel, gRue;
     float hSol(vec2 p, float det){   // micro-relief : rides de vent dans la poudreuse, velours côtelé sur la piste
       float r = 0.;
       float poud = (1. - gDame)*(1. - gGlace);
       if (poud > 0.01) { vec2 q = vec2(p.x*0.8 + p.y*0.35, p.y*0.8 - p.x*0.35); r += poud*(vn(q*vec2(0.55, 1.5) + vn(p*0.21)*3.)*0.075 + vn(p*2.6)*0.02*det); }
-      if (gDame > 0.01) { float l = texture2D(tA, (p + 1.)/uMonde).r; r += gDame*(sin(l*13.5)*0.012*det*gVel + vn(p*0.9)*0.03); }
+      if (gDame > 0.01) { float l = texture2D(tA, (p + 1.)/uMonde).r; r += gDame*(sin(l*13.5)*0.012*det*gVel*(1. - gRue) + vn(p*0.9)*0.03); if (gRue > 0.01) { float a = abs(abs(l) - 0.34), b = abs(abs(l + 0.25*sin(p.x*0.21 + p.y*0.17)) - 0.36); r += gRue*(det*(vn(p*3.1)*0.05 + vn(p*7.)*0.018) - 0.05*exp(-a*a*160.) - 0.028*exp(-b*b*200.)); } }
       return r; }
     float crev(vec2 p){ vec2 i = floor(p), g = fract(p); float d1 = 8., d2 = 8.; for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++){ vec2 o = vec2(x,y), c = o + vec2(h21(i+o), h21(i+o+7.7)) - g; float d = dot(c,c); if (d<d1){d2=d1;d1=d;} else if (d<d2) d2=d; } return sqrt(d2)-sqrt(d1); }
-    void main() { gA = texture2D(tA, (vW.xz + 1.)/uMonde); gN = texture2D(tN, (vW.xz + 1.)/uMonde); gDame = clamp(gA.g, 0., 1.); { vec2 gl2 = vec2(texture2D(tA, (vW.xz + vec2(2.5, 1.))/uMonde).r, texture2D(tA, (vW.xz + vec2(1., 2.5))/uMonde).r) - gA.r, gl3 = gA.r - vec2(texture2D(tA, (vW.xz + vec2(-0.5, 1.))/uMonde).r, texture2D(tA, (vW.xz + vec2(1., -0.5))/uMonde).r); gVel = smoothstep(2.3, 1.7, max(length(gl2), length(gl3)))*smoothstep(0.7, 1.2, min(length(gl2), length(gl3))); } gGlace = smoothstep(0.35, 0.65, gA.b + (vn(vW.xz*0.7) - 0.5)*0.35);`)
+    void main() { gA = texture2D(tA, (vW.xz + 1.)/uMonde); gN = texture2D(tN, (vW.xz + 1.)/uMonde); gDame = clamp(gA.g, 0., 1.); gRue = smoothstep(1.05, 1.75, gA.g + (vn(vW.xz*0.8) - 0.5)*0.5); { vec2 gl2 = vec2(texture2D(tA, (vW.xz + vec2(2.5, 1.))/uMonde).r, texture2D(tA, (vW.xz + vec2(1., 2.5))/uMonde).r) - gA.r, gl3 = gA.r - vec2(texture2D(tA, (vW.xz + vec2(-0.5, 1.))/uMonde).r, texture2D(tA, (vW.xz + vec2(1., -0.5))/uMonde).r); gVel = smoothstep(2.3, 1.7, max(length(gl2), length(gl3)))*smoothstep(0.7, 1.2, min(length(gl2), length(gl3))); } gGlace = smoothstep(0.35, 0.65, gA.b + (vn(vW.xz*0.7) - 0.5)*0.35);`)
     .replace('#include <map_fragment>', `
       vec3 nB; nB.xz = gN.rg; nB.y = sqrt(max(0.05, 1. - dot(gN.rg, gN.rg)));
       float pen = length(gN.rg)/nB.y, det = 1. - smoothstep(35., 90., vD);
       float n1 = vn(vW.xz*0.05 + 11.), n2 = vn(vW.xz*0.31 + vW.y*0.4), n3 = vn(vec2(vW.x + vW.z, vW.y*3.)*0.5);
       gRoc = smoothstep(0.86, 1.02, pen + (n1 - 0.5)*0.4 + (n2 - 0.5)*0.42 + (n3 - 0.5)*0.22)*(1. - gDame);
       vec3 neige = mix(vec3(0.78, 0.84, 0.93), vec3(0.86, 0.885, 0.93), n2);
-      neige = mix(neige, vec3(0.735, 0.80, 0.905), gDame*0.75);                                        // piste : un rien plus froide et plus lisse
+      neige = mix(neige, vec3(0.735, 0.80, 0.905), gDame*0.75); if (gRue > 0.01) { float a = abs(abs(gA.r) - 0.34); neige *= 1. - gRue*(vec3(0.17, 0.13, 0.075) + 0.1*(vn(vW.xz*2.3) - 0.5) + 0.12*exp(-a*a*110.)); }                                        // piste : un rien plus froide et plus lisse
       neige *= 1. - smoothstep(0.02, 0.6, gN.b)*0.1; neige = mix(neige, neige*vec3(0.84, 0.92, 1.04), smoothstep(0., 1., gN.b));   // creux bleutés
       neige *= 1. - gN.a*vec3(0.42, 0.34, 0.22);                                                      // ombre douce au pied des arbres
       float str = vn(vec2(vW.y*1.7 + n1*4., (vW.x - vW.z)*0.07)); vec3 roc = mix(vec3(0.17, 0.155, 0.16), vec3(0.34, 0.30, 0.285), str*0.65 + n2*0.35); roc *= 0.75 + 0.5*vn(vW.xz*3.1 + vW.y*2.);
