@@ -60,7 +60,7 @@ quatre.innerHTML = `<svg viewBox="0 0 210 297"><g font-family="-apple-system,Ari
   <g transform="translate(0 148.500)">${croix(R1, [0, 6])}${croix(R2, [1, 2, 3, 4])}
   ${TESTS.map(([d], k) => motif('b' + k, k, R1, taille(d), chemin(d, l => l.b, .05))).join('')}
   ${FILMS.map((f, i) => motif('d' + i, i + 1, R2, TD, chemin(D0, l => f.includes(l.z) ? l.b : 2, .05), 'film ' + f.map(z => z + 1).join('+'), true)).join('')}</g>
-  <path d="M0 148.500H210" stroke="#000" stroke-width=".35" stroke-dasharray="5 3"/></g></svg>`;
+  ${[10.5, 57.75, 105, 152.25, 199.5].map(x => `<circle cx="${x}" cy="148.500" r=".4"/>`).join('')}</g></svg>`;
 // ?feuille=une ou ?feuille=quatre : ne garde que cette feuille et ouvre l'impression (boutons de superposition.html)
 const seule = new URLSearchParams(location.search).get('feuille');
 if (['une', 'quatre'].includes(seule)) {
