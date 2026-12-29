@@ -38,3 +38,4 @@ body.depot .liste { background: var(--color-bg-hover); }
 @media (max-width: 520px) { .outils .select { flex: 1 1 100%; } }
 .etapes ul { margin-top: var(--space-02); padding-left: 1.2em; }
 .etapes ul li + li { margin-top: 0; }
+.envoyes { margin: var(--space-02) 0 0; padding-left: 2em; line-height: 1.7; }

@@ -1,7 +1,8 @@
 (() => {
-  const { AmiLoop, SERVICE, lireDump, simulateur } = Loop;
+  const { Emulateur, SERVICE, lireDump, simulateur } = Loop;
   const $ = id => document.getElementById(id);
   const SIM = new URLSearchParams(location.search).has('sim');
+  const nomAppareil = () => loop?.nom || 'AmiiboLink';
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 && mot !== 'amiibo' ? 's' : ''}`;
   const avis = (title, text = '', tone = 'success') => Socle.toast({ title, text, tone, duration: tone === 'success' ? 4000 : 9000 });
 
@@ -73,11 +74,12 @@
     $('compte').textContent = vus.length === amiibo.length ? pluriel(vus.length, 'amiibo') : `${vus.length} sur ${amiibo.length}`;
     $('rien').hidden = vus.length > 0;
     $('rien').textContent = q ? 'Aucun amiibo ne correspond.' : 'Aucun fichier à toi pour l’instant. Dépose des .bin sur la page pour les ajouter.';
+    const envoyes = new Set(Object.values(lireEnvois()).flat().map(x => x.cle));
     $('liste').replaceChildren(...vus.map(a => {
       const li = document.createElement('li');
       li.innerHTML = '<label><input class="checkbox" type="checkbox"><span class="textes"><span class="nom"></span><span class="fichier"></span></span></label><button class="btn btn-soft size-sm" type="button">Envoyer</button>';
       li.querySelector('.nom').textContent = nomDe(a);
-      li.querySelector('.fichier').textContent = detail(a);
+      li.querySelector('.fichier').textContent = (envoyes.has(a.cle) ? 'Déjà envoyé · ' : '') + detail(a);
       const c = li.querySelector('input'); c.checked = choisis.has(a);
       c.onchange = () => { c.checked ? choisis.add(a) : choisis.delete(a); barre(); };
       const b = li.querySelector('button'); b.setAttribute('aria-label', `Envoyer ${nomDe(a)}`); b.onclick = () => envoyer([a]);
@@ -93,29 +95,60 @@
     $('retirer').hidden = ![...choisis].some(a => !a.serie);
   }
 
+  // ---------- Déjà envoyés ----------
+  // Aucun des deux appareils n'a de commande de lecture : on retient ce que ce navigateur lui a envoyé.
+  // seq : séquentiel (26 places, les plus anciens partent) ; seul : manuel ou automatique ; flou : mode jamais choisi ici.
+  const CLE_ENVOIS = SIM ? 'boucle-envois-sim' : 'boucle-envois';
+  const GROUPES = { seq: 'En séquentiel, dans l’ordre du bouton', seul: 'En manuel ou automatique', flou: 'Mode non choisi dans Boucle' };
+  function lireEnvois() {
+    let e; try { e = JSON.parse(localStorage.getItem(CLE_ENVOIS)); } catch {}
+    return { seq: [], seul: [], flou: [], ...e };
+  }
+  function noter(a) {
+    const e = lireEnvois(), g = mode === null ? 'flou' : mode === 1 ? 'seq' : 'seul';
+    e[g] = [...e[g], { cle: a.cle, nom: nomDe(a), quand: Date.now() }].slice(g === 'seul' ? -1 : -PLACES);
+    try { localStorage.setItem(CLE_ENVOIS, JSON.stringify(e)); } catch {}
+  }
+  function montrerEnvois() {
+    const e = lireEnvois(), n = e.seq.length + e.seul.length + e.flou.length;
+    $('envois').hidden = !n && !loop; $('voir-envois').hidden = !n;
+    $('envois-texte').textContent = n ? `Déjà envoyé${n > 1 ? 's' : ''} sur l’appareil : ${pluriel(n, 'amiibo')}` : 'Aucun amiibo envoyé depuis ce navigateur.';
+    $('envois-liste').replaceChildren(...Object.keys(GROUPES).filter(g => e[g].length).flatMap(g => {
+      const h = document.createElement('h3'), ol = document.createElement('ol'); ol.className = 'envoyes';
+      h.textContent = GROUPES[g] + (g === 'seq' ? ` : ${e.seq.length} sur ${PLACES}` : '');
+      ol.append(...e[g].map(x => {
+        const li = document.createElement('li'), d = document.createElement('span'); d.className = 'firmware';
+        d.textContent = new Date(x.quand).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        li.append(x.nom, ' ', d); return li;
+      }));
+      return [h, ol];
+    }));
+  }
+
   // ---------- Connexion ----------
   function etat() {
-    $('etat').textContent = loop ? 'AmiLoop connecté' : 'AmiLoop non connecté';
+    $('etat').textContent = loop ? `${loop.nom} connecté` : 'Appareil non connecté';
     $('connecter').textContent = loop ? 'Déconnecter' : 'Connecter';
     $('connecter').classList.toggle('btn-soft', !!loop);
-    $('reglages').hidden = !loop; $('firmware').textContent = loop?.firmware.replace(/^AmiLoop_FW_/i, 'Firmware ') ?? '';
+    $('reglages').hidden = !loop; $('firmware').textContent = loop?.firmware ?? '';
     if (loop) $('autre-nom').hidden = true;
+    montrerEnvois();
   }
   function montrerMode(m) {
     mode = m; for (const r of document.querySelectorAll('[name=mode]')) r.checked = +r.value === m && m !== null;
-    $('mode-texte').textContent = MODES[m] ?? 'Choisis « Séquentiel » pour garder plusieurs amiibo sur l’AmiLoop.';
+    $('mode-texte').textContent = MODES[m] ?? 'Choisis « Séquentiel » pour garder plusieurs amiibo sur l’appareil.';
   }
   async function connecter(tous = false) {
     if (loop) return true;
     if (occupe) return false;
     occupe = true; $('connecter').setAttribute('aria-busy', 'true');
     try {
-      const appareil = SIM ? simulateur() : await navigator.bluetooth.requestDevice(tous
+      const appareil = SIM ? simulateur({ type: new URLSearchParams(location.search).get('sim') === 'loop' ? 'AmiLoop' : 'AmiiboLink' }) : await navigator.bluetooth.requestDevice(tous
         ? { acceptAllDevices: true, optionalServices: [SERVICE] }
-        : { filters: ['AmiLoop', 'Amiloop', 'amiloop', 'AMILOOP'].map(namePrefix => ({ namePrefix })), optionalServices: [SERVICE] });
+        : { filters: [...['amiibo', 'Amiibo', 'AMIIBO', 'AmiLoop', 'Amiloop', 'amiloop', 'AMILOOP'].map(namePrefix => ({ namePrefix })), { services: [SERVICE] }], optionalServices: [SERVICE] });
       if (SIM) window.appareilSimule = appareil;
-      const l = new AmiLoop(appareil);
-      await l.connecter(() => { if (loop === l) { loop = null; etat(); avis('AmiLoop déconnecté', '', 'neutral'); } });
+      const l = new Emulateur(appareil);
+      await l.connecter(() => { if (loop === l) { loop = null; etat(); avis(`${l.nom || 'Appareil'} déconnecté`, '', 'neutral'); } });
       loop = l; montrerMode(null); etat();
       return true;
     } catch (e) {
@@ -144,13 +177,13 @@
         $('envoi-titre').textContent = nomDe(a);
         $('envoi-texte').textContent = serie ? `Envoi ${i + 1} sur ${liste.length}` : 'Envoi en cours';
         net = await loop.envoyer(a.tag, p => $('envoi-barre').value = (i + p) / liste.length) && net;
-        faits++; choisis.delete(a);
+        noter(a); faits++; choisis.delete(a);
       }
       const titre = liste.length > 1 ? `${faits} sur ${liste.length} envoyés` : `${nomDe(liste[0])} envoyé`;
-      net ? avis(titre) : avis(titre, 'L’AmiLoop a donné une réponse inhabituelle : vérifie que l’amiibo passe bien.', 'warning');
+      net ? avis(titre) : avis(titre, `L’${nomAppareil()} a donné une réponse inhabituelle : vérifie que l’amiibo passe bien.`, 'warning');
     } catch (e) {
-      avis('Envoi interrompu', `${e.message} ${serie ? `${faits} sur ${liste.length} envoyés, les autres restent sélectionnés. ` : ''}Reconnecte l’AmiLoop et recommence.`, 'danger');
-    } finally { dlg.close(); occupe = false; afficher(); }
+      avis('Envoi interrompu', `${e.message} ${serie ? `${faits} sur ${liste.length} envoyés, les autres restent sélectionnés. ` : ''}Reconnecte l’appareil et recommence.`, 'danger');
+    } finally { dlg.close(); occupe = false; afficher(); montrerEnvois(); }
   }
 
   // ---------- Dépôt de fichiers et de dossiers ----------
@@ -176,6 +209,9 @@
 
   $('recherche').oninput = $('serie').onchange = afficher;
   $('ouvrir-tuto').onclick = () => { $('tuto').showModal(); $('tuto').scrollTop = 0; }; $('fermer-tuto').onclick = () => $('tuto').close();
+  $('voir-envois').onclick = () => { montrerEnvois(); $('envoyes').showModal(); $('envoyes').scrollTop = 0; };
+  $('fermer-envoyes').onclick = () => $('envoyes').close();
+  $('oublier').onclick = () => { try { localStorage.removeItem(CLE_ENVOIS); } catch {} $('envoyes').close(); afficher(); montrerEnvois(); avis('Liste vidée', 'L’appareil n’a pas été modifié.'); };
   $('connecter').onclick = () => { if (!loop) return connecter(); const l = loop; loop = null; l.deconnecter(); etat(); };
   $('tous').onclick = () => connecter(true);
   $('envoyer-tout').onclick = () => envoyer(amiibo.filter(a => choisis.has(a)));

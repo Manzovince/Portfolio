@@ -1,5 +1,5 @@
-// Protocole Bluetooth de l'AmiLoop et préparation des dumps NTAG215.
-// Trames recoupées entre DanTheMan827/amiibolink-amiloop-webbluetooth (MIT) et TagMo.
+// Protocoles Bluetooth de l'AmiiboLink et de l'AmiLoop, et préparation des dumps NTAG215.
+// Trames recoupées entre DanTheMan827/amiibolink-amiloop-webbluetooth (MIT), TagMo et osians/amiigo.
 // Script classique (pas un module) pour que index.html s'ouvre aussi par double-clic.
 (() => {
   const SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
@@ -48,86 +48,224 @@
     return { tag, id: hex(octets.subarray(84, 92)), uid: hex(uid) };
   }
 
-  class AmiLoop {
-    constructor(appareil) { this.appareil = appareil; this.firmware = ''; this.file = Promise.resolve(); this.attente = null; }
+  // ---------- AmiiboLink ----------
+  // Commandes chiffrées : clé1 | clé2 | longueur chiffrée | longueur utile | AES-128-ECB. La clé finit par clé1 et clé2.
+  // Les envois de tag partent en clair, mais les réponses reviennent chiffrées. Les premiers modèles (v1) ne chiffrent rien.
+  const VIDE = new Uint8Array(16);
+  const cleLink = (k1, k2) => crypto.subtle.importKey('raw', Uint8Array.from([0x4b, 0x47, 0x46, 0x5f, 0x41, 0x4d, 0x49, 0x4c, 0x07, 0xe7, 0x04, 0x06, 0x0a, 0x2a, k1, k2]), 'AES-CBC', false, ['encrypt', 'decrypt']);
+  const cbc = async (cle, iv, o) => new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CBC', iv }, cle, o));
+
+  // Moins de 16 octets, donc un seul bloc : CBC avec un vecteur nul équivaut à ECB
+  async function chiffrer(charge) {
+    const corps = await cbc(await cleLink(0, 0), VIDE, Uint8Array.from(charge));
+    return Uint8Array.from([0, 0, corps.length, charge.length, ...corps]);
+  }
+  const chiffree = o => o.length >= 4 && o[2] > 0 && o[2] % 16 === 0 && o[3] <= o[2];
+  async function dechiffrer(o) {
+    if (!chiffree(o) || o.length < 4 + o[2]) return o;
+    const cle = await cleLink(o[0], o[1]), corps = o.slice(4, 4 + o[2]);
+    // WebCrypto n'a pas ECB : on ajoute un bloc de bourrage valide, puis on défait le chaînage CBC
+    const fin = await cbc(cle, corps.slice(-16), new Uint8Array(0));
+    const clair = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv: VIDE }, cle, Uint8Array.from([...corps, ...fin])));
+    return clair.map((b, i) => (i < 16 ? b : b ^ corps[i - 16])).slice(0, o[3]);
+  }
+
+  // Étapes d'un envoi : [trame, accusé attendu]. 150 octets par paquet comme l'app officielle, sinon 20.
+  function etapesLink(tag, taille = 150) {
+    if (tag.length !== TAILLE) throw new Error('Un tag fait 540 octets.');
+    const out = [[[0xa0, 0xb0], 'b0a0'], [[0xac, 0xac, 0, 4, 0, 0, 2, 0x1c], 'caca'], [[0xab, 0xab, 2, 0x1c], 'baba']];
+    for (let i = 0, n = taille === 20 ? 1 : 0; i < TAILLE; i += taille, n++) {
+      const bloc = tag.subarray(i, i + taille);
+      out.push([[0xdd, 0xaa, 0, bloc.length, ...bloc, 0, n], 'aadd']);
+    }
+    return [...out, [[0xbc, 0xbc], 'cbcb'], [[0xcc, 0xdd], 'ddcc']].map(([o, ack]) => [Uint8Array.from(o), ack]);
+  }
+
+  // Modes communs aux deux appareils : 0 manuel, 1 séquentiel, 2 automatique
+  const PILOTES = {
+    AmiiboLink: {
+      async identifier(a) {
+        for (const v2 of [true, false]) {
+          const r = await a.essayer(v2 ? await chiffrer([0xa2, 0xb2]) : Uint8Array.from([0xa2, 0xb2]));
+          const o = r && await dechiffrer(r);
+          if (!o || hex(o.slice(0, 2)) !== 'b2a2') continue;
+          a.v2 = v2;
+          return `Firmware ${new TextDecoder('latin1').decode(o.slice(3, 3 + o[2])).replace(/[^\x20-\x7e]/g, '')}`;
+        }
+      },
+      async envoyer(a, tag, surProgres) {
+        for (const taille of [150, 20]) {
+          let net = true, passes = 0;
+          const etapes = etapesLink(tag, taille);
+          try {
+            for (const [i, [t, ack]] of etapes.entries()) {
+              const r = hex(await dechiffrer(await a.demander(t)));
+              if (!r.startsWith(ack)) { net = false; console.warn('Réponse inattendue', r, 'au lieu de', ack); }
+              if (t[0] === 0xdd) passes++;
+              surProgres?.((i + 1) / etapes.length);
+            }
+            return net;
+          } catch (e) {
+            // Échec au tout premier paquet de données : la liaison n'accepte pas les grandes trames
+            if (taille === 20 || passes || !a.lie || !e.etape?.startsWith('ddaa')) throw e;
+          }
+        }
+      },
+      async mode(a, m) {
+        const o = [0xa1, 0xb1, [1, 2, 4][m]];
+        const r = hex(await dechiffrer(await a.demander(a.v2 ? await chiffrer(o) : Uint8Array.from(o))));
+        if (!/^(a1b1|b1a1)/.test(r)) throw new Error('L’appareil n’a pas confirmé le changement de mode.');
+      },
+    },
+    AmiLoop: {
+      async identifier(a) {
+        const r = await a.essayer(trame([0x89]));
+        return r && new TextDecoder('latin1').decode(r).match(/AmiLoop_FW_V[\w.\-]*/i)?.[0].replace(/^AmiLoop_FW_/i, 'Firmware ');
+      },
+      async envoyer(a, tag, surProgres) {
+        const trames = tramesTag(tag);
+        let net = true;
+        for (const [i, t] of trames.entries()) {
+          const r = await a.demander(t);
+          if (hex(r) !== '0201000103') { net = false; console.warn('Réponse inattendue', hex(r, ' ')); }
+          surProgres?.((i + 1) / trames.length);
+        }
+        return net;
+      },
+      mode: (a, m) => a.demander(trame([0x8a, m])),
+    },
+  };
+
+  class Emulateur {
+    constructor(appareil, { delai = 6000, essai = 2500 } = {}) {
+      Object.assign(this, { appareil, delai, essai, firmware: '', nom: '', lie: false, file: Promise.resolve(), attente: null, reste: null });
+    }
 
     async connecter(surPerte) {
-      this.surPerte = () => { this.attente?.non(new Error('Connexion perdue.')); surPerte?.(); };
-      this.appareil.addEventListener('gattserverdisconnected', this.surPerte);
+      this.surPerte = () => { this.lie = false; this.attente?.non(new Error('Connexion perdue.')); surPerte?.(); };
       try {
-        const service = await (await this.appareil.gatt.connect()).getPrimaryService(SERVICE);
-        this.tx = await service.getCharacteristic(TX);
-        this.rx = await service.getCharacteristic(RX);
-        this.rx.addEventListener('characteristicvaluechanged', e => {
-          const v = e.target.value;
-          this.attente?.oui(new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice());
-        });
+        await this.ouvrir();
+        this.appareil.addEventListener('gattserverdisconnected', this.surPerte);
+        this.lie = true;
+        this.rx.addEventListener('characteristicvaluechanged', e => { const v = e.target.value; this.recevoir(new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice()); });
         await this.rx.startNotifications();
-        const texte = new TextDecoder('latin1').decode(await this.demander(trame([0x89])));
-        this.firmware = texte.match(/AmiLoop_FW_V[\w.\-]*/i)?.[0] ?? '';
-        // On n'écrit jamais dans un appareil qui ne s'est pas identifié
-        if (!this.firmware) throw new Error('Cet appareil ne se présente pas comme un AmiLoop. Rien n’a été écrit.');
+        // Le nom Bluetooth dit par quel langage commencer ; seule la réponse compte
+        const ordre = /loop/i.test(this.appareil.name ?? '') ? ['AmiLoop', 'AmiiboLink'] : ['AmiiboLink', 'AmiLoop'];
+        for (const nom of ordre) {
+          const firmware = await PILOTES[nom].identifier(this);
+          if (firmware) { Object.assign(this, { nom, firmware, pilote: PILOTES[nom] }); break; }
+        }
+        // On n'envoie jamais d'amiibo à un appareil qui ne s'est pas identifié
+        if (!this.pilote) throw new Error('Cet appareil ne répond ni comme un AmiiboLink, ni comme un AmiLoop. Aucun amiibo n’a été envoyé.');
       } catch (e) { this.deconnecter(); throw e; }
       return this;
     }
 
+    // Un appareil qui se réveille coupe souvent la première connexion
+    async ouvrir() {
+      for (let essai = 1; ; essai++) {
+        try {
+          const service = await (await this.appareil.gatt.connect()).getPrimaryService(SERVICE);
+          this.tx = await service.getCharacteristic(TX);
+          this.rx = await service.getCharacteristic(RX);
+          return;
+        } catch (e) {
+          if (essai === 3) throw e;
+          this.appareil.gatt.disconnect();
+          await new Promise(ok => setTimeout(ok, 600));
+        }
+      }
+    }
+
+    // Une réponse chiffrée peut arriver en plusieurs morceaux
+    recevoir(o) {
+      if (this.reste) o = Uint8Array.from([...this.reste, ...o]);
+      this.reste = null;
+      if (this.link && chiffree(o) && o.length < 4 + o[2]) { this.reste = o; return; }
+      this.attente?.oui(o);
+    }
+
     deconnecter() {
+      this.lie = false;
       this.appareil.removeEventListener('gattserverdisconnected', this.surPerte);
       this.attente?.non(new Error('Connexion fermée.'));
       this.appareil.gatt.disconnect();
     }
 
     // Une écriture à la fois, chacune attend sa réponse
-    demander(octets, delai = 6000) {
+    demander(octets, delai = this.delai) {
       const p = this.file.then(() => new Promise((ok, ko) => {
         const fin = f => v => { clearTimeout(minuteur); this.attente = null; f(v); };
-        const minuteur = setTimeout(() => this.attente?.non(new Error('L’AmiLoop ne répond pas.')), delai);
-        this.attente = { oui: fin(ok), non: fin(ko) };
+        const minuteur = setTimeout(() => this.attente?.non(new Error('L’appareil ne répond pas.')), delai);
+        const non = fin(ko);
+        this.reste = null; this.link = octets[0] !== 0x02;
+        this.attente = { oui: fin(ok), non: e => { try { e.etape = hex(octets.slice(0, 2)); } catch {} non(e); } };
         this.tx.writeValueWithResponse(octets).catch(e => this.attente?.non(e));
       }));
       this.file = p.catch(() => {});
       return p;
     }
 
-    // Rend true si chaque paquet a reçu l'accusé connu, false si une réponse était différente
-    async envoyer(tag, surProgres) {
-      const trames = tramesTag(tag);
-      let net = true;
-      for (const [i, t] of trames.entries()) {
-        const r = await this.demander(t);
-        if (hex(r) !== '0201000103') { net = false; console.warn('Réponse inattendue', hex(r, ' ')); }
-        surProgres?.((i + 1) / trames.length);
-      }
-      return net;
+    // Rend la réponse, ou rien si l'appareil se tait ou refuse
+    async essayer(octets) {
+      try { return await this.demander(octets, this.essai); }
+      catch (e) { if (!this.lie) throw e; }
     }
 
-    mode(m) { return this.demander(trame([0x8a, m])); }
+    // Rend true si chaque paquet a reçu l'accusé connu, false si une réponse était différente
+    envoyer(tag, surProgres) { return this.pilote.envoyer(this, tag, surProgres); }
+    mode(m) { return this.pilote.mode(this, m); }
   }
 
-  // Faux appareil (?sim et tests) : vérifie les trames et reconstitue les tags reçus
-  function simulateur({ delai = 120, nom = 'AmiLoop_FW_V1.0-sim', muetApres = Infinity } = {}) {
+  // Faux appareils (?sim et tests) : vérifient les trames et reconstituent les tags reçus
+  function simulateur({ type = 'AmiiboLink', delai = 120, nom = 'AmiLoop_FW_V1.0-sim', v1 = false, max = Infinity, morceaux = Infinity, muetApres = Infinity } = {}) {
     const rx = new EventTarget(), appareil = new EventTarget();
     let blocs = [], recues = 0;
-    appareil.tags = []; appareil.modes = [];
+    appareil.tags = []; appareil.modes = []; appareil.trames = [];
     rx.startNotifications = async () => {};
-    const repondre = o => setTimeout(() => { rx.value = new DataView(Uint8Array.from(o).buffer); rx.dispatchEvent(new Event('characteristicvaluechanged')); }, delai);
-    const tx = { async writeValueWithResponse(t) {
-      if (++recues > muetApres) return;
-      if (hex(trame(t.slice(2, -2))) !== hex(t)) throw new Error('trame invalide');
+    const repondre = o => setTimeout(() => {
+      for (let i = 0; i < o.length; i += morceaux) { rx.value = new DataView(Uint8Array.from(o.slice(i, i + morceaux)).buffer); rx.dispatchEvent(new Event('characteristicvaluechanged')); }
+    }, delai);
+    const finir = () => { appareil.tags.push(Uint8Array.from(blocs.flatMap(b => [...b]))); blocs = []; };
+    const boucle = t => {
+      if (t[0] !== 0x02 || hex(trame(t.slice(2, -2))) !== hex(t)) return;
       if (t[2] === 0x89) return repondre(trame([0x89, ...new TextEncoder().encode(nom)]));
       if (t[2] === 0x8a) appareil.modes.push(t[3]);
       if (t[2] === 0x87) {
         if (t[4] !== blocs.length) throw new Error('paquet dans le désordre');
-        blocs.push(...[t.slice(5, -2)]);
-        if (t[3] === 1) { appareil.tags.push(Uint8Array.from(blocs.flatMap(b => [...b]))); blocs = []; }
+        blocs.push(t.slice(5, -2));
+        if (t[3] === 1) finir();
       }
       repondre([2, 1, 0, 1, 3]);
+    };
+    const lien = async t => {
+      const c = await dechiffrer(t), cmd = hex(c.slice(0, 2));
+      if (['a1b1', 'a2b2'].includes(cmd) && (c === t) !== v1) return; // mauvaise version : silence
+      const rep = async o => {
+        if (v1) return repondre(o);
+        const cle = await cleLink(0, 0); let corps = [];
+        for (let i = 0; i < o.length; i += 16) { const b = new Uint8Array(16); b.set(o.slice(i, i + 16)); corps.push(...(await cbc(cle, VIDE, b)).slice(0, 16)); }
+        repondre([0, 0, corps.length, o.length, ...corps]);
+      };
+      if (cmd === 'a2b2') { const v = [...new TextEncoder().encode(v1 ? '0.0.4' : '1.2.1.33-sim')]; return rep([0xb2, 0xa2, v.length, ...v, 1, 1, 4, 1, 2, 3, 4, 0]); }
+      if (cmd === 'a1b1') { appareil.modes.push(c[2]); return rep([0xa1, 0xb1]); }
+      if (cmd === 'a0b0') blocs = [];
+      if (cmd === 'ddaa') { if (t[3] !== t.length - 6) throw new Error('longueur fausse'); blocs.push(t.slice(4, -2)); }
+      if (cmd === 'bcbc') finir();
+      const ack = { a0b0: [0xb0, 0xa0], acac: [0xca, 0xca], abab: [0xba, 0xba], ddaa: [0xaa, 0xdd], bcbc: [0xcb, 0xcb], ccdd: [0xdd, 0xcc] }[cmd];
+      if (ack) return rep(ack);
+    };
+    const tx = { async writeValueWithResponse(t) {
+      if (++recues > muetApres) return;
+      if (t.length > max) throw new Error('trame trop longue');
+      appareil.trames.push(hex(t));
+      return type === 'AmiLoop' ? boucle(t) : lien(t);
     } };
     const service = { getCharacteristic: async u => (u === TX ? tx : rx) };
-    appareil.name = 'AmiLoop (simulé)';
+    appareil.name = type === 'AmiLoop' ? 'AmiLoop (simulé)' : 'amiibolink';
     appareil.gatt = { connect: async () => ({ getPrimaryService: async () => service }), disconnect() { appareil.dispatchEvent(new Event('gattserverdisconnected')); } };
     return appareil;
   }
 
-  globalThis.Loop = { SERVICE, AmiLoop, lireDump, tramesTag, trame, motDePasse, simulateur, hex };
+  globalThis.Loop = { SERVICE, Emulateur, lireDump, tramesTag, etapesLink, trame, chiffrer, dechiffrer, motDePasse, simulateur, hex };
 })();
