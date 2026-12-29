@@ -8,13 +8,14 @@
 <meta name="description" content="Envoyer des amiibo .bin sur un AmiiboLink ou un AmiLoop en Bluetooth.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <script>try { const t = localStorage.getItem('amiibo-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
-<link rel="stylesheet" href="vendor/socle.css?v=7">
-<link rel="stylesheet" href="css/app.css?v=7">
-<script src="vendor/socle.js?v=7" defer></script>
-<script src="js/noms.js?v=7" defer></script>
-<script src="js/catalogue.js?v=7" defer></script>
-<script src="js/amiloop.js?v=7" defer></script>
-<script src="js/app.js?v=7" defer></script>
+<link rel="stylesheet" href="vendor/socle.css?v=8">
+<link rel="stylesheet" href="css/app.css?v=8">
+<script src="vendor/socle.js?v=8" defer></script>
+<script src="js/noms.js?v=8" defer></script>
+<script src="js/catalogue.js?v=8" defer></script>
+<script src="js/recompenses.js?v=8" defer></script>
+<script src="js/amiloop.js?v=8" defer></script>
+<script src="js/app.js?v=8" defer></script>
 </head>
 <body>
 
@@ -46,15 +47,19 @@
   <p class="aide" id="envois" hidden><span id="envois-texte"></span> <button class="lien" type="button" id="voir-envois">Voir</button> <button class="lien danger" type="button" id="vider" hidden></button></p>
 
   <section id="biblio" aria-label="Amiibo">
+    <div class="filtres">
     <div class="outils">
-      <input class="input" type="search" id="recherche" placeholder="Nom français, anglais ou numéro" aria-label="Chercher un amiibo" autocomplete="off">
+      <input class="input" type="search" id="recherche" placeholder="Nom, numéro, jeu ou récompense" aria-label="Chercher un amiibo" autocomplete="off">
       <select class="select" id="serie" aria-label="Série"></select>
     </div>
+    <div class="jeux" id="jeux" role="radiogroup" aria-label="Jeu"></div>
+    </div>
+    <p class="aide" id="jeu-aide" hidden></p>
     <div class="compte">
-      <span id="compte" role="status"></span>
+      <span><span id="compte" role="status"></span> <button class="lien" type="button" id="effacer" hidden>Effacer les filtres</button></span>
       <div class="segmented size-sm" role="radiogroup" aria-label="Affichage">
-        <label><input type="radio" name="vue" value="liste" checked>Liste</label>
-        <label><input type="radio" name="vue" value="grille">Grille</label>
+        <label><input type="radio" name="vue" value="liste">Liste</label>
+        <label><input type="radio" name="vue" value="grille" checked>Grille</label>
       </div>
       <span>Tes propres .bin : <button class="lien" type="button" data-ajout="fichiers">fichiers</button> ou <button class="lien" type="button" data-ajout="dossier">dossier</button></span>
     </div>
@@ -98,6 +103,12 @@
   </div>
 </dialog>
 
+<dialog class="modal" id="recompenses" aria-labelledby="recompenses-titre">
+  <h2 class="modal-title" id="recompenses-titre"></h2>
+  <p class="aide" id="recompenses-regle"></p>
+  <div id="recompenses-jeux"></div>
+  <div class="modal-actions"><button class="btn" type="button" id="fermer-recompenses">Fermer</button></div>
+</dialog>
 <dialog class="modal modal-sm" id="param" aria-labelledby="param-titre">
   <h2 class="modal-title" id="param-titre">Paramètres</h2>
   <label class="ligne">Thème sombre <input type="checkbox" role="switch" class="switch" id="sombre"></label>
