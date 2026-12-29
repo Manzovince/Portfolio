@@ -1,6 +1,6 @@
 // Physique du kayak : cinq points de coque poussés par l'eau, coups de pagaie, gîte, dessalage. Sans affichage.
-import { clamp, damp, smooth, wrap } from './util.js?v=2';
-import { lit, surface, lire, vitesse } from './riviere.js?v=2'; import { BATEAUX } from './flotte.js?v=2';
+import { clamp, damp, smooth, wrap } from './util.js?v=3';
+import { lit, surface, lire, vitesse } from './riviere.js?v=3'; import { BATEAUX } from './flotte.js?v=3';
 const POINTS = [-1.25, -0.65, 0, 0.65, 1.25], G = 9.81, COUP = 0.4;   // COUP : durée d'un coup de pagaie, en secondes
 // force : poussée d'un coup ; vire : rotation d'un coup, multipliée selon l'enchaînement (alterne : après un coup de l'autre côté, seul : après une pause, repete : même côté)
 export const REG = { force: 2.4, vire: 2.8, alterne: 0.5, seul: 0.75, repete: 1.05, plante: 2.6, gite: 0.54, seuil: 0.98, secours: 4, cadence: 0.46 };   // cadence : temps entre deux coups quand on tient les deux côtés
@@ -54,7 +54,7 @@ export class Kayak {
       if (vn < 0) { const j = -vn * 1.25 * 0.6 * m.rebond, l = nx * gx + nz * gz; this.vx += nx * j; this.vz += nz * j; this.r += l * s * j * 0.55; if (vn < -0.8) { this.vg += -l * Math.min(1.6, -vn * 0.5); if (this.choc < 0.2) this.bruit.push({ n: 'choc', f: clamp(-vn / 4) }); this.choc = 1; } }
       const fr = Math.exp(-dt * 1.2); this.vx *= fr; this.vz *= fr; }
     if (droit) this.degager(dt, sx, cz);
-    this.x = clamp(this.x, 4, 1148); this.z = clamp(this.z, 4, 1148);
+    this.x = clamp(this.x, 4, 1148); this.z = clamp(this.z, 4, 2300);
     // hauteur et assiette : le bateau flotte, retombe après une bosse
     this.vy += ((hs - this.y) * (this.y < hs ? 95 : 42) - this.vy * 9) * dt; this.y += this.vy * dt;
     this.vt += ((Math.atan(pa) - this.tang) * 70 - this.vt * 11) * dt; this.tang += this.vt * dt;

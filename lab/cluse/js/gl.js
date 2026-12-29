@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière. Le sol d'été (herbe, terre, forêt, roche) est peint par le shader du terrain
 import * as THREE from 'three';
-import { clamp } from './util.js?v=2';
+import { clamp } from './util.js?v=3';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -11,10 +11,10 @@ let SH = 62, loin = false; Object.assign(sun.shadow.camera, { left: -SH, right: 
 export const sunDir = new THREE.Vector3(0, 1, 0);
 
 const px = (a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; };
-import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=2'; import { creerReflets } from './reflets.js?v=2'; import { LACS } from './domaine.js?v=2';
+import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=3'; import { creerReflets } from './reflets.js?v=3'; import { bordMer } from './cote.js?v=3'; import { LACS } from './domaine.js?v=3';
 export const passage = creerPassage(1.05);   // l'herbe couchée par le joueur (voir commun/js/details.js)
 export const U = { uT: { value: 0 }, uVent: { value: 1 }, uNuage: { value: 0.2 }, uNuit: { value: 0 }, uMouille: { value: 0 }, uPluie: { value: 0 }, uSoleil: { value: new THREE.Vector3(0, 1, 0) }, uSoleilC: { value: new THREE.Color() }, uCiel: { value: new THREE.Color() },
-  tA: { value: px([0, 0, 0, 0]) }, tN: { value: px([0, 0, 0, 0]) }, tOmbre: { value: px([255, 255, 255, 255]) }, tG: { value: px([0, 255, 0, 0]) }, uMonde: { value: 1153 }, uJoueur: { value: new THREE.Vector3(-999, -999, 0) }, uRev: { value: 60 }, uCam: { value: new THREE.Vector3() }, uPhare: { value: new THREE.Vector3(0, -999, 0) }, uPhareD: { value: new THREE.Vector3(0, 0, 1) }, uPhareI: { value: 0 }, uTapis: { value: new THREE.Vector3(0, 0, 40) } };
+  tA: { value: px([0, 0, 0, 0]) }, tN: { value: px([0, 0, 0, 0]) }, tOmbre: { value: px([255, 255, 255, 255]) }, tG: { value: px([0, 255, 0, 0]) }, uMonde: { value: new THREE.Vector2(1153, 2305) }, uJoueur: { value: new THREE.Vector3(-999, -999, 0) }, uRev: { value: 60 }, uCam: { value: new THREE.Vector3() }, uPhare: { value: new THREE.Vector3(0, -999, 0) }, uPhareD: { value: new THREE.Vector3(0, 0, 1) }, uPhareI: { value: 0 }, uTapis: { value: new THREE.Vector3(0, 0, 40) } };
 Object.assign(U, passage.uniforms);
 export const BRUIT = /* glsl */`
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -82,12 +82,15 @@ export function patch(mat, o = {}) {
         ${o.proc === 'pierre' ? `vec2 q = vec2(al, vW.y*1.6)*1.7, i = floor(q), g = fract(q); diffuseColor.rgb *= 0.72 + 0.4*h21(i + floor(q.y)*0.5) ; diffuseColor.rgb *= mix(0.6, 1., smoothstep(0., 0.1, min(min(g.x, 1.-g.x), min(g.y, 1.-g.y)))) * (0.88 + 0.2*vn(q*6.));` : ''}
         ${o.proc === 'bardeaux' ? `vec2 q = vec2(al*2.6, vW.y*4.2); float ra = floor(q.y); q.x += fract(ra*0.37)*3.; vec2 g = fract(q); diffuseColor.rgb *= (0.72 + 0.42*h21(vec2(floor(q.x), ra)))*mix(0.55, 1., smoothstep(0., 0.16, g.x))*mix(0.6, 1., smoothstep(0., 0.3, g.y))*(0.9 + 0.2*vn(vW.xz*0.8));` : ''}
         ${o.proc === 'terre' ? `float t = vn(vW.xz*1.4)*0.5 + vn(vW.xz*5.3 + vW.y*3.)*0.5; diffuseColor.rgb *= (0.8 + 0.4*t)*(1. - uMouille*0.42);` : ''}
+        ${o.proc === 'crepi' ? `diffuseColor.rgb *= (0.9 + 0.12*vn(vec2(al, vW.y)*1.3) + 0.08*vn(vec2(al, vW.y)*9.))*(1. - uMouille*0.12);` : ''}
+        ${o.proc === 'paves' ? `vec2 q = mat2(0.92, -0.39, 0.39, 0.92)*vW.xz*vec2(2.1, 3.1); q.x += floor(q.y)*0.5 + vn(vec2(floor(q.y), 1.))*0.3; vec2 i = floor(q), g = fract(q); float j = smoothstep(0., 0.13, min(min(g.x, 1. - g.x)*1.4, min(g.y, 1. - g.y))), lo = smoothstep(25., 70., vD); diffuseColor.rgb *= mix((0.8 + 0.34*h21(i))*mix(0.56, 1., j)*(0.9 + 0.2*vn(q*2.3)), 0.9 + 0.14*(vn(vW.xz*0.9) - 0.5), lo)*(0.92 + 0.16*vn(vW.xz*0.35))*(1. - uMouille*0.3);` : ''}
+        ${o.proc === 'bassin' ? `float w = vn(vW.xz*5. + vec2(uT*0.7, uT*0.4))*0.6 + vn(vW.xz*11. - uT*vec2(0.9, 1.1) + vW.y*4.)*0.4; diffuseColor.rgb *= 0.78 + 0.6*smoothstep(0.3, 0.85, w);` : ''}
         ${o.proc === 'roche' ? `float g = vn(vW.xz*4. + vW.y*2.3)*0.55 + vn(vW.zy*9. - vW.x*2.1)*0.45; diffuseColor.rgb *= 0.78 + g*0.44;` : ''} }`);
     if (o.depot) { // neige, boue ou poussière déposée sur un personnage : une quantité par pièce, dessinée avec un bruit fixé à la pièce
       sh.vertexShader = ('attribute vec2 aDep; varying vec2 vDep; varying vec3 vLo;\n' + sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\nvDep = aDep; vLo = position*vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) + instanceMatrix[0].w;');
       f = f.replace('void main() {', 'varying vec2 vDep; varying vec3 vLo;\nvoid main() {').replace('#include <emissivemap_fragment>', `if (vDep.x + vDep.y > 0.01) { float na = vn(vLo.xy*15. + vLo.z*11.), nb = vn(vLo.zy*47. + vLo.x*37.), nz = na*0.62 + nb*0.38; diffuseColor.rgb = mix(diffuseColor.rgb, ${lin('#a8916c')}*(0.85 + 0.3*nb), vDep.y*(0.35 + 0.5*na)); float s = smoothstep(1.02 - vDep.x*0.85, 1.12 - vDep.x*0.85, nz); diffuseColor.rgb = mix(diffuseColor.rgb, ${lin('#5a4029')}*(0.75 + 0.5*nb), s*0.92); }\n#include <emissivemap_fragment>`); }
     if (o.sol) f = solGLSL(f);
-    sh.fragmentShader = (o.sol ? '#define SOL\n' : '') + `uniform float uT, uNuage, uNuit, uMouille, uMonde, uRev, uPhareI; uniform vec3 uSoleil, uSoleilC, uCiel, uJoueur, uCam, uPhare, uPhareD; uniform sampler2D tA, tN, tG, tOmbre; varying vec3 vW; varying float vD;\n` + (arb ? 'varying float vArb;\n' : '') + BRUIT_TEX + '\n' + f;
+    sh.fragmentShader = (o.sol ? '#define SOL\n' : '') + `uniform float uT, uNuage, uNuit, uMouille, uRev, uPhareI; uniform vec2 uMonde; uniform vec3 uSoleil, uSoleilC, uCiel, uJoueur, uCam, uPhare, uPhareD; uniform sampler2D tA, tN, tG, tOmbre; varying vec3 vW; varying float vD;\n` + (arb ? 'varying float vArb;\n' : '') + BRUIT_TEX + '\n' + f;
   };
   mat.customProgramCacheKey = () => 'p' + JSON.stringify(o); return mat;
 }
@@ -158,7 +161,7 @@ const grade = new THREE.ShaderMaterial({ uniforms: G, vertexShader: VS, depthTes
     c += sunC*(smoothstep(0.9993, 0.9997, s)*2.5 + pow(s, 260.)*0.35 + pow(s, 14.)*0.1);
     vec2 q = d.xz/(y + 0.14)*1.5 + vec2(uT*0.006, uT*0.002); float k = vn(q)*0.55 + vn(q*2.3)*0.3 + vn(q*5.1)*0.15, cl = smoothstep(0.66 - nuages*0.4, 0.9 - nuages*0.25, k)*smoothstep(0.01, 0.2, y); c = mix(c, mix(horizon, vec3(1.)*max(max(horizon.r, horizon.g), horizon.b), 0.4)*(0.85 + 0.3*s), cl*(0.45 + nuages*0.45)*(1. - etoiles*0.6));
     float a = atan(d.x, d.z);                                        // chaînes lointaines
-    for (int i = 0; i < 3; i++) { float fi = float(i), h = 0.115 - fi*0.034 + (cam.y - 200.)*-0.00006; float r = crete(a, 1. + fi*0.5, 7.3 + fi*13.7)*(0.17 - fi*0.03) + h - 0.115; float e = smoothstep(r + 0.0015, r - 0.0015, d.y);
+    for (int i = 0; i < 3; i++) { float fi = float(i), h = 0.115 - fi*0.034 + (cam.y - 200.)*-0.00006; float r = crete(a, 1. + fi*0.5, 7.3 + fi*13.7)*(0.17 - fi*0.03) + h - 0.115; r = mix(r, -0.2, smoothstep(0.1, 0.75 - fi*0.12, d.z/max(1e-3, length(d.xz))));   /* au sud, la mer */ float e = smoothstep(r + 0.0015, r - 0.0015, d.y);
       vec3 mc = mix(mix(zenith*0.7 + sunC*0.03, horizon, 0.62 - fi*0.17), horizon, smoothstep(r - 0.01, r - 0.11, d.y)); mc += sunC*0.05*smoothstep(0.35, 0.65, crete(a*3., 2., fi)); c = mix(c, mc, e); }
     return c; }
   void main(){
@@ -193,7 +196,7 @@ const passe = (m, rt) => { quad.material = m; renderer.setRenderTarget(rt); rend
 export let reflets = null; const brR = new THREE.Color();
 export function rendre() {
   dimensionner(); renderer.info.reset(); camera.updateMatrixWorld(); U.uCam.value.copy(camera.position);
-  (reflets ||= creerReflets({ renderer, scene, camera, lacs: LACS, portee: 260, joueur: U.uJoueur })).rendre(!!Q.msaa, RT.w, RT.h, brR.copy(G.brume.value).lerp(G.horizon.value, 0.3), 1 - Math.exp(-Math.pow(500 * G.brumeD.value, 1.5)));
+  (reflets ||= creerReflets({ renderer, scene, camera, lacs: LACS.map(L => L.mer ? { ...L, bord: p => Math.max(0, bordMer(p.x, p.z)) } : L), portee: 260, joueur: U.uJoueur })).rendre(!!Q.msaa, RT.w, RT.h, brR.copy(G.brume.value).lerp(G.horizon.value, 0.3), 1 - Math.exp(-Math.pow(500 * G.brumeD.value, 1.5)));
   renderer.setRenderTarget(RT.s); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, camera);
   G.tCol.value = RT.s.texture; G.tDepth.value = RT.s.depthTexture; G.res.value.set(RT.w, RT.h); G.near.value = camera.near; G.far.value = camera.far; G.invPV.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); G.cam.value.copy(camera.position); reglerCreux(G.uCreux, camera.fov, Q.msaa ? Q.creux : 0);   // qualité réduite : sans ombre de contact
   passe(grade, RT.a); const u = flou.uniforms, r = 1.05 * RT.h / 400;
