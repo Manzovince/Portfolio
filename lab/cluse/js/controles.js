@@ -1,5 +1,5 @@
 // Commandes. Dans le kayak : un appui à gauche ou à droite donne un coup de pagaie, les deux côtés tenus enchaînent les coups, glisser vers le bas les donne en arrière. À pied : marche.js. Clavier, manette, souris.
-import { marcheTactile } from './marche.js?v=3';
+import { marcheTactile } from './marche.js?v=4';
 const c = document.getElementById('c');
 export const I = { mx: 0, my: 0, cours: false }, glisse = { dx: 0, dy: 0, pince: 0, tenu: 0 };
 export const actions = { carte() {}, pause() {}, refaire() {}, valider() {}, sauter() {}, toucher() {}, touche() {}, libre: () => true, kayak: () => false, appui() {}, relache() {}, arriere() {}, auto() {}, roule() {}, passer() {} };

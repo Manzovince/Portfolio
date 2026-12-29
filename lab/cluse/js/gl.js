@@ -1,20 +1,20 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière. Le sol d'été (herbe, terre, forêt, roche) est peint par le shader du terrain
 import * as THREE from 'three';
-import { clamp } from './util.js?v=3';
+import { clamp } from './util.js?v=4';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
 export const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 2, 1.5, 2600);
 export const hemi = new THREE.HemisphereLight(0x9ec8ff, 0x8a9a60, 1.2); scene.add(hemi);
 export const sun = new THREE.DirectionalLight(0xfff1d0, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-let SH = 62, loin = false; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
+let SH = 62, cran = 0; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 260 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
 export const sunDir = new THREE.Vector3(0, 1, 0);
 
 const px = (a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; };
-import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=3'; import { creerReflets } from './reflets.js?v=3'; import { bordMer } from './cote.js?v=3'; import { LACS } from './domaine.js?v=3';
+import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=4'; import { creerReflets } from './reflets.js?v=4'; import { bordMer } from './cote.js?v=4'; import { LACS } from './domaine.js?v=4';
 export const passage = creerPassage(1.05);   // l'herbe couchée par le joueur (voir commun/js/details.js)
 export const U = { uT: { value: 0 }, uVent: { value: 1 }, uNuage: { value: 0.2 }, uNuit: { value: 0 }, uMouille: { value: 0 }, uPluie: { value: 0 }, uSoleil: { value: new THREE.Vector3(0, 1, 0) }, uSoleilC: { value: new THREE.Color() }, uCiel: { value: new THREE.Color() },
-  tA: { value: px([0, 0, 0, 0]) }, tN: { value: px([0, 0, 0, 0]) }, tOmbre: { value: px([255, 255, 255, 255]) }, tG: { value: px([0, 255, 0, 0]) }, uMonde: { value: new THREE.Vector2(1153, 2305) }, uJoueur: { value: new THREE.Vector3(-999, -999, 0) }, uRev: { value: 60 }, uCam: { value: new THREE.Vector3() }, uPhare: { value: new THREE.Vector3(0, -999, 0) }, uPhareD: { value: new THREE.Vector3(0, 0, 1) }, uPhareI: { value: 0 }, uTapis: { value: new THREE.Vector3(0, 0, 40) } };
+  tA: { value: px([0, 0, 0, 0]) }, tN: { value: px([0, 0, 0, 0]) }, tOmbre: { value: px([255, 255, 255, 255]) }, tG: { value: px([0, 255, 0, 0]) }, uMonde: { value: new THREE.Vector2(1153, 2305) }, uJoueur: { value: new THREE.Vector3(-999, -999, 0) }, uRev: { value: 60 }, uCam: { value: new THREE.Vector3() }, uPied: { value: new THREE.Vector3() }, uHerbe: { value: 1 }, uPhare: { value: new THREE.Vector3(0, -999, 0) }, uPhareD: { value: new THREE.Vector3(0, 0, 1) }, uPhareI: { value: 0 }, uTapis: { value: new THREE.Vector3(0, 0, 40) } };
 Object.assign(U, passage.uniforms);
 export const BRUIT = /* glsl */`
 float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -40,6 +40,11 @@ const VENT = (a) => /* glsl */`
   transformed.x += (sin(uT*1.1+ph)*0.6 + sin(uT*2.3+ph*1.7+transformed.x*0.8)*0.4 + 0.5)*gust*hh*${a}*uVent; transformed.z += cos(uT*0.9+ph*1.3)*0.5*hh*${a}*uVent;
   transformed += normal*sin(uT*3.7 + dot(transformed, vec3(3.1,2.3,1.7)))*0.03*uVent; }`;
 // o : vent, fnorm (normale des cartes telle quelle), rev (trame de transparence devant le joueur), neige (dépôt sur le dessus), sol (terrain), proc (rondins, bardeaux…)
+// les ombres portées s'estompent au bord de leur zone au lieu de s'arrêter net
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/return shadow;(?=\s*\}[\s\S]*vec2 cubeToUV)/, 'vec2 bo = abs(shadowCoord.xy - 0.5)*2.; return mix(shadow, 1., smoothstep(0.78, 1., max(bo.x, bo.y)));');
+// lod : fondu tramé entre deux niveaux de détail, chacun ayant sa plage de distances (mat.plage : début et fin d'entrée, début et fin de sortie) ; retrait [a, b, max] : l'objet rapetisse avant sa distance limite a + b × taille.
+// Distance au joueur, ou à la caméra si elle est plus proche : zoomer ne change donc presque rien au décor
+const PRES = 'min(distance(instanceMatrix[3].xyz, uPied), distance(instanceMatrix[3].xyz, uCam))';
 export function patch(mat, o = {}) {
   mat.onBeforeCompile = sh => {
     for (const k in U) sh.uniforms[k] = U[k];
@@ -52,8 +57,18 @@ export function patch(mat, o = {}) {
           w4 = instanceMatrix * w4;
         #endif
         vW = (modelMatrix * w4).xyz; vD = -mvPosition.z; }` + (arb ? `\n#ifdef USE_INSTANCING\n vArb = -(viewMatrix * vec4(instanceMatrix[3].xyz + vec3(0., 2., 0.), 1.)).z;\n#else\n vArb = 1e4;\n#endif` : ''));
-    if (o.tapis) sh.vertexShader = ('uniform vec3 uTapis; varying vec3 vRac;\n' + sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 ra = instanceMatrix[3].xyz; vRac = ra; transformed *= smoothstep(uTapis.z, uTapis.z*0.72, distance(ra.xz, uTapis.xy)); }').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal = normalize((viewMatrix*vec4(0., 1., 0., 0.)).xyz);');
+    if (o.tapis) sh.vertexShader = ('uniform vec3 uTapis; uniform float uHerbe; varying vec3 vRac;\n' + sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 ra = instanceMatrix[3].xyz; vRac = ra; transformed *= uHerbe*smoothstep(uTapis.z, uTapis.z*0.72, distance(ra.xz, uTapis.xy)); }').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal = normalize((viewMatrix*vec4(0., 1., 0., 0.)).xyz);');
     if (o.tapis) sh.vertexShader = COUCHE_TETE + sh.vertexShader.replace('#include <project_vertex>', COUCHE_CORPS + '#include <project_vertex>');
+    if (o.lod || o.retrait) sh.vertexShader = 'uniform vec3 uCam, uPied;\n' + sh.vertexShader;
+    if (o.lod) { sh.uniforms.uPlage = mat.plage; sh.vertexShader = 'uniform vec4 uPlage; varying float vEnt, vSor;\n' + sh.vertexShader.replace('#include <project_vertex>', `vEnt = 1.; vSor = 0.;
+      #ifdef USE_INSTANCING
+      { vec3 ra = instanceMatrix[3].xyz; float di = ${PRES}, ha = fract(sin(dot(ra.xz, vec2(12.9898, 78.233)))*43758.5453); vec2 la = (uPlage.yw - uPlage.xz)*0.3, de = mix(uPlage.xz, uPlage.yw - la, ha); vEnt = uPlage.y > 0. ? smoothstep(de.x, de.x + la.x, di) : 1.; vSor = smoothstep(de.y, de.y + la.y, di); if (vEnt <= 0. || vSor >= 1.) transformed *= 0.; }
+      #endif
+      #include <project_vertex>`); }
+    if (o.retrait) sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+      { float fe = min(${o.retrait[0].toFixed(1)} + ${o.retrait[1].toFixed(1)}*length(instanceMatrix[0].xyz), ${o.retrait[2].toFixed(1)}); transformed *= smoothstep(fe, fe*0.78, ${PRES}); }
+      #endif`);
     if (o.sol) sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);');
     let f = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { vec2 wu = (vW.xz + .5)/uMonde; float om = texture2D(tOmbre, wu).r;
@@ -89,6 +104,7 @@ export function patch(mat, o = {}) {
     if (o.depot) { // neige, boue ou poussière déposée sur un personnage : une quantité par pièce, dessinée avec un bruit fixé à la pièce
       sh.vertexShader = ('attribute vec2 aDep; varying vec2 vDep; varying vec3 vLo;\n' + sh.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\nvDep = aDep; vLo = position*vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) + instanceMatrix[0].w;');
       f = f.replace('void main() {', 'varying vec2 vDep; varying vec3 vLo;\nvoid main() {').replace('#include <emissivemap_fragment>', `if (vDep.x + vDep.y > 0.01) { float na = vn(vLo.xy*15. + vLo.z*11.), nb = vn(vLo.zy*47. + vLo.x*37.), nz = na*0.62 + nb*0.38; diffuseColor.rgb = mix(diffuseColor.rgb, ${lin('#a8916c')}*(0.85 + 0.3*nb), vDep.y*(0.35 + 0.5*na)); float s = smoothstep(1.02 - vDep.x*0.85, 1.12 - vDep.x*0.85, nz); diffuseColor.rgb = mix(diffuseColor.rgb, ${lin('#5a4029')}*(0.75 + 0.5*nb), s*0.92); }\n#include <emissivemap_fragment>`); }
+    if (o.lod) f = 'varying float vEnt, vSor;\n' + f.replace('void main() {', 'void main() { if (vEnt < 1. || vSor > 0.) { float b = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (b >= vEnt || b < vSor) discard; }');
     if (o.sol) f = solGLSL(f);
     sh.fragmentShader = (o.sol ? '#define SOL\n' : '') + `uniform float uT, uNuage, uNuit, uMouille, uRev, uPhareI; uniform vec2 uMonde; uniform vec3 uSoleil, uSoleilC, uCiel, uJoueur, uCam, uPhare, uPhareD; uniform sampler2D tA, tN, tG, tOmbre; varying vec3 vW; varying float vD;\n` + (arb ? 'varying float vArb;\n' : '') + BRUIT_TEX + '\n' + f;
   };
@@ -204,10 +220,12 @@ export function rendre() {
   FIN.t.value = RT.a.texture; FIN.b.value = RT.c.texture; FIN.tilt.value = Q.tilt; passe(fin, null);
 }
 // vue de loin : les ombres couvrent une zone plus large
-export function porteeOmbres(l) { if (l === loin) return; loin = l; SH = l ? 125 : 62; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, far: l ? 420 : 260 }); sun.shadow.camera.updateProjectionMatrix(); }
+// portée des ombres selon le recul de la caméra (m), par petits crans et avec du jeu : l'ancien passage d'un coup de 62 à 125 m se voyait sur tous les arbres
+const CRANS = [62, 80, 102, 130], SEUIL = [0, 50, 64, 82];
+export function porteeOmbres(d) { let n = cran; while (n < 3 && d > SEUIL[n + 1]) n++; while (n && d < SEUIL[n] * 0.86) n--; if (n === cran) return; cran = n; SH = CRANS[n]; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, far: SH * 1.9 + 145 }); sun.shadow.camera.updateProjectionMatrix(); }
 // ombres calées sur la grille de la shadow map : pas de scintillement quand la caméra avance
 const lr = new THREE.Vector3(), lu = new THREE.Vector3(), tg = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 export function calerOmbres(c) {
   const tx = 2 * SH / sun.shadow.mapSize.x; lr.crossVectors(UP, sunDir).normalize(); lu.crossVectors(sunDir, lr).normalize(); const a = Math.round(c.dot(lr) / tx) * tx, b = Math.round(c.dot(lu) / tx) * tx, d = c.dot(sunDir);
-  tg.copy(lr).multiplyScalar(a).addScaledVector(lu, b).addScaledVector(sunDir, d); sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(sunDir, loin ? 210 : 130); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true;
+  tg.copy(lr).multiplyScalar(a).addScaledVector(lu, b).addScaledVector(sunDir, d); sun.target.position.copy(tg); sun.position.copy(tg).addScaledVector(sunDir, SH + 72); sun.target.updateMatrixWorld(); sun.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true;
 }

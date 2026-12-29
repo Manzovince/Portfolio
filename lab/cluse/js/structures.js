@@ -1,6 +1,6 @@
 // Outils de construction : tôles arrondies, tuyaux, treillis, lettrage, arches gonflables. Fichier partagé : l’original est dans commun/js/, les jeux n’en ont qu’une copie
-import { THREE, V, teinte, col, tube, toile, mergeGeometries, fusion } from './geo.js?v=3';
-import { lerp, clamp } from './util.js?v=3';
+import { THREE, V, teinte, col, tube, toile, mergeGeometries, fusion } from './geo.js?v=4';
+import { lerp, clamp } from './util.js?v=4';
 // boîte aux arêtes adoucies ; c : une couleur, ou [bas, haut]
 function doux(w, h, d, b, c, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) {
   const g = new THREE.BoxGeometry(1, 1, 1, 3, 3, 3), p = g.attributes.position, n = g.attributes.normal, H = [w / 2, h / 2, d / 2], v = V(); b = Math.min(b, H[0], H[1], H[2]);

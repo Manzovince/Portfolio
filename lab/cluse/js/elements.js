@@ -1,7 +1,7 @@
 // Onglet Assets : les éléments que les trois jeux de montagne ont en commun (remontées, bâtiments, départs des défis, animaux, rochers, personnages). Fichier partagé : l'original est dans commun/js/
-import * as THREE from 'three'; import { objet, figer, bete } from './galerie.js?v=3';
+import * as THREE from 'three'; import { objet, figer, bete } from './galerie.js?v=4';
 const maj = s => s[0].toUpperCase() + s.slice(1);
-export const rochers = D => D.pieces.rocs.map((L, i) => ({ cat: 'Nature', n: `Rocher ${i + 1}`, d: `Forme : ${['bloc', 'bloc', 'dalle', 'aiguille', 'dalle', 'bloc'][i]}`, f: () => objet([L[0].geometry, L[0].material]), loin: () => objet([L[1].geometry, L[1].material]) }));
+export const rochers = D => D.pieces.rocs.map((L, i) => ({ cat: 'Nature', n: `Rocher ${i + 1}`, d: `Forme : ${['bloc', 'bloc', 'dalle', 'aiguille', 'dalle', 'bloc'][i]}`, f: () => objet([L[0].geometry, L[0].material]), loin: () => objet([L[1].geometry, L[0].material]) }));
 // un arbre : ses modèles sont ceux de la forêt ; toutes les distances prennent le matériau de près, qui ne s'efface pas
 export const arbre = (D, v, n, d) => { const N = D.pieces.essences[v].n, mat = (m, i) => N[0][Math.min(i, N[0].length - 1)].material, l = q => () => objet(...N[q].map((m, i) => [m.geometry, mat(m, i)])); return { cat: 'Nature', n, d, f: l(0), loin: l(2) }; };
 // herbes et fleurs : une petite touffe de plusieurs plants, avec un matériau simple (celui du jeu couche les brins loin du joueur)
