@@ -7,20 +7,24 @@
 <title>amiibo</title>
 <meta name="description" content="Envoyer des amiibo .bin sur un AmiiboLink ou un AmiLoop en Bluetooth.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="vendor/socle.css?v=5">
-<link rel="stylesheet" href="css/app.css?v=5">
-<script src="vendor/socle.js?v=5" defer></script>
-<script src="js/noms.js?v=5" defer></script>
-<script src="js/catalogue.js?v=5" defer></script>
-<script src="js/amiloop.js?v=5" defer></script>
-<script src="js/app.js?v=5" defer></script>
+<script>try { const t = localStorage.getItem('amiibo-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+<link rel="stylesheet" href="vendor/socle.css?v=6">
+<link rel="stylesheet" href="css/app.css?v=6">
+<script src="vendor/socle.js?v=6" defer></script>
+<script src="js/noms.js?v=6" defer></script>
+<script src="js/catalogue.js?v=6" defer></script>
+<script src="js/amiloop.js?v=6" defer></script>
+<script src="js/app.js?v=6" defer></script>
 </head>
 <body>
 
 <header class="topbar">
   <h1 class="marque">amiibo</h1>
   <p class="etat" id="etat" role="status">Appareil non connecté</p>
-  <button class="btn btn-ghost tone-neutral" type="button" id="ouvrir-tuto">Tutoriel</button>
+  <button class="btn btn-ghost tone-neutral" type="button" id="ouvrir-param" aria-label="Paramètres">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>
+    <span class="mot">Paramètres</span>
+  </button>
   <button class="btn" type="button" id="connecter">Connecter</button>
 </header>
 
@@ -49,6 +53,10 @@
     </div>
     <div class="compte">
       <span id="compte" role="status"></span>
+      <div class="segmented size-sm" role="radiogroup" aria-label="Affichage">
+        <label><input type="radio" name="vue" value="liste" checked>Liste</label>
+        <label><input type="radio" name="vue" value="grille">Grille</label>
+      </div>
       <span>Tes propres .bin : <button class="lien" type="button" data-ajout="fichiers">fichiers</button> ou <button class="lien" type="button" data-ajout="dossier">dossier</button></span>
     </div>
     <ul class="liste" id="liste"></ul>
@@ -89,6 +97,13 @@
     <button class="btn btn-ghost tone-danger" type="button" id="oublier">Vider cette liste</button>
     <button class="btn" type="button" id="fermer-envoyes">Fermer</button>
   </div>
+</dialog>
+
+<dialog class="modal modal-sm" id="param" aria-labelledby="param-titre">
+  <h2 class="modal-title" id="param-titre">Paramètres</h2>
+  <label class="ligne">Thème sombre <input type="checkbox" role="switch" class="switch" id="sombre"></label>
+  <div class="ligne"><span>Tutoriel</span> <button class="btn btn-soft size-sm" type="button" id="ouvrir-tuto" aria-label="Afficher le tutoriel">Afficher</button></div>
+  <div class="modal-actions"><button class="btn" type="button" id="fermer-param">Fermer</button></div>
 </dialog>
 
 <dialog class="modal modal-lg" id="tuto" aria-labelledby="tuto-titre">

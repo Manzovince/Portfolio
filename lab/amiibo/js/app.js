@@ -66,6 +66,26 @@
     if (refus.length) { console.warn('Fichiers refusés\n' + refus.join('\n')); avis(`${pluriel(refus.length, 'fichier')} refusé${refus.length > 1 ? 's' : ''}`, refus.slice(0, 3).join(' · ') + (refus.length > 3 ? ' …' : ''), 'warning'); }
   }
 
+  // ---------- Vue ----------
+  const CLE_VUE = 'amiibo-vue';
+  let grille = false; try { grille = localStorage.getItem(CLE_VUE) === 'grille'; } catch {}
+  for (const r of document.querySelectorAll('[name=vue]')) {
+    r.checked = (r.value === 'grille') === grille;
+    r.onchange = () => { grille = r.value === 'grille'; try { localStorage.setItem(CLE_VUE, r.value); } catch {} afficher(); };
+  }
+  // Images d'AmiiboAPI, servies par jsDelivr (copie automatique de leur dépôt, gardée une semaine par le navigateur)
+  const IMAGES = 'https://cdn.jsdelivr.net/gh/N3evin/AmiiboAPI@master/images/icon_';
+  const SANS_IMAGE = '026a000100000502'; // objets Happy Home Designer
+  function vignette(a) {
+    const v = document.createElement('span'); v.className = 'vignette'; v.setAttribute('aria-hidden', 'true');
+    if (a.id !== SANS_IMAGE) {
+      const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.referrerPolicy = 'no-referrer'; i.alt = '';
+      i.src = `${IMAGES}${a.id.slice(0, 8)}-${a.id.slice(8)}.png`;
+      i.onerror = () => { v.textContent = nomDe(a)[0]; }; v.append(i);
+    } else v.textContent = nomDe(a)[0];
+    return v;
+  }
+
   function afficher() {
     const simple = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
     const q = simple($('recherche').value.trim());
@@ -74,12 +94,14 @@
     $('compte').textContent = vus.length === amiibo.length ? pluriel(vus.length, 'amiibo') : `${vus.length} sur ${amiibo.length}`;
     $('rien').hidden = vus.length > 0;
     $('rien').textContent = q ? 'Aucun amiibo ne correspond.' : 'Aucun fichier à toi pour l’instant. Dépose des .bin sur la page pour les ajouter.';
+    $('liste').classList.toggle('en-grille', grille);
     const envoyes = new Set(Object.values(lireEnvois()).flat().map(x => x.cle));
     $('liste').replaceChildren(...vus.map(a => {
       const li = document.createElement('li');
       li.innerHTML = '<label><input class="checkbox" type="checkbox"><span class="textes"><span class="nom"></span><span class="fichier"></span></span></label><button class="btn btn-soft size-sm" type="button">Envoyer</button>';
       li.querySelector('.nom').textContent = nomDe(a);
-      li.querySelector('.fichier').textContent = (envoyes.has(a.cle) ? 'Déjà envoyé · ' : '') + detail(a);
+      li.querySelector('.fichier').textContent = grille ? (envoyes.has(a.cle) ? 'Déjà envoyé' : a.fichier ?? a.serieNom + (a.ref ? `, n° ${a.ref}` : '')) : (envoyes.has(a.cle) ? 'Déjà envoyé · ' : '') + detail(a);
+      if (grille) li.querySelector('.textes').before(vignette(a));
       const c = li.querySelector('input'); c.checked = choisis.has(a);
       c.onchange = () => { c.checked ? choisis.add(a) : choisis.delete(a); barre(); };
       const b = li.querySelector('button'); b.setAttribute('aria-label', `Envoyer ${nomDe(a)}`); b.onclick = () => envoyer([a]);
@@ -227,7 +249,18 @@
   for (const id of ['choix-fichiers', 'choix-dossier']) $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) ajouter(f); };
 
   $('recherche').oninput = $('serie').onchange = afficher;
-  $('ouvrir-tuto').onclick = () => { $('tuto').showModal(); $('tuto').scrollTop = 0; }; $('fermer-tuto').onclick = () => $('tuto').close();
+  // ---------- Paramètres ----------
+  // Le thème suit le système ; il n'est retenu que s'il en diffère
+  const systeme = matchMedia('(prefers-color-scheme: dark)'), racine = document.documentElement;
+  const montrerTheme = () => { $('sombre').checked = (racine.dataset.theme ?? (systeme.matches ? 'dark' : 'light')) === 'dark'; };
+  systeme.addEventListener('change', montrerTheme); montrerTheme();
+  $('sombre').onchange = () => {
+    const t = $('sombre').checked ? 'dark' : 'light', garder = $('sombre').checked !== systeme.matches;
+    if (garder) racine.dataset.theme = t; else delete racine.dataset.theme;
+    try { garder ? localStorage.setItem('amiibo-theme', t) : localStorage.removeItem('amiibo-theme'); } catch {}
+  };
+  $('ouvrir-param').onclick = () => $('param').showModal(); $('fermer-param').onclick = () => $('param').close();
+  $('ouvrir-tuto').onclick = () => { $('param').close(); $('tuto').showModal(); $('tuto').scrollTop = 0; }; $('fermer-tuto').onclick = () => $('tuto').close();
   $('voir-envois').onclick = () => { montrerEnvois(); $('envoyes').showModal(); $('envoyes').scrollTop = 0; };
   $('fermer-envoyes').onclick = () => $('envoyes').close();
   $('oublier').onclick = () => { try { localStorage.removeItem(CLE_ENVOIS); } catch {} $('envoyes').close(); afficher(); montrerEnvois(); avis('Liste vidée', 'L’appareil n’a pas été modifié.'); };
