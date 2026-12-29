@@ -1,8 +1,8 @@
 // Sauvegarde : médailles, records, faune observée, lieux et secrets, réglages
-import { ADM } from './adm.js?v=17';
-import { DEFIS, REMONTEES } from './domaine.js?v=17';
-import { LIEUX, BONSHOMMES } from './lieux.js?v=17';
-const CLE = 'schuss.1'; const neuf = () => ({ defis: {}, vus: [], lieux: [], trouves: [], bonshommes: [], rec: { v: 0, air: 0, combo: 0, chutes: 0, dist: 0 }, prises: [], pos: [], traineau: [], attele: 0, reg: { son: true, vol: 0.7, duree: 24, cam: 1.35, cadre: 0, vue: 'derriere', qual: 'auto', tenue: 0, tilt: true, temps: 'auto', heure: 'defile' }, tuto: 0, joue: false });
+import { ADM } from './adm.js?v=18';
+import { DEFIS, REMONTEES } from './domaine.js?v=18';
+import { LIEUX, BONSHOMMES } from './lieux.js?v=18';
+const CLE = 'schuss.1'; const neuf = () => ({ defis: {}, vus: [], lieux: [], trouves: [], bonshommes: [], rec: { v: 0, air: 0, combo: 0, chutes: 0, dist: 0 }, prises: [], pos: [], traineau: [], attele: 0, reg: { son: true, vol: 0.7, duree: 24, cam: 1.35, cadre: 0, vue: 'derriere', qual: 'auto', tenue: 0, mat: 'skis', tilt: true, temps: 'auto', heure: 'defile' }, tuto: 0, joue: false });
 export const E = neuf(); try { const s = JSON.parse(localStorage.getItem(CLE)); if (s) for (const k in E) if (s[k] !== undefined) E[k] = typeof E[k] === 'object' && !Array.isArray(E[k]) ? { ...E[k], ...s[k] } : s[k]; } catch {}
 if (E.reg.qual === 'eco') E.reg.qual = 'moyenne';   // ancien nom
 if (!E.reg.cadre) { E.reg.cadre = 1; E.reg.cam = { 1: 1.35, 1.35: 1.35, 2.1: 2.1 }[E.reg.cam] || E.reg.cam; }   // décembre 2026 : tous les jeux commencent de loin ; l'ancien cadrage de départ (1) passe à « Loin », une fois

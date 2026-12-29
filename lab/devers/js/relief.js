@@ -1,6 +1,6 @@
 // Relief du massif : crêtes dessinées à la main, bruit, lacs, torrents, sentiers taillés dans la pente avec leurs virages relevés et leurs bosses
-import { noise, fbm, ridged, lerp, clamp, smooth, spline, wrap, mulberry32 } from './util.js?v=18';
-import { CRETES, LACS, TORRENTS, PISTES, MODULES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=18';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline, wrap, mulberry32 } from './util.js?v=19';
+import { CRETES, LACS, TORRENTS, PISTES, MODULES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=19';
 
 export const TAILLE = 1152, PAS = 1, N = TAILLE / PAS + 1, NN = N * N;   // un point tous les mètres : assez fin pour les virages relevés
 const F = v => { const a = new Float32Array(NN); if (v) a.fill(v); return a; };
@@ -40,11 +40,11 @@ export function construireRelief() {
     for (let j = Math.max(0, L.z - R | 0); j < Math.min(N, L.z + R); j++) for (let i = Math.max(0, L.x - R | 0); i < Math.min(N, L.x + R); i++) { const d = dLac(L, i, j), k = j * N + i; if (d > 1.9) continue; H[k] = lerp(H[k], L.y + Math.max(0, d - 1) * 7, smooth(1.8, 1.03, d)); if (d < 1.03) H[k] = L.y + 0.18 - 3.4 * smooth(1.03, 0.55, d); EAU[k] = Math.max(EAU[k], d < 1.1 ? L.y - H[k] : -9); }
   }
   const [vx, vz, vr] = VILLAGE; plat(vx, vz, vr, 60, hauteurBrute(vx, vz));
-  for (const L of REMONTEES) for (const [P, r] of [[L.bas, 12], [L.haut, 11]]) plat(P[0], P[1], r, 22, hauteurBrute(...P)); for (const [x, z, r] of PLATS) plat(x, z, r, 20, hauteurBrute(x, z));
+  for (const L of REMONTEES) if (!L.tard) for (const [P, r] of [[L.bas, 12], [L.haut, 11]]) plat(P[0], P[1], r, 22, hauteurBrute(...P)); for (const [x, z, r] of PLATS) plat(x, z, r, 20, hauteurBrute(x, z));
   PISTES.forEach((p, i) => tailler(p, i)); TORRENTS.forEach(creuser);
   // place du village, abords des remontées et chemins qui les relient : terre battue
   { const use = (x, z, r, f) => { for (let j = Math.max(0, z - r - 3 | 0); j <= Math.min(N - 1, z + r + 3); j++) for (let i = Math.max(0, x - r - 3 | 0); i <= Math.min(N - 1, x + r + 3); i++) { const k = j * N + i, v = f * smooth(r + 1.2, r - 1.2, Math.hypot(i - x, j - z) + noise(i * 0.31, j * 0.31) * 3.4); if (v > SENT[k] && EAU[k] < -0.4) SENT[k] = v; } }, chemin = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s <= l; s += 1.5) { const t = s / l, o = Math.sin(t * 3.14) * noise(s * 0.05, a[0]) * 14; use(lerp(a[0], b[0], t) + (b[1] - a[1]) / l * o, lerp(a[1], b[1], t) - (b[0] - a[0]) / l * o, 1.7, 0.85); } };
-    use(vx, vz + 6, 13, 0.85); for (const L of REMONTEES) { use(...L.bas, 8, 0.85); use(...L.haut, 7.5, 0.85); if (Math.hypot(L.bas[0] - vx, L.bas[1] - vz) < 100) chemin(L.bas, [vx, vz]); } for (const [x, z] of [[-52, 24], [56, 22], [0, 52], [-34, 56], [40, 56]]) chemin([vx, vz + 8], [vx + x, vz + z]); }
+    use(vx, vz + 6, 13, 0.85); for (const L of REMONTEES) if (!L.tard) { use(...L.bas, 8, 0.85); use(...L.haut, 7.5, 0.85); if (Math.hypot(L.bas[0] - vx, L.bas[1] - vz) < 100) chemin(L.bas, [vx, vz]); } for (const [x, z] of [[-52, 24], [56, 22], [0, 52], [-34, 56], [40, 56]]) chemin([vx, vz + 8], [vx + x, vz + z]); }
   for (const p of pistes) for (const q of p.pts) q.y = hauteurBrute(q.x, q.z);
   normales();
 }
@@ -60,7 +60,7 @@ function serpentin(p, g0) {
 // portion la plus droite autour de s, pour poser un module de longueur L
 export function recaler(pts, s, L, marge = 16, lo = 6) { let b = Math.max(s, lo), m = 1e9; for (let d = -marge; d <= marge; d += 2) { const a = Math.max(lo, s + d); let c = 0; for (let u = a - 5; u <= a + L; u += 2) c += Math.pow(Math.abs(pts[clamp(u / PP | 0, 0, pts.length - 1)].k) * 10, 2); c += Math.abs(d) * 0.02; if (c < m) { m = c; b = a; } } return b; }
 const dmin = F(1e9), cib = F(), lat = F(), dms = F(), bos = F(), rug = F(), pds = F(), moy = F(), garde = F(), LARGE = 26;   // LARGE : portée des talus
-function tailler(p, g0) {
+export function tailler(p, g0) {
   const pts = serpentin(p, g0), n = pts.length, cap = pts.map(q => Math.atan2(q.dx, q.dz)); let y = pts.map(q => hauteurBrute(q.x, q.z));
   for (let i = 0; i < n; i++) { let k = 0, w = 0; for (let j = -3; j <= 3; j++) { const a = clamp(i + j - 1, 0, n - 1), b = clamp(i + j + 1, 0, n - 1); if (a < b) { k += wrap(cap[b] - cap[a]) / ((b - a) * PP); w++; } } pts[i].k = k / w; }
   const passe = r => { y = y.map((_, i) => { let s = 0, w = 0; for (let k = -r; k <= r; k++) { const j = clamp(i + k, 0, n - 1), g = 1 - Math.abs(k) / (r + 1); s += y[j] * g; w += g; } return s / w; }); };
@@ -83,7 +83,7 @@ function tailler(p, g0) {
     const d = Math.max(Math.abs(lat[k]), dmin[k] - 1.6), w = dms[k], q = Math.max(0, d - w - 0.25), c = lerp(cib[k], moy[k] / pds[k], smooth(0.4, 4, q)), e = H[k] - c, li = 0.03 + q * 0.6 + q * q * 0.012, f = smooth(LARGE, LARGE * 0.55, dmin[k]) * (1 - garde[k] * smooth(0.3, 2.5, q)); H[k] = lerp(H[k], c + li * Math.tanh(e / li) + clamp(e, -9, 9) * 0.03 * smooth(0, w, d) * (q > 0 ? 0 : 1), f); pds[k] = moy[k] = 0;
     const dm = smooth(w + 0.7, w - 0.45, d + noise((k % N) * 0.5, (k / N | 0) * 0.5) * 0.5); if (dm > 0 && dm >= SENT[k]) { SENT[k] = dm; LAT[k] = lat[k]; RUG[k] = rug[k] * dm; BOS[k] = bos[k] * smooth(w + 5.5, w + 0.5, d); } if (dmin[k] < 11) garde[k] = Math.max(garde[k], smooth(11, 4, dmin[k])); dmin[k] = 1e9;
   }
-  pistes.push({ ...p, pts, len: pts.len, ech: pts.len / p.n });
+  pistes.push({ ...p, pts, len: pts.len, ech: p.n ? pts.len / p.n : 1 });
 }
 // un torrent : lit toujours descendant ; les sentiers le passent à gué ou sur un pont (voir monde.js)
 function creuser(t) {

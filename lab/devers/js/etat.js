@@ -1,6 +1,6 @@
 // Sauvegarde : médailles, records, clarines, lignes secrètes, faune observée, réglages
-import { ADM } from './adm.js?v=18';
-import { DEFIS, REMONTEES } from './domaine.js?v=18'; import { LIEUX } from './lieux.js?v=18';
+import { ADM } from './adm.js?v=19';
+import { DEFIS, REMONTEES } from './domaine.js?v=19'; import { LIEUX } from './lieux.js?v=19';
 const CLE = 'devers.1'; const neuf = () => ({ defis: {}, vus: [], clarines: [], secrets: [], lieux: [], trouves: [], rec: { v: 0, air: 0, combo: 0, pompes: 0, chutes: 0, dist: 0 }, prises: [], pos: [], reg: { son: true, vol: 0.7, duree: 26, cam: 1.85, cadre: 0, vue: 'derriere', qual: 'auto', tenue: 0, velo: 'enduro', tilt: true, temps: 'auto', heure: 'defile' }, tuto: 0, joue: false });
 export const E = neuf(); try { const s = JSON.parse(localStorage.getItem(CLE)); if (s) for (const k in E) if (s[k] !== undefined) E[k] = typeof E[k] === 'object' && !Array.isArray(E[k]) ? { ...E[k], ...s[k] } : s[k]; } catch {}
 if (E.reg.qual === 'eco') E.reg.qual = 'moyenne';   // ancien nom

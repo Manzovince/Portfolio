@@ -1,7 +1,7 @@
 // Village des Arolles, rivière gelée et sentier des traîneaux : plan, terrain et obstacles. Sans dépendance graphique (modèles : bourg.js et traineau.js, conduite : attelage.js)
-import { lerp, smooth, clamp, spline, mulberry32 } from './util.js?v=17';
-import * as R from './relief.js?v=17';
-import { LACS } from './domaine.js?v=17';
+import { lerp, smooth, clamp, spline, mulberry32 } from './util.js?v=18';
+import * as R from './relief.js?v=18';
+import { LACS } from './domaine.js?v=18';
 
 // ── la rivière des Aulnes sort du lac, traverse le village et finit dans un étang au bout de la vallée
 export const RIVIERE = { nom: 'Rivière des Aulnes', l: 4.8, pts: [[944, 1238], [918, 1245], [890, 1246], [862, 1238], [812, 1235], [765, 1238], [715, 1239], [676, 1246], [648, 1270], [622, 1300], [590, 1318], [556, 1314], [537, 1290], [528, 1262], [500, 1244], [468, 1238], [442, 1244], [412, 1272], [385, 1300], [350, 1318], [318, 1306], [292, 1290]] };

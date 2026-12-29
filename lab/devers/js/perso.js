@@ -1,7 +1,7 @@
 // Pilotes, vélos et randonneurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=18';
-import { scene, lam, camera } from './gl.js?v=18'; import * as O from './ouvrages.js?v=18';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=18';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=19';
+import { scene, lam, camera } from './gl.js?v=19'; import * as O from './ouvrages.js?v=19';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=19';
 const ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 // membre le long de +y, hauteur 1 : N = [[y, rayon, couleur?]…]
 const membre = (N, c = '#ffffff', s = 9) => profil(N.map(([y, r, k]) => [y, 0, r, r, 0, k]), c, s), D = O.doux;
@@ -44,7 +44,7 @@ function coude(a, b, l1, l2, vers) { const d = b.clone().sub(a); let L = d.lengt
 const BL = col('#ffffff'), GANT = col('#2a3038'), PEAU = [col('#e0a882'), col('#8a5a3e'), col('#c98f68')], NOIR = col('#2b3036');
 // maillot, short, casque, cadre du vélo, sac, chaussures
 export const TENUES = [['#e8622a', '#2f4a3a', '#f4efe2', '#f2b632', '#2f4a3a', '#f4efe2'], ['#2f7fb8', '#39424c', '#f0ede2', '#d8402f', null, '#39424c'], ['#f2b632', '#4a3b52', '#2f7fb8', '#3a8a8a', null, '#f0ede2'], ['#3f9a6c', '#2f3b46', '#d8402f', '#f0ede2', '#7a4a34', '#2f3b46'], ['#8e4f9e', '#d8d2c4', '#f2b632', '#3f9a6c', null, '#8e4f9e'], ['#d8447a', '#28536e', '#e8e4da', '#28536e', '#c9382c', '#e8e4da'], ['#f0ede2', '#8a4a34', '#23405c', '#b3423a', null, '#23405c'], ['#24506e', '#c98a2e', '#c9382c', '#8bbf4a', '#3c3f45', '#e8e4da'], ['#1f2a4a', '#1f2a4a', '#f2c94c', '#f2c94c', '#f2c94c', '#f0ede2']].map(t => t.map(c => c && col(c)));
-const f3 = V(), r3 = V(), u3 = V(), bas = new THREE.Matrix4(), AX = V(0, 0.63, -0.22).normalize(), PA = V(0, 0.99, 0.4);
+const haut = V(0, 1, 0), f3 = V(), r3 = V(), u3 = V(), bas = new THREE.Matrix4(), AX = V(0, 0.63, -0.22).normalize(), PA = V(0, 0.99, 0.4);
 const autourDirection = a => m5.makeRotationAxis(AX, a).setPosition(0, 0, 0).premultiply(new THREE.Matrix4().makeTranslation(PA.x, PA.y, PA.z)).multiply(new THREE.Matrix4().makeTranslation(-PA.x, -PA.y, -PA.z)).clone();
 const AXB = V(), mr = new THREE.Matrix4();
 // le vélo, dans le repère RV : direction tournée (guidon, barspin), arrière tourné (tailwhip), manivelles, roues
@@ -61,7 +61,8 @@ export function dessiner(S, A, dt, t) {
   if (a.ped > 0.05 && !air) a.mani += dt * a.ped * clamp(5 + hs * 0.55, 5, 11.5); else { const c = Math.round(a.mani / Math.PI / 2) * Math.PI * 2; a.mani = damp(a.mani, c, 6, dt); }
   // repère : direction du sol, sans son dévers ; l'inclinaison du vélo vient de la vitesse et du virage
   a.lisse = a.lisse || V(0, 1, 0); u3.set(S.n.x, S.n.y, S.n.z); if (assis) u3.copy(YY); else if (air) { const p = clamp(-S.vy / (hs + 4), -0.5, 0.75) * 0.6; u3.set(Math.sin(S.cap) * p, 1, Math.cos(S.cap) * p).normalize(); } a.lisse.lerp(u3, 1 - Math.exp(-(air ? 4.5 : 15) * dt)).normalize();
-  f3.set(Math.sin(S.cap), 0, Math.cos(S.cap)); f3.addScaledVector(a.lisse, -f3.dot(a.lisse)).normalize(); r3.crossVectors(YY, f3).normalize(); u3.crossVectors(f3, r3); bas.makeBasis(r3, u3, f3); q2.setFromRotationMatrix(bas);
+  f3.set(Math.sin(S.cap), 0, Math.cos(S.cap)); f3.addScaledVector(a.lisse, -f3.dot(a.lisse)).normalize(); { const pr = S.etat === 'paroi', tu = !pr && S.tube && S.etat === 'sol'; a.pa = damp(a.pa || 0, pr ? 1 : tu ? 0.8 : 0, pr || tu ? 12 : 5, dt); if (pr || tu) (a.haut ||= V(0, 1, 0)).copy(S.n); haut.copy(YY).lerp(a.haut || YY, a.pa); }   // wall-ride et half-pipe : le vélo reste d'équerre avec la paroi
+  r3.crossVectors(haut, f3).normalize(); u3.crossVectors(f3, r3); bas.makeBasis(r3, u3, f3); q2.setFromRotationMatrix(bas);
   if (a.et0 === 'air' && S.etat === 'sol') { a.sal = wrap(a.sal0 || 0); a.lac = wrap(a.lac0 + a.cap0 - S.cap); } a.et0 = S.etat; a.sal = chute || S.arret ? 0 : damp(a.sal || 0, 0, 10, dt); a.lac = chute || S.arret ? 0 : damp(a.lac || 0, 0, 9, dt); a.sal0 = S.salto || 0; a.lac0 = S.lacet || 0; a.cap0 = S.cap;
   a.st = damp(a.st, assis || chute ? 0 : -(S.carre || 0) * lerp(0.6, 0.1, smooth(2, 11, hs)), 10, dt); const cg = 0.85, ro = (assis ? 0 : clamp(S.roulis || 0, -0.95, 0.95)) + a.arr * 0.13, derap = a.fr * smooth(2, 7, hs) * clamp(Math.abs(S.carre || 0) * 1.3) * -Math.sign(S.carre || 1) * 0.75, sec = (S.secousse || 0) * (air ? 0 : 1), tr = sec * 0.035 * Math.sin(t * 47 + a.ph);
   let tum = 0; if (chute) { a.tom += dt * (4 + S.cv * 0.35) * Math.max(0, 1 - S.tchute / 1.4); tum = a.tom; } else a.tom = 0;

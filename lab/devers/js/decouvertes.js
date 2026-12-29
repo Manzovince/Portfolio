@@ -1,5 +1,5 @@
 // Lieux à découvrir et leurs secrets : détection, carnet et repères. Fichier partagé : l’original est dans commun/js/, les jeux n’en ont qu’une copie
-import { fichesCarnet } from './carnet.js?v=18';
+import { fichesCarnet } from './carnet.js?v=19';
 // L : les lieux { id, nom, x, z, r, indice, s: [nom du secret, indice, réussite] } ; E.lieux et E.trouves : ce que la sauvegarde retient
 export function decouvrir(L, E, x, z, quand) { for (const l of L) if (!E.lieux.includes(l.id) && Math.hypot(l.x - x, l.z - z) < l.r) { E.lieux.push(l.id); quand(l); } }
 export const inconnuProche = (L, E, x, z, m = 150) => { let b = null; for (const l of L) { const d = Math.hypot(l.x - x, l.z - z); if (d < m && !E.lieux.includes(l.id)) { m = d; b = l; } } return b; };

@@ -23,6 +23,7 @@ export const REMONTEES = [
   { id: 'alpage', nom: 'Télésiège de l’Alpage', type: 'siege', bas: [330, 640], haut: [268, 238], r: 0 },
   { id: 'gentianes', nom: 'Télécabine des Gentianes', type: 'cabine', bas: [566, 640], haut: [600, 152], r: 0 },
   { id: 'roc', nom: 'Télésiège du Roc', type: 'siege', bas: [858, 640], haut: [898, 218], r: 0 },
+  { id: 'vallon', nom: 'Télésiège du Vallon', type: 'siege', bas: [1102, 1036], haut: [1130, 590], r: 0, tard: true },   // tard : posé après la forêt, avec La Cabriole (freestyle.js)
 ];
 // n : longueur nominale (modules et défis sont placés par rapport à elle, puis mis à l'échelle du tracé réel)
 // c : couleur ; g : genre (flow, tech, saut, balade) ; l : largeur ; lac : [amplitude, longueur d'onde] des virages ajoutés au tracé ; b : hauteur des virages relevés
@@ -99,11 +100,13 @@ export const DEFIS = [
   { id: 'd18', t: 'descente', nom: 'Le Roc noir d’une traite', p: 'roc', a: 14, b: 440, pas: 44, m: [55, 46, 39.5] },
   { id: 'd19', t: 'slopestyle', nom: 'La Vertigineuse', p: 'vertigineuse', a: 14, b: 500, m: [900, 3200, 6500] },
   { id: 'd20', t: 'course', nom: 'Finale du Roc', p: 'vertigineuse', a: 60, b: 520, riv: [0.96, 1.02, 1.07, 1.12], m: [3, 2, 1] },
+  { id: 'd21', t: 'slopestyle', nom: 'La Cabriole', p: 'cabriole', a: 26, b: 428, m: [1000, 3500, 7500] },
+  { id: 'd22', t: 'halfpipe', nom: 'Half-pipe du Vallon', p: 'cabriole', a: 210, b: 336, m: [300, 1200, 3000] },
 ];
 
 // remontée qui dessert chaque sentier
-export const ACCES = { marmottes: 'village', clarines: 'village', mousses: 'village', s2: 'village', bucheron: 'bois', racines: 'bois', scierie: 'bois', balcon: 'alpage', adret: 'alpage', moutons: 'alpage', s1: 'alpage', gentiane: 'gentianes', lac: 'gentianes', couloir: 'gentianes', s3: 'gentianes', roc: 'roc', vertigineuse: 'roc', retour: 'roc', s4: 'roc' };
+export const ACCES = { marmottes: 'village', clarines: 'village', mousses: 'village', s2: 'village', bucheron: 'bois', racines: 'bois', scierie: 'bois', balcon: 'alpage', adret: 'alpage', moutons: 'alpage', s1: 'alpage', gentiane: 'gentianes', lac: 'gentianes', couloir: 'gentianes', s3: 'gentianes', roc: 'roc', vertigineuse: 'roc', retour: 'roc', s4: 'roc', cabriole: 'vallon' };
 export const COUL = { verte: '#3b8f4e', bleue: '#2b72c4', rouge: '#d0382c', noire: '#24252a', parc: '#e8821c', secret: '#8b4fb0' };
 export const TYPES = {
   descente: { n: 'Chrono', r: 'Passe toutes les portes le plus vite possible. Porte manquée : 3 s de pénalité.' }, bigair: { n: 'Big air', r: 'Un seul saut compte : la figure la mieux notée possible, bien posée.' },
-  slopestyle: { n: 'Slopestyle', r: 'Enchaîne les figures jusqu’en bas. Une chute fait perdre le combo en cours.' }, course: { n: 'Course', r: 'Départ groupé. Termine sur le podium, premier pour l’or.' }, propre: { n: 'Sans poser le pied', r: 'Ni chute, ni arrêt. Chaque dérapage, secousse ou sortie du sentier coûte des points.' } };
+  slopestyle: { n: 'Slopestyle', r: 'Enchaîne les figures jusqu’en bas. Une chute fait perdre le combo en cours.' }, halfpipe: { n: 'Half-pipe', r: 'D’un mur à l’autre : monte jusqu’à la lèvre, décolle, retombe dans la courbe.' }, course: { n: 'Course', r: 'Départ groupé. Termine sur le podium, premier pour l’or.' }, propre: { n: 'Sans poser le pied', r: 'Ni chute, ni arrêt. Chaque dérapage, secousse ou sortie du sentier coûte des points.' } };

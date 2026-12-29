@@ -1,6 +1,6 @@
 // Le traîneau et ses chiens en volumes : modèle, attelage animé, chiens au repos du chenil. La conduite est dans attelage.js
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=17'; import { scene, lam } from './gl.js?v=17'; import * as R from './relief.js?v=17'; import * as O from './ouvrages.js?v=17';
-import { quadru, el, cone } from './betes.js?v=17'; import { matelas } from './bourg.js?v=17'; import { NICHES } from './village.js?v=17'; import { clamp, lerp, damp, wrap } from './util.js?v=17'; import { gerbe } from './effets.js?v=17';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=18'; import { scene, lam } from './gl.js?v=18'; import * as R from './relief.js?v=18'; import * as O from './ouvrages.js?v=18';
+import { quadru, el, cone } from './betes.js?v=18'; import { matelas } from './bourg.js?v=18'; import { NICHES } from './village.js?v=18'; import { clamp, lerp, damp, wrap } from './util.js?v=18'; import { gerbe } from './effets.js?v=18';
 const PI = Math.PI, BOIS = '#b9824c', FONCE = '#7a4c2e', ROUGE = '#c9382c';
 // ── huskies : trois robes, harnais de couleur, queue en panache
 export const ROBES = [{ n: 'gris', c: '#6f7a86', o: '#3b434d', h: '#c9382c' }, { n: 'noir', c: '#343840', o: '#22252b', h: '#2f6fa8' }, { n: 'roux', c: '#a8683c', o: '#6e4228', h: '#e0a22e' }];

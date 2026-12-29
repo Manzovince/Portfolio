@@ -1,8 +1,8 @@
 // Autres skieurs : ils enchaînent des virages sur les pistes autour du joueur, chutent si on les percute, et occupent les sièges
-import { ADM } from './adm.js?v=17';
-import { clamp, damp, wrap, mulberry32 } from './util.js?v=17'; import * as R from './relief.js?v=17'; import * as M from './monde.js?v=17'; import { dessiner, TENUES } from './perso.js?v=17'; import { Traces, gerbe, explosion } from './effets.js?v=17';
+import { ADM } from './adm.js?v=18';
+import { clamp, damp, wrap, mulberry32 } from './util.js?v=18'; import * as R from './relief.js?v=18'; import * as M from './monde.js?v=18'; import { dessiner, TENUES } from './perso.js?v=18'; import { Traces, gerbe, explosion } from './effets.js?v=18';
 const N = 11, L = []; const alea = Math.random;
-export function creerPnj() { for (let i = 0; i < N; i++) L.push({ A: { tenue: TENUES[1 + i % 7] }, tr: i < 6 ? new Traces(110, 0.2, 0.9) : null, n: { x: 0, y: 1, z: 0 }, actif: false, etat: 'sol', fl: 0.2, frein: 0, schuss: 0, wp: 0, salto: 0, lacet: 0 }); }
+export function creerPnj() { for (let i = 0; i < N; i++) L.push({ A: { tenue: TENUES[1 + i % 7], snow: i % 3 === 1 }, tr: i < 6 ? new Traces(110, 0.2, 0.9) : null, n: { x: 0, y: 1, z: 0 }, actif: false, etat: 'sol', fl: 0.2, frein: 0, schuss: 0, wp: 0, salto: 0, lacet: 0 }); }
 function naitre(o, J, loin) { for (let k = 0; k < 14; k++) { const p = R.pistes[alea() * R.pistes.length | 0], s = 10 + alea() * (p.len - 60), q = M.surPiste(p, s), d = Math.hypot(q.x - J.x, q.z - J.z); if (d > (loin ? 210 : 260) || d < (loin ? 75 : 25)) continue; if (L.some(u => u !== o && u.actif && u.p === p && Math.abs(u.s - s) < 14)) continue; Object.assign(o, { actif: true, p, s, vs: 6 + alea() * 6.5 + (p.c === 'noire' ? 3 : 0), amp: 2.5 + alea() * (p.l * 0.26), ph: alea() * 6.28, dec: (alea() - 0.5) * p.l * 0.3, x: q.x, z: q.z, y: R.sol(q.x, q.z), vy: 0, vx: 0, vz: 0, cap: Math.atan2(q.dx, q.dz), etat: 'sol', roulis: 0, tch: 0, carre: 0, v: 8, pause: 0 }); o.tr?.couper(); return; } }
 export function majPnj(dt, t, J, defi, heurt) {
   for (const o of L) {
@@ -19,7 +19,13 @@ export function majPnj(dt, t, J, defi, heurt) {
   }
   for (const o of L) o.tr?.maj();
 }
+// coup d'épaule : le skieur le plus proche du côté choisi (1 = droite) part à la faute, éjecté de ce côté. Rend le skieur touché, ou null
+export function bousculer(J, c) {
+  const fx = Math.sin(J.cap), fz = Math.cos(J.cap), dx = -fz * c, dz = fx * c; let b = null, m = 9;
+  for (const o of L) { if (!o.actif || o.etat === 'chute' || Math.abs(o.y - J.y) > 1.8) continue; const ex = o.x - J.x, ez = o.z - J.z, l = ex * dx + ez * dz, u = Math.abs(ex * fx + ez * fz); if (l < -0.4 || l > 3.6 || u > 2.8) continue; if (l + u < m) { m = l + u; b = o; } }
+  if (!b) return null; const v = 4.5; Object.assign(b, { etat: 'chute', tch: 0, tchute: 0, cv: 9, vx: (b.vx || 0) * 0.8 + dx * v, vz: (b.vz || 0) * 0.8 + dz * v }); b.tr?.couper(); explosion(b.x, b.y + 0.5, b.z, 26, 3); return b;
+}
 export const autour = (x, z, r) => L.filter(o => o.actif && Math.hypot(o.x - x, o.z - z) < r);
 export function degager(p, s, r) { for (const o of L) if (o.actif && o.p === p && Math.abs(o.s - s) < r) { o.actif = false; o.tr?.couper(); } }
 // passagers des télésièges
-const pass = []; export function majPassagers(dt, t, J, sauf) { let n = 0; const r = mulberry32(3); for (const Lf of M.remontees) { if (Lf.type !== 'siege') continue; const ex = J.x - Lf.bas[0], ez = J.z - Lf.bas[1], u = clamp(ex * Lf.dx + ez * Lf.dz, 0, Lf.len); if (Math.hypot(ex - Lf.dx * u, ez - Lf.dz * u) > 90) continue; const tot = Lf.len * 2; for (let i = 0; i < Lf.n && n < 9; i++) { const occ = (i * 7919 % 11) / 11; if (occ > 0.62 || Lf === sauf?.L && i === sauf.i) continue; const s = (i * tot / Lf.n + Lf.phase) % tot; if (s > Lf.len - 4 || s < 6 || Math.abs(s - u) > 100) continue; const c = Lf.cable(s, -Lf.larg), P = pass[n] || (pass[n] = { A: { tenue: TENUES[1 + (n * 3) % 7] }, n: { x: 0, y: 1, z: 0 }, etat: 'sol', vx: 0, vy: 0, vz: 0, v: 0, fl: 0, schuss: 0, frein: 0, carre: 0, roulis: 0, assis: true }); P.A.tenue = TENUES[1 + (i * 3) % 7]; const d = occ < 0.3 ? 0.45 : -0.45; P.x = c.x + Lf.dz * d; P.z = c.z - Lf.dx * d; P.y = c.y - 3.32; P.cap = Math.atan2(Lf.dx, Lf.dz); dessiner(P, P.A, dt, t + i); n++; } } r(); }
+const pass = []; export function majPassagers(dt, t, J, sauf) { let n = 0; const r = mulberry32(3); for (const Lf of M.remontees) { if (Lf.type !== 'siege') continue; const ex = J.x - Lf.bas[0], ez = J.z - Lf.bas[1], u = clamp(ex * Lf.dx + ez * Lf.dz, 0, Lf.len); if (Math.hypot(ex - Lf.dx * u, ez - Lf.dz * u) > 90) continue; const tot = Lf.len * 2; for (let i = 0; i < Lf.n && n < 9; i++) { const occ = (i * 7919 % 11) / 11; if (occ > 0.62 || Lf === sauf?.L && i === sauf.i) continue; const s = (i * tot / Lf.n + Lf.phase) % tot; if (s > Lf.len - 4 || s < 6 || Math.abs(s - u) > 100) continue; const c = Lf.cable(s, -Lf.larg), P = pass[n] || (pass[n] = { A: { tenue: TENUES[1 + (n * 3) % 7] }, n: { x: 0, y: 1, z: 0 }, etat: 'sol', vx: 0, vy: 0, vz: 0, v: 0, fl: 0, schuss: 0, frein: 0, carre: 0, roulis: 0, assis: true }); P.A.tenue = TENUES[1 + (i * 3) % 7]; P.A.snow = i % 3 === 1; const d = occ < 0.3 ? 0.45 : -0.45; P.x = c.x + Lf.dz * d; P.z = c.z - Lf.dx * d; P.y = c.y - 3.32; P.cap = Math.atan2(Lf.dx, Lf.dz); dessiner(P, P.A, dt, t + i); n++; } } r(); }

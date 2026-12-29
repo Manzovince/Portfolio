@@ -1,11 +1,12 @@
 // Les autres : vététistes sur les sentiers, randonneurs qui s'écartent, passagers des télésièges
-import { ADM } from './adm.js?v=18'; import { clamp, damp, wrap } from './util.js?v=18'; import * as R from './relief.js?v=18'; import * as M from './monde.js?v=18'; import { dessiner, dessinerMarcheur, TENUES } from './perso.js?v=18'; import { Traces, gerbe } from './effets.js?v=18'; import { Pilote, MET } from './velo.js?v=18'; import { conduire, neuf } from './pilote.js?v=18';
+import { ADM } from './adm.js?v=19'; import { clamp, damp, wrap } from './util.js?v=19'; import * as R from './relief.js?v=19'; import * as M from './monde.js?v=19'; import { dessiner, dessinerMarcheur, TENUES } from './perso.js?v=19'; import { Traces, gerbe } from './effets.js?v=19'; import { Pilote, MET } from './velo.js?v=19'; import { conduire, neuf } from './pilote.js?v=19';
 const L = [], W = [], alea = Math.random, CHAP = TENUES.map((t, i) => [TENUES[(i * 3 + 2) % 8][0], TENUES[(i + 4) % 8][1], TENUES[(i * 5 + 1) % 8][2], t[3], TENUES[(i + 1) % 8][0]]);
 export function creerPnj() { for (let i = 0; i < 7; i++) L.push({ A: { tenue: TENUES[1 + i % 7], peau: i % 3 }, tr: i < 4 ? new Traces(120, 0.05, 0.7) : null, actif: false }); for (let i = 0; i < 9; i++) W.push({ A: { tenue: CHAP[i % 8], peau: (i + 1) % 3 }, actif: false, ph: i * 2 }); }
 const place = (o, L2, J, P, pas) => { for (let k = 0; k < 14; k++) { const p = P[alea() * P.length | 0], s = 14 + alea() * (p.len - 70), q = M.surPiste(p, s), d = Math.hypot(q.x - J.x, q.z - J.z); if (d > 200 || d < 70) continue; if (L2.some(u => u !== o && u.actif && u.p === p && Math.abs(u.s - s) < pas)) continue; if (p.mods?.some(m => s > m.s - 14 && s < m.s + m.o.T + 2)) continue; return { p, s, q }; } return null; };
 let PV = null, PB = null;
 export function majPnj(dt, t, J, defi, heurt) {
-  PV ||= R.pistes.filter(p => p.c !== 'secret'); PB ||= R.pistes.filter(p => p.g === 'balade');
+  PV ||= R.pistes.filter(p => p.c !== 'secret' && p.id !== 'cabriole');   // personne en travers du half-pipe
+  PB ||= R.pistes.filter(p => p.g === 'balade');
   for (const o of L) {
     if (!ADM.pnj) { o.actif = false; continue; } if (!o.actif) { if (alea() < dt * 0.8) { const n = place(o, L, J, PV, 18); if (n) { o.actif = true; o.p = n.p; o.s = n.s; o.S = new Pilote({ x: n.q.x, z: n.q.z, cap: Math.atan2(n.q.dx, n.q.dz), ia: true }); o.S.vx = n.q.dx * 5; o.S.vz = n.q.dz * 5; o.S.arret = false; o.c = neuf(0.5 + alea() * 0.3, (alea() - 0.5) * n.p.l * 0.4, alea); o.c.s = n.s; o.A.a = null; o.tr?.couper(); } } continue; }
     const S = o.S, d = Math.hypot(S.x - J.x, S.z - J.z); if (d > 260 || defi && o.p === defi && d > 45 || o.s > o.p.len - 8) { o.actif = false; o.tr?.couper(); continue; }

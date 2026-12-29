@@ -1,5 +1,5 @@
 // Sons synthétisés, sans musique : le vélo (roulement, roue libre, freins, vent) et les lieux (oiseaux, feuillage, torrents, lac, grillons, pluie, clarines)
-import { clamp } from './util.js?v=18';
+import { clamp } from './util.js?v=19';
 let ac = null, mst, bruit, B = {}, rl = null, echo = null; export const son = { vol: 0.7, on: true };
 const nb = () => { const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; };
 function boucle(type, f, q) { const s = ac.createBufferSource(); s.buffer = bruit; s.loop = true; s.playbackRate.value = 0.9 + Math.random() * 0.2; const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(mst); s.start(); return { b, g }; }
@@ -9,7 +9,7 @@ export function reveiller(ctx) { if (ac && !ctx) { if (ac.state !== 'running') a
   echo = ac.createConvolver(); const n = ac.sampleRate * 1.6 | 0, b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2) * (i < 900 ? 0 : 1); } echo.buffer = b; const g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 4200; g.gain.value = 0.35; echo.connect(f).connect(g).connect(mst); }
 const niveau = () => { if (ac) mst.gain.setTargetAtTime(son.on ? son.vol : 0, ac.currentTime, 0.1); }; export const couper = v => { son.on = v; niveau(); }, volume = v => { son.vol = v; niveau(); };
 const va = (p, v, t = 0.07) => p.setTargetAtTime(v, ac.currentTime, t);
-export function majSon(S, mode, met, L, dt = 0.016) { if (!ac || !son.on) return; const v = S.v || 0, sol = S.etat === 'sol' && !S.arret && mode !== 'lift', r = S.rug || 0, se = S.sent || 0;
+export function majSon(S, mode, met, L, dt = 0.016) { if (!ac || !son.on) return; const v = S.v || 0, sol = (S.etat === 'sol' || S.etat === 'paroi') && !S.arret && mode !== 'lift', r = S.rug || 0, se = S.sent || 0;
   va(B.vent.g.gain, clamp((v - 5) / 22) * 0.2 + (S.etat === 'air' ? 0.03 : 0)); va(B.vent.b.frequency, 320 + v * 38); va(B.pneu.g.gain, sol ? clamp(v / 11) * 0.23 : 0); va(B.pneu.b.frequency, 170 + v * 26 + (1 - se) * 260); va(B.pierre.g.gain, sol ? clamp(r * v / 7) * (0.22 + 0.22 * Math.random()) + (1 - se) * clamp(v / 14) * 0.08 : S.etat === 'rail' ? 0.13 : 0, 0.03); va(B.glisse.g.gain, sol ? clamp((S.derape || 0) / 9) * 0.2 : 0, 0.05); va(B.frein.g.gain, sol ? clamp(S.frein) * clamp(v / 9) * 0.05 * (1 - 0.4 * se) : 0, 0.05);
   const li = (sol || S.etat === 'air') && !(S.pedale > 0.4); va(rl.g.gain, li ? clamp(v / 6) * 0.055 : 0, 0.04); va(rl.s.playbackRate, clamp(v / 9, 0.15, 2.6), 0.05); va(B.lift.g.gain, mode === 'lift' ? 0.3 : 0, 0.3); va(B.amb.g.gain, 0.04 + met.vent * 0.05, 0.5); va(B.pluie.g.gain, met.pluie * 0.13, 0.5); ambiance(L, met, v, dt); }
 // ── ambiances : L = { bois, haut (0 vallée … 1 crête), eau (torrent), lac, village, nuit, aube } de 0 à 1
