@@ -31,7 +31,6 @@ body.depot .liste { background: var(--color-bg-hover); }
 @media (max-width: 520px) { .etat { display: none; } .marque { flex: 1; } .avec-barre .toast-region { bottom: 190px; } }
 .outils .select { flex: 0 1 260px; width: auto; }
 .reglages .aide { flex-basis: 100%; margin: 0; }
-.verrou label { display: block; margin-bottom: var(--space-02); }
 .etapes { padding-left: 1.4em; margin: var(--space-04) 0; line-height: 1.5; }
 .etapes li + li { margin-top: var(--space-03); }
 .etapes code { overflow-wrap: anywhere; }

@@ -43,24 +43,6 @@
     }));
     afficher();
   }
-  async function ouvrirCatalogue(mdp) {
-    const { iter, salt, iv, ct } = CATALOGUE_CHIFFRE;
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(mdp), 'PBKDF2', false, ['deriveKey']);
-    const cle = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: octets(salt), iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    chargerCatalogue(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: octets(iv) }, cle, octets(ct)))));
-    $('verrou').hidden = true;
-  }
-  function verrouiller() {
-    $('serie').replaceChildren(new Option('Mes fichiers', '')); $('verrou').hidden = false;
-    $('verrou').onsubmit = async e => {
-      e.preventDefault(); const b = e.target.querySelector('button'); b.setAttribute('aria-busy', 'true'); $('verrou-erreur').textContent = '';
-      try { await ouvrirCatalogue($('mdp').value); try { sessionStorage.setItem('boucle-mdp', $('mdp').value); } catch {} }
-      catch { $('verrou-erreur').textContent = 'Mot de passe incorrect.'; $('mdp').select(); }
-      b.removeAttribute('aria-busy');
-    };
-    let garde; try { garde = sessionStorage.getItem('boucle-mdp'); } catch {}
-    if (garde) ouvrirCatalogue(garde).catch(() => {});
-  }
 
   async function ajouter(fichiers) {
     const bins = fichiers.filter(f => /\.bin$/i.test(f.name) && !f.name.startsWith('._'));
@@ -211,7 +193,7 @@
 
   if (!SIM && !navigator.bluetooth) { $('incompatible').hidden = false; $('connecter').disabled = true; $('brave').hidden = !navigator.brave; $('autres').hidden = !!navigator.brave; }
   etat();
-  globalThis.CATALOGUE ? chargerCatalogue(CATALOGUE) : verrouiller();
+  chargerCatalogue(CATALOGUE);
   afficher();
   ouvrir().then(b => { base = b; const r = b.transaction('amiibo').objectStore('amiibo').getAll(); r.onsuccess = () => { const cles = new Set(amiibo.map(a => a.cle)); amiibo.push(...r.result.filter(a => !cles.has(a.cle))); trier(); afficher(); }; })
     .catch(() => {});

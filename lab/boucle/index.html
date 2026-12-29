@@ -7,13 +7,13 @@
 <title>Boucle</title>
 <meta name="description" content="Envoyer des amiibo .bin sur un AmiLoop en Bluetooth.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="vendor/socle.css?v=1">
-<link rel="stylesheet" href="css/app.css?v=1">
-<script src="vendor/socle.js?v=1" defer></script>
-<script src="js/noms.js?v=1" defer></script>
-<script src="js/catalogue.js?v=1" defer></script>
-<script src="js/amiloop.js?v=1" defer></script>
-<script src="js/app.js?v=1" defer></script>
+<link rel="stylesheet" href="vendor/socle.css?v=2">
+<link rel="stylesheet" href="css/app.css?v=2">
+<script src="vendor/socle.js?v=2" defer></script>
+<script src="js/noms.js?v=2" defer></script>
+<script src="js/catalogue.js?v=2" defer></script>
+<script src="js/amiloop.js?v=2" defer></script>
+<script src="js/app.js?v=2" defer></script>
 </head>
 <body>
 
@@ -41,11 +41,6 @@
     <p class="aide" id="mode-texte">Choisis « Séquentiel » pour garder plusieurs amiibo sur l’AmiLoop.</p>
   </section>
 
-  <form class="verrou" id="verrou" hidden>
-    <label for="mdp">Le catalogue est protégé. Mot de passe :</label>
-    <div class="outils"><input class="input" type="password" id="mdp" autocomplete="current-password" required><button class="btn" type="submit">Ouvrir</button></div>
-    <p class="aide" id="verrou-erreur" role="alert"></p>
-  </form>
 
   <section id="biblio" aria-label="Amiibo">
     <div class="outils">
