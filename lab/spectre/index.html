@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spectre</title>
+<meta name="description" content="Le spectre sonore autour de vous, en direct.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0d0f14" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-title" content="Spectre">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#fff;--ink:#0f1030;--mut:#5c6078;--line:#dfe2ea;--acc:#274a9b;--on:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0d0f14;--ink:#f1f2f6;--mut:#9aa0b2;--line:#272b36;--acc:#7fd6b8;--on:#0d0f14;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
+body{color:var(--ink);font:16px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
+[hidden]{display:none!important}
+#app{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 18px 8px}
+#freq{font-size:38px;font-weight:600;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+#info{color:var(--mut);text-align:right;min-height:2.7em;display:flex;flex-direction:column;justify-content:flex-end}
+#view{flex:1;min-height:0;position:relative}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+footer{display:flex;align-items:center;gap:20px;padding:8px 18px}
+#play{flex:none;min-width:112px;min-height:48px;border-radius:4px;background:var(--acc);color:var(--on);font-weight:600}
+label{flex:1;display:flex;align-items:center;gap:12px;color:var(--mut);min-width:0}
+input{flex:1;min-width:0;height:44px;accent-color:var(--acc)}
+#start{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:28px}
+#start div{max-width:400px;width:100%}
+h1{font-size:38px;line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+#start p{color:var(--mut);margin-bottom:24px}
+#start #err{color:var(--ink);font-weight:600}
+#go{width:100%;min-height:56px;border-radius:4px;background:var(--acc);color:var(--on);font-weight:600}
+#go:disabled{opacity:.6}
+@media (max-height:480px){header{padding-block:4px}#freq{font-size:28px}#info{min-height:0;flex-direction:row;gap:14px}footer{padding-block:2px}#play{min-height:44px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><div id="freq">–</div><div id="info"><span id="note"></span><span id="lvl"></span></div></header>
+  <div id="view"><canvas id="c" role="img" aria-label="Spectre sonore en direct, et son historique en dessous"></canvas></div>
+  <footer><button id="play">Pause</button><label>Sensibilité<input id="sens" type="range" min="-30" max="30" step="1" value="0"></label></footer>
+</div>
+<div id="start"><div>
+  <h1>Spectre</h1>
+  <p>Les sons autour de vous, des graves à gauche aux aigus à droite. Tout reste sur le téléphone : rien n’est enregistré ni envoyé.</p>
+  <p id="err" role="alert" hidden></p>
+  <button id="go">Écouter le micro</button>
+</div></div>
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('c'), g = cv.getContext('2d');
+const FMIN = 40, FMAX = 20000, RANGE = 75, SPEED = 45; // dB affichés ; pixels CSS par seconde
+const AXIS = 24, TICKS = [50, 100, 200, 500, 1000, 2000, 5000, 10000];
+const TEST = new URLSearchParams(location.search).has('test'); // ?test : signal connu à la place du micro
+const NOTES = [['Do','C'],['Do♯','C♯'],['Ré','D'],['Ré♯','D♯'],['Mi','E'],['Fa','F'],['Fa♯','F♯'],['Sol','G'],['Sol♯','G♯'],['La','A'],['La♯','A♯'],['Si','B']];
+
+let ctx, stream, an, data, smooth, paused = false, autoPaused = false, lock = null;
+let W = 0, H = 0, D = 1, specH = 0, fallY = 0, fallH = 0, map = [], lev, hold;
+let ring = document.createElement('canvas'), rg = ring.getContext('2d'), head = 0, row, due = 0, last = 0;
+let cur = null, peak = null, peakAt = 0, textAt = 0, lut, col;
+
+/* Couleurs : la rampe part du fond, le plus fort contraste avec lui */
+const dark = matchMedia('(prefers-color-scheme:dark)');
+function theme() {
+  const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim();
+  col = {bg: v('--bg'), ink: v('--ink'), mut: v('--mut'), line: v('--line'), acc: v('--acc')};
+  const st = dark.matches
+    ? [[13,15,20],[29,44,94],[47,127,176],[127,214,184],[255,246,194]]
+    : [[255,255,255],[200,221,236],[84,142,200],[39,74,155],[15,16,48]];
+  lut = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255 * 4, k = Math.min(3, t | 0), f = t - k, c = st[k].map((a, j) => Math.round(a + (st[k + 1][j] - a) * f));
+    lut[i] = (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
+  }
+}
+dark.addEventListener('change', () => { theme(); rg.fillStyle = col.bg; rg.fillRect(0, 0, ring.width, ring.height); draw(); });
+
+const sens = $('sens');
+try { sens.value = localStorage.getItem('spectre-sens') ?? 0; } catch {}
+sens.oninput = () => { try { localStorage.setItem('spectre-sens', sens.value); } catch {} draw(); };
+const top_ = () => -25 - sens.value;                       // niveau (dB) en haut du graphe
+const norm = db => Math.max(0, Math.min(1, (db - top_() + RANGE) / RANGE));
+
+const xOf = f => Math.log(f / FMIN) / Math.log(FMAX / FMIN) * W;
+const fOf = x => FMIN * Math.pow(FMAX / FMIN, x / W);
+
+function layout() {
+  const r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1);
+  if (!r.width || !r.height) return;
+  const w = Math.round(r.width * d), h = Math.round(r.height * d);
+  if (w === W && h === H) return;
+  W = w; H = h; D = d; cv.width = W; cv.height = H;
+  specH = Math.round((H - AXIS * D) * .4); fallY = specH + Math.round(AXIS * D); fallH = Math.max(1, H - fallY);
+  // Garde l'historique quand on tourne le téléphone
+  const n = document.createElement('canvas'); n.width = W; n.height = fallH;
+  const ng = n.getContext('2d'); ng.fillStyle = col.bg; ng.fillRect(0, 0, W, fallH);
+  if (row) { const o = ring.height, a = o - head;
+    ng.drawImage(ring, 0, head, ring.width, a, 0, 0, W, a);
+    if (head) ng.drawImage(ring, 0, 0, ring.width, head, 0, a, W, head); }
+  ring = n; rg = ng; head = 0; row = rg.createImageData(W, 1);
+  lev = new Float32Array(W).fill(-200); hold = new Float32Array(W).fill(-200);
+  buildMap(); draw();
+}
+function buildMap() {
+  if (!an || !W) return;
+  const bin = ctx.sampleRate / an.fftSize; map = new Float32Array(W * 2);
+  for (let x = 0; x < W; x++) { map[2 * x] = fOf(x) / bin; map[2 * x + 1] = fOf(x + 1) / bin; }
+}
+function at(a, x) { // interpole dans les graves, garde le maximum dans les aigus
+  const p = map[2 * x], q = map[2 * x + 1], n = a.length;
+  if (p >= n - 1) return -200;
+  const i = p | 0; let m = a[i] + (a[i + 1] - a[i]) * (p - i);
+  for (let k = i + 1; k <= q && k < n; k++) if (a[k] > m) m = a[k];
+  return m;
+}
+
+function findPeak(now) {
+  const bin = ctx.sampleRate / an.fftSize, lo = Math.ceil(FMIN / bin), hi = Math.min(smooth.length - 2, FMAX / bin | 0);
+  let b = lo, sum = 0;
+  for (let i = lo; i <= hi; i++) { sum += smooth[i]; if (smooth[i] > smooth[b]) b = i; }
+  if (smooth[b] > sum / (hi - lo + 1) + 18 && smooth[b] > -95) {
+    const l = smooth[b - 1], m = smooth[b], r = smooth[b + 1], q = l - 2 * m + r;
+    peak = {f: (b + (q ? Math.max(-.5, Math.min(.5, .5 * (l - r) / q)) : 0)) * bin, db: m}; peakAt = now;
+  } else if (now - peakAt > 900) peak = null;
+}
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  if (!an || paused || ctx.state !== 'running' || !W) { last = now; return; }
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  an.getFloatFrequencyData(data);
+  const up = 1 - Math.exp(-dt / .02), down = 1 - Math.exp(-dt / .12);
+  for (let i = 0; i < data.length; i++) {
+    const v = Math.max(-160, data[i]); data[i] = v;
+    smooth[i] += (v - smooth[i]) * (v > smooth[i] ? up : down);
+  }
+  const px = new Uint32Array(row.data.buffer);
+  for (let x = 0; x < W; x++) {
+    px[x] = lut[norm(at(data, x)) * 255 | 0];
+    lev[x] = at(smooth, x); hold[x] = Math.max(lev[x], hold[x] - 9 * dt);
+  }
+  due += SPEED * D * dt;
+  while (due >= 1) { due--; head = (head + fallH - 1) % fallH; rg.putImageData(row, 0, head); }
+  findPeak(now); draw();
+  if (now - textAt > 120) { textAt = now; text(); }
+}
+
+function draw() {
+  if (!W || !lev) return;
+  g.fillStyle = col.bg; g.fillRect(0, 0, W, H);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(ring, 0, head, W, fallH - head, 0, fallY, W, fallH - head);
+  if (head) g.drawImage(ring, 0, 0, W, head, 0, fallY + fallH - head, W, head);
+  g.font = `${12 * D}px -apple-system,system-ui,sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineWidth = D;
+  for (const f of TICKS) {
+    const x = Math.round(xOf(f)) + .5;
+    g.strokeStyle = col.line; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, specH); g.stroke();
+    g.fillStyle = col.mut; g.fillText(f < 1000 ? f : f / 1000 + 'k', x, specH + AXIS * D / 2);
+  }
+  const y = db => specH - norm(db) * (specH - 4 * D);
+  g.beginPath(); g.moveTo(0, specH);
+  for (let x = 0; x < W; x++) g.lineTo(x, y(lev[x]));
+  g.lineTo(W, specH); g.closePath(); g.fillStyle = col.acc; g.fill();
+  g.beginPath(); for (let x = 0; x < W; x += 2) g.lineTo(x, y(hold[x]) - D);
+  g.strokeStyle = col.mut; g.stroke();
+  g.strokeStyle = col.line; g.beginPath(); g.moveTo(0, specH + .5); g.lineTo(W, specH + .5); g.stroke();
+  // Repères de temps
+  g.textAlign = 'right';
+  for (let s = 2; s * SPEED * D < fallH - 10 * D; s += 2) {
+    const yy = fallY + s * SPEED * D, t = s + ' s', w = g.measureText(t).width;
+    g.fillStyle = col.bg; g.fillRect(W - w - 12 * D, yy - 9 * D, w + 12 * D, 18 * D);
+    g.fillStyle = col.mut; g.fillText(t, W - 6 * D, yy);
+  }
+  if (cur != null) { const x = Math.round(cur * W) + .5;
+    g.strokeStyle = col.ink; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+}
+
+const hz = f => (f < 1000 ? Math.round(f) + ' Hz' : (f / 1000).toFixed(2).replace('.', ',') + ' kHz').replace(' ', '\u00a0');
+function text() {
+  let p = peak;
+  if (cur != null && lev) p = {f: fOf(cur * W), db: lev[Math.min(W - 1, cur * W | 0)], c: true};
+  if (!p) { $('freq').textContent = '–'; $('note').textContent = 'Pas de son dominant'; $('lvl').textContent = ''; return; }
+  const m = 69 + 12 * Math.log2(p.f / 440), n = Math.round(m), c = Math.round((m - n) * 100), o = Math.floor(n / 12) - 1, nn = NOTES[(n % 12 + 12) % 12];
+  $('freq').textContent = hz(p.f);
+  // En France le la 440 est le la 3, A4 ailleurs
+  $('note').textContent = `${nn[0]}${o - 1} (${nn[1]}${o})` + (p.c ? '' : ` ${c < 0 ? '−' : '+'}${Math.abs(c)} cents`);
+  $('lvl').textContent = (p.c ? 'Sous le doigt, ' : 'Son dominant, ') + (p.db < -150 ? 'silence' : Math.round(p.db).toString().replace('-', '−') + '\u00a0dB');
+}
+
+/* Curseur : garder le doigt posé */
+const move = e => { const r = cv.getBoundingClientRect(); cur = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); draw(); text(); };
+const leave = () => { cur = null; draw(); text(); };
+cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch {} move(e); };
+cv.onpointermove = e => { if (e.pointerType === 'mouse' || e.buttons) move(e); };
+cv.onpointerup = e => { if (e.pointerType !== 'mouse') leave(); };
+cv.onpointercancel = cv.onpointerleave = leave;
+cv.oncontextmenu = e => e.preventDefault();
+
+/* Micro */
+async function wake() {
+  try { if (!paused && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } } catch {}
+}
+function setPaused(p) {
+  paused = p; $('play').textContent = p ? 'Reprendre' : 'Pause';
+  stream?.getTracks().forEach(t => t.enabled = !p);
+  if (p) lock?.release().catch(() => {}); else wake();
+}
+async function resume() {
+  autoPaused = false; setPaused(false);
+  try { await ctx.resume(); } catch { setPaused(true); }
+}
+function fail(msg) {
+  stream?.getTracks().forEach(t => { t.onended = null; t.stop(); });
+  if (ctx) { ctx.onstatechange = null; ctx.close().catch(() => {}); }
+  ctx = an = stream = null; lock?.release().catch(() => {});
+  $('err').textContent = msg; $('err').hidden = false; $('start').hidden = false; $('go').textContent = 'Réessayer';
+}
+async function start() {
+  const b = $('go'); b.disabled = true; $('err').hidden = true;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC(); const ready = ctx.resume(); // créé pendant l'appui, sinon iOS le bloque
+    let src;
+    if (TEST) {
+      src = ctx.createGain(); src.gain.value = .1;
+      for (const f of [440, 3000]) { const o = ctx.createOscillator(); o.frequency.value = f; const v = ctx.createGain(); v.gain.value = f === 440 ? 1 : .3; o.connect(v).connect(src); o.start(); }
+    } else {
+      if (!navigator.mediaDevices?.getUserMedia) throw {name: 'Insecure'};
+      // Sans les filtres d'appel, qui effacent une partie du son
+      stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+      stream.getTracks().forEach(t => t.onended = () => fail('Le micro s’est coupé.'));
+      src = ctx.createMediaStreamSource(stream);
+    }
+    await ready;
+    an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0;
+    const mute = ctx.createGain(); mute.gain.value = 0;
+    src.connect(an); an.connect(mute).connect(ctx.destination);
+    data = new Float32Array(an.frequencyBinCount); smooth = new Float32Array(an.frequencyBinCount).fill(-160);
+    ctx.onstatechange = () => { if (ctx && ctx.state !== 'running' && !paused) { autoPaused = true; setPaused(true); } };
+    peak = null; autoPaused = false; setPaused(false); buildMap();
+    $('start').hidden = true;
+  } catch (e) {
+    fail({
+      NotAllowedError: 'L’accès au micro est refusé. Autorisez-le pour ce site dans les réglages du navigateur, puis réessayez.',
+      NotFoundError: 'Aucun micro trouvé sur cet appareil.',
+      NotReadableError: 'Le micro est déjà utilisé par une autre app. Fermez-la, puis réessayez.',
+      Insecure: 'Le micro ne fonctionne que sur une adresse en https.'
+    }[e.name] || 'Le micro n’a pas pu démarrer.');
+  }
+  b.disabled = false;
+}
+$('go').onclick = start;
+$('play').onclick = () => paused ? resume() : setPaused(true);
+addEventListener('keydown', e => { if (e.code === 'Space' && an && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !an) return; if (autoPaused) resume(); else wake(); });
+
+theme(); new ResizeObserver(layout).observe($('view')); layout(); requestAnimationFrame(tick);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
