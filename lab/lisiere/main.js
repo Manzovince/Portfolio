@@ -1145,7 +1145,7 @@ const U = { uTime: { value: 0 }, uCloud: { value: 0.3 }, uWind: { value: 1 },
   // reflets (voir 15b-reflets.js) : rendu miroir du monde au-dessus de l'eau
   tRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 },
   tWKind: { value: Object.assign(new THREE.DataTexture(new Uint8Array([0, 128, 128, 0]), 1, 1), { needsUpdate: true }) },
-  uPlayerS: { value: new THREE.Vector3(-999, -999, 0) }, uRevealR: { value: 30 }, uReveal: { value: 0.55 },
+  uPlayerS: { value: new THREE.Vector3(-999, -999, 0) }, uRevealR: { value: 30 }, uReveal: { value: 1 }, uPlayerB: { value: -999 },
   // météo et saisons (voir 14b) : poids des saisons (printemps, été, automne, hiver), pluie, sol mouillé, neige au sol
   uSeasW: { value: new THREE.Vector4(0, 1, 0, 0) }, uRain: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uSnowB: { value: 0 } };
 // l'herbe se couche sous les pas puis se relève (voir 00g)
@@ -1250,7 +1250,7 @@ function patch(mat, opts = {}) {
     sh.uniforms.uTime = U.uTime; sh.uniforms.uCloud = U.uCloud; sh.uniforms.uWind = U.uWind;
     if (ground) { sh.uniforms.tMask = { value: ground.mask }; sh.uniforms.tDetail = { value: ground.detail }; sh.uniforms.uBump = U.uBump; sh.uniforms.uMO = { value: ground.mo }; }
     if (farHole) sh.uniforms.uNear = U.uNear;
-    sh.uniforms.uPlayerS = U.uPlayerS; sh.uniforms.uRevealR = U.uRevealR; sh.uniforms.uReveal = U.uReveal;
+    sh.uniforms.uPlayerS = U.uPlayerS; sh.uniforms.uRevealR = U.uRevealR; sh.uniforms.uReveal = U.uReveal; sh.uniforms.uPlayerB = U.uPlayerB;
     sh.vertexShader = 'uniform float uTime;\nuniform float uWind;\nvarying vec3 vWP;\nvarying float vViewD;\nvarying vec2 vIP;\n' + sh.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (wind ? windGLSL(wind, flutter) : '') + (couche ? COUCHE_CORPS + CAISSE_CORPS : ''))
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -1270,15 +1270,14 @@ function patch(mat, opts = {}) {
         float cm = cloudMask(vWP.xz);
         reflectedLight.directDiffuse *= cm;`);
     if (reveal) fs = fs.replace('void main() {', `void main() {
-      // personnage caché : trame de transparence dans un disque autour de lui, seulement devant lui
-      if (uReveal > 0.) {
-        float dpx = length(gl_FragCoord.xy - uPlayerS.xy);
-        if (dpx < uRevealR && vViewD < uPlayerS.z - 1.2) {
-          float k = 1. - smoothstep(uRevealR * 0.45, uRevealR, dpx);
-          // bruit à gradient entrelacé (pas de trame régulière → pas de moiré une fois flouté / agrandi)
-          float b = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-          if (b < smoothstep(0., 0.85, k * uReveal)) discard;
-        }
+      // personnage caché : même effet que Dévers et Schuss. Tout s'efface dans un ovale autour de lui, avec une trame au bord ;
+      // seulement devant lui, et jamais sous ses pieds (plancher, pont, marche : rien de plus bas ne peut le cacher)
+      if (uReveal > 0. && uPlayerS.z > 0.) {
+        vec2 dq = gl_FragCoord.xy - uPlayerS.xy; dq.y *= 0.82; float q = length(dq), k = 0., pr = min(uPlayerS.z * 0.52, 4.5);
+        if (q < uRevealR && vViewD < uPlayerS.z - 0.35) k = smoothstep(1., 0.5, q / uRevealR) * smoothstep(0.05, 0.3, vWP.y - uPlayerB);
+        k = max(k, 1. - smoothstep(pr * 0.68, pr, distance(vWP, cameraPosition)));   // tout près de la caméra : s'efface aussi, sinon une branche remplit l'écran
+        // bruit à gradient entrelacé (pas de trame régulière → pas de moiré une fois flouté / agrandi)
+        if (k > 0. && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) < k * uReveal * 1.01) discard;
       }`);
     if (ground) fs = fs
       .replace('reflectedLight.directDiffuse *= cm;', `reflectedLight.directDiffuse *= cm;
@@ -1373,7 +1372,7 @@ function patch(mat, opts = {}) {
     const sk = ground ? 'ground' : season;
     if (sk) fs = fs.replace('#include <color_fragment>', '#include <color_fragment>\n' + seasonGLSL(sk));
     if (weather) fs = fs.replace('#include <emissivemap_fragment>', weatherGLSL(wk) + '\n#include <emissivemap_fragment>');
-    sh.fragmentShader = 'uniform float uTime;\nuniform float uCloud;\nuniform vec3 uPlayerS;\nuniform float uRevealR, uReveal;\nvarying vec3 vWP;\nvarying float vViewD;\nvarying vec2 vIP;\nuniform sampler2D tWDepth; uniform vec3 uWO, uSky; uniform vec4 uSeasW; uniform float uRain, uWet, uSnow, uSnowB;\nconst float RB[16] = float[](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);\n' + NOISE_GLSL + '\n' + fs;
+    sh.fragmentShader = 'uniform float uTime;\nuniform float uCloud;\nuniform vec3 uPlayerS;\nuniform float uRevealR, uReveal, uPlayerB;\nvarying vec3 vWP;\nvarying float vViewD;\nvarying vec2 vIP;\nuniform sampler2D tWDepth; uniform vec3 uWO, uSky; uniform vec4 uSeasW; uniform float uRain, uWet, uSnow, uSnowB;\nconst float RB[16] = float[](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);\n' + NOISE_GLSL + '\n' + fs;
   };
   mat.customProgramCacheKey = () => `p${wind}${flutter}${fakeNormal}${reveal}${!!ground}${stone}${proc}${farHole}${season}${weather}${couche}`;
   return mat;
@@ -8709,7 +8708,7 @@ const gradeMat = new THREE.ShaderMaterial({
         e = max(e, lin(texture2D(tDepth, vUv-vec2(px.x,0)).r) - d);
         e = max(e, lin(texture2D(tDepth, vUv+vec2(0,px.y)).r) - d);
         e = max(e, lin(texture2D(tDepth, vUv-vec2(0,px.y)).r) - d);
-        float edge = smoothstep(0.02, 0.06, e / d) * smoothstep(rR * 0.7, rR * 1.1, length(gl_FragCoord.xy - pS.xy));
+        float edge = smoothstep(0.02, 0.06, e / d) * smoothstep(rR * 0.45, rR * 0.7, length(gl_FragCoord.xy - pS.xy));
         c *= 1. - outline * edge * 0.5 * smoothstep(0.1, 0.9, texture2D(tCol, vUv).a);   // pas de contour au travers de l'eau (alpha nul, voir 06b)
       }
       ivec2 ip = ivec2(mod(gl_FragCoord.xy, 4.));
@@ -8868,7 +8867,7 @@ const PRESETS = [
     pixel: 1, levels: 0, dither: 0, outline: 0.4, tilt: 1, cloud: 0, wind: 0.5, bloom: 1.0, vig: 0.5,
     motes: { amount: 0.6, color: '#d6ff6a', size: 1, kind: 'fireflies' }, lantern: 9, rays: 0.8 },
 ];
-PRESETS.forEach(p => { p.reveal = 0.6; p.rays = 0.2; p.bump = 1.3; });
+PRESETS.forEach(p => { p.reveal = 1; p.rays = 0.2; p.bump = 1.3; });
 const BASE = PRESETS.map(p => structuredClone({ ...p, palette: undefined }));
 let cur = PRESETS[0], planche = false;
 
@@ -8928,7 +8927,7 @@ function applyPreset(p) {
   if (p.palette) p.palette.forEach((c, i) => G.pal.value[i].copy(c));
   finalMat.uniforms.vig.value = p.vig;
   G.rays.value = p.rays || 0;
-  U.uReveal.value = p.reveal ?? 0.55;
+  U.uReveal.value = p.reveal ?? 1;
   U.uBump.value = p.bump ?? 0.9;
   G.rayCol.value.set(p.sunCol).multiplyScalar(p.sunInt);
 }
@@ -9345,7 +9344,9 @@ function renderView(p, x, y, w, h, t) {
     const vz = _pv.copy(pp).applyMatrix4(camera.matrixWorldInverse).z;
     pp.project(camera);
     U.uPlayerS.value.set((pp.x * 0.5 + 0.5) * lw, (pp.y * 0.5 + 0.5) * lh, -vz);
-    U.uRevealR.value = 2.1 / (2 * camDist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / lh);
+    U.uPlayerB.value = Math.min(player.position.y, camera.position.y);
+    const pt = Math.min(lh, lw * 1.5);   // 3,4 m autour de lui, entre 17 et 36 % de l'écran ; moins dans une maison, pour garder les meubles
+    U.uRevealR.value = pt * clamp(lh / pt * 3.4 / (Math.max(1, -vz) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 2), 0.17, 0.36) * (homeIn ? 0.4 : 1);
   }
   // la shadow map coûte cher : on la recalcule une image sur deux, sauf si le soleil ou le cadrage ont bougé
   // en marchant aussi le cadrage bouge sans cesse : une image sur deux suffit (décalage invisible), sauf saut de plus d'un mètre (téléportation)
@@ -10431,37 +10432,41 @@ function assiedMont(m) {
 }
 
 // ── avancer : (ix, iz) direction voulue (norme ≤ 1), vMax éventuelle
-function pousseMont(m, dt, ix, iz, vMax = 1e9) {
+// main : 0 conduite automatique (demi-tours en manœuvrant), 1 aux commandes, 2 aux commandes et on tire vers l'arrière
+function pousseMont(m, dt, ix, iz, vMax = 1e9, main = 0) {
   const T = MT[m.type], che = !T.R, L = Math.hypot(ix, iz), S = Math.sin(m.ry), C = Math.cos(m.ry), pont = pontRoulant(m.x, m.z, m.y);
   let but = 0, taux = 0;
   const eau = waterY(m.x, m.z) - mSol(m.x, m.z, m.y), piste = pont || pathDist(m.x, m.z) < 2.6; m.gue = Math.max(0, eau); m.piste = !!piste;
   if (L > 0.02) {
     let dx = ix / L, dz = iz / L;
+    // au volant, demander l'arrière : on freine, puis on recule tant qu'on le demande, l'arrière allant où l'on pointe
+    { const ec = Math.abs(angN(Math.atan2(-dx, -dz) - m.ry)); m.ar = !che && main > 0 && ec > (main > 1 ? 1.2 : 1.95) - (m.ar ? 0.2 : 0); if (m.ar) { m.rec = 0; m.nez = false; } }
     // à l'approche d'un pont, on se met dans l'axe du tablier
     for (const b of bridges) { if (b.norail || b.high) continue; const rx = m.x - b.a.x, rz = m.z - b.a.z, al = rx * b.dir.x + rz * b.dir.z, c = rx * b.side.x + rz * b.side.z, dd = dx * b.dir.x + dz * b.dir.z, n = b.half * 2; if (Math.abs(c) > 3.2 || Math.abs(dd) < 0.45 || al < -7 || al > n + 7 || (al < 0 && dd < 0) || (al > n && dd > 0)) continue; const sg = Math.sign(dd), e = -c * (che ? 0.25 : 0.42); dx = b.dir.x * sg + b.side.x * e; dz = b.dir.z * sg + b.side.z * e; const l = Math.hypot(dx, dz); dx /= l; dz /= l; break; }
     // on regarde devant et on s'écarte de ce qui gêne, en gardant le même côté
     const loin = (che ? 1.3 : 2.2) + Math.abs(m.v) * (che ? 0.32 : 0.42), lim = piste ? T.penteP : T.pente, voit = a => { const c = Math.cos(a), s = Math.sin(a), rx = dx * c - dz * s, rz = dx * s + dz * c, ry = Math.atan2(-rx, -rz); let p = 0; for (const q of che ? [0.7, 1.5] : [1.6, 3, 4.6]) { const e = Math.min(q, loin); const x = m.x + rx * e, z = m.z + rz * e; p += Math.max(0, gene(m, x, z, ry) - 0.02) * 3 / q; if (!pontRoulant(x, z, m.y) && (mSol(x, z, m.y) - m.y) / e > lim) p += 1; } return p; };
-    let a0 = 0, p0 = voit(0); if (p0 > 0) for (const a of [0.3, 0.6, 0.95, 1.35, 1.8]) for (const sg of [m.cote || 1, -(m.cote || 1)]) { if (p0 <= 0) break; const p = voit(a * sg); if (p < p0 - 0.05) { p0 = p; a0 = a * sg; } }
+    let a0 = 0, p0 = voit(0); if (p0 > 0) for (const a of m.ar ? [0.3, 0.6, 0.9] : [0.3, 0.6, 0.95, 1.35, 1.8]) for (const sg of [m.cote || 1, -(m.cote || 1)]) { if (p0 <= 0) break; const p = voit(a * sg); if (p < p0 - 0.05) { p0 = p; a0 = a * sg; } }
     if (a0) { m.cote = Math.sign(a0); m.evT = 0.5; } else if ((m.evT = (m.evT || 0) - dt) < 0) m.cote = 0;
     m.devi = lerp(m.devi || 0, a0, Math.min(1, dt * 7)); { const c = Math.cos(m.devi), s = Math.sin(m.devi); [dx, dz] = [dx * c - dz * s, dx * s + dz * c]; }
-    const da = angN(Math.atan2(-dx, -dz) - m.ry), pente = (mSol(m.x - S * 0.9, m.z - C * 0.9, m.y) - m.y) / 0.9;
+    const da = angN(Math.atan2(-dx, -dz) - m.ry), sv = m.ar ? -1 : 1, pente = (mSol(m.x - S * 0.9 * sv, m.z - C * 0.9 * sv, m.y) - m.y) / 0.9;
     let vT = eau > 0.05 ? T.eau : piste ? T.piste : T.herbe; vT *= Math.min(1, L); vT = Math.min(vT, vMax) * clamp(1 - Math.max(0, pente) * (m.type === 'van' ? 1.1 : 0.6), 0.25, 1); if (p0 > 0.4) vT = Math.min(vT, 2.2);
     if (che) { taux = clamp(da * 4.5, -1, 1) * lerp(2.8, 1.5, clamp(m.v / 12)); but = vT * clamp(Math.cos(da) * 1.15, 0.12, 1); }
+    else if (m.ar) { but = -Math.min(4.2, vT); const mx = Math.max(0, -m.v) / T.R; taux = clamp(clamp(angN(da - Math.PI) * 1.8, -1.2, 1.2), -mx, mx); }
     else {
       // demi-tour sans place, ou nez contre un obstacle : on recule en braquant de l'autre côté
       if (m.rec > 0) { m.rec -= dt; if (Math.abs(da) < 0.5 && !m.nez) m.rec = 0; but = -2.4; if (m.rec <= 0) m.nez = false; } else { but = vT * lerp(0.3, 1, clamp(Math.cos(da * 0.75))); if (Math.abs(da) > 2.1 && Math.abs(m.v) < 2.2 && (m.recD = (m.recD || 0) - dt) <= 0) { m.rec = 1.7; m.recD = 3.2; } }
       const vv = Math.abs(m.v); taux = clamp(da * 2.4, -1.7, 1.7); const mx = vv / T.R; taux = clamp(taux, -mx, mx);
     }
-  } else { m.rec = 0; m.devi = 0; }
+  } else { m.rec = 0; m.devi = 0; m.ar = false; }
   // virage pris trop vite : on lève le pied
-  const a = but > m.v ? (but < 0 ? T.frein * 0.6 : T.acc * (che ? 1 : lerp(1.15, 0.45, clamp(m.v / T.piste)))) : T.frein * (L > 0.02 ? 0.55 : 0.62), v0 = m.v; m.v += clamp(but - m.v, -a * dt, a * dt); if (Math.abs(m.v) < 0.02 && !but) m.v = 0;
+  const a = m.ar ? (m.v > 0 ? T.frein : T.acc) : but > m.v ? (but < 0 ? T.frein * 0.6 : T.acc * (che ? 1 : lerp(1.15, 0.45, clamp(m.v / T.piste)))) : T.frein * (L > 0.02 ? 0.55 : 0.62), v0 = m.v; m.v += clamp(but - m.v, -a * dt, a * dt); if (Math.abs(m.v) < 0.02 && !but) m.v = 0;
   m.tr += (taux - m.tr) * Math.min(1, dt * (che ? 9 : 6)); if (!che && !m.v) m.tr = 0;
   // déplacement : refusé si la gêne augmente ; sinon on glisse le long, puis on s'arrête
   const g0 = gene(m, m.x, m.z, m.ry), essai = (x, z, r) => { const g = gene(m, x, z, r); return g <= 0 || g < g0 - 1e-5; };
   const rn = m.ry + m.tr * dt, nx = m.x - Math.sin(rn) * m.v * dt, nz = m.z - Math.cos(rn) * m.v * dt, sens = Math.sign(m.v), mur = !pontRoulant(nx, nz, m.y) && m.v && (mSol(nx - Math.sin(rn) * 0.7 * sens, nz - Math.cos(rn) * 0.7 * sens, m.y) - m.y) / 0.7 > (piste ? T.penteP : T.pente) + 0.35;
   if (!mur && essai(nx, nz, rn)) { m.x = nx; m.z = nz; m.ry = rn; m.coince = 0; }
   else if (!mur && essai(nx, nz, m.ry)) { m.x = nx; m.z = nz; }
-  else { if (essai(m.x, m.z, rn)) m.ry = rn; const c = clamp(1 - dt * 9); m.v *= c; if (L > 0.02) { m.coince = (m.coince || 0) + dt; if (!che && m.rec > 0) { m.rec = 0; m.nez = false; m.recD = 1; } else if (!che && m.coince > 0.25) { m.rec = 1.1; m.nez = true; m.coince = 0; } } }
+  else { if (essai(m.x, m.z, rn)) m.ry = rn; const c = clamp(1 - dt * 9); m.v *= c; if (L > 0.02) { m.coince = (m.coince || 0) + dt; if (!che && m.rec > 0) { m.rec = 0; m.nez = false; m.recD = 1; } else if (!che && !m.ar && m.coince > 0.25) { m.rec = 1.1; m.nez = true; m.coince = 0; } } }
   // garde-corps : on reste sur le tablier
   { const p = pontRoulant(m.x, m.z, m.y); if (p) { const b = p.b, c = (m.x - b.a.x) * b.side.x + (m.z - b.a.z) * b.side.z, mx = Math.max(0.05, (b.rail ?? RAIL) - (che ? 0.4 : m.mod.demi) - 0.06), e = clamp(c, -mx, mx) - c; if (e) { const k = Math.min(1, dt * 7); m.x += b.side.x * e * k; m.z += b.side.z * e * k; } } }
   // caisse : elle plonge au freinage, se cabre à l'accélération, penche en virage
@@ -10504,7 +10509,7 @@ function updateMont(dt, mx, mz) {
   const e = elan(elanM, dt, che && f > 0.75 && (dx || dz) && !stroll, keys.has('ShiftLeft') || keys.has('ShiftRight'), 1, 3.2);
   if (che && !stroll) { vMax = Math.min(vMax, f < 0.75 ? lerp(1.4, 4, f) : lerp(4.6, 13, e)); f = 1; }
   if (jump.v || jump.y) { jump.v -= 16 * dt; jump.y = Math.max(0, jump.y + jump.v * dt); if (!jump.y) { jump.v = 0; sabot(footSurface(m.x, m.z, m.y), 1.3, 0); mPoussiere(m.x, m.y, m.z, footSurface(m.x, m.z, m.y), 6, 0.9); } }
-  const va = pousseMont(m, dt, dx * f, dz * f, vMax), t = performance.now() / 1000;
+  const va = pousseMont(m, dt, dx * f, dz * f, vMax, manuel ? (mz > 0.7 * Math.hypot(mx, mz) ? 2 : 1) : 0), t = performance.now() / 1000;
   poseMont(m, dt); if (che) foulees(m, dt, t); else rouleSol(m, dt); assiedMont(m); player.userData.char.anim(t, 0);
   U.uPW.value.set(m.x, m.z, lerp(U.uPW.value.z, m.gue > 0.02 ? Math.min(1, 0.3 + Math.abs(m.v) / 5) : 0, Math.min(1, dt * 4)), 0);
   // caméra : elle revient doucement derrière quand on avance ; pas quand on demande à revenir vers elle

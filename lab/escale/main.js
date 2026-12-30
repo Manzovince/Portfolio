@@ -2027,6 +2027,7 @@ float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
 //   sway  : ondulation sous l'eau (herbiers, gorgones) — la houle pousse d'avant en arrière
 //   fish  : nage (ondulation latérale le long du corps, phase par instance)
 //   caus  : caustiques (par défaut)
+//   rev   : décor qui s'efface devant le personnage (même effet que Dévers et Schuss) ; 'bas' : les meubles et murets restent entiers, sauf juste devant lui
 // vent façon Lisière : balancement proportionnel à la hauteur, rafales qui traversent la carte, frémissement des feuilles
 const lwGLSL = (amp, flutter) => /* glsl */`{
   vec3 lip = vec3(0.);
@@ -2050,10 +2051,31 @@ function depthMat(map, alphaTest, amp, flutter) {
   m.customProgramCacheKey = () => `d${amp}${flutter}`;
   return m;
 }
+// personnage caché : tout s'efface dans un ovale autour de lui, avec une trame au bord ; seulement devant lui, et jamais sous ses pieds
+// (plancher, ponton, marche : rien de plus bas ne peut le cacher). Tout près de la caméra aussi, sinon une branche remplit l'écran.
+Object.assign(U, { uJoueur: { value: new THREE.Vector3(-999, -999, 0) }, uRev: { value: 60 }, uPieds: { value: -999 } });   // écran x, y (pixels), distance (0 : sans effet)
+const revGLSL = bas => /* glsl */`void main() {
+  #ifdef USE_FOG
+  if (uJoueur.z > 0.) { vec2 dq = gl_FragCoord.xy - uJoueur.xy; dq.y *= 0.82; float q = length(dq), k = 0., pr = min(uJoueur.z * 0.52, 4.5);
+    if (q < uRev && vFogDepth < uJoueur.z - 0.35) { float ht = vFogWP.y - uPieds; k = smoothstep(1., 0.5, q / uRev) * smoothstep(0.05, 0.3, ht) ${bas ? '* max(smoothstep(0.9, 1.3, ht), smoothstep(0.42, 0.28, q / uRev))' : ''}; }
+    k = max(k, 1. - smoothstep(pr * 0.68, pr, distance(vFogWP, cameraPosition)));
+    if (k > 0. && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) < k * 1.01) discard; }
+  #endif
+`;
+const _pj = new THREE.Vector3();
+function placeJoueur(w, h) {   // appelée avant chaque rendu ; w, h : taille de l'image calculée
+  if (ASSETS || DBG.free || TITLE.on) { U.uJoueur.value.z = 0; return; }
+  const v = P.mode === 'boat' ? BOAT : P.mode === 'moto' ? MOTO : P.mode === 'ship' ? SHIP : P, eau = P.mode === 'dive' || P.mode === 'black';
+  _pj.set(v.x, v.y + (eau ? 0 : 0.9), v.z); U.uPieds.value = Math.min(v.y - (eau ? 0.6 : 0), camera.position.y);
+  const z = -_pw.copy(_pj).applyMatrix4(camera.matrixWorldInverse).z, m = Math.min(h, w * 1.5); _pj.project(camera);
+  U.uJoueur.value.set((_pj.x * 0.5 + 0.5) * w, (_pj.y * 0.5 + 0.5) * h, Math.max(0, z));
+  U.uRev.value = m * clamp(h / m * 3.4 * camera.zoom / (Math.max(1, z) * Math.tan(camera.fov * Math.PI / 360) * 2), 0.17, 0.36) * (bldIn ? 0.4 : 1);   // 3,4 m autour de lui ; moins dans une maison, pour garder les meubles
+}
+const _pw = new THREE.Vector3();
 // l'herbe se couche sous les pas puis se relève (voir 00g)
 const passage = creerPassage(0.6); Object.assign(U, passage.uniforms);
 function patch(mat, o = {}) {
-  const { wind = 0, sway = 0, fish = 0, caus = true, vary = 0, lw = 0, flutter = false, fakeNormal = false, couche = false } = o;
+  const { wind = 0, sway = 0, fish = 0, caus = true, vary = 0, lw = 0, flutter = false, fakeNormal = false, couche = false, rev = false } = o;
   mat.fog = true;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -2090,8 +2112,9 @@ function patch(mat, o = {}) {
     if (vary) sh.fragmentShader = NOISE_GLSL + '\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 wp = vFogWP; float v = vn(wp.xz * 0.7 + wp.y * 0.5) * 0.6 + vn(wp.xz * 2.3 - wp.y) * 0.4;
         diffuseColor.rgb *= 1. + (v - 0.5) * ${vary.toFixed(2)}; }`);
+    if (rev) sh.fragmentShader = 'uniform vec3 uJoueur; uniform float uRev, uPieds;\n' + sh.fragmentShader.replace('void main() {', revGLSL(rev === 'bas'));
   };
-  mat.customProgramCacheKey = () => `p${wind}|${sway}|${fish}|${caus}|${vary}|${lw}|${flutter}|${fakeNormal}|${couche}`;
+  mat.customProgramCacheKey = () => `p${wind}|${sway}|${fish}|${caus}|${vary}|${lw}|${flutter}|${fakeNormal}|${couche}|${rev}`;
   return mat;
 }
 const lam = (o = {}, p = {}) => patch(new THREE.MeshLambertMaterial(o), p);
@@ -2112,8 +2135,8 @@ function mouillable(mat, k) {
       } }`); };
   mat.customProgramCacheKey = () => key + '|m' + k; return mat;
 }
-const propMat = lam({ vertexColors: true }, { vary: 0.16 });
-const flatMat = lam({ vertexColors: true, flatShading: true }, { vary: 0.12 });
+const propMat = lam({ vertexColors: true }, { vary: 0.16, rev: 'bas' });
+const flatMat = lam({ vertexColors: true, flatShading: true }, { vary: 0.12, rev: 'bas' });
 
 // ── ciel : dégradé, soleil, halo, petits nuages peints ; la nuit, des étoiles
 const skyU = {
@@ -2615,12 +2638,12 @@ function makeUrchin() {
 }
 // ── matériaux
 const LM = {
-  leaves: lam({ map: leafTex, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.011, flutter: true, fakeNormal: true }),
-  needles: lam({ map: needleTex, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.008, flutter: true, fakeNormal: true }),
-  bush: lam({ map: leafTex, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.03, flutter: true, fakeNormal: true }),
-  bark: lam({ vertexColors: true }, { lw: 0.011 }),
+  leaves: lam({ map: leafTex, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.011, flutter: true, fakeNormal: true, rev: true }),
+  needles: lam({ map: needleTex, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.008, flutter: true, fakeNormal: true, rev: true }),
+  bush: lam({ map: leafTex, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.03, flutter: true, fakeNormal: true, rev: true }),
+  bark: lam({ vertexColors: true }, { lw: 0.011, rev: true }),
   grass: lam({ map: grassTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.12, fakeNormal: true, couche: true }),
-  stone: lam({ vertexColors: true }, {}),
+  stone: lam({ vertexColors: true }, { rev: true }),
   coral: lam({ vertexColors: true }, {}),
   algae: lam({ vertexColors: true, side: THREE.DoubleSide }, { sway: 0.07, fakeNormal: true }),
 };
@@ -2648,11 +2671,11 @@ const fernTex = canvasTex(32, 128, (g, w, h) => {
 Object.assign(PAL, { tropic: ['#0f3018', '#2a6228', '#6aa83a'], mangrove: ['#1f4a28', '#3f7a3a', '#8ab45a'], lush: ['#1c4a1e', '#3f8a32', '#9cc84e'] });
 Object.assign(BARK, { fir: { c0: '#24180f', c1: '#56402e', ridges: 8, ridgeAmp: 0.07 }, fern: { c0: '#2a2018', c1: '#5a4634', knob: 0.08 } });
 Object.assign(LM, {
-  palm: lam({ map: palmTex, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.012, flutter: true, fakeNormal: true }),
-  fernTree: lam({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.03, flutter: true, fakeNormal: true }),
-  fern: lam({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.06, fakeNormal: true, couche: true }),
+  palm: lam({ map: palmTex, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.012, flutter: true, fakeNormal: true, rev: true }),
+  fernTree: lam({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.03, flutter: true, fakeNormal: true, rev: true }),
+  fern: lam({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.06, fakeNormal: true, couche: true, rev: true }),
 });
-LM.palmLoin = lam({ map: palmTex, alphaTest: 0.14, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.012, flutter: true, fakeNormal: true });   // palmes de loin : la texture réduite devient trop transparente pour le seuil normal
+LM.palmLoin = lam({ map: palmTex, alphaTest: 0.14, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.012, flutter: true, fakeNormal: true, rev: true });   // palmes de loin : la texture réduite devient trop transparente pour le seuil normal
 LM.palm.shadowSide = LM.fernTree.shadowSide = THREE.DoubleSide;
 Object.assign(LDM, { palm: depthMat(palmTex, 0.42, 0.012, true), fern: depthMat(fernTex, 0.5, 0.03, false) });
 
@@ -3267,9 +3290,9 @@ const flowerTex = canvasTex(64, 64, (g, w) => {
   g.fillStyle = 'rgb(255,230,150)'; g.beginPath(); g.arc(w / 2, w / 2, w * 0.07, 0, TAU); g.fill();
 });
 Object.assign(LM, {
-  strap: lam({ map: strapTex, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.02, flutter: true, fakeNormal: true }),
-  banana: lam({ map: bananaTex, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.025, flutter: true, fakeNormal: true }),
-  flower: lam({ map: flowerTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true, emissive: 0x220a00 }, { lw: 0.03, flutter: true, fakeNormal: true }),
+  strap: lam({ map: strapTex, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.02, flutter: true, fakeNormal: true, rev: true }),
+  banana: lam({ map: bananaTex, alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true }, { lw: 0.025, flutter: true, fakeNormal: true, rev: true }),
+  flower: lam({ map: flowerTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true, emissive: 0x220a00 }, { lw: 0.03, flutter: true, fakeNormal: true, rev: true }),
   anem: lam({ vertexColors: true, side: THREE.DoubleSide }, { sway: 0.12 }),
   clam: lam({ vertexColors: true, emissive: 0x041828 }, {}),
 });
@@ -5085,7 +5108,7 @@ function pathDetails(P, riser = 0.22, avoid = []) {
 //  Vitres qui s'allument la nuit (vues du dehors) et vitraux de la chapelle
 // ════════════════════════════════════════════════════════════════════
 const NIGHT_MATS = [];   // matériaux émissifs : { m, day, night } — réglés par updateLight selon LIGHT.night
-const winGlass = lam({ color: 0x33414c, emissive: 0xffbf6a, emissiveIntensity: 0, side: THREE.DoubleSide }, { caus: false });
+const winGlass = lam({ color: 0x33414c, emissive: 0xffbf6a, emissiveIntensity: 0, side: THREE.DoubleSide }, { caus: false, rev: true });
 NIGHT_MATS.push({ m: winGlass, day: 0.02, night: 1.5 });
 // vitrail en plein cintre (ou rosace) : losanges de bleus, bordure perlée rouge et or, médaillon au centre
 // (étoile de la mer, barque, poisson, ancre, soleil sur les vagues, colombe). Deux textures : la couleur,
@@ -6449,8 +6472,8 @@ function agave() {
   for (let k = 0; k < 11; k++) { const b = new THREE.ConeGeometry(0.09, 1.1, 3).scale(1, 1, 0.35).translate(0, 0.5, 0); b.rotateX(0.3 + (k % 3) * 0.25); b.rotateY(k * 2.4); g.push(b); }
   return colorGeo(mergeGeometries(g), '#7f9b86');
 }
-const vegMat = lam({ vertexColors: true, flatShading: true }, { lw: 0.004 });
-const seaFlatMat = lam({ vertexColors: true, flatShading: true }, {});
+const vegMat = lam({ vertexColors: true, flatShading: true }, { lw: 0.004, rev: true });
+const seaFlatMat = lam({ vertexColors: true, flatShading: true }, { rev: true });
 function freeSpot(x, z, m = 1) { return !collides(x, z, m) && !nearSite(x, z, 7) && maskAt(PATH, x, z) < 0.15 && pathClear(x, z, 1.5); }
 // rien sur le sentier ni juste au bord (le masque est échantillonné autour du point)
 function pathClear(x, z, r) { for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; if (maskAt(PATH, x + Math.cos(a) * r, z + Math.sin(a) * r) > 0.08) return false; } return true; }
@@ -7169,7 +7192,7 @@ function buildCamp() {
   });
   const [px, pz] = P(-2.3, 1.6), plank = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.25, 0.05), [wood, wood, wood, wood, lam({ map: tex }), wood]);
   plank.position.set(px, procH(px, pz) + 0.55, pz); plank.rotation.set(0.06, yaw + 0.5, 0.05); plank.castShadow = true; g.add(plank);
-  const m = new THREE.Mesh(mergeNI(parts.map(p => { if (p.attributes.uv) p.deleteAttribute('uv'); return p; })), lam({ vertexColors: true }, { vary: 0.15 })); m.position.set(cx, cy, cz); m.castShadow = m.receiveShadow = true; g.add(m);
+  const m = new THREE.Mesh(mergeNI(parts.map(p => { if (p.attributes.uv) p.deleteAttribute('uv'); return p; })), lam({ vertexColors: true }, { vary: 0.15, rev: true })); m.position.set(cx, cy, cz); m.castShadow = m.receiveShadow = true; g.add(m);
   const th = new THREE.Mesh(thatchGB.build(), LM.palm); th.position.set(cx, cy, cz); th.castShadow = true; th.customDepthMaterial = LDM.palm; g.add(th);
   // corde entre deux poteaux, avec un vieux tissu délavé qui pend
   { const a = W(-1.6, 1.6, 1.1), b = W(-4.2, 1.5, 2.6), pts = []; for (let i = 0; i <= 10; i++) { const f = i / 10; pts.push(a.clone().lerp(b, f).add(V(0, -Math.sin(f * Math.PI) * 0.25, 0))); }
@@ -7415,7 +7438,7 @@ function buildPoolStones() {
   cluster(47, -15.5, 6, 4, () => rnd() < 0.2 ? null : L + R(-0.35, 0.9));
   if (!parts.length) return;
   const g = mergeGeometries(parts); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, lam({ vertexColors: true }, { vary: 0.08 })); m.castShadow = m.receiveShadow = true; scene.add(m);
+  const m = new THREE.Mesh(g, lam({ vertexColors: true }, { vary: 0.08, rev: true })); m.castShadow = m.receiveShadow = true; scene.add(m);
 }
 // le joueur est-il sous la montagne (siphon ou salle) ?
 function tCaveInside() {
@@ -14659,7 +14682,7 @@ function renderFrame(W = innerWidth, H = innerHeight) {
   frameN++;
   const sc = S.quality / S.pixel;
   const lw = Math.max(64, Math.round(W * sc)), lh = Math.max(64, Math.round(H * sc)), T = targets(lw, lh);
-  camera.aspect = W / H; camera.zoom = Math.tan(camera.fov * Math.PI / 360) / Math.tan(angleVertical(camera.fov, camera.aspect, 0.4) * Math.PI / 360); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); packFish(lh); packSeabed(lh);
+  camera.aspect = W / H; camera.zoom = Math.tan(camera.fov * Math.PI / 360) / Math.tan(angleVertical(camera.fov, camera.aspect, 0.4) * Math.PI / 360); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); packFish(lh); packSeabed(lh); placeJoueur(lw, lh);
   // ombres : une image sur deux, ou quand le soleil a bougé
   if (frameN % (qualMode === 'auto' ? (S.quality < 0.85 ? 4 : 2) : QUAL[qualMode].sh) === 0 || shadowPos.distanceToSquared(sun.position) > 0.5)   // qualité réduite : ombres recalculées moins souvent
   { renderer.shadowMap.needsUpdate = true; shadowPos.copy(sun.position); }
