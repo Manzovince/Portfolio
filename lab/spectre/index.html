@@ -40,7 +40,7 @@ svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-wi
 .views{justify-self:start}.side{justify-self:end}
 .views button,.side button{width:38px;height:42px;display:grid;place-items:center;padding:0;color:var(--mut)}
 .views button:focus-visible,.side button:focus-visible{outline-offset:-3px;border-radius:20px}
-.views button[aria-checked=true]{color:var(--acc);background:color-mix(in srgb,var(--acc) 20%,transparent)}
+.views button[aria-pressed=true]{color:var(--acc);background:color-mix(in srgb,var(--acc) 20%,transparent)}
 #unzoom{color:var(--acc)}
 #lv[aria-expanded=true]{color:var(--acc)}
 #panel{position:absolute;z-index:3;right:calc(var(--r) + 10px);bottom:calc(var(--b) + 68px);width:min(420px,calc(100% - 20px - var(--l) - var(--r)));padding:4px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
@@ -78,10 +78,9 @@ svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-wi
     </div>
     <div id="intro" role="status"><h1 id="msg">Appuyez pour écouter les sons autour de vous</h1><p id="sub">Glissez sur un graphe pour zoomer. Rien n’est enregistré ni envoyé.</p></div>
   <footer>
-    <div class="views" role="radiogroup" aria-label="Affichage">
-      <button role="radio" data-v="sh" aria-label="Courbe et historique" title="Courbe et historique"><svg viewBox="0 0 24 24"><path d="M3 11h3l3-8 4 8h2l2-4 2 4h2M3 16h18M3 21h18"/></svg></button>
-      <button role="radio" data-v="s" aria-label="Courbe seule" title="Courbe seule"><svg viewBox="0 0 24 24"><path d="M3 19h3L10 4l4 15h1l2-7 2 7h2"/></svg></button>
-      <button role="radio" data-v="h" aria-label="Historique seul" title="Historique seul"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+    <div class="views" role="group" aria-label="Graphes affichés">
+      <button data-v="s" aria-label="Courbe" title="Courbe"><svg viewBox="0 0 24 24"><path d="M3 19h3L10 4l4 15h1l2-7 2 7h2"/></svg></button>
+      <button data-v="h" aria-label="Historique" title="Historique"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
     </div>
     <button id="play" aria-label="Écouter"><svg class="pl" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
     <div class="side"><button id="unzoom" aria-label="Annuler le zoom" title="Annuler le zoom" hidden><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5M7.5 10.5h6"/></svg></button><button id="lv" aria-label="Réglages" aria-expanded="false" aria-controls="panel" title="Réglages"><svg viewBox="0 0 24 24"><path d="M3 8h9M18 8h3M3 16h3M12 16h9"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/></svg></button></div>
@@ -216,10 +215,11 @@ function place() {
 }
 function view(v) {
   show = v; try { localStorage.setItem('spectre-vue', v); } catch {}
-  views.forEach(b => { const on = b.dataset.v === v; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+  views.forEach(b => b.setAttribute('aria-pressed', v.includes(b.dataset.v)));
   sel = null; place(); dirty = true; draw();
 }
-views.forEach(b => b.onclick = () => view(b.dataset.v)); arrows(views);
+// Chaque icône affiche ou masque son graphe ; masquer le dernier fait revenir l'autre
+views.forEach(b => b.onclick = () => { const k = b.dataset.v, o = k === 's' ? 'h' : 's'; view(show === 'sh' || show === k ? o : 'sh'); });
 function buildMap() {
   if (!an || !W) return;
   const bin = ctx.sampleRate / an.fftSize; map = new Float32Array(W * 2);
