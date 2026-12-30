@@ -1,7 +1,7 @@
 // Skieurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde (joueur et figurants)
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=20';
-import { scene, lam } from './gl.js?v=20';
-import { GEO_LUGE, posture } from './luges.js?v=20'; import { clamp, lerp, smooth, damp, wrap } from './util.js?v=20';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=21';
+import { scene, lam } from './gl.js?v=21';
+import { GEO_LUGE, posture } from './luges.js?v=21'; import { clamp, lerp, smooth, damp, wrap } from './util.js?v=21';
 
 const cyl = (r0, r1, c, s = 7) => teinte(new THREE.CylinderGeometry(r1, r0, 1, s).translate(0, 0.5, 0), c), ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 const GEO = {
@@ -52,9 +52,10 @@ export function dessiner(S, A, dt, t) {
   const debout = S.pied || S.musher; let av; const ro = clamp((S.roulis || 0) * (S.sw ? -1 : 1), -0.8, 0.8), k = a.fl, pen = snow && !assis ? clamp(ro + a.br * 0.55 * sens * (S.sw ? -1 : 1), -0.8, 0.8) : 0, rc = snow ? 0 : ro, regard = snow && !assis ? clamp(wrap(-(a.sw - hock + profil)), -1.25, 1.25) * (chute ? 0 : 1) : 0, wd = snow && !assis ? 0.27 : 0.15 + (snow ? 0 : a.air * 0.03), hy = assis ? 0.62 : debout ? 1.0 - 0.05 * (S.marche || 0) - (S.musher ? 0.09 + 0.05 * Math.sin(t * 6) * Math.min(1, S.v * 0.1) + S.frein * 0.12 : 0) : lerp(0.9, 0.42, k), hx = rc * -0.62 * (1 - a.br * 0.7), hz = assis ? -0.25 : snow ? -0.1 * k + pen * 0.52 : -0.12 * k - 0.05 * a.tk, hip = V(hx, hy - Math.abs(ro) * 0.12, hz); av = assis ? -0.05 : snow ? 0.12 + k * 0.5 + a.tk * 0.15 - pen * 0.4 : debout ? 0.05 + 0.1 * (S.marche || 0) + (S.musher ? 0.24 : 0) : 0.2 + k * 0.55 + a.tk * 0.5 - a.br * 0.15 + a.sk * 0.25 * (0.5 + 0.5 * Math.sin(t * 7));
   const W = a.w || (a.w = { '': 0, haut: 0, bas: 0, gauche: 0, droite: 0 }); for (const c in W) W[c] = damp(W[c], S.grab === c ? 1 : 0, 13, dt);
   const lg = LG ? posture(S, a, luge, W, ro, dt, t) : null; if (lg) { av = lg.av; hip.copy(lg.hip); }
+  const vp = a.vp = damp(a.vp || 0, S.plane && !snow && !luge ? S.plane.k : 0, 12, dt); if (vp > 0.01) { hip.lerp(V(0, 0.84, 0.3), vp); av = lerp(av, 1.02, vp); }   // vol plané du grand tremplin
   const tilt = lg ? lg.tilt : snow ? 0.2 * a.tk * Math.sign(-regard) : ro * -0.35, ep = V(Math.sin(-tilt) * -0.52 * -1, Math.cos(av) * 0.5, Math.sin(av) * 0.5), tors = q.setFromEuler(eu.set(av, snow ? regard * 0.3 : S.carre * -0.25, tilt, 'YXZ')).clone(), at = (x, y, z) => V(x, y, z).applyQuaternion(tors).add(hip);
   met('bassin', mm.compose(hip, tors, un), T[1]); met('torse', mm.compose(at(0, 0.03, 0), tors, un), T[0]); if (T[4]) met('sac', mm.compose(at(0, 0.33, -0.2), tors, un), T[4]);
-  const cou = at(0, 0.7, 0.03), qt = q.setFromEuler(eu.set(lg ? av + lg.tete : av * 0.25 + (S.salto ? 0.25 : 0), snow ? regard : S.carre * -0.5, tilt * 0.3, 'YXZ')).clone(); met('tete', mm.compose(cou, qt, un), BL); met('bonnet', mm.compose(cou, qt, un), T[2]);
+  const cou = at(0, 0.7, 0.03), qt = q.setFromEuler(eu.set(lg ? av + lg.tete : av * 0.25 + (S.salto ? 0.25 : 0) - vp * 0.45, snow ? regard : S.carre * -0.5, tilt * 0.3, 'YXZ')).clone(); met('tete', mm.compose(cou, qt, un), BL); met('bonnet', mm.compose(cou, qt, un), T[2]);
   const pas = a.sk * Math.sin(t * 7); if (luge) poserLuge(S, luge, ro, CG, assis, chute, e);
   for (const s of [-1, 1]) {
     const tuck = a.air * k * 0.32 * (S.etat === 'air' ? 1 : 0), dz = a.sk * 0; let sx = s * wd, sy = tuck, sz = dz, ry = 0, rx = 0; const rz = rc * -0.85;   // les deux skis basculent sur la même carre
@@ -62,6 +63,7 @@ export function dessiner(S, A, dt, t) {
     if (assis) { sy = 0.02 + Math.sin(t * 1.4 + s) * 0.02; sz = 0.22; rx = 0.12; } if (!snow) { sz -= s * 0.12 * W.droite; ry = s * -0.22 * W.haut; rx += 0.45 * W.gauche - 0.35 * W.bas; } if (snow && s < 0 && a.sk > 0.02 && !assis) { const u = Math.sin(t * 7); sx = lerp(sx, 0.02 + 0.3 * u, a.sk); sz += 0.3 * a.sk; sy += Math.max(0, Math.cos(t * 7)) * 0.1 * a.sk; rx *= 1 - a.sk; } if (chute && !snow) { ry = s * 0.5; sy += 0.12 * s; rx = s * 0.4; } if (a.br > 0.02 && !snow) { sz += s * 0.05; }
     if (debout) { const f = S.pas + (s > 0 ? 0 : Math.PI), k = S.marche || 0; if (S.musher) { sx = s * 0.21; sy = 0.05; sz = -0.02 * s; } else { sx = s * 0.11 + (S.glisse ? s * 0.09 * Math.max(0, Math.sin(f)) : 0); sz = Math.sin(f) * 0.36 * k; sy = Math.max(0, Math.cos(f)) * (S.glisse ? 0.05 : 0.13) * k; rx = -Math.sin(f) * 0.35 * k; } ry = s * 0.12; }
     if (lg && !chute) { const f = lg.pied(s); sx = f.p.x; sy = f.p.y; sz = f.p.z; rx = f.rx; ry = f.ry; }
+    if (vp > 0.01) { sx = lerp(sx, s * 0.25, vp); sy = lerp(sy, 0.05, vp); ry += s * 0.3 * vp; rx -= 0.3 * vp; }
     const pied = V(sx, sy + 0.02, sz); if (!debout && !snow && !luge) pose('ski', pied, rx, ry, rz, CG, f2); if (snow && s > 0) { if (assis) pose('planche', V(-0.05, pied.y - 0.03, pied.z), 0.1, 0.25, 0, CG, f2); else { q3.setFromEuler(eu.set(pen * 0.7 - 0.25 * W.gauche, 0, 0.3 * (W.haut - W.bas), 'YXZ')).multiply(q4); met('planche', mm.compose(V(0, sy, 0), q3, f2), CG); } } pose('botte', pied.clone().add(V(0, luge ? 0 : 0.04, 0)), rx, ry, lg ? 0 : rz, BOTTE);
     const chev = pied.clone().add(lg ? V(0, 0.18 * Math.cos(rx), 0.18 * Math.sin(rx)) : V(-rz * 0.16, 0.2, 0.02 + (snow ? rx * 0.16 : 0))), han = V(hip.x + s * 0.09, hip.y - 0.03, hip.z), gen = coude(han, chev, 0.44, 0.44, lg && !chute ? V(s * 0.35, 1, 0.1) : V(s * (snow ? 0.4 : 0.15) - rc * 0.3, 0.1, 1)); os('cuisse', han, gen, T[1]); os('tibia', gen, chev, T[1]);
     const ep = at(s * 0.21, 0.47, 0); let m; const w = a.air * (1 - a.g);
@@ -69,6 +71,7 @@ export function dessiner(S, A, dt, t) {
     { let k = 0; const g = V(0, 0, 0), plus = (c, x, y, z) => { const w = W[c]; if (w > 0.01) { g.x += x * w; g.y += y * w; g.z += z * w; k += w; } };
       if (snow) { if (s > 0) { plus('haut', 0.68, sy + 0.16, 0.02); plus('gauche', 0.1, sy + 0.08, -0.17); plus('droite', 0.12, sy + 0.08, 0.2); } else { plus('', -0.06, sy + 0.08, 0.19); plus('bas', -0.68, sy + 0.16, 0.02); } } else if (s > 0) { plus('haut', -s * 0.05, sy + 0.12, sz + 0.34); plus('gauche', sx * 1.5, sy + 0.1, sz + 0.2); } else { plus('', sx * 1.6, sy + 0.14, sz - 0.02); plus('bas', sx * 1.2, sy + 0.16, sz - 0.6); plus('droite', sx, sy + 0.1, sz + 0.4); }
       if (k) m.lerp(g.multiplyScalar(1 / k), Math.min(1, k)); }
+    if (vp > 0.01) m.lerp(at(s * 0.3, -0.1, -0.12), vp);
     if (lg) m = lg.main(s, at); else if (luge) m = V(s * 0.24, 0.98, 0.3);
     if (debout) { const f = Math.sin(S.pas + (s > 0 ? Math.PI : 0)) * (S.marche || 0); if (S.musher) m = V(s * 0.2, 0.98, 0.33); else { m = at(s * 0.3, 0.02 + Math.abs(f) * 0.04, 0.1 + f * 0.24); if (S.geste === 'boire') m = s > 0 ? at(0.1, lerp(0.34, 0.6, smooth(0.2, 0.8, Math.sin(t * 0.9))), 0.3) : at(-0.24, 0.12, 0.2); if (S.geste === 'salut' && s > 0) m = at(0.38 + Math.sin(t * 7) * 0.09, 0.92, 0.12); if (S.geste === 'ailes') m = at(s * 0.62, 0.42, 0.08); } }
     if (a.fr > 0) { const w = Math.sin(Math.min(1, a.fr / 0.34) * Math.PI), l = -(a.sw - hock + profil), dx = -Math.cos(l) * a.frc, dz = Math.sin(l) * a.frc; if (s === (Math.abs(dx) > 0.4 ? Math.sign(dx) : -1)) m.lerp(V(hip.x + dx * 0.78, hip.y + 0.42, hip.z + dz * 0.78 + 0.05), w); }   // coup d'épaule : le bras du bon côté se détend

@@ -1,11 +1,12 @@
 // Physique du skieur : glisse, carres, sauts, figures, rails, chutes. Sans dépendance graphique (voir tools/sim.mjs).
-import { clamp, smooth, damp, wrap, lerp } from './util.js?v=20';
-import * as R from './relief.js?v=20';
-import { hauteur, hSaut, normaleSol, voisins, rails, niveau, yRail } from './monde.js?v=20';
-import { tube, AXE } from './freestyle.js?v=20';
+import { clamp, smooth, damp, wrap, lerp } from './util.js?v=21';
+import * as R from './relief.js?v=21';
+import { hauteur, hSaut, normaleSol, voisins, rails, niveau, yRail } from './monde.js?v=21';
+import { tube, AXE } from './freestyle.js?v=21'; import * as TR from './tremplin.js?v=21';
 
-import { ADM } from './adm.js?v=20';
+import { ADM } from './adm.js?v=21';
 export const PI = Math.PI; let G = 9.81;   // G : allégée en l'air par l'option admin
+const PORTANCE = 0.4;   // part du poids que l'air soutient, corps couché et skis en V (grand tremplin)
 const PATIN = 0.5;   // m/s gagnés par changement de côté bien rythmé, à basse vitesse
 const n = { x: 0, y: 1, z: 0 }, DEG = 180 / PI;
 export const GRABS = { '': 'Safety', haut: 'Mute', bas: 'Tail', gauche: 'Japan', droite: 'Lead' };
@@ -44,7 +45,7 @@ export class Skieur {
   }
   emit(t, d = {}) { this.ev.push({ t, ...d }); }
   step(dt, I) { niveau.y = this.y; this.pas(dt, I); niveau.y = 1e9; }
-  pas(dt, I) { G = this.etat === 'air' && !this.fantome ? 9.81 * ADM.grav : 9.81;
+  pas(dt, I) { G = this.etat === 'air' && !this.fantome ? 9.81 * ADM.grav * (1 - PORTANCE * (this.plane ? this.plane.k * clamp(this.v / 22) : 0)) : 9.81;
     this.tix = Math.abs(I.x || 0) > 0.3 ? (this.tix || 0) + dt : 0; this.tiy = Math.abs(I.y || 0) > 0.35 ? (this.tiy || 0) + dt : 0;   // depuis quand la direction est tenue
     this.grace = Math.max(0, this.grace - dt); this.coyote += dt; this.memo -= dt; this.tcote += dt;
     const e = this.etat; this.v = Math.hypot(this.vx, this.vy, this.vz);
@@ -90,6 +91,7 @@ export class Skieur {
     // pas de patineur : changer franchement de côté en rythme donne une petite poussée. Rien si on martèle, rien à grande vitesse
     if (this.mat.patin && Math.abs(ix) > 0.5 && Math.sign(ix) !== this.cote) { const T = this.tcote, k = this.cote ? smooth(0.3, 0.5, T) * (1 - smooth(1, 1.6, T)) * (1 - smooth(6, 15, vf)) : 0; this.cote = Math.sign(ix); this.tcote = 0; this.patin = vf > 0.5 ? k : 0; if (this.patin > 0.3) this.emit('coup'); }
     if (this.patin > 0 && this.tcote < 0.25 && this.frein < 0.05) { vf += this.patin * PATIN / 0.25 * dt; this.pousse = true; }
+    if (!this.fantome && vf > TR.VMAX && TR.elan(this.x, this.z)) vf = damp(vf, TR.VMAX, 1.6, dt);   // les traces d'élan freinent au-delà : on s'envole à la même allure, d'où qu'on arrive
     if (this.frein > 0.05) this.pousse = false;
     if (vf < -0.3) { const a = Math.atan2(-n.x * -1, n.z); this.cap = wrap(this.cap + clamp(wrap(a - this.cap), -1, 1) * 2.6 * dt); }
     if (this.frein > 0.5 && Math.hypot(vf, vs) < 0.5) { this.arret = true; this.emit('arret'); return; }
@@ -117,7 +119,7 @@ export class Skieur {
   sauter(I) { const c = this.fl, p = (2.5 + 2.7 * c) * this.mat.pop; this.arret = false; this.vx += this.n.x * p * 0.35; this.vz += this.n.z * p * 0.35; this.vy += p; this.y += 0.05; this.decoller(I, true); }
   decoller(I, voulu) {
     if (!this.fantome) G = 9.81 * ADM.grav;
-    this.etat = 'air'; this.mur = null; this.tair = 0; this.lacet = this.salto = this.wy = this.wp = 0; this.grab = null; this.tgrab = 0; this.grabs = {}; this.coyote = voulu ? 9 : 0; this.swDep = this.sw; this.hmax = 0; this.voulu = voulu; this.y0 = this.y; this.butY = this.butP = null; this.tprev = 0.08;
+    this.etat = 'air'; this.plane = !this.fantome && TR.surTable(this.x, this.z, this.vz) ? { k: 0, m: 0, tenu: false } : null; this.mur = null; this.tair = 0; this.lacet = this.salto = this.wy = this.wp = 0; this.grab = null; this.tgrab = 0; this.grabs = {}; this.coyote = voulu ? 9 : 0; this.swDep = this.sw; this.hmax = 0; this.voulu = voulu; this.y0 = this.y; this.butY = this.butP = null; this.tprev = 0.08;
     this.ix0 = I.x || 0; this.iy0 = I.y || 0; this.nx = voulu || this.tix < 0.3; this.ny = voulu ? this.tiy < 0.3 : !this.tiy; if (voulu) this.wy = -this.tourne * 0.8;   // la rotation de la carre se prolonge en l'air
     this.tpred = this.prevoir(); this.libre = voulu || this.tpred > 0.35; this.emit('decolle', { voulu, tpred: this.tpred });
   }
@@ -138,7 +140,10 @@ export class Skieur {
     this.wy = this.axe('butY', this.lacet, this.wy, Math.abs(ry) > 0.1 ? -ry * 8 * this.mat.vrille : 0, PI, tr, 0.35, dt);
     this.wp = this.axe('butP', this.salto, this.wp, Math.abs(rp) > 0.12 ? rp * 7.4 * this.mat.vrille : 0, 2 * PI, tr, 0.6, dt);
     this.lacet += this.wy * dt; this.salto += this.wp * dt;
-    if (I.grab != null && I.grab !== false && this.tair > 0.05 && this.libre) { this.grab = I.grab; this.tgrab += dt; this.grabs[I.grab] = (this.grabs[I.grab] || 0) + dt; } else this.grab = null;
+    // grand tremplin : les deux côtés tenus couchent le skieur sur l'air. Il faut se redresser avant la réception
+    const P = this.plane; if (P) { P.tenu = I.grab != null && I.grab !== false && this.tair > 0.05 && Math.abs(wrap2(this.salto, 2 * PI)) < 0.6 && Math.abs(wrap2(this.lacet, 2 * PI)) < 0.6; P.k = damp(P.k, P.tenu ? 1 : 0, P.tenu ? 5 : 7, dt); P.m = this.z > TR.LEVRE ? TR.mesure(this.x, this.y, this.z) : 0; }
+    if (P && !this.mat.snow && !this.mat.luge) this.grab = null;
+    else if (I.grab != null && I.grab !== false && this.tair > 0.05 && this.libre) { this.grab = I.grab; this.tgrab += dt; this.grabs[I.grab] = (this.grabs[I.grab] || 0) + dt; } else this.grab = null;
     if (this.chercherRail(I)) return;
     if (this.y <= h) { this.y = h; this.atterrir(); }
   }
@@ -159,21 +164,22 @@ export class Skieur {
   }
   atterrir() {
     normaleSol(this.x, this.z, n); this.n = { ...n }; const vn = this.vx * n.x + this.vy * n.y + this.vz * n.z, demi = Math.round(this.lacet / PI), eY = Math.abs(this.lacet - demi * PI) * DEG, eP = Math.abs(wrap2(this.salto, 2 * PI)) * DEG, choc = -vn;
-    const gros = this.tair > 0.55; this.etat = 'sol'; this.arret = false;
-    if (!ADM.inv && (gros && (eY > 70 || eP > 62) || choc > 17 || this.grab && eP > 42)) { this.tomber(choc > 17 ? 'choc' : 'figure'); return; }
-    const limite = gros && (eY > 32 || eP > 32) || choc > 12.5, parfait = gros && !limite && eY < 13 && eP < 14 && choc < 10;
+    const gros = this.tair > 0.55; this.etat = 'sol'; this.arret = false; const P = this.plane; this.plane = null; const vol = P && this.z > TR.LEVRE + 6 ? { m: Math.round(TR.mesure(this.x, this.y, this.z) * 2) / 2, couche: P.k > 0.55 } : null;
+    if (!ADM.inv && (gros && (eY > 70 || eP > 62) || choc > 17 || this.grab && eP > 42 || vol?.couche && choc > 7)) { this.tomber(choc > 17 ? 'choc' : 'figure'); return; }
+    const limite = gros && (eY > 32 || eP > 32 || vol?.couche) || choc > 12.5, parfait = gros && !limite && eY < 13 && eP < 14 && choc < 10;
     this.vx -= n.x * vn; this.vy -= n.y * vn; this.vz -= n.z * vn; if (limite) { this.vx *= 0.7; this.vy *= 0.7; this.vz *= 0.7; }
     if (demi % 2) { this.sw = !this.sw; this.tsw = 0; }
     const hv = Math.hypot(this.vx, this.vz); if (hv > 1.5) this.cap = Math.atan2(this.vx, this.vz);
-    const f = gros || demi ? this.figure(demi, limite, parfait) : null; this.lacet = this.salto = 0; this.grab = null; this.fl = clamp(choc / 9); this.emit('pose', { choc, limite, parfait, gros, tair: this.tair, fig: f });
+    const f = gros || demi ? this.figure(demi, limite, parfait, vol) : null; this.lacet = this.salto = 0; this.grab = null; this.fl = clamp(choc / 9); this.emit('pose', { choc, limite, parfait, gros, tair: this.tair, fig: f, vol });
   }
-  figure(demi, limite, parfait) {
+  figure(demi, limite, parfait, vol) {
     const tours = Math.round(this.salto / (2 * PI)), deg = Math.abs(demi) * 180, nom = []; let pts = Math.max(0, this.tair - 0.5) * 70;
     if (this.swDep && (deg || tours)) nom.push('Switch');
     if (tours) { nom.push((Math.abs(tours) > 1 ? ['', '', 'Double ', 'Triple ', 'Quadruple '][Math.min(4, Math.abs(tours))] : '') + (tours > 0 ? 'Frontflip' : 'Backflip')); pts += [0, 400, 1100, 2200, 3600][Math.min(4, Math.abs(tours))]; }
     if (deg) { nom.push(String(deg)); pts += (deg / 180) * 90 + Math.pow(deg / 360, 2) * 110; }
     if (tours && deg) pts *= 1.2; if (this.swDep) pts *= 1.2;
     let g = Object.entries(this.grabs).filter(e => e[1] > 0.22).sort((a, b) => b[1] - a[1]); if (g.length) { nom.push(g.map(e => this.mat.grabs[e[0]] || this.mat.grabs['']).join(' + ')); for (const [, t] of g) pts += 60 + t * 190; }
+    if (vol) { nom.push(`${nom.length ? 'à' : 'Vol de'} ${String(vol.m).replace('.', ',')} m`); pts += vol.m * 3; }
     if (limite) pts *= 0.5; if (parfait) pts *= 1.25;
     if (!nom.length) { if (this.tair < 0.9) return null; nom.push(this.mur != null ? 'Air' : this.tair > 1.7 ? 'Grand saut' : 'Saut'); } else if (this.mur != null) nom.push('en pipe');
     return this.ajouter(nom.join(' '), Math.round(pts / 5) * 5, parfait ? 'parfait' : limite ? 'limite' : '');
@@ -202,7 +208,7 @@ export class Skieur {
     const slide = (this.tslide || 0) > 0.25; this.tslide = 0; const la = this.lacet; this.ajouter((slide ? (this.mat.snow ? 'Boardslide ' : 'Slide ') : this.mat.luge ? 'Glisse ' : '50-50 ') + ({ rail: 'rail', box: 'box', tronc: 'tronc', tuyau: 'tuyau' }[r.t]) + (r.f === 'arc' ? ' arc-en-ciel' : ''), 60 + this.trail * 190 * (slide ? 1.5 : 1)); this.rail = null;
     this.vy = Math.max(this.vy, 0) + (saute ? 3.2 + 2 * this.fl : 1.4); this.y += 0.05; this.decoller(I, saute); this.lacet = la; if (!saute) this.libre = this.libre && this.tpred > 0.75;
   }
-  tomber(raison) { if (this.etat === 'chute' || ADM.inv) return; this.etat = 'chute'; this.tchute = 0; this.rail = null; this.grab = null; const p = this.combo.length ? this.total() : 0; this.combo = []; this.emit('chute', { raison, v: this.v, perdu: p }); this.cv = this.v; this.dirc = Math.atan2(this.vx, this.vz); }
+  tomber(raison) { if (this.etat === 'chute' || ADM.inv) return; this.etat = 'chute'; this.tchute = 0; this.rail = null; this.grab = this.plane = null; const p = this.combo.length ? this.total() : 0; this.combo = []; this.emit('chute', { raison, v: this.v, perdu: p }); this.cv = this.v; this.dirc = Math.atan2(this.vx, this.vz); }
   enChute(dt, I) {
     this.tchute += dt; const sp = Math.hypot(this.vx, this.vz); normaleSol(this.x, this.z, n); const a = Math.max(0, sp - (5 + sp * 0.9) * dt) / (sp || 1); this.vx = this.vx * a + n.x * G * 0.25 * dt; this.vz = this.vz * a + n.z * G * 0.25 * dt;
     this.x += this.vx * dt; this.z += this.vz * dt; const h = hauteur(this.x, this.z); this.vy -= G * dt; this.y += this.vy * dt; if (this.y < h) { this.y = h; this.vy = Math.max(0, -this.vy * 0.3); if (this.vy < 1) this.vy = 0; }

@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, forêts et rochers instanciés, chalets, remontées, tremplins, portes
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=20';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=21';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer } from './gl.js?v=20';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=20';
-import * as R from './relief.js?v=20';
-import * as M from './monde.js?v=20';
-import { ALT0 } from './relief.js?v=20';
-import * as O from './ouvrages.js?v=20'; import { creerBourg, devanture } from './bourg.js?v=20'; import { creerParc, dessinerRail } from './parc.js?v=20';
+import { scene, camera, patch, lam, U, renderer } from './gl.js?v=21';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=21';
+import * as R from './relief.js?v=21';
+import * as M from './monde.js?v=21';
+import { ALT0 } from './relief.js?v=21';
+import * as O from './ouvrages.js?v=21'; import { creerBourg, devanture } from './bourg.js?v=21'; import { creerParc, dessinerRail } from './parc.js?v=21'; import { creerTremplin } from './envol.js?v=21';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -113,7 +113,7 @@ export function creerBatiments() {
     for (const [a, H] of [[-0.6, 1.7], [k.L - 0.3, 1.5]]) for (const s of [-1, 1]) { const [x, z] = sc(a, s * (w + 0.75)), X = new THREE.Matrix4().makeRotationY(an).setPosition(x, R.sol(x, z), z); O.fanion(H, s).forEach(q => ajoute('uni', q, X)); } }
   for (const r of M.rails) { if (r.f || r.t === 'tuyau') { dessinerRail(r, ajoute); continue; } const a = V(r.x, r.y, r.z), b = V(r.x2, r.y2, r.z2), an = Math.atan2(r.dx, r.dz), D = Math.hypot(r.L, a.y - b.y), X = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.atan2(a.y - b.y, r.L), an, 0, 'YXZ')).setPosition(a.clone().add(b).multiplyScalar(0.5)); O.module(r.t, D, (t, g) => ajoute(t, g, X)); const n = r.t === 'box' ? 3 : 4;
     for (let i = 0; i <= n; i++) { const q = a.clone().lerp(b, 0.06 + 0.88 * i / n), y = R.sol(q.x, q.z), Y = new THREE.Matrix4().makeRotationY(an).setPosition(q.x, y, q.z), H = q.y - y; O.pied(r.t, H).forEach(g => ajoute(r.t === 'tronc' ? 'planches' : 'metal', g, Y)); } }
-  creerBourg({ ajoute, textes, fumees, essences, scene }); creerParc({ ajoute, textes });
+  creerBourg({ ajoute, textes, fumees, essences, scene }); creerParc({ ajoute, textes }); creerTremplin({ ajoute, textes });
   Object.assign(mats, { rondins: lam({}, { rev: 1, proc: 'rondins' }), planches: lam({}, { rev: 1, proc: 'planches' }), pierre: lam({}, { rev: 1, proc: 'pierre', neige: [0.6, 0.9] }), neige: lam({}, { rev: 1 }), uni: lam({}, { rev: 1 }), metal: lam({}, { rev: 1, neige: [0.82, 1.05] }), verre: fenetres });
   for (const p of pylones) { p.m = p.g.map(g => { const m = new THREE.Mesh(g, mats.metal); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); return m; }); }
   for (const t in fab) { if (!fab[t].length) continue; const g = fusion(fab[t]), m = new THREE.Mesh(g, mats[t]); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }

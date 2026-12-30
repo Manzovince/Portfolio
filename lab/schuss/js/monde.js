@@ -1,8 +1,8 @@
 // Ce qui est posé sur le relief : forêts, rochers, tremplins, rails, portes. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth, spline } from './util.js?v=20';
-import * as R from './relief.js?v=20';
-import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=20';
-import { amenager } from './lieux.js?v=20'; import { batirVillage, tablier } from './village.js?v=20'; import { tracerFreestyle } from './freestyle.js?v=20';
+import { mulberry32, noise, fbm, lerp, clamp, smooth, spline } from './util.js?v=21';
+import * as R from './relief.js?v=21';
+import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=21';
+import { amenager } from './lieux.js?v=21'; import { batirVillage, tablier } from './village.js?v=21'; import { tracerFreestyle } from './freestyle.js?v=21'; import { tracerTremplin } from './tremplin.js?v=21';
 
 export const arbres = [], rochers = [], sauts = [], rails = [], poteaux = [], chalets = [], defis = [], remontees = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
@@ -101,7 +101,7 @@ export function construireMonde() {
   // défis : portes
   const poserDefi = D => {
     const p = piste(D.p), o = { ...D, piste: p, portes: [], dep: surPiste(p, D.a), arr: surPiste(p, Math.min(D.b, p.len - 2)) };
-    { const l = p.l / 2 - 5.5, q = surPiste(p, D.a, defis.length % 2 ? l : -l); o.ax = q.x; o.az = q.z; o.aa = Math.atan2(q.dx, q.dz); }   // arche de départ, sur le côté de la piste
+    { const l = D.centre ? 0 : p.l / 2 - 5.5, q = surPiste(p, D.a, defis.length % 2 ? l : -l); o.ax = q.x; o.az = q.z; o.aa = Math.atan2(q.dx, q.dz); if (D.centre) { const v = p.pts.find(P => P.s >= D.saut); if (v) o.aa = Math.atan2(v.x - o.ax, v.z - o.az); } }   // arche de départ, sur le côté de la piste
     if (D.pas) { let c = 1; const n = Math.round((D.b - D.a - D.pas) / D.pas), pas = (D.b - D.a - D.pas * 0.6) / n; for (let i = 1; i <= n; i++) { const s = D.a + i * pas - (i === n ? pas * 0.2 : 0); if (s > D.b - 10) break; c = -c; const q = surPiste(p, s, c * D.amp); o.portes.push({ x: q.x, z: q.z, dx: q.dx, dz: q.dz, l: D.lp, c, s }); } }
     defis.push(o);
   };
@@ -109,6 +109,6 @@ export function construireMonde() {
   // lieux spéciaux, en dernier : le terrain y est remodelé et la forêt éclaircie sans déplacer le reste
   const saut = k => { sauts.push(k); for (let j = (k.z - 16) / 16 | 0; j <= (k.z + 16) / 16; j++) for (let i = (k.x - 16) / 16 | 0; i <= (k.x + 16) / 16; i++) { const c = cle(i, j); if (!HG.has(c)) HG.set(c, []); HG.get(c).push(k); } };
   amenager({ arbres, rochers, retirer, poser, rails, saut });
-  tracerFreestyle({ arbres, rochers, retirer, poser, saut, rails, poteaux, surPiste }); for (const D of DEFIS) if (!defis.some(d => d.id === D.id)) poserDefi(D);
+  tracerFreestyle({ arbres, rochers, retirer, poser, saut, rails, poteaux, surPiste }); tracerTremplin({ arbres, rochers, retirer, poser, saut, poteaux }); for (const D of DEFIS) if (!defis.some(d => d.id === D.id)) poserDefi(D);
   batirVillage({ arbres, rochers, retirer, poser, chalets, pont: p => { p.t = 'pont'; for (let j = (p.z - 16) / 16 | 0; j <= (p.z + 16) / 16; j++) for (let i = (p.x - 4) / 16 | 0; i <= (p.x + 4) / 16; i++) { const c = cle(i, j); if (!HG.has(c)) HG.set(c, []); HG.get(c).push(p); } } });
 }

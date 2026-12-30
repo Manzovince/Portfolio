@@ -66,7 +66,7 @@ export const MODULES = [
   { t: 'saut', p: 'chamois', s: 150, d: 0, w: 9, L: 10, h: 2.3 }, { t: 'rail', p: 'chamois', s: 235, d: -7, L: 14, h: 0.6 }, { t: 'box', p: 'chamois', s: 235, d: 6, L: 12, h: 0.5 },
   { t: 'saut', p: 'chamois', s: 320, d: 0, w: 9, L: 11, h: 2.7 }, { t: 'tronc', p: 'chamois', s: 400, d: 6, L: 13, h: 0.65 }, { t: 'saut', p: 'chamois', s: 480, d: 0, w: 10, L: 12, h: 3 },
 ];
-// t : slalom | descente | bigair | slopestyle ; a→b : portion de piste ; or/argent/bronze réglés par tools/sim.mjs
+// t : slalom | descente | bigair | slopestyle | halfpipe | tremplin ; a→b : portion de piste ; or/argent/bronze réglés par tools/sim.mjs
 export const DEFIS = [
   { id: 'd1', t: 'slalom', nom: 'Premier slalom', p: 'lievre', a: 40, b: 335, pas: 26, amp: 5.5, lp: 7, m: [33, 27, 23] },
   { id: 'd2', t: 'descente', nom: 'Descente des Perdrix', p: 'perdrix', a: 30, b: 470, pas: 62, amp: 5, lp: 11, m: [46.5, 38.5, 33] },
@@ -89,9 +89,11 @@ export const DEFIS = [
   // piste freestyle, tracée après les autres (voir freestyle.js)
   { id: 'd19', t: 'slopestyle', nom: 'La Voltige', p: 'voltige', a: 34, b: 440, m: [1000, 3500, 7500] },
   { id: 'd20', t: 'halfpipe', nom: 'Half-pipe des Arolles', p: 'voltige', a: 304, b: 422, m: [400, 1500, 3800] },
+  // saut à ski : la note est la distance (voir tremplin.js)
+  { id: 'd21', t: 'tremplin', nom: 'Le Grand Tremplin', p: 'tremplin', a: 84, b: 350, saut: 172, centre: true, metres: true, m: [60, 80, 100] },
 ];
 
 // remontée qui dessert chaque piste
-export const ACCES = { perdrix: 'village', lievre: 'village', liaison: 'village', arolles: 'village', stade: 'stade', park: 'stade', voltige: 'stade', retour: 'stade', lagopede: 'dome', edelweiss: 'dome', cirque: 'cirque', lac: 'cirque', bouquetin: 'pic', gypaete: 'pic', aiguille: 'aiguille', chamois: 'aiguille', aulnes: 'aiguille' };
+export const ACCES = { perdrix: 'village', lievre: 'village', liaison: 'village', arolles: 'village', stade: 'stade', park: 'stade', voltige: 'stade', retour: 'stade', lagopede: 'dome', edelweiss: 'dome', cirque: 'cirque', lac: 'cirque', bouquetin: 'pic', gypaete: 'pic', aiguille: 'aiguille', chamois: 'aiguille', tremplin: 'aiguille', aulnes: 'aiguille' };
 export const COUL = { verte: '#2f8f5b', bleue: '#2e6fc2', rouge: '#d23b32', noire: '#22252b', parc: '#e58a1f' };
-export const TYPES = { slalom: { n: 'Slalom', r: 'Passe entre les piquets. Porte manquée : 3 s de pénalité.' }, descente: { n: 'Descente', r: 'Franchis les larges portes le plus vite possible.' }, bigair: { n: 'Big air', r: 'Un seul saut, la plus belle figure, et on se pose.' }, slopestyle: { n: 'Slopestyle', r: 'Enchaîne sauts et rails jusqu’à l’arrivée. Une chute efface le combo en cours.' }, halfpipe: { n: 'Half-pipe', r: 'D’un mur à l’autre : monte jusqu’à la lèvre, décolle, retombe dans la courbe.' } };
+export const TYPES = { slalom: { n: 'Slalom', r: 'Passe entre les piquets. Porte manquée : 3 s de pénalité.' }, descente: { n: 'Descente', r: 'Franchis les larges portes le plus vite possible.' }, bigair: { n: 'Big air', r: 'Un seul saut, la plus belle figure, et on se pose.' }, slopestyle: { n: 'Slopestyle', r: 'Enchaîne sauts et rails jusqu’à l’arrivée. Une chute efface le combo en cours.' }, halfpipe: { n: 'Half-pipe', r: 'D’un mur à l’autre : monte jusqu’à la lèvre, décolle, retombe dans la courbe.' }, tremplin: { n: 'Saut à ski', r: 'Saute au bord de la table, garde les deux côtés appuyés pour planer (Maj au clavier), relâche avant de toucher la neige. Seule la distance compte.' } };

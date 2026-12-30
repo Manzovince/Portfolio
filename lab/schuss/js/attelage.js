@@ -1,6 +1,6 @@
 // Traîneau à chiens : la conduite de l'attelage, sans dépendance graphique (testable dans Node). Le modèle est dans traineau.js
-import { clamp, lerp, damp, smooth, wrap, spline } from './util.js?v=20';
-import * as R from './relief.js?v=20'; import { hauteur, normaleSol, voisins, niveau } from './monde.js?v=20'; import { CHENIL, ETANG, sente, riviere as eau, rampe } from './village.js?v=20';
+import { clamp, lerp, damp, smooth, wrap, spline } from './util.js?v=21';
+import * as R from './relief.js?v=21'; import { hauteur, normaleSol, voisins, niveau } from './monde.js?v=21'; import { CHENIL, ETANG, sente, riviere as eau, rampe } from './village.js?v=21';
 const G = 9.81, ECART = 1.65, TRAIT = 4.1, AVANT = 2.2, RAYON = 6;   // entre deux paires, du musher à la dernière paire, du musher à l'avant du traîneau, plus petit virage
 const haut = (x, z, y) => { niveau.y = y; const h = hauteur(x, z); niveau.y = 1e9; return h; }, n = {};
 // ligne que les chiens connaissent : le sentier, le pont et la cour du chenil
