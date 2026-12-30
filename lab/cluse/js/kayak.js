@@ -1,14 +1,16 @@
 // Physique du kayak : cinq points de coque poussés par l'eau, coups de pagaie, gîte, dessalage. Sans affichage.
-import { clamp, damp, smooth, wrap } from './util.js?v=9';
-import { lit, surface, lire, vitesse } from './riviere.js?v=9'; import { BATEAUX } from './flotte.js?v=9';
+import { clamp, damp, smooth, wrap } from './util.js?v=10';
+import { lit, surface, lire, vitesse } from './riviere.js?v=10'; import { BATEAUX } from './flotte.js?v=10';
 const POINTS = [-1.25, -0.65, 0, 0.65, 1.25], G = 9.81, COUP = 0.4;   // COUP : durée d'un coup de pagaie, en secondes
 // force : poussée d'un coup ; vire : rotation d'un coup, multipliée selon l'enchaînement (alterne : après un coup de l'autre côté, seul : après une pause, repete : même côté)
-export const REG = { force: 2.4, vire: 2.8, alterne: 0.5, seul: 0.75, repete: 1.05, plante: 2.6, gite: 0.54, seuil: 0.98, secours: 4, cadence: 0.46 };   // cadence : temps entre deux coups quand on tient les deux côtés
+export const REG = { force: 2.4, vire: 2.8, alterne: 0.5, seul: 0.75, repete: 1.05, plante: 2.6, gite: 0.54, seuil: 0.98, secours: 4, cadence: 0.46, elan: 0.32 };   // cadence : temps entre deux coups quand on tient les deux côtés
+// élan : à force d'alterner, chaque coup pousse davantage. Il monte du 5e au 16e coup enchaîné, jusqu'à force × (1 + REG.elan) ; deux coups du même côté en retirent les deux tiers, une pause le laisse retomber, un coup arrière l'annule. La rotation n'en dépend pas
+const RYTHME = 0.9, elanDe = n => clamp((n - 4) / 12);   // RYTHME : au-delà de ce temps entre deux coups, en secondes, la série se perd
 const GA = 0, DR = 1, sens = c => c === GA ? 1 : -1;   // côté gauche = +1 (x positifs quand on descend)
 export class Kayak {
   constructor() { this.bruit = []; this.m = BATEAUX.riviere; this.reset(); }   // m : le bateau choisi, ses multiples s'appliquent aux réglages de REG
   reset(x = 0, z = 0, cap = 0) {
-    Object.assign(this, { x, z, y: surface(x, z, 0), vy: 0, cap, vx: lire(x, z, 0), vz: lire(x, z, 1), r: 0, gite: 0, vg: 0, tang: 0, vt: 0, tenu: [false, false], auto: false, depuis: [0, 0], coup: null, suivant: null, dernier: 1, tCoup: -9, t: 0,
+    Object.assign(this, { x, z, y: surface(x, z, 0), vy: 0, cap, vx: lire(x, z, 0), vz: lire(x, z, 1), r: 0, gite: 0, vg: 0, tang: 0, vt: 0, tenu: [false, false], auto: false, depuis: [0, 0], coup: null, suivant: null, dernier: 1, tCoup: -9, serie: 0, t: 0,
       etat: 'droit', tE: 0, abri: 0, coince: 0, pousse: 0, prises: 0, prx: 0, prz: 0, dx: 1e6, dz: 1e6, essais: [], px: 0, pz: 0, touche: 0, rel: 0, relav: 0, ecume: 0, choc: 0, coups: 0, dessalages: 0, esquimautages: 0 }); this.eau = { u: 0, v: 0 }; }
   // ── gestes : appuyer donne un coup tout de suite ; rester appuyé d'un côté laisse la pagaie plantée, des deux côtés (ou auto, la flèche du haut) enchaîne les coups gauche-droite ; glisser vers le bas pendant le coup le transforme en coup arrière
   appui(c, type = 1) {
@@ -17,12 +19,14 @@ export class Kayak {
   }
   relache(c) { this.tenu[c] = false; this.depuis[1 - c] = this.t; }   // l'autre pagaie ne se plante pas aussitôt
   alterne() { return this.etat === 'droit' && (this.auto || (this.tenu[0] && this.tenu[1])); }
-  arriere(c) { if (this.coup && this.coup.c === c && this.coup.t < 0.3) { this.coup.type = -1; this.coup.tour = 0.9; this.coup.t = Math.min(this.coup.t, 0.06); } else if (this.suivant && this.suivant.c === c) this.suivant.type = -1; }
-  frappe(c, type) { this.coup = { c, t: 0, type, rend: c === this.dernier && type > 0 && this.t - this.tCoup < 1.1 ? 0.88 : 1, tour: type < 0 ? 0.9 : this.t - this.tCoup > 1.1 ? REG.seul : c === this.dernier ? REG.repete : REG.alterne }; this.tCoup = this.t; this.dernier = c; this.coups++; this.suivant = null; this.bruit.push({ n: 'pagaie', c, f: 1 }); }
+  arriere(c) { if (this.coup && this.coup.c === c && this.coup.t < 0.3) { this.coup.type = -1; this.coup.elan = 1; this.serie = 0; this.coup.tour = 0.9; this.coup.t = Math.min(this.coup.t, 0.06); } else if (this.suivant && this.suivant.c === c) this.suivant.type = -1; }
+  get elan() { return elanDe(this.serie); }
+  frappe(c, type) { this.serie = type < 0 ? 0 : c === this.dernier ? this.serie / 2 : Math.min(16, this.serie + 1); this.coup = { c, elan: 1 + REG.elan * this.elan, t: 0, type, rend: c === this.dernier && type > 0 && this.t - this.tCoup < 1.1 ? 0.88 : 1, tour: type < 0 ? 0.9 : this.t - this.tCoup > 1.1 ? REG.seul : c === this.dernier ? REG.repete : REG.alterne }; this.tCoup = this.t; this.dernier = c; this.coups++; this.suivant = null; this.bruit.push({ n: 'pagaie', c, f: 1 }); }
   plantee(c) { return this.etat === 'droit' && !this.alterne() && this.tenu[c] && this.t - this.depuis[c] > COUP && !(this.coup && this.coup.c === c); }
   pas(dt, t) { let n = Math.max(1, Math.ceil(dt * 120)); for (const h = dt / n; n--; t += h) this.sous(h, t); }
   sous(dt, t) {
     this.t += dt; this.tE += dt; this.abri = Math.max(0, this.abri - dt); this.choc = Math.max(0, this.choc - dt * 2); this.touche = Math.max(0, this.touche - dt);
+    if (this.etat !== 'droit') this.serie = 0; else if (this.t - this.tCoup > RYTHME) this.serie = Math.max(0, this.serie - dt * 6);
     const sx = Math.sin(this.cap), cz = Math.cos(this.cap), gx = cz, gz = -sx;   // avant (sx, cz) ; gauche du bateau (gx, gz)
     let ax = 0, az = 0, cr = 0, rl = 0, ra = 0, hs = 0, hav = 0, har = 0; const w = this.eau, droit = this.etat === 'droit';
     const H = [], m = this.m, L = m.long;
@@ -40,7 +44,7 @@ export class Kayak {
     this.ecume = lire(this.x, this.z, 3);
     // pagaie
     const prise = 1 - 0.3 * smooth(0.5, 1, this.ecume); let appuiG = 0;
-    if (this.coup) { const c = this.coup; c.t += dt; const e = Math.sin(Math.PI * clamp(c.t / COUP)) * Math.PI / 2 * prise * c.rend, f = REG.force * m.force * e * (c.type > 0 ? 1 : -0.85); ax += sx * f; az += cz * f; cr += -sens(c.c) * REG.vire * m.vire * e * c.type * c.tour; appuiG += sens(c.c) * 0.5;
+    if (this.coup) { const c = this.coup; c.t += dt; const e = Math.sin(Math.PI * clamp(c.t / COUP)) * Math.PI / 2 * prise * c.rend, f = REG.force * m.force * e * (c.type > 0 ? c.elan : -0.85); ax += sx * f; az += cz * f; cr += -sens(c.c) * REG.vire * m.vire * e * c.type * c.tour; appuiG += sens(c.c) * 0.5;
       if (c.t >= COUP) { this.coup = null; if (this.suivant) this.frappe(this.suivant.c, this.suivant.type); } }
     if (this.alterne() && !this.coup && !this.suivant && this.t - this.tCoup >= REG.cadence) this.frappe(1 - this.dernier, 1);
     const P = [this.plantee(GA), this.plantee(DR)];
