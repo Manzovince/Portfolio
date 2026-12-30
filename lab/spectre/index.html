@@ -24,12 +24,15 @@ button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;touch-
 #app{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 18px 8px}
 #freq{font-size:38px;font-weight:600;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
-#info{color:var(--mut);text-align:right;min-height:2.7em;display:flex;flex-direction:column;justify-content:flex-end}
+#info{color:var(--mut);white-space:nowrap;text-align:right;min-height:2.7em;display:flex;flex-direction:column;justify-content:flex-end}
 #view{flex:1;min-height:0;position:relative}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
-footer{display:flex;align-items:center;gap:20px;padding:8px 18px}
-#play{flex:none;min-width:112px;min-height:48px;border-radius:4px;background:var(--acc);color:var(--on);font-weight:600}
-label{flex:1;display:flex;align-items:center;gap:12px;color:var(--mut);min-width:0}
+footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 18px 10px}
+#play{flex:1 1 0;order:3;min-height:52px;padding:0 12px;border-radius:4px;background:var(--acc);color:var(--on);font-weight:600}
+.views{flex:2 1 0;order:2;display:flex;gap:10px}
+.views button{flex:1;min-height:52px;padding:0 8px;border-radius:4px;border:1px solid var(--line);color:var(--mut)}
+.views button[aria-pressed=true]{border:2px solid var(--acc);color:var(--ink);font-weight:600}
+label{flex:1 0 100%;order:1;display:flex;align-items:center;gap:12px;color:var(--mut);min-width:0}
 input{flex:1;min-width:0;height:44px;accent-color:var(--acc)}
 #start{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:28px}
 #start div{max-width:400px;width:100%}
@@ -38,14 +41,16 @@ h1{font-size:38px;line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
 #start #err{color:var(--ink);font-weight:600}
 #go{width:100%;min-height:56px;border-radius:4px;background:var(--acc);color:var(--on);font-weight:600}
 #go:disabled{opacity:.6}
-@media (max-height:480px){header{padding-block:4px}#freq{font-size:28px}#info{min-height:0;flex-direction:row;gap:14px}footer{padding-block:2px}#play{min-height:44px}}
+@media (max-height:480px){header{padding-block:4px}#freq{font-size:28px}#info{min-height:0;flex-direction:row;gap:14px}footer{padding-block:4px}#play,.views button{min-height:44px}}
+@media (max-width:350px){#freq{font-size:30px}#info{font-size:14px}footer{gap:6px}#play,.views button{padding:0 4px;font-size:15px}.views{gap:6px}}
+@media (min-width:640px){footer{flex-wrap:nowrap}label{flex:1 1 0}.views{flex:none}.views button{min-width:104px}#play{flex:none;min-width:112px}}
 </style>
 </head>
 <body>
 <div id="app">
   <header><div id="freq">–</div><div id="info"><span id="note"></span><span id="lvl"></span></div></header>
   <div id="view"><canvas id="c" role="img" aria-label="Spectre sonore en direct, et son historique en dessous"></canvas></div>
-  <footer><button id="play">Pause</button><label>Sensibilité<input id="sens" type="range" min="-30" max="30" step="1" value="0"></label></footer>
+  <footer><button id="play">Pause</button><div class="views" role="group" aria-label="Affichage"><button id="vs" aria-pressed="true">Courbe</button><button id="vh" aria-pressed="true">Historique</button></div><label>Sensibilité<input id="sens" type="range" min="-30" max="30" step="1" value="0"></label></footer>
 </div>
 <div id="start"><div>
   <h1>Spectre</h1>
@@ -97,17 +102,34 @@ function layout() {
   const w = Math.round(r.width * d), h = Math.round(r.height * d);
   if (w === W && h === H) return;
   W = w; H = h; D = d; cv.width = W; cv.height = H;
-  specH = Math.round((H - AXIS * D) * .4); fallY = specH + Math.round(AXIS * D); fallH = Math.max(1, H - fallY);
+  place();
   // Garde l'historique quand on tourne le téléphone
-  const n = document.createElement('canvas'); n.width = W; n.height = fallH;
-  const ng = n.getContext('2d'); ng.fillStyle = col.bg; ng.fillRect(0, 0, W, fallH);
+  const n = document.createElement('canvas'); n.width = W; n.height = H;
+  const ng = n.getContext('2d'); ng.fillStyle = col.bg; ng.fillRect(0, 0, W, H);
   if (row) { const o = ring.height, a = o - head;
     ng.drawImage(ring, 0, head, ring.width, a, 0, 0, W, a);
     if (head) ng.drawImage(ring, 0, 0, ring.width, head, 0, a, W, head); }
   ring = n; rg = ng; head = 0; row = rg.createImageData(W, 1);
   lev = new Float32Array(W).fill(-200); hold = new Float32Array(W).fill(-200);
-  buildMap(); draw();
+  buildMap(); if (an) for (let x = 0; x < W; x++) lev[x] = hold[x] = at(smooth, x);
+  draw();
 }
+/* Parties affichées : au moins une des deux, qui prend alors toute la place */
+let show = {s: true, h: true};
+try { const v = localStorage.getItem('spectre-vue'); if (v === 's' || v === 'h') show = {s: v === 's', h: v === 'h'}; } catch {}
+function place() {
+  const a = Math.round(AXIS * D);
+  specH = !show.s ? 0 : show.h ? Math.round((H - a) * .4) : H - a;
+  fallY = specH + a; fallH = show.h ? H - fallY : 0;
+  $('vs').setAttribute('aria-pressed', show.s); $('vh').setAttribute('aria-pressed', show.h);
+}
+function toggle(k) {
+  show[k] = !show[k];
+  if (!show.s && !show.h) show[k === 's' ? 'h' : 's'] = true;
+  try { localStorage.setItem('spectre-vue', show.s && show.h ? 'sh' : show.s ? 's' : 'h'); } catch {}
+  place(); draw();
+}
+$('vs').onclick = () => toggle('s'); $('vh').onclick = () => toggle('h');
 function buildMap() {
   if (!an || !W) return;
   const bin = ctx.sampleRate / an.fftSize; map = new Float32Array(W * 2);
@@ -147,7 +169,7 @@ function tick(now) {
     lev[x] = at(smooth, x); hold[x] = Math.max(lev[x], hold[x] - 9 * dt);
   }
   due += SPEED * D * dt;
-  while (due >= 1) { due--; head = (head + fallH - 1) % fallH; rg.putImageData(row, 0, head); }
+  while (due >= 1) { due--; head = (head + ring.height - 1) % ring.height; rg.putImageData(row, 0, head); }
   findPeak(now); draw();
   if (now - textAt > 120) { textAt = now; text(); }
 }
@@ -156,14 +178,16 @@ function draw() {
   if (!W || !lev) return;
   g.fillStyle = col.bg; g.fillRect(0, 0, W, H);
   g.imageSmoothingEnabled = false;
-  g.drawImage(ring, 0, head, W, fallH - head, 0, fallY, W, fallH - head);
-  if (head) g.drawImage(ring, 0, 0, W, head, 0, fallY + fallH - head, W, head);
+  const n1 = Math.min(fallH, ring.height - head), n2 = fallH - n1; // l'historique continue même masqué
+  if (n1 > 0) g.drawImage(ring, 0, head, W, n1, 0, fallY, W, n1);
+  if (n2 > 0) g.drawImage(ring, 0, 0, W, n2, 0, fallY + n1, W, n2);
   g.font = `${12 * D}px -apple-system,system-ui,sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineWidth = D;
   for (const f of TICKS) {
     const x = Math.round(xOf(f)) + .5;
     g.strokeStyle = col.line; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, specH); g.stroke();
     g.fillStyle = col.mut; g.fillText(f < 1000 ? f : f / 1000 + 'k', x, specH + AXIS * D / 2);
   }
+  if (show.s) {
   const y = db => specH - norm(db) * (specH - 4 * D);
   g.beginPath(); g.moveTo(0, specH);
   for (let x = 0; x < W; x++) g.lineTo(x, y(lev[x]));
@@ -171,6 +195,7 @@ function draw() {
   g.beginPath(); for (let x = 0; x < W; x += 2) g.lineTo(x, y(hold[x]) - D);
   g.strokeStyle = col.mut; g.stroke();
   g.strokeStyle = col.line; g.beginPath(); g.moveTo(0, specH + .5); g.lineTo(W, specH + .5); g.stroke();
+  }
   // Repères de temps
   g.textAlign = 'right';
   for (let s = 2; s * SPEED * D < fallH - 10 * D; s += 2) {
@@ -191,7 +216,7 @@ function text() {
   $('freq').textContent = hz(p.f);
   // En France le la 440 est le la 3, A4 ailleurs
   $('note').textContent = `${nn[0]}${o - 1} (${nn[1]}${o})` + (p.c ? '' : ` ${c < 0 ? '−' : '+'}${Math.abs(c)} cents`);
-  $('lvl').textContent = (p.c ? 'Sous le doigt, ' : 'Son dominant, ') + (p.db < -150 ? 'silence' : Math.round(p.db).toString().replace('-', '−') + '\u00a0dB');
+  $('lvl').textContent = (p.c ? 'Au curseur, ' : 'Son dominant, ') + (p.db < -150 ? 'silence' : Math.round(p.db).toString().replace('-', '−') + '\u00a0dB');
 }
 
 /* Curseur : garder le doigt posé */
