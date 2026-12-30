@@ -12699,6 +12699,47 @@ function goToBridge() {
     if (r && r.fade > 0.7 && r.d < 0.8) { teleport(pathX(z), z - sg * (r.w + 7)); return; }
   }
 }
+// admin : se téléporter à côté d'une monture. La plus proche d'abord ; en recliquant, la suivante.
+const AMT = { job: 0, vus: new Set(), graine: null };
+function* montPistes(type) {   // endroits où il devrait y en avoir une, du plus proche au plus loin (mêmes règles que montTroncon, 16c) ; null : on souffle
+  const p = player.position, d = m => Math.hypot(m.x - p.x, m.z - p.z), pz = p.z;
+  for (const m of mont.L.filter(m => m.type === type && m !== mont.cur).sort((a, b) => d(a) - d(b))) yield { x: m.x, z: m.z, id: m.id };
+  if (type !== 'cheval') {
+    const i0 = Math.round((clearing.y - 42 - pz) / 230);
+    for (let k = 0; k < 80; k++) { const i = i0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2), z = garage(i), x = pathX(z); if ((i & 1 ? '4x4' : 'van') === type && !mont.pris.has('g' + i) && heightRaw(x, z, true) > WL + 0.3) yield { x, z, id: 'g' + i }; }
+  } else {
+    const c0 = Math.floor(pz / CHK);
+    for (let k = 0; k < 160; k++) {
+      const cz = c0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2), cx = Math.floor(pathX((cz + 0.5) * CHK) / CHK);
+      for (const a of [0, -1, 1]) { yield null; for (const c of chaletSites(cx + a, cz)) { const x = Math.round(c.x), z = Math.round(c.z), id = 'c' + x + ',' + z; if (!mont.pris.has(id) && crng(x, z, 73)() <= 0.62) yield { x: c.x, z: c.z, id }; } }
+    }
+  }
+}
+async function goToMont(type) {
+  const job = ++AMT.job, dors = ms => new Promise(r => setTimeout(r, ms)), perime = () => job !== AMT.job, nom = MT[type].n.toLowerCase();
+  if (AMT.graine !== worldSeed) { AMT.graine = worldSeed; AMT.vus.clear(); }
+  if (sleepS) return hvToast('Pas pendant le sommeil.');
+  hvToast(`On cherche un ${nom}…`); if (mont.cur) descend(); if (stroll) setStroll(false);
+  let essais = 0;
+  for (const q of montPistes(type)) {
+    if (!q) { await dors(0); if (perime()) return; continue; }
+    if (AMT.vus.has(q.id)) continue; AMT.vus.add(q.id);
+    if (++essais > 8) break;
+    const pres = worldReady && !CAVE.active && !sail.boat && !homeIn && Math.hypot(q.x - player.position.x, q.z - player.position.z) < 60 && chunkReadyAt(q.x, q.z);   // déjà sous nos yeux : rien à recharger
+    if (pres) endActivity(); else teleport(q.x, q.z);
+    for (let i = 0; i < 150 && !(worldReady && chunkReadyAt(q.x, q.z)); i++) { await dors(200); if (perime()) return; }
+    const m = mont.L.find(m => m.id === q.id); if (!m) continue;   // pas trouvé sa place sur le terrain : on essaie plus loin
+    if (stroll) setStroll(false);
+    const w = estCheval(m) ? 1.3 : 1.9;   // à côté, sur un flanc dégagé, tourné vers elle
+    for (const [lx, lz] of [[w, 0], [-w, 0], [w, 1.2], [-w, 1.2], [w, -1.2], [-w, -1.2], [0, 3.2], [0, -3.2]]) {
+      const [x, z] = mLieu(m, lx, lz), y = height(x, z); if (blocked(x, z) || homeAt(x, z) || waterY(x, z) > y) continue;
+      player.position.set(x, y, z); player.rotation.set(0, Math.atan2(-(m.x - x), -(m.z - z)), 0); player.userData.gy = y; camTarget.copy(player.position); moveTo = null; break;
+    }
+    return hvToast(`${nomMont(m)}, juste à côté. Reclique pour le suivant.`);
+  }
+  AMT.vus.clear(); hvToast(`Plus de ${nom} par ici. Reclique pour revenir au plus proche.`);
+}
+document.querySelectorAll('#goMont button').forEach(b => { b.onclick = () => goToMont(b.dataset.m); });
 $('goBiome').onchange = () => { const v = $('goBiome').value; if (['ilot', 'recif'].includes(v)) goToFeature(v); else if (v === 'pont') goToBridge(); else if ($('goBiome').value !== '') goToBiome(+$('goBiome').value); $('goBiome').value = ''; };
 // cycle jour/nuit
 const fmtH = h => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`;

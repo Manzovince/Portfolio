@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lisière</title>
-<link rel="stylesheet" href="style.css?v=79">
+<link rel="stylesheet" href="style.css?v=80">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -82,6 +82,7 @@
   <div id="admin" class="o">
     <h2>Se déplacer</h2>
     <div class="rg"><span>Aller à</span><select id="goBiome"><option value="">un biome…</option></select></div>
+    <div class="rg" id="goMont"><span>Monture</span><div class="tools"><button data-m="cheval" class="bt sec">Cheval</button><button data-m="van" class="bt sec">Van</button><button data-m="4x4" class="bt sec">4x4</button></div></div>
     <h2>Lumière</h2><div class="sliders" id="sl-light"></div>
     <h2>Rendu</h2><div class="sliders" id="sl-render"></div>
     <div class="rg"><span>Style</span><button id="reset" class="bt sec">Réinitialiser</button></div>
@@ -105,6 +106,6 @@
 <div id="fps"></div>
 <button id="zenExit" class="rond" title="Quitter le paysage seul (Échap)"></button>
 <div id="loading"><b>Lisière</b><span id="loadmsg"></span><i id="loadbar"></i></div>
-<script type="module" src="main.js?v=79"></script>
+<script type="module" src="main.js?v=80"></script>
 </body>
 </html>
