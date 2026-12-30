@@ -17005,10 +17005,8 @@ function ficheRendu() {
   $('legende').innerHTML = Object.keys(LEG).filter(k => k !== 'croix' || STORY.on && PLANCHES.some(p => sF('pl:' + p.id))).map(k => `<li><svg viewBox="0 0 20 20">${LEG[k][1]}</svg>${LEG[k][0]}</li>`).join('');
   $('seedLbl').textContent = 'Îles de passage : graine ' + SEED;
 }
-// ── haut de l'écran : compteur du carnet et boussole
+// ── haut de l'écran : point sur le carnet quand des pages restent à lire, et boussole
 function carnetCompte() {
-  if (!DISC.places) DISC.places = discPlaces();
-  const n = DISC_SP.filter(s => DISC.sp.has(s.id)).length + DISC.places.filter(L => placeFound(L.id)).length, b = $('btnCarnet').querySelector('b'); if (b.textContent !== String(n)) b.textContent = n;
   const lu = STORY.on ? Object.keys(DOCS).filter(id => storyHas('doc:' + id) && !STORY.read.has(id)).length : 0, v = lu ? String(lu) : ''; if ($('btnCarnet').dataset.n !== v) { $('btnCarnet').dataset.n = v; $('btnCarnet').title = lu ? `${lu} page${lu > 1 ? 's' : ''} à lire` : 'Carnet (L)'; }
 }
 function drawCompas(cap) {   // cap en degrés : le haut de la vue ; d'où vient le vent, et le voilier

@@ -37,8 +37,7 @@ kbd { font:600 12px/1 var(--f); padding:3px 7px; border-radius:4px; background:v
 #sBcdL { font-size:0; } #sBcdL::before { content:'stab'; font-size:12px; margin-right:-4px; } #sBcd { position:relative; width:42px; height:7px; border-radius:4px; background:rgba(255,255,255,.2); overflow:hidden; } #sBcd i { position:absolute; left:0; top:0; bottom:0; background:#dcebea; transition:width .15s; } #sBcd.inf i { background:#8fd6d4; }
 #haut { position:absolute; left:50%; top:var(--h); transform:translateX(-50%); width:min(290px, calc(100vw - 620px)); min-width:190px; } #haut .bande { width:100%; height:28px; } #compas { width:100%; height:100%; display:block; filter:drop-shadow(0 0 1.5px rgba(8,38,70,.8)) drop-shadow(0 1px 2px rgba(8,38,70,.45)); }
 #droite { position:absolute; right:var(--d); top:var(--h); display:grid; justify-items:end; gap:10px; } #coins { display:flex; gap:8px; align-items:center; }
-#btnCarnet { display:flex; align-items:center; gap:6px; height:46px; background:var(--puce); border-radius:23px; padding:0 15px 0 11px; position:relative; } #btnCarnet b { font:400 21px/1 var(--fc); }
-#btnCarnet[data-n]:not([data-n=""])::after { content:attr(data-n); position:absolute; right:-3px; top:-5px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:var(--rouge); font:600 12px/20px var(--f); text-align:center; }
+#coins #btnCarnet[data-n]:not([data-n=""])::before { content:''; position:absolute; right:1px; top:1px; width:9px; height:9px; border-radius:50%; background:var(--rouge); box-shadow:0 0 0 2px var(--creme); }
 #act { display:none; position:absolute; left:50%; bottom:calc(var(--b) + 10px); transform:translateX(-50%); flex-wrap:wrap; justify-content:center; gap:9px; width:max-content; max-width:calc(100vw - 28px); }
 #act button { display:inline-flex; align-items:center; gap:10px; min-height:46px; padding:7px 16px; background:var(--creme); color:var(--nuit); border-radius:6px; box-shadow:0 3px 0 var(--nuit); font-weight:600; white-space:nowrap; } #act kbd { background:var(--rouge); color:#fff; padding:4px 7px; }
 #toast { position:fixed; left:50%; bottom:calc(var(--b) + 76px); transform:translateX(-50%); z-index:30; padding:9px 18px; border-radius:4px; background:var(--nuit); color:var(--creme); font-weight:600; pointer-events:none; opacity:0; transition:opacity .3s; width:max-content; max-width:min(calc(100vw - 32px),560px); text-align:center; text-wrap:balance; } #toast.on { opacity:1; } .titre #toast { display:none; } body:has(#talk.on) #toast { visibility:hidden; }
@@ -46,7 +45,7 @@ kbd { font:600 12px/1 var(--f); padding:3px 7px; border-radius:4px; background:v
 #tbtns { display:none; position:absolute; right:calc(var(--d) + 4px); bottom:calc(var(--b) + 14px); flex-direction:column; gap:10px; } #tbtns button { width:60px; height:60px; border-radius:50%; background:var(--puce); color:var(--creme); font-size:20px; touch-action:none; } #bInf, #bDef { display:none; }
 .touch[data-mode=swim] #tbtns, .touch[data-mode=dive] #tbtns { display:flex; } .touch.scuba[data-mode=dive] #bInf, .touch.scuba[data-mode=dive] #bDef, .touch.scuba[data-mode=swim] #bDef { display:block; } .touch #act kbd { display:none; }
 .touch.scuba[data-mode=dive] #tbtns { display:grid; grid-template-columns:auto auto; }
-@media (hover:hover) { .rond:hover, #btnCarnet:hover { background:var(--nuit); } }
+@media (hover:hover) { .rond:hover { background:var(--nuit); } }
 
 /* ── dialogues */
 #talk { position:fixed; left:50%; bottom:calc(var(--b) + 78px); transform:translate(-50%,8px); width:min(560px, calc(100vw - 28px)); padding:13px 18px 11px; border-radius:6px; background:var(--creme); box-shadow:0 3px 0 var(--rouge); z-index:12; opacity:0; pointer-events:none; transition:.2s; cursor:pointer; } #talk.on { opacity:1; pointer-events:auto; transform:translate(-50%,0); }
@@ -107,7 +106,7 @@ h2 { font-size:17px; font-weight:600; margin:22px 0 8px; } .o h2:first-child { m
 @media (max-width:860px), (max-height:460px) { #haut { width:min(220px, calc(100vw - 520px)); } }
 @media (max-width:1000px) { [data-mode=swim] #haut, [data-mode=dive] #haut, [data-mode=black] #haut, [data-mode=boat] #haut, [data-mode=moto] #haut { display:none; } }
 @media (max-width:760px) {
-  #haut { top:calc(var(--h) + 54px); } #coins { gap:5px; } #coins .rond { width:42px; height:42px; } #btnCarnet { height:42px; padding:0 11px 0 9px; }
+  #haut { top:calc(var(--h) + 54px); } #coins { gap:5px; } #coins .rond { width:42px; height:42px; }
   #comp { gap:9px; padding:7px 10px; } .ring { width:52px; height:52px; } .ring svg { width:52px; height:52px; } #comp .sub { flex-wrap:wrap; gap:0 8px; max-width:112px; } #comp .sub2 { flex-wrap:wrap; gap:4px 7px; max-width:112px; } #sNdl { padding:2px 6px; } #barre { gap:8px; padding:7px 10px; } #rose { width:48px; height:48px; } .boat, .moto { min-width:0; } .big { flex-wrap:wrap; } .big .pt { margin-left:0; } #hud #barre .sub { white-space:normal; max-width:130px; }
   #plan.on { flex-direction:column; } #fiche { width:auto; height:36%; border-left:0; border-top:2px solid var(--nuit); padding:12px var(--d) var(--b) var(--g); }
   .rg { flex-wrap:wrap; gap:6px 16px; } .seg { justify-content:flex-start; } .dc { grid-template-columns:repeat(2,1fr); } .dv { grid-template-columns:62px 1fr; gap:4px 10px; } .dv .dmax b { font-size:23px; } .dv header span { margin-left:0; } .actes { grid-template-columns:repeat(2,1fr); }
@@ -158,5 +157,5 @@ figure.manque { background:var(--creme2); opacity:.72; } figure.manque .im > * {
 #coins .rond::after, #refaire::after, #quitter::after { content:''; position:absolute; inset:-4px; border-radius:50%; }
 #refaire, #quitter { position:absolute; top:calc(var(--h) + 46px); right:var(--d); } #refaire ~ #quitter { right:calc(var(--d) + 46px); } #refaire[hidden] ~ #quitter { display:none; } #droite #quitter { top:46px; right:0; }
 #flocons, #etoiles { right:calc(var(--d) + 92px); height:38px; border-radius:19px; padding:0 12px 0 9px; } #flocons svg, #etoiles svg { width:17px; } #flocons b, #etoiles b { font-size:18px; }
-#coins #btnCarnet { height:38px; border-radius:19px; padding:0 12px 0 9px; } #btnCarnet svg { width:19px; height:19px; } #btnCarnet b { font-size:18px; } #coins #bagBtn svg { width:27px; height:27px; }
+#coins #bagBtn svg { width:27px; height:27px; }
 /* ── fin des boutons ── */

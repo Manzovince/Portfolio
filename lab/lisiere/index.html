@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lisière</title>
-<link rel="stylesheet" href="style.css?v=78">
+<link rel="stylesheet" href="style.css?v=79">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -26,7 +26,7 @@
   </div>
   <div id="haut"><div class="bande"><canvas id="compas" aria-hidden="true"></canvas></div></div>
   <div id="droite">
-    <div id="coins"><button id="btnCarnet"></button><button id="btnCarte" class="rond"></button><button id="btnRegl" class="rond"></button></div>
+    <div id="coins"><button id="btnCarnet" class="rond"></button><button id="btnCarte" class="rond"></button><button id="btnRegl" class="rond"></button></div>
   </div>
   <div id="banniere" role="status"></div>
   <div id="acts">
@@ -34,6 +34,7 @@
     <button id="follow" class="act" style="display:none"></button>
     <button id="boatBtn" class="act" style="display:none"></button>
     <button id="homeBtn" class="act" style="display:none"></button>
+    <div id="montBtns"></div>
   </div>
 </div>
 <section id="panneau" hidden>
@@ -68,6 +69,7 @@
     <div class="rg"><span>Lumière<small>Suivre l’heure, ou garder celle du style</small></span><div id="segLum"></div></div>
     <div class="rg"><span>Balade automatique<small>Touche B</small></span><div id="segBalade"></div></div>
     <div class="rg"><span>Allure<small>Touche N</small></span><div id="segAllure"></div></div>
+    <div id="montListe"></div>
     <div class="rg"><span>Personnage</span><select id="charSel"></select></div>
     <div class="rg"><span>Paysage seul<small>Touche H</small></span><button id="zenBtn" class="bt sec">Masquer l’affichage</button></div>
     <div class="rg"><span>Partager cet endroit<small>L’adresse garde le lieu, l’heure, le style et la météo</small></span><button id="share" class="bt sec">Copier le lien</button></div>
@@ -75,7 +77,7 @@
     <h2>Sauvegarde</h2>
     <div id="sauve"></div>
   </div></div>
-  <div id="commandes" class="o"><dl class="touches"><dt><kbd>Flèches</kbd></dt><dd>Marcher, puis courir</dd><dt><kbd>Maj</kbd></dt><dd>Courir tout de suite</dd><dt><kbd>Espace</kbd></dt><dd>Sauter</dd><dt><kbd>Clic</kbd></dt><dd>Aller à cet endroit</dd><dt><kbd>Glisser</kbd></dt><dd>Tourner et incliner la caméra</dd><dt><kbd>Q</kbd><kbd>D</kbd></dt><dd>Tourner la caméra</dd><dt><kbd>Z</kbd><kbd>S</kbd></dt><dd>Incliner la caméra</dd><dt><kbd>A</kbd><kbd>E</kbd></dt><dd>Zoomer, comme la molette</dd><dt><kbd>Entrée</kbd></dt><dd>Ouvrir, dormir, monter en bateau</dd><dt><kbd>C</kbd></dt><dd>Récolter</dd><dt><kbd>I</kbd></dt><dd>Sac</dd><dt><kbd>M</kbd></dt><dd>Plan</dd><dt><kbd>J</kbd></dt><dd>Carnet</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>V</kbd></dt><dd>Vue à hauteur d’yeux</dd><dt><kbd>B</kbd></dt><dd>Balade automatique</dd><dt><kbd>N</kbd></dt><dd>Randonnée, trail ou exploration</dd><dt><kbd>H</kbd></dt><dd>Paysage seul</dd><dt>Manette</dt><dd>Stick gauche : marcher · droit : caméra · A sauter · X agir · RT courir</dd></dl><ul id="doigts"><li>Glisser à gauche de l’écran : marcher, puis courir</li><li>Glisser à droite : tourner et incliner la caméra</li><li>Toucher le sol : y aller</li><li>Toucher deux fois : sauter</li><li>Pincer : zoomer</li><li>Les boutons du bas proposent ce qu’on peut faire ici</li></ul></div>
+  <div id="commandes" class="o"><dl class="touches"><dt><kbd>Flèches</kbd></dt><dd>Marcher, puis courir</dd><dt><kbd>Maj</kbd></dt><dd>Courir tout de suite</dd><dt><kbd>Espace</kbd></dt><dd>Sauter</dd><dt><kbd>Clic</kbd></dt><dd>Aller à cet endroit</dd><dt><kbd>Glisser</kbd></dt><dd>Tourner et incliner la caméra</dd><dt><kbd>Q</kbd><kbd>D</kbd></dt><dd>Tourner la caméra</dd><dt><kbd>Z</kbd><kbd>S</kbd></dt><dd>Incliner la caméra</dd><dt><kbd>A</kbd><kbd>E</kbd></dt><dd>Zoomer, comme la molette</dd><dt><kbd>Entrée</kbd></dt><dd>Ouvrir, dormir, monter en bateau, à cheval ou en voiture</dd><dt><kbd>G</kbd></dt><dd>Monter, descendre</dd><dt><kbd>P</kbd></dt><dd>Siffler son cheval, ou faire venir le van</dd><dt><kbd>X</kbd></dt><dd>Hennir ou klaxonner</dd><dt><kbd>L</kbd></dt><dd>Phares</dd><dt><kbd>C</kbd></dt><dd>Récolter</dd><dt><kbd>I</kbd></dt><dd>Sac</dd><dt><kbd>M</kbd></dt><dd>Plan</dd><dt><kbd>J</kbd></dt><dd>Carnet</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>V</kbd></dt><dd>Vue à hauteur d’yeux</dd><dt><kbd>B</kbd></dt><dd>Balade automatique</dd><dt><kbd>N</kbd></dt><dd>Randonnée, trail ou exploration</dd><dt><kbd>H</kbd></dt><dd>Paysage seul</dd><dt>Manette</dt><dd>Stick gauche : marcher · droit : caméra · A sauter · X agir · RT courir</dd></dl><ul id="doigts"><li>Glisser à gauche de l’écran : marcher, puis courir</li><li>Glisser à droite : tourner et incliner la caméra</li><li>Toucher le sol : y aller</li><li>Toucher deux fois : sauter</li><li>Pincer : zoomer</li><li>Les boutons du bas proposent ce qu’on peut faire ici</li></ul></div>
   <div id="assets" class="o"></div>
   <div id="admin" class="o">
     <h2>Se déplacer</h2>
@@ -94,10 +96,15 @@
   <div class="rg"><span>Réveil</span><div class="hr"><input id="wakeH" type="range" min="0" max="23.75" step="0.25" value="7.5" aria-label="Heure du réveil"><span id="wakeHv">07:30</span></div></div>
   <div class="tools"><button id="sleepNo" class="bt sec">Annuler</button><button id="sleepGo" class="bt">Dormir</button></div>
 </div></div>
+<div id="nomUI"><div class="card">
+  <h2 id="nomT">Il te fait confiance</h2>
+  <label for="nomI">Comment veux-tu l’appeler ?</label><input id="nomI" maxlength="16" autocomplete="off" spellcheck="false">
+  <div class="tools"><button id="nomOk" class="bt">C’est son nom</button></div>
+</div></div>
 <div id="sleepFade"><div><b>--:--</b></div></div>
 <div id="fps"></div>
 <button id="zenExit" class="rond" title="Quitter le paysage seul (Échap)"></button>
 <div id="loading"><b>Lisière</b><span id="loadmsg"></span><i id="loadbar"></i></div>
-<script type="module" src="main.js?v=78"></script>
+<script type="module" src="main.js?v=79"></script>
 </body>
 </html>

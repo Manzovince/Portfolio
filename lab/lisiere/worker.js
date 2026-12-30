@@ -79,11 +79,11 @@ const pathX = z => { const f = z / PSTEP, k = Math.floor(f), t = f - k, a = path
 // zéro d'un bruit auquel on ajoute le relief de fond : ils serpentent en suivant à peu près les courbes de niveau.
 const trailF = (i, x, z) => i === 1 ? fbm(x * 0.003 + 61, z * 0.003 - 17, 2) + baseRelief(x, z) * 0.11
                                      : fbm(x * 0.006 - 29, z * 0.006 + 44, 2) * 0.8 + baseRelief(x, z) * 0.09 + 0.12;
-const TRAIL_HW = [1.2, 1.25, 0.7];
+const TRAIL_HW = [1.9, 1.25, 0.7];
 const TRAILS_ON = false;   // chemins secondaires désactivés : seul le grand sentier reste
 const trailOn = (i, x, z) => TRAILS_ON && fbm(x * 0.0022 + i * 53, z * 0.0022 - i * 31, 2) > (i === 1 ? 0 : 0.12);   // les chemins ne parcourent que certaines régions
 function trailInfo(x, z) {
-  let d0 = Math.abs(x - pathX(z)), best = { d: d0, hw: 1.2, s: 0 };
+  let d0 = Math.abs(x - pathX(z)), best = { d: d0, hw: 1.9, s: 0 };
   if (ridgeMaskRaw(x, z) > 0.5) return best;
   for (let i = 1; i <= 2; i++) {
     if (!trailOn(i, x, z)) continue;
@@ -94,7 +94,7 @@ function trailInfo(x, z) {
   return best;
 }
 // sentier plus ou moins marqué : par endroits il s'efface presque (l'herbe et les fleurs reprennent)
-const pathVis = (x, z) => clamp(0.52 + fbm(x * 0.017 + 211, z * 0.017 - 97, 2) * 1.35, 0.1, 1);
+const pathVis = (x, z) => clamp(0.52 + fbm(x * 0.017 + 211, z * 0.017 - 97, 2) * 1.35, 0.35, 1);
 // couleur du sentier selon le sol : terre, latérite, sable, calcaire, gravier, boue…
 const PATH_PAL = {
   foret: ['#8a6a48', '#6a4e34'], pinede: ['#8e6c46', '#6e5236'], prairie: ['#a08a5c', '#86704a'], marais: ['#5e5238', '#4a4030'],
@@ -137,10 +137,10 @@ let climOff = [0, 0, 0, 0];
 // ── Géographie infinie : de très grands champs de bruit dessinent continents et mers, chaînes de
 // montagnes (le long des lignes de niveau zéro d'un bruit), climat et rivières.
 const gOff = { c: [0, 0], r: [0, 0], l: [0, 0] };
-const continent = (x, z) => fbm(x * 0.0011 + gOff.c[0], z * 0.0011 + gOff.c[1], 3) * 1.5 + 0.16;   // < 0 : la mer
-const seaDist = (x, z) => -continent(x, z) * 300;                                                    // ≈ mètres, > 0 en mer
+const SEA_M = 600, continent = (x, z) => fbm(x * 0.00055 + gOff.c[0], z * 0.00055 + gOff.c[1], 3) * 1.5 + 0.24;   // < 0 : la mer
+const seaDist = (x, z) => -continent(x, z) * SEA_M;                                                  // ≈ mètres, > 0 en mer
 function ridgeMaskRaw(x, z) {     // ≈ 1 sur l'arête d'une chaîne, 0 dans les plaines
-  const n = fbm(x * 0.0017 + gOff.r[0], z * 0.0017 + gOff.r[1], 2), ridge = 1 - Math.abs(n) * 3.1;
+  const n = fbm(x * 0.001 + gOff.r[0], z * 0.001 + gOff.r[1], 2), ridge = 1 - Math.abs(n) * 4.6;
   return smooth(0.3, 0.85, ridge + noise(x * 0.01 + 40, z * 0.01) * 0.08) * smooth(0.06, 0.32, continent(x, z)) * (0.65 + 0.35 * noise(x * 0.004 + 7, z * 0.004));
 }
 // multifractale à crêtes (Musgrave) sur des coordonnées déformées : arêtes, cols et vallons
@@ -156,17 +156,30 @@ function mountainH(x, z) {
   const peak = 0.75 + 0.5 * clamp(0.5 + fbm(x * 0.0021 + 41, z * 0.0021 - 7, 2));   // massifs plus ou moins hauts
   return Math.pow(sum, 1.35) * peak * 1.25;
 }
+// Régions : le pays est découpé en grandes cellules (REG.S m) aux contours ondulés. Chacune prend UN biome, celui que désigne
+// le climat (température, humidité : nappes très larges) en son centre ; deux voisines de même biome n'en font qu'une.
+// Sur une frontière, les deux biomes se mélangent sur une cinquantaine de mètres.
+const REG = { S: 640, F: 0.0008, T: 15, cells: new Map(), off: null };
+function regionBiome(i, j) {   // cellule → [x, z, biome]
+  if (REG.off !== climOff) { REG.cells.clear(); REG.off = climOff; }
+  const k = i + ',' + j; let e = REG.cells.get(k); if (e) return e;
+  const r = mulberry32(hash3(i, j, 977 + Math.round(climOff[0] * 13))), x = (i + 0.16 + r() * 0.68) * REG.S, z = (j + 0.16 + r() * 0.68) * REG.S;
+  // plus frais en montagne, plus doux près des côtes ; un peu de hasard pour varier les voisinages
+  const c = continent(x, z), rm = ridgeMaskRaw(x, z);
+  const t = clamp(0.5 + fbm(x * REG.F + climOff[0], z * REG.F + climOff[1], 2) * 2.1 - rm * 0.25 + smooth(0.25, 0, c) * 0.08 + (r() - 0.5) * 0.16);
+  const h = clamp(0.5 + fbm(x * REG.F + climOff[2], z * REG.F + climOff[3], 2) * 2.3 + smooth(0.2, 0, c) * 0.08 + (r() - 0.5) * 0.16);
+  let b = 0, bd = 1e9; for (let n = 0; n < NB; n++) { const q = BIOMES[n]; if (q.special) continue; const d = (t - q.t) ** 2 + (h - q.h) ** 2; if (d < bd) { bd = d; b = n; } }
+  if (REG.cells.size > 4000) REG.cells.clear();
+  REG.cells.set(k, e = [x, z, b, t, h]); return e;
+}
+const _rgd = new Float64Array(9), _rge = new Array(9);
 function climateWeights(x, z, out) {
-  const c = continent(x, z), rm = ridgeMaskRaw(x, z), sd = -c * 300;
-  // grandes nappes de température et d'humidité ; plus frais en montagne, plus doux près des côtes
-  const t = clamp(0.5 + fbm(x * 0.0026 + climOff[0], z * 0.0026 + climOff[1], 2) * 1.7 - rm * 0.3 + smooth(0.25, 0, c) * 0.1);
-  const h = clamp(0.5 + fbm(x * 0.0026 + climOff[2], z * 0.0026 + climOff[3], 2) * 2.0 + smooth(0.2, 0, c) * 0.08);
-  let s = 0;
-  for (let i = 0; i < NB; i++) {
-    const b = BIOMES[i]; if (b.special) { out[i] = 0; continue; }
-    const d2 = (t - b.t) ** 2 + (h - b.h) ** 2, w = Math.exp(-d2 / 0.012); out[i] = w; s += w;
-  }
-  for (let i = 0; i < NB; i++) out[i] = s > 0 ? out[i] / s : 0;
+  const c = continent(x, z), rm = ridgeMaskRaw(x, z), sd = -c * SEA_M;
+  const X = x + fbm(x * 0.0042 + 71, z * 0.0042 - 19, 3) * 150, Z = z + fbm(x * 0.0042 - 37, z * 0.0042 + 58, 3) * 150, i0 = Math.floor(X / REG.S), j0 = Math.floor(Z / REG.S);
+  let m = 1e9, n = 0, s = 0, t = 0, h = 0; out.fill(0);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const e = regionBiome(i0 + i, j0 + j), d = Math.hypot(X - e[0], Z - e[1]); _rge[n] = e; _rgd[n++] = d; if (d < m) m = d; }
+  for (let i = 0; i < 9; i++) { const w = Math.exp((m - _rgd[i]) / REG.T); if (w < 0.004) continue; const e = _rge[i]; out[e[2]] += w; t += e[3] * w; h += e[4] * w; s += w; }
+  for (let i = 0; i < NB; i++) out[i] /= s; t /= s; h /= s;
   const mL = smooth(-62, -22, sd), mM = smooth(0.22, 0.55, rm);
   const keep = 1 - Math.max(mL, mM);
   for (let i = 0; i < NB; i++) out[i] *= keep;
@@ -336,10 +349,10 @@ function heightRaw(x, z, raw = false, noRiv = false) {
 // remonte jamais, épouse le terrain de loin (cascades et rapides en montagne) et finit au niveau de la mer.
 // Les cours qui n'atteignent pas la mer sont abandonnés. Index spatial par tronçon de 48 m.
 const river = { on: false, o: [0, 0] };
-const RV = { S: 900, maxL: 2600, step: 20, M: 64, G: 32, cells: new Map(), idx: new Map(), done: new Set(), list: [], pot: new Map() };
+const RV = { S: 1200, maxL: 4600, step: 20, M: 64, G: 32, cells: new Map(), idx: new Map(), done: new Set(), list: [], pot: new Map() };
 function riverReset() { RV.cells.clear(); RV.idx.clear(); RV.done.clear(); RV.list.length = 0; RV.pot.clear(); }
 const lakeK = (x, z, mk) => smooth(-0.34, -0.5, fbm(x * 0.0042 + gOff.l[0], z * 0.0042 + gOff.l[1], 2)) * smooth(0.06, 0.22, continent(x, z)) * (1 - smooth(0.15, 0.45, mk));
-const riverPot0 = (x, z) => continent(x, z) + ridgeMaskRaw(x, z) * 0.22 + noise(x * 0.004 + river.o[0], z * 0.004 + river.o[1]) * 0.012;
+const riverPot0 = (x, z) => continent(x, z) + ridgeMaskRaw(x, z) * 0.22 + noise(x * 0.004 + river.o[0], z * 0.004 + river.o[1]) * 0.008;
 function riverPot(x, z) {   // potentiel lu sur une grille de 32 m mise en cache (le tracé repasse souvent aux mêmes endroits)
   const G = RV.G, fx = x / G, fz = z / G, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
   if (RV.pot.size > 250000) RV.pot.clear();
@@ -364,12 +377,12 @@ function riverTrace(sx, sz) {   // cours d'eau qui naît dans la cellule (sx, sz
     let best = null;
     for (let k = -3; k <= 3; k++) {
       const a = k * 0.35, c = Math.cos(a), s = Math.sin(a), dx = hx * c - hz * s, dz = hx * s + hz * c;
-      const v = riverPot(x + dx * ST * 2, z + dz * ST * 2) + Math.abs(k) * 0.0012;
+      const v = riverPot(x + dx * ST * 2, z + dz * ST * 2) + Math.abs(k) * 0.0007;
       if (!best || v < best.v) best = { v, dx, dz };
     }
     hx = hx * 0.55 + best.dx * 0.45; hz = hz * 0.55 + best.dz * 0.45; const hl = Math.hypot(hx, hz); hx /= hl; hz /= hl;
     x += hx * ST; z += hz * ST; P.push([x, z]);
-    if (continent(x, z) < -0.03) { sea = true; break; }
+    if (continent(x, z) < -0.015) { sea = true; break; }
   }
   if (!sea || P.length < 20) return null;
   // lissage (Chaikin) puis méandres : décalage latéral qui ondule, plus ample vers l'aval
