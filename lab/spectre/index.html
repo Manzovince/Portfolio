@@ -27,37 +27,62 @@ header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
 #info{color:var(--mut);white-space:nowrap;text-align:right;min-height:2.7em;display:flex;flex-direction:column;justify-content:flex-end}
 #view{flex:1;min-height:0;position:relative}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
-footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 18px 10px}
-#play{flex:1 1 0;order:3;min-height:52px;padding:0 12px;border-radius:4px;background:var(--acc);color:var(--on);font-weight:600}
-.views{flex:2 1 0;order:2;display:flex;gap:10px}
-.views button{flex:1;min-height:52px;padding:0 8px;border-radius:4px;border:1px solid var(--line);color:var(--mut)}
-.views button[aria-pressed=true]{border:2px solid var(--acc);color:var(--ink);font-weight:600}
-label{flex:1 0 100%;order:1;display:flex;align-items:center;gap:12px;color:var(--mut);min-width:0}
-input{flex:1;min-width:0;height:44px;accent-color:var(--acc)}
-#start{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:28px}
-#start div{max-width:400px;width:100%}
-h1{font-size:38px;line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
-#start p{color:var(--mut);margin-bottom:24px}
-#start #err{color:var(--ink);font-weight:600}
-#go{width:100%;min-height:56px;border-radius:4px;background:var(--acc);color:var(--on);font-weight:600}
-#go:disabled{opacity:.6}
-@media (max-height:480px){header{padding-block:4px}#freq{font-size:28px}#info{min-height:0;flex-direction:row;gap:14px}footer{padding-block:4px}#play,.views button{min-height:44px}}
-@media (max-width:350px){#freq{font-size:30px}#info{font-size:14px}footer{gap:6px}#play,.views button{padding:0 4px;font-size:15px}.views{gap:6px}}
-@media (min-width:640px){footer{flex-wrap:nowrap}label{flex:1 1 0}.views{flex:none}.views button{min-width:104px}#play{flex:none;min-width:112px}}
+footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:10px 18px 14px}
+svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#play{width:72px;height:72px;border-radius:50%;background:var(--acc);color:var(--on);display:grid;place-items:center}
+#play svg{width:32px;height:32px;fill:currentColor;stroke:none}
+#play .pa,#play.on .pl{display:none}#play.on .pa{display:block}
+#play:disabled{opacity:.6}
+.views{display:flex;justify-self:start;margin-left:-8px}
+.views button,#lv{min-width:38px;height:44px;display:grid;place-items:center;padding:0;color:var(--mut)}
+.views button[aria-checked=true]{color:var(--acc);box-shadow:inset 0 -2px var(--acc)}
+#lv{justify-self:end;width:44px;margin-right:-10px}
+#lv[aria-expanded=true]{color:var(--acc)}
+#panel{position:absolute;left:0;right:0;bottom:0;padding:8px 18px;background:var(--bg);border-top:1px solid var(--line)}
+.set{display:flex;align-items:center;gap:12px;color:var(--mut)}
+.set>span{width:86px;flex:none}
+#panel input{flex:1;min-width:0;height:44px;accent-color:var(--acc)}
+#auto{min-height:44px;padding:0 4px;color:var(--mut)}
+#auto[aria-pressed=true]{color:var(--acc);font-weight:600}
+#pals{flex:1;display:flex;gap:8px}
+#pals button{flex:1;height:44px;padding:8px 0;border-radius:3px}
+#pals i{display:block;height:22px;border:1px solid var(--line);border-radius:3px}
+#pals button[aria-checked=true] i{outline:2px solid var(--acc);outline-offset:2px}
+#intro{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:24px 28px}
+#intro p{max-width:320px;color:var(--mut)}
+#intro h1{font-size:22px;line-height:1.25;margin-bottom:8px;max-width:320px}
+@media (max-width:350px){#freq{font-size:30px}#info{font-size:14px}.views button{min-width:34px}}
+/* Téléphone couché : commandes en colonne sous le pouce droit */
+@media (max-height:480px) and (orientation:landscape){
+  #app{display:grid;grid-template:auto 1fr / 1fr 96px}
+  header{padding-block:6px 2px}#freq{font-size:28px}#info{min-height:0;flex-direction:row;gap:14px}
+  footer{grid-area:1/2/3/3;display:flex;flex-direction:column;justify-content:space-between;padding:10px 8px}
+  .views{align-self:center;margin:0;order:2}#lv{align-self:center;margin:0;order:3}.views button{min-width:28px}
+  #play{order:1;margin-top:6px}
+  #intro{justify-content:center}
+}
 </style>
 </head>
 <body>
 <div id="app">
-  <header><div id="freq">–</div><div id="info"><span id="note"></span><span id="lvl"></span></div></header>
-  <div id="view"><canvas id="c" role="img" aria-label="Spectre sonore en direct, et son historique en dessous"></canvas></div>
-  <footer><button id="play">Pause</button><div class="views" role="group" aria-label="Affichage"><button id="vs" aria-pressed="true">Courbe</button><button id="vh" aria-pressed="true">Historique</button></div><label>Sensibilité<input id="sens" type="range" min="-30" max="30" step="1" value="0"></label></footer>
+  <header><div id="freq">Spectre</div><div id="info"><span id="note"></span><span id="lvl"></span></div></header>
+  <div id="view"><canvas id="c" role="img" aria-label="Spectre sonore en direct, et son historique en dessous"></canvas>
+    <div id="panel" hidden>
+      <div class="set"><span>Couleurs</span><div id="pals" role="radiogroup" aria-label="Couleurs"></div></div>
+      <div class="set"><span>Sensibilité</span><input id="sens" type="range" min="-30" max="30" step="1" value="0" aria-label="Sensibilité"><button id="auto" aria-pressed="true" aria-label="Sensibilité automatique">Auto</button></div>
+    </div>
+    <div id="intro" role="status"><h1 id="msg">Appuyez pour écouter les sons autour de vous</h1><p id="sub">Rien n’est enregistré ni envoyé.</p></div>
+  </div>
+  <footer>
+    <div class="views" role="radiogroup" aria-label="Affichage">
+      <button role="radio" data-v="sh" aria-label="Courbe et historique" title="Courbe et historique"><svg viewBox="0 0 24 24"><path d="M3 11h3l3-8 4 8h2l2-4 2 4h2M3 16h18M3 21h18"/></svg></button>
+      <button role="radio" data-v="s" aria-label="Courbe seule" title="Courbe seule"><svg viewBox="0 0 24 24"><path d="M3 19h3L10 4l4 15h1l2-7 2 7h2"/></svg></button>
+      <button role="radio" data-v="h" aria-label="Historique seul" title="Historique seul"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+    </div>
+    <button id="play" aria-label="Écouter"><svg class="pl" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <button id="lv" aria-label="Réglages" aria-expanded="false" aria-controls="panel" title="Réglages"><svg viewBox="0 0 24 24"><path d="M3 8h9M18 8h3M3 16h3M12 16h9"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/></svg></button>
+  </footer>
 </div>
-<div id="start"><div>
-  <h1>Spectre</h1>
-  <p>Les sons autour de vous, des graves à gauche aux aigus à droite. Tout reste sur le téléphone : rien n’est enregistré ni envoyé.</p>
-  <p id="err" role="alert" hidden></p>
-  <button id="go">Écouter le micro</button>
-</div></div>
 <script>
 const $ = id => document.getElementById(id);
 const cv = $('c'), g = cv.getContext('2d');
@@ -68,30 +93,71 @@ const NOTES = [['Do','C'],['Do♯','C♯'],['Ré','D'],['Ré♯','D♯'],['Mi','
 
 let ctx, stream, an, data, smooth, paused = false, autoPaused = false, lock = null;
 let W = 0, H = 0, D = 1, specH = 0, fallY = 0, fallH = 0, map = [], lev, hold;
+let mem = null, line; // niveaux 0-255 de l'historique, mêmes lignes que ring
 let ring = document.createElement('canvas'), rg = ring.getContext('2d'), head = 0, row, due = 0, last = 0;
 let cur = null, peak = null, peakAt = 0, textAt = 0, lut, col;
 
-/* Couleurs : la rampe part du fond, le plus fort contraste avec lui */
+/* Couleurs : chaque rampe part du fond, le plus fort contraste avec lui. [thème clair, thème sombre] */
+const PALS = {
+  ocean: ['Océan', [[255,255,255],[200,221,236],[84,142,200],[39,74,155],[15,16,48]], [[13,15,20],[29,44,94],[47,127,176],[127,214,184],[255,246,194]]],
+  magma: ['Magma', [[255,255,255],[253,205,140],[232,90,90],[130,35,125],[20,10,50]], [[13,15,20],[81,18,124],[183,55,121],[252,137,97],[252,253,191]]],
+  viridis: ['Viridis', [[255,255,255],[180,222,100],[50,160,130],[50,95,140],[68,1,84]], [[13,15,20],[62,74,137],[38,130,142],[109,205,89],[253,231,37]]],
+  gris: ['Gris', [[255,255,255],[205,206,212],[140,142,152],[75,77,90],[10,11,20]], [[13,15,20],[62,65,76],[122,126,138],[188,191,200],[255,255,255]]]
+};
 const dark = matchMedia('(prefers-color-scheme:dark)');
+let pal = 'ocean';
+try { const v = localStorage.getItem('spectre-couleurs'); if (v in PALS) pal = v; } catch {}
 function theme() {
   const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim();
   col = {bg: v('--bg'), ink: v('--ink'), mut: v('--mut'), line: v('--line'), acc: v('--acc')};
-  const st = dark.matches
-    ? [[13,15,20],[29,44,94],[47,127,176],[127,214,184],[255,246,194]]
-    : [[255,255,255],[200,221,236],[84,142,200],[39,74,155],[15,16,48]];
+  const st = PALS[pal][dark.matches ? 2 : 1]; col.curve = `rgb(${st[3]})`;
   lut = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
     const t = i / 255 * 4, k = Math.min(3, t | 0), f = t - k, c = st[k].map((a, j) => Math.round(a + (st[k + 1][j] - a) * f));
     lut[i] = (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
   }
 }
-dark.addEventListener('change', () => { theme(); rg.fillStyle = col.bg; rg.fillRect(0, 0, ring.width, ring.height); draw(); });
+const palB = Object.keys(PALS).map(k => {
+  const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.setAttribute('aria-label', PALS[k][0]); b.title = PALS[k][0]; b.dataset.p = k;
+  b.append(document.createElement('i')); b.onclick = () => { pal = k; try { localStorage.setItem('spectre-couleurs', k); } catch {} recolor(); };
+  $('pals').append(b); return b;
+});
+arrows(palB);
+function arrows(l) { // flèches du clavier dans un groupe de choix
+  l.forEach((b, i) => b.onkeydown = e => { const d = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key]; if (d) { e.preventDefault(); const n = l[(i + d + l.length) % l.length]; n.focus(); n.click(); } });
+}
+function recolor() {
+  theme();
+  palB.forEach(b => { const k = b.dataset.p, on = k === pal; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1;
+    b.firstChild.style.background = `linear-gradient(90deg,${PALS[k][dark.matches ? 2 : 1].map(c => `rgb(${c})`)})`; });
+  paint(); draw();
+}
+function paint() { // tout l'historique, à partir des niveaux gardés
+  if (!mem) return;
+  const im = rg.createImageData(W, H), px = new Uint32Array(im.data.buffer);
+  for (let i = 0; i < px.length; i++) px[i] = lut[mem[i]];
+  rg.putImageData(im, 0, 0);
+}
+dark.addEventListener('change', recolor);
 
+/* Sensibilité : automatique, ou fixée avec le curseur */
 const sens = $('sens');
-try { sens.value = localStorage.getItem('spectre-sens') ?? 0; } catch {}
-sens.oninput = () => { try { localStorage.setItem('spectre-sens', sens.value); } catch {} draw(); };
-const top_ = () => -25 - sens.value;                       // niveau (dB) en haut du graphe
-const norm = db => Math.max(0, Math.min(1, (db - top_() + RANGE) / RANGE));
+let auto = true, top_ = -35;                               // top_ : niveau (dB) en haut du graphe
+try { const v = localStorage.getItem('spectre-niveau'); if (v !== null && v !== 'auto' && isFinite(v)) { auto = false; top_ = -25 - v; } } catch {}
+function levelUI() {
+  sens.value = Math.round(-25 - top_); $('auto').setAttribute('aria-pressed', auto);
+}
+function saveLevel() { try { localStorage.setItem('spectre-niveau', auto ? 'auto' : sens.value); } catch {} }
+sens.oninput = () => { auto = false; top_ = -25 - sens.value; levelUI(); saveLevel(); draw(); };
+$('auto').onclick = () => { auto = !auto; levelUI(); saveLevel(); };
+const panel = o => { $('panel').hidden = !o; $('lv').setAttribute('aria-expanded', o); };
+$('lv').onclick = () => panel($('panel').hidden);
+function autoLevel(dt) { // monte vite, redescend lentement ; en bas, le bruit de fond reste pâle
+  let m = -200; for (let x = 0; x < W; x++) if (lev[x] > m) m = lev[x];
+  const t = Math.max(-50, Math.min(-8, m + 8));
+  top_ += (t - top_) * (1 - Math.exp(-dt / (t > top_ ? .25 : 6)));
+}
+const norm = db => Math.max(0, Math.min(1, (db - top_ + RANGE) / RANGE));
 
 const xOf = f => Math.log(f / FMIN) / Math.log(FMAX / FMIN) * W;
 const fOf = x => FMIN * Math.pow(FMAX / FMIN, x / W);
@@ -101,35 +167,36 @@ function layout() {
   if (!r.width || !r.height) return;
   const w = Math.round(r.width * d), h = Math.round(r.height * d);
   if (w === W && h === H) return;
+  const oW = W, oH = H, old = mem, k = d / D;
   W = w; H = h; D = d; cv.width = W; cv.height = H;
   place();
   // Garde l'historique quand on tourne le téléphone
-  const n = document.createElement('canvas'); n.width = W; n.height = H;
-  const ng = n.getContext('2d'); ng.fillStyle = col.bg; ng.fillRect(0, 0, W, H);
-  if (row) { const o = ring.height, a = o - head;
-    ng.drawImage(ring, 0, head, ring.width, a, 0, 0, W, a);
-    if (head) ng.drawImage(ring, 0, 0, ring.width, head, 0, a, W, head); }
-  ring = n; rg = ng; head = 0; row = rg.createImageData(W, 1);
+  mem = new Uint8Array(W * H); line = new Uint8Array(W);
+  if (old) for (let y = 0; y < H; y++) {
+    const oy = y / k | 0; if (oy >= oH) break;
+    const o = (head + oy) % oH * oW; for (let x = 0; x < W; x++) mem[y * W + x] = old[o + (x * oW / W | 0)];
+  }
+  ring = document.createElement('canvas'); ring.width = W; ring.height = H; rg = ring.getContext('2d'); head = 0; row = rg.createImageData(W, 1);
+  paint();
   lev = new Float32Array(W).fill(-200); hold = new Float32Array(W).fill(-200);
   buildMap(); if (an) for (let x = 0; x < W; x++) lev[x] = hold[x] = at(smooth, x);
   draw();
 }
-/* Parties affichées : au moins une des deux, qui prend alors toute la place */
-let show = {s: true, h: true};
-try { const v = localStorage.getItem('spectre-vue'); if (v === 's' || v === 'h') show = {s: v === 's', h: v === 'h'}; } catch {}
+/* Affichage : 'sh' les deux, 's' courbe, 'h' historique */
+let show = 'sh';
+try { const v = localStorage.getItem('spectre-vue'); if (v === 's' || v === 'h') show = v; } catch {}
+const views = [...document.querySelectorAll('.views button')];
 function place() {
   const a = Math.round(AXIS * D);
-  specH = !show.s ? 0 : show.h ? Math.round((H - a) * .4) : H - a;
-  fallY = specH + a; fallH = show.h ? H - fallY : 0;
-  $('vs').setAttribute('aria-pressed', show.s); $('vh').setAttribute('aria-pressed', show.h);
+  specH = show === 'h' ? 0 : show === 's' ? H - a : Math.round((H - a) * .4);
+  fallY = specH + a; fallH = show === 's' ? 0 : H - fallY;
 }
-function toggle(k) {
-  show[k] = !show[k];
-  if (!show.s && !show.h) show[k === 's' ? 'h' : 's'] = true;
-  try { localStorage.setItem('spectre-vue', show.s && show.h ? 'sh' : show.s ? 's' : 'h'); } catch {}
+function view(v) {
+  show = v; try { localStorage.setItem('spectre-vue', v); } catch {}
+  views.forEach(b => { const on = b.dataset.v === v; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
   place(); draw();
 }
-$('vs').onclick = () => toggle('s'); $('vh').onclick = () => toggle('h');
+views.forEach(b => b.onclick = () => view(b.dataset.v)); arrows(views);
 function buildMap() {
   if (!an || !W) return;
   const bin = ctx.sampleRate / an.fftSize; map = new Float32Array(W * 2);
@@ -165,13 +232,14 @@ function tick(now) {
   }
   const px = new Uint32Array(row.data.buffer);
   for (let x = 0; x < W; x++) {
-    px[x] = lut[norm(at(data, x)) * 255 | 0];
+    px[x] = lut[line[x] = norm(at(data, x)) * 255 | 0];
     lev[x] = at(smooth, x); hold[x] = Math.max(lev[x], hold[x] - 9 * dt);
   }
   due += SPEED * D * dt;
-  while (due >= 1) { due--; head = (head + ring.height - 1) % ring.height; rg.putImageData(row, 0, head); }
+  while (due >= 1) { due--; head = (head + ring.height - 1) % ring.height; rg.putImageData(row, 0, head); mem.set(line, head * W); }
+  if (auto) autoLevel(dt);
   findPeak(now); draw();
-  if (now - textAt > 120) { textAt = now; text(); }
+  if (now - textAt > 120) { textAt = now; text(); if (auto && !$('panel').hidden) levelUI(); }
 }
 
 function draw() {
@@ -187,11 +255,11 @@ function draw() {
     g.strokeStyle = col.line; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, specH); g.stroke();
     g.fillStyle = col.mut; g.fillText(f < 1000 ? f : f / 1000 + 'k', x, specH + AXIS * D / 2);
   }
-  if (show.s) {
+  if (show !== 'h') {
   const y = db => specH - norm(db) * (specH - 4 * D);
   g.beginPath(); g.moveTo(0, specH);
   for (let x = 0; x < W; x++) g.lineTo(x, y(lev[x]));
-  g.lineTo(W, specH); g.closePath(); g.fillStyle = col.acc; g.fill();
+  g.lineTo(W, specH); g.closePath(); g.fillStyle = col.curve; g.fill();
   g.beginPath(); for (let x = 0; x < W; x += 2) g.lineTo(x, y(hold[x]) - D);
   g.strokeStyle = col.mut; g.stroke();
   g.strokeStyle = col.line; g.beginPath(); g.moveTo(0, specH + .5); g.lineTo(W, specH + .5); g.stroke();
@@ -209,6 +277,7 @@ function draw() {
 
 const hz = f => (f < 1000 ? Math.round(f) + ' Hz' : (f / 1000).toFixed(2).replace('.', ',') + ' kHz').replace(' ', '\u00a0');
 function text() {
+  if (!an) return;
   let p = peak;
   if (cur != null && lev) p = {f: fOf(cur * W), db: lev[Math.min(W - 1, cur * W | 0)], c: true};
   if (!p) { $('freq').textContent = '–'; $('note').textContent = 'Pas de son dominant'; $('lvl').textContent = ''; return; }
@@ -219,11 +288,11 @@ function text() {
   $('lvl').textContent = (p.c ? 'Au curseur, ' : 'Son dominant, ') + (p.db < -150 ? 'silence' : Math.round(p.db).toString().replace('-', '−') + '\u00a0dB');
 }
 
-/* Curseur : garder le doigt posé */
+/* Curseur : doigt posé en direct ; en pause il reste où on l'a mis */
 const move = e => { const r = cv.getBoundingClientRect(); cur = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); draw(); text(); };
-const leave = () => { cur = null; draw(); text(); };
-cv.onpointerdown = e => { try { cv.setPointerCapture(e.pointerId); } catch {} move(e); };
-cv.onpointermove = e => { if (e.pointerType === 'mouse' || e.buttons) move(e); };
+const leave = () => { if (paused) return; cur = null; draw(); text(); };
+cv.onpointerdown = e => { if (!an) return; panel(false); try { cv.setPointerCapture(e.pointerId); } catch {} move(e); };
+cv.onpointermove = e => { if (an && !(paused && e.pointerType === 'mouse' && !e.buttons) && (e.pointerType === 'mouse' || e.buttons)) move(e); };
 cv.onpointerup = e => { if (e.pointerType !== 'mouse') leave(); };
 cv.onpointercancel = cv.onpointerleave = leave;
 cv.oncontextmenu = e => e.preventDefault();
@@ -232,8 +301,12 @@ cv.oncontextmenu = e => e.preventDefault();
 async function wake() {
   try { if (!paused && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } } catch {}
 }
+function playUI() {
+  const on = !!an && !paused; $('play').classList.toggle('on', on);
+  $('play').setAttribute('aria-label', on ? 'Mettre en pause' : an ? 'Reprendre' : 'Écouter');
+}
 function setPaused(p) {
-  paused = p; $('play').textContent = p ? 'Reprendre' : 'Pause';
+  paused = p; if (!p) cur = null; playUI();
   stream?.getTracks().forEach(t => t.enabled = !p);
   if (p) lock?.release().catch(() => {}); else wake();
 }
@@ -245,22 +318,30 @@ function fail(msg) {
   stream?.getTracks().forEach(t => { t.onended = null; t.stop(); });
   if (ctx) { ctx.onstatechange = null; ctx.close().catch(() => {}); }
   ctx = an = stream = null; lock?.release().catch(() => {});
-  $('err').textContent = msg; $('err').hidden = false; $('start').hidden = false; $('go').textContent = 'Réessayer';
+  paused = false; cur = peak = null; playUI(); panel(false);
+  $('freq').textContent = 'Spectre'; $('note').textContent = $('lvl').textContent = '';
+  $('msg').textContent = msg[0]; $('sub').textContent = msg[1]; $('intro').hidden = false;
 }
 async function start() {
-  const b = $('go'); b.disabled = true; $('err').hidden = true;
+  const b = $('play'); b.disabled = true;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     ctx = new AC(); const ready = ctx.resume(); // créé pendant l'appui, sinon iOS le bloque
     let src;
     if (TEST) {
       src = ctx.createGain(); src.gain.value = .1;
+      // Souffle dont le filtre se balade : montre toute la palette
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = Math.random() - .5;
+      const ns = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), dep = ctx.createGain();
+      ns.buffer = buf; ns.loop = true; bp.type = 'bandpass'; bp.frequency.value = 1200; bp.Q.value = 2; lfo.frequency.value = .4; dep.gain.value = 1800;
+      lfo.connect(dep).connect(bp.detune); ns.connect(bp).connect(src); ns.start(); lfo.start();
       for (const f of [440, 3000]) { const o = ctx.createOscillator(); o.frequency.value = f; const v = ctx.createGain(); v.gain.value = f === 440 ? 1 : .3; o.connect(v).connect(src); o.start(); }
     } else {
       if (!navigator.mediaDevices?.getUserMedia) throw {name: 'Insecure'};
       // Sans les filtres d'appel, qui effacent une partie du son
       stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
-      stream.getTracks().forEach(t => t.onended = () => fail('Le micro s’est coupé.'));
+      stream.getTracks().forEach(t => t.onended = () => fail(['Le micro s’est coupé', 'Appuyez pour le relancer.']));
       src = ctx.createMediaStreamSource(stream);
     }
     await ready;
@@ -270,23 +351,22 @@ async function start() {
     data = new Float32Array(an.frequencyBinCount); smooth = new Float32Array(an.frequencyBinCount).fill(-160);
     ctx.onstatechange = () => { if (ctx && ctx.state !== 'running' && !paused) { autoPaused = true; setPaused(true); } };
     peak = null; autoPaused = false; setPaused(false); buildMap();
-    $('start').hidden = true;
+    $('intro').hidden = true;
   } catch (e) {
     fail({
-      NotAllowedError: 'L’accès au micro est refusé. Autorisez-le pour ce site dans les réglages du navigateur, puis réessayez.',
-      NotFoundError: 'Aucun micro trouvé sur cet appareil.',
-      NotReadableError: 'Le micro est déjà utilisé par une autre app. Fermez-la, puis réessayez.',
-      Insecure: 'Le micro ne fonctionne que sur une adresse en https.'
-    }[e.name] || 'Le micro n’a pas pu démarrer.');
+      NotAllowedError: ['L’accès au micro est refusé', 'Autorisez-le pour ce site dans les réglages du navigateur, puis appuyez de nouveau.'],
+      NotFoundError: ['Aucun micro trouvé', 'Branchez-en un, puis appuyez de nouveau.'],
+      NotReadableError: ['Le micro est déjà utilisé', 'Fermez l’autre app qui s’en sert, puis appuyez de nouveau.'],
+      Insecure: ['Le micro est bloqué ici', 'Il ne fonctionne que sur une adresse en https.']
+    }[e.name] || ['Le micro n’a pas pu démarrer', 'Appuyez pour réessayer.']);
   }
   b.disabled = false;
 }
-$('go').onclick = start;
-$('play').onclick = () => paused ? resume() : setPaused(true);
-addEventListener('keydown', e => { if (e.code === 'Space' && an && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } });
+$('play').onclick = () => !an ? start() : paused ? resume() : setPaused(true);
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !an) return; if (autoPaused) resume(); else wake(); });
 
-theme(); new ResizeObserver(layout).observe($('view')); layout(); requestAnimationFrame(tick);
+recolor(); view(show); levelUI(); new ResizeObserver(layout).observe($('view')); layout(); requestAnimationFrame(tick);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 </script>
 </body>
