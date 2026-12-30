@@ -1,10 +1,10 @@
 // Physique du skieur : glisse, carres, sauts, figures, rails, chutes. Sans dépendance graphique (voir tools/sim.mjs).
-import { clamp, smooth, damp, wrap, lerp } from './util.js?v=21';
-import * as R from './relief.js?v=21';
-import { hauteur, hSaut, normaleSol, voisins, rails, niveau, yRail } from './monde.js?v=21';
-import { tube, AXE } from './freestyle.js?v=21'; import * as TR from './tremplin.js?v=21';
+import { clamp, smooth, damp, wrap, lerp } from './util.js?v=22';
+import * as R from './relief.js?v=22';
+import { hauteur, hSaut, normaleSol, voisins, rails, niveau, yRail } from './monde.js?v=22';
+import { tube, AXE } from './freestyle.js?v=22'; import * as TR from './tremplin.js?v=22'; import { glisser, situer, entrer, coupe } from './bob.js?v=22';
 
-import { ADM } from './adm.js?v=21';
+import { ADM } from './adm.js?v=22';
 export const PI = Math.PI; let G = 9.81;   // G : allégée en l'air par l'option admin
 const PORTANCE = 0.4;   // part du poids que l'air soutient, corps couché et skis en V (grand tremplin)
 const PATIN = 0.5;   // m/s gagnés par changement de côté bien rythmé, à basse vitesse
@@ -30,6 +30,8 @@ export const MATERIEL = {
   luge: { ...LUGE, n: 'Bois', d: 'La luge de toujours. Elle va partout, en larges virages.' },
   course: { ...LUGE, n: 'Course', d: 'Couché au ras de la neige, sur deux patins d’acier. Très rapide sur piste, elle s’enlise en poudreuse.', geo: 'lugecourse', repos: 0.8, rot: 0.78, carre: 9.5, grip: 1.3, kd: 0.0041, poudre: 0.0074, pop: 0.82, vrille: 0.82, c: '#2f7fb8' },
   bob: { ...LUGE, n: 'Bob', d: 'Un baquet en plastique, léger et joueur. Il flotte en poudreuse et dérape sur neige damée.', geo: 'lugebob', repos: 0.1, rot: 0.98, carre: 11, grip: 0.76, kd: 0.0058, poudre: 0.0053, pop: 1.08, vrille: 1.12, c: '#f2b632' },
+  // prêté au départ de la Couleuvre à ceux qui n'ont pas de luge : absent de l'onglet Matériel
+  bobsleigh: { ...LUGE, pret: 1, n: 'Bobsleigh', d: 'Prêté au départ de la piste de glace.', geo: 'bobsleigh', repos: 0.1, c: '#d8402f' },
 };
 // jauges de l'onglet Matériel, tirées des réglages ci-dessus
 const j01 = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -39,7 +41,7 @@ export class Skieur {
   constructor(o = {}) { this.fantome = !!o.fantome; this.mat = MATERIEL[o.mat] || MATERIEL.skis; this.ev = []; this.placer(o.x || 0, o.z || 0, o.cap || 0); }
   // sin(cap), cos(cap) = direction ; cap 0 = plein sud
   placer(x, z, cap) { niveau.y = 1e9;
-    Object.assign(this, { x, z, y: hauteur(x, z), vx: 0, vy: 0, vz: 0, cap, etat: 'sol', arret: true, carre: 0, fl: 0, sw: false, lacet: 0, salto: 0, wy: 0, wp: 0, tair: 0, tpred: 0, libre: false, nx: false, ny: false,
+    this.bob = null; Object.assign(this, { x, z, y: hauteur(x, z), vx: 0, vy: 0, vz: 0, cap, etat: 'sol', arret: true, carre: 0, fl: 0, sw: false, lacet: 0, salto: 0, wy: 0, wp: 0, tair: 0, tpred: 0, libre: false, nx: false, ny: false,
       grab: null, tgrab: 0, grabs: {}, rail: null, u: 0, tchute: 0, grace: 1, sautAv: false, coyote: 9, frein: 0, schuss: 0, v: 0, sol: 1, combo: [], tcombo: 0, tsw: 0, hmax: 0, roulis: 0, tourne: 0, hors: 0, imm: 0, memo: 0, cote: 0, tcote: 9, patin: 0 });
     normaleSol(x, z, n); this.n = { ...n }; return this;
   }
@@ -49,14 +51,20 @@ export class Skieur {
     this.tix = Math.abs(I.x || 0) > 0.3 ? (this.tix || 0) + dt : 0; this.tiy = Math.abs(I.y || 0) > 0.35 ? (this.tiy || 0) + dt : 0;   // depuis quand la direction est tenue
     this.grace = Math.max(0, this.grace - dt); this.coyote += dt; this.memo -= dt; this.tcote += dt;
     const e = this.etat; this.v = Math.hypot(this.vx, this.vy, this.vz);
+    if (this.bob) { this.surGlace(dt, I); return; }
     if (e === 'sol') this.auSol(dt, I); else if (e === 'air') this.enAir(dt, I); else if (e === 'rail') this.surRail(dt, I); else if (e === 'chute') this.enChute(dt, I);
     if (this.etat !== 'chute' && this.etat !== 'rail') this.obstacles();
     this.v = Math.hypot(this.vx, this.vy, this.vz); this.sautAv = !!I.saut;
     if (this.etat === 'sol' && this.combo.length) { this.tcombo -= dt; if (this.tcombo <= 0) this.encaisser(); }
+    if (!this.fantome) this.gouttiere();
     // bord du domaine
     const m = 16, X = clamp(this.x, m, R.TAILLE - m), Z = clamp(this.z, m, R.TAILLE - m); this.hors = X !== this.x || Z !== this.z ? this.hors + dt : 0;
     if (this.hors) { this.x = X; this.z = Z; this.vx *= 0.9; this.vz *= 0.9; }
   }
+  // piste de bobsleigh : dans la gouttière, la physique est celle de bob.js
+  gouttiere() { const p = situer(this.x, this.z); if (!p || p.d > 2.4 || p.fin || p.t < -0.8 && p.s === 0 || p.t > 1) return; const y = p.q.y + coupe(p.l).y; if (this.y > y + 0.9 || this.y < p.q.y - 1.2) return; const v = this.vx * p.q.dx + this.vz * p.q.dz; if (p.s < 6 && v < 0.5) return; if (this.etat === 'chute') return; this.encaisser(); entrer(this, p.s, Math.max(2, v), p.l); this.emit('glace'); }
+  surGlace(dt, I) { const B = this.bob; if (this.etat === 'chute') { this.tchute += dt; if (this.tchute > 1.9) { this.etat = 'sol'; this.lacet = this.salto = 0; this.emit('debout'); } }
+    const fin = glisser(this, dt, I); this.v = this.arret ? 0 : B.v; this.sautAv = !!I.saut; if (fin) { this.bob = null; this.y = hauteur(this.x, this.z); this.cv = 0; if (this.etat === 'chute') this.etat = 'sol'; this.vy = 0; this.emit('sortie'); } }
   auSol(dt, I) {
     const ix = clamp(I.x || 0, -1, 1), iy = clamp(I.y || 0, -1, 1);
     normaleSol(this.x, this.z, n); const N = this.n; const kn = 1 - Math.exp(-16 * dt); N.x += (n.x - N.x) * kn; N.y += (n.y - N.y) * kn; N.z += (n.z - N.z) * kn;

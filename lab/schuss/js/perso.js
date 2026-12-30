@@ -1,7 +1,7 @@
 // Skieurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde (joueur et figurants)
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=21';
-import { scene, lam } from './gl.js?v=21';
-import { GEO_LUGE, posture } from './luges.js?v=21'; import { clamp, lerp, smooth, damp, wrap } from './util.js?v=21';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft } from './geo.js?v=22';
+import { scene, lam } from './gl.js?v=22';
+import { GEO_LUGE, posture } from './luges.js?v=22'; import { clamp, lerp, smooth, damp, wrap } from './util.js?v=22';
 
 const cyl = (r0, r1, c, s = 7) => teinte(new THREE.CylinderGeometry(r1, r0, 1, s).translate(0, 0.5, 0), c), ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 const GEO = {
@@ -18,13 +18,13 @@ const GEO = {
   sac: () => fusion([boite(0.26, 0.34, 0.13, '#ffffff', 0, 0, 0), boite(0.2, 0.13, 0.05, '#e0ddd4', 0, -0.05, -0.08)]),
 };
 Object.assign(GEO, GEO_LUGE);
-const MAXS = 46, P = {}, nb = {}, PAR = { torse: 1, bassin: 1, tete: 1, bonnet: 1, bras: 4, gant: 2, cuisse: 2, tibia: 2, botte: 2, ski: 2, planche: 1, baton: 2, sac: 1, lugebois: 1, lugecourse: 1, lugebob: 1 };
+const MAXS = 58, P = {}, nb = {}, PAR = { torse: 1, bassin: 1, tete: 1, bonnet: 1, bras: 4, gant: 2, cuisse: 2, tibia: 2, botte: 2, ski: 2, planche: 1, baton: 2, sac: 1, lugebois: 1, lugecourse: 1, lugebob: 1, bobsleigh: 1 };
 export function creerPersos() { const mat = lam({}, { depot: 1 }); for (const k in GEO) { const g = GEO[k](), m = new THREE.InstancedMesh(g, mat, MAXS * PAR[k]); g.setAttribute('aDep', m.dep = new THREE.InstancedBufferAttribute(new Float32Array(MAXS * PAR[k] * 2), 2)); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXS * PAR[k] * 3), 3); scene.add(m); P[k] = m; nb[k] = 0; } }
 export const debut = () => { for (const k in nb) nb[k] = 0; };
 export const finir = () => { for (const k in P) { P[k].count = nb[k]; P[k].instanceMatrix.needsUpdate = true; P[k].instanceColor.needsUpdate = P[k].dep.needsUpdate = true; } };
 const ROOT = new THREE.Matrix4(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), un = V(1, 1, 1), eu = new THREE.Euler(), YY = V(0, 1, 0), tv = V(), sv = V(1, 1, 1);
 // neige accrochée après une chute (A.neige, de 0 à 0,6) : moins sur le visage et les skis, rien sur les bâtons
-let depot = 0; const PRISE = { tete: 0.5, ski: 0.75, planche: 0.75, baton: 0, lugebois: 0.75, lugecourse: 0.75, lugebob: 0.75 };
+let depot = 0; const PRISE = { tete: 0.5, ski: 0.75, planche: 0.75, baton: 0, lugebois: 0.75, lugecourse: 0.75, lugebob: 0.75, bobsleigh: 0.6 };
 function met(k, m, c) { const i = nb[k]++; if (i >= P[k].instanceMatrix.count) return; P[k].setMatrixAt(i, m4.multiplyMatrices(ROOT, m)); P[k].instanceColor.setXYZ(i, c.r, c.g, c.b); P[k].dep.setXY(i, depot * (PRISE[k] ?? 1), 0); }
 const mm = new THREE.Matrix4(); const os = (k, a, b, c) => { tv.copy(b).sub(a); const L = tv.length(); q.setFromUnitVectors(YY, tv.divideScalar(L || 1)); met(k, mm.compose(a, q, sv.set(1, L, 1)), c); }, pose = (k, p, rx, ry, rz, c, e = un) => met(k, mm.compose(p, q.setFromEuler(eu.set(rx, ry, rz, 'YXZ')), e), c);
 function coude(a, b, l1, l2, vers) { const d = b.clone().sub(a); let L = d.length(); const mx = l1 + l2 - 0.005; if (L > mx) { b.copy(a).addScaledVector(d.normalize(), mx); L = mx; d.multiplyScalar(L); } const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), u = d.normalize(), n = vers.clone().addScaledVector(u, -vers.dot(u)).normalize(); return a.clone().addScaledVector(u, x).addScaledVector(n, h); }
@@ -75,9 +75,10 @@ export function dessiner(S, A, dt, t) {
     if (lg) m = lg.main(s, at); else if (luge) m = V(s * 0.24, 0.98, 0.3);
     if (debout) { const f = Math.sin(S.pas + (s > 0 ? Math.PI : 0)) * (S.marche || 0); if (S.musher) m = V(s * 0.2, 0.98, 0.33); else { m = at(s * 0.3, 0.02 + Math.abs(f) * 0.04, 0.1 + f * 0.24); if (S.geste === 'boire') m = s > 0 ? at(0.1, lerp(0.34, 0.6, smooth(0.2, 0.8, Math.sin(t * 0.9))), 0.3) : at(-0.24, 0.12, 0.2); if (S.geste === 'salut' && s > 0) m = at(0.38 + Math.sin(t * 7) * 0.09, 0.92, 0.12); if (S.geste === 'ailes') m = at(s * 0.62, 0.42, 0.08); } }
     if (a.fr > 0) { const w = Math.sin(Math.min(1, a.fr / 0.34) * Math.PI), l = -(a.sw - hock + profil), dx = -Math.cos(l) * a.frc, dz = Math.sin(l) * a.frc; if (s === (Math.abs(dx) > 0.4 ? Math.sign(dx) : -1)) m.lerp(V(hip.x + dx * 0.78, hip.y + 0.42, hip.z + dz * 0.78 + 0.05), w); }   // coup d'épaule : le bras du bon côté se détend
+    if (S.torche && s > 0 && !chute) { m = at(0.36, 0.58, 0.34); S.torche.copy(m).applyMatrix4(ROOT); }
     if (chute) m = at(s * 0.6, 0.5 + 0.2 * Math.sin(tum * 2 + s), 0.1);
     const cd = coude(ep, m, 0.29, 0.29, V(s * 0.8, -0.5, -0.6)); os('bras', ep, cd, T[0]); os('bras', cd, m, T[0]); met('gant', mm.compose(m, tors, un), GANT);
-    const plante = a.sk * (0.5 + 0.5 * Math.sin(t * 7)); if (!debout && !snow && !luge && (!chute || S.tchute < 0.3)) pose('baton', m, assis ? 0.9 : lerp(lerp(0.85, 1.35, a.tk), 0.25, plante) + a.air * 0.25, s * 0.12, s * -0.15 * a.air, BL);
+    const plante = a.sk * (0.5 + 0.5 * Math.sin(t * 7)); if (!debout && !snow && !luge && !(S.torche && s > 0) && (!chute || S.tchute < 0.3)) pose('baton', m, assis ? 0.9 : lerp(lerp(0.85, 1.35, a.tk), 0.25, plante) + a.air * 0.25, s * 0.12, s * -0.15 * a.air, BL);
   }
 }
 // luge : sous le lugeur, sur les genoux dans le télésiège, ou qui continue seule à côté de lui après une chute

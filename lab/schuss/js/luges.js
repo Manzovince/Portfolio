@@ -1,6 +1,6 @@
 // Luges : modèles et posture du lugeur. La physique est dans ski.js (MATERIEL, luge: 1), le squelette dans perso.js
-import { THREE, V, teinte, fusion, facettes, boite, tube } from './geo.js?v=21';
-import { lerp, damp } from './util.js?v=21';
+import { THREE, V, teinte, fusion, facettes, boite, tube } from './geo.js?v=22';
+import { lerp, damp } from './util.js?v=22';
 const BOIS = '#c08a52', CLAIR = '#dcae74', FER = '#4a535c', NOIR = '#20262e';
 // ligne brisée de tubes, pour les patins et l'arceau
 const ligne = (P, r, c, seg = 6) => P.slice(1).map((p, i) => tube(V(...P[i]), V(...p), r, r, c, seg));
@@ -21,9 +21,13 @@ export const GEO_LUGE = {
     P.push(coque([{ z: -0.72, w: 0.15, b: 0.15, h: 0.2 }, { z: -0.5, w: 0.21, b: 0.11, h: 0.19 }, { z: 0.1, w: 0.21, b: 0.1, h: 0.18 }, { z: 0.45, w: 0.14, b: 0.11, h: 0.16 }], 0.018, '#ffffff'), boite(0.05, 0.012, 0.9, NOIR, 0, 0.125, -0.15)); return fusion(P); },
   // bob en plastique : baquet, deux leviers de frein
   lugebob: () => { const P = [coque([{ z: -0.55, w: 0.25, b: 0.06, h: 0.25 }, { z: -0.42, w: 0.27, b: 0.025, h: 0.24 }, { z: 0.1, w: 0.26, b: 0.02, h: 0.2 }, { z: 0.45, w: 0.23, b: 0.04, h: 0.21 }, { z: 0.64, w: 0.17, b: 0.13, h: 0.25 }, { z: 0.72, w: 0.11, b: 0.24, h: 0.27 }], 0.022, '#ffffff'), boite(0.44, 0.17, 0.03, '#ffffff', 0, 0.155, -0.545), boite(0.34, 0.05, 0.32, NOIR, 0, 0.06, -0.24)]; for (const s of [-1, 1]) P.push(tube(V(s * 0.28, 0.1, 0.06), V(s * 0.31, 0.34, 0.14), 0.018, 0.016, NOIR), boite(0.05, 0.1, 0.1, NOIR, s * 0.28, 0.09, 0.04), boite(0.035, 0.018, 0.9, '#e8e4da', s * 0.14, 0.012, -0.05)); return fusion(P); },
+  // bobsleigh à deux places, prêté sur la piste de glace : nez fuselé, deux paires de patins
+  bobsleigh: () => { const P = [coque([{ z: -1.25, w: 0.33, b: 0.14, h: 0.46 }, { z: -1.1, w: 0.36, b: 0.1, h: 0.52 }, { z: 0, w: 0.37, b: 0.1, h: 0.56 }, { z: 0.55, w: 0.35, b: 0.1, h: 0.62 }, { z: 0.78, w: 0.33, b: 0.11, h: 0.6 }], 0.03, '#ffffff'), coque([{ z: 0.72, w: 0.335, b: 0.1, h: 0.42 }, { z: 1.2, w: 0.27, b: 0.13, h: 0.36 }, { z: 1.55, w: 0.15, b: 0.18, h: 0.3 }, { z: 1.68, w: 0.05, b: 0.22, h: 0.27 }], 0.02, '#ffffff')];
+    const S = [[0.72, 0.335, 0.6], [1, 0.3, 0.56], [1.35, 0.22, 0.44], [1.6, 0.11, 0.33], [1.69, 0.03, 0.27]], pos = [], q = (a, b, c, d) => pos.push(...a, ...b, ...c, ...b, ...d, ...c); for (let i = 0; i < 4; i++) { const f = ([z, w, h]) => [[-w, h - 0.18, z], [-w * 0.6, h, z], [w * 0.6, h, z], [w, h - 0.18, z]], A = f(S[i]), B = f(S[i + 1]); for (let k = 0; k < 3; k++) q(A[k], B[k], A[k + 1], B[k + 1]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); P.push(teinte(facettes(g), '#ffffff'));
+    for (const s of [-1, 1]) { P.push(boite(0.02, 0.07, 2, '#f4f0e6', s * 0.372, 0.4, -0.25), tube(V(s * 0.36, 0.42, -1.2), V(s * 0.42, 0.72, -1.3), 0.02, 0.02, NOIR)); for (const [z0, z1] of [[-1.15, -0.45], [0.65, 1.25]]) P.push(...ligne([[s * 0.32, 0.02, z0], [s * 0.32, 0.015, z1], [s * 0.32, 0.09, z1 + 0.14]], 0.022, '#b9c2ca'), boite(0.06, 0.12, 0.2, NOIR, s * 0.31, 0.09, (z0 + z1) / 2)); } P.push(boite(0.5, 0.06, 1.5, NOIR, 0, 0.14, -0.4)); return fusion(P); },
 };
 // assise : hauteur du siège ; pied : hauteur et avancée des bottes ; couche : inclinaison du dos à pleine vitesse
-export const ASSISE = { lugebois: { y: 0.28, py: 0.15, pz: 0.5, couche: 1.05 }, lugecourse: { y: 0.16, py: 0.13, pz: 0.6, couche: 1.28 }, lugebob: { y: 0.085, py: 0.08, pz: 0.46, couche: 0.8 } };
+export const ASSISE = { lugebois: { y: 0.28, py: 0.15, pz: 0.5, couche: 1.05 }, lugecourse: { y: 0.16, py: 0.13, pz: 0.6, couche: 1.28 }, lugebob: { y: 0.085, py: 0.08, pz: 0.46, couche: 0.8 }, bobsleigh: { y: 0.19, py: 0.18, pz: 0.62, couche: 0.32 } };
 // Posture assise. Rend le bassin, l'inclinaison du dos (av : vers l'avant) et du côté (tilt), les pieds et les mains. +x est à gauche du lugeur
 export function posture(S, a, L, W, ro, dt, t) {
   const g = ASSISE[L.geo], vol = a.air, u = Math.sin(t * 7), pr = a.sk; a.cl = damp(a.cl || 0, S.etat === 'sol' && !S.arret ? L.repos * Math.min(1, S.v / 9) : 0, 5, dt); const lie = Math.min(1, Math.max(a.cl, a.tk));

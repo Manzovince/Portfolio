@@ -1,7 +1,7 @@
 // La Voltige en volumes : modules courbes, portique d'entrée, lignes bleues, banderoles, tour des juges. Plan et reliefs : freestyle.js
-import { THREE, V, teinte, boite, tube } from './geo.js?v=21';
-import * as R from './relief.js?v=21'; import * as M from './monde.js?v=21'; import * as O from './ouvrages.js?v=21'; import { lerp, clamp } from './util.js?v=21';
-import { AXE, TUBES, TABLES, TOUR, plein } from './freestyle.js?v=21';
+import { THREE, V, teinte, boite, tube } from './geo.js?v=22';
+import * as R from './relief.js?v=22'; import * as M from './monde.js?v=22'; import * as O from './ouvrages.js?v=22'; import { lerp, clamp } from './util.js?v=22';
+import { AXE, TUBES, TABLES, TOUR, plein } from './freestyle.js?v=22';
 const ARC = ['#d23b32', '#e58a1f', '#ecc23c', '#4f9a55', '#2e6fc2', '#6a4a9c'], BLEU = '#5b8cc0', CLAIR = '#c69258', BOIS = '#8a5a38', SOMBRE = '#4b3324', C = O.COULEURS;
 const X4 = (x, y, z, a = 0) => new THREE.Matrix4().makeRotationY(a).setPosition(x, y, z);
 export const ruban = (pts, c) => { const P = [], I = []; pts.forEach(([a, b], i) => { P.push(...a, ...b); if (i) { const k = i * 2; I.push(k - 2, k, k - 1, k - 1, k, k + 1); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < -0.2) { g.setIndex(I.reverse()); g.computeVertexNormals(); } return teinte(g, c); };

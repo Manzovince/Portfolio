@@ -1,12 +1,12 @@
 // Lieux spéciaux, secrets et bonshommes de neige : données, terrain et obstacles. Sans dépendance graphique (modèles : bijoux.js, règles : secrets.js)
-import { lerp, smooth, clamp } from './util.js?v=21';
-import * as R from './relief.js?v=21';
+import { lerp, smooth, clamp } from './util.js?v=22';
+import * as R from './relief.js?v=22';
 // a : sens de passage (cap), u : mètres vers l'aval, v : mètres sur le côté ; r : distance de découverte ; dep : départ quand on y revient depuis le plan ; plat : [rayon, raccord] ; axe : [u0, u1, demi-largeur, raccord] couloir aplani en travers
 // indice : lu avant d'avoir trouvé le lieu ; s : son secret (nom, indice lu une fois sur place, phrase de réussite)
 export const LIEUX = [
   { id: 'bowling', nom: 'La bande de neige', x: 622, z: 990, a: 0.9, r: 20, dep: [-22, 0], axe: [-26, 22, 9, 9], clair: 15, indice: 'Dix copains bien rangés, dans la forêt des Perdrix.', s: ['Strike', 'Dix quilles, un seul passage.', 'Strike !'] },
   { id: 'source', nom: 'La source chaude', x: 348, z: 892, a: 0.6, r: 18, dep: [-20, 1], plat: [9, 12], clair: 11, indice: 'Une fumée sans feu, dans les bois sous le Lagopède.', s: ['Le bain', 'L’eau est bonne. Prends le temps de t’y arrêter.', 'Trente-huit degrés, parfait'] },
-  { id: 'teleski', nom: 'Le téléski oublié', x: 1338, z: 846, a: -0.55, r: 26, dep: [-24, 1.5], clair: 0, indice: 'La toute première remontée des Arolles rouille à l’est des Chamois.', s: ['Dernier tour', 'Un poteau est tombé. Il glisse encore très bien.', 'Le vieux téléski a repris du service'] },
+  { id: 'teleski', nom: 'Le téléski oublié', x: 1338, z: 846, a: -0.55, r: 26, dep: [-24, 1.5], clair: 0, indice: 'La toute première remontée des Arolles rouille à l’est des Chamois.', s: ['Dernier tour', 'Un poteau est tombé. Il glisse encore très bien.', 'Le câble a tourné, rien qu’une fois'] },
   { id: 'igloos', nom: 'Le village d’igloos', x: 540, z: 428, a: 0.55, r: 26, dep: [-26, 0], plat: [15, 16], clair: 18, indice: 'Quatre toits ronds entre l’Edelweiss et le Bouquetin.', s: ['Nuit sous la glace', 'Le village s’éveille quand le soleil se couche.', 'Les lanternes brillent pour toi'] },
   { id: 'avion', nom: 'L’avion du courrier', x: 172, z: 432, a: 0.1, r: 28, dep: [-34, 1.5], axe: [-30, 24, 10, 10], clair: 18, indice: 'Il n’a jamais livré ses lettres. Cherche à l’ouest du Lagopède.', s: ['Par avion', 'Une congère, une carlingue : à toi de décoller.', 'Courrier distribué'] },
   { id: 'tunnel', nom: 'Le tunnel de glace', x: 1006, z: 496, a: 0.02, r: 20, dep: [-26, 0], axe: [-26, 58, 7.5, 9], clair: 0, long: 44, indice: 'Une gorge bleue au-dessus du lac du Cirque.', s: ['D’une traite', 'Traverse-le de bout en bout à plus de 50 km/h.', 'Traversé d’une traite'] },

@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, forêts et rochers instanciés, chalets, remontées, tremplins, portes
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=21';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, sapin, melezeNu, rocher, graine, Rn } from './geo.js?v=22';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer } from './gl.js?v=21';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=21';
-import * as R from './relief.js?v=21';
-import * as M from './monde.js?v=21';
-import { ALT0 } from './relief.js?v=21';
-import * as O from './ouvrages.js?v=21'; import { creerBourg, devanture } from './bourg.js?v=21'; import { creerParc, dessinerRail } from './parc.js?v=21'; import { creerTremplin } from './envol.js?v=21';
+import { scene, camera, patch, lam, U, renderer } from './gl.js?v=22';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=22';
+import * as R from './relief.js?v=22';
+import * as M from './monde.js?v=22';
+import { ALT0 } from './relief.js?v=22';
+import * as O from './ouvrages.js?v=22'; import { creerBourg, devanture } from './bourg.js?v=22'; import { creerParc, dessinerRail } from './parc.js?v=22'; import { creerTremplin } from './envol.js?v=22'; import { creerGouttiere } from './gouttiere.js?v=22'; import { creerRefuge } from './veillee.js?v=22';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -70,7 +70,7 @@ export function majForet(c, force) {
 }
 
 // ── constructions : tout est fusionné par matériau (quelques appels de dessin pour tout le village)
-const fab = { rondins: [], planches: [], pierre: [], neige: [], uni: [], verre: [], metal: [] }, textes = [], pylones = []; const mats = {};
+const fab = { rondins: [], planches: [], pierre: [], neige: [], uni: [], verre: [], metal: [], fin: [] }, textes = [], pylones = []; const mats = {};
 const ajoute = (t, g, X) => { if (X) g.applyMatrix4(X); fab[t].push(g.index ? g.toNonIndexed() : g); };
 export const fenetres = lam({ emissive: 0xffc070, emissiveIntensity: 0 }, {});
 function chalet(c) {
@@ -89,7 +89,7 @@ const cabMat = lam({}, {}), QUART = 3.77;   // un quart de tour de poulie, mesur
 const fini = g => { g.computeBoundingSphere(); return g; };
 export function creerBatiments() {
   M.chalets.forEach(chalet); const u = (g) => ajoute('uni', g);
-  for (const L of M.remontees) { // pylônes, câbles, gares, véhicules
+  for (const L of M.remontees) { if (L.type === 'perche') continue; // pylônes, câbles, gares, véhicules
     const an = Math.atan2(L.dx, L.dz), larg = 2.4, genre = L.id === 'aiguille' ? 'benne' : L.type, tr = genre === 'benne'; L.larg = larg; L.genre = genre;
     L.pyl.forEach((p, i) => { const s0 = (p.x - L.bas[0]) * L.dx + (p.z - L.bas[1]) * L.dz, X = new THREE.Matrix4().makeRotationY(an).setPosition(p.x, 0, p.z); p.pt = (L.cable(s0 + 2, 0).y - L.cable(s0 - 2, 0).y) / 4; p.matelas = R.pistes.some(q => q.pts.some(o => Math.hypot(o.x - p.x, o.z - p.z) < q.l / 2 + 5));
       const g = tr ? O.pyloneTreillis(p, larg) : O.pylone(p, larg); if (tr) ajoute('metal', O.doux(0.6, 0.42, 0.04, 0.012, O.COULEURS.jaune, 0, p.y0 + 2.3, -1.2), X); textes.push(O.ecriteau(String(i + 1), 0.32, 0, (tr ? p.y0 + 2.31 : p.y0 + 2.15), tr ? -1.23 : -0.49, Math.PI, '#23282e', 0.44).applyMatrix4(X)); pylones.push({ x: p.x, y: p.y, z: p.z, g: [fini(g.applyMatrix4(X)), fini(O.pyloneLoin(p, larg, tr).applyMatrix4(X))] }); });
@@ -113,8 +113,8 @@ export function creerBatiments() {
     for (const [a, H] of [[-0.6, 1.7], [k.L - 0.3, 1.5]]) for (const s of [-1, 1]) { const [x, z] = sc(a, s * (w + 0.75)), X = new THREE.Matrix4().makeRotationY(an).setPosition(x, R.sol(x, z), z); O.fanion(H, s).forEach(q => ajoute('uni', q, X)); } }
   for (const r of M.rails) { if (r.f || r.t === 'tuyau') { dessinerRail(r, ajoute); continue; } const a = V(r.x, r.y, r.z), b = V(r.x2, r.y2, r.z2), an = Math.atan2(r.dx, r.dz), D = Math.hypot(r.L, a.y - b.y), X = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.atan2(a.y - b.y, r.L), an, 0, 'YXZ')).setPosition(a.clone().add(b).multiplyScalar(0.5)); O.module(r.t, D, (t, g) => ajoute(t, g, X)); const n = r.t === 'box' ? 3 : 4;
     for (let i = 0; i <= n; i++) { const q = a.clone().lerp(b, 0.06 + 0.88 * i / n), y = R.sol(q.x, q.z), Y = new THREE.Matrix4().makeRotationY(an).setPosition(q.x, y, q.z), H = q.y - y; O.pied(r.t, H).forEach(g => ajoute(r.t === 'tronc' ? 'planches' : 'metal', g, Y)); } }
-  creerBourg({ ajoute, textes, fumees, essences, scene }); creerParc({ ajoute, textes }); creerTremplin({ ajoute, textes });
-  Object.assign(mats, { rondins: lam({}, { rev: 1, proc: 'rondins' }), planches: lam({}, { rev: 1, proc: 'planches' }), pierre: lam({}, { rev: 1, proc: 'pierre', neige: [0.6, 0.9] }), neige: lam({}, { rev: 1 }), uni: lam({}, { rev: 1 }), metal: lam({}, { rev: 1, neige: [0.82, 1.05] }), verre: fenetres });
+  creerBourg({ ajoute, textes, fumees, essences, scene }); creerParc({ ajoute, textes }); creerTremplin({ ajoute, textes }); creerGouttiere({ ajoute, textes }); creerRefuge({ ajoute, textes, fumees });
+  Object.assign(mats, { rondins: lam({}, { rev: 1, proc: 'rondins' }), planches: lam({}, { rev: 1, proc: 'planches' }), pierre: lam({}, { rev: 1, proc: 'pierre', neige: [0.6, 0.9] }), neige: lam({}, { rev: 1 }), uni: lam({}, { rev: 1 }), metal: lam({}, { rev: 1, neige: [0.82, 1.05] }), verre: fenetres, fin: lam({}, {}) });
   for (const p of pylones) { p.m = p.g.map(g => { const m = new THREE.Mesh(g, mats.metal); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); return m; }); }
   for (const t in fab) { if (!fab[t].length) continue; const g = fusion(fab[t]), m = new THREE.Mesh(g, mats[t]); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
 }
@@ -122,7 +122,7 @@ export const lettres = () => matTexte ||= lam({ map: O.texture(), alphaTest: 0.4
 // ── fanions et jalons de piste, portes des défis
 const jal = []; export function creerJalons() { // jalons colorés au bord des pistes
   const CJ = { verte: '#2f8f5b', bleue: '#2e6fc2', rouge: '#d23b32', noire: '#22252b', parc: '#e58a1f' }, g = O.jalon(), L = [];
-  for (const p of R.pistes) for (let s = 14, k = 0; s < p.len - 8; s += 30, k++) for (const c of [-1, 1]) { const q = M.surPiste(p, s, c * (p.l / 2 + 0.6)); if (R.dame(q.x, q.z) > 0.96 || R.glace(q.x, q.z) > 0.1) continue; L.push([q, p.c]); }
+  for (const p of R.pistes) if (!p.libre) for (let s = 14, k = 0; s < p.len - 8; s += 30, k++) for (const c of [-1, 1]) { const q = M.surPiste(p, s, c * (p.l / 2 + 0.6)); if (R.dame(q.x, q.z) > 0.96 || R.glace(q.x, q.z) > 0.1) continue; L.push([q, p.c]); }
   const im = new THREE.InstancedMesh(g, lam({}, { lum: 0.4 }), L.length); const m = new THREE.Matrix4(); L.forEach(([q, c], i) => { m.makeRotationY(Math.atan2(q.dx, q.dz)).setPosition(q.x, R.sol(q.x, q.z) - 0.1, q.z); im.setMatrixAt(i, m); im.setColorAt(i, col(CJ[c])); }); im.castShadow = true; im.frustumCulled = false; scene.add(im);
 }
 // position d'un véhicule sur la boucle : montée, demi-tour autour de la poulie, descente
@@ -133,7 +133,7 @@ function surBoucle(L, s) {
 const mR = new THREE.Matrix4(), qR = new THREE.Quaternion(), eR = new THREE.Euler(), unR = V(1, 1, 1), pR = V();
 export function majRemontees(dt, t) { const cam = camera.position, zo = 34 / (camera.userData.fov || camera.fov);
   for (const p of pylones) { const d = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) < 95 * densite.lod * zo; p.m[0].visible = d; p.m[1].visible = !d; }
-  for (const L of M.remontees) { L.phase += L.v * dt * (L.arret ? 0 : 1); const tot = L.len * 2, n = [0, 0], D = 60 * densite.lod * zo; for (let i = 0; i < L.n; i++) { const [c, a] = surBoucle(L, (i * tot / L.n + L.phase) % tot), q = Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z) < D ? 0 : 1; eR.set(Math.sin(t * 1.3 + i) * 0.03, a, Math.sin(t * 0.9 + i * 2) * 0.035, 'YXZ'); L.im[q].setMatrixAt(n[q]++, mR.compose(pR.set(c.x, c.y, c.z), qR.setFromEuler(eR), unR)); } L.im.forEach((m, q) => { m.count = n[q]; m.visible = n[q] > 0; m.instanceMatrix.needsUpdate = true; }); } }
+  for (const L of M.remontees) { L.phase += L.v * dt * (L.arret ? 0 : 1); if (!L.im) continue; const tot = L.len * 2, n = [0, 0], D = 60 * densite.lod * zo; for (let i = 0; i < L.n; i++) { const [c, a] = surBoucle(L, (i * tot / L.n + L.phase) % tot), q = Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z) < D ? 0 : 1; eR.set(Math.sin(t * 1.3 + i) * 0.03, a, Math.sin(t * 0.9 + i * 2) * 0.035, 'YXZ'); L.im[q].setMatrixAt(n[q]++, mR.compose(pR.set(c.x, c.y, c.z), qR.setFromEuler(eR), unR)); } L.im.forEach((m, q) => { m.count = n[q]; m.visible = n[q] > 0; m.instanceMatrix.needsUpdate = true; }); } }
 // ombre portée des montagnes : recalculée par tranches quand le soleil bouge
 const NO = 192, omb = new Uint8Array(NO * NO * 4).fill(255), tO = new THREE.DataTexture(omb, NO, NO); tO.minFilter = tO.magFilter = THREE.LinearFilter; let lig = 0; const sd = V(0, 1, 0);
 export function majOmbres(dir, lignes = 8) { U.tOmbre.value = tO; if (lig === 0) { if (sd.distanceToSquared(dir) < 1e-5 && tO.version > 3) return; sd.copy(dir); } const h = Math.hypot(sd.x, sd.z) || 1e-3, ux = sd.x / h, uz = sd.z / h, tp = sd.y / h, e = R.N * 2 / NO;
