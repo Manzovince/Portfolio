@@ -90,7 +90,7 @@ export const PISTES = [
   { id: 'aure', nom: 'Voie du Pic', l: 2.8, via: [[1262, 370], [1425, 945]] },
 ];
 
-// ── défis. t : cible | balises | course | voltige | proxi | altitude | distance | highline (hl : laquelle) ; deco : décollage (ou largage en l'air)
+// ── défis. t : cible | balises | course | voltige | proxi | altitude | distance | highline (hl : laquelle) | enchaine (highline, saut, figure, cible c) ; deco : décollage (ou largage en l'air)
 // b : balises [x, z, hauteur au-dessus du sol (ou altitude si alt)], c : atterrissage visé, m : [bronze, argent, or], réglés avec tools/sim.mjs
 export const DEFIS = [
   { id: 'c1', t: 'cible', nom: 'Premier vol', deco: 'cretets', c: 'village', m: [25, 12, 4] },
@@ -116,6 +116,7 @@ export const DEFIS = [
   { id: 'h1', t: 'highline', nom: 'Premiers pas dans le vide', hl: 'aure', m: [75, 52, 36] },
   { id: 'h2', t: 'highline', nom: 'Le Grand Écart d’une traite', hl: 'miroir', m: [180, 110, 70] },
   { id: 'h3', t: 'highline', nom: 'Jusqu’à la pointe', hl: 'aiguille', m: [210, 125, 78] },
+  { id: 'e1', t: 'enchaine', nom: 'Le grand enchaînement', hl: 'aiguille', c: 'scierie', m: [25, 11, 4] },
 ];
 export const COUL = { deco: '#d8572a', atterro: '#2f7fb8', chemin: '#a8743f' };
 export const TYPES = {
@@ -126,4 +127,5 @@ export const TYPES = {
   proxi: { n: 'Rase-mottes', r: 'Plus tu voles près du relief et vite, plus tu marques. Les portes donnent un bonus. Toucher arrête tout.' },
   altitude: { n: 'Altitude', r: 'Gagne le plus de hauteur au-dessus du décollage. Cherche les nuages, les rapaces et les pentes au vent.' },
   distance: { n: 'Distance', r: 'Pose-toi le plus loin possible du décollage. Garde de la finesse, évite l’air qui descend.' },
-  highline: { n: 'Highline', r: 'Traverse la sangle le plus vite possible. Chaque chute à la longe coûte 10 s, en plus du temps pour remonter.' } };
+  highline: { n: 'Highline', r: 'Traverse la sangle le plus vite possible. Chaque chute à la longe coûte 10 s, en plus du temps pour remonter.' },
+  enchaine: { n: 'Enchaînement', r: 'Traverse la sangle, saute de l’autre bout, fais au moins une figure, puis pose-toi au plus près de la cible. Chaque chute à la longe coûte 2 m, un atterrissage dur 3 m.' } };
