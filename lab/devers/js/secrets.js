@@ -1,6 +1,6 @@
 // Règles des secrets. Sans dépendance graphique : bijoux.js lit l'état, tools/secrets.mjs les vérifie
-import { LIEUX, RUCHES, EMPREINTES, VOIE, MEULE, PONT, PAUME, local, place } from './lieux.js?v=22';
-import * as R from './relief.js?v=22'; import { clamp } from './util.js?v=22';
+import { LIEUX, RUCHES, EMPREINTES, VOIE, MEULE, PONT, PAUME, local, place } from './lieux.js?v=23';
+import * as R from './relief.js?v=23'; import { clamp } from './util.js?v=23';
 export const ETAT = {}, LENT = 14 / 3.6; const av = new Map(); let nc = 0;
 export function raz() { Object.assign(ETAT, { colere: 0, lent: null, pas: new Set(), lucioles: 0, wagon: { u: VOIE[0] + 1.2, vu: 0, fini: 0 }, foin: 0, pluie: 0, pause: 0, plonge: false, bete: 0, reveil: 0, envol: 0 }); av.clear(); nc = 0; } raz();
 // passage de la ligne u = u0 : 1 vers l'avant, -1 vers l'arrière

@@ -1,7 +1,7 @@
 // La Cabriole : slopestyle d'été dans le vallon de l'est, sous la montgolfière. Tracé, terrain sculpté, modules, wall-ride. Sans dépendance graphique (modèles : parc.js)
 // Sous la première partie en virages, tout suit un axe plein sud posé sur la grille du relief : les parois du half-pipe gardent des arêtes nettes.
-import { lerp, clamp, smooth, noise } from './util.js?v=22';
-import * as R from './relief.js?v=22'; import { REMONTEES } from './domaine.js?v=22';
+import { lerp, clamp, smooth, noise } from './util.js?v=23';
+import * as R from './relief.js?v=23'; import { REMONTEES } from './domaine.js?v=23';
 export const AXE = 1072, Z0 = 704, Z1 = 1012;
 export const CABRIOLE = { id: 'cabriole', nom: 'La Cabriole', c: 'parc', g: 'saut', l: 9, b: 1.7, pts: [[1106, 592], [1114, 616], [1105, 644], [1087, 664], [1075, 685], [1072, 706], [1072, 760], [1072, 820], [1072, 880], [1072, 940], [1072, 1010], [1074, 1022], [1081, 1031]] };
 const PROFIL = [[704, 60.5], [712, 59], [738, 55], [792, 46], [826, 41], [902, 31.6], [926, 27.8], [942, 26.6], [1000, 14.8], [1012, 14.2]];

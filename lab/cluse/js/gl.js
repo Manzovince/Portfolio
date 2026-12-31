@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière. Le sol d'été (herbe, terre, forêt, roche) est peint par le shader du terrain
 import * as THREE from 'three';
-import { clamp } from './util.js?v=11';
+import { clamp } from './util.js?v=12';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -11,7 +11,7 @@ let SH = 62, cran = 0; Object.assign(sun.shadow.camera, { left: -SH, right: SH, 
 export const sunDir = new THREE.Vector3(0, 1, 0);
 
 const px = (a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; };
-import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=11'; import { creerReflets } from './reflets.js?v=11'; import { bordMer } from './cote.js?v=11'; import { LACS } from './domaine.js?v=11';
+import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=12'; import { creerReflets } from './reflets.js?v=12'; import { bordMer } from './cote.js?v=12'; import { LACS } from './domaine.js?v=12';
 export const passage = creerPassage(1.05);   // l'herbe couchée par le joueur (voir commun/js/details.js)
 export const U = { uT: { value: 0 }, uVent: { value: 1 }, uNuage: { value: 0.2 }, uNuit: { value: 0 }, uMouille: { value: 0 }, uPluie: { value: 0 }, uSoleil: { value: new THREE.Vector3(0, 1, 0) }, uSoleilC: { value: new THREE.Color() }, uCiel: { value: new THREE.Color() },
   tA: { value: px([0, 0, 0, 0]) }, tN: { value: px([0, 0, 0, 0]) }, tOmbre: { value: px([255, 255, 255, 255]) }, tG: { value: px([0, 255, 0, 0]) }, uMonde: { value: new THREE.Vector2(1153, 2305) }, uJoueur: { value: new THREE.Vector3(-999, -999, 0) }, uRev: { value: 60 }, uCam: { value: new THREE.Vector3() }, uPied: { value: new THREE.Vector3() }, uHerbe: { value: 1 }, uPhare: { value: new THREE.Vector3(0, -999, 0) }, uPhareD: { value: new THREE.Vector3(0, 0, 1) }, uPhareI: { value: 0 }, uTapis: { value: new THREE.Vector3(0, 0, 40) } };
@@ -175,10 +175,10 @@ export const lam = (o = {}, p = {}) => patch(new THREE.MeshLambertMaterial({ ver
 // ── post-traitement
 const post = new THREE.Scene(), pcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; post.add(quad);
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', V3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), C = () => ({ value: new THREE.Color() }), F = (v = 0) => ({ value: v });
-export const G = { uCreux: creuxUniform(), tCol: F(null), tDepth: F(null), res: { value: new THREE.Vector2() }, near: F(1), far: F(1500), invPV: { value: new THREE.Matrix4() }, cam: V3(), uT: U.uT, sunD: U.uSoleil, sunC: C(), zenith: C(), horizon: C(), brume: C(), brumeD: F(0.001), nappeY: F(-50), nappeA: F(0), nuages: F(0.3), etoiles: F(0), lune: V3(0, 1, 0),
+export const G = { uCreux: creuxUniform(), tCol: F(null), tDepth: F(null), res: { value: new THREE.Vector2() }, near: F(1), far: F(1500), invPV: { value: new THREE.Matrix4() }, cam: V3(), uT: U.uT, sunD: U.uSoleil, sunC: C(), zenith: C(), horizon: C(), brume: C(), brumeD: F(0.001), nappeY: F(-50), nappeA: F(0), nappeD: F(45), nuages: F(0.3), etoiles: F(0), lune: V3(0, 1, 0),
   expo: F(1), contraste: F(1), sat: F(1), tOmb: V3(), tHaut: V3(), bloom: F(0.3), trait: F(0.5), vig: F(0.25), jr: F(0), jp: { value: new THREE.Vector2() } };
 const grade = new THREE.ShaderMaterial({ uniforms: G, vertexShader: VS, depthTest: false, depthWrite: false, fragmentShader: /* glsl */`
-  ${CREUX_TETE} uniform sampler2D tCol, tDepth; uniform vec2 res, jp; uniform float near, far, uT, brumeD, nappeY, nappeA, nuages, etoiles, expo, contraste, sat, bloom, trait, vig, jr; uniform mat4 invPV; uniform vec3 cam, sunD, sunC, zenith, horizon, brume, tOmb, tHaut, lune; varying vec2 vUv;
+  ${CREUX_TETE} uniform sampler2D tCol, tDepth; uniform vec2 res, jp; uniform float near, far, uT, brumeD, nappeY, nappeA, nappeD, nuages, etoiles, expo, contraste, sat, bloom, trait, vig, jr; uniform mat4 invPV; uniform vec3 cam, sunD, sunC, zenith, horizon, brume, tOmb, tHaut, lune; varying vec2 vUv;
   ${BRUIT}
   float lin(float d){ float z = d*2.-1.; return 2.*near*far/(far+near-z*(far-near)); }
   vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0., 1.); }
@@ -202,8 +202,8 @@ const grade = new THREE.ShaderMaterial({ uniforms: G, vertexShader: VS, depthTes
       if (trait > 0.) { float d = lin(dz), e = max(max(lin(texture2D(tDepth, vUv+vec2(p.x,0)).r), lin(texture2D(tDepth, vUv-vec2(p.x,0)).r)), max(lin(texture2D(tDepth, vUv+vec2(0,p.y)).r), lin(texture2D(tDepth, vUv-vec2(0,p.y)).r))) - d; c *= 1. - sec*trait*0.42*smoothstep(0.018, 0.07, e/d)*smoothstep(400., 120., d); }
       float f = 1. - exp(-pow(L*brumeD, 1.5)); vec3 fc = mix(brume, horizon, 0.3) + sunC*pow(max(dot(rd, sunD), 0.), 6.)*0.09; c = mix(c, fc, f);
     }
-    if (nappeA > 0.) { // mer de nuages : densité exponentielle sous une altitude, intégrée le long du rayon
-      float b = 0.075, k = rd.y*b, i0 = exp(-clamp((cam.y - nappeY)*b, -4., 30.)), t = abs(k) < 1e-4 ? L : (1. - exp(-clamp(k*L, -30., 30.)))/k; float on = vn((cam.xz + rd.xz*min(L, 600.))*0.018 + uT*0.03); float f = 1. - exp(-nappeA*i0*max(t, 0.)*(0.6 + on*0.8)*0.02); if (dz >= 0.99999 && rd.y > 0.) f *= 0.8; c = mix(c, mix(brume, horizon, 0.45)*1.06 + sunC*0.05, clamp(f, 0., 1.)); }
+    if (nappeA > 0.) { // mer de nuages : densité exponentielle sous une altitude, intégrée le long du rayon à partir de nappeD : autour du bateau, l'air reste clair
+      float b = 0.075, k = rd.y*b, l0 = min(L, nappeD), l = L - l0, i0 = exp(-clamp((cam.y + rd.y*l0 - nappeY)*b, -4., 30.)), t = abs(k) < 1e-4 ? l : (1. - exp(-clamp(k*l, -30., 30.)))/k; float on = vn((cam.xz + rd.xz*min(L, 600.))*0.018 + uT*0.03); float f = 1. - exp(-nappeA*i0*max(t, 0.)*(0.6 + on*0.8)*0.02); if (dz >= 0.99999 && rd.y > 0.) f *= 0.8; c = mix(c, mix(brume, horizon, 0.45)*1.06 + sunC*0.05, clamp(f, 0., 1.)); }
     if (bloom > 0.) { vec3 s = vec3(0.); for (int i=0;i<8;i++){ float a = float(i)*0.785, r = i%2==0 ? 2.5 : 6.; s += max(texture2D(tCol, vUv + vec2(cos(a), sin(a))*p*r).rgb - 1.05, 0.); } c += min(s/8., 1.5)*bloom; }
     c = aces(c*expo); c = mix(c*12.92, 1.055*pow(c, vec3(1./2.4))-0.055, step(0.0031308, c)); float l = dot(c, vec3(.299,.587,.114)); c += tOmb*(1.-l)*(1.-l) + tHaut*l*l; c = (c-0.5)*contraste + 0.5; l = dot(c, vec3(.299,.587,.114)); c = mix(vec3(l), c, sat);
     vec2 q = vUv - 0.5; c *= 1. - vig*dot(q,q)*1.5; c += (h21(gl_FragCoord.xy + fract(uT)*61.) - 0.5)/255.;

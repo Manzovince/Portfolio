@@ -1,7 +1,7 @@
 // Marcheurs : le kayakiste à pied et les randonneurs : un squelette calculé à la main, des pièces instanciées partagées par tout le monde
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=11';
-import { scene, lam, camera } from './gl.js?v=11'; import * as O from './ouvrages.js?v=11'; import * as R from './relief.js?v=11';
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=11'; import * as K from './costume.js?v=11';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, profil } from './geo.js?v=12';
+import { scene, lam, camera } from './gl.js?v=12'; import * as O from './ouvrages.js?v=12'; import * as R from './relief.js?v=12';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=12'; import * as K from './costume.js?v=12';
 const ico = (x, y, z, c, d = 1) => teinte(new THREE.IcosahedronGeometry(1, d).scale(x, y, z), c);
 // membre le long de +y, hauteur 1 : N = [[y, rayon, couleur?]…]
 const membre = (N, c = '#ffffff', s = 9) => profil(N.map(([y, r, k]) => [y, 0, r, r, 0, k]), c, s), D = O.doux;

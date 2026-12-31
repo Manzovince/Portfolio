@@ -1,6 +1,6 @@
 // Physique du kayak : cinq points de coque poussés par l'eau, coups de pagaie, gîte, dessalage. Sans affichage.
-import { clamp, damp, smooth, wrap } from './util.js?v=11';
-import { lit, surface, lire, vitesse } from './riviere.js?v=11'; import { BATEAUX } from './flotte.js?v=11';
+import { clamp, damp, smooth, wrap } from './util.js?v=12';
+import { lit, surface, lire, vitesse } from './riviere.js?v=12'; import { BATEAUX } from './flotte.js?v=12';
 const POINTS = [-1.25, -0.65, 0, 0.65, 1.25], G = 9.81, COUP = 0.4;   // COUP : durée d'un coup de pagaie, en secondes
 // force : poussée d'un coup ; vire : rotation d'un coup, multipliée selon l'enchaînement (alterne : après un coup de l'autre côté, seul : après une pause, repete : même côté)
 export const REG = { force: 2.4, vire: 2.8, alterne: 0.5, seul: 0.75, repete: 1.05, plante: 2.6, gite: 0.54, seuil: 0.98, secours: 4, cadence: 0.46, elan: 0.32 };   // cadence : temps entre deux coups quand on tient les deux côtés
