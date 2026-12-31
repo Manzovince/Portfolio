@@ -1,6 +1,6 @@
 // Physique du parapente, sans affichage : marche, course d'envol, vol (masse ponctuelle portée par une aile qui s'incline et se balance), figures, posé
 // La portance est toujours perpendiculaire au vent relatif : arrondi, ressource, spirale, wing-over et looping en découlent. SAT, hélico et décrochage sont des états à part.
-import { clamp, lerp, smooth, damp, wrap } from './util.js?v=21'; import * as R from './relief.js?v=21'; import { voisins, remontees, highlines } from './monde.js?v=21'; import { surSangle } from './sangle.js?v=21'; import { air, secousse, AIR } from './air.js?v=21'; import { ADM } from './adm.js?v=21';
+import { clamp, lerp, smooth, damp, wrap } from './util.js?v=22'; import * as R from './relief.js?v=22'; import { voisins, remontees, highlines } from './monde.js?v=22'; import { surSangle } from './sangle.js?v=22'; import { air, secousse, AIR } from './air.js?v=22'; import { ADM } from './adm.js?v=22';
 export const PI = Math.PI, TAU = 2 * PI, G = 9.81, SUSP = 7.2;   // SUSP : hauteur de l'aile au-dessus des pieds
 // v0 : vitesse bras hauts (m/s), fin : finesse, vir : inclinaison obtenue, viv : vivacité, dec : tolérance au décrochage (s), acc : accélérateur
 export const AILES = {
@@ -8,13 +8,18 @@ export const AILES = {
   cross: { n: 'Milan', d: 'Aile de distance. Plane loin et file vite, moins agile.', v0: 11.4, fin: 11.2, vir: 0.84, viv: 0.82, dec: 1.3, acc: 0.5, env: 1.16 },
   voltige: { n: 'Martinet', d: 'Aile de voltige. Petite et vive, elle descend plus vite.', v0: 11.9, fin: 7.2, vir: 1.1, viv: 1.3, dec: 0.9, acc: 0.4, env: 0.9 },
   mini: { n: 'Faucon', d: 'Mini-voile. Très rapide, pour raser les pentes.', v0: 15.2, fin: 6.2, vir: 1.06, viv: 1.45, dec: 1.1, acc: 0.34, env: 0.68 } };
+// voile de saut : rectangulaire, à caissons. Elle descend deux fois plus vite qu'un parapente et s'arrondit fort au ras du sol
+export const PARA = { n: 'Parachute', d: 'Voile rectangulaire. Elle descend vite, tourne court et freine fort juste avant de toucher.', v0: 11.6, fin: 3.1, vir: 0.98, viv: 1.5, dec: 1.4, acc: 0.22, env: 1 };
 const n = { x: 0, y: 1, z: 0 }, w = { x: 0, y: 0, z: 0, th: 0, dyn: 0 }, dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
 // saut depuis une falaise : v0 = vitesse de plané (m/s), fin = finesse, inc = inclinaison en virage. La wingsuit suit la pente (2 pour 1), la chute en dérive demande une vraie paroi
 export const COMBIS = {
   wing: { n: 'Wingsuit', d: 'Des ailes entre les bras et les jambes. Plane à près de 3 pour 1, pour suivre les pentes.', v0: 33, fin: 2.9, inc: 1.05, viv: 2.8, ex: 1.15 },
   base: { n: 'Base jump', d: 'Sans ailes : une vraie chute, bras écartés pour s’éloigner de la paroi. Il faut ouvrir tôt.', v0: 44, fin: 1.15, inc: 0.8, viv: 3.4, ex: 1.5 } };
-// figures du saut : nom, durée en wingsuit et en base jump (s), points, sens du salto (1 : tête en avant)
-export const FIGS = { vrille: { n: 'Vrille', d: [0.8, 0.7], pts: 180, sa: 0 }, avant: { n: 'Salto avant', d: [1.05, 0.85], pts: 260, sa: 1 }, arriere: { n: 'Salto arrière', d: [1.05, 0.85], pts: 300, sa: -1 } };
+// saut d'avion à plat ventre : v0 = vitesse de chute, pique et cabre = ce qu'on y gagne ou y perd, av, ar, lat = dérives (m/s). La sécurité ouvre toute seule sous SECU mètres
+export const LIBRE = { n: 'Chute libre', d: 'À plat ventre. Tu dérives dans tous les sens, tu piques, tu freines.', v0: 53, pique: 27, cabre: 9, av: 25, ar: 13, lat: 17, viv: 4 };
+export const SECU = 190;
+// figures du saut : nom, durée en wingsuit, en base jump et en chute libre (s), points, sens du salto (1 : tête en avant)
+export const FIGS = { vrille: { n: 'Vrille', d: [0.8, 0.7, 0.75], pts: 180, sa: 0 }, avant: { n: 'Salto avant', d: [1.05, 0.85, 0.9], pts: 260, sa: 1 }, arriere: { n: 'Salto arrière', d: [1.05, 0.85, 0.9], pts: 300, sa: -1 } };
 const ELAN = 0.6, OUV = 1.5, PROFIL = {};   // OUV : durée d'ouverture de la voile (s), environ 35 m de chute
 export const FLOTTE = 1.4;   // hauteur du corps sous l'eau quand on nage
 export const HMIN = 60;   // hauteur sous laquelle les figures ne comptent plus, sauf en saut de falaise où la paroi est toujours proche
@@ -22,7 +27,7 @@ export const HMIN = 60;   // hauteur sous laquelle les figures ne comptent plus,
 export class Volant {
   constructor(o = {}) { this.aile = AILES[o.aile] || AILES.ecole; this.ia = !!o.ia; this.fant = !!o.fant;   // fant : traverse arbres et câbles (figurants)
     this.F = { x: 0, y: 0, z: 1 }; this.U = { x: 0, y: 1, z: 0 }; this.n = { x: 0, y: 1, z: 0 }; this.ev = []; this.combo = []; this.vent = { x: 0, y: 0, z: 0, th: 0, dyn: 0 }; this.placer(o.x || 0, o.z || 0, o.cap || 0); }
-  placer(x, z, cap) { Object.assign(this, { x, z, y: R.sol(x, z), cap, vx: 0, vy: 0, vz: 0, etat: 'sol', gonfle: 0, fg: 0, fd: 0, acc: 0, p: 0, phi: 0, v: 0, va: 0, vario: 0, h: 0, t: 0, tvol: 0, tdec: 0, dec: 0, sat: 0, hel: 0, boucle: 0, tcombo: 0, pas: 0, envol: 0, ouv: 0, tsaut: 0, assis: false, prox: 99, tprox: 0, ch: 0, choc: 0, bond: 0, vb: 0, hl: null, lache: false, fig: null, froul: 0, ftang: 0 }); this.ini(); this.combo = []; this.finVol(); }
+  placer(x, z, cap) { Object.assign(this, { x, z, y: R.sol(x, z), cap, vx: 0, vy: 0, vz: 0, etat: 'sol', gonfle: 0, fg: 0, fd: 0, acc: 0, p: 0, phi: 0, v: 0, va: 0, vario: 0, h: 0, t: 0, tvol: 0, tdec: 0, dec: 0, sat: 0, hel: 0, boucle: 0, tcombo: 0, pas: 0, envol: 0, ouv: 0, tsaut: 0, assis: false, prox: 99, tprox: 0, ch: 0, choc: 0, bond: 0, vb: 0, hl: null, lache: false, avion: false, secu: false, fig: null, froul: 0, ftang: 0 }); this.ini(); this.combo = []; this.finVol(); }
   ini() { this.F = { x: Math.sin(this.cap), y: 0, z: Math.cos(this.cap) }; this.U = { x: 0, y: 1, z: 0 }; }
   finVol() { this.tr = { a: 0, s: 0, n: 0, pic: 0, sg: 0, avant: 0, lp: 0, t: 0 }; }
   larguer(x, y, z, cap) { this.placer(x, z, cap); this.y = y; this.etat = 'vol'; this.gonfle = 1; this.tvol = 0; const v = this.aile.v0; this.vx = Math.sin(cap) * v; this.vz = Math.cos(cap) * v; this.vy = -1.5; this.F = { x: Math.sin(cap), y: -0.12, z: Math.cos(cap) }; }
@@ -65,16 +70,28 @@ export class Volant {
   }
   // ── saut : chute libre, puis plané dès que l'air porte ; la voile se déplie quand on veut
   sauter(combi = 'wing', cap = this.cap) { if (this.etat !== 'sol') return false; this.combi = COMBIS[combi] ? combi : 'wing'; this.cap = cap; this.etat = 'saut'; this.lache = false; this.fig = null; this.froul = this.ftang = 0; this.ouv = 0; this.tsaut = 0; this.gonfle = 0; this.phi = this.p = 0; this.sat = this.hel = this.dec = this.boucle = 0; this.vx = Math.sin(cap) * 8; this.vz = Math.cos(cap) * 8; this.vy = 2.6; this.y += 0.3; this.h = 0.3; this.ini(); this.finVol(); this.saut0 = { x: this.x, y: this.y, z: this.z }; this.ev.push({ t: 'saute' }); return true; }
+  // sauter de l'avion : o = { x, y, z, cap, vx, vy, vz } à la porte
+  larguage(o, combi = 'libre') { this.placer(o.x, o.z, o.cap); this.y = o.y; Object.assign(this, { etat: 'saut', combi, avion: true, vx: o.vx, vy: o.vy, vz: o.vz, gonfle: 0, ouv: 0, tsaut: 0 }); this.h = this.y - R.sol(this.x, this.z); this.ini(); this.saut0 = { x: this.x, y: this.y, z: this.z }; this.ev.push({ t: 'saute', avion: true }); return true; }
   // pendu sous une highline : un élan, on défait la longe, et c'est un saut ordinaire
   lacher(combi = 'wing', cap = this.cap) { if (!this.hl) return false; this.hl = null; this.etat = 'sol'; this.sauter(combi, cap); this.y -= 0.3; this.vx *= ELAN; this.vz *= ELAN; this.vy = 0; this.lache = true; return true; }
   // figure : un tour complet sur soi-même, k : 'vrille', 'avant', 'arriere' ; c : -1 à gauche, 1 à droite. Demandée pendant un tour, elle s'enchaîne juste après
   figurer(k, c) { if (this.etat !== 'saut' || this.ouv || this.tsaut < 0.15 || !FIGS[k]) return false; const f = this.fig; if (f) { if (f.p < 0.3) return false; f.suite = { k, c }; return true; } this.fig = { k, c, p: 0, n: 1 }; this.ev.push({ t: 'tourne', k, c }); return true; }
   // le tour part vite et s'amortit ; pendant ce temps le corps porte moins et une vrille décale de côté. Voile sortie : le tour se termine vite, sans points
-  tourner(dt) { const f = this.fig, K = FIGS[f.k]; f.p += dt / (this.ouv ? 0.3 : K.d[this.combi === 'wing' ? 0 : 1]); if (f.p >= 1) { if (!this.ouv) this.figure(f.k + (f.n > 1 ? f.n : ''), K.n + (f.n > 1 ? ` ×${f.n}` : ''), K.pts + 60 * Math.min(4, f.n - 1)); const s = this.ouv ? null : f.suite; this.fig = s ? { ...s, p: 0, n: s.k === f.k && (K.sa || s.c === f.c) ? f.n + 1 : 1 } : null; if (s) this.ev.push({ t: 'tourne', ...s }); }
+  tourner(dt) { const f = this.fig, K = FIGS[f.k]; f.p += dt / (this.ouv ? 0.3 : K.d[this.combi === 'wing' ? 0 : this.combi === 'libre' ? 2 : 1]); if (f.p >= 1) { if (!this.ouv) this.figure(f.k + (f.n > 1 ? f.n : ''), K.n + (f.n > 1 ? ` ×${f.n}` : ''), K.pts + 60 * Math.min(4, f.n - 1)); const s = this.ouv ? null : f.suite; this.fig = s ? { ...s, p: 0, n: s.k === f.k && (K.sa || s.c === f.c) ? f.n + 1 : 1 } : null; if (s) this.ev.push({ t: 'tourne', ...s }); }
     const g = this.fig, a = g ? TAU * lerp(g.p, smooth(0, 1, g.p), 0.55) : 0; this.froul = g && !FIGS[g.k].sa ? a * g.c : 0; this.ftang = g ? a * FIGS[g.k].sa : 0; if (this.froul) { this.vx += -Math.cos(this.cap) * g.c * 2.5 * dt; this.vz += Math.sin(this.cap) * g.c * 2.5 * dt; } }
   deplier() { if (this.etat !== 'saut' || this.ouv || this.tsaut < 0.6) return false; this.ouv = 1e-3; this.ev.push({ t: 'deplie', h: this.h }); return true; }
+  // chute libre à plat ventre. Un pouce vers le bas : on glisse de ce côté en pivotant un peu ; les deux : on recule et on freine ; vers le haut : on pique, plus vite et vers l'avant
+  aplat(dt) {
+    const L = LIBRE, W = this.vent, { F, U } = this; this.tsaut += dt; air(this.x, this.y + 2, this.z, W); if (this.fig) this.tourner(dt); const bm = Math.min(this.fd, this.fg), dif = this.fd - this.fg, ac = this.acc, c0 = this.cap; this.cap = wrap(this.cap - dif * 0.6 * dt); this.lacet = wrap(this.cap - c0);
+    const sx = Math.sin(this.cap), sz = Math.cos(this.cap), vt = L.v0 + L.pique * ac - L.cabre * bm, ry = this.vy - W.y * 0.5, q = Math.min(3, ry * ry / (vt * vt)), prise = 1 - Math.exp(-1.25 * Math.min(1, Math.pow(this.va / 40, 2)) * dt), av = L.av * ac - L.ar * bm, la = L.lat * dif;
+    this.vy += (-G * (ADM.grav ?? 1) - Math.sign(ry) * q * G) * dt; this.vx += (W.x + sx * av - sz * la - this.vx) * prise; this.vz += (W.z + sz * av + sx * la - this.vz) * prise; this.phi = damp(this.phi, clamp(dif, -1, 1) * 0.42, 4, dt); this.charge = q;
+    const rx = this.vx - W.x, rz = this.vz - W.z, va = this.va = Math.hypot(rx, ry, rz) || 0.01; F.x = rx / va; F.y = ry / va; F.z = rz / va; this.gam = Math.asin(clamp(F.y, -1, 1)); U.x = 0; U.y = 1; U.z = 0;
+    if (this.vy < -20 && this.y - R.sol(this.x, this.z) < SECU && this.deplier()) { this.secu = true; this.ev.push({ t: 'secu' }); }
+    this.bord(dt); this.x = clamp(this.x + this.vx * dt, 3, R.TAILLE - 3); this.y += this.vy * dt; this.z = clamp(this.z + this.vz * dt, 3, R.TAILLE - 3); this.sol(dt);
+  }
   chuter(dt) {
-    const C = COMBIS[this.combi], { F, U } = this; this.tsaut += dt; air(this.x, this.y + 2, this.z, this.vent); const W = this.vent, rx = this.vx - W.x * 0.6, ry = this.vy - W.y * 0.5, rz = this.vz - W.z * 0.6, va = Math.hypot(rx, ry, rz) || 0.01; F.x = rx / va; F.y = ry / va; F.z = rz / va; this.va = va; const c0 = this.cap; if (Math.hypot(F.x, F.z) > 0.12) this.cap = Math.atan2(F.x, F.z); this.lacet = wrap(this.cap - c0); if (this.fig) this.tourner(dt);
+    if (this.combi === 'libre' && !this.ouv) return this.aplat(dt);
+    const C = COMBIS[this.combi] || LIBRE, { F, U } = this; this.tsaut += dt; air(this.x, this.y + 2, this.z, this.vent); const W = this.vent, rx = this.vx - W.x * 0.6, ry = this.vy - W.y * 0.5, rz = this.vz - W.z * 0.6, va = Math.hypot(rx, ry, rz) || 0.01; F.x = rx / va; F.y = ry / va; F.z = rz / va; this.va = va; const c0 = this.cap; if (Math.hypot(F.x, F.z) > 0.12 && this.combi !== 'libre') this.cap = Math.atan2(F.x, F.z); this.lacet = wrap(this.cap - c0); if (this.fig) this.tourner(dt);
     const gam = this.gam = Math.asin(clamp(F.y, -1, 1)), sx = Math.sin(this.cap), sz = Math.cos(this.cap), q0 = va / C.v0, q = q0 < 1 ? Math.pow(q0, C.ex) * smooth(0.2, 1.3, this.tsaut) : Math.min(4, q0 * q0), dif = this.fd - this.fg, bm = Math.min(this.fd, this.fg);
     this.phi = damp(this.phi, this.ouv ? 0 : clamp(dif, -1, 1) * C.inc * smooth(0.15, 0.6, q0), C.viv, dt); const sg = Math.sin(gam), cg = Math.cos(gam), cp = Math.cos(this.phi), sp = Math.sin(this.phi); U.x = -sz * sp - sx * sg * cp; U.y = cg * cp; U.z = sx * sp - sz * sg * cp;
     if (!this.ouv) { // bras hauts (accélérer) : on pique ; les deux freins : on cabre, la vitesse se change en hauteur

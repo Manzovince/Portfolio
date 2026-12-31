@@ -90,6 +90,9 @@ export const PISTES = [
   { id: 'aure', nom: 'Voie du Pic', l: 2.8, via: [[1262, 370], [1425, 945]] },
 ];
 
+// aérodrome : piste en herbe entre le chemin de la vallée et l'Aurette. a : axe (vers l'est), l : longueur, d : demi-largeur. L'avion décolle vers l'ouest, au-dessus du lac, puis monte en virant à droite autour du point tour
+export const AERO = { id: 'aero', nom: 'Aérodrome de Saint-Aure', x: 1100, z: 1588, a: 1.7, l: 200, d: 9, avion: [0, 17], hangar: [31, 25], tour: { x: 880, z: 1287, r: 330 }, haut: 1650, d_: 'Un petit avion y attend les parachutistes' };
+
 // ── défis. t : cible | balises | course | voltige | proxi | altitude | distance | highline (hl : laquelle) | enchaine (highline, saut, figure, cible c) ; deco : décollage (ou largage en l'air)
 // b : balises [x, z, hauteur au-dessus du sol (ou altitude si alt)], c : atterrissage visé, m : [bronze, argent, or], réglés avec tools/sim.mjs
 export const DEFIS = [
@@ -117,6 +120,9 @@ export const DEFIS = [
   { id: 'h2', t: 'highline', nom: 'Le Grand Écart d’une traite', hl: 'miroir', m: [180, 110, 70] },
   { id: 'h3', t: 'highline', nom: 'Jusqu’à la pointe', hl: 'aiguille', m: [210, 125, 78] },
   { id: 'e1', t: 'enchaine', nom: 'Le grand enchaînement', hl: 'aiguille', c: 'scierie', m: [25, 11, 4] },
+  { id: 's1', t: 'parachute', nom: 'Le pré vu d’en haut', avion: 1, c: 'village', m: [25, 11, 5] },
+  { id: 's2', t: 'colonne', nom: 'La colonne d’anneaux', avion: 1, chute: [800, 1490, 1600, 1.2], b: [[816, 1500, 1450], [831, 1489, 1320], [827, 1468, 1190], [844, 1456, 1060], [865, 1463, 930], [871, 1485, 800], [892, 1494, 670], [908, 1479, 540]], m: [32, 27, 23.5] },
+  { id: 's3', t: 'chute', nom: 'Ballet avant l’ouverture', avion: 1, chute: [760, 1420, 1650, 1.2], m: [800, 2200, 4200] },
 ];
 export const COUL = { deco: '#d8572a', atterro: '#2f7fb8', chemin: '#a8743f' };
 export const TYPES = {
@@ -128,4 +134,7 @@ export const TYPES = {
   altitude: { n: 'Altitude', r: 'Gagne le plus de hauteur au-dessus du décollage. Cherche les nuages, les rapaces et les pentes au vent.' },
   distance: { n: 'Distance', r: 'Pose-toi le plus loin possible du décollage. Garde de la finesse, évite l’air qui descend.' },
   highline: { n: 'Highline', r: 'Traverse la sangle le plus vite possible. Chaque chute à la longe coûte 10 s, en plus du temps pour remonter.' },
-  enchaine: { n: 'Enchaînement', r: 'Traverse la sangle, saute de l’autre bout, fais au moins une figure, puis pose-toi au plus près de la cible. Chaque chute à la longe coûte 2 m, un atterrissage dur 3 m.' } };
+  enchaine: { n: 'Enchaînement', r: 'Traverse la sangle, saute de l’autre bout, fais au moins une figure, puis pose-toi au plus près de la cible. Chaque chute à la longe coûte 2 m, un atterrissage dur 3 m.' },
+  parachute: { n: 'Parachute', r: 'Choisis quand sauter, puis quand ouvrir. Pose-toi au plus près du centre de la cible. Un atterrissage dur coûte 3 m.' },
+  colonne: { n: 'Anneaux en chute', r: 'Traverse la colonne d’anneaux en chute libre, le plus vite possible. Anneau manqué : 3 s de pénalité. Ouvre ensuite ta voile.' },
+  chute: { n: 'Figures en chute', r: 'Enchaîne vrilles et saltos, puis ouvre à plus de 300 m du sol. Plus bas, tout est perdu.' } };

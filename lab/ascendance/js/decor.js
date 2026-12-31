@@ -1,12 +1,12 @@
 // Tout le décor : terrain en tuiles, eau, forêts et rochers instanciés, tapis d'herbe et de fleurs, chalets, remontées, modules
-import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=21';
+import { THREE, GB, V, col, teinte, fusion, facettes, boite, tube, toile, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher, graine, Rn } from './geo.js?v=22';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=21';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=21';
-import * as R from './relief.js?v=21';
-import * as M from './monde.js?v=21';
-import { ALT0 } from './relief.js?v=21';
-import { REFLET, REFLET_TETE } from './reflets.js?v=21'; import * as O from './ouvrages.js?v=21'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX } from './domaine.js?v=21';
+import { scene, camera, patch, lam, U, renderer, BRUIT } from './gl.js?v=22';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=22';
+import * as R from './relief.js?v=22';
+import * as M from './monde.js?v=22';
+import { ALT0 } from './relief.js?v=22';
+import { REFLET, REFLET_TETE } from './reflets.js?v=22'; import * as O from './ouvrages.js?v=22'; import { COUL, LACS, VILLAGE, DECOS, ATTERROS, LIEUX, AERO } from './domaine.js?v=22';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;
@@ -98,6 +98,7 @@ function carre(i, j) { const k = i * 4096 + j; let c = carres.get(k); if (c) ret
   for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const x = (i + (a + r()) / n) * CT, z = (j + (b + r()) / n) * CT, u = r(), v = r(), w = r(); if (x < 3 || z < 3 || x > R.TAILLE - 3 || z > R.TAILLE - 3) continue; const se = R.sentier(x, z); if (se > 0.14 || R.eau(x, z) > -0.25) continue; const pe = R.pente(x, z); if (pe > 0.88) continue; const hv = R.sol(x, z), h = hv * R.KY, bo = R.bois(x, z);
     let t = 0, s = 0.62 + u * 0.6; const dens = smooth(335, 235, h) * smooth(0.75, 0.25, bo); if (bo > 0.32 && h < 170 && noise(x * 0.09, z * 0.09) > 0.02) { if (v > 0.16) continue; t = 5; s = 0.7 + u * 0.6; } else { if (v > dens * (0.72 + 0.4 * noise(x * 0.13, z * 0.13))) continue; const fl = noise(x * 0.055 + 31, z * 0.055); if (w < 0.03 + Math.max(0, fl) * 0.42 && bo < 0.4) { const g = noise(x * 0.028 + 7, z * 0.028 - 5); t = h > 130 ? (g > 0.08 ? 3 : g > -0.12 ? 1 : 2) : g > 0.2 ? 4 : g > -0.02 ? 1 : g > -0.2 ? 2 : 3; s *= 0.95; } s *= lerp(1, 0.8, smooth(120, 240, h)); }
     if (u * 53 % 1 < (t === 0 ? 0.6 : t === 5 ? 0.3 : 0)) continue;   // herbe et fougères éclaircies, les fleurs restent toutes
+    if (t && Math.abs((x - AERO.x) * Math.sin(AERO.a) + (z - AERO.z) * Math.cos(AERO.a)) < AERO.l / 2 && Math.abs((x - AERO.x) * Math.cos(AERO.a) - (z - AERO.z) * Math.sin(AERO.a)) < AERO.d) continue;   // piste tondue : ni fleurs ni fougères
     R.normale(x, z, nT); qT.setFromUnitVectors(upT, vT.set(nT.x * 0.6, nT.y, nT.z * 0.6).normalize()).multiply(qT2.setFromAxisAngle(upT, w * 77)); mT.compose(wT.set(x, hv - 0.03, z), qT, sT.set(s, s * (0.8 + 0.5 * v), s)); y0 = Math.min(y0, hv); y1 = Math.max(y1, hv); c[t].push([(u * 917.3 + w * 311.7) % 1, ...mT.elements]); }
   c = c.map(a => { a.sort((p, q) => p[0] - q[0]); const m = new Float32Array(a.length * 16), g = new Float32Array(a.length); a.forEach((e, i) => { g[i] = e[0]; for (let o = 0; o < 16; o++) m[i * 16 + o] = e[o + 1]; }); return { m, g }; }); c.y = (y0 + y1) / 2; c.h = Math.max(0, (y1 - y0) / 2); carres.set(k, c); return c; }
 const avant = (g, u) => { let a = 0, b = g.length; while (a < b) { const m = (a + b) >> 1; if (g[m] < u) a = m + 1; else b = m; } return a; };
@@ -169,6 +170,7 @@ export function creerBatiments() {
   for (const p of R.pistes) { if (p.court) continue; const q = M.surPiste(p, 9, (p.l / 2 + 2.1) * (p.id.length % 2 ? 1 : -1)); panneau(q.x, q.z, Math.atan2(q.dx, q.dz) + Math.PI, p.nom, COUL.chemin); }
   for (const d of DECOS) { const s = Math.sin(d.a), c = Math.cos(d.a); panneau(d.x - c * 13 - s * 12, d.z + s * 13 - c * 12, d.a, d.nom, COUL.deco); for (const g of O.banc()) ajoute('uni', g, new THREE.Matrix4().makeRotationY(d.a).setPosition(d.x - c * 17 - s * 13, R.sol(d.x - c * 17 - s * 13, d.z + s * 17 - c * 13), d.z + s * 17 - c * 13)); }
   for (const d of ATTERROS) panneau(d.x + d.r * 0.75, d.z + d.r * 0.4, -2.2, d.nom, COUL.atterro);
+  { const [x, z] = M.surAero(-14, 13); panneau(x, z, Math.atan2(-Math.cos(AERO.a), Math.sin(AERO.a)), 'Aérodrome', '#2b6f8f'); const [hx, hz] = M.surAero(...AERO.hangar); textes.push(O.ecriteau('SAINT-AURE PARACHUTISME', 0.52, 0, 4.45, 5.3, 0, '#f4efe4', 8.8).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.atan2(-Math.cos(AERO.a), Math.sin(AERO.a))).setPosition(hx, R.sol(hx, hz) + 0.06, hz))); }
   for (const l of LIEUX) { let y = l.y - 0.05; const cx = l.x + Math.min(6, l.r * 0.5), cz = l.z; y = R.sol(cx, cz) - 0.05; for (let k = 0; k < 6; k++) { const e = 0.62 - k * 0.09, g = rocher(k + 1, 'dalle', 2).scale(e, e * 0.8, e).rotateY(k * 1.7 + l.x); ajoute('roche', g.translate(cx + Math.sin(k * 2.1) * 0.04, y + e * 0.22, cz)); y += e * 0.62; } if (!l.chalet) { ajoute('uni', tube(V(cx, y - 0.4, cz), V(cx, y + 1.7, cz), 0.03, 0.025, '#8a6242', 6)); O.fanion(1.7, 1).slice(0, 2).forEach(g => ajoute('uni', g.applyMatrix4(new THREE.Matrix4().makeRotationY(l.x).setPosition(cx, y, cz)))); } }
   for (const m of M.manches) ajoute('uni', O.mat(), new THREE.Matrix4().setPosition(m.x, m.y, m.z));
   Object.assign(mats, { rondins: lam({}, { rev: 1, proc: 'rondins' }), planches: lam({}, { rev: 1, proc: 'planches' }), pierre: lam({}, { rev: 1, proc: 'pierre' }), bardeaux: lam({}, { rev: 1, proc: 'bardeaux' }), terre: lam({}, { proc: 'terre' }), roche: rocMat, uni: lam({}, { rev: 1 }), metal: lam({}, { rev: 1 }), verre: fenetres });

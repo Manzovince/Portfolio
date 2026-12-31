@@ -1,7 +1,7 @@
 // Ce qui est posé sur le relief : forêts, rochers, chalets, remontées, décollages, balises des défis, cerfs-volants égarés. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=21';
-import * as R from './relief.js?v=21';
-import { REMONTEES, DEFIS, VILLAGE, LACS, DECOS, ATTERROS, LIEUX, HIGHLINES } from './domaine.js?v=21'; import { tendre } from './sangle.js?v=21'; import { CURIO, CACHETTES, PAGES, COFFRE, ANNEAUX, CLOISONS } from './decouvertes.js?v=21';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=22';
+import * as R from './relief.js?v=22';
+import { REMONTEES, DEFIS, VILLAGE, LACS, DECOS, ATTERROS, AERO, LIEUX, HIGHLINES } from './domaine.js?v=22'; import { tendre } from './sangle.js?v=22'; import { CURIO, CACHETTES, PAGES, COFFRE, ANNEAUX, CLOISONS } from './decouvertes.js?v=22';
 
 export const arbres = [], buissons = [], rochers = [], cailloux = [], chalets = [], defis = [], remontees = [], cerfs = [], manches = [], highlines = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
@@ -49,6 +49,7 @@ export function construireMonde() {
   // défis : fanion de départ, sur le replat du décollage, de part et d'autre du pilote (derrière, le terrain penche), anneaux orientés vers le suivant
   for (const H of HIGHLINES) highlines.push(tendre(H, R.sol));
   const rang = {}; for (const D of DEFIS) {
+    if (D.avion) continue;   // sauts d'avion : placés à la fin, sur l'aérodrome
     if (D.hl) { const L = highlines.find(q => q.id === D.hl), b = L.bout(0, 5), l = D.c ? -3.2 : 3.2; defis.push({ ...D, L, cible: D.c && atterro(D.c), portes: [], ax: b.x - L.dz * l, az: b.z + L.dx * l, aa: L.cap }); continue; }
     const d = D.deco && deco(D.deco), o = { ...D, portes: [], cible: D.c && atterro(D.c) }; if (d) { const k = rang[D.deco] = (rang[D.deco] || 0) + 1, l = (k % 2 ? 1 : -1) * (5.5 + (k - 1 >> 1) * 5.5); Object.assign(o, { ax: d.x + Math.cos(d.a) * l, az: d.z - Math.sin(d.a) * l, aa: d.a, dep: d }); }
     else { const [x, z, h, a = Math.atan2(1280 - x, 1280 - z)] = D.largue, y = R.sol(x, z) + h; const A = ATTERROS.map(q => [Math.hypot(q.x - x, q.z - z), q]).sort((u, v) => u[0] - v[0])[0][1], l = rang[A.id] = (rang[A.id] || 0) + 1; Object.assign(o, { ax: A.x - A.r * 0.8 + l * 5, az: A.z + A.r * 0.5 + l * 4, aa: 2.4, largue: { x, z, y, a } }); }
@@ -76,13 +77,20 @@ export function construireMonde() {
   }
   // cerfs-volants égarés : accrochés dans l'air près du relief, à attraper en vol
   const rc = mulberry32(915); for (let k = 0; k < 20000 && cerfs.length < 24; k++) { const x = 140 + rc() * (T - 280), z = 260 + rc() * (T - 420), u = rc(), v = rc(), H = R.sol(x, z), pt = R.pente(x, z); if (H > 720 || cerfs.some(c => Math.hypot(c.x - x, c.z - z) < 285)) continue; const h = pt > 0.6 ? 16 + u * 26 : 26 + u * 70; if (pt < 0.25 && v < 0.6) continue; let haut = 0; for (const o of voisins(x, z, 14)) haut = Math.max(haut, o.top - H); if (h < haut + 9) continue; cerfs.push({ x, z, y: H + h, id: cerfs.length, h }); }
-  decouvrir(); mince.delete(accroc.arbre); const reste = o => !mince.has(o); garder(arbres, reste); for (const [k, g] of grille) if (!g.every(reste)) grille.set(k, g.filter(reste));
+  decouvrir(); aerodrome(); mince.delete(accroc.arbre); const reste = o => !mince.has(o); garder(arbres, reste); for (const [k, g] of grille) if (!g.every(reste)) grille.set(k, g.filter(reste));
 }
 // Découvertes : posées à la toute fin, pour ne rien changer au tirage des forêts et des cerfs-volants
 export const marmottes = [], pages = [], arche = {}, coffre = {}, coupole = {}, accroc = {}, haies = [];
 const libre = (x, z, m = 1.4) => { if (R.eau(x, z) > -0.4 || R.pente(x, z) > 0.7) return false; for (const o of voisins(x, z, 8)) if (Math.hypot(o.x - x, o.z - z) < o.r + m) return false; return !chalets.some(c => Math.hypot(c.x - x, c.z - z) < 6.5 * c.s); };
 const caser = ([x, z, l, a], m) => { for (let k = 0; k < 400; k++) { const b = a + (k % 2 ? 1 : -1) * (k >> 1) * 0.16, d = l + (k / 40 | 0) * 1.3 * (k % 3 - 1), X = x + Math.sin(b) * d, Z = z + Math.cos(b) * d; if (libre(X, Z, m)) return { x: X, z: Z, y: R.sol(X, Z), a: Math.atan2(x - X, z - Z) }; } return { x, z, y: R.sol(x, z), a: 0 }; };
 const garder = (L, f) => { let n = 0; for (const o of L) if (f(o)) L[n++] = o; L.length = n; }, obst = (x, z, r, h, t = 'roc') => { const y = R.sol(x, z); poser({ x, z, y, s: 1, r, t, top: y + h }); };
+// aérodrome : la piste et ses abords sont dégagés, puis le hangar, la manche à air et les fanions des sauts
+export const surAero = (s, l) => [AERO.x + Math.sin(AERO.a) * s + Math.cos(AERO.a) * l, AERO.z + Math.cos(AERO.a) * s - Math.sin(AERO.a) * l];   // s : le long de la piste, l : vers le nord
+function aerodrome() {
+  const dx = Math.sin(AERO.a), dz = Math.cos(AERO.a), hors = q => { const ex = q.x - AERO.x, ez = q.z - AERO.z, u = Math.abs(ex * dx + ez * dz), v = ex * dz - ez * dx; return !(u < AERO.l / 2 + 26 && Math.abs(v) < AERO.d + 5 || u < 46 && v > 0 && v < 36); }; for (const L of [arbres, buissons, rochers, cailloux]) garder(L, hors); for (const [k, g] of grille) if (g.some(q => q.t !== 'mur' && !hors(q))) grille.set(k, g.filter(q => q.t === 'mur' || hors(q)));
+  const [hs, hl] = AERO.hangar; for (let u = -7; u <= 7; u += 1.75) obst(...surAero(hs + u, hl + 5.4), 0.9, 6, 'mur'); for (const u of [-7, 7]) for (let v = -4.6; v < 5; v += 1.6) obst(...surAero(hs + u, hl + v), 0.8, 5, 'mur'); obst(...surAero(...AERO.avion), 1.1, 2.4, 'mur');
+  { const [x, z] = surAero(-34, 15); manches.push({ x, z, y: R.sol(x, z) }); } let n = 0; for (const D of DEFIS) if (D.avion) { const [x, z] = surAero(46 + n++ * 5.5, 13.5), P = (D.b || []).map(([x, z, y]) => ({ x, z, y, dx: 0, dz: 1, r: 14 })); defis.push({ ...D, portes: P, cible: D.c && atterro(D.c), ax: x, az: z, aa: AERO.a + Math.PI / 2, chute: D.chute && { x: D.chute[0], z: D.chute[1], y: D.chute[2], a: D.chute[3] } }); }
+}
 function decouvrir() {
   const c = id => CURIO.find(o => o.id === id); for (const o of CURIO) { o.y = R.sol(o.x, o.z); if (!o.r) continue; const loin = q => Math.hypot(q.x - o.x, q.z - o.z) > o.r; for (const L of [arbres, buissons, rochers, cailloux]) garder(L, loin); for (const [k, g] of grille) if (g.some(q => !loin(q))) grille.set(k, g.filter(loin)); }
   { const o = c('oiseau'); for (let j = 0; j < R.N; j++) { const dz = j * R.PAS - o.z; if (Math.abs(dz) > 80) continue; for (let i = 0; i < R.N; i++) { const d = Math.hypot(i * R.PAS - o.x, dz); if (d < 80) R.BOIS[j * R.N + i] *= smooth(58, 76, d); } } }
