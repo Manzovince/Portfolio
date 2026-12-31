@@ -1,5 +1,5 @@
 // Ailes de parapente : une voile à caissons instanciée (déformée par le shader), ses suspentes, et l'ombre projetée au sol
-import { THREE } from './geo.js?v=22'; import { scene, lam, U, VOILE, camera } from './gl.js?v=22'; import { clamp, lerp, smooth } from './util.js?v=22'; import * as R from './relief.js?v=22';
+import { THREE } from './geo.js?v=23'; import { scene, lam, U, VOILE, camera } from './gl.js?v=23'; import { clamp, lerp, smooth } from './util.js?v=23'; import * as R from './relief.js?v=23';
 const MAX = 20, Y0 = 6.1, RA = 5.6, OUV = 0.86, CEL = 34;   // hauteur au-dessus des mousquetons, rayon de l'arc, demi-angle, caissons
 // forme de saut : un rectangle de neuf caissons, presque plat, plus près du pilote
 let F = null; const PARA = { y0: 4.7, ra: 7.4, ouv: 0.5, cel: 9, corde: u => 2.55 * (1 - 0.06 * u ** 8), av: 0.95 }, cordeP = u => 2.75 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u) * 0.97, 2.6)), 0.5) * (1 - 0.1 * u * u), prof = v => 0.85 * (0.2969 * Math.sqrt(v) - 0.126 * v - 0.3516 * v * v + 0.2843 * v ** 3 - 0.1036 * v ** 4);

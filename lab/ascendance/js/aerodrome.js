@@ -1,5 +1,5 @@
 // Vol de l'avion largueur, sans affichage : au parking, roulage, montée en virage à droite, attente en rond tout en haut, puis il s'en va quand on a sauté
-import { AERO } from './domaine.js?v=22'; import { surAero } from './monde.js?v=22'; import * as R from './relief.js?v=22'; import { clamp, damp, wrap, smooth } from './util.js?v=22';
+import { AERO } from './domaine.js?v=23'; import { surAero } from './monde.js?v=23'; import * as R from './relief.js?v=23'; import { clamp, damp, wrap, smooth } from './util.js?v=23';
 const G = 9.81, VC = 38, MONTE = 10, OUEST = AERO.a + Math.PI, T = AERO.tour;
 // porte : sur le flanc droit, à l'intérieur du virage. Repère de l'avion : x vers sa gauche, y vers le haut, z vers le nez ; origine au sol sous les roues
 export const PORTE = [-0.72, 1.05, -0.5], GARDE = 0;

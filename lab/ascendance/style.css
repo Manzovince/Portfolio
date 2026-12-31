@@ -62,6 +62,7 @@ h2 { font-size:17px; font-weight:600; margin:18px 0 8px; } .o h2:first-child { m
 #defi { animation:descend .22s; }
 @media (prefers-reduced-motion:reduce) { #invite, #fin, #defi { animation:none; } }
 #invite .med { flex:none; }
+@media (max-width:520px) { #invite.deux { flex-wrap:wrap; row-gap:10px; } #invite.deux > div { flex:1 1 100%; } #invite.deux .bt { flex:1; } }   /* deux boutons sur un écran droit : ils passent sous le texte */
 /* commandes : clavier et souris, ou doigts sur un écran tactile */
 #commandes.on { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr)); gap:18px 34px; align-content:start; } #commandes h2 { margin:0 0 9px; }
 #commandes dl { display:grid; grid-template-columns:auto 1fr; gap:8px 12px; align-items:baseline; margin:0; font-size:14px; } #commandes dt { min-width:62px; white-space:nowrap; } #commandes dt b { font-weight:600; } #commandes dd { margin:0; } #commandes ul { margin:0; padding-left:18px; font-size:14px; } #commandes li + li { margin-top:6px; }

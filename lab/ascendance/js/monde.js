@@ -1,7 +1,7 @@
 // Ce qui est posé sur le relief : forêts, rochers, chalets, remontées, décollages, balises des défis, cerfs-volants égarés. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=22';
-import * as R from './relief.js?v=22';
-import { REMONTEES, DEFIS, VILLAGE, LACS, DECOS, ATTERROS, AERO, LIEUX, HIGHLINES } from './domaine.js?v=22'; import { tendre } from './sangle.js?v=22'; import { CURIO, CACHETTES, PAGES, COFFRE, ANNEAUX, CLOISONS } from './decouvertes.js?v=22';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=23';
+import * as R from './relief.js?v=23';
+import { REMONTEES, DEFIS, VILLAGE, LACS, DECOS, ATTERROS, AERO, LIEUX, HIGHLINES } from './domaine.js?v=23'; import { tendre } from './sangle.js?v=23'; import { CURIO, CACHETTES, PAGES, COFFRE, ANNEAUX, CLOISONS } from './decouvertes.js?v=23';
 
 export const arbres = [], buissons = [], rochers = [], cailloux = [], chalets = [], defis = [], remontees = [], cerfs = [], manches = [], highlines = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
