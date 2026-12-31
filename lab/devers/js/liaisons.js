@@ -1,7 +1,7 @@
 // Fins de sentier : un chemin de terre prolonge chaque sentier jusqu'à la remontée la plus proche, de plus en plus étroit. Sans dépendance graphique.
 // Posé en tout dernier : le relief ne change pas, on ne retire que ce qui pousse sur le passage.
-import { lerp, clamp, smooth, noise } from './util.js?v=21';
-import * as R from './relief.js?v=21';
+import { lerp, clamp, smooth, noise } from './util.js?v=22';
+import * as R from './relief.js?v=22';
 export const liaisons = [], coins = [];
 // aire d'arrivée de La Cabriole : centre, rayon ; bottes de paille en arc au fond (x, z, angle)
 export const AIRE = { x: 1080, z: 1031, r: 10.5, p: 'cabriole', bottes: [] };

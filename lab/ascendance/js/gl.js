@@ -1,6 +1,6 @@
 // Rendu : moteur, uniformes partagés, matériaux « patchés », post-traitement (ciel, brume, étalonnage, tilt-shift) — d'après Lisière. Le sol d'été (herbe, terre, forêt, roche) est peint par le shader du terrain
 import * as THREE from 'three';
-import { clamp } from './util.js?v=20';
+import { clamp } from './util.js?v=21';
 export const canvas = document.getElementById('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false;
@@ -11,7 +11,7 @@ let SH = 74, cran = 0; Object.assign(sun.shadow.camera, { left: -SH, right: SH, 
 export const sunDir = new THREE.Vector3(0, 1, 0);
 
 const px = (a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; };
-import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=20'; import { creerReflets } from './reflets.js?v=20'; import { LACS } from './domaine.js?v=20';
+import { COUCHE_TETE, COUCHE_CORPS, CREUX_TETE, creuxUniform, reglerCreux, creerPassage } from './details.js?v=21'; import { creerReflets } from './reflets.js?v=21'; import { LACS } from './domaine.js?v=21';
 export const passage = creerPassage(1.05);   // l'herbe couchée par le joueur (voir commun/js/details.js)
 export const U = { uT: { value: 0 }, uVent: { value: 1 }, uNuage: { value: 0.2 }, uNuit: { value: 0 }, uMouille: { value: 0 }, uPluie: { value: 0 }, uSoleil: { value: new THREE.Vector3(0, 1, 0) }, uSoleilC: { value: new THREE.Color() }, uCiel: { value: new THREE.Color() },
   tGlyphe: { value: px([0, 0, 0, 0]) }, uGlyphe: { value: new THREE.Vector3(0, 0, 1) }, tA: { value: px([0, 0, 0, 0]) }, tN: { value: px([0, 0, 0, 0]) }, tOmbre: { value: px([255, 255, 255, 255]) }, uMonde: { value: 2562 }, uJoueur: { value: new THREE.Vector3(-999, -999, 0) }, uRev: { value: 60 }, uCam: { value: new THREE.Vector3() }, uPied: { value: new THREE.Vector3() }, uPhare: { value: new THREE.Vector3(0, -999, 0) }, uPhareD: { value: new THREE.Vector3(0, 0, 1) }, uPhareI: { value: 0 }, uTapis: { value: 1 }, uFondu: { value: new THREE.Vector2(500, 560) } };

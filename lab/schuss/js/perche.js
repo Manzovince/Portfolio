@@ -1,6 +1,6 @@
 // Le vieux téléski : modèles des pièces, des archets, des poulies de bout de ligne, de la motoneige, et mouvement. Tracé et données dans est.js
-import { THREE, V, col, teinte, fusion, boite, tube } from './geo.js?v=22'; import { scene, lam } from './gl.js?v=22'; import { doux, tuyau } from './structures.js?v=22'; import { gerbe } from './effets.js?v=22';
-import { clamp, damp, lerp } from './util.js?v=22'; import * as R from './relief.js?v=22'; import { PIECES, MATS, MOTO, U0, U1, reparable } from './est.js?v=22'; import { place, lieu } from './lieux.js?v=22';
+import { THREE, V, col, teinte, fusion, boite, tube } from './geo.js?v=23'; import { scene, lam } from './gl.js?v=23'; import { doux, tuyau } from './structures.js?v=23'; import { gerbe } from './effets.js?v=23';
+import { clamp, damp, lerp } from './util.js?v=23'; import * as R from './relief.js?v=23'; import { PIECES, MATS, MOTO, U0, U1, reparable } from './est.js?v=23'; import { place, lieu } from './lieux.js?v=23';
 const PI = Math.PI, cyl = (r, H, c, x = 0, y = 0, z = 0, s = 14) => teinte(new THREE.CylinderGeometry(r, r, H, s).translate(x, y, z), c), tore = (r, e, c, n = 22) => teinte(new THREE.TorusGeometry(r, e, 7, n), c);
 export const HP = 5.6;   // hauteur des poteaux
 // ── les trois pièces, debout dans la neige

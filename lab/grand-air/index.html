@@ -14,6 +14,12 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+// Mode admin : ?admin dans l'adresse, ou retour d'un jeu ouvert en admin (son bouton « Grand Air » ramène ici sans ?admin).
+// L'app installée depuis cette page doit s'ouvrir en admin elle aussi : elle a sa propre fiche, dont l'adresse de départ garde ?admin.
+const admin = new URLSearchParams(location.search).has('admin') || (() => { try { const r = new URL(document.referrer); return r.origin === location.origin && r.searchParams.has('admin'); } catch { return false; } })();
+if (admin) { if (!new URLSearchParams(location.search).has('admin')) history.replaceState(null, '', '?admin'); document.querySelector('link[rel=manifest]').href = 'manifest-admin.webmanifest'; }
+</script>
 </head>
 <body>
 <h1>Grand Air</h1>
@@ -27,7 +33,7 @@
 </main>
 <script>
 // Ouverte avec ?admin (lien de Coulisses), la page ouvre aussi les six jeux en admin.
-if (new URLSearchParams(location.search).has('admin')) document.querySelectorAll('main a').forEach(a => { a.search = '?admin'; });
+if (admin) document.querySelectorAll('main a').forEach(a => { a.search = '?admin'; });
 // La bande choisie s'ouvre en grand, puis le jeu se lance. Au retour (bouton Précédent), tout reprend sa place.
 const L = [...document.querySelectorAll('main a')], calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
 L.forEach((a, i) => {

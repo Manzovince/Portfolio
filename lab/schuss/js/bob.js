@@ -1,7 +1,7 @@
 // La Couleuvre : piste de bobsleigh du vallon ouest. Tracé, terrain, et physique de la gouttière de glace. Sans dépendance graphique (modèles : gouttiere.js)
 // La piste est un ouvrage posé sur le relief : sa surface est calculée (coupe en U), pas lue dans la grille de 2 m.
-import { lerp, clamp, smooth, damp } from './util.js?v=22';
-import * as R from './relief.js?v=22';
+import { lerp, clamp, smooth, damp } from './util.js?v=23';
+import * as R from './relief.js?v=23';
 const PI = Math.PI, RAD = PI / 180, G = 9.81;
 // tracé en tortue : [longueur, virage en degrés (positif : à gauche en descendant), nom]
 const DEP = { x: 208, z: 496, cap: 0 };

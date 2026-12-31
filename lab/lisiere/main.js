@@ -10431,6 +10431,23 @@ function assiedMont(m) {
   const by = player.userData.char.gait ? 0.115 : 0.36; player.position.set(_mtV.x, _mtV.y - by * Math.cos(m.pi), _mtV.z); player.rotation.order = 'YXZ'; player.rotation.set(d.g.rotation.x + (estCheval(m) ? (d.tangage || 0) * 0.5 : 0), m.ry, d.g.rotation.z); player.userData.gy = player.position.y; player.userData.swim = false;
 }
 
+// ── reculer entre les arbres : on essaie de vrais arcs de braquage et on garde celui qui mène le plus loin
+const ARCS = [0, 0.35, -0.35, 0.7, -0.7, 1, -1];
+function arcLibre(m, x, z, ry, k, sens, max, bout) {   // distance libre le long d'un arc (k : courbure) ; sens -1 en arrière, 1 en avant
+  const T = MT[m.type], g0 = gene(m, x, z, ry), pas = 0.4; let d = 0, y = mSol(x, z, m.y);
+  while (d < max) { ry += k * pas; x -= Math.sin(ry) * pas * sens; z -= Math.cos(ry) * pas * sens; const g = gene(m, x, z, ry), h = mSol(x, z, m.y); if ((g > 0 && g >= g0 - d * 0.2) || (h - y) / pas > T.pente + 0.35) break; y = h; d += pas; if (bout) { bout.x = x; bout.z = z; bout.ry = ry; } }
+  return d;
+}
+const courbeVers = (m, cap, ry) => clamp(angN(cap - ry - Math.PI) * 0.8, -1 / MT[m.type].R, 1 / MT[m.type].R);
+function arcRecul(m, x, z, ry, cap, max) {   // le meilleur arc, au plus près de la direction demandée (cap) ; moins exigeant après plusieurs essais au même endroit
+  const K = 1 / MT[m.type].R, k0 = courbeVers(m, cap, ry), w = 0.9 / (1 + (m.essais || 0)); let b = null; for (const k of [k0, ...ARCS.map(a => a * K)]) { const d = arcLibre(m, x, z, ry, k, -1, max), n = d - Math.abs(k - k0) / K * w - (m.kr === undefined ? 0 : Math.abs(k - m.kr) / K * 0.25); if (!b || n > b.n) b = { k, d, n }; } return b;
+}
+function degage(m, cap) {   // plus aucun arc ne passe : quel petit coup en avant ouvre le meilleur recul ?
+  const K = 1 / MT[m.type].R, n = m.essais || 0, ici = arcRecul(m, m.x, m.z, m.ry, cap, 7).d; let b = null;
+  for (const a of ARCS) for (const l of n > 1 ? [3.2, 4.8, 6.4, 8] : [1.6, 3.2, 4.8]) { const f = {}, d = arcLibre(m, m.x, m.z, m.ry, a * K, 1, l, f); if (d < 0.8) continue; const q = arcRecul(m, f.x, f.z, f.ry, cap, 9 + n * 2).d - d * 1.1; if (q > ici + 0.5 && (!b || q > b.q)) b = { q, k: a * K, d }; }
+  return b;
+}
+
 // ── avancer : (ix, iz) direction voulue (norme ≤ 1), vMax éventuelle
 // main : 0 conduite automatique (demi-tours en manœuvrant), 1 aux commandes, 2 aux commandes et on tire vers l'arrière
 function pousseMont(m, dt, ix, iz, vMax = 1e9, main = 0) {
@@ -10440,24 +10457,32 @@ function pousseMont(m, dt, ix, iz, vMax = 1e9, main = 0) {
   if (L > 0.02) {
     let dx = ix / L, dz = iz / L;
     // au volant, demander l'arrière : on freine, puis on recule tant qu'on le demande, l'arrière allant où l'on pointe
-    { const ec = Math.abs(angN(Math.atan2(-dx, -dz) - m.ry)); m.ar = !che && main > 0 && ec > (main > 1 ? 1.2 : 1.95) - (m.ar ? 0.2 : 0); if (m.ar) { m.rec = 0; m.nez = false; } }
+    { const ec = Math.abs(angN(Math.atan2(-dx, -dz) - m.ry)); m.ar = !che && main > 0 && ec > (main > 1 ? 1.2 : 1.95) - (m.ar ? 0.2 : 0); if (m.ar) { m.rec = 0; m.nez = false; } else { m.sor = null; m.kr = undefined; m.essais = 0; } }
     // à l'approche d'un pont, on se met dans l'axe du tablier
     for (const b of bridges) { if (b.norail || b.high) continue; const rx = m.x - b.a.x, rz = m.z - b.a.z, al = rx * b.dir.x + rz * b.dir.z, c = rx * b.side.x + rz * b.side.z, dd = dx * b.dir.x + dz * b.dir.z, n = b.half * 2; if (Math.abs(c) > 3.2 || Math.abs(dd) < 0.45 || al < -7 || al > n + 7 || (al < 0 && dd < 0) || (al > n && dd > 0)) continue; const sg = Math.sign(dd), e = -c * (che ? 0.25 : 0.42); dx = b.dir.x * sg + b.side.x * e; dz = b.dir.z * sg + b.side.z * e; const l = Math.hypot(dx, dz); dx /= l; dz /= l; break; }
     // on regarde devant et on s'écarte de ce qui gêne, en gardant le même côté
     const loin = (che ? 1.3 : 2.2) + Math.abs(m.v) * (che ? 0.32 : 0.42), lim = piste ? T.penteP : T.pente, voit = a => { const c = Math.cos(a), s = Math.sin(a), rx = dx * c - dz * s, rz = dx * s + dz * c, ry = Math.atan2(-rx, -rz); let p = 0; for (const q of che ? [0.7, 1.5] : [1.6, 3, 4.6]) { const e = Math.min(q, loin); const x = m.x + rx * e, z = m.z + rz * e; p += Math.max(0, gene(m, x, z, ry) - 0.02) * 3 / q; if (!pontRoulant(x, z, m.y) && (mSol(x, z, m.y) - m.y) / e > lim) p += 1; } return p; };
-    let a0 = 0, p0 = voit(0); if (p0 > 0) for (const a of m.ar ? [0.3, 0.6, 0.9] : [0.3, 0.6, 0.95, 1.35, 1.8]) for (const sg of [m.cote || 1, -(m.cote || 1)]) { if (p0 <= 0) break; const p = voit(a * sg); if (p < p0 - 0.05) { p0 = p; a0 = a * sg; } }
+    let a0 = 0, p0 = m.ar ? 0 : voit(0); if (p0 > 0) for (const a of [0.3, 0.6, 0.95, 1.35, 1.8]) for (const sg of [m.cote || 1, -(m.cote || 1)]) { if (p0 <= 0) break; const p = voit(a * sg); if (p < p0 - 0.05) { p0 = p; a0 = a * sg; } }
     if (a0) { m.cote = Math.sign(a0); m.evT = 0.5; } else if ((m.evT = (m.evT || 0) - dt) < 0) m.cote = 0;
     m.devi = lerp(m.devi || 0, a0, Math.min(1, dt * 7)); { const c = Math.cos(m.devi), s = Math.sin(m.devi); [dx, dz] = [dx * c - dz * s, dx * s + dz * c]; }
     const da = angN(Math.atan2(-dx, -dz) - m.ry), sv = m.ar ? -1 : 1, pente = (mSol(m.x - S * 0.9 * sv, m.z - C * 0.9 * sv, m.y) - m.y) / 0.9;
     let vT = eau > 0.05 ? T.eau : piste ? T.piste : T.herbe; vT *= Math.min(1, L); vT = Math.min(vT, vMax) * clamp(1 - Math.max(0, pente) * (m.type === 'van' ? 1.1 : 0.6), 0.25, 1); if (p0 > 0.4) vT = Math.min(vT, 2.2);
     if (che) { taux = clamp(da * 4.5, -1, 1) * lerp(2.8, 1.5, clamp(m.v / 12)); but = vT * clamp(Math.cos(da) * 1.15, 0.12, 1); }
-    else if (m.ar) { but = -Math.min(4.2, vT); const mx = Math.max(0, -m.v) / T.R; taux = clamp(clamp(angN(da - Math.PI) * 1.8, -1.2, 1.2), -mx, mx); }
+    else if (m.ar) {
+      const cap = da + m.ry; if (m.essais && Math.hypot(m.x - m.esX, m.z - m.esZ) > 9) m.essais = 0;
+      if (m.sor) { m.sor.d -= Math.max(0, m.v) * dt; if ((m.sor.t -= dt) < 0 || m.sor.d <= 0.05) m.sor = null; }
+      if (m.sor) { but = Math.min(2.4, 0.5 + m.sor.d * 1.6); taux = m.sor.k * Math.max(0, m.v); }
+      else {
+        const b = arcRecul(m, m.x, m.z, m.ry, cap, m.essais ? 8 : 5.2); m.kr = b.k; but = -Math.min(4.2, vT, 0.5 + b.d * 1.1); taux = b.k * Math.max(0, -m.v); m.sorD = (m.sorD || 0) - dt;
+        if ((b.d < 0.5 || m.coince > 0.2) && m.sorD <= 0 && Math.abs(m.v) < 1) { m.sorD = 0.5; const s = degage(m, cap); if (!m.essais) { m.esX = m.x; m.esZ = m.z; } m.essais = Math.min(6, (m.essais || 0) + 1); if (s) { m.sor = { k: s.k, d: s.d, t: 4 }; m.coince = 0; } }
+      }
+    }
     else {
       // demi-tour sans place, ou nez contre un obstacle : on recule en braquant de l'autre côté
       if (m.rec > 0) { m.rec -= dt; if (Math.abs(da) < 0.5 && !m.nez) m.rec = 0; but = -2.4; if (m.rec <= 0) m.nez = false; } else { but = vT * lerp(0.3, 1, clamp(Math.cos(da * 0.75))); if (Math.abs(da) > 2.1 && Math.abs(m.v) < 2.2 && (m.recD = (m.recD || 0) - dt) <= 0) { m.rec = 1.7; m.recD = 3.2; } }
       const vv = Math.abs(m.v); taux = clamp(da * 2.4, -1.7, 1.7); const mx = vv / T.R; taux = clamp(taux, -mx, mx);
     }
-  } else { m.rec = 0; m.devi = 0; m.ar = false; }
+  } else { m.rec = 0; m.devi = 0; m.ar = false; m.sor = null; m.kr = undefined; m.essais = 0; }
   // virage pris trop vite : on lève le pied
   const a = m.ar ? (m.v > 0 ? T.frein : T.acc) : but > m.v ? (but < 0 ? T.frein * 0.6 : T.acc * (che ? 1 : lerp(1.15, 0.45, clamp(m.v / T.piste)))) : T.frein * (L > 0.02 ? 0.55 : 0.62), v0 = m.v; m.v += clamp(but - m.v, -a * dt, a * dt); if (Math.abs(m.v) < 0.02 && !but) m.v = 0;
   m.tr += (taux - m.tr) * Math.min(1, dt * (che ? 9 : 6)); if (!che && !m.v) m.tr = 0;

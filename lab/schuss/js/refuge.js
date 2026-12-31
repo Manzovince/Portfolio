@@ -1,7 +1,7 @@
 // Le refuge du Grand-Duc, sur l'éperon au-dessus du village : route des traîneaux, terrasse, descente aux flambeaux. Terrain, obstacles et cortège, sans dépendance graphique (modèles : veillee.js)
 // Tracé après la forêt pour ne pas la déplacer.
-import { lerp, clamp, smooth, spline, damp, wrap } from './util.js?v=22';
-import * as R from './relief.js?v=22';
+import { lerp, clamp, smooth, spline, damp, wrap } from './util.js?v=23';
+import * as R from './relief.js?v=23';
 export const HUTTE = { nom: 'Refuge du Grand-Duc', x: 634, z: 1481, a: Math.PI, s: 1.55, y: 0 }, COUR = { x: 632, z: 1465, r: 15, y: 0 };
 export const FEU = { x: 780, z: 1352, y: 0 };   // le grand feu de l'arrivée, derrière l'église
 // la route quitte le sentier des traîneaux, monte en un seul lacet et fait une boucle dans la cour : les chiens y font demi-tour d'eux-mêmes

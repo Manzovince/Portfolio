@@ -1,7 +1,7 @@
 // Lieux spéciaux : modèles et animation. Données dans lieux.js, règles dans secrets.js
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft, rocher, buisson, touffe, texFleur } from './geo.js?v=21'; import { scene, lam, U } from './gl.js?v=21'; import { doux, tuyau, ecriteau, ligne } from './structures.js?v=21'; import { eP, gerbe, explosion } from './effets.js?v=21'; import * as O from './ouvrages.js?v=21'; import { TENUES } from './perso.js?v=21';
-import { mulberry32, noise, clamp, lerp, smooth, damp, wrap } from './util.js?v=21'; import * as R from './relief.js?v=21'; import * as M from './monde.js?v=21'; import * as D from './decor.js?v=21'; import { ETAT, regles, raz as razRegles } from './secrets.js?v=21';
-import { LIEUX, RUCHES, EMPREINTES, COTES, CRANE, VOIE, MEULE, COUPOLE, PONT, PAUME, NACELLE, lieu, place, local } from './lieux.js?v=21';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft, rocher, buisson, touffe, texFleur } from './geo.js?v=22'; import { scene, lam, U } from './gl.js?v=22'; import { doux, tuyau, ecriteau, ligne } from './structures.js?v=22'; import { eP, gerbe, explosion } from './effets.js?v=22'; import * as O from './ouvrages.js?v=22'; import { TENUES } from './perso.js?v=22';
+import { mulberry32, noise, clamp, lerp, smooth, damp, wrap } from './util.js?v=22'; import * as R from './relief.js?v=22'; import * as M from './monde.js?v=22'; import * as D from './decor.js?v=22'; import { ETAT, regles, raz as razRegles } from './secrets.js?v=22';
+import { LIEUX, RUCHES, EMPREINTES, COTES, CRANE, VOIE, MEULE, COUPOLE, PONT, PAUME, NACELLE, lieu, place, local } from './lieux.js?v=22';
 // les textes sont inscrits avant que la texture des écriteaux ne soit dessinée
 ['DOUCEMENT', 'ELLES DORMENT', 'OBJETS TROUVÉS', 'ATTENTION', 'FRAGILE', 'MINE DU ROC', 'PISTE MOLLE', 'PLONGEOIR', 'VÉLOS ADMIS', 'BAPTÊMES DE L’AIR', 'PILOTE BLASÉ'].forEach(ligne);
 const PI = Math.PI, m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler();

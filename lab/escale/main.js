@@ -13893,8 +13893,8 @@ function setupApnee() {
 //  une plateforme flottante au-dessus du vide, une potence,
 //  une bouée, une ligne graduée (repère tous les 5 m, rouge tous les 10 m), un plateau d'étiquettes réglé à la
 //  profondeur du défi et un lest en dessous.
-//  • Sur la plateforme, Entrée : choisir la profondeur (poids constant, sans bouteille). Toutes les
-//    profondeurs sont ouvertes d'emblée ; DF_REQ donne le niveau conseillé (10d), de 10–15 m au niveau 1 à 140 m au 14.
+//  • Sur la plateforme, Entrée : choisir la profondeur (poids constant, sans bouteille). Les profondeurs s'ouvrent
+//    avec le niveau d'entraînement (10d), de 10–15 m au niveau 1 à 140 m au 14 (DF_REQ). Tout est ouvert avec ?admin.
 //  • Souffle préparé : pendant un défi, la ventilation faite sur la plateforme ralentit la consommation d'oxygène.
 //    Le facteur est calculé avec la même physique de nage (dfPrep) pour que le défi le plus profond du niveau
 //    se fasse en palmant franchement avec ~20 % de marge ; au-delà, il est calculé pour la profondeur choisie (dfPrepD).
@@ -13998,8 +13998,9 @@ function buildDefis() {
   DF.plate = defiPlateModel(); DF.plate.position.set(DF.line.x, DF.plateY, DF.line.z); scene.add(DF.plate);
   defiTarget(DF.target || defiDefault(), true);
 }
-// par défaut : le premier pas encore réussi, sinon le plus profond
-function defiDefault() { return DF_DEPTHS.find(d => !DF.done.has(d)) || DF_DEPTHS[DF_DEPTHS.length - 1]; }
+const defiOpen = d => ADMIN || APNEE.lv >= dfReq(d) || DF.done.has(d);
+// par défaut : le premier ouvert et pas encore réussi, sinon le plus profond ouvert
+function defiDefault() { const L = DF_DEPTHS.filter(defiOpen); return L.find(d => !DF.done.has(d)) || L[L.length - 1]; }
 function defiTarget(d, quiet) {
   DF.target = d; DF.run = null;
   if (DF.plate) for (const t of DF.plate.userData.tags) t.visible = true;
@@ -14073,9 +14074,9 @@ function defiAction() {
 function openDefis() {
   const box = $('dfOpts'); box.innerHTML = '';
   for (const d of DF_DEPTHS) {
-    const b = document.createElement('button'), ok = DF.done.has(d);
+    const b = document.createElement('button'), open = defiOpen(d), ok = DF.done.has(d); b.disabled = !open;
     b.className = (d === DF.target ? 'cur ' : '') + (ok ? 'ok' : '');
-    b.innerHTML = `<span>${d} m</span><small>${ok ? '✓ réussi' : dfReq(d) > APNEE.lv ? 'conseillé niv. ' + dfReq(d) : 'à tenter'}</small>`;
+    b.innerHTML = `<span>${d} m</span><small>${ok ? '✓ réussi' : !open ? 'niveau ' + dfReq(d) : 'à tenter'}</small>`;
     b.addEventListener('click', () => { closeDefis(); defiTarget(d); });
     box.appendChild(b);
   }

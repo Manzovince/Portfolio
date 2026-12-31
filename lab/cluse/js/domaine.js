@@ -80,10 +80,10 @@ export const ROUTES = [
   { id: 'brumes', w: 2.1, pts: [[782, 1104], [758, 1115], [728, 1117], [664, 1138], [622, 1118], [584, 1126], [504, 1138], [424, 1148], [376, 1172], [332, 1226], [296, 1252], [270, 1262]] },
   { id: 'rennes', w: 2.1, pts: [[806, 1506], [828, 1490], [844, 1460], [860, 1440], [884, 1430], [908, 1446]] },
 ];
-// arrêts de la navette : x, z du quai, cap du bateau posé sur la plage ; bx, bz : le bateau à l'eau
+// arrêts de la navette. r : étoiles qu'il faut pour que la navette y aille (les défis qui partent de ce lac s'ouvrent avec) ; x, z du quai, cap du bateau posé sur la plage ; bx, bz : le bateau à l'eau
 export const HALTES = [
-  { id: 'sauge', nom: 'Port-Sauge', x: 540, z: 990, lac: 'sauge' }, { id: 'blanc', nom: 'Lac Blanc', x: 217, z: 150, lac: 'blanc' }, { id: 'plan', nom: 'Grand Lac du Plan', x: 486, z: 452, lac: 'plan' }, { id: 'melezes', nom: 'Lac des Mélèzes', x: 978, z: 346, lac: 'melezes' },
-  { id: 'havre', nom: 'Havre-Rouge', x: 712, z: 1986, lac: 'mer', vers: [752, 2016], neuf: 1 }, { id: 'brumes', nom: 'Lac des Brumes', x: 268, z: 1268, lac: 'brumes', neuf: 1 }, { id: 'rennes', nom: 'Lac aux Rennes', x: 906, z: 1456, lac: 'rennes', neuf: 1 },
+  { id: 'sauge', nom: 'Port-Sauge', r: 0, x: 540, z: 990, lac: 'sauge' }, { id: 'blanc', nom: 'Lac Blanc', r: 0, x: 217, z: 150, lac: 'blanc' }, { id: 'plan', nom: 'Grand Lac du Plan', r: 7, x: 486, z: 452, lac: 'plan' }, { id: 'melezes', nom: 'Lac des Mélèzes', r: 3, x: 978, z: 346, lac: 'melezes' },
+  { id: 'havre', nom: 'Havre-Rouge', r: 10, x: 712, z: 1986, lac: 'mer', vers: [752, 2016], neuf: 1 }, { id: 'brumes', nom: 'Lac des Brumes', r: 20, x: 268, z: 1268, lac: 'brumes', neuf: 1 }, { id: 'rennes', nom: 'Lac aux Rennes', r: 14, x: 906, z: 1456, lac: 'rennes', neuf: 1 },
 ];
 
 // Lieux à trouver à pied. m : repère de rivière d'où part le sentier (débarquement), ou lac + angle ; r : distance visée ; vise : 'plat', 'haut' ou 'paroi'

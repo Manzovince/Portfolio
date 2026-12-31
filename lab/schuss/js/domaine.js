@@ -14,11 +14,11 @@ export const PLATS = [];
 // r : flocons nécessaires (forfait), v : vitesse de la remontée (m/s)
 export const REMONTEES = [
   { id: 'village', nom: 'Télésiège du Village', type: 'siege', bas: [708, 1192], haut: [628, 850], r: 0 },
-  { id: 'stade', nom: 'Télésiège du Stade', type: 'siege', bas: [828, 1186], haut: [850, 772], r: 0 },
-  { id: 'dome', nom: 'Télésiège du Dôme', type: 'siege', bas: [470, 940], haut: [365, 345], r: 0 },
-  { id: 'cirque', nom: 'Télésiège du Cirque', type: 'siege', bas: [905, 738], haut: [905, 330], r: 0 },
-  { id: 'pic', nom: 'Télécabine du Pic', type: 'cabine', bas: [596, 838], haut: [742, 262], r: 0 },
-  { id: 'aiguille', nom: 'Téléphérique de l’Aiguille', type: 'cabine', bas: [1130, 930], haut: [1160, 352], r: 0 },
+  { id: 'stade', nom: 'Télésiège du Stade', type: 'siege', bas: [828, 1186], haut: [850, 772], r: 3 },
+  { id: 'dome', nom: 'Télésiège du Dôme', type: 'siege', bas: [470, 940], haut: [365, 345], r: 7 },
+  { id: 'cirque', nom: 'Télésiège du Cirque', type: 'siege', bas: [905, 738], haut: [905, 330], r: 13 },
+  { id: 'pic', nom: 'Télécabine du Pic', type: 'cabine', bas: [596, 838], haut: [742, 262], r: 20 },
+  { id: 'aiguille', nom: 'Téléphérique de l’Aiguille', type: 'cabine', bas: [1130, 930], haut: [1160, 352], r: 28 },
 ];
 // c : couleur, l : largeur
 export const PISTES = [

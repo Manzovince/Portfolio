@@ -1,6 +1,6 @@
 // Luges : modèles et posture du lugeur. La physique est dans ski.js (MATERIEL, luge: 1), le squelette dans perso.js
-import { THREE, V, teinte, fusion, facettes, boite, tube } from './geo.js?v=22';
-import { lerp, damp } from './util.js?v=22';
+import { THREE, V, teinte, fusion, facettes, boite, tube } from './geo.js?v=23';
+import { lerp, damp } from './util.js?v=23';
 const BOIS = '#c08a52', CLAIR = '#dcae74', FER = '#4a535c', NOIR = '#20262e';
 // ligne brisée de tubes, pour les patins et l'arceau
 const ligne = (P, r, c, seg = 6) => P.slice(1).map((p, i) => tube(V(...P[i]), V(...p), r, r, c, seg));

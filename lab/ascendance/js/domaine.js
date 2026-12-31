@@ -26,10 +26,10 @@ export const TORRENTS = [
 // r : étoiles nécessaires, type : siège ou cabine
 export const REMONTEES = [
   { id: 'cretets', nom: 'Télésiège des Crêtets', type: 'siege', bas: [1230, 1390], haut: [1122, 925], r: 0 },
-  { id: 'dent', nom: 'Télécabine de la Dent', type: 'cabine', bas: [880, 1420], haut: [452, 712], r: 0 },
-  { id: 'miroir', nom: 'Télésiège du Miroir', type: 'siege', bas: [1760, 1400], haut: [1905, 870], r: 0 },
-  { id: 'corneilles', nom: 'Télécabine des Corneilles', type: 'cabine', bas: [1620, 1690], haut: [2110, 2010], r: 0 },
-  { id: 'aure', nom: 'Télécabine du Pic d’Aure', type: 'cabine', bas: [1380, 1330], haut: [1326, 352], r: 0 },
+  { id: 'dent', nom: 'Télécabine de la Dent', type: 'cabine', bas: [880, 1420], haut: [452, 712], r: 5 },
+  { id: 'miroir', nom: 'Télésiège du Miroir', type: 'siege', bas: [1760, 1400], haut: [1905, 870], r: 12 },
+  { id: 'corneilles', nom: 'Télécabine des Corneilles', type: 'cabine', bas: [1620, 1690], haut: [2110, 2010], r: 20 },
+  { id: 'aure', nom: 'Télécabine du Pic d’Aure', type: 'cabine', bas: [1380, 1330], haut: [1326, 352], r: 30 },
 ];
 // décollages : a = cap (0 : sud, +π/2 : est), l : longueur de la pente préparée
 export const DECOS = [

@@ -1,6 +1,6 @@
 // La Couleuvre en volumes : glace, parois de bois, viaducs, cabane de départ, camion et navette. Tracé et physique dans bob.js
-import { THREE, V, col, teinte, boite, tube } from './geo.js?v=22'; import { scene, lam } from './gl.js?v=22';
-import * as R from './relief.js?v=22'; import * as O from './ouvrages.js?v=22'; import { P, LONG, VIRAGES, ARRIVEE, CABANE, CAMION, NAVETTE, FOND, RAY, coupe, en } from './bob.js?v=22'; import { cabane } from './envol.js?v=22'; import { poserTextes } from './parc.js?v=22'; import { clamp, lerp, smooth } from './util.js?v=22';
+import { THREE, V, col, teinte, boite, tube } from './geo.js?v=23'; import { scene, lam } from './gl.js?v=23';
+import * as R from './relief.js?v=23'; import * as O from './ouvrages.js?v=23'; import { P, LONG, VIRAGES, ARRIVEE, CABANE, CAMION, NAVETTE, FOND, RAY, coupe, en } from './bob.js?v=23'; import { cabane } from './envol.js?v=23'; import { poserTextes } from './parc.js?v=23'; import { clamp, lerp, smooth } from './util.js?v=23';
 const CLAIR = '#c69258', BOIS = '#8a5a38', SOMBRE = '#4b3324', ORANGE = '#e58a1f', C = O.COULEURS, X4 = (x, y, z, a = 0) => new THREE.Matrix4().makeRotationY(a).setPosition(x, y, z);
 // point du monde à s mètres, l à droite, h au-dessus du fond
 const pt = (q, l, h) => [q.x - q.dz * l, q.y + h, q.z + q.dx * l];

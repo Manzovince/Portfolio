@@ -1,8 +1,8 @@
 // Le grand tremplin en volumes : piste d'élan bordée de planches, traces, cabane de départ, lignes et panneaux de distance, tour des juges. Plan et relief : tremplin.js
-import { THREE, V, boite, tube } from './geo.js?v=22';
-import * as R from './relief.js?v=22'; import * as M from './monde.js?v=22'; import * as O from './ouvrages.js?v=22'; import { lerp } from './util.js?v=22';
-import { tour, poserTextes, ruban } from './parc.js?v=22';
-import { AXE, Z0, LEVRE, TABLE, TOUR, K, HS, LARGEUR, ligne } from './tremplin.js?v=22';
+import { THREE, V, boite, tube } from './geo.js?v=23';
+import * as R from './relief.js?v=23'; import * as M from './monde.js?v=23'; import * as O from './ouvrages.js?v=23'; import { lerp } from './util.js?v=23';
+import { tour, poserTextes, ruban } from './parc.js?v=23';
+import { AXE, Z0, LEVRE, TABLE, TOUR, K, HS, LARGEUR, ligne } from './tremplin.js?v=23';
 const CLAIR = '#c69258', BOIS = '#8a5a38', SOMBRE = '#4b3324', ORANGE = '#e58a1f', BLEU = '#2e6fc2', ROUGE = '#d23b32', C = O.COULEURS;
 const X4 = (x, y, z, a = 0) => new THREE.Matrix4().makeRotationY(a).setPosition(x, y, z), S = (x, z, e = 0.05) => [x, M.hauteur(x, z) + e, z];
 // cabane de départ, façade vers l'aval (+z)

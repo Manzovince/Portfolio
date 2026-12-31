@@ -19,11 +19,11 @@ export const PLATS = [];
 // r : étoiles nécessaires (forfait), type : siège ou cabine
 export const REMONTEES = [
   { id: 'village', nom: 'Télésiège des Clarines', type: 'siege', bas: [500, 962], haut: [470, 650], r: 0 },
-  { id: 'bois', nom: 'Télésiège du Bois', type: 'siege', bas: [612, 952], haut: [622, 606], r: 0 },
-  { id: 'alpage', nom: 'Télésiège de l’Alpage', type: 'siege', bas: [330, 640], haut: [268, 238], r: 0 },
-  { id: 'gentianes', nom: 'Télécabine des Gentianes', type: 'cabine', bas: [566, 640], haut: [600, 152], r: 0 },
-  { id: 'roc', nom: 'Télésiège du Roc', type: 'siege', bas: [858, 640], haut: [898, 218], r: 0 },
-  { id: 'vallon', nom: 'Télésiège du Vallon', type: 'siege', bas: [1102, 1036], haut: [1130, 590], r: 0, tard: true },   // tard : posé après la forêt, avec La Cabriole (freestyle.js)
+  { id: 'bois', nom: 'Télésiège du Bois', type: 'siege', bas: [612, 952], haut: [622, 606], r: 4 },
+  { id: 'alpage', nom: 'Télésiège de l’Alpage', type: 'siege', bas: [330, 640], haut: [268, 238], r: 9 },
+  { id: 'gentianes', nom: 'Télécabine des Gentianes', type: 'cabine', bas: [566, 640], haut: [600, 152], r: 16 },
+  { id: 'roc', nom: 'Télésiège du Roc', type: 'siege', bas: [858, 640], haut: [898, 218], r: 26 },
+  { id: 'vallon', nom: 'Télésiège du Vallon', type: 'siege', bas: [1102, 1036], haut: [1130, 590], r: 12, tard: true },   // tard : posé après la forêt, avec La Cabriole (freestyle.js)
 ];
 // n : longueur nominale (modules et défis sont placés par rapport à elle, puis mis à l'échelle du tracé réel)
 // c : couleur ; g : genre (flow, tech, saut, balade) ; l : largeur ; lac : [amplitude, longueur d'onde] des virages ajoutés au tracé ; b : hauteur des virages relevés

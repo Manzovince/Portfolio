@@ -1,8 +1,8 @@
 // Ce qui est posé sur le relief : forêts, rochers, tremplins, rails, portes. Sans dépendance graphique.
-import { tracerRefuge } from './refuge.js?v=22'; import { mulberry32, noise, fbm, lerp, clamp, smooth, spline } from './util.js?v=22';
-import * as R from './relief.js?v=22';
-import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=22';
-import { amenager } from './lieux.js?v=22'; import { batirVillage, tablier } from './village.js?v=22'; import { tracerFreestyle } from './freestyle.js?v=22'; import { tracerTremplin } from './tremplin.js?v=22'; import { tracerEst } from './est.js?v=22'; import { tracerBob, CABANE } from './bob.js?v=22';
+import { tracerRefuge } from './refuge.js?v=23'; import { mulberry32, noise, fbm, lerp, clamp, smooth, spline } from './util.js?v=23';
+import * as R from './relief.js?v=23';
+import { REMONTEES, MODULES, DEFIS, VILLAGE, LACS } from './domaine.js?v=23';
+import { amenager } from './lieux.js?v=23'; import { batirVillage, tablier } from './village.js?v=23'; import { tracerFreestyle } from './freestyle.js?v=23'; import { tracerTremplin } from './tremplin.js?v=23'; import { tracerEst } from './est.js?v=23'; import { tracerBob, CABANE } from './bob.js?v=23';
 
 export const arbres = [], rochers = [], sauts = [], rails = [], poteaux = [], chalets = [], defis = [], remontees = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;

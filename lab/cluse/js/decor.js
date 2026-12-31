@@ -1,8 +1,8 @@
 // Le décor naturel : terrain en tuiles (0,5 m au bord de l'eau), forêts, rochers et blocs de rivière, bois flotté, roseaux, tapis végétal
-import { THREE, V, col, teinte, fusion, tube, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher } from './geo.js?v=10';
-import { scene, camera, patch, lam, U } from './gl.js?v=10';
-import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=10';
-import * as R from './relief.js?v=10'; import * as M from './monde.js?v=10'; import { falaise, nue } from './cote.js?v=10'; import { EAU } from './eau.js?v=10';
+import { THREE, V, col, teinte, fusion, tube, aiguilles, feuilles, brins, sapin, feuillu, buisson, touffe, texFleur, fougere, texFougere, rocher } from './geo.js?v=11';
+import { scene, camera, patch, lam, U } from './gl.js?v=11';
+import { clamp, lerp, smooth, noise, mulberry32 } from './util.js?v=11';
+import * as R from './relief.js?v=11'; import * as M from './monde.js?v=11'; import { falaise, nue } from './cote.js?v=11'; import { EAU } from './eau.js?v=11';
 
 // ── textures du monde (demi-flottants : filtrables partout, y compris iOS)
 const hf = THREE.DataUtils.toHalfFloat;

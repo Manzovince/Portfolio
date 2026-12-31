@@ -1,6 +1,6 @@
 // Le mobilier des routes : glissières, ponts de pierre, bornes, balises, panneaux. Tracé et terrain : routes.js
-import { THREE, V, teinte, boite, tube, toile } from './geo.js?v=21'; import { large, POL } from './structures.js?v=21';
-import * as R from './relief.js?v=21'; import * as M from './monde.js?v=21'; import * as O from './ouvrages.js?v=21'; import { croisements, ponceaux, glissieres, lacets, ROUTES, loin, tunnels, BAIE, PROF, LONG } from './routes.js?v=21';
+import { THREE, V, teinte, boite, tube, toile } from './geo.js?v=22'; import { large, POL } from './structures.js?v=22';
+import * as R from './relief.js?v=22'; import * as M from './monde.js?v=22'; import * as O from './ouvrages.js?v=22'; import { croisements, ponceaux, glissieres, lacets, ROUTES, loin, tunnels, BAIE, PROF, LONG } from './routes.js?v=22';
 const C = O.COULEURS, ACIER = '#b9c0c4', BLANC = '#f2efe6', NOIR = '#23272c', BLEU = '#23559c', ROUGE = '#c9382c', PIERRE = ['#9a9184', '#8b8276', '#a89e8f'];
 const X4 = (x, y, z, a = 0) => new THREE.Matrix4().makeRotationY(a).setPosition(x, y, z);
 // profil fermé tiré le long d'une suite de points ; [écart vers la route, hauteur]

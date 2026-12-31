@@ -1,10 +1,10 @@
 // Physique du skieur : glisse, carres, sauts, figures, rails, chutes. Sans dépendance graphique (voir tools/sim.mjs).
-import { clamp, smooth, damp, wrap, lerp } from './util.js?v=22';
-import * as R from './relief.js?v=22';
-import { hauteur, hSaut, normaleSol, voisins, rails, niveau, yRail } from './monde.js?v=22';
-import { tube, AXE } from './freestyle.js?v=22'; import * as TR from './tremplin.js?v=22'; import { glisser, situer, entrer, coupe } from './bob.js?v=22';
+import { clamp, smooth, damp, wrap, lerp } from './util.js?v=23';
+import * as R from './relief.js?v=23';
+import { hauteur, hSaut, normaleSol, voisins, rails, niveau, yRail } from './monde.js?v=23';
+import { tube, AXE } from './freestyle.js?v=23'; import * as TR from './tremplin.js?v=23'; import { glisser, situer, entrer, coupe } from './bob.js?v=23';
 
-import { ADM } from './adm.js?v=22';
+import { ADM } from './adm.js?v=23';
 export const PI = Math.PI; let G = 9.81;   // G : allégée en l'air par l'option admin
 const PORTANCE = 0.4;   // part du poids que l'air soutient, corps couché et skis en V (grand tremplin)
 const PATIN = 0.5;   // m/s gagnés par changement de côté bien rythmé, à basse vitesse

@@ -1,8 +1,8 @@
 // Ce qui est posé sur le relief : sentiers à pied, lieux, forêts, rochers, bois flotté, roseaux, ruisseaux, ponts, défis. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=10';
-import * as R from './relief.js?v=10';
-import { LACS, VILLAGE, HALTES, LIEUX, DEFIS } from './domaine.js?v=10'; import { bordMer, falaise, ilot, nue } from './cote.js?v=10';
-import { COURS, BLOCS, ARRETS, REPERES, TRONCS, sur, val } from './cours.js?v=10'; import * as BOURG from './bourg.js?v=10'; import * as FJORD from './fjord.js?v=10';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=11';
+import * as R from './relief.js?v=11';
+import { LACS, VILLAGE, HALTES, LIEUX, DEFIS } from './domaine.js?v=11'; import { bordMer, falaise, ilot, nue } from './cote.js?v=11';
+import { COURS, BLOCS, ARRETS, REPERES, TRONCS, sur, val } from './cours.js?v=11'; import * as BOURG from './bourg.js?v=11'; import * as FJORD from './fjord.js?v=11';
 export { COURS, BLOCS, ARRETS, REPERES, TRONCS, sur, val };
 export const arbres = [], buissons = [], rochers = [], cailloux = [], racines = [], chalets = [], defis = [], lieux = [], flottes = [], roseaux = [], rivage = [], ruisseaux = [], ponts = [], arches = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
