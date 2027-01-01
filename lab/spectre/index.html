@@ -60,9 +60,6 @@ svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-wi
 #rec i{width:16px;height:16px;border-radius:50%;background:var(--rec);transition:border-radius .15s}
 #rec.on{background:color-mix(in srgb,var(--rec) 20%,transparent)}#rec.on i{border-radius:3px}
 #list[aria-expanded=true]{color:var(--acc)}
-.tog{flex:1;display:flex;gap:8px}
-.tog button{flex:1;min-height:36px;margin:4px 0;border:1px solid var(--line);border-radius:3px;color:var(--mut)}
-.tog button[aria-pressed=true]{color:var(--acc);border-color:var(--acc);font-weight:600}
 #lib{position:absolute;z-index:3;left:calc(var(--l) + 10px);bottom:calc(var(--b) + 68px);width:min(420px,calc(100% - 20px - var(--l) - var(--r)));max-height:min(60%,480px);overflow:auto;overscroll-behavior:contain;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
 #lib h2{font-size:16px}#lib p{color:var(--mut);font-size:14px;margin-top:4px}
 #takes{list-style:none;padding:0}
@@ -105,10 +102,9 @@ svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-wi
 <body>
 <div id="app">
   <header><div id="freq">Spectre</div><div id="info"><span id="note"></span><span id="lvl"></span></div></header>
-  <canvas id="c" role="img" aria-label="Spectre sonore en direct, et son historique en dessous"></canvas>
+  <canvas id="c" role="img" aria-label="Spectrogramme du son en direct"></canvas>
     <div id="panel" hidden>
       <div class="set"><span>Couleurs</span><div id="pals" role="radiogroup" aria-label="Couleurs"></div></div>
-      <div class="set" id="gset"><span>Graphes</span><div class="tog" role="group" aria-label="Graphes affichés"><button data-v="s">Courbe</button><button data-v="h">Historique</button></div></div>
       <div class="set"><span>Sensibilité</span><input id="sens" type="range" min="-30" max="30" step="1" value="0" aria-label="Sensibilité"><button id="auto" aria-pressed="true" aria-label="Sensibilité automatique">Auto</button></div>
     </div>
     <div id="intro" role="status"><h1 id="msg">Appuyez pour écouter les sons autour de vous</h1><p id="sub">Balayez pour changer de vue, écartez deux doigts sur un graphe pour zoomer. Rien n’est envoyé : vos enregistrements restent sur cet appareil.</p></div>
@@ -144,26 +140,28 @@ let under = 10; // hauteur prise en bas à gauche par les boutons
 let F0 = FMIN, F1 = FMAX, vz = null, tz = null, sel = null, frozen = 0;
 let ring = document.createElement('canvas'), rg = ring.getContext('2d'), head = 0, row, due = 0, last = 0;
 let css = [], page = 0, other = 0, off = 0, swipe = null, slideAt = 0; // vue affichée, voisine, décalage en pixels
-try { const v = +localStorage.getItem('spectre-page'); if (v > 0 && v < 9) page = v | 0; } catch {}
+try { const v = +localStorage.getItem('spectre-page2'); if (v > 0 && v < 10) page = v | 0; } catch {}
 let cur = null, peak = null, peakAt = 0, textAt = 0, lut, col;
 
 /* Couleurs : chaque rampe part du fond, le plus fort contraste avec lui. [thème clair, thème sombre] */
 const PALS = {
+  // Comme dans les logiciels audio : bleu nuit pour le faible, orange puis blanc pour le fort
+  studio: ['Studio', [[255,255,255],[208,219,240],[120,150,210],[70,75,160],[140,45,110],[190,50,40],[120,18,18],[40,5,12]], [[13,15,20],[14,28,72],[28,58,135],[95,62,125],[200,78,42],[248,148,32],[255,218,110],[255,255,240]]],
   ocean: ['Océan', [[255,255,255],[200,221,236],[84,142,200],[39,74,155],[15,16,48]], [[13,15,20],[29,44,94],[47,127,176],[127,214,184],[255,246,194]]],
   magma: ['Magma', [[255,255,255],[253,205,140],[232,90,90],[130,35,125],[20,10,50]], [[13,15,20],[81,18,124],[183,55,121],[252,137,97],[252,253,191]]],
   viridis: ['Viridis', [[255,255,255],[180,222,100],[50,160,130],[50,95,140],[68,1,84]], [[13,15,20],[62,74,137],[38,130,142],[109,205,89],[253,231,37]]],
   gris: ['Gris', [[255,255,255],[205,206,212],[140,142,152],[75,77,90],[10,11,20]], [[13,15,20],[62,65,76],[122,126,138],[188,191,200],[255,255,255]]]
 };
 const dark = matchMedia('(prefers-color-scheme:dark)');
-let pal = 'ocean';
+let pal = 'studio';
 try { const v = localStorage.getItem('spectre-couleurs'); if (v in PALS) pal = v; } catch {}
 function theme() {
   const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim();
   col = {bg: v('--bg'), ink: v('--ink'), mut: v('--mut'), line: v('--line'), acc: v('--acc')};
-  const st = PALS[pal][dark.matches ? 2 : 1]; col.curve = `rgb(${st[3]})`;
+  const st = PALS[pal][dark.matches ? 2 : 1]; col.curve = `rgb(${st[Math.round((st.length - 1) * .75)]})`;
   lut = new Uint32Array(256); css = [];
   for (let i = 0; i < 256; i++) {
-    const t = i / 255 * 4, k = Math.min(3, t | 0), f = t - k, c = st[k].map((a, j) => Math.round(a + (st[k + 1][j] - a) * f));
+    const n = st.length - 1, t = i / 255 * n, k = Math.min(n - 1, t | 0), f = t - k, c = st[k].map((a, j) => Math.round(a + (st[k + 1][j] - a) * f));
     css[i] = `rgb(${c})`;
     lut[i] = (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
   }
@@ -216,13 +214,13 @@ function levelUI() {
 function saveLevel() { try { localStorage.setItem('spectre-niveau', auto ? 'auto' : sens.value); } catch {} }
 sens.oninput = () => { auto = false; top_ = -25 - sens.value; levelUI(); saveLevel(); dirty = true; draw(); };
 $('auto').onclick = () => { auto = !auto; levelUI(); saveLevel(); };
-const panel = o => { if (o) { $('gset').hidden = !!page; lib(false); } $('panel').hidden = !o; $('lv').setAttribute('aria-expanded', o); };
+const panel = o => { if (o) lib(false); $('panel').hidden = !o; $('lv').setAttribute('aria-expanded', o); };
 $('lv').onclick = () => panel($('panel').hidden);
 function autoLevel(dt) { // monte vite, redescend lentement ; en bas, le bruit de fond reste pâle
   let m = -200;
-  if (page) { const bin = ctx.sampleRate / an.fftSize; for (let i = Math.ceil(FMIN / bin); i < smooth.length && i * bin <= FMAX; i++) if (smooth[i] > m) m = smooth[i]; }
+  if (page !== 1) { const bin = ctx.sampleRate / an.fftSize; for (let i = Math.ceil(FMIN / bin); i < smooth.length && i * bin <= FMAX; i++) if (smooth[i] > m) m = smooth[i]; }
   else for (let x = 0; x < W; x++) if (lev[x] > m) m = lev[x];
-  const t = Math.max(-50, Math.min(-8, m + (page || show === 'h' ? 8 : Math.max(8, RANGE * 38 * D / Math.max(1, specBot - specTop))))); // les pics restent sous la lecture
+  const t = Math.max(-50, Math.min(-8, m + (page !== 1 ? 8 : Math.max(8, RANGE * 38 * D / Math.max(1, specBot - specTop))))); // les pics restent sous la lecture
   top_ += (t - top_) * (1 - Math.exp(-dt / (t > top_ ? .25 : 6)));
 }
 const raw = db => (db - top_ + RANGE) / RANGE;
@@ -247,25 +245,12 @@ function remap() { // après un changement de taille ou de zoom
   buildMap(); dirty = true;
   if (an) for (let x = 0; x < W; x++) lev[x] = hold[x] = at(smooth, x);
 }
-/* Affichage : 'sh' les deux, 's' courbe, 'h' historique */
-let show = 'sh';
-try { const v = localStorage.getItem('spectre-vue'); if (v === 's' || v === 'h') show = v; } catch {}
-const views = [...document.querySelectorAll('.tog button')];
-function place() {
-  // Un seul graphe : l'échelle passe en haut, les boutons ne la cachent pas
-  const a = Math.round(AXIS * D);
-  axisY = show === 'sh' ? Math.round((H - a) * .4) : 0;
-  specTop = show === 'sh' ? 0 : a; specBot = show === 'sh' ? axisY : show === 's' ? H : a;
-  fallY = axisY + a; fallH = show === 's' ? 0 : H - fallY;
-  $('app').dataset.vue = page ? 'x' : show;
+/* Les deux graphes : 'h' spectrogramme, 's' courbe. L'échelle est en haut, les boutons ne la cachent pas */
+let show = 'h';
+function place(v = page === 1 ? 's' : 'h') {
+  show = v; axisY = 0; specTop = fallY = Math.round(AXIS * D);
+  specBot = v === 's' ? H : fallY; fallH = v === 's' ? 0 : H - fallY;
 }
-function view(v) {
-  show = v; try { localStorage.setItem('spectre-vue', v); } catch {}
-  views.forEach(b => b.setAttribute('aria-pressed', v.includes(b.dataset.v)));
-  sel = null; place(); dirty = true; draw();
-}
-// Chaque icône affiche ou masque son graphe ; masquer le dernier fait revenir l'autre
-views.forEach(b => b.onclick = () => { const k = b.dataset.v, o = k === 's' ? 'h' : 's'; view(show === 'sh' || show === k ? o : 'sh'); });
 function buildMap() {
   if (!an || !W) return;
   const bin = ctx.sampleRate / an.fftSize; map = new Float32Array(W * 2);
@@ -282,7 +267,7 @@ function at(a, x, map_ = map) { // interpole dans les graves, garde le maximum d
 function findPeak(now) { // le plus fort dans la zone affichée
   const bin = ctx.sampleRate / an.fftSize, n = smooth.length - 2, lo = Math.ceil(FMIN / bin), hi = Math.min(n, FMAX / bin | 0);
   let sum = 0; for (let i = lo; i <= hi; i++) sum += smooth[i];
-  const l0 = Math.max(lo, Math.floor((page ? FMIN : F0) / bin)), h0 = Math.min(hi, Math.ceil((page ? FMAX : F1) / bin));
+  const l0 = Math.max(lo, Math.floor((page > 1 ? FMIN : F0) / bin)), h0 = Math.min(hi, Math.ceil((page > 1 ? FMAX : F1) / bin));
   let b = l0; for (let i = l0; i <= h0; i++) if (smooth[i] > smooth[b]) b = i;
   const l = smooth[b - 1], m = smooth[b], r = smooth[b + 1], q = l - 2 * m + r;
   if (m > sum / (hi - lo + 1) + 18 && m > -95 && m >= l && m >= r) {
@@ -321,14 +306,14 @@ function tick(now) {
   }
   due += SPEED * D * dt;
   while (due >= 1) { due--; head = (head + ring.height - 1) % ring.height; rg.putImageData(row, 0, head); }
-  if (auto && !vz) autoLevel(dt);
+  if (auto && !(vz && page === 1)) autoLevel(dt);
   findPeak(now); if (rec && now - rec.t0 > MAXREC * 1000) { stopRec(); toast('Arrêté à 10 minutes, c’est le maximum'); }
   PAGES[page][2]?.(dt); if (off) PAGES[other][2]?.(dt); draw();
   if (now - textAt > 120) { textAt = now; text(); if (rec) $('name').textContent = 'Enregistrement ' + clock((now - rec.t0) / 1000); if (buf) playerUI(); if (auto && !$('panel').hidden) levelUI(); }
 }
 
 function drawGraphs() {
-  if (dirty) paint();
+  if (dirty && show === 'h') paint();
   g.fillStyle = col.bg; g.fillRect(0, 0, W, H);
   g.imageSmoothingEnabled = false;
   const n1 = Math.min(fallH, ring.height - head), n2 = fallH - n1; // l'historique continue même masqué
@@ -337,10 +322,10 @@ function drawGraphs() {
   g.font = `${12 * D}px -apple-system,system-ui,sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineWidth = D;
   for (const [f, t] of ticks()) {
     const x = Math.round(xOf(f)) + .5;
-    if (show !== 'h') { g.strokeStyle = col.line; g.beginPath(); g.moveTo(x, specTop); g.lineTo(x, specBot); g.stroke(); }
+    if (show === 's') { g.strokeStyle = col.line; g.beginPath(); g.moveTo(x, specTop); g.lineTo(x, specBot); g.stroke(); }
     if (x > 9 * D && x < W - 9 * D) { g.fillStyle = col.mut; g.fillText(t, x, axisY + AXIS * D / 2); }
   }
-  if (show !== 'h') {
+  if (show === 's') {
     const [lo, hi] = vz || [0, 1], y = db => specBot - Math.max(-.02, Math.min(1.05, (raw(db) - lo) / (hi - lo))) * (specBot - specTop - 4 * D);
     g.save(); g.beginPath(); g.rect(0, specTop, W, specBot - specTop); g.clip();
     g.beginPath(); g.moveTo(0, specBot + D);
@@ -348,7 +333,6 @@ function drawGraphs() {
     g.lineTo(W, specBot + D); g.closePath(); g.fillStyle = col.curve; g.fill();
     g.beginPath(); for (let x = 0; x < W; x += 2) g.lineTo(x, y(hold[x]) - D);
     g.strokeStyle = col.mut; g.stroke(); g.restore();
-    if (show === 'sh') { g.strokeStyle = col.line; g.beginPath(); g.moveTo(0, specBot + .5); g.lineTo(W, specBot + .5); g.stroke(); }
   }
   // Repères de temps
   if (fallH) {
@@ -390,7 +374,7 @@ function text() {
     $('note').textContent = fy && sel.reg === 'h' ? num(h / fallH * span(), .1) + ' s' : ''; $('lvl').textContent = ''; return;
   }
   let p = peak;
-  if (!page && cur != null && cur >= F0 && cur <= F1) p = {f: cur, db: lev[Math.min(W - 1, xOf(cur) | 0)], c: true};
+  if (page < 2 && cur != null && cur >= F0 && cur <= F1) p = {f: cur, db: lev[Math.min(W - 1, xOf(cur) | 0)], c: true};
   if (!p) { $('freq').textContent = '–'; $('note').textContent = 'Pas de son dominant'; $('lvl').textContent = ''; return; }
   const m = 69 + 12 * Math.log2(p.f / 440), n = Math.round(m), c = Math.round((m - n) * 100), o = Math.floor(n / 12) - 1, nn = NOTES[(n % 12 + 12) % 12];
   $('freq').textContent = hz(p.f);
@@ -400,22 +384,23 @@ function text() {
 }
 
 /* Vues : on passe de l'une à l'autre en balayant, avec les points ou les flèches du clavier */
-const PAGES = [['Graphes', drawGraphs], ['Moyenne et crêtes', drawMean], ['Oscilloscope', drawScope, stepScope], ['Portrait de phase', drawPhase], ['Spirale des notes', drawSpiral],
+const PAGES = [['Spectrogramme', () => graph('h')], ['Courbe du spectre', () => graph('s')], ['Moyenne et crêtes', drawMean], ['Oscilloscope', drawScope, stepScope], ['Portrait de phase', drawPhase], ['Spirale des notes', drawSpiral],
   ['Harmoniques', drawHarm], ['Relief', drawRelief], ['Similarité', drawSim], ['Figures de Chladni', drawSand, stepSand]];
+function graph(v) { place(v); drawGraphs(); place(); } // pendant un glissement, les deux peuvent être à l'écran
 const calm = matchMedia('(prefers-reduced-motion:reduce)'), couch = matchMedia('(max-height:480px) and (orientation:landscape)');
 const dots = PAGES.map(([n], i) => { const b = document.createElement('button'); b.title = n; b.setAttribute('aria-label', n); b.append(document.createElement('i')); b.onclick = () => go(i, i > page ? 1 : -1); $('dots').append(b); return b; });
 function go(n, dir) {
   n = (n + PAGES.length) % PAGES.length; if (n === page) return;
   dropSel(); other = page; page = n; off = calm.matches ? 0 : Math.max(-W, Math.min(W, off + dir * W));
-  try { localStorage.setItem('spectre-page', n); } catch {}
+  try { localStorage.setItem('spectre-page2', n); } catch {}
   pageUI(); if (an) { peak = null; findPeak(performance.now()); listen(0); } draw(); text();
 }
 function pageUI() {
   dots.forEach((b, i) => i === page ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
-  cv.setAttribute('aria-label', page ? PAGES[page][0] + ' du son en direct' : 'Spectre sonore en direct, et son historique en dessous');
-  $('gset').hidden = !!page; $('reset').hidden = page !== 1 && page !== 7; zoomUI(); place(); dockUI();
+  cv.setAttribute('aria-label', PAGES[page][0] + ' du son en direct');
+  $('reset').hidden = page !== 2 && page !== 8; zoomUI(); place(); $('app').dataset.vue = page > 1 ? 'x' : show; dockUI();
 }
-const zoomUI = () => $('unzoom').hidden = !!page || F0 === FMIN && F1 === FMAX && !vz && !tz;
+const zoomUI = () => $('unzoom').hidden = page > 1 || F0 === FMIN && F1 === FMAX && !vz && !tz;
 let dockTop = 0; // haut des commandes flottantes, en pixels du graphe
 function dockUI() {
   $('pages').hidden = !an; $('player').hidden = mode !== 'play';
@@ -689,10 +674,10 @@ function shift(x) { // la vue suit le doigt
 }
 /* Deux doigts : chacun garde sous lui la fréquence, le niveau ou l'instant qu'il a touché */
 function startPinch() {
-  if (off && swipe) { off = 0; draw(); } swipe = null; dropSel(); if (page) return;
+  if (off && swipe) { off = 0; draw(); } swipe = null; dropSel(); if (page > 1) return;
   const [a, b] = [...fingers.values()], [t, u] = a.y < b.y ? [a, b] : [b, a], flat = Math.abs(a.x - b.x) >= Math.abs(a.y - b.y);
   if (flat) { const [l, r] = a.x < b.x ? [a, b] : [b, a]; pinch = {k: 'f', l, r, v: [Math.log(fOf(l.x)), Math.log(fOf(r.x))]}; }
-  else if (show !== 'h' && (t.y + u.y) / 2 < specBot) { const [lo, hi] = vz || [0, 1], n = y => lo + (specBot - y) / (specBot - specTop - 4 * D) * (hi - lo); pinch = {k: 'v', l: u, r: t, v: [n(u.y), n(t.y)]}; }
+  else if (show === 's' && (t.y + u.y) / 2 < specBot) { const [lo, hi] = vz || [0, 1], n = y => lo + (specBot - y) / (specBot - specTop - 4 * D) * (hi - lo); pinch = {k: 'v', l: u, r: t, v: [n(u.y), n(t.y)]}; }
   else if (fallH && !rec) { const v = [tOf(t.y), tOf(u.y)]; if (!paused) { autoPaused = false; setPaused(true); } pinch = {k: 't', l: t, r: u, v}; }
 }
 function movePinch() {
@@ -711,7 +696,7 @@ cv.onpointerdown = e => {
   try { cv.setPointerCapture(e.pointerId); } catch {}
   const [x, y] = pos(e);
   if (e.pointerType !== 'mouse') { fingers.set(e.pointerId, {x, y}); if (fingers.size === 2) return startPinch(); if (fingers.size > 2) return; }
-  if (page || e.pointerType !== 'mouse') { swipe = {x0: x, y0: y, from: off, t: performance.now(), on: !!off}; return; }
+  if (page > 1 || e.pointerType !== 'mouse') { swipe = {x0: x, y0: y, from: off, t: performance.now(), on: !!off}; return; }
   sel = {x0: x, y0: y, x, y, on: false, reg: y >= axisY && y < fallY ? 'a' : y < fallY || show === 's' ? 's' : 'h'};
 };
 cv.onpointermove = e => {
@@ -724,7 +709,7 @@ cv.onpointermove = e => {
     if (!swipe.on && Math.abs(dx) > 8 * D && Math.abs(dx) > Math.abs(y - swipe.y0)) { swipe.on = true; swipe.x0 += Math.sign(dx) * 8 * D; }
     if (swipe.on) shift(x); return;
   }
-  if (page || e.pointerType !== 'mouse') return;
+  if (page > 1 || e.pointerType !== 'mouse') return;
   if (sel) {
     sel.x = x; sel.y = y;
     if (!sel.on && Math.hypot(x - sel.x0, y - sel.y0) > 10 * D) { sel.on = true; frozen = 0; }
@@ -738,7 +723,7 @@ cv.onpointerup = e => {
   if (swipe) {
     const s = swipe, d = x - s.x0, quick = performance.now() - s.t < 300; swipe = null;
     if (s.on) { if (Math.abs(d) > (quick ? 24 * D : W * .25)) go(page + (d < 0 ? 1 : -1), d < 0 ? 1 : -1); return; }
-    if (page || Math.hypot(d, y - s.y0) > 12 * D) return;
+    if (page > 1 || Math.hypot(d, y - s.y0) > 12 * D) return;
     if (tap(x, y)) return;
     cur = cur != null && Math.abs(xOf(cur) - x) < 16 * D ? null : fOf(x); draw(); text(); return;
   }
@@ -753,7 +738,7 @@ function tap(x, y) { // deux appuis au même endroit annulent le zoom
 let wx = 0, wAt = 0, wDone = false; // pavé tactile : deux doigts de côté changent de vue, pincer zoome
 cv.addEventListener('wheel', e => {
   e.preventDefault(); if (!an) return; const now = performance.now();
-  if (e.ctrlKey) { if (page) return; const c = Math.log(fOf(pos(e)[0])), k = Math.exp(e.deltaY * .01), lo = Math.log(FMIN), hi = Math.log(FMAX); let a = Math.max(lo, c + (Math.log(F0) - c) * k), b = Math.min(hi, c + (Math.log(F1) - c) * k); if (Math.exp(b) - Math.exp(a) < 40) return; F0 = a <= lo + .005 ? FMIN : Math.exp(a); F1 = b >= hi - .005 ? FMAX : Math.exp(b); pend = true; return; }
+  if (e.ctrlKey) { if (page > 1) return; const c = Math.log(fOf(pos(e)[0])), k = Math.exp(e.deltaY * .01), lo = Math.log(FMIN), hi = Math.log(FMAX); let a = Math.max(lo, c + (Math.log(F0) - c) * k), b = Math.min(hi, c + (Math.log(F1) - c) * k); if (Math.exp(b) - Math.exp(a) < 40) return; F0 = a <= lo + .005 ? FMIN : Math.exp(a); F1 = b >= hi - .005 ? FMAX : Math.exp(b); pend = true; return; }
   if (now - wAt > 180) { wx = 0; wDone = false; } wAt = now; if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) wx += e.deltaX;
   if (!wDone && Math.abs(wx) > 50) { wDone = true; go(page + Math.sign(wx), Math.sign(wx)); }
 }, {passive: false});
@@ -961,10 +946,10 @@ $('play').onclick = () => !an ? start() : paused ? resume() : setPaused(true);
 addEventListener('keydown', e => {
   const d = {ArrowRight: 1, ArrowLeft: -1}[e.key];
   if (d && an && !e.defaultPrevented && e.target.tagName !== 'INPUT') { e.preventDefault(); go(page + d, d); }
-  if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } if (e.key === 'Escape') { if (!$('panel').hidden || !$('lib').hidden) { panel(false); lib(false); } else if (!an) return; else if (sel) dropSel(); else if (!page) unzoom(); } });
+  if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } if (e.key === 'Escape') { if (!$('panel').hidden || !$('lib').hidden) { panel(false); lib(false); } else if (!an) return; else if (sel) dropSel(); else if (page < 2) unzoom(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !an) return; if (autoPaused) resume(); else wake(); });
 
-recolor(); view(show); pageUI(); levelUI(); new ResizeObserver(layout).observe(cv); layout(); requestAnimationFrame(tick);
+recolor(); pageUI(); levelUI(); new ResizeObserver(layout).observe(cv); layout(); requestAnimationFrame(tick);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 </script>
 </body>
