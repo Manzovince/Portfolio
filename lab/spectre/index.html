@@ -25,6 +25,7 @@ button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;touch-
 #app{position:fixed;inset:0;--l:env(safe-area-inset-left);--r:env(safe-area-inset-right);--b:env(safe-area-inset-bottom);--t:env(safe-area-inset-top);--float:color-mix(in srgb,var(--bg) 84%,transparent)}
 #c{position:absolute;top:var(--t);left:var(--l);width:calc(100% - var(--l) - var(--r));height:calc(100% - var(--t));display:block;touch-action:none;cursor:crosshair}
 header{position:absolute;z-index:2;top:calc(var(--t) + 6px);right:calc(var(--r) + 8px);display:flex;align-items:baseline;gap:8px;padding:3px 10px;border-radius:14px;background:var(--float);pointer-events:none;white-space:nowrap}
+header:has(#freq:empty){display:none}
 #app[data-vue=s] header,#app[data-vue=h] header{top:calc(var(--t) + 26px)}
 #freq{font-size:18px;font-weight:600;line-height:1.25}
 #info{color:var(--mut);font-size:13px;display:flex;gap:8px}
@@ -111,7 +112,7 @@ svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-wi
 </head>
 <body>
 <div id="app">
-  <header><div id="freq">Spectre</div><div id="info"><span id="note"></span><span id="lvl"></span></div></header>
+  <header><div id="freq"></div><div id="info"><span id="note"></span><span id="lvl"></span></div></header>
   <canvas id="c" role="img" aria-label="Spectrogramme du son en direct"></canvas>
     <div id="panel" hidden>
       <div class="set"><span>Couleurs</span><div id="pals" role="radiogroup" aria-label="Couleurs"></div></div>
@@ -1068,7 +1069,7 @@ function fail(msg) {
   if (ctx) { ctx.onstatechange = null; ctx.close().catch(() => {}); }
   ctx = an = testSrc = null; lock?.release().catch(() => {});
   paused = false; sel = cur = peak = swipe = pinch = null; off = 0; F0 = FMIN; F1 = FMAX; vz = tz = null; zoomUI(); playUI(); closeAll(); dockUI();
-  $('freq').textContent = 'Spectre'; $('note').textContent = $('lvl').textContent = '';
+  $('freq').textContent = $('note').textContent = $('lvl').textContent = '';
   $('msg').textContent = msg[0]; $('sub').textContent = msg[1]; $('intro').hidden = false;
 }
 function ensure() { // la chaîne d'analyse, commune au micro et à la réécoute
