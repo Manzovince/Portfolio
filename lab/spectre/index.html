@@ -40,7 +40,7 @@ svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-wi
 .left{justify-self:start}.side{justify-self:end}
 .left button,.side button{width:38px;height:42px;display:grid;place-items:center;padding:0;color:var(--mut)}
 .left button:focus-visible,.side button:focus-visible{outline-offset:-3px;border-radius:20px}
-#app[data-vue=x] #c{cursor:grab}
+#app[data-vue=x] #c{cursor:grab}#app[data-vue=o] #c{cursor:pointer}
 /* Au-dessus du bouton : message, réécoute, nom de la vue et points */
 #dock{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(var(--b) + 64px);width:min(420px,calc(100% - 20px));display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
 #dock>*{pointer-events:auto}
@@ -60,6 +60,15 @@ svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-wi
 #rec i{width:16px;height:16px;border-radius:50%;background:var(--rec);transition:border-radius .15s}
 #rec.on{background:color-mix(in srgb,var(--rec) 20%,transparent)}#rec.on i{border-radius:3px}
 #list[aria-expanded=true]{color:var(--acc)}
+#vues{position:absolute;z-index:3;right:calc(var(--r) + 10px);bottom:calc(var(--b) + 68px);width:min(340px,calc(100% - 20px - var(--l) - var(--r)));max-height:min(calc(100% - 100px),540px);overflow:auto;overscroll-behavior:contain;padding:8px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.head{display:flex;align-items:center;justify-content:space-between}.head h2{font-size:16px}.head button{min-height:40px;padding:0 4px;color:var(--acc);font-weight:600}
+#vlist{list-style:none;padding:0}#vlist li{display:flex;align-items:center;border-top:1px solid var(--line);background:var(--bg)}#vlist .held{background:color-mix(in srgb,var(--acc) 20%,var(--bg))}
+#vlist label{flex:1;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}#vlist input{width:20px;height:20px;accent-color:var(--acc)}
+.grip{width:44px;height:44px;display:grid;place-items:center;padding:0;color:var(--mut);touch-action:none;cursor:grab}
+#bvues{flex:1;min-height:44px;padding:0;text-align:left;color:var(--ink);display:flex;align-items:center;justify-content:space-between}
+#last{font-size:13px;font-weight:600}
+#iso[aria-pressed=true]{color:var(--acc);background:color-mix(in srgb,var(--acc) 20%,transparent)}
+#speed{min-width:38px;height:42px;padding:0;font-size:15px;color:var(--mut)}#speed.on{color:var(--acc);font-weight:600}
 #lib{position:absolute;z-index:3;left:calc(var(--l) + 10px);bottom:calc(var(--b) + 68px);width:min(420px,calc(100% - 20px - var(--l) - var(--r)));max-height:min(60%,480px);overflow:auto;overscroll-behavior:contain;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
 #lib h2{font-size:16px}#lib p{color:var(--mut);font-size:14px;margin-top:4px}
 #takes{list-style:none;padding:0}
@@ -95,6 +104,7 @@ svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-wi
   #panel{right:calc(var(--r) + 64px);bottom:calc(var(--b) + 8px)}
   #intro{justify-content:center;padding:20px 80px}
   #dock{bottom:calc(var(--b) + 4px);width:min(420px,calc(100% - 150px))}#pages{flex-direction:row;gap:6px;padding:0 10px}
+  #vues{right:calc(var(--r) + 64px);bottom:calc(var(--b) + 8px);max-height:calc(100% - 16px)}
   #lib{left:auto;right:calc(var(--r) + 64px);bottom:calc(var(--b) + 8px);max-height:calc(100% - 16px)}
 }
 </style>
@@ -106,21 +116,24 @@ svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-wi
     <div id="panel" hidden>
       <div class="set"><span>Couleurs</span><div id="pals" role="radiogroup" aria-label="Couleurs"></div></div>
       <div class="set"><span>Sensibilité</span><input id="sens" type="range" min="-30" max="30" step="1" value="0" aria-label="Sensibilité"><button id="auto" aria-pressed="true" aria-label="Sensibilité automatique">Auto</button></div>
+      <div class="set"><span>Vues</span><button id="bvues"><span id="nvues"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     </div>
     <div id="intro" role="status"><h1 id="msg">Appuyez pour écouter les sons autour de vous</h1><p id="sub">Balayez pour changer de vue, écartez deux doigts sur un graphe pour zoomer. Rien n’est envoyé : vos enregistrements restent sur cet appareil.</p></div>
+  <div id="vues" role="group" aria-label="Choix des vues" hidden><div class="head"><h2>Vues</h2><button id="vok">Terminé</button></div><ul id="vlist"></ul></div>
   <div id="lib" hidden><h2>Enregistrements</h2><p id="none">Appuyez sur le rond rouge pour en faire un.</p><ul id="takes"></ul></div>
   <div id="dock">
     <div id="toast" role="status" hidden></div>
-    <div id="player" hidden><button id="back" aria-label="Revenir au micro" title="Revenir au micro"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input id="seek" type="range" min="0" step="0.01" value="0" aria-label="Position"><span id="time"></span></div>
+    <div id="player" hidden><button id="back" aria-label="Revenir au micro" title="Revenir au micro"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><input id="seek" type="range" min="0" step="0.01" value="0" aria-label="Position"><span id="time"></span><button id="speed" title="Vitesse"></button></div>
     <div id="pages" hidden><span id="name"></span><nav id="dots" aria-label="Vues"></nav></div>
   </div>
   <footer>
     <div class="left">
       <button id="rec" aria-label="Enregistrer" title="Enregistrer"><i></i></button>
+      <button id="last" aria-label="Garder les 30 dernières secondes" title="Garder les 30 dernières secondes" hidden>−30 s</button>
       <button id="list" aria-label="Enregistrements" title="Enregistrements" aria-expanded="false" aria-controls="lib"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
     </div>
     <button id="play" aria-label="Écouter"><svg class="pl" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
-    <div class="side"><button id="reset" aria-label="Remettre à zéro" title="Remettre à zéro" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button><button id="unzoom" aria-label="Annuler le zoom" title="Annuler le zoom" hidden><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5M7.5 10.5h6"/></svg></button><button id="lv" aria-label="Réglages" aria-expanded="false" aria-controls="panel" title="Réglages"><svg viewBox="0 0 24 24"><path d="M3 8h9M18 8h3M3 16h3M12 16h9"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/></svg></button></div>
+    <div class="side"><button id="iso" hidden><svg viewBox="0 0 24 24"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M8 10v4M12 8v8M16 10v4"/></svg></button><button id="reset" aria-label="Remettre à zéro" title="Remettre à zéro" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button><button id="unzoom" aria-label="Annuler le zoom" title="Annuler le zoom" hidden><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5M7.5 10.5h6"/></svg></button><button id="lv" aria-label="Réglages" aria-expanded="false" aria-controls="panel" title="Réglages"><svg viewBox="0 0 24 24"><path d="M3 8h9M18 8h3M3 16h3M12 16h9"/><circle cx="15" cy="8" r="3"/><circle cx="9" cy="16" r="3"/></svg></button></div>
   </footer>
 </div>
 <script>
@@ -181,7 +194,7 @@ function recolor() {
     b.firstChild.style.background = `linear-gradient(90deg,${PALS[k][dark.matches ? 2 : 1].map(c => `rgb(${c})`)})`; });
   dirty = true; draw();
 }
-const span = () => tz ? tz[1] - tz[0] : fallH / (SPEED * D);
+const span = () => tz ? tz[1] - tz[0] : over() ? buf.duration : fallH / (SPEED * D);
 const tOf = y => (tz ? tz[0] : 0) + (y - fallY) / fallH * span();
 function paint() { // tout l'historique visible, à partir des mesures gardées
   dirty = false; if (!row) return;
@@ -214,7 +227,7 @@ function levelUI() {
 function saveLevel() { try { localStorage.setItem('spectre-niveau', auto ? 'auto' : sens.value); } catch {} }
 sens.oninput = () => { auto = false; top_ = -25 - sens.value; levelUI(); saveLevel(); dirty = true; draw(); };
 $('auto').onclick = () => { auto = !auto; levelUI(); saveLevel(); };
-const panel = o => { if (o) lib(false); $('panel').hidden = !o; $('lv').setAttribute('aria-expanded', o); };
+const panel = o => { if (o) { lib(false); vues(false); countUI(); } $('panel').hidden = !o; $('lv').setAttribute('aria-expanded', o); };
 $('lv').onclick = () => panel($('panel').hidden);
 function autoLevel(dt) { // monte vite, redescend lentement ; en bas, le bruit de fond reste pâle
   let m = -200;
@@ -248,8 +261,9 @@ function remap() { // après un changement de taille ou de zoom
 /* Les deux graphes : 'h' spectrogramme, 's' courbe. L'échelle est en haut, les boutons ne la cachent pas */
 let show = 'h';
 function place(v = page === 1 ? 's' : 'h') {
-  show = v; axisY = 0; specTop = fallY = Math.round(AXIS * D);
-  specBot = v === 's' ? H : fallY; fallH = v === 's' ? 0 : H - fallY;
+  const o = over(v); // enregistrement entier : il tient entre la lecture en haut et les boutons en bas
+  show = v; axisY = o ? Math.round(36 * D) : 0; specTop = fallY = axisY + Math.round(AXIS * D);
+  specBot = v === 's' ? H : fallY; fallH = v === 's' ? 0 : o ? Math.max(40 * D, Math.round((dockTop || H) - 8 * D - fallY)) : H - fallY;
 }
 function buildMap() {
   if (!an || !W) return;
@@ -264,10 +278,11 @@ function at(a, x, map_ = map) { // interpole dans les graves, garde le maximum d
   return m;
 }
 
+const slow = () => mode === 'play' && page === 0 ? rate : 1; // la vue d'ensemble garde les vraies fréquences au ralenti
 function findPeak(now) { // le plus fort dans la zone affichée
   const bin = ctx.sampleRate / an.fftSize, n = smooth.length - 2, lo = Math.ceil(FMIN / bin), hi = Math.min(n, FMAX / bin | 0);
   let sum = 0; for (let i = lo; i <= hi; i++) sum += smooth[i];
-  const l0 = Math.max(lo, Math.floor((page > 1 ? FMIN : F0) / bin)), h0 = Math.min(hi, Math.ceil((page > 1 ? FMAX : F1) / bin));
+  const l0 = Math.max(lo, Math.floor((page > 1 ? FMIN : F0) * slow() / bin)), h0 = Math.min(hi, Math.ceil((page > 1 ? FMAX : F1) * slow() / bin));
   let b = l0; for (let i = l0; i <= h0; i++) if (smooth[i] > smooth[b]) b = i;
   const l = smooth[b - 1], m = smooth[b], r = smooth[b + 1], q = l - 2 * m + r;
   if (m > sum / (hi - lo + 1) + 18 && m > -95 && m >= l && m >= r) {
@@ -313,12 +328,14 @@ function tick(now) {
 }
 
 function drawGraphs() {
-  if (dirty && show === 'h') paint();
+  if (dirty && show === 'h' && !over()) paint();
   g.fillStyle = col.bg; g.fillRect(0, 0, W, H);
   g.imageSmoothingEnabled = false;
   const n1 = Math.min(fallH, ring.height - head), n2 = fallH - n1; // l'historique continue même masqué
+  if (over()) drawWhole(); else {
   if (n1 > 0) g.drawImage(ring, 0, head, W, n1, 0, fallY, W, n1);
   if (n2 > 0) g.drawImage(ring, 0, 0, W, n2, 0, fallY + n1, W, n2);
+  }
   g.font = `${12 * D}px -apple-system,system-ui,sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineWidth = D;
   for (const [f, t] of ticks()) {
     const x = Math.round(xOf(f)) + .5;
@@ -336,16 +353,17 @@ function drawGraphs() {
   }
   // Repères de temps
   if (fallH) {
-    const s = span(), step = [.05, .1, .2, .5, 1, 2, 5, 10].find(v => v / s * fallH >= 60 * D) || 20, t0 = tz ? tz[0] : 0;
+    const s = span(), step = [.05, .1, .2, .5, 1, 2, 5, 10, 20, 30, 60].find(v => v / s * fallH >= 60 * D) || 120, end = over() ? fallY + fallH - 8 * D : H - under * D, t0 = tz ? tz[0] : 0;
     g.textAlign = 'left';
     for (let i = Math.floor(t0 / step) + 1; ; i++) {
-      const yy = fallY + (i * step - t0) / s * fallH; if (yy > H - under * D) break; // pas de repère sous les boutons
+      const yy = fallY + (i * step - t0) / s * fallH; if (yy > end) break; // pas de repère sous les boutons
       if (yy < fallY + 10 * D) continue;
-      const t = num(i * step, step) + ' s', w = g.measureText(t).width;
+      const t = i * step >= 60 && step >= 1 ? clock(i * step) : num(i * step, step) + ' s', w = g.measureText(t).width;
       g.fillStyle = col.bg; g.fillRect(0, yy - 9 * D, w + 12 * D, 18 * D);
       g.fillStyle = col.mut; g.fillText(t, 6 * D, yy);
     }
   }
+  if (over()) drawHead();
   if (cur != null && cur >= F0 && cur <= F1 && !sel?.on) { const x = Math.round(xOf(cur)) + .5;
     g.strokeStyle = col.ink; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
   if (sel?.on) { const [x, y, w, h] = box();
@@ -370,11 +388,11 @@ function text() {
   if (!an) return;
   if (sel?.on) { // ce qu'on est en train d'entourer
     const [x, y, w, h, fx, fy] = box();
-    $('freq').textContent = fx ? hz(fOf(x)) + ' à ' + hz(fOf(x + w)) : 'Zoom';
+    $('freq').textContent = fx ? hz(fOf(x)) + ' à ' + hz(fOf(x + w)) : arm ? 'Zone' : 'Zoom';
     $('note').textContent = fy && sel.reg === 'h' ? num(h / fallH * span(), .1) + ' s' : ''; $('lvl').textContent = ''; return;
   }
-  let p = peak;
-  if (page < 2 && cur != null && cur >= F0 && cur <= F1) p = {f: cur, db: lev[Math.min(W - 1, xOf(cur) | 0)], c: true};
+  let p = peak && {f: peak.f / slow(), db: peak.db};
+  if (page < 2 && cur != null && cur >= F0 && cur <= F1) p = {f: cur, db: over() ? smooth[Math.round(cur * rate / ctx.sampleRate * an.fftSize)] : lev[Math.min(W - 1, xOf(cur) | 0)], c: true};
   if (!p) { $('freq').textContent = '–'; $('note').textContent = 'Pas de son dominant'; $('lvl').textContent = ''; return; }
   const m = 69 + 12 * Math.log2(p.f / 440), n = Math.round(m), c = Math.round((m - n) * 100), o = Math.floor(n / 12) - 1, nn = NOTES[(n % 12 + 12) % 12];
   $('freq').textContent = hz(p.f);
@@ -388,17 +406,21 @@ const PAGES = [['Spectrogramme', () => graph('h')], ['Courbe du spectre', () => 
   ['Harmoniques', drawHarm], ['Relief', drawRelief], ['Similarité', drawSim], ['Figures de Chladni', drawSand, stepSand]];
 function graph(v) { place(v); drawGraphs(); place(); } // pendant un glissement, les deux peuvent être à l'écran
 const calm = matchMedia('(prefers-reduced-motion:reduce)'), couch = matchMedia('(max-height:480px) and (orientation:landscape)');
-const dots = PAGES.map(([n], i) => { const b = document.createElement('button'); b.title = n; b.setAttribute('aria-label', n); b.append(document.createElement('i')); b.onclick = () => go(i, i > page ? 1 : -1); $('dots').append(b); return b; });
+let dots = [];
+function dotsUI() {
+  $('dots').textContent = ''; const o = seen();
+  dots = o.map((n, i) => { const b = document.createElement('button'); b.title = PAGES[n][0]; b.dataset.n = n; b.setAttribute('aria-label', b.title); b.append(document.createElement('i')); b.onclick = () => go(n, i > seen().indexOf(page) ? 1 : -1); $('dots').append(b); return b; });
+}
 function go(n, dir) {
-  n = (n + PAGES.length) % PAGES.length; if (n === page) return;
+  if (n === page) { off = 0; draw(); return; }
   dropSel(); other = page; page = n; off = calm.matches ? 0 : Math.max(-W, Math.min(W, off + dir * W));
   try { localStorage.setItem('spectre-page2', n); } catch {}
   pageUI(); if (an) { peak = null; findPeak(performance.now()); listen(0); } draw(); text();
 }
 function pageUI() {
-  dots.forEach((b, i) => i === page ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+  dots.forEach(b => +b.dataset.n === page ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
   cv.setAttribute('aria-label', PAGES[page][0] + ' du son en direct');
-  $('reset').hidden = page !== 2 && page !== 8; zoomUI(); place(); $('app').dataset.vue = page > 1 ? 'x' : show; dockUI();
+  $('reset').hidden = page !== 2 && page !== 8; zoomUI(); place(); if (page) arm = false; dockUI();
 }
 const zoomUI = () => $('unzoom').hidden = page > 1 || F0 === FMIN && F1 === FMAX && !vz && !tz;
 let dockTop = 0; // haut des commandes flottantes, en pixels du graphe
@@ -406,7 +428,9 @@ function dockUI() {
   $('pages').hidden = !an; $('player').hidden = mode !== 'play';
   $('name').classList.toggle('rec', !!rec); $('name').textContent = rec ? 'Enregistrement ' + clock((performance.now() - rec.t0) / 1000) : PAGES[page][0];
   if (mode === 'play') playerUI();
-  const c = cv.getBoundingClientRect(), e = mode === 'play' ? $('player') : $('pages'), b = e.hidden ? $('play') : e; dockTop = (b.getBoundingClientRect().top - c.top) * D; draw();
+  const c = cv.getBoundingClientRect(), e = mode === 'play' ? $('player') : $('pages'), b = e.hidden ? $('play') : e; dockTop = (b.getBoundingClientRect().top - c.top) * D;
+  const h = fallH, y = fallY; place(); if (h !== fallH || y !== fallY) dirty = true;
+  $('app').dataset.vue = over() && page === 0 ? 'o' : page > 1 ? 'x' : show; soundUI(); keepUI(); draw();
 }
 function draw() {
   if (!W || !lev) return;
@@ -647,9 +671,10 @@ function box() { // zone entourée : x, y, largeur, hauteur, zoom en x ?, zoom e
 function applyZoom() {
   const [x, y, w, h, fx, fy] = box(), reg = sel.reg; sel = null;
   if (fy && reg === 'h') { // un morceau du passé : on s'arrête dessus
+    if (over()) frozen = 0;
     const a = tOf(y) + frozen, b = tOf(y + h) + frozen, c = (a + b) / 2, d = Math.max(.05, (b - a) / 2);
-    if (!paused) { autoPaused = false; setPaused(true); }
-    tz = [Math.max(0, c - d), Math.max(0, c - d) + 2 * d];
+    if (over()) { const m = Math.min(buf.duration, 2 * d), a0 = Math.max(0, Math.min(buf.duration - m, c - d)); tz = [a0, a0 + m]; }
+    else { if (!paused) { autoPaused = false; setPaused(true); } tz = [Math.max(0, c - d), Math.max(0, c - d) + 2 * d]; }
   }
   if (fy && reg === 's') {
     const [lo, hi] = vz || [0, 1], n = v => lo + (specBot - v) / (specBot - specTop - 4 * D) * (hi - lo), a = n(y + h), b = n(y);
@@ -661,7 +686,7 @@ function applyZoom() {
   }
   frozen = 0; zoomed();
 }
-function zoomed() { zoomUI(); peak = null; if (paused && an) findPeak(performance.now()); remap(); draw(); text(); }
+function zoomed() { zoomUI(); peak = null; if (paused && an) findPeak(performance.now()); remap(); if (mode === 'play') scanDetail(); draw(); text(); }
 function unzoom() { F0 = FMIN; F1 = FMAX; vz = tz = cur = null; zoomed(); }
 function dropSel() { if (!sel) return; const on = sel.on; sel = null; frozen = 0; if (on) { dirty = true; draw(); text(); } }
 $('unzoom').onclick = unzoom;
@@ -670,7 +695,7 @@ $('unzoom').onclick = unzoom;
 let tapAt = 0, tapX = 0, tapY = 0, pend = false, pinch = null;
 const fingers = new Map();
 function shift(x) { // la vue suit le doigt
-  off = Math.max(-W, Math.min(W, swipe.from + x - swipe.x0)); if (!swipe.from) other = (page + (off < 0 ? 1 : PAGES.length - 1)) % PAGES.length; draw();
+  off = Math.max(-W, Math.min(W, swipe.from + x - swipe.x0)); if (!swipe.from) other = near(off < 0 ? 1 : -1); if (other === page) off = 0; draw();
 }
 /* Deux doigts : chacun garde sous lui la fréquence, le niveau ou l'instant qu'il a touché */
 function startPinch() {
@@ -678,7 +703,7 @@ function startPinch() {
   const [a, b] = [...fingers.values()], [t, u] = a.y < b.y ? [a, b] : [b, a], flat = Math.abs(a.x - b.x) >= Math.abs(a.y - b.y);
   if (flat) { const [l, r] = a.x < b.x ? [a, b] : [b, a]; pinch = {k: 'f', l, r, v: [Math.log(fOf(l.x)), Math.log(fOf(r.x))]}; }
   else if (show === 's' && (t.y + u.y) / 2 < specBot) { const [lo, hi] = vz || [0, 1], n = y => lo + (specBot - y) / (specBot - specTop - 4 * D) * (hi - lo); pinch = {k: 'v', l: u, r: t, v: [n(u.y), n(t.y)]}; }
-  else if (fallH && !rec) { const v = [tOf(t.y), tOf(u.y)]; if (!paused) { autoPaused = false; setPaused(true); } pinch = {k: 't', l: t, r: u, v}; }
+  else if (fallH && !rec) { const v = [tOf(t.y), tOf(u.y)]; if (!paused && !over()) { autoPaused = false; setPaused(true); } pinch = {k: 't', l: t, r: u, v}; }
 }
 function movePinch() {
   const {k, l, r, v} = pinch, m = 30 * D, y = k !== 'f', A = y ? l.y : l.x, B = k === 'v' ? Math.min(A - m, r.y) : Math.max(A + m, y ? r.y : r.x), sl = (v[1] - v[0]) / (B - A), val = p => v[0] + (p - A) * sl;
@@ -687,16 +712,16 @@ function movePinch() {
     let f0 = Math.exp(a), f1 = Math.exp(a + w); if (f1 - f0 < 40) { const c = (f0 + f1) / 2; f0 = Math.max(FMIN, c - 20); f1 = f0 + 40; }
     F0 = w > hi - lo - .01 ? FMIN : f0; F1 = w > hi - lo - .01 ? FMAX : Math.min(FMAX, f1);
   } else if (k === 'v') { const w = Math.max(.03, Math.min(1, val(specTop + 4 * D) - val(specBot))), a = Math.max(0, Math.min(1 - w, val(specBot))); vz = w > .99 ? null : [a, a + w]; }
-  else { const w = Math.max(.1, Math.min(KEEP / RATE, sl * fallH)), a = Math.max(0, Math.min(KEEP / RATE - w, val(fallY))); tz = [a, a + w]; }
+  else { const T = over() ? buf.duration : KEEP / RATE, w = Math.max(Math.min(T, .1), Math.min(T, sl * fallH)), a = Math.max(0, Math.min(T - w, val(fallY))); tz = over() && w > T * .99 ? null : [a, a + w]; }
   pend = true;
 }
 cv.onpointerdown = e => {
-  if (!$('panel').hidden || !$('lib').hidden) { panel(false); lib(false); return; }
+  if (anyOpen()) return closeAll();
   if (!an || e.button > 0) return;
   try { cv.setPointerCapture(e.pointerId); } catch {}
   const [x, y] = pos(e);
   if (e.pointerType !== 'mouse') { fingers.set(e.pointerId, {x, y}); if (fingers.size === 2) return startPinch(); if (fingers.size > 2) return; }
-  if (page > 1 || e.pointerType !== 'mouse') { swipe = {x0: x, y0: y, from: off, t: performance.now(), on: !!off}; return; }
+  if (!(arm && page === 0) && (page > 1 || e.pointerType !== 'mouse')) { swipe = {x0: x, y0: y, from: off, t: performance.now(), on: !!off}; return; }
   sel = {x0: x, y0: y, x, y, on: false, reg: y >= axisY && y < fallY ? 'a' : y < fallY || show === 's' ? 's' : 'h'};
 };
 cv.onpointermove = e => {
@@ -709,7 +734,7 @@ cv.onpointermove = e => {
     if (!swipe.on && Math.abs(dx) > 8 * D && Math.abs(dx) > Math.abs(y - swipe.y0)) { swipe.on = true; swipe.x0 += Math.sign(dx) * 8 * D; }
     if (swipe.on) shift(x); return;
   }
-  if (page > 1 || e.pointerType !== 'mouse') return;
+  if (!sel && (page > 1 || e.pointerType !== 'mouse')) return;
   if (sel) {
     sel.x = x; sel.y = y;
     if (!sel.on && Math.hypot(x - sel.x0, y - sel.y0) > 10 * D) { sel.on = true; frozen = 0; }
@@ -722,15 +747,17 @@ cv.onpointerup = e => {
   const [x, y] = pos(e);
   if (swipe) {
     const s = swipe, d = x - s.x0, quick = performance.now() - s.t < 300; swipe = null;
-    if (s.on) { if (Math.abs(d) > (quick ? 24 * D : W * .25)) go(page + (d < 0 ? 1 : -1), d < 0 ? 1 : -1); return; }
+    if (s.on) { if (Math.abs(d) > (quick ? 24 * D : W * .25)) go(near(d < 0 ? 1 : -1), d < 0 ? 1 : -1); return; }
     if (page > 1 || Math.hypot(d, y - s.y0) > 12 * D) return;
     if (tap(x, y)) return;
+    if (touchTime(y)) return;
     cur = cur != null && Math.abs(xOf(cur) - x) < 16 * D ? null : fOf(x); draw(); text(); return;
   }
   if (!sel) return;
-  if (sel.on) { const b = box(); if (b[4] || b[5]) applyZoom(); else dropSel(); return; }
-  sel = null; tap(x, y);
+  if (sel.on) { const b = box(); if (b[4] || b[5]) arm ? isolate() : applyZoom(); else dropSel(); return; }
+  sel = null; if (!tap(x, y)) touchTime(y);
 };
+function touchTime(y) { if (!over() || page || y < fallY || y > fallY + fallH) return false; seekTo(tOf(y)); return true; } // toucher l'enregistrement : écouter à partir de là
 function tap(x, y) { // deux appuis au même endroit annulent le zoom
   const now = performance.now(), dbl = now - tapAt < 350 && Math.hypot(x - tapX, y - tapY) < 30 * D;
   tapAt = dbl ? 0 : now; tapX = x; tapY = y; if (dbl) unzoom(); return dbl;
@@ -740,7 +767,7 @@ cv.addEventListener('wheel', e => {
   e.preventDefault(); if (!an) return; const now = performance.now();
   if (e.ctrlKey) { if (page > 1) return; const c = Math.log(fOf(pos(e)[0])), k = Math.exp(e.deltaY * .01), lo = Math.log(FMIN), hi = Math.log(FMAX); let a = Math.max(lo, c + (Math.log(F0) - c) * k), b = Math.min(hi, c + (Math.log(F1) - c) * k); if (Math.exp(b) - Math.exp(a) < 40) return; F0 = a <= lo + .005 ? FMIN : Math.exp(a); F1 = b >= hi - .005 ? FMAX : Math.exp(b); pend = true; return; }
   if (now - wAt > 180) { wx = 0; wDone = false; } wAt = now; if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) wx += e.deltaX;
-  if (!wDone && Math.abs(wx) > 50) { wDone = true; go(page + Math.sign(wx), Math.sign(wx)); }
+  if (!wDone && Math.abs(wx) > 50) { wDone = true; go(near(Math.sign(wx)), Math.sign(wx)); }
 }, {passive: false});
 cv.onpointercancel = e => { fingers.delete(e.pointerId); pinch = swipe = null; dropSel(); };
 cv.onpointerleave = e => { if (e.pointerType === 'mouse' && !sel) { cur = null; draw(); text(); } };
@@ -773,15 +800,19 @@ async function startRec() {
     r.mr.onerror = () => stopRec();
     r.mr.start(1000);
   } catch { return toast('L’enregistrement n’a pas pu démarrer'); }
-  rec = r; panel(false); lib(false); recUI();
+  rec = r; closeAll(); recUI();
 }
 function stopRec() { const r = rec; if (!r) return; rec = null; r.dur = (performance.now() - r.t0) / 1000; recUI(); if (r.mr.state !== 'inactive') r.mr.stop(); }
 async function saveRec(r) {
   if (rec === r) { rec = null; r.dur = (performance.now() - r.t0) / 1000; recUI(); } // arrêté par le système
   if (!r.chunks.length) return toast('Rien n’a été enregistré');
   const blob = new Blob(r.chunks, {type: r.mr.mimeType || r.chunks[0].type}), n = 48, env = Array.from({length: n}, (_, i) => { let m = 0; for (let k = i * r.env.length / n | 0; k < Math.max((i * r.env.length / n | 0) + 1, (i + 1) * r.env.length / n); k++) m = Math.max(m, r.env[k] || 0); return m; });
-  const f = {id: r.date, nom: new Date(r.date).toLocaleString('fr-FR', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}).replace(' à ', ', '), dur: r.dur, type: blob.type, env};
-  try { const son = await blob.arrayBuffer(); await db(true, (a, b) => { a.put(f); b.put(son, f.id); }); navigator.storage?.persist?.(); takes.unshift(f); listUI(); toast('Enregistré', 'Réécouter', () => openTake(f)); }
+  await store(blob, r.dur, env, r.date, 'Enregistré');
+}
+async function store(blob, dur, env, date, msg) {
+  while (takes.some(t => t.id === date)) date++;
+  const f = {id: date, nom: new Date(date).toLocaleString('fr-FR', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'}).replace(' à ', ', '), dur, type: blob.type, env};
+  try { const son = await blob.arrayBuffer(); await db(true, (a, b) => { a.put(f); b.put(son, f.id); }); navigator.storage?.persist?.(); takes.push(f); takes.sort((a, b) => b.id - a.id); listUI(); toast(msg, 'Réécouter', () => openTake(f)); }
   catch { toast('Pas assez de place pour garder cet enregistrement', 'Partager', () => share(f, blob)); }
 }
 function recUI() {
@@ -789,7 +820,7 @@ function recUI() {
 }
 async function share(f, blob) {
   blob ||= new Blob([await db(false, (a, b) => b.get(f.id))], {type: f.type});
-  const file = new File([blob], f.nom.replace(/[\/\\:*?"<>|]/g, '-') + (f.type.includes('mp4') ? '.m4a' : '.webm'), {type: f.type.split(';')[0]});
+  const file = new File([blob], f.nom.replace(/[\/\\:*?"<>|]/g, '-') + (f.type.includes('wav') ? '.wav' : f.type.includes('mp4') ? '.m4a' : '.webm'), {type: f.type.split(';')[0]});
   if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files: [file]})) { try { await navigator.share({files: [file]}); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
@@ -821,40 +852,193 @@ const lib = o => { $('lib').hidden = !o; $('list').setAttribute('aria-expanded',
 
 /* Réécoute : l'enregistrement passe par la même analyse que le micro */
 async function openTake(f) {
-  const my = ++ticket; stopRec(); lib(false); panel(false);
+  const my = ++ticket; stopRec(); closeAll();
   try {
     if (!an) ensure(); const ready = ctx.resume(); // pendant l'appui, sinon iOS bloque le son
     stopSrc(); closeMic(); try { navigator.audioSession.type = 'playback'; } catch {}
     const son = await db(false, (a, b) => b.get(f.id)), d = await ctx.decodeAudioData(son); await ready;
     if (my !== ticket || !an) return;
-    buf = d; take = f; mode = 'play'; rpos = 0; $('intro').hidden = true; wipe(); autoPaused = false; setPaused(false); listUI(); dockUI();
+    noTake(); buf = d; take = f; mode = 'play'; $('toast').hidden = $('intro').hidden = true; wipe(); scanWhole(); autoPaused = false; setPaused(false); listUI(); dockUI();
   } catch { if (my === ticket) { toast('Cet enregistrement ne peut pas être lu'); leave(); } }
 }
-const nowPos = () => src ? Math.min(buf.duration, rpos + ctx.currentTime - rt0) : rpos;
+function nowPos() {
+  if (!src) return rpos; const p = rpos + (ctx.currentTime - rt0) * rate;
+  return src.loop && iso && p > iso.t1 ? iso.t0 + (p - iso.t0) % (iso.t1 - iso.t0) : Math.min(buf.duration, p);
+}
 function stopSrc() { if (!src) return; rpos = nowPos(); src.onended = null; try { src.stop(); } catch {} src.disconnect(); src = null; }
 function playSrc() {
-  stopSrc(); if (rpos > buf.duration - .05) { rpos = 0; wipe(); }
-  src = ctx.createBufferSource(); src.buffer = buf; src.connect(input); src.connect(ctx.destination); rt0 = ctx.currentTime;
+  stopSrc(); if (rpos > buf.duration - .05) { rpos = 0; wipe(true); }
+  src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate; let n = src;
+  if (iso) { // filtres très raides, décalés avec la vitesse
+    if (iso.loop) { src.loop = true; src.loopStart = iso.t0; src.loopEnd = iso.t1; rpos = Math.max(iso.t0, Math.min(iso.t1 - .02, rpos)); }
+    for (const [t, f, on] of [['highpass', iso.f0, iso.f0 > FMIN * 1.05], ['lowpass', iso.f1, iso.f1 < FMAX * .95]]) if (on) for (const q of [.51, .6, .9, 2.56, .51, .6, .9, 2.56]) { const b = ctx.createBiquadFilter(); b.type = t; b.frequency.value = f * rate; b.Q.value = 20 * Math.log10(q); n.connect(b); n = b; }
+  }
+  n.connect(input); n.connect(ctx.destination); rt0 = ctx.currentTime;
   src.onended = () => { rpos = buf.duration; src = null; setPaused(true); playerUI(); }; src.start(0, rpos);
 }
 function playerUI() { if (!buf || scrub) return; const p = nowPos(); $('seek').max = buf.duration; $('seek').value = p; $('seek').setAttribute('aria-valuetext', clock(p)); $('time').textContent = clock(p) + ' / ' + clock(buf.duration); }
 $('seek').oninput = e => { scrub = true; $('time').textContent = clock(e.target.value) + ' / ' + clock(buf.duration); };
-$('seek').onchange = e => { scrub = false; if (!buf) return; const on = !paused; stopSrc(); rpos = +e.target.value; if (on) playSrc(); playerUI(); };
+$('seek').onchange = e => { scrub = false; seekTo(+e.target.value); };
 async function leave(quiet) { // retour au micro
-  ticket++; stopSrc(); buf = take = null; mode = 'live'; rpos = 0; listUI();
+  ticket++; stopSrc(); noTake(); listUI();
   if (!hadMic && !quiet) return fail(WELCOME);
   if (an) wipe(); await start();
 }
-function wipe() { // nouvelle source : on repart d'une page blanche
-  hHead = hCount = hDue = 0; F0 = FMIN; F1 = FMAX; vz = tz = cur = peak = trace = null; smooth.fill(-160); smooth2.fill(-160); hold?.fill(-200);
+function wipe(same) { // nouvelle source : on repart d'une page blanche
+  hHead = hCount = hDue = 0; peak = trace = null; if (!same) { F0 = FMIN; F1 = FMAX; vz = tz = cur = null; } smooth.fill(-160); smooth2.fill(-160); hold?.fill(-200);
   ridges.forEach(r => r.fill(-200)); rAcc.fill(-200); rTick = 0; resetLong(); zoomUI(); remap(); draw();
 }
 function resetLong() { avg.fill(0); crest.fill(-160); avgT = 0; sn = sc = 0; every = 1; sAcc.fill(0); simV = -1; }
 $('rec').onclick = () => rec ? stopRec() : startRec();
-$('list').onclick = () => { panel(false); lib($('lib').hidden); };
+$('list').onclick = () => { const o = $('lib').hidden; closeAll(); lib(o); };
 $('back').onclick = () => leave();
 $('reset').onclick = () => { resetLong(); draw(); };
 db(false, a => a.getAll()).then(l => { takes = l.sort((a, b) => b.id - a.id); listUI(); }, () => listUI());
+
+/* Vue d'ensemble d'un enregistrement : tout le son analysé d'avance, de haut en bas */
+let whole = null, detail = null, detT, ovC = document.createElement('canvas'), ovAt = 0;
+const over = (v = show) => mode === 'play' && v === 'h'; // le spectrogramme montre-t-il tout l'enregistrement ?
+const FFTN = 8192, FB = Math.log2(FFTN), COS = new Float32Array(FFTN / 2), SIN = new Float32Array(FFTN / 2), REV = new Uint16Array(FFTN);
+for (let i = 0; i < FFTN / 2; i++) { COS[i] = Math.cos(2 * Math.PI * i / FFTN); SIN[i] = -Math.sin(2 * Math.PI * i / FFTN); }
+for (let i = 0; i < FFTN; i++) { let r = 0; for (let b = 0; b < FB; b++) if (i >> b & 1) r |= 1 << FB - 1 - b; REV[i] = r; }
+function fft(re, im) {
+  for (let i = 0; i < FFTN; i++) { const j = REV[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let s = 1; s < FFTN; s <<= 1) { const st = FFTN / (2 * s);
+    for (let i = 0; i < FFTN; i += 2 * s) for (let k = 0, w = 0; k < s; k++, w += st) {
+      const a = i + k, b = a + s, c = COS[w], d = SIN[w], x = re[b] * c - im[b] * d, y = re[b] * d + im[b] * c;
+      re[b] = re[a] - x; im[b] = im[a] - y; re[a] += x; im[a] += y; } }
+}
+async function scan(B, t0, t1, set, ok) { // par petits morceaux, l'écran reste fluide ; même échelle que l'analyse en direct
+  const sr = B.sampleRate, ch = B.getChannelData(0), len = t1 - t0, M = len < 1.5 ? 2048 : len < 6 ? 4096 : FFTN; // fenêtre courte quand on regarde de près
+  const win = new Float32Array(M), re = new Float32Array(FFTN), im = new Float32Array(FFTN), R = set.rows, sub = Math.max(1, Math.ceil(len / R / (M / sr))), N = R * sub;
+  for (let i = 0; i < M; i++) win[i] = (.42 - .5 * Math.cos(2 * Math.PI * i / M) + .08 * Math.cos(4 * Math.PI * i / M)) / M;
+  const put = (a, k, r, i) => { const v = Math.max(0, Math.min(255, (10 * Math.log10((r * r + i * i) / 4 + 1e-16) + 140) * 1.8)), o = (a / sub | 0) * bins + k; if (v > set.data[o]) set.data[o] = v; if (v > set.max && k > 6) set.max = v; };
+  let clk = performance.now();
+  for (let n = 0; n < N; n += 2) { // deux tranches par transformée : une réelle, une imaginaire
+    const o0 = Math.round((t0 + (n + .5) / N * len) * sr - M / 2), o1 = Math.round((t0 + (n + 1.5) / N * len) * sr - M / 2);
+    re.fill(0); im.fill(0); for (let i = 0; i < M; i++) { re[i] = (ch[o0 + i] || 0) * win[i]; im[i] = (ch[o1 + i] || 0) * win[i]; }
+    fft(re, im);
+    for (let k = 1; k < bins; k++) { const j = FFTN - k; put(n, k, re[k] + re[j], im[k] - im[j]); if (n + 1 < N) put(n + 1, k, im[k] + im[j], re[j] - re[k]); }
+    set.done = Math.min(R, ((n + 2) / sub) | 0);
+    if (performance.now() - clk > 9) { await new Promise(r => setTimeout(r)); if (!ok()) return false; clk = performance.now(); if (set === whole && clk - ovAt > 250) { ovAt = clk; dirty = true; if (paused) draw(); } }
+  }
+  dirty = true; draw(); return true;
+}
+const newSet = (t0, t1) => { const rows = Math.round(Math.max(200, Math.min(1600, (t1 - t0) * 100))); return {t0, t1, rows, data: new Uint8Array(rows * bins), done: 0, max: 0}; };
+function scanWhole() { const B = buf; whole = newSet(0, B.duration); detail = null; whole.ready = scan(B, 0, B.duration, whole, () => buf === B); }
+function scanDetail() { // après un zoom dans le temps, on réanalyse plus finement le morceau visible
+  clearTimeout(detT); if (!tz || !buf || tz[1] - tz[0] > buf.duration * .7) return;
+  const B = buf, z = tz; detT = setTimeout(async () => { if (!await whole.ready || tz !== z) return; const s = newSet(z[0], z[1]); if (await scan(B, z[0], z[1], s, () => buf === B && tz === z)) { s.max = whole.max; detail = s; dirty = true; draw(); } }, 250);
+}
+function paintWhole() {
+  dirty = false; if (!fallH) return; if (ovC.width !== W || ovC.height !== fallH) { ovC.width = W; ovC.height = fallH; }
+  const c = ovC.getContext('2d'); c.fillStyle = col.bg; c.fillRect(0, 0, W, fallH); if (!whole) return;
+  const [t0, t1] = tz || [0, buf.duration], s = detail && detail.t0 <= t0 + .001 && detail.t1 >= t1 - .001 ? detail : whole;
+  const top = auto ? Math.max(-50, Math.min(-8, s.max / 1.8 - 132)) : top_, im = c.createImageData(W, fallH), px = new Uint32Array(im.data.buffer), last_ = s.done - 1;
+  const load = (k, o) => { const a = s.data.subarray(k * bins, (k + 1) * bins); for (let x = 0; x < W; x++) o[x] = at(a, x) / 1.8 - 140; };
+  let a = new Float32Array(W), b = new Float32Array(W), ka = -1, kb = -1;
+  for (let y = 0; y < fallH; y++) {
+    const q = Math.max(0, ((t0 + (y + .5) / fallH * (t1 - t0)) - s.t0) / (s.t1 - s.t0) * s.rows - .5), k = Math.min(s.rows - 1, q | 0), f = k < last_ ? q - k : 0; if (k > last_) break;
+    if (k !== ka) { if (k === kb) { [a, b] = [b, a]; kb = -1; } else load(k, a); ka = k; }
+    if (f && kb !== k + 1) { load(k + 1, b); kb = k + 1; }
+    for (let x = 0, o = y * W; x < W; x++, o++) px[o] = lut[Math.max(0, Math.min(1, ((f ? a[x] + (b[x] - a[x]) * f : a[x]) - top + RANGE) / RANGE)) * 255 | 0];
+  }
+  c.putImageData(im, 0, 0);
+}
+const yOf = t => fallY + (t - (tz ? tz[0] : 0)) / span() * fallH;
+function drawWhole() { // l'image, la zone isolée et la tête de lecture
+  if (dirty || ovC.width !== W || ovC.height !== fallH) paintWhole();
+  g.drawImage(ovC, 0, fallY);
+}
+function drawHead() {
+  g.save(); g.beginPath(); g.rect(0, fallY, W, fallH); g.clip();
+  if (iso) {
+    const x0 = Math.max(0, xOf(iso.f0)), x1 = Math.min(W, xOf(iso.f1)), y0 = Math.max(fallY, yOf(iso.t0)), y1 = Math.min(fallY + fallH, yOf(iso.t1));
+    g.fillStyle = col.bg; g.globalAlpha = .65; g.beginPath(); g.rect(0, fallY, W, fallH); if (x1 > x0 && y1 > y0) g.rect(x0, y0, x1 - x0, y1 - y0); g.fill('evenodd'); g.globalAlpha = 1;
+    if (x1 > x0 && y1 > y0) { g.strokeStyle = col.acc; g.lineWidth = 2 * D; g.strokeRect(x0 + D, y0 + D, x1 - x0 - 2 * D, y1 - y0 - 2 * D); }
+  }
+  const y = Math.round(yOf(nowPos()));
+  g.fillStyle = col.bg; g.fillRect(0, y - 2 * D, W, 4 * D); g.fillStyle = col.ink; g.fillRect(0, y - D, W, 2 * D);
+  g.beginPath(); g.moveTo(W, y - 7 * D); g.lineTo(W - 10 * D, y); g.lineTo(W, y + 7 * D); g.fill(); g.restore();
+}
+
+/* Ralenti et zone isolée */
+let rate = 1, iso = null, arm = false;
+const RATES = [[1, '1×'], [.5, '½×'], [.25, '¼×']];
+function soundUI() {
+  const b = $('speed'), i = $('iso'); b.textContent = RATES.find(r => r[0] === rate)[1]; b.classList.toggle('on', rate !== 1); b.setAttribute('aria-label', 'Vitesse : ' + b.textContent);
+  i.hidden = mode !== 'play' || page !== 0; i.setAttribute('aria-pressed', !!iso || arm); const t = iso ? 'Réentendre tout le son' : arm ? 'Annuler' : 'N’entendre qu’une zone'; i.title = t; i.setAttribute('aria-label', t);
+}
+$('speed').onclick = () => { const p = nowPos(); rate = RATES[(RATES.findIndex(r => r[0] === rate) + 1) % 3][0]; if (src) { stopSrc(); rpos = p; playSrc(); } soundUI(); };
+$('iso').onclick = () => {
+  if (iso) { const on = !!src; stopSrc(); iso = null; if (on) playSrc(); }
+  else { arm = !arm; if (arm) toast('Entourez ce que vous voulez entendre'); else $('toast').hidden = true; }
+  soundUI(); draw();
+};
+function isolate() {
+  const [x, y, w, h, fx, fy] = box(), T = buf.duration; sel = null; frozen = 0; arm = false; $('toast').hidden = true;
+  let f0 = fx ? fOf(x) : FMIN, f1 = fx ? fOf(x + w) : FMAX, t0 = fy ? tOf(y) : 0, t1 = fy ? tOf(y + h) : T;
+  if (f1 - f0 < 40) { const c = (f0 + f1) / 2; f0 = Math.max(FMIN, c - 20); f1 = f0 + 40; }
+  if (t1 - t0 < .15) t1 = Math.min(T, t0 + .15);
+  stopSrc(); iso = {f0, f1, t0: Math.max(0, t0), t1: Math.min(T, t1), loop: fy}; if (fy) rpos = iso.t0;
+  soundUI(); if (paused) resume(); else playSrc(); draw();
+}
+function seekTo(p) { if (!buf) return; const on = !!src; stopSrc(); rpos = Math.max(0, Math.min(buf.duration, p)); if (iso?.loop) rpos = Math.max(iso.t0, Math.min(iso.t1 - .02, rpos)); if (on) playSrc(); playerUI(); draw(); }
+function noTake() { buf = take = whole = detail = iso = null; arm = false; rate = 1; rpos = 0; mode = 'live'; clearTimeout(detT); soundUI(); }
+
+/* Les 30 dernières secondes : gardées en mémoire pendant l'écoute, effacées dès qu'on coupe le micro */
+let keep = null;
+const KEEPER = `registerProcessor('garde',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(Math.round(sampleRate*30));this.p=this.n=0;this.on=false;this.port.onmessage=({data:d})=>{if(d==='on'){this.on=true;this.n=0}else if(d==='off')this.on=false;else if(d==='clear')this.n=0;else{const L=this.b.length,o=new Float32Array(this.n),s=(this.p-this.n+L)%L,a=Math.min(this.n,L-s);o.set(this.b.subarray(s,s+a));o.set(this.b.subarray(0,this.n-a),a);this.port.postMessage(o,[o.buffer])}}}process(i){const c=i[0][0];if(c&&this.on)for(let k=0;k<c.length;k++){this.b[this.p]=c[k];this.p=(this.p+1)%this.b.length;if(this.n<this.b.length)this.n++}return true}})`;
+async function addKeeper(mute) {
+  const my = ctx; if (!ctx.audioWorklet) return;
+  const u = URL.createObjectURL(new Blob([KEEPER], {type: 'text/javascript'}));
+  try { await ctx.audioWorklet.addModule(u); if (ctx !== my) return; keep = new AudioWorkletNode(ctx, 'garde', {channelCount: 1, channelCountMode: 'explicit'}); keep.connect(mute); if (mic) { mic.connect(keep); if (!paused) keep.port.postMessage('on'); } } catch { keep = null; }
+  URL.revokeObjectURL(u); keepUI();
+}
+const keepUI = () => $('last').hidden = !keep || mode !== 'live' || !stream;
+function wav(s, sr) { // 16 bits, lisible partout
+  const b = new ArrayBuffer(44 + s.length * 2), v = new DataView(b), t = (o, x) => { for (let i = 0; i < x.length; i++) v.setUint8(o + i, x.charCodeAt(i)); };
+  t(0, 'RIFF'); v.setUint32(4, 36 + s.length * 2, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, 'data'); v.setUint32(40, s.length * 2, true);
+  for (let i = 0; i < s.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s[i])) * 32767, true);
+  return new Blob([b], {type: 'audio/wav'});
+}
+$('last').onclick = async () => {
+  const b = $('last'), k = keep; if (!k || b.disabled) return; b.disabled = true;
+  const s = await new Promise(r => { const t = setTimeout(() => r(null), 2000); k.port.onmessage = e => { clearTimeout(t); r(e.data); }; k.port.postMessage('get'); });
+  const sr = ctx?.sampleRate; b.disabled = false; if (!s || !sr || s.length < sr / 2) return toast('Rien à garder pour l’instant');
+  const dur = s.length / sr, n = 48, env = Array.from({length: n}, (_, i) => { let m = 0; for (let j = i * s.length / n | 0; j < (i + 1) * s.length / n; j += 8) m = Math.max(m, Math.abs(s[j])); return m; });
+  const sec = Math.round(dur); await store(wav(s, sr), dur, env, Math.round(Date.now() - dur * 1000), sec > 1 ? sec + ' dernières secondes gardées' : 'Dernière seconde gardée');
+};
+
+/* Choix et ordre des vues */
+let order = PAGES.map((_, i) => i), hiddenV = new Set();
+try { const v = JSON.parse(localStorage.getItem('spectre-vues')); if (Array.isArray(v?.o)) { const o = v.o.filter((n, i, a) => PAGES[n] && a.indexOf(n) === i); order = [...o, ...order.filter(n => !o.includes(n))]; hiddenV = new Set(v.h.filter(n => PAGES[n])); if (hiddenV.size >= PAGES.length) hiddenV.clear(); } } catch {}
+const seen = () => order.filter(n => !hiddenV.has(n)), near = d => { const s = seen(); return s[(s.indexOf(page) + d + s.length) % s.length]; };
+if (hiddenV.has(page)) page = seen()[0];
+function viewsSaved() {
+  try { localStorage.setItem('spectre-vues', JSON.stringify({o: order, h: [...hiddenV]})); } catch {}
+  if (hiddenV.has(page)) { off = 0; go(seen()[0], 1); } dotsUI(); pageUI(); countUI();
+}
+const countUI = () => $('nvues').textContent = seen().length + ' sur ' + PAGES.length;
+function viewsUI() {
+  const l = $('vlist'); l.textContent = '';
+  for (const n of order) {
+    const li = document.createElement('li'), lab = document.createElement('label'), c = document.createElement('input'), h = document.createElement('button');
+    li.dataset.n = n; c.type = 'checkbox'; c.checked = !hiddenV.has(n); lab.append(c, PAGES[n][0]);
+    c.onchange = () => { if (!c.checked && seen().length === 1) { c.checked = true; return toast('Il faut garder au moins une vue'); } c.checked ? hiddenV.delete(n) : hiddenV.add(n); viewsSaved(); };
+    h.className = 'grip'; h.title = 'Glisser pour déplacer'; h.setAttribute('aria-label', `Déplacer ${PAGES[n][0]} : flèches haut et bas`); h.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg>';
+    const done = () => { order = [...l.children].map(e => +e.dataset.n); viewsSaved(); };
+    // On déplace les voisins autour de la ligne tenue, qui garde ainsi le doigt
+    h.onpointerdown = e => { h.setPointerCapture(e.pointerId); li.className = 'held'; };
+    h.onpointermove = e => { if (li.className !== 'held') return; const p = li.previousElementSibling, q = li.nextElementSibling, m = r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }; if (p && e.clientY < m(p)) li.after(p); else if (q && e.clientY > m(q)) li.before(q); };
+    h.onpointerup = h.onpointercancel = () => { if (li.className === 'held') { li.className = ''; done(); } };
+    h.onkeydown = e => { const p = li.previousElementSibling, q = li.nextElementSibling; if (e.key === 'ArrowUp' && p) li.after(p); else if (e.key === 'ArrowDown' && q) li.before(q); else return; e.preventDefault(); done(); };
+    li.append(lab, h); l.append(li);
+  }
+}
+const vues = o => { if (o) { panel(false); lib(false); viewsUI(); } $('vues').hidden = !o; };
+const closeAll = () => { panel(false); lib(false); vues(false); }, anyOpen = () => !$('panel').hidden || !$('lib').hidden || !$('vues').hidden;
+$('bvues').onclick = () => { vues(true); $('vlist').querySelector('input').focus(); }; $('vok').onclick = () => { vues(false); $('lv').focus(); };
 
 /* Micro */
 async function wake() {
@@ -867,7 +1051,8 @@ function playUI() {
 function setPaused(p) {
   if (p) stopRec();
   paused = p; playUI(); if (mode === 'play' && buf) p ? stopSrc() : playSrc();
-  if (!p && tz) { tz = null; zoomed(); } // reprendre ramène au direct, le zoom en fréquence reste
+  if (mode === 'live') keep?.port.postMessage(p ? 'off' : 'on');
+  if (!p && tz && mode === 'live') { tz = null; zoomed(); } // reprendre ramène au direct, le zoom en fréquence reste
   stream?.getTracks().forEach(t => t.enabled = !p); dockUI();
   if (p) lock?.release().catch(() => {}); else wake();
 }
@@ -877,12 +1062,12 @@ async function resume() {
 }
 const WELCOME = [$('msg').textContent, $('sub').textContent];
 let input, mic, testSrc;
-function closeMic() { stream?.getTracks().forEach(t => { t.onended = null; if (!TEST) t.stop(); }); try { mic?.disconnect(input); } catch {} stream = mic = null; }
+function closeMic() { stream?.getTracks().forEach(t => { t.onended = null; if (!TEST) t.stop(); }); try { mic?.disconnect(input); } catch {} try { if (keep) { mic?.disconnect(keep); keep.port.postMessage('off'); keep.port.postMessage('clear'); } } catch {} stream = mic = null; }
 function fail(msg) {
-  stopRec(); stopSrc(); buf = take = null; mode = 'live'; closeMic();
+  stopRec(); stopSrc(); noTake(); closeMic(); keep = null;
   if (ctx) { ctx.onstatechange = null; ctx.close().catch(() => {}); }
   ctx = an = testSrc = null; lock?.release().catch(() => {});
-  paused = false; sel = cur = peak = swipe = pinch = null; off = 0; F0 = FMIN; F1 = FMAX; vz = tz = null; zoomUI(); playUI(); panel(false); dockUI();
+  paused = false; sel = cur = peak = swipe = pinch = null; off = 0; F0 = FMIN; F1 = FMAX; vz = tz = null; zoomUI(); playUI(); closeAll(); dockUI();
   $('freq').textContent = 'Spectre'; $('note').textContent = $('lvl').textContent = '';
   $('msg').textContent = msg[0]; $('sub').textContent = msg[1]; $('intro').hidden = false;
 }
@@ -899,7 +1084,7 @@ function ensure() { // la chaîne d'analyse, commune au micro et à la réécout
   rmap = new Float32Array(RP * 2).map((_, i) => FMIN * Math.pow(FMAX / FMIN, Math.min(1, ((i >> 1) + i % 2) / (RP - 1))) * an.fftSize / ctx.sampleRate);
   ridges = Array.from({length: RN}, () => new Float32Array(RP).fill(-200)); rAcc = new Float32Array(RP).fill(-200); rHead = rTick = 0;
   ctx.onstatechange = () => { if (ctx && ctx.state !== 'running' && !paused) { autoPaused = true; setPaused(true); } };
-  wipe();
+  wipe(); addKeeper(mute);
 }
 function testSignal() { // ?test : deux sons purs et un souffle ; ?test=notes : une mélodie qui se répète
   const out = ctx.createGain(); out.gain.value = .1;
@@ -929,7 +1114,7 @@ async function start() {
       stream = s; s.getTracks().forEach(t => t.onended = () => fail(['Le micro s’est coupé', 'Appuyez pour le relancer.']));
       mic = ctx.createMediaStreamSource(s);
     }
-    mic.connect(input); await ready; hadMic = true;
+    mic.connect(input); if (keep) mic.connect(keep); await ready; hadMic = true;
     autoPaused = false; setPaused(false); remap();
     $('intro').hidden = true; dockUI();
   } catch (e) {
@@ -945,11 +1130,11 @@ async function start() {
 $('play').onclick = () => !an ? start() : paused ? resume() : setPaused(true);
 addEventListener('keydown', e => {
   const d = {ArrowRight: 1, ArrowLeft: -1}[e.key];
-  if (d && an && !e.defaultPrevented && e.target.tagName !== 'INPUT') { e.preventDefault(); go(page + d, d); }
-  if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } if (e.key === 'Escape') { if (!$('panel').hidden || !$('lib').hidden) { panel(false); lib(false); } else if (!an) return; else if (sel) dropSel(); else if (page < 2) unzoom(); } });
+  if (d && an && !e.defaultPrevented && e.target.tagName !== 'INPUT') { e.preventDefault(); go(near(d), d); }
+  if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON') { e.preventDefault(); $('play').click(); } if (e.key === 'Escape') { if (anyOpen()) closeAll(); else if (!an) return; else if (arm && !sel) $('iso').click(); else if (sel) dropSel(); else if (page < 2) unzoom(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !an) return; if (autoPaused) resume(); else wake(); });
 
-recolor(); pageUI(); levelUI(); new ResizeObserver(layout).observe(cv); layout(); requestAnimationFrame(tick);
+dotsUI(); countUI(); recolor(); pageUI(); levelUI(); new ResizeObserver(layout).observe(cv); layout(); requestAnimationFrame(tick);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 </script>
 </body>
