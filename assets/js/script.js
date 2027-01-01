@@ -5,6 +5,8 @@ const translations = {
     navProjects: "Work",
     navPersonal: "Experiments",
     navAbout: "About me",
+    navPlain: "Accessible version",
+    navPlainLabel: "The same page, without images or animations",
     introText: "<span class=\"dict-word\">Vincent</span><span class=\"dict-meta\">n.</span><span class=\"dict-def\">Product designer who listens to people,<br class=\"br-wide\"> sketches screens and sets them in motion.</span><span class=\"nowrap intro-fields\">Cognitive sciences&nbsp;· Computer science&nbsp;· <em>(Sea)</em></span>",
     methodologyText: "Psychology taught me how people perceive, hesitate and decide. It is the starting point of every project I work on, especially complex tools and systems, where it matters most. <br><br> I treat every intuition as a hypothesis and test it with real users: protocols, tests, data, until the idea holds up. <br><br> I sketch to think, break things down to move forward, and prototype in code to convince, which lets me speak the same language as developers.",
     proProjectText: "Discover my vision of design through some of my professional and personal projects.",
@@ -15,7 +17,7 @@ const translations = {
     tagMusic: "Music",
     tagGame: "Game",
     tagGenerative: "Generative",
-    sealensDesc: "An aquatic immersive exposition",
+    sealensDesc: "An aquatic immersive exhibition",
     iso20022Desc: "Helping clients transition to a new financial standard",
     popinDesc: "The chatbot that makes babies and parents sleep",
     sgmDesignDesc: "Redesign and migration of a product design team website",
@@ -34,7 +36,7 @@ const translations = {
     sgmDesign2: "The redesign started at a team event, with the whole design team. We split into small groups, each one designing a specific section of the page, then ran rounds of votes across all the teams to keep the strongest ideas. The final page brings several of them together. <br><br> I then took the page from those ideas to production, with a focus on engaging interactions.",
     sgmDesign3: "The hardest part, for me, was the technology: I learned React on this project. Components, a responsive layout and CSS animations, then everything needed to ship: the deployment configuration, and an audit after release to keep the page fast. <br><br> It gave me a much better sense of what front-end developers deal with every day, and made our conversations easier ever since.",
     popin1: "When a child is born, two adults are transformed into parents. In a way, it is the child who makes the parents. Becoming a parent is life changing, in every way possible. <br><br> From happiness to frustration, we want the best for our children, and this can very quickly become stressful. Elodie Hughes, mother of 4 children and entrepreneur, has put together a small team to find a solution.",
-    popin2: "Child development is a complex process. Parents need to learn a lot of things, and the web is a wide source of knowledge, but informations often contradicts. To provide clear and concise facts and tips to parents, and in the new era of human-like interaction with technology, we found that creating a chatbot was a fun and powerful way to educate. <br><br> We made a corpus of the most asked questions asked by parents, and there are a lot of subjects about babies: alimentation, health, sleep... Babies need a lot of sleep (approx. 20 hours per day as a newborn) and parents too. But it often doesn't work as we want, because babies don't have the same sleep cycle, and they need to embody the circadian rythm of day and night. <br><br> We decided to give only science-based facts, and link them with practical tips and advices when it was possible.",
+    popin2: "Child development is a complex process. Parents need to learn a lot of things, and the web is a wide source of knowledge, but information is often contradictory. To provide clear and concise facts and tips to parents, and in the new era of human-like interaction with technology, we found that creating a chatbot was a fun and powerful way to educate. <br><br> We made a corpus of the questions parents ask most, and there are a lot of subjects about babies: feeding, health, sleep... Babies need a lot of sleep (approx. 20 hours per day as a newborn) and parents too. But it often doesn't work as we want, because babies don't have the same sleep cycle, and they need to embody the circadian rhythm of day and night. <br><br> We decided to give only science-based facts, and link them with practical tips and advice when it was possible.",
     popin3: "Once we had everything we needed (personas, user flows, question-and-answer content and a new face for Pop-in), we had to structure a conversation that made clear who Pop-in is, what she does and how to talk to her. I tried several platforms before finding the right one, which was also how I learned how chatbots work. We settled on DialogFlow for natural language understanding, and ManyChat to run the bot on Facebook Messenger, where parents already were. <br><br> We also needed a website to present our goals and values. After drawing the sitemap, I designed prototypes in Adobe XD to show parents and coaches how the platform would let them start a coaching programme, then launched it with Wix.",
     popin4: "Our chatbot could answer more than 100 questions about sleep and baby health, and parents found answers quickly. But was that enough? Every child is different, and a scripted bot could not give truly personal advice. <br><br> Who is best placed to understand and solve a child's sleep problems? Specialists. Sleep coaches are common in many countries but little known in France, so we decided to bring baby sleep professionals into Pop-in, to guide parents when the chatbot reached its limits.",
     factRole: "Role",
@@ -181,6 +183,8 @@ const translations = {
     navProjects: "Projets",
     navPersonal: "Expérimentations",
     navAbout: "À propos de moi",
+    navPlain: "Version accessible",
+    navPlainLabel: "La même page, sans images ni animations",
     introText: "<span class=\"dict-word\">Vincent</span><span class=\"dict-meta\">n. m.</span><span class=\"dict-def\">Product designer qui écoute les gens,<br class=\"br-wide\"> esquisse des écrans et les met en mouvement.</span><span class=\"nowrap intro-fields\">Sciences cognitives&nbsp;· Informatique&nbsp;· <em>(Mer)</em></span>",
     methodologyText: "La psychologie m'a appris comment les gens perçoivent, hésitent et décident. C'est le point de départ de chacun de mes projets, en particulier des outils et systèmes complexes, là où ça compte le plus. <br><br> Je traite chaque intuition comme une hypothèse et je la teste avec de vrais utilisateurs : protocoles, tests, données, jusqu'à ce que l'idée tienne debout. <br><br> Je dessine pour réfléchir, je découpe pour avancer et je prototype en code pour convaincre, ce qui me permet de parler la même langue que les développeurs.",
     proProjectText: "Découvrez ma vision du design à travers mes projets professionnels et personnels.",
@@ -413,10 +417,19 @@ function saveLanguage(lang) {
 
 // A choice made with the toggle wins over the browser's preference, so it
 // survives a reload and a move to another page.
-let currentLanguage = getStoredLanguage() || getPreferredLanguage();
+// Coming back from the accessible version, ?lang= keeps the language read there.
+const askedLanguage = new URLSearchParams(location.search).get('lang');
+if (askedLanguage === 'en' || askedLanguage === 'fr') {
+  saveLanguage(askedLanguage);
+  history.replaceState(null, '', location.pathname + location.hash);
+}
+let currentLanguage = (askedLanguage in translations ? askedLanguage : null) || getStoredLanguage() || getPreferredLanguage();
 translate(currentLanguage); // Apply translations to the main document
 
 // ------ Web components ------
+// Pages that also exist in the accessible version, /accessible/ ('' is the home page)
+const ACCESSIBLE_PAGES = ['', 'sealens.html', 'sgm-design.html', 'web-piano.html', 'sgm-iso20022.html', 'popin.html'];
+
 // Navbar
 class NavComponent extends HTMLElement {
   constructor() {
@@ -429,8 +442,9 @@ class NavComponent extends HTMLElement {
   connectedCallback() {
     this.shadowRoot.innerHTML = `
       <style>
-        @import url('/assets/css/styles.css?v=20261226d');
+        @import url('/assets/css/styles.css?v=20270101');
       </style>
+      <a class="skip-link" data-i18n="navPlain" hidden></a>
       <nav id="nav">
         <div class="page-path">
           <a id="path" href="./index.html#featured">
@@ -463,6 +477,9 @@ class NavComponent extends HTMLElement {
             </li>
           </ul>
           <ul id="nav-settings">
+            <li class="version-switch" hidden>
+              <a data-i18n="navPlain"></a>
+            </li>
             <li class="language-switch">
               <button type="button" data-lang="fr" lang="fr" aria-label="Français">FR</button>
               <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
@@ -528,6 +545,17 @@ class NavComponent extends HTMLElement {
     this.shadowRoot.querySelectorAll('.language-switch button').forEach(button => {
       button.setAttribute('aria-pressed', button.dataset.lang === currentLanguage);
     });
+
+    // Same page in the accessible version (lab/accessible), in the same
+    // language, where it exists: in the menu, and as the first Tab stop
+    const page = location.pathname.replace(/^\/(index\.html)?/, '');
+    const item = this.shadowRoot.querySelector('.version-switch');
+    const skipLink = this.shadowRoot.querySelector('.skip-link');
+    item.hidden = skipLink.hidden = !ACCESSIBLE_PAGES.includes(page);
+    for (const link of [item.querySelector('a'), skipLink]) {
+      link.href = `/accessible/${currentLanguage === 'en' ? 'en/' : ''}${page}`;
+      link.title = translations[currentLanguage].navPlainLabel;
+    }
   }
 
   setLanguage(lang) {
@@ -611,7 +639,7 @@ class FooterComponent extends HTMLElement {
     // HTML content for the footer
     this.shadowRoot.innerHTML = `     
       <style>
-        @import url('/assets/css/styles.css?v=20261226d');
+        @import url('/assets/css/styles.css?v=20270101');
       </style>
       <footer>
         <div class="footer-item">

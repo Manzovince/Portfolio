@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Octave / Vincent Manzoni</title>
+<meta name="description" content="Octave : un piano, un synthé FM et un prof, dans le navigateur">
+<link rel="canonical" href="https://manzovince.com/web-piano.html">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=20270101">
+<!-- Reprend le thème choisi sur le site original ; sinon, celui de l'appareil -->
+<script>try { document.documentElement.style.colorScheme = localStorage.getItem('theme') } catch {}</script>
+</head>
+<body>
+
+<nav><a href="index.html#projets">← Retour aux projets</a> · <a href="../web-piano.html?lang=fr">Version originale</a> · <a href="en/web-piano.html" lang="en" hreflang="en">English</a></nav>
+
+<main class="sens">
+<h1>Octave</h1>
+<p><i>Musique, développement.</i></p>
+
+<p>Octave est parti d’un petit projet personnel : mieux comprendre la création de sons, apprendre le piano, et au passage la programmation web. Le projet a bien évolué depuis, d’abord avec du code écrit à la main, puis amélioré en plusieurs itérations avec l’IA. Aujourd’hui, c’est un piano dans le navigateur, avec un synthétiseur, un mode pour apprendre des morceaux et des accords, et un mode pour créer ses propres sons.</p>
+
+<p><a href="https://manzovince.com/octave/">Jouer avec Octave →</a></p>
+
+<p>La toute première idée était simple : est-ce que les touches que je joue pourraient allumer un ruban de LED ? Je n’avais jamais utilisé d’Arduino et je savais à peine comment marchait le MIDI. La première version, c’était une octave et une onde sinusoïdale à l’écran.</p>
+<p>C’est devenu un piano web qui nommait les accords et allumait un ruban LED. À côté, j’ai créé Phase, un synthétiseur pour mes claviers ROLI LUMI. Octave réunit les deux, refait de zéro autour d’une question : que doit montrer l’écran pendant qu’on joue ?</p>
+
+<h2>Jouer</h2>
+<p>Quand on joue, les notes montent des touches. L’accord est nommé au-dessus, comme l’écrirait un musicien.</p>
+<p>On peut couper le clavier en deux, avec un son différent pour chaque main. Il y a aussi un arpégiateur, un séquenceur, et une vue qui écrit ce que l’on joue sur une partition, à télécharger en image ou en fichier MIDI.</p>
+
+<h2>Apprendre</h2>
+<p>On ouvre un morceau, parmi les exemples ou son propre fichier MIDI, et ses notes tombent sur les touches, une couleur par main. On choisit une main : Octave joue l’autre et attend qu’on trouve chaque accord.</p>
+<p>Des exercices font travailler les accords et les gammes, et allument les touches à jouer, à l’écran et sur le LUMI.</p>
+
+<h2>Créer</h2>
+<p>Le moteur sonore vient de Phase et fonctionne comme le célèbre Yamaha DX7. Il propose trente-cinq sons originaux, des pianos électriques aux cloches, et sait ouvrir et enregistrer des banques de sons DX7.</p>
+<p>L’éditeur montre comment le son est construit, et l’anime pendant qu’on joue, pour voir pourquoi un son est brillant ou doux.</p>
+
+<h2>Pensé pour les doigts</h2>
+<p>Tout est pensé pour le toucher : de grands boutons, des curseurs faciles à régler, et un clavier toujours en bas de l’écran, qui se joue à plusieurs doigts. Sur téléphone, les panneaux se replient sous le clavier ; sur ordinateur, ils se placent à côté.</p>
+
+<h2>Ce que j’ai appris</h2>
+<p>Fusionner deux applis, c’était choisir à quoi sert chaque écran, plutôt qu’ajouter des fonctions. Trois modes, un clavier toujours au même endroit, et tous les réglages dans un seul panneau.</p>
+<p>Octave fonctionne au mieux dans Chrome ou Edge, qui gèrent les claviers MIDI. Sur iPhone ou iPad, utilisez l’app Web MIDI Browser pour jouer avec un clavier. Sans clavier, les touches à l’écran et le clavier de l’ordinateur marchent partout.</p>
+</main>
+
+<footer>
+<hr>
+<p><i>Voir aussi :</i> <a href="sgm-iso20022.html">SG Markets ISO 20022</a>, <a href="sealens.html">Sealens.art</a>.</p>
+</footer>
+
+</body>
+</html>

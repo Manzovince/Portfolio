@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SG Markets ISO 20022 / Vincent Manzoni</title>
+<meta name="description" content="Helping clients transition to a new financial standard">
+<link rel="canonical" href="https://manzovince.com/sgm-iso20022.html">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../style.css?v=20270101">
+<!-- Reprend le thème choisi sur le site original ; sinon, celui de l'appareil -->
+<script>try { document.documentElement.style.colorScheme = localStorage.getItem('theme') } catch {}</script>
+</head>
+<body>
+
+<nav><a href="index.html#projets">← Back to work</a> · <a href="../../sgm-iso20022.html?lang=en">Original version</a> · <a href="../sgm-iso20022.html" lang="fr" hreflang="fr">Français</a></nav>
+
+<main class="sens">
+<h1>SG Markets ISO 20022</h1>
+<p><i>Research, design, dev.</i></p>
+
+<p>ISO 20022 is the new standard for payment messages between financial institutions. Its XML files are long and strict: one wrong tag and a payment is rejected.</p>
+<p>Born from a design challenge, this service lets corporate clients and Societe Generale’s own teams check their files against the standard before sending them, and understand exactly what to fix.</p>
+
+<dl>
+  <dt>Role</dt>
+  <dd>UX designer: research, interface design and front-end</dd>
+  <dt>Users</dt>
+  <dd>Corporate clients and internal teams</dd>
+  <dt>Methods</dt>
+  <dd>Ideation, prototyping, daily tests with internal users</dd>
+</dl>
+
+<p><a href="https://iso20022.sgmarkets.com/#/">Explore the site →</a></p>
+
+<h2>Process</h2>
+<p>We started from a short brief and a proof of concept: a page where you could upload a file and see it raw, with errors in red. It worked for experts, but the XML structure is hard to read for everyone else. We kept that view for advanced users and designed a simplified one, focused on finding and fixing errors quickly.</p>
+<p>After an ideation phase, we chose a layout that mirrors the file itself: payment batches as tabs, transactions in a side panel, and the selected transaction laid out in the centre, block by block.</p>
+<p>Then we tested every day. In short dailies with internal users, people who handle these files, we showed the latest version, watched them use it and adjusted the design before the next session. Wrong assumptions were caught within a day instead of at the end of the project.</p>
+
+<h2>Solution</h2>
+<p>The home page introduces the ISO 20022 standard, gives tips for a smooth migration, and offers an upload area for one or more files.</p>
+<p>Files are parsed locally, in the browser, and displayed in a human-readable way: the errors only, or the whole file. Each error is highlighted where it occurs, with an explanation and a link to the section of the standard that tells how to fix it.</p>
+
+<h2>What I learned</h2>
+<p>Testing every day with the people who would use the tool turned testing into a habit rather than a phase. Small, frequent sessions kept the design grounded in real files and real errors, not in the specification alone.</p>
+</main>
+
+<footer>
+<hr>
+<p><i>See also:</i> <a href="popin.html">Pop-in</a>, <a href="sgm-design.html">SG Markets Design</a>, <a href="index.html#societe-generale">Société Générale</a>.</p>
+</footer>
+
+</body>
+</html>

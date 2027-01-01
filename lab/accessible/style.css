@@ -1,0 +1,59 @@
+:root {
+  color-scheme: light dark;
+  --fond: light-dark(#e7d7c0, #03121a);
+  --texte: light-dark(#03121a, #e7d7c0);
+  --lien: light-dark(#0b4560, #8fd3cc);
+  --vu: light-dark(#5c2f52, #d3b3e0);
+}
+
+body {
+  max-width: 36rem;
+  margin: 2rem auto 4rem;
+  padding: 0 1rem;
+  font: 1.1875rem/1.6 Charter, "Iowan Old Style", Georgia, serif;
+  background: var(--fond);
+  color: var(--texte);
+}
+
+h1, h2, h3 { line-height: 1.2; }
+h1 { margin: 3rem 0 0; font-size: 2.5rem; }
+h1 + p { margin-top: .25rem; }
+
+/* Autant d'air au-dessus qu'en dessous de la ligne, puis un titre collé à son texte */
+h2 { margin: 4.5rem 0 .75rem; padding-top: 4.5rem; border-top: 1px solid; }
+h2 + p, h2 + article, h2 + ul { margin-top: 0; }
+hr { margin: 4.5rem 0; border: 0; border-top: 1px solid; }
+hr + p { margin-top: 0; }
+
+/* Une entrée de dictionnaire : le mot dans la ligne, la suite en retrait */
+article { margin: 1.25rem 0; padding-left: 1.5rem; }
+article h3 { margin-left: -1.5rem; font-size: 1.1875rem; }
+article h3, article h3 + p { display: inline; }
+article p { margin: .25rem 0 0; }
+
+/* Les parties d'un projet, numérotées comme les sens d'un mot */
+.sens { counter-reset: sens; }
+.sens h2::before { counter-increment: sens; content: counter(sens) ". "; }
+
+a { padding-block: .25rem; color: var(--lien); }
+a:visited { color: var(--vu); }
+:focus-visible { outline: 3px solid; outline-offset: 2px; }
+
+@media (prefers-contrast: more) {
+  :root { --fond: Canvas; --texte: CanvasText; --lien: LinkText; --vu: VisitedText; }
+}
+
+@media print {
+  :root { color-scheme: light; --fond: #fff; --texte: #000; --lien: #000; --vu: #000; }
+  @page { margin: 1.6cm; }
+  body { max-width: none; margin: 0; padding: 0; font-size: 10pt; line-height: 1.4; }
+  nav { display: none; }
+  h1 { margin: 0; font-size: 20pt; }
+  h2 { margin: .9rem 0 .35rem; padding-top: .9rem; font-size: 13pt; }
+  hr { margin: .9rem 0; }
+  article { margin: .5rem 0; }
+  article h3 { font-size: 10pt; }
+  h2, h3 { break-after: avoid; }
+  article { break-inside: avoid; }
+  footer li a::after { content: " : " attr(href); }
+}

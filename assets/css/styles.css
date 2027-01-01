@@ -416,6 +416,7 @@ td {
 }
 
 #nav-list a:focus-visible,
+#nav-settings a:focus-visible,
 #nav-settings button:focus-visible {
     outline: 1px solid var(--text-color);
     outline-offset: 4px;
@@ -435,7 +436,47 @@ td {
     gap: 10px;
 }
 
-/* FR / EN: both shown, the active one underlined */
+#nav-settings li[hidden] {
+    display: none;
+}
+
+/* Link to the accessible version: always at full strength */
+.version-switch a {
+    padding-block: 6px;
+    font-size: .9rem;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.version-switch a:hover {
+    text-decoration-thickness: 2px;
+}
+
+/* Same link, first stop of the Tab key: out of sight until focused */
+.skip-link {
+    position: fixed;
+    top: -100px;
+    left: 16px;
+    z-index: 1000;
+    padding: 12px 20px;
+    font-family: "IBM Plex Serif", serif;
+    color: var(--bg-color);
+    background-color: var(--text-color);
+}
+
+.skip-link[hidden] {
+    display: none;
+}
+
+.skip-link:focus {
+    top: 16px;
+    outline: 3px solid var(--bg-color);
+    outline-offset: -6px;
+}
+
+/* FR / EN: both shown, the active one underlined. */
 .language-switch button {
     font: inherit;
     font-size: .8rem;

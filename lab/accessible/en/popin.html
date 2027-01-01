@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pop-in / Vincent Manzoni</title>
+<meta name="description" content="The chatbot that makes babies and parents sleep">
+<link rel="canonical" href="https://manzovince.com/popin.html">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../style.css?v=20270101">
+<!-- Reprend le thème choisi sur le site original ; sinon, celui de l'appareil -->
+<script>try { document.documentElement.style.colorScheme = localStorage.getItem('theme') } catch {}</script>
+</head>
+<body>
+
+<nav><a href="index.html#projets">← Back to work</a> · <a href="../../popin.html?lang=en">Original version</a> · <a href="../popin.html" lang="fr" hreflang="fr">Français</a></nav>
+
+<main class="sens">
+<h1>Pop-in</h1>
+<p><i>Design, dev.</i></p>
+
+<p>When a child is born, two adults are transformed into parents. In a way, it is the child who makes the parents. Becoming a parent is life changing, in every way possible.</p>
+<p>From happiness to frustration, we want the best for our children, and this can very quickly become stressful. Elodie Hughes, mother of 4 children and entrepreneur, has put together a small team to find a solution.</p>
+<p><strong>Looking back.</strong> Pop-in started in 2019, at the very start of the first language models. Today, a general AI assistant answers these questions better than our scripted chatbot did. What still holds is the approach: answers backed by science, a conversation people can trust, and knowing when to hand over to a human expert. <a href="#recul">Read the full thoughts ↓</a></p>
+
+<dl>
+  <dt>Role</dt>
+  <dd>UX designer and developer</dd>
+  <dt>Team</dt>
+  <dd>An entrepreneur, a psychologist and me</dd>
+</dl>
+
+<h2>Research</h2>
+<p>Child development is a complex process. Parents need to learn a lot of things, and the web is a wide source of knowledge, but information is often contradictory. To provide clear and concise facts and tips to parents, and in the new era of human-like interaction with technology, we found that creating a chatbot was a fun and powerful way to educate.</p>
+<p>We made a corpus of the questions parents ask most, and there are a lot of subjects about babies: feeding, health, sleep... Babies need a lot of sleep (approx. 20 hours per day as a newborn) and parents too. But it often doesn’t work as we want, because babies don’t have the same sleep cycle, and they need to embody the circadian rhythm of day and night.</p>
+<p>We decided to give only science-based facts, and link them with practical tips and advice when it was possible.</p>
+
+<h2>Design and build</h2>
+<p>Once we had everything we needed (personas, user flows, question-and-answer content and a new face for Pop-in), we had to structure a conversation that made clear who Pop-in is, what she does and how to talk to her. I tried several platforms before finding the right one, which was also how I learned how chatbots work. We settled on DialogFlow for natural language understanding, and ManyChat to run the bot on Facebook Messenger, where parents already were.</p>
+<p>We also needed a website to present our goals and values. After drawing the sitemap, I designed prototypes in Adobe XD to show parents and coaches how the platform would let them start a coaching programme, then launched it with Wix.</p>
+
+<h2>Beyond the chatbot</h2>
+<p>Our chatbot could answer more than 100 questions about sleep and baby health, and parents found answers quickly. But was that enough? Every child is different, and a scripted bot could not give truly personal advice.</p>
+<p>Who is best placed to understand and solve a child’s sleep problems? Specialists. Sleep coaches are common in many countries but little known in France, so we decided to bring baby sleep professionals into Pop-in, to guide parents when the chatbot reached its limits.</p>
+
+<h2 id="recul">Looking back</h2>
+<p>Pop-in was built in 2019, at the very start of large language models. Our chatbot worked from a script: DialogFlow recognised the question, and the bot replied with one of our hundred or so written answers. If a parent phrased things differently, or asked a follow-up, the conversation quickly hit its limits. AI has progressed so much since then that a general assistant now answers these questions better than our chatbot ever did.</p>
+<p>Part of the work still holds, though. Every answer was based on science, at a time when parents were struggling with contradictory advice. The conversation was designed so people knew who Pop-in was, what she could do, and how to talk to her. And when the bot reached its limits, it handed over to a human: the sleep coaches. These are exactly the questions designers of AI assistants face today: where the answers come from, how far you can trust them, and when a human should take over.</p>
+<p>If I started Pop-in today, I would not write the answers one by one. I would let a language model answer, but only from content we had checked, with the psychologist reviewing it, clear limits on what the assistant may say, and an easy path to a coach. The design work would move from writing answers to framing the assistant.</p>
+</main>
+
+<footer>
+<hr>
+<p><i>See also:</i> <a href="sealens.html">Sealens.art</a>, <a href="index.html#pop-in">my role at Pop-in</a>.</p>
+</footer>
+
+</body>
+</html>
