@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#43305a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Azimut">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css?v=1">
+<title>Azimut</title>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/utils/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js"}}</script>
+</head>
+<body class="titre charge">
+<div id="loading"><b>Azimut</b><span id="loadmsg"></span><i id="loadbar"></i></div>
+<canvas id="c"></canvas>
+
+<div id="hud" aria-live="off">
+  <div id="vit"><div class="ciel"><i id="ico"></i><span id="hr"></span></div><div class="grand" hidden><b></b><span></span></div></div>
+  <div id="haut"><div class="bande"><canvas id="compas" aria-hidden="true"></canvas></div></div>
+  <div id="defi" hidden><span id="dnom"></span><b id="dval"></b><small id="dinfo"></small></div>
+  <pre id="infos" hidden></pre>
+  <div id="fig"></div>
+  <div id="coins">
+    <button id="bcamp" class="rond" aria-label="Bivouaquer ici" hidden><svg viewBox="0 0 24 24"><path d="M3 19 12 5l9 14zM12 5l-1.500-2.300M12 5l1.500-2.300M9.300 19 12 12.500 14.700 19"/></svg></button>
+    <button id="bcarte" class="rond" aria-label="Plan des sentiers"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13M15 6.5v13"/></svg></button>
+    <button id="bpause" class="rond" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></svg></button>
+  </div>
+  <div id="manche" hidden><i></i></div>
+  <div id="souffle"><svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="15.915"/><circle cx="19" cy="19" r="15.915"/></svg></div>
+  <div id="main" hidden><canvas id="mcarte"></canvas><button id="mnord">Nord en haut</button><div class="def"></div></div>
+  <button id="refaire" class="rond" aria-label="Recommencer le défi" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>
+  <button id="quitter" class="rond" aria-label="Quitter le défi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
+<div id="invite" hidden></div>
+<div id="annonce"></div>
+<div id="astuce"></div>
+<div id="compte"></div>
+<div id="voile"></div>
+
+<section id="panneau" hidden>
+  <nav><div id="onglets"><button data-o="plan">Plan</button><button data-o="defis">Défis</button><button data-o="carnet">Carnet</button><button data-o="reglages">Réglages</button><button data-o="commandes">Commandes</button><button data-o="admin" hidden>Admin</button></div><div id="pied"><a id="autres" class="bt sec" href="../grand-air/" hidden>Grand Air</a><button id="reprendre" class="bt">Courir</button></div></nav>
+  <div id="plan" class="o"><canvas id="carte"></canvas><aside id="fiche"></aside></div>
+  <div id="defis" class="o"></div>
+  <div id="carnet" class="o"></div>
+  <div id="reglages" class="o"></div>
+  <div id="admin" class="o"></div>
+  <div id="commandes" class="o">
+    <section class="touche"><h2>Courir</h2><dl><dt><kbd>↑</kbd></dt><dd>Avancer</dd><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Tourner</dd><dt><kbd>1</kbd>…<kbd>5</kbd></dt><dd>Marcher, trotter, courir, courir vite, sprinter</dd><dt><kbd>Maj</kbd></dt><dd>Sprinter tant qu’on tient : le souffle file en vingt secondes</dd><dt><kbd>F</kbd></dt><dd>Continuer tout seul sur le sentier</dd><dt><kbd>Espace</kbd></dt><dd>Sauter</dd><dt><kbd>B</kbd></dt><dd>Planter la tente, à l’arrêt sur du plat</dd></dl></section>
+    <section class="touche"><h2>Vue et menus</h2><dl><dt><kbd>Souris</kbd></dt><dd>Tourner la vue, molette pour s’éloigner très haut</dd><dt><kbd>C</kbd></dt><dd>Recentrer la vue</dd><dt><kbd>M</kbd></dt><dd>Plan, ou carte en main pendant une course d’orientation</dd><dt><kbd>R</kbd></dt><dd>Recommencer l’épreuve</dd><dt><kbd>X</kbd></dt><dd>Quitter l’épreuve</dd><dt><kbd>O</kbd></dt><dd>Réglages</dd><dt><kbd>Échap</kbd></dt><dd>Pause</dd></dl></section>
+    <section class="doigt"><h2>Courir</h2><ul><li>Poser le pouce et pousser : un peu pour marcher, plus loin pour trotter, jusqu’au bord pour courir</li><li>Pousser encore, au-delà du cercle : courir vite, puis sprinter quand le cercle devient orange</li><li>Lâcher au-delà du cercle : il continue tout seul sur le sentier, au pas de course</li><li>Taper avec un second doigt : sauter</li><li>S’arrêter sur du plat : la tente apparaît en haut à droite, pour y passer la nuit</li></ul></section>
+    <section class="doigt"><h2>Vue</h2><ul><li>Glisser dans le haut de l’écran : tourner la vue</li><li>Pincer : s’éloigner, jusqu’à voir tout le vallon</li></ul></section>
+    <section><h2>Le souffle</h2><ul><li>L’anneau à côté du coureur apparaît quand le souffle baisse</li><li>Une forte montée se marche ; une descente douce se court en récupérant</li><li>À bout de souffle, on ne peut plus que marcher un moment</li></ul></section>
+  </div>
+</section>
+<section id="fin" hidden></section>
+<script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>

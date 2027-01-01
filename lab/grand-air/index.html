@@ -6,11 +6,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#16252b">
 <title>Grand Air</title>
-<meta name="description" content="Six paysages où se promener, naviguer, rouler, pagayer, skier et voler.">
+<meta name="description" content="Sept paysages où se promener, courir, naviguer, rouler, pagayer, skier et voler.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;700&display=swap">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -30,9 +30,10 @@ if (admin) { if (!new URLSearchParams(location.search).has('admin')) history.rep
   <a href="../cluse/" style="--c:219,182,122;--t:#0f3b38"><img src="img/cluse-1400.webp?v=1" srcset="img/cluse-800.webp?v=1 800w, img/cluse-1400.webp?v=1 1400w, img/cluse.webp?v=1 1552w" sizes="(max-aspect-ratio:1/1) 100vw, 110vh" alt=""><div class="t"><h2>Cluse</h2><div class="p"><p>Descendre cinq rivières en kayak, des lacs d’altitude jusqu’au village.</p></div></div></a>
   <a href="../schuss/" style="--c:244,240,230;--t:#16324a"><img src="img/schuss-1400.webp?v=3" srcset="img/schuss-800.webp?v=3 800w, img/schuss-1400.webp?v=3 1400w, img/schuss.webp?v=3 2190w" sizes="(max-aspect-ratio:1/1) 100vw, 110vh" alt=""><div class="t"><h2>Schuss</h2><div class="p"><p>Tout un domaine à skis, tranquille ou contre le chrono.</p></div></div></a>
   <a href="../ascendance/" style="--c:134,196,232;--t:#12303f"><img src="img/ascendance-1400.webp?v=3" srcset="img/ascendance-800.webp?v=3 800w, img/ascendance-1400.webp?v=3 1400w, img/ascendance.webp?v=3 2190w" sizes="(max-aspect-ratio:1/1) 100vw, 110vh" alt=""><div class="t"><h2>Ascendance</h2><div class="p"><p>Monter dans l’air chaud et traverser la vallée en parapente.</p></div></div></a>
+  <a href="../azimut/" style="--c:67,48,90"><img src="img/azimut.webp?v=1" srcset="img/azimut-800.webp?v=1 800w, img/azimut.webp?v=1 1319w" sizes="(max-aspect-ratio:1/1) 100vw, 110vh" alt=""><div class="t"><h2>Azimut</h2><div class="p"><p>Courir les sentiers et trouver les balises, du vallon jusqu’au bourg.</p></div></div></a>
 </main>
 <script>
-// Ouverte avec ?admin (lien de Coulisses), la page ouvre aussi les six jeux en admin.
+// Ouverte avec ?admin (lien de Coulisses), la page ouvre aussi les sept jeux en admin.
 if (admin) document.querySelectorAll('main a').forEach(a => { a.search = '?admin'; });
 // La bande choisie s'ouvre en grand, puis le jeu se lance. Au retour (bouton Précédent), tout reprend sa place.
 const L = [...document.querySelectorAll('main a')], calme = matchMedia('(prefers-reduced-motion:reduce)').matches;

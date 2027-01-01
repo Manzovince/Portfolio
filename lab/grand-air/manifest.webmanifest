@@ -1,7 +1,7 @@
 {
   "name": "Grand Air",
   "short_name": "Grand Air",
-  "description": "Six paysages où se promener, naviguer, rouler, pagayer, skier et voler",
+  "description": "Sept paysages où se promener, courir, naviguer, rouler, pagayer, skier et voler",
   "start_url": "./",
   "scope": "../",
   "display": "standalone",
