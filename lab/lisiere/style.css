@@ -69,7 +69,7 @@ h2 { font-size:17px; font-weight:600; margin:22px 0 8px; } .o h2:first-child { m
 #assets.on { display:flex; padding:0; overflow:hidden; } #assets iframe { flex:1; min-width:0; border:0; }
 /* admin : le paysage reste visible à gauche et suit les curseurs */
 .cote #panneau { background:none; pointer-events:none; } .cote #panneau nav, .cote .o.on { pointer-events:auto; } .cote .o.on { background:var(--creme); }
-.sliders .rg { min-height:38px; padding:2px 0; } .sliders input { width:170px; } #admin select { background:var(--creme2); border:0; border-radius:4px; padding:8px 10px; min-height:38px; } #goMont .tools { display:flex; gap:6px; margin:0; } #goMont .bt { padding:8px 12px; }
+.sliders .rg { min-height:38px; padding:2px 0; } .sliders input { width:170px; } #admin .rg > span { flex:0 1 auto; } #admin .hr { min-width:0; } #admin .hr input { flex:0 1 170px; min-width:60px; } #admin .hr span { white-space:nowrap; } #admin select { background:var(--creme2); border:0; border-radius:4px; padding:8px 10px; min-height:38px; } #goMont .tools { display:flex; gap:6px; margin:0; } #goMont .bt { padding:8px 12px; }
 #labels { position:fixed; inset:0; display:none; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(2,1fr); z-index:15; } #labels.on { display:grid; } #labels div { box-shadow:inset 0 0 0 1px rgba(0,0,0,.35); cursor:pointer; position:relative; } #labels div:hover { outline:3px solid var(--jaune); outline-offset:-3px; } #labels b { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); background:var(--creme); padding:5px 14px; border-radius:4px; font-weight:600; white-space:nowrap; }
 
 /* ── sac */
@@ -144,7 +144,6 @@ figure.manque { background:var(--creme2); opacity:.72; } figure.manque .im > * {
 #flocons, #etoiles { right:calc(var(--d) + 92px); height:38px; border-radius:19px; padding:0 12px 0 9px; } #flocons svg, #etoiles svg { width:17px; } #flocons b, #etoiles b { font-size:18px; }
 #coins #bagBtn svg { width:27px; height:27px; }
 /* ── fin des boutons ── */
-
 /* ── montures : cheval, van, 4x4 */
 #montBtns { display:contents; } #montBtns .rond.on { background:var(--creme); color:var(--nuit); }
 /* une rangée discrète : l'action principale avec son texte, les autres en pastilles (le texte revient au survol) */

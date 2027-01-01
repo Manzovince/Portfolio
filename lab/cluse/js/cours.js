@@ -1,10 +1,10 @@
 // Géométrie des rivières : à partir des sections de domaine.js, un point tous les mètres avec le lit, la largeur, le passage, le décor ; et les blocs. Sans affichage.
-import { clamp, lerp, smooth, mulberry32, noise, spline } from './util.js?v=13';
-import { RIVIERES, LACS } from './domaine.js?v=13';
+import { clamp, lerp, smooth, mulberry32, noise, spline } from './util.js?v=14';
+import { RIVIERES, LACS } from './domaine.js?v=14';
 export const DEC = ['a', 'f', 'g', 'p', 's'];   // alpin, forêt, gorge, prairie, dalles
 export const COURS = {}, BLOCS = [], ARRETS = [], REPERES = {}, TRONCS = [];
-const PENTE = { calme: 0.007, rapide: 0.035, chicane: 0.035, seuil: 0.008, marches: 0.01, chute: 0.008, toboggan: 0.16, vagues: 0.028, ile: 0.022, tresses: 0.014, arbre: 0.012, anse: 0.014, plage: 0.009 };
-const LARG = { calme: 1.12, rapide: 1, chicane: 1.12, seuil: 1.05, marches: 1, chute: 0.82, toboggan: 0.62, vagues: 0.8, ile: 1.75, tresses: 2.7, arbre: 1.05, anse: 1, plage: 1.15 };
+const PENTE = { calme: 0.007, rapide: 0.035, chicane: 0.035, seuil: 0.008, marches: 0.01, chute: 0.008, toboggan: 0.16, vagues: 0.028, ile: 0.022, tresses: 0.014, arbre: 0.012, anse: 0.014, plage: 0.009, gradins: 0.01, passes: 0.008 };
+const LARG = { calme: 1.12, rapide: 1, chicane: 1.12, seuil: 1.05, marches: 1, chute: 0.82, toboggan: 0.62, vagues: 0.8, ile: 1.75, tresses: 2.7, arbre: 1.05, anse: 1, plage: 1.15, gradins: 0.92, passes: 1.7 };
 const flou = (A, r) => { const n = A.length, B = new Float32Array(n); let s = 0; for (let i = -r; i <= r; i++) s += A[clamp(i, 0, n - 1)]; for (let i = 0; i < n; i++) { B[i] = s / (2 * r + 1); s += A[Math.min(n - 1, i + r + 1)] - A[Math.max(0, i - r)]; } return B; };
 const lac = id => LACS.find(l => l.id === id);
 export function construireCours() {
@@ -23,7 +23,9 @@ export function construireCours() {
       const cote = o.c || 0, creux = (c0, l, p) => { for (let i = Math.max(0, c0 - l | 0); i < Math.min(n, c0 + l); i++) { const u = (i - c0) / l; trou[i] = Math.max(trou[i], p * (1 - u * u)); } }, elargir = (c0, l, f, q = 0) => { for (let i = Math.max(0, c0 - l | 0); i < Math.min(n, c0 + l); i++) { const u = 0.5 + 0.5 * Math.cos((i - c0) / l * Math.PI); if (q >= 0) g1[i] = Math.max(g1[i], f * u); if (q <= 0) d1[i] = Math.max(d1[i], f * u); } };
       if (t === 'seuil') { deniv(s + 3, o.dy, 1.6, o.v || 0, { droit: o.droit }); creux(s + 9, 6.5, 0.9 + o.dy * 0.35); elargir(s + 10, 8, 1.6); noeuds.push([s + 3, o.v || 0], [s + 9, (o.v || 0) * 0.6]); }
       else if (t === 'marches') { const e = L / o.n; for (let i = 0; i < o.n; i++) { const v = (i % 2 ? 1 : -1) * 0.3 * vd, s1 = s + i * e + 2; deniv(s1, o.dy, 1.5, v); creux(s1 + 5, 4.2, 0.7 + o.dy * 0.3); noeuds.push([s1, v]); } vd = -vd; }
-      else if (t === 'chute') { deniv(s + 7, o.dy, 1.5, 0, { grand: 1 }); creux(s + 14, 8.5, 1.5 + o.dy * 0.35); elargir(s + 15, 11, 3.6); noeuds.push([s + 2, 0], [s + 9, 0], [s + 16, 0]); }
+      else if (t === 'chute') { deniv(s + 7, o.dy, 1.5, 0, { grand: 1, rideau: o.rideau, nom: o.nom }); creux(s + 14, o.rideau ? 10 : 8.5, 1.5 + o.dy * 0.35); elargir(s + 15, 11, o.rideau ? 1.2 : 3.6); noeuds.push([s + 2, 0], [s + 9, 0], [s + 16, 0]); }
+      else if (t === 'gradins') { const e = L / o.n; for (let i = 0; i < o.n; i++) { const v = (i % 2 ? 1 : -1) * 0.25 * vd, s1 = s + i * e + 3; deniv(s1, o.dy, 1.4, v, { grand: 1, rideau: 1, nom: i ? 0 : o.nom }); creux(s1 + 5.5, 5.4, 1.2 + o.dy * 0.35); elargir(s1 + 6, 6.6, 3); noeuds.push([s1 - 1, v], [s1 + 2, v]); } vd = -vd; }
+      else if (t === 'passes') { const s1 = s + 10; deniv(s1, o.dy, 1.5, 0, { passes: 1, rideau: 1, nom: o.nom }); C.passes = { s: s1, l: 26 }; creux(s1 + 9, 10, 1.4 + o.dy * 0.35); creux(s1 + 28, 7, 0.9); noeuds.push([s1 - 9, 0.35], [s1 - 3, 0.68], [s1 + 27, 0.68], [s1 + 34, 0.3]); }
       else if (t === 'toboggan') { creux(s + L + 5, 8, 1.7); elargir(s + L + 6, 9, 3); noeuds.push([s, 0], [s + L / 2, 0], [s + L, 0], [s + L + 6, 0]); }
       else if (t === 'vagues') { creux(c, L * 0.6, 0.35); noeuds.push([s + 2, 0], [s + L - 2, 0]); }
       else if (t === 'ile') { for (let i = a; i < b; i++) ile[i] = Math.sin((i - a) / (b - a) * Math.PI); const v = vd * 0.62; vd = -vd; noeuds.push([s, 0], [s + L * 0.18, v], [s + L * 0.82, v], [s + L, 0]); }
@@ -56,6 +58,12 @@ export function construireCours() {
 }
 // point de la rivière à la distance s, décalé de d vers la gauche (en regardant l'aval)
 export function sur(C, s, d = 0) { const f = clamp(s, 0, C.n - 1.001), i = f | 0, t = f - i, a = C.pts[i], b = C.pts[i + 1], dx = lerp(a.dx, b.dx, t), dz = lerp(a.dz, b.dz, t), l = Math.hypot(dx, dz) || 1; return { x: lerp(a.x, b.x, t) + dz / l * d, z: lerp(a.z, b.z, t) - dx / l * d, dx: dx / l, dz: dz / l, s, d }; }
+// Cascade à trois passages. Hauteur de la glissade (gauche) et de l'escalier (droite) au-dessus du profil du milieu, et rang du passage : 1, 0, −1 ; bord : distance à l'arête de roche qui les sépare
+export const ARETE = 0.36;
+export function passe(C, s, d) { const P = C.passes; if (!P) return null; const r = s - P.s; if (r < -7 || r > P.l + 6) return null; const w = d > 0 ? val(C, 'gau', s) : val(C, 'dro', s), ad = Math.min(Math.abs(d), w), cote = ad > w * ARETE ? Math.sign(d) : 0, haut = C.y[P.s - 1 | 0], dy = haut - val(C, 'y', P.s + P.l), c = (a, L) => clamp((r - a) / L);
+  const D = cote > 0 ? dy * smooth(-0.12, 1.06, r / P.l) : dy / 3 * (c(0, 1.2) + c(8.5, 1.2) + c(17, 1.2)); return { r, w, ad, cote, haut, dy, fond: haut - D, bord: ad - w * ARETE, part: smooth(-7, -2, r) * smooth(P.l + 6, P.l, r) }; }
+// niveau visé au point (s, d) : celui de la rivière, relevé dans les passages de côté
+export function nivEn(C, s, d) { const n = val(C, 'niv', s), p = passe(C, s, d); return p && p.cote ? n + Math.max(0, p.fond - val(C, 'y', s)) * p.part : n; }
 export const val = (C, k, s) => { const f = clamp(s, 0, C.n - 1.001), i = f | 0; return lerp(C[k][i], C[k][i + 1], f - i); };
 // blocs : rx en travers, rz en long, h au-dessus du lit ; jamais dans le passage
 function bloc(C, s, d, rx, rz, h, o = {}) { const q = sur(C, s, d), i = clamp(Math.round(s), 0, C.n - 1), b = { x: q.x, z: q.z, c: q.dz, s: -q.dx, rx, rz, y: C.y[i], h, i: BLOCS.length, C, S: s, D: d, ...o }; BLOCS.push(b); return b; }
@@ -70,5 +78,5 @@ function semer(C) {
     if (t === 'ile' || t === 'tresses') { const n = t === 'ile' ? 5 : 9; for (let k = 0, m = 0; k < 90 && m < n; k++) { const s = a + 4 + r() * (b - a - 8), e = 0.6 + r() * 0.7, d = lerp(-val(C, 'dro', s), val(C, 'gau', s), r()); if (!libre(s, d, e)) continue; bloc(C, s, d, e, e, 1.3 + e * 0.6); m++; } }
     if (t === 'calme' || t === 'plage' || t === 'vagues') { for (let k = 0; k < (b - a) / 13; k++) { const s = a + r() * (b - a), c = r() < 0.5 ? 1 : -1, e = 0.6 + r() * 0.8, w = c > 0 ? val(C, 'gau', s) : val(C, 'dro', s); if (s < 24 || s > C.n - 24 || !libre(s, c * (w - 0.2), e)) continue; bloc(C, s, c * (w - 0.2), e, e, 1.2 + e * 0.6); } }
   }
-  for (const q of C.seuils) { const i = q.s | 0, g = C.gau[i], d = C.dro[i], l = val(C, 'ligne', q.s); if (q.droit) continue; for (const c of [1, -1]) { const w = c > 0 ? g : d, e = (q.grand ? 1.7 : 1.25) * mu; if (Math.abs(c * (w - e * 0.4) - l) > e + 2) bloc(C, q.s + 0.4, c * (w - e * 0.4), e * 1.15, e, 1.7 + e * 0.5, { epi: 1 }); } }
+  for (const q of C.seuils) { const i = q.s | 0, g = C.gau[i], d = C.dro[i], l = val(C, 'ligne', q.s); if (q.droit || q.passes) continue; for (const c of [1, -1]) { const w = c > 0 ? g : d, e = (q.grand ? 1.7 : 1.25) * mu; if (Math.abs(c * (w - e * 0.4) - l) > e + 2) bloc(C, q.s + 0.4, c * (w - e * 0.4), e * 1.15, e, 1.7 + e * 0.5, { epi: 1 }); } }
 }

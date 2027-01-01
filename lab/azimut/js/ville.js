@@ -1,7 +1,7 @@
 // Pontmiroir : creuse la rivière, pose les rues et les places sur le relief, range les maisons le long des rues, puis plante la campagne autour. Sans dépendance graphique (modèles : bourg.js ; plan : plan-ville.js)
-import { mulberry32, noise, fbm, lerp, clamp, smooth, spline } from './util.js?v=1';
-import * as R from './relief.js?v=1'; import * as M from './monde.js?v=1'; import { LACS } from './domaine.js?v=1';
-import * as P from './plan-ville.js?v=1';
+import { mulberry32, noise, fbm, lerp, clamp, smooth, spline } from './util.js?v=2';
+import * as R from './relief.js?v=2'; import * as M from './monde.js?v=2'; import { LACS } from './domaine.js?v=2';
+import * as P from './plan-ville.js?v=2';
 const { STADE, PARC, MARCHE, QUAIS, BUTTE } = P;
 
 // ── sol dur : une petite carte de la ville, [distance au bord (127 = le bord, 32 par mètre), nature (0 pavés, 1 dalles)]

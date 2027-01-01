@@ -1,5 +1,5 @@
 // Le pagayeur du paddle : debout ou à genoux, sa chute, sa nage, et le leash qui le relie à la planche
-import * as THREE from 'three'; import { clamp, lerp, damp, smooth, wrap } from './util.js?v=13'; import { V, col, teinte, fusion } from './formes.js?v=13'; import { TEINTE as T, peint, gilet, casque, cheveux, main } from './costume.js?v=13'; import { GEO, coude } from './perso.js?v=13'; import { scene, lam } from './gl.js?v=13'; import { LEASH } from './kayak.js?v=13'; import { PONT, haut, pagaieSimple } from './planche.js?v=13';
+import * as THREE from 'three'; import { clamp, lerp, damp, smooth, wrap } from './util.js?v=14'; import { V, col, teinte, fusion } from './formes.js?v=14'; import { TEINTE as T, peint, gilet, casque, cheveux, main } from './costume.js?v=14'; import { GEO, coude } from './perso.js?v=14'; import { scene, lam } from './gl.js?v=14'; import { LEASH } from './kayak.js?v=14'; import { PONT, haut, pagaieSimple } from './planche.js?v=14';
 const S = 1.08;   // taille du pagayeur, entre celle du kayakiste assis et celle du marcheur
 // ── le pagayeur : squelette calculé à la main, dans un repère qui suit la planche et son cap mais reste d'aplomb
 const mat = lam({ side: THREE.DoubleSide }, { rev: 2 }); export const homme = new THREE.Group(); homme.scale.setScalar(S); homme.visible = false; scene.add(homme);

@@ -1,7 +1,7 @@
 // Le bourg de Port-Sauge : maisons, église à bulbe, base de kayak, lavoir, fontaine, place pavée, quai, étals, barques. Le plan est dans bourg.js.
 // Deux lots fusionnés par matière : le gros œuvre (toujours visible) et les détails (de près seulement)
-import { THREE, V, col, teinte, fusion, boite, tube, facettes } from './geo.js?v=13'; import { scene, lam, camera } from './gl.js?v=13'; import { clamp, lerp, mulberry32 } from './util.js?v=13';
-import * as R from './relief.js?v=13'; import * as M from './monde.js?v=13'; import * as S from './structures.js?v=13'; import * as K from './bourg.js?v=13'; import { banc } from './remontees.js?v=13'; import { ratelier } from './ouvrages.js?v=13'; import { VUES } from './faune-eau.js?v=13'; import { fenetres, fumees, pieces } from './batir.js?v=13';
+import { THREE, V, col, teinte, fusion, boite, tube, facettes } from './geo.js?v=14'; import { scene, lam, camera } from './gl.js?v=14'; import { clamp, lerp, mulberry32 } from './util.js?v=14';
+import * as R from './relief.js?v=14'; import * as M from './monde.js?v=14'; import * as S from './structures.js?v=14'; import * as K from './bourg.js?v=14'; import { banc } from './remontees.js?v=14'; import { ratelier } from './ouvrages.js?v=14'; import { VUES } from './faune-eau.js?v=14'; import { fenetres, fumees, pieces } from './batir.js?v=14';
 const PI = Math.PI, cos = Math.cos, sin = Math.sin, mat = (x, y, z, a = 0, s = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a), V(s, s, s));
 const dans = (aj, X) => (t, g) => [].concat(g).forEach(q => aj(t, q.applyMatrix4(X)));
 const PIERRE = '#b4ab9b', CLAIR = '#cfc6b4', FONCE = '#4e3727', FER = '#2f3a3c', CREME = '#f1eadb';

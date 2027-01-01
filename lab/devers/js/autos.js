@@ -1,5 +1,5 @@
 // Circulation : une voiture de temps en temps sur les routes, et quelques-unes garées. Deux roulent au plus, une seule maille par modèle, rien n'est calculé loin du joueur
-import { THREE, teinte, boite, fusion } from './geo.js?v=23'; import * as O from './ouvrages.js?v=23'; import * as R from './relief.js?v=23'; import * as M from './monde.js?v=23'; import { garees } from './routes.js?v=23'; import { clamp, damp, lerp, wrap } from './util.js?v=23'; import { ADM } from './adm.js?v=23';
+import { THREE, teinte, boite, fusion } from './geo.js?v=24'; import * as O from './ouvrages.js?v=24'; import * as R from './relief.js?v=24'; import * as M from './monde.js?v=24'; import { garees } from './routes.js?v=24'; import { clamp, damp, lerp, wrap } from './util.js?v=24'; import { ADM } from './adm.js?v=24';
 const NOIR = '#1d2024', GOMME = '#26282b', CHROME = '#c9ced1', JOINT = '#17191c', CREME = '#efe8d8', BL = '#ffffff';   // le blanc pur prend la peinture de la voiture, tout le reste garde sa couleur
 export const PEINTURES = ['#b23a2e', '#dcd6c6', '#3a6d92', '#7f9068', '#8e979c', '#d8a23c'].map(c => new THREE.Color(c));
 const piece = (w, h, d, b, c, ...a) => { const g = O.doux(w, h, d, b, c, ...a); return c === BL ? teinte(g, BL) : g; };

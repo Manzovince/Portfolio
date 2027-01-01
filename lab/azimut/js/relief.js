@@ -1,6 +1,6 @@
 // Relief du massif : crêtes dessinées à la main, bruit, lacs, torrents, sentiers taillés dans la pente avec leurs virages relevés et leurs bosses
-import { noise, fbm, ridged, lerp, clamp, smooth, spline, wrap, mulberry32 } from './util.js?v=1';
-import { bassin, NORD } from './plan-ville.js?v=1'; import { CRETES, LACS, TORRENTS, PISTES, MODULES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=1';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline, wrap, mulberry32 } from './util.js?v=2';
+import { bassin, NORD } from './plan-ville.js?v=2'; import { CRETES, LACS, TORRENTS, PISTES, MODULES, REMONTEES, VILLAGE, PLATS } from './domaine.js?v=2';
 
 export const TAILLE = 1152, PROF = 1920, PAS = 1, N = TAILLE / PAS + 1, NH = PROF / PAS + 1, NN = N * NH;   // largeur (ouest-est) et profondeur (nord-sud) ; le vallon occupe les 1 152 premiers mètres, la ville la suite. Un point tous les mètres : assez fin pour les virages relevés
 const F = v => { const a = new Float32Array(NN); if (v) a.fill(v); return a; };

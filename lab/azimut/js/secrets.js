@@ -1,5 +1,5 @@
 // Les règles des lieux secrets. Pur calcul : modeles.js dessine l'état, main.js annonce. quand(quoi, valeur) : 'son' ou 'dit' (une ligne d'aide), 'trouve' (secret réussi).
-import { LIEUX, BOITE, PIERRES } from './lieux.js?v=1'; import { REFUGE } from './domaine.js?v=1';
+import { LIEUX, BOITE, PIERRES } from './lieux.js?v=2'; import { REFUGE } from './domaine.js?v=2';
 export const lieu = id => LIEUX.find(l => l.id === id);
 // marmottes : un terrier chacune ; sor : 1 dehors, 0 rentrée
 export const MARMOTTES = [[0, 0, 0.4], [3.4, -2.2, 2], [-3.8, -1.4, 4.6], [1.6, 4.2, 1], [-2.6, 4.4, 3.2]].map(([x, z, a], i) => { const l = lieu('marmottes'); return { x: l.x + x, z: l.z + z, a, sor: 1, t: i * 1.7, guet: i === 0 }; });

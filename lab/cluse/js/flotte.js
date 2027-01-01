@@ -13,7 +13,7 @@ export const BATEAUX = {
     force: 0.94, vire: 1.06, av: 1.32, lat: 0.88, axe: 1.05, gite: 0.62, seuil: 1.08, rebond: 1.45, roule: 0.95, long: 0.88, tir: 0.12, porte: true, forme: { L: 1.18, l: 0.47, r: 0.145 }, teintes: { pont: '#f0b93a', fonce: '#d8931f', bande: '#f7ecd2', petrole: '#2d3a42' } },
   // sup : on est sur la planche, pas dedans. debout et genoux : [penche sous le courant, jusqu'où avant la chute, force d'un coup, vitesse du choc de face qui fait tomber (m/s)]
   paddle: { ...base, n: 'Paddle', mon: 'Ton paddle', le: 'le paddle', d: 'Une planche et une pagaie simple, debout ou à genoux. Dans les gros rapides on tombe, mais le leash la retient. À pied, elle se dégonfle et se porte sur le dos.', j: [0.45, 0.6, 0.2],
-    force: 0.96, vire: 0.98, av: 1.12, lat: 0.8, axe: 1, rebond: 1.25, long: 1.12, tir: 0.14, porte: true, sup: true, debout: [1.3, 0.8, 1, 2], genoux: [1.03, 0.98, 0.84, 3.2], forme: { L: 1.6, l: 0.4, av: 2.5, ar: 3.6, plat: 0.066 }, teintes: { pont: '#f4ecd8', fonce: '#2a7f86', bande: '#ee5f28', petrole: '#1f5f68' } },
+    force: 0.96, vire: 0.98, av: 1.12, lat: 0.8, axe: 1, rebond: 1.25, long: 1.12, tir: 0.14, porte: true, sup: true, debout: [1.15, 0.88, 1, 2.5], genoux: [1.03, 0.98, 0.84, 3.2], forme: { L: 1.6, l: 0.4, av: 2.5, ar: 3.6, plat: 0.066 }, teintes: { pont: '#f4ecd8', fonce: '#2a7f86', bande: '#ee5f28', petrole: '#1f5f68' } },
 };
 export const bateau = k => BATEAUX[k] || BATEAUX.riviere;
 // demi-largeur d'un bateau à la position f, de -1 (arrière) à 1 (avant)

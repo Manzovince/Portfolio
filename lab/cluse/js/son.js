@@ -1,5 +1,5 @@
 // Sons synthétisés, sans musique : l'eau autour du bateau, la pagaie, les pas et les lieux (oiseaux, feuillage, torrents, lac, grillons, pluie, clarines)
-import { clamp } from './util.js?v=13';
+import { clamp } from './util.js?v=14';
 let ac = null, mst, bruit, B = {}, echo = null; export const son = { vol: 0.7, on: true };
 const nb = () => { const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; };
 function boucle(type, f, q) { const s = ac.createBufferSource(); s.buffer = bruit; s.loop = true; s.playbackRate.value = 0.9 + Math.random() * 0.2; const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(mst); s.start(); return { b, g }; }
@@ -10,7 +10,7 @@ const niveau = () => { if (ac) mst.gain.setTargetAtTime(son.on ? son.vol : 0, ac
 const va = (p, v, t = 0.07) => p.setTargetAtTime(v, ac.currentTime, t);
 // A : { ec : écume autour du bateau, U : vitesse de l'eau, sous : tête sous l'eau, bord : dans le bateau }, tout de 0 à 1 sauf U (m/s)
 export function majSon(A, met, L, dt = 0.016) { if (!ac || !son.on) return; const b = A.bord, s = A.sous;
-  va(B.gronde.g.gain, b * (0.03 + 0.26 * A.ec + 0.025 * A.U) * (s ? 1.5 : 1), 0.25); va(B.remous.g.gain, b * (s ? 0.004 : 0.012 + 0.11 * A.ec + 0.01 * A.U), 0.2); va(B.remous.b.frequency, 1100 + 900 * A.ec, 0.3); va(B.pluie.g.gain, met.pluie * 0.13 * (s ? 0.2 : 1), 0.5); ambiance(L, met, 0, dt); }
+  va(B.gronde.g.gain, b * (0.03 + 0.26 * A.ec + 0.025 * A.U) * (s ? 1.5 : 1) + 0.34 * (A.chute || 0), 0.25); va(B.remous.g.gain, b * (s ? 0.004 : 0.012 + 0.11 * A.ec + 0.01 * A.U) + 0.05 * (A.chute || 0), 0.2); va(B.remous.b.frequency, 1100 + 900 * A.ec, 0.3); va(B.pluie.g.gain, met.pluie * 0.13 * (s ? 0.2 : 1), 0.5); ambiance(L, met, 0, dt); }
 // ── ambiances : L = { bois (tout près de la forêt), sol (1 au sol, 0 en l'air), haut (0 vallée … 1 crête), eau (torrent), lac, nuit, aube } de 0 à 1.
 // En l'air on n'entend que le vent (demande de Vincent) ; les oiseaux ne chantent que près de la forêt
 let tb = 0, tz = 0;

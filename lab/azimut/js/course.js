@@ -1,6 +1,6 @@
 // La course à pied : allure, souffle, appuis, sauts. Pur calcul (testable dans Node). Le corps : 1 unité = 1 m, forces par kilo.
 // Principe : l'allure choisie donne une vitesse de croisière, la pente la change ; l'énergie dépensée (coût réel de la course en pente) use ou rend le souffle.
-import * as R from './relief.js?v=1'; import * as M from './monde.js?v=1'; import { clamp, lerp, smooth, wrap, damp } from './util.js?v=1'; import { pave } from './ville.js?v=1';
+import * as R from './relief.js?v=2'; import * as M from './monde.js?v=2'; import { clamp, lerp, smooth, wrap, damp } from './util.js?v=2'; import { pave } from './ville.js?v=2';
 export const MET = { mouille: 0 };
 export const REG = { vitesse: 1, souffle: 1, virage: 1 };   // réglages d'essai du panneau
 export const ALLURES = [[0, 0, ''], [0.34, 2.15, 'Marche'], [0.67, 3.95, 'Trot'], [1, 5.7, 'Course'], [1.25, 7.2, 'Course vive'], [1.5, 8.9, 'Sprint']];   // [cran, m/s à plat, nom]

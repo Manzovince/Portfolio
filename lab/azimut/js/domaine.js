@@ -1,6 +1,6 @@
 // Le vallon des Aubiers (carré de 1 152 m, x vers l'est, z vers le sud) : tout ce qui est dessiné à la main. Sans dépendance graphique.
 // Pour le grand monde : d'autres feuilles comme celle-ci, posées côte à côte (voir README).
-import { NOMS_VILLE, TRAILS_VILLE, ORIENTATIONS_VILLE, LEURRES_VILLE } from './plan-ville.js?v=1';   // la ville, au sud : un fichier à part
+import { NOMS_VILLE, TRAILS_VILLE, ORIENTATIONS_VILLE, LEURRES_VILLE } from './plan-ville.js?v=2';   // la ville, au sud : un fichier à part
 export const NOM = 'Le vallon des Aubiers';
 // crêtes : [x, z, hauteur, largeur]
 export const CRETES = [

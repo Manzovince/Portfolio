@@ -1,7 +1,7 @@
 // Le versant est : la Face oubliée (freeride, jamais damée) et le vieux téléski à réparer. Terrain, tracé, pièces, note. Sans dépendance graphique (modèles : perche.js)
 // Tracé après la forêt pour ne pas la déplacer.
-import { lerp, clamp, smooth, noise, spline } from './util.js?v=23';
-import * as R from './relief.js?v=23'; import { LIEUX, BONSHOMMES, POTEAUX, place, lieu } from './lieux.js?v=23';
+import { lerp, clamp, smooth, noise, spline } from './util.js?v=24';
+import * as R from './relief.js?v=24'; import { LIEUX, BONSHOMMES, POTEAUX, place, lieu } from './lieux.js?v=24';
 export const FACE = { id: 'face', nom: 'La Face oubliée', c: 'noire', l: 64, libre: true, pts: [[1474, 704], [1468, 734], [1455, 780], [1437, 838], [1414, 900], [1390, 958], [1362, 1016], [1332, 1074], [1307, 1130], [1290, 1180], [1278, 1216]] };
 // s : mètres depuis le haut, l : mètres sur le côté (négatif = à gauche en descendant), de a à b. h : hauteur du saut, v : points de ligne
 export const BARRES = [

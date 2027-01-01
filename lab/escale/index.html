@@ -8,7 +8,7 @@
 <title>Escale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&display=swap">
-<link rel="stylesheet" href="style.css?v=mybr2w9g">
+<link rel="stylesheet" href="style.css?v=mydbkx0s">
 <link rel="icon" href="icon-192.png?v=2" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
@@ -65,12 +65,7 @@
   <div id="histoire" class="o"></div>
   <div id="plongees" class="o"></div>
   <div id="carnet" class="o"></div>
-  <div id="reglages" class="o"><div class="rgs"><!-- six sections, dans le même ordre que les autres jeux de Grand Air (commun/js/reglages.js) -->
-    <h2>Temps</h2>
-    <div class="rg"><span>Heure</span><div id="segTemps"></div></div>
-    <div class="rg"><span>Heure précise<small>Le temps s’arrête à cette heure</small></span><div class="hr"><input id="sHour" type="range" min="0" max="23.75" step="0.25" aria-label="Heure précise"><span id="sHourv"></span></div></div>
-    <div class="rg"><span>Durée d’un jour</span><div class="hr"><input id="sDuree" type="range" min="1" max="60" step="1" aria-label="Durée d’un jour"><span id="sDureev"></span></div></div>
-    <div class="rg"><span>Météo</span><div id="wxBtns"></div></div>
+  <div id="reglages" class="o"><div class="rgs"><!-- cinq sections, dans le même ordre que les autres jeux de Grand Air (commun/js/reglages.js) -->
     <h2>Vue</h2>
     <div class="rg"><span>Distance<small>Aussi à deux doigts ou à la molette</small></span><div id="segDist"></div></div>
     <h2>Son</h2>
@@ -97,6 +92,12 @@
   <p class="tip">Le voilier attend au bout du ponton de la crique. Plus loin, d’autres îles.</p></div>
   <div id="assets" class="o"></div>
   <div id="admin" class="o">
+    <details class="sec" data-k="heure" open><summary>Temps</summary>
+    <div class="rg"><span>Heure</span><div id="segTemps"></div></div>
+    <div class="rg"><span>Heure précise<small>Le temps s’arrête à cette heure</small></span><div class="hr"><input id="sHour" type="range" min="0" max="23.75" step="0.25" aria-label="Heure précise"><span id="sHourv"></span></div></div>
+    <div class="rg"><span>Durée d’un jour</span><div class="hr"><input id="sDuree" type="range" min="1" max="60" step="1" aria-label="Durée d’un jour"><span id="sDureev"></span></div></div>
+    <div class="rg"><span>Météo</span><div id="wxBtns"></div></div>
+    </details>
     <details class="sec" data-k="temps" open><summary>Vent et houle</summary>
       <label class="row"><span>Houle</span><input id="sSea" type="range" min="0.1" max="2" step="0.05"><span id="sSeav"></span></label>
       <label class="row"><span>Vent</span><input id="sWind" type="range" min="1" max="12" step="0.5"><span id="sWindv"></span></label>
@@ -174,6 +175,6 @@
 <div id="fade"></div>
 <div id="toast" role="status"></div>
 <div id="loading"><b>Escale</b><span id="loadmsg">…</span><i id="loadbar"></i></div>
-<script type="module" src="main.js?v=mybr2w9g"></script>
+<script type="module" src="main.js?v=mydbkx0s"></script>
 </body>
 </html>

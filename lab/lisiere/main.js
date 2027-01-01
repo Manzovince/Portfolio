@@ -9195,7 +9195,7 @@ function wxLabel(force) {
   const ss = document.getElementById('seasSel'), ws = document.getElementById('wxSel');
   const q = new URLSearchParams(location.search);
   let sm = ASSETS ? '1' : 'auto', wm = ASSETS ? 'clair' : 'auto';   // page assets : un été clair, pour voir les vraies couleurs
-  try { sm = localStorage.getItem(WXCLE + 'saison') || sm; wm = localStorage.getItem(WXCLE + 'meteo') || wm; } catch (e) {}
+  if (ASSETS || q.has('admin')) try { sm = localStorage.getItem(WXCLE + 'saison') || sm; wm = localStorage.getItem(WXCLE + 'meteo') || wm; } catch (e) {}
   const SQ = { printemps: '0', ete: '1', 'été': '1', automne: '2', hiver: '3', defile: 'defile', auto: 'auto' };
   if (q.get('saison') && SQ[q.get('saison')]) sm = SQ[q.get('saison')];
   if (q.get('meteo') && (WX[q.get('meteo')] || q.get('meteo') === 'auto')) wm = q.get('meteo');
@@ -10794,7 +10794,7 @@ function ferry() {
 // ── panneau plein écran à onglets : le jeu se met en pause derrière.
 //    L'onglet Admin (?admin dans l'adresse) n'occupe que la droite : le paysage reste visible et suit les curseurs.
 const PAN = { o: null, admin: /[?&]admin\b/.test(location.search) }, ARR = cameraArrivee({ loin: 150, haut: 0.46 });
-const PAN_ON = { plan: () => ouvrePlan(), objectifs: () => objectifsRendu(), sac: () => { HA.act = null; BAGUI.sel = null; bagRender(); }, carnet: () => carnetRendu(), reglages: () => pageReglages(), commandes() {}, admin() {}, assets: () => pageAssets() };
+const PAN_ON = { plan: () => ouvrePlan(), objectifs: () => objectifsRendu(), sac: () => { HA.act = null; BAGUI.sel = null; bagRender(); }, carnet: () => carnetRendu(), reglages: () => pageReglages(), commandes() {}, admin: () => { syncDay(true); SEGS.forEach(f => f()); }, assets: () => pageAssets() };
 // onglet Assets (admin) : la page assets du jeu, chargée à l'ouverture et retirée en partant, pour libérer la mémoire
 function pageAssets() {
   const f = document.createElement('iframe'); f.title = 'Tous les éléments du jeu'; f.src = 'assets.html'; $('assets').replaceChildren(f);
@@ -12708,7 +12708,7 @@ if (!ASSETS) {   // son : démarre au premier geste (règle des navigateurs) ; b
 // la balade automatique commence dès l'arrivée (18i2) ; B, « Reprendre » ou les réglages la lancent et l'arrêtent
 addEventListener('keydown', e => { if (e.code === 'KeyB' && e.target.tagName !== 'INPUT') setBalade(!stroll); });
 BIOMES.forEach((b, i) => { const o = document.createElement('option'); o.value = i; o.textContent = b.name; $('goBiome').appendChild(o); });
-if (!ASSETS) { try { cycle.minutes = clamp(+localStorage.getItem('lisiere.duree') || 20, 1, 60); } catch (e) {} $('dayM').value = cycle.minutes; $('dayMv').textContent = cycle.minutes + ' min'; }
+if (!ASSETS) { try { cycle.minutes = PAN.admin ? clamp(+localStorage.getItem('lisiere.duree') || 20, 1, 60) : 20; } catch (e) {} $('dayM').value = cycle.minutes; $('dayMv').textContent = cycle.minutes + ' min'; }
 CHARS.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; $('charSel').appendChild(o); });
 $('charSel').value = charId;
 $('charSel').onchange = () => setCharacter($('charSel').value);
@@ -12798,7 +12798,7 @@ const MONDE_V = '2';   // version de la géographie : une position mémorisée d
 const qs = (() => {
   const q = new URLSearchParams(location.search);
   if (ASSETS || q.has('seed') || q.has('nouveau')) return q;
-  try { const s = localStorage.getItem('lisiere.save'); if (s) { const r = new URLSearchParams(s); for (const [k, v] of q) r.set(k, v); return r; } } catch (e) {}
+  try { const s = localStorage.getItem('lisiere.save'); if (s) { const r = new URLSearchParams(s); if (!q.has('admin')) { if (r.has('heure')) r.set('defile', ''); r.delete('saison'); r.delete('meteo'); } for (const [k, v] of q) r.set(k, v); return r; } } catch (e) {}
   return q;
 })();
 if (qs.has('defile') || qs.has('cap')) if (qs.get('m') !== MONDE_V) { qs.delete('x'); qs.delete('z'); }   // adresse écrite par le jeu (elle a toujours « cap ») avant les grandes régions

@@ -1,7 +1,7 @@
 // Ce qui est posé sur le relief : ponts, forêt, rochers, chalets, points hauts, balises. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=1';
-import * as R from './relief.js?v=1';
-import { MODULES, VILLAGE, LACS, REFUGE, BELVEDERES, ORIENTATIONS, LEURRES, DEPART } from './domaine.js?v=1'; import { LIEUX, BOITE, PIERRES } from './lieux.js?v=1'; import { construireVille } from './ville.js?v=1';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=2';
+import * as R from './relief.js?v=2';
+import { MODULES, VILLAGE, LACS, REFUGE, BELVEDERES, ORIENTATIONS, LEURRES, DEPART } from './domaine.js?v=2'; import { LIEUX, BOITE, PIERRES } from './lieux.js?v=2'; import { construireVille } from './ville.js?v=2';
 
 export const arbres = [], buissons = [], rochers = [], cailloux = [], racines = [], sauts = [], chalets = [], cairns = [], ponts = [], belvederes = [], balises = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;

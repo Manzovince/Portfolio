@@ -1,8 +1,8 @@
 // Le refuge du Grand-Duc en volumes, ses feux, et la descente aux flambeaux à l'écran. Terrain, obstacles et cortège : refuge.js
-import { THREE, V, teinte, boite, tube } from './geo.js?v=23';
-import * as R from './relief.js?v=23'; import * as O from './ouvrages.js?v=23'; import { U, scene, lam } from './gl.js?v=23'; import { mulberry32, smooth, clamp } from './util.js?v=23'; import { hauteur } from './monde.js?v=23';
-import { FORMES, matelas, toit } from './bourg.js?v=23'; import { dessiner, TENUES } from './perso.js?v=23';
-import { HUTTE, COUR, FEU, TORCHES, PANNEAU, ROUTE, route, DESCENTE, FILE } from './refuge.js?v=23';
+import { THREE, V, teinte, boite, tube } from './geo.js?v=24';
+import * as R from './relief.js?v=24'; import * as O from './ouvrages.js?v=24'; import { U, scene, lam } from './gl.js?v=24'; import { mulberry32, smooth, clamp } from './util.js?v=24'; import { hauteur } from './monde.js?v=24';
+import { FORMES, matelas, toit } from './bourg.js?v=24'; import { dessiner, TENUES } from './perso.js?v=24';
+import { HUTTE, COUR, FEU, TORCHES, PANNEAU, ROUTE, route, DESCENTE, FILE } from './refuge.js?v=24';
 const PI = Math.PI, NEIGE = '#e8eef7', PIERRE = '#8f8a86', BOIS = '#8a5a38', CLAIR = '#c69258', SOMBRE = '#4b3324', FER = '#2a2f36';
 const X4 = (x, y, z, a = 0, s = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a), V(s, s, s)), cyl = (r1, r0, h, c, x, y, z, n = 8) => teinte(new THREE.CylinderGeometry(r1, r0, h, n).translate(x, y, z), c);
 export const CHEMINEE = [2.05, 7.55, -0.9];

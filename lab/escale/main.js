@@ -14288,7 +14288,7 @@ function updateCamKeys(dt) {
 // ════════════════════════════════════════════════════════════════════
 // le temps défile au départ, 1 heure de jeu par minute ; l'heure, la durée du jour et la météo sont gardées d'une visite à l'autre (escale.temps)
 const TIME = { h: 10.5, run: !ASSETS, speed: 1 / 60, duree: 24, wx: null };
-if (!ASSETS) try { const o = JSON.parse(localStorage.getItem('escale.temps')); if (o && Number.isFinite(o.h)) { TIME.h = ((o.h % 24) + 24) % 24; TIME.run = o.run !== false; TIME.duree = clamp(+o.duree || 24, 1, 60); TIME.speed = 24 / (TIME.duree * 60); TIME.wx = o.wx || null; } } catch (e) {}
+if (!ASSETS) try { const o = JSON.parse(localStorage.getItem('escale.temps')); if (o && Number.isFinite(o.h)) { TIME.h = ((o.h % 24) + 24) % 24; TIME.wx = o.wx || null; if (ADMIN) { TIME.run = o.run !== false; TIME.duree = clamp(+o.duree || 24, 1, 60); TIME.speed = 24 / (TIME.duree * 60); } else if (TIME.wx) TIME.wx.auto = true; } } catch (e) {}
 function tempsNote() { if (!ASSETS && !PLACE.fige) try { localStorage.setItem('escale.temps', JSON.stringify({ h: +TIME.h.toFixed(2), run: TIME.run, duree: TIME.duree, wx: { k: METEO.k, auto: METEO.auto } })); } catch (e) {} }
 const LK = [
   { e: -14, top: '#050b1d', hor: '#142038', low: '#0a1222', sun: '#7088c4', si: 0.35, hs: '#2c3d66', hg: '#10141c', hi: 0.55, fog: '#141f36', fd: 0.0026, scat: '#021524', deep: '#010a12', exp: 1.35, cloud: '#1c2740', tint: '#28325a' },
@@ -15225,7 +15225,7 @@ function updateFreeCam(dt) {
 function updateAdmin(dt) {
   if (DBG.o2 && P.mode !== 'black') P.o2 = 1;
   // le curseur d'heure suit le temps qui passe (quand le panneau est ouvert)
-  if (TIME.run && (frameN & 7) === 0) { const el = $('sHour'); if (document.activeElement !== el && PAN.o === 'reglages') { el.value = TIME.h; $('sHourv').textContent = heureTxt(TIME.h); } }
+  if (TIME.run && (frameN & 7) === 0) { const el = $('sHour'); if (document.activeElement !== el && PAN.o === 'admin') { el.value = TIME.h; $('sHourv').textContent = heureTxt(TIME.h); } }
   $('bDive').disabled = P.mode !== 'swim'; $('bBoard').disabled = P.mode === 'boat';
 }
 let statT = 0, statN = 0, statFps = 0;
@@ -16962,7 +16962,7 @@ function setupSave() {
 const PAN = { o: null, dernier: 'plan' };
 const enPause = () => !!PAN.o && PAN.o !== 'admin';
 const PAN_ON = { plan: ouvrePlan, histoire: () => { logTab = 'histoire'; renderLog(); }, plongees: () => { logTab = SCUBA.on || (P.last && P.last.scuba) ? 'scuba' : logVu; renderLog(); }, carnet: () => { logTab = 'decouv'; renderLog(); },
-  reglages: () => { const v = TIME.h; $('sHour').value = v; $('sHourv').textContent = heureTxt(v); $('pSeed').value = SEED; SEGS.forEach(f => f()); }, commandes() {}, admin() {}, assets: () => pageAssets() };
+  reglages: () => { $('pSeed').value = SEED; SEGS.forEach(f => f()); }, commandes() {}, admin: () => { $('sHour').value = TIME.h; $('sHourv').textContent = heureTxt(TIME.h); SEGS.forEach(f => f()); }, assets: () => pageAssets() };
 // onglet Assets (admin) : la page assets du jeu, chargée à l'ouverture et retirée en partant, pour libérer la mémoire
 function pageAssets() {
   const f = document.createElement('iframe'); f.title = 'Tous les éléments du jeu'; f.src = 'assets.html'; $('assets').replaceChildren(f);

@@ -1,8 +1,8 @@
 // Relief du massif : crêtes et bruit, vallées tirées vers les rivières, lacs, lits et berges, route. La carte fait 1152 m d'ouest en est et 2304 m du nord au sud. Une grille de 1 m, plus un calcul exact au bord de l'eau.
-import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=13';
-import { CRETES, CRETES_SUD, LACS, ROUTES, VILLAGE, HALTES } from './domaine.js?v=13';
-import { bordMer, falaise, ilot, MERY } from './cote.js?v=13';
-import { construireCours, COURS, BLOCS, REPERES, sur, val } from './cours.js?v=13';
+import { noise, fbm, ridged, lerp, clamp, smooth, spline } from './util.js?v=14';
+import { CRETES, CRETES_SUD, LACS, ROUTES, VILLAGE, HALTES } from './domaine.js?v=14';
+import { bordMer, falaise, ilot, MERY } from './cote.js?v=14';
+import { construireCours, COURS, BLOCS, REPERES, sur, val, passe, nivEn, ARETE } from './cours.js?v=14';
 export const TAILLE = 1152, LONG = 2304, PAS = 1, N = TAILLE + 1, NL = LONG + 1, NN = N * NL, ALT0 = 14, LIMITE_ARBRES = 122;
 const F = v => { const a = new Float32Array(NN); if (v) a.fill(v); return a; };
 export const H = F(), HB = F(), NX = F(), NZ = F(), LAT = F(40), SENT = F(), EAU = F(-9), LAMPE = F(), BOIS = F();   // H : sol ; HB : terrain large, avant les berges ; EAU : profondeur, négative = hauteur au-dessus de l'eau
@@ -35,11 +35,14 @@ const HAUT = [e => 1.6 + 0.5 * e, e => 1.3 + 0.34 * e, e => 17 + 0.55 * e, e => 
 function profilR(C, s, d, x, z, base) {
   const f = clamp(s, 0, C.n - 1.001), i = f | 0, t = f - i, g = k => { const A = C[k]; return A[i] + (A[i + 1] - A[i]) * t; }, w = d > 0 ? g('gau') : g('dro'), ad = Math.abs(d), a = Math.min(ad / w, 1), e = ad - w, y = g('y'), li = g('lisse'), a2 = a * a, a4 = a2 * a2;
   let h = lerp(g('lit'), y, a2 * a) + 0.95 * a4 * a + 0.16 * noise(x * 0.55, z * 0.55) * (1 - a * 0.4) * (1 - li * 0.92);
+  const p = C.passes ? passe(C, s, d) : null; if (p) {
+    if (p.cote) { const m = (ARETE * p.w + p.w) / 2, v = (p.ad - m) / (p.w - m), q = p.fond - (p.cote > 0 ? 1.05 : 0.45) + (p.cote > 0 ? 1.6 * Math.pow(Math.abs(v), 1.6) : 0.95 * v * v * Math.abs(v)) + 0.1 * noise(x * 0.55, z * 0.55) - (p.cote < 0 ? 0.75 * (smooth(2.4, 4.5, p.r) * smooth(8, 6, p.r) + smooth(11, 13, p.r) * smooth(16.5, 14.5, p.r)) * (1 - v * v) : 0); h = lerp(h, q, p.part); }
+    const o = p.haut + 1.15 - p.dy * clamp(p.r / C.passes.l) * 0.97 + 0.5 * noise(x * 0.4 + 9, z * 0.4); h = Math.max(h, lerp(h - 1, o, smooth(2, 1, Math.abs(p.bord) + 0.35 * noise(x * 0.3, z * 0.3)) * smooth(-5.5, -3.5, p.r) * smooth(C.passes.l + 2, C.passes.l - 2, p.r))); }
   if (e < 0) {
     const l = g('ligne'), il = g('ile'), tr = g('tre'), dl = Math.abs(d - l); if (li > 0) h += li * 0.5 * a2;
     if (il > 0.01) h += (g('niv') + 0.75 + 0.35 * noise(x * 0.2, z * 0.2) - h) * smooth(0.40 * il + 0.02, 0.24 * il - 0.05, ad / w) * smooth(0, 0.35, il);
     if (tr > 0.01) h += tr * smooth(-0.05, 0.3, noise(s * 0.05 + 3, d * 0.15 + C.ir)) * smooth(2.4, 4.2, dl) * (g('niv') + 0.42 - h) * 0.95;
-    for (const q of C.seuils) if (Math.abs(s - q.s) < 2.4) h += (q.droit ? 1.15 : q.grand ? 0.35 : 0.42) * smooth(2.3, 0.7, Math.abs(s - q.s + 0.2)) * smooth(q.grand ? 1.8 : 1.5, 3, dl);
+    for (const q of C.seuils) if (!q.passes && Math.abs(s - q.s) < 2.4) h += (q.droit ? 1.15 : q.grand ? 0.35 : 0.42) * smooth(2.3, 0.7, Math.abs(s - q.s + 0.2)) * smooth(q.grand ? 1.8 : 1.5, 3, dl);
     return h;
   }
   if (e > RUB + 1) return base; const n = fbm(x * 0.09 + 7, z * 0.09, 3), gr = noise(x * 0.35 + 3, z * 0.35), y0 = h, D = C.dec; let b = 0, wt = 0;
@@ -115,7 +118,7 @@ const CREUX = [], dedans = (o, x, z) => Math.abs((x - o.x) * Math.cos(o.a) - (z 
 export function sol(x, z) { for (const o of CREUX) if (Math.abs(x - o.x) < 7 && Math.abs(z - o.z) < 7 && dedans(o, x, z)) return o.fond; return sol0(x, z); }
 function sol0(x, z) { const g = grille(x, z), r = RIVE[(clamp(z, 0, NL - 1) | 0) * N + (clamp(x, 0, N - 1) | 0)]; if (r > RUB) return g; return lerp(fin(x, z, bilB(HB, x, z)), g, smooth(RUB - 3, RUB - 1, r)); }
 // niveau d'eau visé (sans calcul du courant) : lac, sinon rivière
-export function niveau(x, z) { let y = -99; for (const L of LACS) if (Math.abs(x - L.x) < L.r * L.ax * 1.4 && Math.abs(z - L.z) < L.r * L.az * 1.4 && dLac(L, x, z) < 1.15) y = L.y; const o = axe(x, z); if (o.C && o.e < 8) y = Math.max(y, val(o.C, 'niv', o.s)); return y; }
+export function niveau(x, z) { let y = -99; for (const L of LACS) if (Math.abs(x - L.x) < L.r * L.ax * 1.4 && Math.abs(z - L.z) < L.r * L.az * 1.4 && dLac(L, x, z) < 1.15) y = L.y; const o = axe(x, z); if (o.C && o.e < 8) y = Math.max(y, nivEn(o.C, o.s, o.d)); return y; }
 export function normale(x, z, o) { const nx = bil(NX, x, z), nz = bil(NZ, x, z); o.x = nx; o.z = nz; o.y = Math.sqrt(Math.max(0.05, 1 - nx * nx - nz * nz)); return o; }
 // creuse le sol sous un plancher (rectangle tourné, 14 m au plus)
 export function creuser(o, fond) { CREUX.push({ x: o.x, z: o.z, a: o.a, W: o.W, D: o.D, fond }); }

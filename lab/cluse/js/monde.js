@@ -1,10 +1,10 @@
 // Ce qui est posé sur le relief : sentiers à pied, lieux, forêts, rochers, bois flotté, roseaux, ruisseaux, ponts, défis. Sans dépendance graphique.
-import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=13';
-import * as R from './relief.js?v=13';
-import { LACS, VILLAGE, HALTES, LIEUX, DEFIS } from './domaine.js?v=13'; import { bordMer, falaise, ilot, nue } from './cote.js?v=13';
-import { COURS, BLOCS, ARRETS, REPERES, TRONCS, sur, val } from './cours.js?v=13'; import * as BOURG from './bourg.js?v=13'; import * as FJORD from './fjord.js?v=13';
+import { mulberry32, noise, fbm, lerp, clamp, smooth } from './util.js?v=14';
+import * as R from './relief.js?v=14';
+import { LACS, VILLAGE, HALTES, LIEUX, DEFIS } from './domaine.js?v=14'; import { bordMer, falaise, ilot, nue } from './cote.js?v=14';
+import { COURS, BLOCS, ARRETS, REPERES, TRONCS, sur, val } from './cours.js?v=14'; import * as BOURG from './bourg.js?v=14'; import * as FJORD from './fjord.js?v=14';
 export { COURS, BLOCS, ARRETS, REPERES, TRONCS, sur, val };
-export const arbres = [], buissons = [], rochers = [], cailloux = [], racines = [], chalets = [], defis = [], lieux = [], flottes = [], roseaux = [], rivage = [], ruisseaux = [], ponts = [], arches = [];
+export const arbres = [], buissons = [], rochers = [], cailloux = [], racines = [], chalets = [], defis = [], lieux = [], flottes = [], roseaux = [], rivage = [], ruisseaux = [], ponts = [], rampes = [], arches = [];
 const CEL = 8, grille = new Map(), cle = (i, j) => i * 4096 + j;
 export const poser = o => { const k = cle(o.x / CEL | 0, o.z / CEL | 0); let g = grille.get(k); if (!g) grille.set(k, g = []); g.push(o); };
 export const retirer = o => { const g = grille.get(cle(o.x / CEL | 0, o.z / CEL | 0)), i = g ? g.indexOf(o) : -1; if (i >= 0) g.splice(i, 1); };
@@ -14,6 +14,19 @@ export const tabliers = [];
 const surTablier = (k, x, z) => { const ex = x - k.x, ez = z - k.z, u = ex * k.dx + ez * k.dz, v = Math.abs(-ex * k.dz + ez * k.dx); return u < 0 || u > k.L || v > k.w / 2 ? -99 : k.y(u); };
 export function hauteur(x, z, y = 1e9) { let h = R.sol(x, z); for (const k of tabliers) { if (Math.abs(x - k.x) > k.L + k.w || Math.abs(z - k.z) > k.L + k.w) continue; const p = surTablier(k, x, z); if (p > h && p < y + 1.2) h = p; } return h; }
 export const hSaut = () => 0;
+// Les ponts commencent plus haut que le chemin : une rampe prolonge chaque bout jusqu'à ce que le sol rejoigne la pente. Posées en tout dernier : le semis n'en dépend pas
+function poserRampes() {
+  for (const k of ponts) for (const f of [0, 1]) {
+    const X = f ? k.dx : -k.dx, Z = f ? k.dz : -k.dz, x = k.x + k.dx * k.L * f, z = k.z + k.dz * k.L * f, y0 = k.y(f * k.L); let d = 1; while (d < 14 && y0 - R.sol(x + X * d, z + Z * d) > d * 0.3) d += 0.25;
+    const y1 = R.sol(x + X * d, z + Z * d) + 0.03, q = { t: 'rampe', susp: k.t === 'susp', x: x - X * 0.05, z: z - Z * 0.05, dx: X, dz: Z, L: d + 0.05, w: k.w, y: u => lerp(y0, y1, clamp(u / d)) }; rampes.push(q); tabliers.push(q);
+  }
+  const dans = o => rampes.some(q => { const ex = o.x - q.x, ez = o.z - q.z, u = ex * q.dx + ez * q.dz; return u > -0.5 && u < q.L + 0.6 && Math.abs(-ex * q.dz + ez * q.dx) < q.w / 2 + (o.r || 0) + 0.15; });
+  for (const T of [arbres, buissons, rochers, cailloux, racines, rivage]) for (let i = T.length; i--;) if (dans(T[i])) { retirer(T[i]); T.splice(i, 1); }
+}
+// Le marcheur sur un pont ou sa rampe : les garde-corps le retiennent ; à côté, le flanc plein de la rampe l'arrête
+export function garde(o, x, z, y) { for (const k of o.t) { const u = (x - k.x) * k.dx + (z - k.z) * k.dz, v = -(x - k.x) * k.dz + (z - k.z) * k.dx, m = k.w / 2 - 0.3; if (u < 0 || u > k.L || Math.abs(v) <= m || Math.abs(v) > k.w / 2 + 0.4) continue; const c = Math.sign(v) * m, X = k.x + k.dx * u - k.dz * c, Z = k.z + k.dz * u + k.dx * c, h = k.y(u); if (Math.abs(h - y) < 0.7 && h - R.sol(x, z) > 0.45) return [X, Z]; } return null; }
+export const surPont = (x, z, y) => [...ponts, ...rampes].filter(k => { const p = surTablier(k, x, z); return p > -50 && Math.abs(p - y) < 0.7; });
+export const flanc = (x, z, y) => rampes.some(k => surTablier(k, x, z) > y + 0.5);
 
 // chemin à pied : le moins raide, par cases de 3 m, sans toucher l'eau. Le but est choisi par la fonction note (la plus petite gagne)
 function chemin(x0, z0, r, note) {
@@ -123,6 +136,7 @@ export function construireMonde() {
   const fleurie = (u, p, l) => { const f = noise(u * 0.045 + 5, p), g = noise(u * 0.021 + 60, p); return l < 0.55 && f > 0.12 ? 1 : f > 0.02 && r() < 0.55 ? (g > 0.12 ? 2 : g > -0.12 ? 3 : 4) : 0; };
   for (const C of Object.values(COURS)) for (const c of [1, -1]) for (let s = 3; s < C.n - 3; s += 0.27) { const i = s | 0, w = c > 0 ? C.gau[i] : C.dro[i], pl = c > 0 ? C.plG[i] : C.plD[i], go = C.dec[2][i], dens = noise(s * 0.07 + 3, c * 5 + C.ir) * 0.9 + 0.6 - go * 0.8 - C.dec[4][i] * 0.35 - pl * 0.3, u = r(), v = r(); if (u > dens) continue; const l = v * v * 2.1, q = sur(C, s + r() * 0.4, c * (w + 0.1 + l)); if (R.rive(q.x, q.z) < l - 0.6) continue; plante(q.x, q.z, fleurie(s, c * 4 + C.ir * 3, l), 0.85 + r() * 0.6); }
   for (const L of LACS) if (!L.mer) { const n = L.r * 14 | 0; for (let k = 0; k < n; k++) { const a = r() * 6.2832, t = noise(Math.cos(a) * L.r * 0.07 + L.x, Math.sin(a) * L.r * 0.07); if (r() > t + 0.45) continue; const cx = Math.cos(a) * L.ax, cz = Math.sin(a) * L.az; let d = L.r * 0.7; while (R.bordLac(L, L.x + cx * d, L.z + cz * d) < 0 && d < L.r * 1.5) d += 0.3; const l = r() * r() * 2.4; plante(L.x + cx * (d + l), L.z + cz * (d + l), fleurie(a * L.r, L.z, l), 0.85 + r() * 0.6); } }
+  poserRampes();
 }
 export { BOURG, FJORD };
 export const surQuai = (x, z) => BOURG.surQuai(x, z) || FJORD.surQuai(x, z);

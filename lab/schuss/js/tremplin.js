@@ -1,7 +1,7 @@
 // Le grand tremplin : saut à ski dans le couloir à l'ouest de l'Aiguille noire. Tracé, terrain sculpté, table d'envol. Sans dépendance graphique (modèles : envol.js)
 // Tout suit un axe plein sud posé sur la grille du relief, comme La Voltige. Tracé après la forêt pour ne pas la déplacer.
-import { lerp, clamp, smooth } from './util.js?v=23';
-import * as R from './relief.js?v=23'; import { BONSHOMMES } from './lieux.js?v=23';
+import { lerp, clamp, smooth } from './util.js?v=24';
+import * as R from './relief.js?v=24'; import { BONSHOMMES } from './lieux.js?v=24';
 export const AXE = 1068, Z0 = 412, LEVRE = 500, Z1 = 690;
 export const GRAND = { id: 'tremplin', nom: 'Le Grand Tremplin', c: 'parc', l: 22, niveaux: [[0, 281], [44, 254], [62, 248], [84, 243.5], [172, 198.6], [192, 189], [290, 130.5], [312, 125.8], [360, 125], [444, 111]], pts: [[1128, 411], [1108, 396], [1088, 389], [1073, 394], [1068, 412], [1068, 460], [1068, 520], [1068, 580], [1068, 640], [1068, 690], [1074, 716], [1090, 744], [1104, 768]] };
 // profil en long : élan, table, bosse, piste de réception, dégagement

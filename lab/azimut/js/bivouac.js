@@ -1,5 +1,5 @@
 // Le bivouac : trouver où planter la tente, puis laisser passer la nuit. Pur calcul ; modeles.js dessine le camp, main.js tient la caméra et les annonces.
-import * as R from './relief.js?v=1'; import * as M from './monde.js?v=1'; import { VILLAGE, REFUGE } from './domaine.js?v=1'; import { enVille } from './ville.js?v=1'; import { LIEUX, COINS } from './lieux.js?v=1'; import { smooth } from './util.js?v=1';
+import * as R from './relief.js?v=2'; import * as M from './monde.js?v=2'; import { VILLAGE, REFUGE } from './domaine.js?v=2'; import { enVille } from './ville.js?v=2'; import { LIEUX, COINS } from './lieux.js?v=2'; import { smooth } from './util.js?v=2';
 export const AUBE = 6.7, LEVANT = 1.7;   // heure du réveil ; cap du soleil à cette heure-là
 const libre = (x, z, r) => { if (R.eau(x, z) > -0.35 || M.hSaut(x, z) > 0) return false; for (const o of M.voisins(x, z, r + 3)) if (o.r && Math.hypot(o.x - x, o.z - z) < o.r + r) return false; return true; };
 // S : { x, z } ; rend { x, z, cap, feu, rondin, tente } ou null quand le terrain ne va pas

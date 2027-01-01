@@ -1,9 +1,9 @@
 // Pontmiroir en volumes : maisons, commerces, église, château, halle, quais et ponts de pierre. Plan, rues et obstacles : ville.js
 // Presque tout tient dans un seul matériau : chaque sommet porte sa matière (aGen : 0 uni, 1 crépi, 2 tuiles, 3 pierre, 4 vitre, 5 vitre éclairée la nuit), fusionné par carré de 128 m.
-import { THREE, V, teinte, boite, tube, fusion } from './geo.js?v=1';
-import * as R from './relief.js?v=1'; import * as M from './monde.js?v=1'; import * as O from './ouvrages.js?v=1'; import { lerp, clamp, mulberry32 } from './util.js?v=1';
-import { maisons, reverberes, bancs, marches, bottes, etals, ponts, rues } from './ville.js?v=1';
-import { QUAIS, BUTTE, EGLISE, HALLE, FONTAINE, KIOSQUE, STADE, BELVEDERES_VILLE, NOM_VILLE, xRiv, eauRiv } from './plan-ville.js?v=1';
+import { THREE, V, teinte, boite, tube, fusion } from './geo.js?v=2';
+import * as R from './relief.js?v=2'; import * as M from './monde.js?v=2'; import * as O from './ouvrages.js?v=2'; import { lerp, clamp, mulberry32 } from './util.js?v=2';
+import { maisons, reverberes, bancs, marches, bottes, etals, ponts, rues } from './ville.js?v=2';
+import { QUAIS, BUTTE, EGLISE, HALLE, FONTAINE, KIOSQUE, STADE, BELVEDERES_VILLE, NOM_VILLE, xRiv, eauRiv } from './plan-ville.js?v=2';
 const PI = Math.PI, PIERRE = '#a89f92', CLAIRE = '#c4b9a6', BOIS = '#8a5a38', FER = '#2f343b', DORE = '#d9a63a', TUILES = ['#a9674c', '#9c5e46', '#b57a58', '#94624e', '#a87258'], ARDOISE = ['#5e6670', '#6a6f78'];
 const teintes = new Map(), rgb = h => { let c = teintes.get(h); if (!c) teintes.set(h, c = new THREE.Color(h)); return c; };
 const X4 = (x, y, z, a = 0, s = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a), V(s, s, s));

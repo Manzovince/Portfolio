@@ -1,6 +1,6 @@
 // Le traileur de la famille : modèle repris de Lisière (makeMarin('trail'), src/08d-marin.js), animation adaptée à l'effort. L'avant regarde vers −z.
 // X (tenue d'explorateur) est resté dans le modèle : c'est une future tenue à gagner.
-import { THREE, mergeGeometries } from './geo.js?v=1'; import { patch } from './gl.js?v=1'; import { hauteur } from './monde.js?v=1'; import { clamp, lerp, smooth } from './util.js?v=1';
+import { THREE, mergeGeometries } from './geo.js?v=2'; import { patch } from './gl.js?v=2'; import { hauteur } from './monde.js?v=2'; import { clamp, lerp, smooth } from './util.js?v=2';
 const MARIN_K = 1.2, MARIN_HIP = 0.6, _v = new THREE.Vector3();
 export function creerCoureur(tenue = 'trail') {
   const X = tenue === 'explo', T = tenue === 'trail';   // T : le traileur

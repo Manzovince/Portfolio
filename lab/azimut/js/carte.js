@@ -1,5 +1,5 @@
 // Les deux cartes : le plan de balade, qui se dessine en marchant, et la carte de course d'orientation (courbes de niveau, forêt en blanc, clairières en jaune).
-import * as R from './relief.js?v=1'; import * as M from './monde.js?v=1'; import { LACS, NOMS, VILLAGE, COUL, DEPART } from './domaine.js?v=1'; import { clamp, smooth } from './util.js?v=1'; import { ADM } from './adm.js?v=1'; import { rues, maisons as ville } from './ville.js?v=1'; import { STADE, MARCHE, EGLISE, BUTTE, PARC } from './plan-ville.js?v=1';
+import * as R from './relief.js?v=2'; import * as M from './monde.js?v=2'; import { LACS, NOMS, VILLAGE, COUL, DEPART } from './domaine.js?v=2'; import { clamp, smooth } from './util.js?v=2'; import { ADM } from './adm.js?v=2'; import { rues, maisons as ville } from './ville.js?v=2'; import { STADE, MARCHE, EGLISE, BUTTE, PARC } from './plan-ville.js?v=2';
 const TA = R.TAILLE, TZ = R.PROF; export const CELL = 8, NC = TA / CELL, NCZ = TZ / CELL; export const vu = new Uint8Array(NC * NCZ); let masque, gm, sale = true, plein = false;
 // ── ce que l'on connaît
 const marque = (i, j, v) => { if (i < 0 || j < 0 || i >= NC || j >= NCZ) return 0; const k = j * NC + i; if (vu[k] >= v) return 0; const n = vu[k] === 0 ? 1 : 0; vu[k] = v; sale = true; return n; };

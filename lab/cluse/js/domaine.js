@@ -30,6 +30,7 @@ export const CRETES_SUD = [
 // w : demi-largeur ; q : débit visé (m³/s) ; teinte de l'eau ; mu : grosseur des blocs
 // Section : [genre, longueur, { p : pente, dy : hauteur d'un seuil, v : côté du passage (-1 droite … 1 gauche), c : côté, d : décor à partir d'ici, m : repère }]
 //   calme, rapide, chicane, seuil, marches, chute, toboggan, vagues, ile, tresses, arbre, anse, plage
+//   gradins : n chutes de suite, une vasque ronde entre chaque ; passes : une large cascade à trois passages (glissade à gauche, saut au milieu, escalier à droite) ; rideau : chute assez haute pour que l'eau se détache de la roche
 // Décors : a alpin, f forêt, g gorge, p prairie, s dalles
 export const RIVIERES = [
   { id: 'laiteuse', nom: 'La Laiteuse', c: 'rouge', de: 'blanc', a: 'plan', w: 4.7, q: 19, teinte: [1, 0, 0], mu: 1.1, meandre: [6, 74], d: 'Un torrent de glacier, de bassin en bassin entre les blocs de granit.',
@@ -58,14 +59,14 @@ export const RIVIERES = [
   { id: 'lente', nom: 'La Lente', c: 'verte', de: 'sauge', a: 'mer', w: 8.4, q: 34, teinte: [0.1, 0.45, 0.45], mu: 0.8, meandre: [17, 150], neuf: 1, d: 'Large et tranquille, elle prend tout son temps entre les prés et les bois, puis s’ouvre sur le fjord.',
     pts: [[662, 1076], [686, 1112], [716, 1180], [672, 1250], [586, 1284], [536, 1352], [580, 1432], [662, 1474], [678, 1550], [612, 1606], [566, 1660], [556, 1716]],
     S: [['calme', 60, { d: 'p' }], ['vagues', 40, { p: 0.02 }], ['calme', 60, { p: 0.008 }], ['plage', 26, { c: 1, m: 'verger' }], ['ile', 70, { p: 0.012, d: 'f' }], ['calme', 60, { p: 0.008 }], ['arbre', 18, { c: -1 }], ['rapide', 44, { p: 0.02 }], ['anse', 18, { c: 1 }], ['calme', 50, { d: 'p', p: 0.008 }], ['tresses', 110, { p: 0.012, m: 'bancs' }], ['calme', 40, {}],
-      ['seuil', 16, { dy: 0.6, v: 0.3 }], ['vagues', 54, { p: 0.022, d: 'f' }], ['plage', 26, { c: -1, m: 'sauna' }], ['ile', 70, { p: 0.014 }], ['calme', 50, { p: 0.008 }], ['arbre', 18, { c: 1 }], ['vagues', 60, { p: 0.024 }], ['calme', 40, { d: 'p', p: 0.008 }], ['plage', 26, { c: 1, m: 'estuaire' }], ['calme', 90, { p: 0.004 }]] },
+      ['passes', 46, { dy: 5, d: 'f', m: 'passes', nom: 'Les Trois Passes' }], ['vagues', 24, { p: 0.022 }], ['plage', 26, { c: -1, m: 'sauna' }], ['ile', 70, { p: 0.014 }], ['calme', 50, { p: 0.008 }], ['arbre', 18, { c: 1 }], ['vagues', 60, { p: 0.024 }], ['calme', 40, { d: 'p', p: 0.008 }], ['plage', 26, { c: 1, m: 'estuaire' }], ['calme', 90, { p: 0.004 }]] },
   { id: 'fendue', nom: 'La Fendue', c: 'noire', de: 'brumes', a: 'mer', w: 5, q: 20, teinte: [0.3, 0.05, 0.65], mu: 1.15, meandre: [5, 80], neuf: 1, d: 'Une fente dans le granit, des chutes, des marches et peu de repos. La mer est au bout.',
     pts: [[238, 1306], [262, 1348], [244, 1420], [300, 1482], [374, 1500], [398, 1576], [346, 1650], [352, 1730], [418, 1786], [470, 1822], [502, 1836]],
     S: [['calme', 34, { d: 'f' }], ['rapide', 36, { p: 0.03 }], ['seuil', 14, { dy: 0.8, v: 0.3 }], ['anse', 14, { c: -1 }], ['chicane', 44, { p: 0.032, d: 'g' }], ['marches', 40, { n: 3, dy: 0.8 }], ['vagues', 36, { p: 0.03 }], ['anse', 14, { c: 1 }], ['chute', 26, { dy: 2.2, m: 'fente' }], ['calme', 22, {}], ['rapide', 40, { p: 0.04 }], ['seuil', 14, { dy: 1.1, v: -0.3 }], ['plage', 20, { c: 1, m: 'stabbur' }], ['chicane', 48, { p: 0.038 }],
-      ['toboggan', 24, { p: 0.14, d: 's' }], ['vagues', 34, { p: 0.03, d: 'g' }], ['anse', 14, { c: -1 }], ['marches', 48, { n: 4, dy: 0.85 }], ['chute', 26, { dy: 2.8, m: 'dernierechute' }], ['calme', 24, {}], ['rapide', 40, { p: 0.036 }], ['vagues', 40, { p: 0.026, d: 'f' }], ['calme', 44, {}]] },
+      ['toboggan', 24, { p: 0.14, d: 's' }], ['vagues', 34, { p: 0.03, d: 'g' }], ['anse', 14, { c: -1 }], ['marches', 48, { n: 4, dy: 0.85 }], ['chute', 26, { dy: 12, m: 'dernierechute', rideau: 1, nom: 'La Chute des Brumes' }], ['calme', 24, {}], ['rapide', 40, { p: 0.036 }], ['vagues', 40, { p: 0.026, d: 'f' }], ['calme', 44, {}]] },
   { id: 'breve', nom: 'La Brève', c: 'bleue', de: 'rennes', a: 'mer', w: 4.8, q: 17, teinte: [0.15, 0.55, 0.3], mu: 0.95, meandre: [7, 76], neuf: 1, d: 'Courte et rapide, elle dévale la lande et saute dans la baie.',
     pts: [[934, 1498], [926, 1548], [884, 1600], [904, 1668], [856, 1730], [874, 1800], [826, 1862], [818, 1920], [806, 1972], [804, 1990]],
-    S: [['calme', 28, { d: 'p' }], ['rapide', 40, { p: 0.032 }], ['seuil', 14, { dy: 0.7, v: -0.3 }], ['vagues', 34, { p: 0.03 }], ['plage', 20, { c: -1, m: 'rennes' }], ['chicane', 46, { p: 0.032, d: 's' }], ['toboggan', 22, { p: 0.13 }], ['calme', 18, {}], ['rapide', 44, { p: 0.035, d: 'f' }], ['anse', 14, { c: 1 }], ['marches', 34, { n: 3, dy: 0.65 }], ['vagues', 44, { p: 0.03 }], ['seuil', 14, { dy: 0.8, v: 0.3, m: 'saut' }], ['rapide', 40, { p: 0.028, d: 'p' }], ['calme', 44, {}]] },
+    S: [['calme', 28, { d: 'p' }], ['rapide', 40, { p: 0.032 }], ['seuil', 14, { dy: 0.7, v: -0.3 }], ['vagues', 34, { p: 0.03 }], ['plage', 20, { c: -1, m: 'rennes' }], ['chicane', 46, { p: 0.032, d: 's' }], ['toboggan', 22, { p: 0.13 }], ['calme', 18, {}], ['rapide', 44, { p: 0.035, d: 'f' }], ['anse', 14, { c: 1 }], ['gradins', 34, { n: 3, dy: 2.1, m: 'gradins', nom: 'Les Gradins' }], ['vagues', 44, { p: 0.03 }], ['seuil', 14, { dy: 0.8, v: 0.3, m: 'saut' }], ['rapide', 40, { p: 0.028, d: 'p' }], ['calme', 44, {}]] },
 ];
 
 // village et route de la navette ; les ponts sont posés là où la route passe une rivière
@@ -128,11 +129,11 @@ export const DEFIS = [
   { id: 'lente', nom: 'De lac en fjord', r: 'lente', a: 0.05, b: 0.95, t: 'chrono', d: 'Toute la Lente, de Port-Sauge à la mer. Cherche la veine d’eau la plus rapide.' },
   { id: 'bancs', nom: 'Entre les bancs', r: 'lente', a: 0.4, b: 0.64, t: 'portes', n: 9, d: 'Les bancs de sable cachent le bon bras. Les portes te le montrent.' },
   { id: 'fendue', nom: 'La Fendue', r: 'fendue', a: 0.05, b: 0.95, t: 'chrono', d: 'Du Lac des Brumes au fjord, sans reprendre ton souffle.' },
-  { id: 'marches', nom: 'Les dernières marches', r: 'fendue', a: 0.5, b: 0.95, t: 'propre', d: 'Le toboggan, les marches et la dernière chute, la tête hors de l’eau.' },
+  { id: 'marches', nom: 'Les dernières marches', r: 'fendue', a: 0.5, b: 0.95, t: 'propre', d: 'Le toboggan, les marches et la Chute des Brumes, la tête hors de l’eau.' },
   { id: 'breve', nom: 'Droit à la mer', r: 'breve', a: 0.05, b: 0.95, t: 'chrono', d: 'Courte et nerveuse : tout se joue sur la première moitié.' },
   { id: 'lande', nom: 'Slalom de la lande', r: 'breve', a: 0.36, b: 0.92, t: 'portes', n: 8, d: 'Huit portes entre la lande et la baie.' },
 ];
 // secondes pour l'or, l'argent, le bronze
-const MED = { laiteuse: [110, 135, 180], bassins: [90, 115, 155], grandsaut: [95, 120, 160], gravier: [92, 115, 150], meunier: [120, 150, 200], gorge: [135, 165, 220], slalom: [65, 82, 110], cluseprop: [130, 160, 220], foret: [110, 135, 180], confluent: [83, 103, 137], toboggans: [88, 110, 145], vasques: [102, 128, 170], lente: [220, 270, 350], bancs: [68, 85, 115], fendue: [142, 177, 235], marches: [68, 88, 120], breve: [114, 142, 187], lande: [67, 84, 112] };
+const MED = { laiteuse: [110, 135, 180], bassins: [90, 115, 155], grandsaut: [95, 120, 160], gravier: [92, 115, 150], meunier: [120, 150, 200], gorge: [135, 165, 220], slalom: [65, 82, 110], cluseprop: [130, 160, 220], foret: [110, 135, 180], confluent: [83, 103, 137], toboggans: [88, 110, 145], vasques: [102, 128, 170], lente: [230, 280, 360], bancs: [72, 89, 120], fendue: [150, 186, 245], marches: [72, 92, 125], breve: [118, 146, 192], lande: [70, 87, 116] };
 for (const d of DEFIS) d.med = MED[d.id];
 export const COUL = { verte: '#4f9a58', bleue: '#2f7fb8', rouge: '#d0453a', noire: '#2b3036' };

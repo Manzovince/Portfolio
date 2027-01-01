@@ -1,5 +1,5 @@
 // Dessin des highlines : chevalets, amarrages, sangle qui plie sous le marcheur et corde de secours dessous
-import { THREE, V, col, tube, fusion, rocher } from './geo.js?v=23'; import * as GL from './gl.js?v=23'; import * as R from './relief.js?v=23'; import * as O from './ouvrages.js?v=23'; import { highlines } from './monde.js?v=23'; import { hauteur, HAUT } from './sangle.js?v=23'; import { clamp, smooth } from './util.js?v=23';
+import { THREE, V, col, tube, fusion, rocher } from './geo.js?v=24'; import * as GL from './gl.js?v=24'; import * as R from './relief.js?v=24'; import * as O from './ouvrages.js?v=24'; import { highlines } from './monde.js?v=24'; import { hauteur, HAUT } from './sangle.js?v=24'; import { clamp, smooth } from './util.js?v=24';
 const N = 72, lignes = [];
 // un bout de ligne : chevalet en A sous la sangle, puis trois points d'ancrage dans une dalle, derrière. Repère : sangle vers +z, pied du chevalet à l'origine ; g(x, z) : hauteur du sol
 export function amarre(g = () => 0, c = '#2fb3a8') {

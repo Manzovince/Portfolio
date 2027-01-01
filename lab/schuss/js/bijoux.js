@@ -1,7 +1,7 @@
 // Lieux spéciaux et bonshommes de neige : modèles et animation. Données dans lieux.js, règles dans secrets.js
-import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft, rocher, toile } from './geo.js?v=23'; import { scene, lam, U } from './gl.js?v=23'; import { doux, tuyau, treillis } from './structures.js?v=23'; import { FL, lum, gerbe, explosion } from './effets.js?v=23';
-import { mulberry32, noise, clamp, lerp, smooth, damp } from './util.js?v=23'; import * as R from './relief.js?v=23'; import * as D from './decor.js?v=23'; import { ETAT, regles, raz as razRegles } from './secrets.js?v=23';
-import { LIEUX, BONSHOMMES, QUILLES, PIERRES, IGLOOS, BASSIN, TUNNEL, TANIERE, lieu, place, local } from './lieux.js?v=23'; import { MATS } from './est.js?v=23'; import { cable } from './perche.js?v=23';
+import { THREE, V, col, teinte, fusion, facettes, boite, tube, loft, rocher, toile } from './geo.js?v=24'; import { scene, lam, U } from './gl.js?v=24'; import { doux, tuyau, treillis } from './structures.js?v=24'; import { FL, lum, gerbe, explosion } from './effets.js?v=24';
+import { mulberry32, noise, clamp, lerp, smooth, damp } from './util.js?v=24'; import * as R from './relief.js?v=24'; import * as D from './decor.js?v=24'; import { ETAT, regles, raz as razRegles } from './secrets.js?v=24';
+import { LIEUX, BONSHOMMES, QUILLES, PIERRES, IGLOOS, BASSIN, TUNNEL, TANIERE, lieu, place, local } from './lieux.js?v=24'; import { MATS } from './est.js?v=24'; import { cable } from './perche.js?v=24';
 const PI = Math.PI, m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), un = V(1, 1, 1);
 // repère d'un lieu : x = v (côté), z = u (vers l'aval), y = hauteur au-dessus du centre
 const h = (l, u, v) => { const p = place(l, u, v); return R.sol(p.x, p.z) - l.y; }, en = (l, u, v, dy = 0, ry = 0, s = 1) => new THREE.Matrix4().makeRotationY(ry).scale(V(s, s, s)).setPosition(v, h(l, u, v) + dy, u);

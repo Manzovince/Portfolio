@@ -1,6 +1,6 @@
 // Pontmiroir, la petite ville au sud du vallon : tout ce qui est dessiné à la main (rivière, rues, places, sentiers, épreuves) et la forme générale de son bassin.
 // Sans dépendance : relief.js y prend la hauteur du terrain, ville.js construit le reste.
-import { fbm, lerp, smooth, clamp } from './util.js?v=1';
+import { fbm, lerp, smooth, clamp } from './util.js?v=2';
 export const NOM_VILLE = 'Pontmiroir', NORD = 1152;   // au nord de cette ligne, c'est le vallon : rien n'y bouge
 // la rivière : le Miroir sort du vallon par une gorge et traverse la ville entre deux quais
 export const RIVIERE = { nom: 'Le Miroir', l: 10, pts: [[676, 1146.8], [674, 1172], [664, 1200], [640, 1240], [620, 1290], [608, 1345], [606, 1400], [614, 1455], [632, 1510], [646, 1565], [648, 1625], [630, 1690], [606, 1750], [622, 1815], [664, 1870], [690, 1922]] };

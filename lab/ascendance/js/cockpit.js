@@ -1,5 +1,5 @@
 // Poste de pilotage de l'avion largueur : habillage, sièges, commandes, pilote, et le tableau de bord dont les aiguilles suivent l'avion
-import { THREE, V, teinte, tube, boite } from './geo.js?v=23'; import * as O from './ouvrages.js?v=23'; import * as R from './relief.js?v=23'; import { AERO, LACS } from './domaine.js?v=23'; import { clamp, lerp } from './util.js?v=23';
+import { THREE, V, teinte, tube, boite } from './geo.js?v=24'; import * as O from './ouvrages.js?v=24'; import * as R from './relief.js?v=24'; import { AERO, LACS } from './domaine.js?v=24'; import { clamp, lerp } from './util.js?v=24';
 const NOIR = '#23272c', CADRE = '#3a4148', ACIER = '#c9ced4', CUIR = '#a8703f', SURPIQ = '#8a5930', TOLE = '#b8b2a4', BLANC = '#f4efe2', ROUGE = '#d8512f', JAUNE = '#e8b23a', PEAU = '#d9a07a', BLOUSE = '#3d6685';
 // Les trois cadrans de droite répètent horizon, altimètre et variomètre : ceux de gauche sont cachés au passager par le pilote
 // planche de bord : LP × HP mètres, centrée en YP, face au pilote (-z). Le dessin est fait de gauche à droite : x de l'avion = LP / 2 - px / PX

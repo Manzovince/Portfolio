@@ -1,5 +1,5 @@
 // Les formes du paddle : la planche, ses accessoires, la pagaie simple, le sac de portage
-import * as THREE from 'three'; import { lerp } from './util.js?v=13'; import { V, col, teinte, fusion, tube } from './formes.js?v=13'; import { doux, tuyau } from './structures.js?v=13'; import { TEINTE } from './costume.js?v=13'; import { BATEAUX, demiLargeur } from './flotte.js?v=13';
+import * as THREE from 'three'; import { lerp } from './util.js?v=14'; import { V, col, teinte, fusion, tube } from './formes.js?v=14'; import { doux, tuyau } from './structures.js?v=14'; import { TEINTE } from './costume.js?v=14'; import { BATEAUX, demiLargeur } from './flotte.js?v=14';
 export const PONT = 0.172, LP = 1.78;   // hauteur du dessus de la planche, longueur de la pagaie
 const T = TEINTE;
 // ── la planche : plate, bords ronds, nez relevé ; tapis rainuré, filet élastique à l'avant, poignée, aileron
