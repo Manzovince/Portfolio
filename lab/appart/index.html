@@ -53,7 +53,27 @@
   #tip { position: fixed; pointer-events: none; background: rgba(20,20,20,.85); color: #fff; padding: 4px 8px; border-radius: 6px; font-size: 12px; display: none; white-space: nowrap; }
   #joy { position: fixed; left: 24px; bottom: 44px; width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 1px 6px rgba(0,0,0,.25); display: none; touch-action: none; }
   #joy i { position: absolute; left: 35px; top: 35px; width: 40px; height: 40px; border-radius: 50%; background: #222; opacity: .8; pointer-events: none; }
-  #aide { position: fixed; bottom: 10px; left: 12px; font-size: 12px; color: #667; }
+  /* Plan 2D : dessin vectoriel tiré du modèle ; --u = cm du plan par pixel d'écran (textes de taille constante) */
+  #plan { position: fixed; inset: 0; width: 100%; height: 100%; background: #f7f7f4; display: none; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; z-index: 1; }
+  #plan.on { display: block; }
+  #plan.glisse { cursor: grabbing; }
+  #plan path { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  #plan .obj { stroke: #4a4f55; stroke-width: 1; }
+  #plan .detail { stroke: #7d838a; stroke-width: .5; }
+  #plan .sol { stroke: none; }
+  #plan .coupe { fill: #2b2f33; stroke: #2b2f33; stroke-width: 1; fill-rule: evenodd; }
+  #plan .haut { fill: none; stroke: #6a6f76; stroke-width: 1; stroke-dasharray: 5 4; pointer-events: none; }
+  #plan .arc { fill: transparent; stroke: #8a8f95; stroke-width: 1; }
+  #plan .clic { cursor: pointer; }
+  #plan .cote { fill: none; stroke: #2f6f9f; stroke-width: 1; }
+  #plan text { text-anchor: middle; pointer-events: none; font-size: calc(var(--u) * 11px); fill: #2f6f9f; font-variant-numeric: tabular-nums; }
+  #plan .piece { fill: #222; font-weight: 600; font-size: calc(var(--u) * 13px); paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-width: calc(var(--u) * 4px); stroke-linejoin: round; }
+  #plan .aire, #plan .legende { fill: #4a4f55; font-weight: 400; font-size: calc(var(--u) * 12px); }
+  #plan .aire { paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-width: calc(var(--u) * 4px); stroke-linejoin: round; }
+  #plan.sanscotes .cotes { display: none; }
+  #tip { z-index: 3; }
+  .groupe .btn.on, .groupe .btn.on:hover { background: var(--encre); color: #fff; }
+  #aide { z-index: 2; position: fixed; bottom: 10px; left: 12px; font-size: 12px; color: #667; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -74,9 +94,11 @@
   <button id="bEcran" class="tog on" role="switch" aria-checked="true"><i></i>Écran projecteur</button>
   <button id="bMeuble" class="tog on" role="switch" aria-checked="true" title="Meuble fait maison en bois clair, 15 cm de profondeur, qui passe derrière et au-dessus du canapé, avec une niche au-dessus de l'accoudoir"><i></i>Meuble canapé</button>
   <button id="bBar" class="tog" role="switch" aria-checked="false" title="Le bar actuel sur le muret, une table de 50 cm en dessous et des chaises classiques"><i></i>Ancien bar + table</button>
+  <button id="bCotes" class="tog on" role="switch" aria-checked="true" style="display:none" title="Afficher les cotes autour du plan"><i></i>Cotes</button>
 </div>
 <div id="vues">
   <div id="gVues" class="groupe" role="group" aria-label="Point de vue">
+    <button id="bPlan" class="btn" aria-pressed="false" title="Plan 2D coté · touche P" aria-keyshortcuts="P"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 13.5v-11h11v11H9.5M2.5 8h4M9.5 2.5V8M6 13.5H2.5M6 13.5a3.5 3.5 0 0 1 3.5-3.5v3.5"/></svg>Plan 2D</button>
     <button id="bDessus" class="btn" title="Vue de dessus · touche D" aria-keyshortcuts="D"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M2.5 8h6V2.5M8.5 8v5.5"/></svg>Dessus</button>
     <button id="b3d" class="btn" title="Vue 3D · touche R" aria-keyshortcuts="R"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 1.8 13.5 5v6L8 14.2 2.5 11V5z"/><path d="M2.5 5 8 8.2 13.5 5M8 8.2v6"/></svg>3D</button>
   </div>
@@ -84,9 +106,10 @@
   <button id="bGlb" class="btn" title="Exporter le modèle en .glb"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.8 7 8 10.2 11.2 7M3 13.5h10"/></svg>.glb</button>
 </div>
 </div>
+<svg id="plan" role="img" aria-label="Plan 2D de l'appartement"></svg>
 <div id="tip"></div>
 <div id="joy"><i></i></div>
-<div id="aide" data-orbite="Glisser : tourner · molette / pincer : zoom · clic droit / 2 doigts : déplacer · touches : 1–4 (&amp; é &quot; ') versions · D dessus · R 3D · V visite" data-visite="Flèches : se déplacer · ZQSD : regarder (Z haut, S bas, Q gauche, D droite) · glisser : regarder · rond en bas à gauche : se déplacer au doigt · Échap : quitter la visite"></div>
+<div id="aide" data-orbite="Glisser : tourner · molette / pincer : zoom · clic droit / 2 doigts : déplacer · touches : 1–4 (&amp; é &quot; ') versions · P plan 2D · D dessus · R 3D · V visite" data-plan="Glisser : déplacer · molette / pincer : zoom · clic : portes et panneaux · pointillés : éléments en hauteur · touches : 1–4 versions · P recentrer · R 3D" data-visite="Flèches : se déplacer · ZQSD : regarder (Z haut, S bas, Q gauche, D droite) · glisser : regarder · rond en bas à gauche : se déplacer au doigt · Échap : quitter la visite"></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -402,6 +425,7 @@ scene.add(root);
 let archi, mobilier;
 let cur;                          // groupe courant pour B()
 let mode = 'projet', coupe = false, ecran = true, exterieur = true, ancienBar = false, meubleCanape = true;   // ancienBar : variante du projet avec le bar actuel + table basse le long du muret   // murs toujours pleine hauteur, murs et porte extérieurs toujours affichés
+let plan = false;                 // vue plan 2D affichée
 let visite = false, obst = [];    // mode visite : boîtes de collision   // mode : 'vide' | 'actuel' | 'projet'
 
 // Arêtes adoucies pour le mobilier (0 = arêtes vives, pour l'architecture)
@@ -475,7 +499,7 @@ function porte(x0, y0, x1, y1, name, ouverte) {       // ouverture 204 cm + lint
     const vantail = mesh(new THREE.BoxGeometry(8 * S, top / 100, lg), mat.porte); vantail.position.set(-sens * 5 * S, top / 200, dz * (lg / 2 + S)); pivot.add(vantail);
     const ouvert = dz * sens * Math.PI / 2;
     pivot.rotation.y = etatPortes[name] ? ouvert : 0;
-    pivotsPortes[name] = { pivot, ouvert };
+    pivotsPortes[name] = { pivot, ouvert, lg: dz * lg };
     mur(x0, y0, x1, y1, H, 204); return;
   }
   if (vertical) { const c = (x0 + x1) / 2; B(c - 4, y0, c + 4, y1, 0, top, mat.porte, name); }
@@ -1605,6 +1629,7 @@ function construire() {
     }
   }
   if (visite) obstacles();
+  if (plan) dessinerPlan();
 }
 construire();
 
@@ -1676,6 +1701,7 @@ const panorama = (() => {
 })();
 const ciel = new THREE.Color(0xc4d6e8), fondOrbite = scene.background.clone();
 function basculeVisite() {
+  if (plan) montrerPlan(false);
   visite = !visite;
   panorama.visible = visite;
   scene.background = visite ? ciel : fondOrbite;
@@ -1702,8 +1728,9 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'v' || (k === 'escape' && visite)) { basculeVisite(); return; }
   if (visite) return;
-  if (k === 'd') vue(true);
-  else if (k === 'r') vue(false);
+  if (k === 'p') montrerPlan(true);
+  else if (k === 'd') $('bDessus').click();
+  else if (k === 'r' || (k === 'escape' && plan)) $('b3d').click();
 });
 addEventListener('keyup', e => touches.delete(e.code));
 addEventListener('blur', () => touches.clear());
@@ -1743,8 +1770,10 @@ const bascule = (id, val) => { $(id).classList.toggle('on', val); $(id).setAttri
 $('bBar').onclick = () => { ancienBar = !ancienBar; bascule('bBar', ancienBar); construire(); };
 $('bMeuble').onclick = () => { meubleCanape = !meubleCanape; bascule('bMeuble', meubleCanape); construire(); };
 $('bEcran').onclick = () => { ecran = !ecran; bascule('bEcran', ecran); construire(); };
-$('bDessus').onclick = () => vue(true);
-$('b3d').onclick = () => vue(false);
+$('bPlan').onclick = () => montrerPlan(true);
+$('bCotes').onclick = () => bascule('bCotes', !$('plan').classList.toggle('sanscotes'));
+$('bDessus').onclick = () => { montrerPlan(false); vue(true); };
+$('b3d').onclick = () => { montrerPlan(false); vue(false); };
 $('bGlb').onclick = () => {
   new GLTFExporter().parse(root, buf => {
     const a = document.createElement('a');
@@ -1769,41 +1798,242 @@ function nomSous(e) {
   }
   return nom;
 }
+const cliquable = nom => nom in etatPortes || nom === NOM_TABLE || numPanneau(nom) >= 0;
+function cliquer(nom) {
+  if (nom in etatPortes) { etatPortes[nom] = !etatPortes[nom]; if (plan) { const p = pivotsPortes[nom]; p.pivot.rotation.y = etatPortes[nom] ? p.ouvert : 0; dessinerPlan(); } else animerPorte(nom); }
+  else if (nom === NOM_TABLE) { tableDepliee = !tableDepliee; construire(); }
+  else if (numPanneau(nom) >= 0) {   // tous côté lit → on referme tout ; le panneau côté lit pousse tout ; sinon le panneau seul
+    const i = numPanneau(nom), n = panneauxEmpiles.length, tous = panneauxEmpiles.slice(0, -1).every(Boolean);
+    if (tous) panneauxEmpiles.fill(false); else if (i === n - 1) panneauxEmpiles.fill(true); else panneauxEmpiles[i] = !panneauxEmpiles[i];
+    construire();
+  }
+}
 { let appui = null;
   renderer.domElement.addEventListener('pointerdown', e => { appui = [e.clientX, e.clientY]; });
   renderer.domElement.addEventListener('pointerup', e => {
     if (!appui || Math.hypot(e.clientX - appui[0], e.clientY - appui[1]) > 5) return;   // un glisser n'est pas un clic
-    const nom = nomSous(e);
-    if (nom in etatPortes) { etatPortes[nom] = !etatPortes[nom]; animerPorte(nom); }
-    else if (nom === NOM_TABLE) { tableDepliee = !tableDepliee; construire(); }
-    else if (numPanneau(nom) >= 0) {   // tous côté lit → on referme tout ; le panneau côté lit pousse tout ; sinon le panneau seul
-      const i = numPanneau(nom), n = panneauxEmpiles.length, tous = panneauxEmpiles.slice(0, -1).every(Boolean);
-      if (tous) panneauxEmpiles.fill(false); else if (i === n - 1) panneauxEmpiles.fill(true); else panneauxEmpiles[i] = !panneauxEmpiles[i];
-      construire();
-    }
+    cliquer(nomSous(e));
   });
 }
 renderer.domElement.addEventListener('pointermove', e => {
   const nom = nomSous(e);
-  renderer.domElement.style.cursor = (nom in etatPortes || nom === NOM_TABLE || numPanneau(nom) >= 0) ? 'pointer' : '';
+  renderer.domElement.style.cursor = cliquable(nom) ? 'pointer' : '';
+  infobulle(nom, e);
+});
+function infobulle(nom, e) {
   if (nom && nom !== 'Sol' && nom !== 'Mur') {
     tip.textContent = nom in etatPortes ? `${nom} · clic pour ${etatPortes[nom] ? 'fermer' : 'ouvrir'}` : nom === NOM_TABLE ? `${nom} · clic pour ${tableDepliee ? 'replier' : 'déplier'}` : numPanneau(nom) >= 0 ? `${nom} · clic pour ${panneauxEmpiles.slice(0, -1).every(Boolean) ? 'tout refermer' : numPanneau(nom) === panneauxEmpiles.length - 1 ? 'tout pousser côté lit' : panneauxEmpiles[numPanneau(nom)] ? 'le remettre en place' : 'le pousser côté lit'}` : nom; tip.style.display = 'block';
     tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 14 + 'px';
   } else tip.style.display = 'none';
-});
+}
 renderer.domElement.addEventListener('pointerleave', () => tip.style.display = 'none');
+
+/* ---------- Plan 2D ----------
+   Dessin SVG tiré du modèle 3D (1 unité = 1 cm), donc toujours à jour avec la version et les options.
+   Murs : vraie coupe horizontale à 1,34 m. Le reste : contour de chaque pièce vu de dessus, du plus bas au plus haut.
+   Éléments accrochés au-dessus de 1,29 m : pointillés. */
+const H_COUPE = 1.34, H_HAUT = 1.29;
+const svg = $('plan'), px2 = x => X(x) * 100, py2 = y => Z(y) * 100;
+const n1 = v => v.toFixed(1), chemin = pts => 'M' + pts.map(([x, y]) => n1(x) + ' ' + n1(y)).join('L') + 'Z';
+const echap = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const teintes = new WeakMap();
+function teinte(m, force) {                                  // couleur moyenne du matériau (texture comprise), éclaircie
+  if (teintes.has(m)) return teintes.get(m);                // un matériau de sol ne sert qu'au sol
+  const c = m.color.clone(); let pret = true;
+  if (m.map) {
+    const im = m.map.image;
+    if (im && im.width) {
+      const k = document.createElement('canvas'); k.width = k.height = 8;
+      const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, 8, 8);
+      const d = g.getImageData(0, 0, 8, 8).data; let r = 0, v = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; v += d[i + 1]; b += d[i + 2]; }
+      c.multiply(new THREE.Color().setRGB(r / 16320, v / 16320, b / 16320, THREE.SRGBColorSpace));
+    } else pret = false;
+  }
+  const [r, v, b] = [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(('#' + c.getHexString()).slice(i, i + 2), 16)) * force));
+  const t = `rgb(${r},${v},${b})`;
+  if (pret) teintes.set(m, t);
+  return t;
+}
+function enveloppe(pts) {                             // enveloppe convexe (chaîne monotone)
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cote = l => { const h = [];
+    for (const p of l) {
+      while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (p[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (p[0] - h.at(-2)[0]) <= 1e-6) h.pop();
+      h.push(p);
+    }
+    h.pop(); return h; };
+  return [...cote(pts), ...cote(pts.slice().reverse())];
+}
+function section(s, index) {                          // contours de la coupe horizontale d'un maillage
+  const voisins = new Map(), cle = p => Math.round(p[0] * 50) + ',' + Math.round(p[1] * 50);
+  const n = index ? index.count : s.length;
+  for (let i = 0; i < n; i += 3) {
+    const t = [0, 1, 2].map(k => s[index ? index.getX(i + k) : i + k]), c = [];
+    for (let k = 0; k < 3; k++) {
+      const a = t[k], b = t[(k + 1) % 3];
+      if ((a.y < H_COUPE) !== (b.y < H_COUPE)) { const u = (H_COUPE - a.y) / (b.y - a.y); c.push([(a.x + (b.x - a.x) * u) * 100, (a.z + (b.z - a.z) * u) * 100]); }
+    }
+    if (c.length !== 2 || cle(c[0]) === cle(c[1])) continue;
+    for (const [p, q] of [c, [c[1], c[0]]]) { const k = cle(p); if (!voisins.has(k)) voisins.set(k, { p, v: new Set() }); voisins.get(k).v.add(cle(q)); }
+  }
+  const boucles = [], vus = new Set();
+  for (const depart of voisins.keys()) {
+    const b = [];
+    for (let k = depart; k && !vus.has(k); k = [...voisins.get(k).v].find(q => !vus.has(q))) { vus.add(k); b.push(voisins.get(k).p); }
+    if (b.length > 2) boucles.push(b);
+  }
+  return boucles;
+}
+const SANS_PLAN = /^(Crépi|Guirlande|Plafond|Retombée)/, SOLS = /^(Sol$|Balcon|Dalles|Carrelage|Tapis|Grand tapis)/;
+function formes() {
+  const objets = [], coupes = [], hauts = [], v = new THREE.Vector3();
+  root.updateMatrixWorld(true);
+  root.traverseVisible(o => {
+    if (!o.isMesh || o.isInstancedMesh) return;
+    let nom = null; for (let p = o; p && !nom; p = p.parent) nom = p.userData.nom;
+    if (nom && SANS_PLAN.test(nom)) return;
+    const pos = o.geometry.attributes.position, s = [];
+    let bas = Infinity, haut = -Infinity;
+    for (let i = 0; i < pos.count; i++) { const q = v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).clone(); s.push(q); bas = Math.min(bas, q.y); haut = Math.max(haut, q.y); }
+    const placard = nom?.startsWith('Placard encastré') && o.geometry.parameters?.width > 1;   // rempli dans le modèle, mais c'est un rangement, pas un mur
+    if (!placard && (o.material === mat.mur || o.material === mat.crepiArche)) {
+      if (bas > H_COUPE) return;                      // linteaux, retombées
+      if (haut > H_COUPE) { coupes.push({ nom, d: section(s, o.geometry.index).map(chemin).join('') }); return; }
+    }
+    const c = enveloppe(s.map(q => [q.x * 100, q.z * 100]));
+    const xs = c.map(p => p[0]), ys = c.map(p => p[1]), l = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+    if (Math.max(l, h) < 2.5 || Math.min(l, h) < 0.3) return;   // trop petit pour un plan
+    if (bas >= H_HAUT) { if (l * h > 900 && Math.min(l, h) > 5) hauts.push({ d: chemin(c) }); return; }
+    const sol = nom && SOLS.test(nom) && !/apis/.test(nom);
+    if (nom === 'Rail de la cloison') { objets.push({ nom, haut, d: chemin(c), fond: '#fff', cls: 'detail' }); return; }   // rail au sol : clair, pour que l'ouverture se lise
+    objets.push({ nom, haut, d: chemin(c), fond: teinte(o.material, sol ? 0.3 : 0.5), cls: sol ? 'sol' : Math.hypot(l, h) < 30 || Math.min(l, h) < 3 ? 'detail' : 'obj' });
+  });
+  objets.sort((a, b) => a.haut - b.haut);
+  return { objets, coupes, hauts: [...new Map(hauts.map(h => [h.d, h])).values()] };
+}
+// Pièces (px du plan) : nom, position du texte, contour intérieur pour la surface
+function pieces(projet) {
+  const sdb = [[858, 1328], [1173, 1328], [1173, 1605], [1045, 1605], [1045, 1700], [858, 1700]];
+  return [
+    ['Balcon', 780, 245, [[248, 112], [1173, 112], [1173, 392], [845, 392], [845, 388], [248, 388]], true],
+    ...(projet ? [
+      ['Séjour – cuisine', 590, 925, [[248, 402], [845, 402], [845, 462], [842, 462], [842, 1316], [848, 1316], [848, 1465], [370, 1465], [370, 1328], [248, 1328]]],
+      ['Chambre', 1005, 740, [[851, 462], [1173, 462], [1173, 1316], [851, 1316]]],
+    ] : [['Pièce principale', 590, 915, [[248, 402], [845, 402], [845, 462], [1173, 462], [1173, 1173], [848, 1173], [848, 1465], [370, 1465], [370, 1328], [248, 1328]]]]),
+    ['Entrée', 680, 1690, [[248, 1478], [657, 1478], [657, 1465], [848, 1465], [848, 1880], [248, 1880]]],
+    ['Salle de bain', 965, 1545, sdb],
+    ['WC', 940, 1790, [[858, 1712], [1173, 1712], [1173, 1880], [858, 1880]]],
+  ].map(([nom, x, y, c, dehors]) => {
+    const p = c.map(([a, b]) => [px2(a), py2(b)]);
+    return { nom, x: px2(x), y: py2(y), dehors, m2: Math.abs(p.reduce((t, a, i) => { const b = p[(i + 1) % p.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2e4 };
+  });
+}
+// Chaîne de cotes : segments [début, fin] en px du plan, le long de x ou de y, à la position « ligne » (cm)
+function chaine(axe, ligne, segs) {
+  let d = '', t = '';
+  for (const [a, b] of segs) {
+    const u = axe === 'x' ? px2(a) : py2(a), v = axe === 'x' ? px2(b) : py2(b), m = (u + v) / 2, e = 4;
+    const P = (q, k) => axe === 'x' ? `${n1(q)} ${n1(ligne + k)}` : `${n1(ligne + k)} ${n1(q)}`;
+    d += `M${P(u, 0)}L${P(v, 0)}`;
+    for (const q of [u, v]) d += `M${P(q, -7)}L${P(q, 7)}M${P(q - e, axe === 'x' ? e : -e)}L${P(q + e, axe === 'x' ? -e : e)}`;
+    const pose = axe === 'x' ? `translate(${n1(m)} ${n1(ligne)})` : `translate(${n1(ligne)} ${n1(m)}) rotate(-90)`;
+    t += `<g transform="${pose}"><text style="transform:translateY(calc(var(--u) * -4px))">${Math.round(v - u)}</text></g>`;
+  }
+  return `<path class="cote" d="${d}"/>${t}`;
+}
+const NOMS_VERSION = { vide: 'Vide avant', actuel: 'Actuel', projet: 'Projet travaux', videProjet: 'Vide après' };
+function dessinerPlan() {
+  const projet = mode === 'projet' || mode === 'videProjet', { objets, coupes, hauts } = formes(), lieux = pieces(projet);
+  const trace = (o, cls, style = '') => `<path class="${cls}${cliquable(o.nom) ? ' clic' : ''}"${o.nom ? ` data-nom="${echap(o.nom)}"` : ''}${style} d="${o.d}"/>`;
+  let h = objets.map(o => trace(o, o.cls, ` fill="${o.fond}"`)).join('');
+  for (const [nom, p] of Object.entries(pivotsPortes)) {   // débattement des portes intérieures
+    const c = p.pivot.position, x = c.x * 100, y = c.z * 100, r = p.lg * 100, s = Math.sin(p.ouvert), k = Math.cos(p.ouvert);
+    const d = `M${n1(x)} ${n1(y)}L${n1(x)} ${n1(y + r)}A${n1(Math.abs(r))} ${n1(Math.abs(r))} 0 0 ${-r * r * s > 0 ? 1 : 0} ${n1(x + r * s)} ${n1(y + r * k)}Z`;
+    h += `<path class="arc clic" data-nom="${echap(nom)}"${etatPortes[nom] ? '' : ' stroke-dasharray="3 4"'} d="${d}"/>`;
+  }
+  h += coupes.map(o => trace(o, 'coupe')).join('') + hauts.map(o => trace(o, 'haut')).join('');
+  const haut = py2(100), gauche = px2(236), droite = px2(1185), bas = py2(1892);
+  h += '<g class="cotes">'
+    + chaine('x', haut - 22, [[248, 347], [347, 845], [845, 1173]])
+    + (projet ? chaine('x', haut - 52, [[248, 842], [851, 1173]]) : '') + chaine('x', haut - (projet ? 82 : 52), [[248, 1173]])
+    + chaine('y', gauche - 22, [[112, 388], [402, 1328], [1478, 1880]]) + chaine('y', gauche - 52, [[402, 1880]])
+    + chaine('y', droite + 34, [[112, 392], ...(projet ? [[462, 1316]] : [[462, 1173], [1173, 1316]]), [1328, 1700], [1712, 1880]])
+    + chaine('x', bas + 34, [[248, 848], [858, 1173]]) + '</g>';
+  const m2 = v => '≈ ' + v.toFixed(1).replace('.', ',') + ' m²';
+  for (const p of lieux) h += `<g transform="translate(${n1(p.x)} ${n1(p.y)})"><text class="piece">${p.nom}</text><text class="aire" style="transform:translateY(calc(var(--u) * 15px))">${m2(p.m2)}</text></g>`;
+  const yl = bas + 62, x0 = px2(248);                   // échelle graphique et résumé
+  h += `<path class="obj" fill="#fff" d="M${n1(x0)} ${n1(yl)}h100v5h-100z"/><path class="obj" fill="#2b2f33" d="M${n1(x0)} ${n1(yl)}h50v5h-50z"/>`
+    + `<g transform="translate(${n1(x0 + 108)} ${n1(yl + 6)})"><text class="legende" style="text-anchor:start">1 m · cotes en cm · intérieur ${m2(lieux.reduce((t, p) => t + (p.dehors ? 0 : p.m2), 0))}</text></g>`;
+  svg.innerHTML = h;
+  svg.setAttribute('aria-label', `Plan 2D de l'appartement, version ${NOMS_VERSION[mode]}`);
+}
+// Cadrage : cm visibles à l'écran (x, y du coin haut gauche, u = cm par pixel)
+const cadre2d = { x: 0, y: 0, u: 1 };
+function cadrer() {
+  svg.setAttribute('viewBox', `${cadre2d.x} ${cadre2d.y} ${innerWidth * cadre2d.u} ${innerHeight * cadre2d.u}`);
+  svg.style.setProperty('--u', cadre2d.u);
+}
+function recentrer() {                                // tout le plan, sous la barre d'outils
+  const x0 = px2(236) - 72, x1 = px2(1185) + 48, y0 = py2(100) - 100, y1 = py2(1892) + 76;
+  const hb = $('ui').getBoundingClientRect().bottom + 8, bb = innerWidth <= 760 ? 66 : 32;
+  const u = cadre2d.u = Math.max((x1 - x0) / (innerWidth - 16), (y1 - y0) / (innerHeight - hb - bb));
+  cadre2d.x = (x0 + x1) / 2 - innerWidth * u / 2;
+  cadre2d.y = (y0 + y1) / 2 - (hb + (innerHeight - hb - bb) / 2) * u;
+  cadrer();
+}
+function montrerPlan(oui) {
+  plan = oui;
+  svg.classList.toggle('on', oui); $('bPlan').classList.toggle('on', oui); $('bPlan').setAttribute('aria-pressed', oui);
+  $('bCotes').style.display = oui ? '' : 'none';
+  $('aide').textContent = $('aide').dataset[oui ? 'plan' : 'orbite'];
+  tip.style.display = 'none';
+  if (oui) { dessinerPlan(); recentrer(); }
+}
+function zoomer(cx, cy, k) {                          // autour d'un point de l'écran
+  const u = Math.max(0.08, Math.min(4, cadre2d.u * k));
+  cadre2d.x += cx * (cadre2d.u - u); cadre2d.y += cy * (cadre2d.u - u); cadre2d.u = u; cadrer();
+}
+{
+  const doigts = new Map(); let bouge = 0;
+  const nomPlan = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#plan [data-nom]')?.dataset.nom ?? null;
+  svg.addEventListener('wheel', e => { e.preventDefault(); zoomer(e.clientX, e.clientY, Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.01 : 0.003))); }, { passive: false });
+  svg.addEventListener('pointerdown', e => { if (!doigts.size) bouge = 0; doigts.set(e.pointerId, [e.clientX, e.clientY]); svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', e => {
+    const a = doigts.get(e.pointerId);
+    if (!a) { infobulle(nomPlan(e), e); return; }
+    const b = [e.clientX, e.clientY], autre = [...doigts].find(([id]) => id !== e.pointerId)?.[1];
+    bouge += Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (bouge > 5) { svg.classList.add('glisse'); tip.style.display = 'none'; }
+    const part = autre ? 0.5 : 1;                       // à deux doigts, chacun compte pour moitié
+    cadre2d.x -= (b[0] - a[0]) * cadre2d.u * part; cadre2d.y -= (b[1] - a[1]) * cadre2d.u * part;
+    if (autre) zoomer((b[0] + autre[0]) / 2, (b[1] + autre[1]) / 2, Math.hypot(a[0] - autre[0], a[1] - autre[1]) / Math.max(1, Math.hypot(b[0] - autre[0], b[1] - autre[1])));
+    else cadrer();
+    doigts.set(e.pointerId, b);
+  });
+  const leve = e => { doigts.delete(e.pointerId); if (!doigts.size) svg.classList.remove('glisse'); };
+  svg.addEventListener('pointerup', e => {
+    leve(e); if (bouge > 5 || doigts.size) return;
+    const nom = nomPlan(e);
+    if (cliquable(nom)) cliquer(nom);
+    infobulle(nom, e);
+  });
+  svg.addEventListener('pointercancel', leve);
+  svg.addEventListener('pointerleave', () => tip.style.display = 'none');
+}
 
 function taille() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
-addEventListener('resize', taille); taille();
+addEventListener('resize', () => { taille(); if (plan) recentrer(); }); taille();
 const horloge = new THREE.Clock();
 window.__app = { scene, camera, root, vue, controls, pos, basculeVisite, get obst() { return obst; } };
 renderer.setAnimationLoop(() => {
   const dt = Math.min(horloge.getDelta(), 0.05);
   majPortes(dt);
+  if (plan) return;                 // le plan recouvre la 3D : inutile de la dessiner
   if (visite) marche(dt); else controls.update();
   renderer.render(scene, camera);
 });
