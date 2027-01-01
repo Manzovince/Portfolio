@@ -1,8 +1,8 @@
 // Le plan du fjord : port de Havre-Rouge (maisons sur pilotis, quai de bois, jetée, bateaux, habitants), plafonds des grottes marines, abords des lieux isolés. Sans dépendance graphique ; les volumes sont dans havre.js.
 // Comme le bourg, il est posé en dernier : il ne déplace rien ailleurs
-import { clamp, lerp, noise, smooth } from './util.js?v=12';
-import * as R from './relief.js?v=12';
-import { GROTTES, MERY, nue } from './cote.js?v=12';
+import { clamp, lerp, noise, smooth } from './util.js?v=13';
+import * as R from './relief.js?v=13';
+import { GROTTES, MERY, nue } from './cote.js?v=13';
 export const NIV = MERY + 1.35;   // dessus du quai de bois
 // le quai suit la grève ; n : vers l'eau
 const A = [698, 2012.6], B = [718.6, 2000.7], L = Math.hypot(B[0] - A[0], B[1] - A[1]), T = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], N = [-T[1], T[0]];

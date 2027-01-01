@@ -1,8 +1,8 @@
 // Commandes. Dans le kayak : un appui à gauche ou à droite donne un coup de pagaie, les deux côtés tenus enchaînent les coups, glisser vers le bas les donne en arrière. À pied : marche.js. Clavier, manette, souris.
-import { marcheTactile } from './marche.js?v=12';
+import { marcheTactile } from './marche.js?v=13';
 const c = document.getElementById('c');
 export const I = { mx: 0, my: 0, cours: false }, glisse = { dx: 0, dy: 0, pince: 0, tenu: 0 };
-export const actions = { carte() {}, reglages() {}, pause() {}, refaire() {}, quitter() {}, valider() {}, sauter() {}, toucher() {}, touche() {}, libre: () => true, kayak: () => false, appui() {}, relache() {}, arriere() {}, auto() {}, roule() {}, passer() {} };
+export const actions = { carte() {}, reglages() {}, pause() {}, refaire() {}, quitter() {}, valider() {}, sauter() {}, toucher() {}, touche() {}, libre: () => true, kayak: () => false, appui() {}, relache() {}, arriere() {}, auto() {}, roule() {}, passer() {}, posture() {} };
 const T = new Map(), K = new Set(), vues = new Set(); let ecart = 0, kay0 = false;
 const M = marcheTactile({ vue: (dx, dy) => { glisse.dx += dx; glisse.dy += dy; }, pince: k => { glisse.pince += k - 1; }, toucher: (x, y) => { actions.touche(); actions.toucher(x, y); }, saut: () => actions.sauter(true) });
 const tenir = () => { glisse.tenu = vues.size + M.vues; }, encore = s => [...T.values()].some(o => o.c === s);
@@ -30,7 +30,7 @@ addEventListener('keydown', e => { if (e.target.type === 'range' && e.code !== '
   document.body.classList.add('clavier'); K.add(k); const l = e.key.toLowerCase();
   if (l === 'm') return actions.carte(); if (l === 'o') return actions.reglages(); if (k === 'Escape') return actions.pause(); if (l === 'r') return actions.refaire(); if (l === 'x') return actions.quitter(); if (k === 'Enter' && !bt) return actions.libre() ? actions.valider() : actions.passer(); if (!actions.libre()) return;
   if (!actions.kayak()) { if (k === 'Space' && !bt) actions.sauter(); return; }
-  if (k in COTE) actions.appui(COTE[k], 1); else if (HAUT.has(k)) actions.auto(true); else if (BAS.has(k)) actions.appui(-1, -1); else if (k === 'Space' && !bt) actions.roule(true);
+  if (k in COTE) actions.appui(COTE[k], 1); else if (HAUT.has(k)) actions.auto(true); else if (BAS.has(k)) actions.appui(-1, -1); else if (k === 'Space' && !bt) actions.roule(true); else if (l === 'g') actions.posture();
 });
 addEventListener('keyup', e => { const k = e.code; K.delete(k); if (!actions.kayak()) return; if (k in COTE) { if (!Object.keys(COTE).some(q => COTE[q] === COTE[k] && K.has(q))) actions.relache(COTE[k]); } else if (HAUT.has(k) && !h('ArrowUp', 'KeyW')) actions.auto(false); else if (k === 'Space') actions.roule(false); });
 addEventListener('blur', relacher);
@@ -39,7 +39,7 @@ const av = {}; export function majCommandes(dt) {
   I.cours = h('ShiftLeft', 'ShiftRight'); const g = [...(navigator.getGamepads?.() || [])].find(Boolean);
   if (g) { const b = i => g.buttons[i]?.pressed, ax = i => Math.abs(g.axes[i] || 0) < 0.16 ? 0 : g.axes[i], bord = (n, v, f, r) => { if (v && !av[n]) f(); if (!v && av[n]) r?.(); av[n] = v; }; glisse.dx += ax(2) * 420 * dt; glisse.dy += ax(3) * 300 * dt;
     if (g.buttons.some(q => q.pressed)) document.body.classList.add('clavier'); bord('a', b(0), () => actions.libre() ? actions.valider() : actions.passer()); bord('s', b(9), () => actions.pause());
-    if (kay) { for (const s of [0, 1]) bord('p' + s, b(4 + s) || b(6 + s), () => { actions.appui(s, 1); }, () => actions.relache(s)); bord('ar', b(2), () => actions.appui(-1, -1)); } else { bord('j', b(3), () => actions.sauter()); if (ax(0) || ax(1)) { I.mx = ax(0); I.my = -ax(1); return; } } }
+    if (kay) { for (const s of [0, 1]) bord('p' + s, b(4 + s) || b(6 + s), () => { actions.appui(s, 1); }, () => actions.relache(s)); bord('ar', b(2), () => actions.appui(-1, -1)); bord('po', b(3), () => actions.posture()); } else { bord('j', b(3), () => actions.sauter()); if (ax(0) || ax(1)) { I.mx = ax(0); I.my = -ax(1); return; } } }
   if (kay) { I.mx = I.my = 0; return; } if (M.l) { I.mx = M.x; I.my = -M.y; return; }
   const x = (h('ArrowRight', 'KeyD') ? 1 : 0) - (h('ArrowLeft', 'KeyA') ? 1 : 0), y = (h('ArrowUp', 'KeyW') ? 1 : 0) - (h('ArrowDown', 'KeyS') ? 1 : 0), l = Math.hypot(x, y) || 1; I.mx = x / l; I.my = y / l;
 }
