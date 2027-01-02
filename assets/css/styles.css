@@ -445,13 +445,15 @@ td {
     padding-block: 6px;
     font-size: .9rem;
     white-space: nowrap;
-    text-decoration: underline;
+    text-decoration: underline transparent;
     text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
+    text-underline-offset: 6px;
+    transition: text-decoration-color .2s ease-in-out;
 }
 
-.version-switch a:hover {
-    text-decoration-thickness: 2px;
+.version-switch a:hover,
+.version-switch a:focus-visible {
+    text-decoration-color: currentColor;
 }
 
 /* Same link, first stop of the Tab key: out of sight until focused */

@@ -442,7 +442,7 @@ class NavComponent extends HTMLElement {
   connectedCallback() {
     this.shadowRoot.innerHTML = `
       <style>
-        @import url('/assets/css/styles.css?v=20270101');
+        @import url('/assets/css/styles.css?v=20270102');
       </style>
       <a class="skip-link" data-i18n="navPlain" hidden></a>
       <nav id="nav">
@@ -639,7 +639,7 @@ class FooterComponent extends HTMLElement {
     // HTML content for the footer
     this.shadowRoot.innerHTML = `     
       <style>
-        @import url('/assets/css/styles.css?v=20270101');
+        @import url('/assets/css/styles.css?v=20270102');
       </style>
       <footer>
         <div class="footer-item">
