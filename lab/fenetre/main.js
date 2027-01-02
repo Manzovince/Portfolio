@@ -1,10 +1,10 @@
 // La fenêtre : vraie mer, vrai ciel. Essais par l'adresse, ex. ?t=2026-12-24T16:40&vent=25&vdir=300&houle=2&nuages=60&pluie=1&vis=4&passe=voilier
-import { VERT, FRAG, NW } from './scene.js?v=49';
-import { ATLAS, NG, ND, dessiner } from './passants.js?v=49';
-import premierPlan from './pin.js?v=49';
-import * as C from './ciel.js?v=49';
-import peindre, { STYLES } from './styles.js?v=49';
-import options from './options.js?v=49';
+import { VERT, FRAG, NW } from './scene.js?v=50';
+import { ATLAS, NG, ND, dessiner } from './passants.js?v=50';
+import premierPlan from './pin.js?v=50';
+import * as C from './ciel.js?v=50';
+import peindre, { STYLES } from './styles.js?v=50';
+import options from './options.js?v=50';
 const { sin, cos, exp, sqrt, max, min, PI, abs, random, log } = Math, R = PI / 180;
 const clamp = (x, a, b) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const Q = new URLSearchParams(location.search), num = (k) => Q.has(k) ? +Q.get(k) : null;
@@ -206,13 +206,19 @@ const api = { Q, C, lieu: () => A, heure, etat: () => ({ ...E }), ciel: () => ci
   fermer() { if (![...Q.keys()].some((k) => k !== 'debug') && vitesse === 1 && abs(heure() - Date.now()) < 2000) essai = false; },
   passe(nom) { const i = nom === 'goeland' ? 1 : 0; Q.delete('passe'); lancer(nom, i); place[i].az = cadre[0] - cadre[1] * .4; } };
 const opt = options({ heure, mesures: (t) => ({ ...temps(t), air: lire(W?.w, 'temperature_2m', t, null), eau: lire(W?.m, 'sea_surface_temperature', t, null) }), hauteur: (t) => Math.asin(C.soleil(C.jours(t), TERRE[0], TERRE[1])[2]) / R }, STYLES);
-const debug = async () => { if (!panneau) { panneau = (await import('./debug.js?v=49')).default(api); } else panneau.basculer(); };
+const debug = async () => { if (!panneau) { panneau = (await import('./debug.js?v=50')).default(api); } else panneau.basculer(); };
 addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'o' && !e.metaKey && !e.ctrlKey && !e.altKey && !/date|text/.test(e.target.type || '')) opt.basculer(); if (e.key === 'Escape' && opt.ouvert()) opt.basculer(); if (e.key.toLowerCase() === 'd' && !e.metaKey && !e.ctrlKey && !e.altKey && !/date|text/.test(e.target.type || '')) debug(); });
 // plein écran au premier toucher, écran toujours allumé, rechargement chaque nuit si le réseau est là
 const veille = () => navigator.wakeLock?.request('screen').catch(() => {}); veille(); document.addEventListener('visibilitychange', () => document.hidden || veille());
-// appui long (tablette au mur) : options
-let appui = 0; for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => clearTimeout(appui)); addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('pointerdown', (e) => { veille(); if (panneau?.ouvert() || opt.ouvert()) return; clearTimeout(appui); if (e.target === cv) appui = setTimeout(opt.basculer, 700); if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch?.(() => {}); });
+// double clic ou appui long : options ; triple clic : debug (le double attend 350 ms qu'un troisième clic arrive)
+let appui = 0, clics = 0, dernier = null, attente = 0;
+function compter(e) {
+  clics = dernier && e.timeStamp - dernier.t < 350 && Math.hypot(e.clientX - dernier.x, e.clientY - dernier.y) < 40 ? clics + 1 : 1;
+  dernier = { t: e.timeStamp, x: e.clientX, y: e.clientY }; clearTimeout(attente);
+  if (clics === 2) attente = setTimeout(opt.basculer, 350); else if (clics === 3) { dernier = null; debug(); }
+}
+ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => clearTimeout(appui)); addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('pointerdown', (e) => { veille(); clearTimeout(appui); if (e.target === cv && e.isPrimary && !e.button) compter(e); if (panneau?.ouvert() || opt.ouvert()) return; if (e.target === cv && clics === 1) appui = setTimeout(opt.basculer, 700); if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch?.(() => {}); });
 setInterval(() => { const d = new Date(); if (Date.now() - depart > 72e5 && d.getHours() === 4) fetch('data/panorama.json', { cache: 'no-store' }).then((r) => r.ok && location.reload()).catch(() => {}); }, 6e5);
 try {
   A = await (await fetch('data/panorama.json?v=20')).json(); expo = A.expo; const b = new Uint8Array(await (await fetch('data/panorama.bin?v=20')).arrayBuffer());
